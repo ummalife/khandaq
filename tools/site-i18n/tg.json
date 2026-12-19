@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>имзо</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: суммаҳои назоратӣ, санҷиши бутунӣ, на асоси эътимод",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Ҷойгиркунии асосии нашрҳо: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Оинаи боргирии мустақими Khandaq Messenger дар khandaq.org: APK барои Android ва сохтаҳо барои Windows, macOS ва Linux, ҳар яке бо имзо барои санҷиш пеш аз оғоз.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Khandaq Messenger-ро аз khandaq.org боргирӣ кунед: APK барои Android ва сохтаҳо барои Windows, macOS ва Linux, ҳар яке бо имзо барои санҷиш пеш аз оғоз.",
   "Page not found: Khandaq": "Саҳифа ёфт нашуд: Khandaq",
   "404: no path to this page": "404: ба ин саҳифа роҳ нест",
   "That page is not here": "Ин саҳифа дар ин ҷо нест",

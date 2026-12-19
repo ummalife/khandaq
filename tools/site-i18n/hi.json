@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>सिग्नेचर</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: चेकसम, भरोसे की बुनियाद के तौर पर नहीं, सिर्फ़ फ़ाइल के सही-सलामत होने की जाँच के लिए",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "रिलीज़ की मुख्य होस्टिंग: <t1>GitHub Releases</t1>।",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "khandaq.org पर Khandaq Messenger का सीधा डाउनलोड मिरर: Android का APK और Windows, macOS और Linux बिल्ड, हर एक के साथ सिग्नेचर, जिसे चलाने से पहले जाँचा जा सकता है।",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "khandaq.org से Khandaq Messenger डाउनलोड करें: Android का APK और Windows, macOS और Linux बिल्ड, हर एक के साथ सिग्नेचर, जिसे चलाने से पहले जाँचें।",
   "Page not found: Khandaq": "पेज नहीं मिला: Khandaq",
   "404: no path to this page": "404: इस पेज तक कोई रास्ता नहीं",
   "That page is not here": "यह पेज यहाँ नहीं है",

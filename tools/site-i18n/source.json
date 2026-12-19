@@ -2200,7 +2200,7 @@
    ]
   },
   {
-   "key": "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.",
+   "key": "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.",
    "where": [
     "downloads/index.html: html > head > meta @content"
    ]

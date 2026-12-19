@@ -82,8 +82,12 @@ HAND = {
     "ru/index.html": ("home", "ru"),
     "ru/changelog.html": ("changelog", "ru"),
     "ru/privacy.html": ("privacy", "ru"),
+    "ru/downloads/index.html": ("downloads", "ru"),
 }
-INDEXED = ("home", "changelog", "privacy")
+# KHANDAQ (SEO, 19.12.2026): the download mirror is indexed too. It is the only page that lists the files
+# khandaq.org itself serves, each with its signature, and SHA256SUMS: the home page links GitHub's releases
+# and this page. The apps never open it: they read the files under /downloads/ and open /#download.
+INDEXED = ("home", "changelog", "privacy", "downloads")
 LINK_PAGE = "link.html"
 
 # KHANDAQ (SEO, 19.12.2026): the meta description of an indexed page is what a search result shows under
@@ -203,7 +207,7 @@ def url_of(group: str, code: str) -> str | None:
     if group == "privacy":
         return "/privacy.html" if code == "en" else f"/{code}/privacy.html"
     if group == "downloads":
-        return "/downloads/" if code == "en" else (None if code == "ru" else f"/{code}/downloads/")
+        return "/downloads/" if code == "en" else f"/{code}/downloads/"
     return None
 
 
@@ -684,7 +688,7 @@ class Writer:
 # it, and none of whose "not_tags" (docs/APP-LANGUAGES.md, 2.1; web/assets/link.js pickLanguage, the same).
 REDIRECT = (
     "(function(){try{var c=%s,x=%s,y=%s,p={'/':'','/index.html':'','/changelog':'changelog.html','/changelog.html':"
-    "'changelog.html','/privacy.html':'privacy.html'},l=location,k=l.pathname,n=navigator,"
+    "'changelog.html','/privacy.html':'privacy.html','/downloads/':'downloads/'},l=location,k=l.pathname,n=navigator,"
     "g=function(t,q){return t===q||t.indexOf(q+'-')===0},"
     "f=function(t,o){var z=y[o]||[],m=[o].concat(x[o]||[]),u;for(u=0;u<z.length;u++)if(g(t,z[u]))return false;"
     "for(u=0;u<m.length;u++)if(g(t,m[u]))return true;return false};"
@@ -1020,7 +1024,8 @@ def link_page_strings(link_page: Page) -> dict:
 def sitemap() -> str:
     out = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">']
-    settings = {"home": ("weekly", "1.0", "0.9"), "changelog": ("weekly", "0.8", "0.7"), "privacy": ("monthly", "0.8", "0.7")}
+    settings = {"home": ("weekly", "1.0", "0.9"), "changelog": ("weekly", "0.8", "0.7"), "privacy": ("monthly", "0.8", "0.7"),
+                "downloads": ("weekly", "0.6", "0.5")}
     for group in INDEXED:
         freq, first, other = settings[group]
         for lang in LANGS:

@@ -4773,4 +4773,1595 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://khandaq.org/ru/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ar/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/tr/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/id/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ms/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ur/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/fa/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/hi/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/bn/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/uz/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/kk/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ky/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/tg/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/az/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/tk/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/uk/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/bs/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/sq/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/fr/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/de/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/es/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/pt/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/it/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/nl/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/sw/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/am/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/so/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ha/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ps/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/zh/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ja/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ku/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/pnb/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/sd/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/ug/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://khandaq.org/yo/downloads/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://khandaq.org/ru/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://khandaq.org/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://khandaq.org/ar/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://khandaq.org/tr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="id" href="https://khandaq.org/id/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ms" href="https://khandaq.org/ms/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ur" href="https://khandaq.org/ur/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fa" href="https://khandaq.org/fa/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://khandaq.org/hi/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bn" href="https://khandaq.org/bn/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uz" href="https://khandaq.org/uz/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="kk" href="https://khandaq.org/kk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ky" href="https://khandaq.org/ky/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tg" href="https://khandaq.org/tg/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="az" href="https://khandaq.org/az/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="tk" href="https://khandaq.org/tk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://khandaq.org/uk/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="bs" href="https://khandaq.org/bs/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sq" href="https://khandaq.org/sq/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://khandaq.org/fr/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://khandaq.org/de/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://khandaq.org/es/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pt" href="https://khandaq.org/pt/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="it" href="https://khandaq.org/it/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://khandaq.org/nl/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sw" href="https://khandaq.org/sw/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="am" href="https://khandaq.org/am/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="so" href="https://khandaq.org/so/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ha" href="https://khandaq.org/ha/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ps" href="https://khandaq.org/ps/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://khandaq.org/zh/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://khandaq.org/ja/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ku" href="https://khandaq.org/ku/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="pa-Arab" href="https://khandaq.org/pnb/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="sd" href="https://khandaq.org/sd/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="ug" href="https://khandaq.org/ug/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/downloads/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://khandaq.org/downloads/"/>
+    <changefreq>weekly</changefreq>
+    <priority>0.5</priority>
+  </url>
 </urlset>

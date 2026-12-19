@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>saxiixa</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: wadarrada hubinta, si loo hubiyo in faylku aanu isbeddelin, ee ma aha aasaas kalsooni",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Martigelinta ugu weyn ee noocyada: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Nuqulka soo dejinta tooska ah ee Khandaq Messenger ee khandaq.org: APK-ga Android iyo dhismayaasha Windows, macOS iyo Linux, mid walbana wuxuu wataa saxiix aad hubiso ka hor inta aadan socodsiin.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Ka soo deji Khandaq Messenger khandaq.org: APK-ga Android iyo dhismayaasha Windows, macOS iyo Linux, mid walba saxiix aad hubiso ka hor socodsiinta.",
   "Page not found: Khandaq": "Bogga lama helin: Khandaq",
   "404: no path to this page": "404: jid uma jiro boggan",
   "That page is not here": "Boggaasi halkan ma joogo",

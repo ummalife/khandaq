@@ -95,7 +95,8 @@ CSP_MUST_CONTAIN = ("default-src 'none'", "object-src 'none'", "base-uri 'none'"
 DATA_SCRIPT_TYPES = ("application/ld+json", "application/json")
 SCRIPT_TYPE = re.compile(r"(?:^|\s)type\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))", re.I)
 # The pages served at these paths, between them, link every long-cached file of the site.
-PAGES = ("/", "/changelog", "/privacy.html", "/ru/", "/ru/changelog.html", "/ru/privacy.html")
+PAGES = ("/", "/changelog", "/privacy.html", "/downloads/", "/ru/", "/ru/changelog.html", "/ru/privacy.html",
+         "/ru/downloads/")
 # KHANDAQ (task 25): the pages of every language scripts/build-site-languages.py generates, from the file it
 # reads, and the lang their <html> names: the builder writes the language's "hreflang" there, which is not
 # always the folder's code (/pnb/ says pa-Arab, /zh/ zh-Hans).
@@ -104,7 +105,8 @@ _GENERATED = [lang for lang in json.loads((ROOT / "tools" / "site-i18n" / "langu
               if lang["code"] not in ("en", "ru")]
 GENERATED_LANGUAGES = [lang["code"] for lang in _GENERATED]
 HTML_LANG = {lang["code"]: lang["hreflang"] for lang in _GENERATED}
-PAGES += tuple(f"/{code}/{page}" for code in GENERATED_LANGUAGES for page in ("", "changelog.html", "privacy.html"))
+PAGES += tuple(f"/{code}/{page}" for code in GENERATED_LANGUAGES
+               for page in ("", "changelog.html", "privacy.html", "downloads/"))
 VERSIONED_LINK = re.compile(r"""\s(?:src|href)=(["'])(/[^"'?#\s]+)\?v=([0-9a-f]+)\1""")
 # The names Google Search Console and Yandex Webmaster give their ownership files in web/.
 OWNERSHIP_FILE = re.compile(r"(?:google[0-9a-f]+|yandex_[0-9a-f]+)\.html")

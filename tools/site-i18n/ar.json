@@ -318,7 +318,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux، حزمة deb (<t2>التوقيع</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: المجاميع التحققية، للتحقق من السلامة لا كمرجع للثقة",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "الاستضافة الأساسية للإصدارات: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "مرآة التنزيل المباشر لـ Khandaq Messenger على khandaq.org: ملف APK لنظام Android ونسخ Windows و macOS و Linux، ولكل منها توقيع للتحقق منه قبل التشغيل.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "نزّل Khandaq Messenger من khandaq.org: ملف APK لنظام Android ونسخ Windows و macOS و Linux، ولكل منها توقيع للتحقق منه قبل التشغيل.",
   "Page not found: Khandaq": "الصفحة غير موجودة: Khandaq",
   "404: no path to this page": "404: لا مسار إلى هذه الصفحة",
   "That page is not here": "هذه الصفحة غير موجودة هنا",

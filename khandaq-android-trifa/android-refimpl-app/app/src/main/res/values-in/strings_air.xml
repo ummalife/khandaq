@@ -303,6 +303,8 @@
     <string name="air_line_relaxed">Longgar</string>
     <string name="air_settings_text_default">Default</string>
     <string name="air_settings_text_preview">Pratinjau</string>
+    <string name="air_settings_text_preview_reply">Oke, makasih!</string>
+    <string name="air_settings_text_preview_ask">Sekalian ingatkan berapa banyak air yang perlu dibawa</string>
     <string name="air_settings_notifications">Notifikasi</string>
     <string name="air_settings_transfer">Transfer profil</string>
     <string name="air_settings_network">Jaringan</string>

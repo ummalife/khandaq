@@ -607,7 +607,8 @@ public class AppearanceExchangeTest
                    card.contains("if (KhandaqLink.MESSAGE_DAMAGED.equals(message) && !look)"));
         final String screen = BubbleTokens.read(JAVA + "AirAppearanceImportActivity.java");
         assertTrue("the rows of the preview tell the time at the conversation's clock",
-                   screen.contains("AirTranscript.timeText(themed, AirTextPreview.message(lines[i], line), line.ours)"));
+                   screen.contains("AirTranscript.timeText(themed, AirTextPreview.message(lines[i], line, words), line.ours)"));
+        assertTrue("in the interface's language", screen.contains("final String words = AirTextPreview.words(themed, line);"));
         final String manifest = BubbleTokens.read("src/main/AndroidManifest.xml");
         assertTrue(manifest.contains("android:name=\"com.zoffcc.applications.trifa.AirAppearanceImportActivity\""));
         assertNotEquals("application/json", KqExchange.MIME);

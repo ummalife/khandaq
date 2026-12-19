@@ -369,7 +369,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
         list.setClipToOutline(true);
         list.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         final LayoutInflater inflater = LayoutInflater.from(themed);
-        // The last words of each person in the conversation above, at its clock (AirTranscript.timeText).
+        // Our messages of the conversation above as the last of each chat, at its clock (AirTranscript.timeText).
         final int[] lines = {2, 1};
         for (int i = 0; i < ROW_NAMES.length; i++)
         {
@@ -381,9 +381,10 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
             tile.bind(AirTileView.Kind.PERSON, ROW_NAMES[i], i * 3 + 2);
             ((TextView) row.findViewById(R.id.air_row_name)).setText(ROW_NAMES[i]);
             final AirTextPreview.Line line = AirTextPreview.LINES[lines[i]];
-            ((TextView) row.findViewById(R.id.air_row_preview)).setText(line.words);
+            final String words = AirTextPreview.words(themed, line);
+            ((TextView) row.findViewById(R.id.air_row_preview)).setText(words);
             ((TextView) row.findViewById(R.id.air_row_time)).setText(
-                    AirTranscript.timeText(themed, AirTextPreview.message(lines[i], line), line.ours));
+                    AirTranscript.timeText(themed, AirTextPreview.message(lines[i], line, words), line.ours));
             for (final int id : new int[]{R.id.air_row_delivery, R.id.air_row_transit,
                                           R.id.air_row_reaction, R.id.air_row_mention, R.id.air_row_unread,
                                           R.id.air_row_pin})

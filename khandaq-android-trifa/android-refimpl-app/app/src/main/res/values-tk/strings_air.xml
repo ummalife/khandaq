@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Giň</string>
     <string name="air_settings_text_default">Deslapky</string>
     <string name="air_settings_text_preview">Deslapky görnüş</string>
+    <string name="air_settings_text_preview_reply">Bolýar, sag bol!</string>
+    <string name="air_settings_text_preview_ask">Näçe suw almalydygyny hem ýatlat</string>
     <string name="air_settings_notifications">Bildirişler</string>
     <string name="air_settings_transfer">Profili geçirmek</string>
     <string name="air_settings_network">Tor</string>

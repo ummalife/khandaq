@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">پراخ</string>
     <string name="air_settings_text_default">اصلي</string>
     <string name="air_settings_text_preview">مخکتنه</string>
+    <string name="air_settings_text_preview_reply">سمه ده، مننه!</string>
+    <string name="air_settings_text_preview_ask">او بیا را ته ووایه چې څومره اوبه له ځان سره یوسو</string>
     <string name="air_settings_notifications">خبرتیاوې</string>
     <string name="air_settings_transfer">د پروفایل لېږد</string>
     <string name="air_settings_network">شبکه</string>

@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">باز</string>
     <string name="air_settings_text_default">پیش‌فرض</string>
     <string name="air_settings_text_preview">پیش‌نمایش</string>
+    <string name="air_settings_text_preview_reply">باشه، ممنون!</string>
+    <string name="air_settings_text_preview_ask">یادم هم بنداز چقدر آب بردارم</string>
     <string name="air_settings_notifications">اعلان‌ها</string>
     <string name="air_settings_transfer">انتقال پروفایل</string>
     <string name="air_settings_network">شبکه</string>

@@ -303,6 +303,8 @@
     <string name="air_line_relaxed">Васеъ</string>
     <string name="air_settings_text_default">Пешфарз</string>
     <string name="air_settings_text_preview">Пешнамоиш</string>
+    <string name="air_settings_text_preview_reply">Хуб, ташаккур!</string>
+    <string name="air_settings_text_preview_ask">Ва ёдам деҳ, ки чӣ қадар об гирем</string>
     <string name="air_settings_notifications">Огоҳиномаҳо</string>
     <string name="air_settings_transfer">Интиқоли профил</string>
     <string name="air_settings_network">Шабака</string>

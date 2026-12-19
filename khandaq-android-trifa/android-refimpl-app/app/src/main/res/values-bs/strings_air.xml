@@ -323,6 +323,8 @@
     <string name="air_line_relaxed">Prozračno</string>
     <string name="air_settings_text_default">Zadano</string>
     <string name="air_settings_text_preview">Pregled</string>
+    <string name="air_settings_text_preview_reply">Dobro, hvala!</string>
+    <string name="air_settings_text_preview_ask">I podsjeti me koliko vode da ponesem</string>
     <string name="air_settings_notifications">Obavještenja</string>
     <string name="air_settings_transfer">Prenos profila</string>
     <string name="air_settings_network">Mreža</string>

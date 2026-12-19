@@ -416,14 +416,20 @@ final class AirLookPreview: UIView {
         return look.background.background(photo: "0000000000000000") ?? .none
     }
 
-    private static let entries = [
-        AirEntry(id: "preview-1", kind: .direct, title: "Amina", reach: .direct,
-                 preview: "Alhamdulillah, all is well.", previewStyle: .message, lastDelivery: .seen, timeText: "10:04",
-                 activity: 1, transitCount: 0, unreadCount: 2, isFavorite: false, avatarData: nil, tone: 2),
-        AirEntry(id: "preview-2", kind: .direct, title: "Yusuf", reach: .direct,
-                 preview: "See you on Friday?", previewStyle: .message, lastDelivery: .seen, timeText: "09:41",
-                 activity: 1, transitCount: 0, unreadCount: 0, isFavorite: false, avatarData: nil, tone: 4),
-    ]
+    /// The rows of two chats with our messages of the text settings' conversation as their last (AirTypePreview), in
+    /// the interface's language each time they are drawn, as Android's preview has them: read, so no count of unread.
+    private static var entries: [AirEntry] {
+        [
+            AirEntry(id: "preview-1", kind: .direct, title: "Amina", reach: .direct,
+                     preview: String(localized: "settings_text_preview_ask"), previewStyle: .message,
+                     lastDelivery: .seen, timeText: "10:04", activity: 1, transitCount: 0, unreadCount: 0,
+                     isFavorite: false, avatarData: nil, tone: 2),
+            AirEntry(id: "preview-2", kind: .direct, title: "Yusuf", reach: .direct,
+                     preview: String(localized: "settings_text_preview_reply"), previewStyle: .message,
+                     lastDelivery: .seen, timeText: "10:03", activity: 1, transitCount: 0, unreadCount: 0,
+                     isFavorite: false, avatarData: nil, tone: 4),
+        ]
+    }
 
     private func redraw() {
         guard let look = look, bounds.width > 0, window != nil else {

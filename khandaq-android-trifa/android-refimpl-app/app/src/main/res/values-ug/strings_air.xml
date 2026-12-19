@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">كەڭرى</string>
     <string name="air_settings_text_default">كۆڭۈلدىكى</string>
     <string name="air_settings_text_preview">ئالدىن كۆرۈش</string>
+    <string name="air_settings_text_preview_reply">بولىدۇ، رەھمەت!</string>
+    <string name="air_settings_text_preview_ask">يەنە قانچىلىك سۇ ئېلىش كېرەكلىكىنى ئەسلىتىپ قوي</string>
     <string name="air_settings_notifications">ئۇقتۇرۇشلار</string>
     <string name="air_settings_transfer">ئارخىپ يۆتكەش</string>
     <string name="air_settings_network">تور</string>

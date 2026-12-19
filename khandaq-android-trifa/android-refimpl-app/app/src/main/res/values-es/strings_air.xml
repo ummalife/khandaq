@@ -323,6 +323,8 @@
     <string name="air_line_relaxed">Amplio</string>
     <string name="air_settings_text_default">Predeterminado</string>
     <string name="air_settings_text_preview">Vista previa</string>
+    <string name="air_settings_text_preview_reply">¡Perfecto, gracias!</string>
+    <string name="air_settings_text_preview_ask">Y recuérdame cuánta agua llevar</string>
     <string name="air_settings_notifications">Notificaciones</string>
     <string name="air_settings_transfer">Transferencia del perfil</string>
     <string name="air_settings_network">Red</string>

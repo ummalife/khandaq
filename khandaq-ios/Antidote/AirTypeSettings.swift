@@ -226,10 +226,16 @@ final class AirTypeSettings {
     }
 }
 
-/// A short conversation in the person's text settings, drawn by the real bubbles: Arabic with its marks and English
-/// from the other side, a reply in Russian with a quote, the times and the statuses (design/DESIGN.md, "Font
-/// settings").
+/// A short conversation in the person's text settings, drawn by the real bubbles: Amina's line in Arabic with its
+/// marks, the sample of that script and of its face whatever the interface's language, then our answer with its quote
+/// and our next message in the interface's language, the times and the statuses (design/DESIGN.md, "Font settings").
+/// Since 19.12.2026 the words of the site's chat scene, everyday and in every language of the apps; before, a greeting
+/// with an English tail and lines that mixed English and Russian. Android's AirTextPreview has the same.
 final class AirTypePreview: UIView {
+    /// Amina's line, "I will send the packing list tonight" in Arabic with its marks, as the site's chat scene has it
+    /// in Arabic: alone in its bubble, in every language of the interface.
+    static let arabic = "سَأُرْسِلُ قَائِمَةَ الأَغْرَاضِ مَسَاءً"
+
     private let bubbles: [BubbleView] = [BubbleView(), BubbleView(), BubbleView()]
     private let metas: [AirEntryMeta] = [AirEntryMeta(), AirEntryMeta(), AirEntryMeta()]
 
@@ -246,9 +252,9 @@ final class AirTypePreview: UIView {
     func fill() {
         let theme = try? ThemeAppearance.loadTheme()
         let lines: [(side: AirBubbleSide, text: String, time: String, status: AirEntryStatus)] = [
-            (.other, "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ، peace be upon you", "10:02", .none),
-            (.own, "Ва алейкум ас-салям! Как дела?", "10:03", .seen),
-            (.other, "Alhamdulillah, all is well. Увидимся в пятницу?", "10:04", .none),
+            (.other, AirTypePreview.arabic, "10:02", .none),
+            (.own, String(localized: "settings_text_preview_reply"), "10:03", .seen),
+            (.own, String(localized: "settings_text_preview_ask"), "10:04", .seen),
         ]
         for (index, line) in lines.enumerated() {
             let bubble = bubbles[index]

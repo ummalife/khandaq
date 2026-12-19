@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Faɗaɗɗe</string>
     <string name="air_settings_text_default">Na asali</string>
     <string name="air_settings_text_preview">Samfuri</string>
+    <string name="air_settings_text_preview_reply">To, na gode!</string>
+    <string name="air_settings_text_preview_ask">Kuma ki tuna min ruwa nawa zan ɗauka</string>
     <string name="air_settings_notifications">Sanarwa</string>
     <string name="air_settings_transfer">Canja wurin bayanan martaba</string>
     <string name="air_settings_network">Hanyar sadarwa</string>

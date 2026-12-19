@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Fireh</string>
     <string name="air_settings_text_default">Jixweber</string>
     <string name="air_settings_text_preview">Pêşdîtin</string>
+    <string name="air_settings_text_preview_reply">Baş e, spas!</string>
+    <string name="air_settings_text_preview_ask">Û bîne bîra min ka ez çiqas av bibim</string>
     <string name="air_settings_notifications">Agahdarî</string>
     <string name="air_settings_transfer">Veguhestina profîlê</string>
     <string name="air_settings_network">Tor</string>

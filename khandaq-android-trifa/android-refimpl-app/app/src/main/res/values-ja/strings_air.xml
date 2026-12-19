@@ -303,6 +303,8 @@
     <string name="air_line_relaxed">ゆったり</string>
     <string name="air_settings_text_default">デフォルト</string>
     <string name="air_settings_text_preview">プレビュー</string>
+    <string name="air_settings_text_preview_reply">了解、ありがとう！</string>
+    <string name="air_settings_text_preview_ask">あと、持っていく水の量をもう一度教えて</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">プロファイルの移行</string>
     <string name="air_settings_network">ネットワーク</string>

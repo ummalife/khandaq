@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">खुला</string>
     <string name="air_settings_text_default">डिफ़ॉल्ट</string>
     <string name="air_settings_text_preview">प्रीव्यू</string>
+    <string name="air_settings_text_preview_reply">ठीक है, शुक्रिया!</string>
+    <string name="air_settings_text_preview_ask">और याद दिला देना कि कितना पानी ले जाना है</string>
     <string name="air_settings_notifications">नोटिफ़िकेशन</string>
     <string name="air_settings_transfer">प्रोफ़ाइल ट्रांसफ़र</string>
     <string name="air_settings_network">नेटवर्क</string>

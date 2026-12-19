@@ -655,6 +655,8 @@
 "settings_chat_list_regular" = "标准";
 "settings_chat_list_compact" = "紧凑";
 "settings_text_preview" = "预览";
+"settings_text_preview_reply" = "好的，谢谢！";
+"settings_text_preview_ask" = "再提醒我一下要带多少水";
 "settings_theme_system" = "跟随系统";
 "settings_theme_light" = "浅色";
 "settings_theme_dark" = "深色";

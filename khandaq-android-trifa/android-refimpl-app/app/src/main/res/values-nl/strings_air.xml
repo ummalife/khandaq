@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Ruim</string>
     <string name="air_settings_text_default">Standaard</string>
     <string name="air_settings_text_preview">Voorbeeld</string>
+    <string name="air_settings_text_preview_reply">Goed, bedankt!</string>
+    <string name="air_settings_text_preview_ask">En zeg nog even hoeveel water ik mee moet nemen</string>
     <string name="air_settings_notifications">Meldingen</string>
     <string name="air_settings_transfer">Profieloverdracht</string>
     <string name="air_settings_network">Netwerk</string>

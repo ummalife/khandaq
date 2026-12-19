@@ -331,6 +331,10 @@
     <string name="air_line_relaxed">Relaxed</string>
     <string name="air_settings_text_default">Default</string>
     <string name="air_settings_text_preview">Preview</string>
+    <!-- KHANDAQ (19.12.2026): the words of the preview of the text settings (AirTextPreview, as AirTypePreview on
+         iOS), after Amina's line in Arabic: our answer quoting it and our next message, as in the site's chat scene. -->
+    <string name="air_settings_text_preview_reply">Fine, thanks!</string>
+    <string name="air_settings_text_preview_ask">And remind me how much water to take</string>
     <string name="air_settings_notifications">Notifications</string>
     <string name="air_settings_transfer">Profile transfer</string>
     <string name="air_settings_network">Network</string>

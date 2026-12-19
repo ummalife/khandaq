@@ -333,9 +333,10 @@ final class AirThemeCards
             return entry;
         }
         AirTranscript.prepare(entry, text);
-        final AirTextPreview.Line line = new AirTextPreview.Line(ours, SAMPLE, 10, 0, false);
-        final Message m = AirTextPreview.message(ours ? 1 : 0, line);
-        final MessageReplyHelper.ParsedMessage parsed = AirTextPreview.parsed(line);
+        // The words are the card's sample, given here: the line holds no string of the interface.
+        final AirTextPreview.Line line = new AirTextPreview.Line(ours, 0, 10, 0, false);
+        final Message m = AirTextPreview.message(ours ? 1 : 0, line, SAMPLE);
+        final MessageReplyHelper.ParsedMessage parsed = AirTextPreview.parsed(line, SAMPLE);
         AirTranscript.beforeText(text, m, parsed);
         text.setAutoLinkText(parsed.bodyText);
         AirTranscript.bindText(entry, m, parsed, false);

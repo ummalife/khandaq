@@ -319,6 +319,8 @@
     <string name="air_line_relaxed">宽松</string>
     <string name="air_settings_text_default">默认</string>
     <string name="air_settings_text_preview">预览</string>
+    <string name="air_settings_text_preview_reply">好的，谢谢！</string>
+    <string name="air_settings_text_preview_ask">再提醒我一下要带多少水</string>
     <string name="air_settings_notifications">通知</string>
     <string name="air_settings_transfer">迁移档案</string>
     <string name="air_settings_network">网络</string>

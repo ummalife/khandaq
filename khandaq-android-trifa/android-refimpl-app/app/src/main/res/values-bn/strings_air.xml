@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">প্রশস্ত</string>
     <string name="air_settings_text_default">ডিফল্ট</string>
     <string name="air_settings_text_preview">প্রিভিউ</string>
+    <string name="air_settings_text_preview_reply">ঠিক আছে, ধন্যবাদ!</string>
+    <string name="air_settings_text_preview_ask">আর মনে করিয়ে দিও, কতটা পানি নিতে হবে</string>
     <string name="air_settings_notifications">নোটিফিকেশন</string>
     <string name="air_settings_transfer">প্রোফাইল স্থানান্তর</string>
     <string name="air_settings_network">নেটওয়ার্ক</string>

@@ -249,6 +249,27 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertFalse(ChatMessageMenuItem.saveToSaved.isDestructive)
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): Reply and Forward of the menu, and of the Select bar, mirror right to left as
+    /// the kit's reply and forward do, whatever the direction of the moment their glyph is made in; the others stand as
+    /// they are. They pointed as left to right on both phones in Arabic.
+    func testReplyAndForwardMirrorRightToLeft() {
+        for direction in [UITraitEnvironmentLayoutDirection.leftToRight, .rightToLeft] {
+            let moment = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: direction)])
+            moment.performAsCurrent {
+                for symbol in ["arrowshape.turn.up.left", "arrowshape.turn.up.right"] {
+                    XCTAssertEqual(ChatReactionPopup.sharedGlyph(for: symbol)?.flipsForRightToLeftLayoutDirection, true,
+                                   "\(direction.rawValue) \(symbol)")
+                    XCTAssertEqual(ChatReactionPopup.sharedGlyph(for: symbol, side: KQSize.icon)?.flipsForRightToLeftLayoutDirection,
+                                   true, "\(direction.rawValue) \(symbol) at the side of a bar's icon")
+                }
+                for symbol in ["doc.on.doc", "trash", "pin", "bookmark"] {
+                    XCTAssertEqual(ChatReactionPopup.sharedGlyph(for: symbol)?.flipsForRightToLeftLayoutDirection, false,
+                                   "\(direction.rawValue) \(symbol)")
+                }
+            }
+        }
+    }
+
     // MARK: - Save to phone
 
     /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.1, item 10): a photo or a video alone that is

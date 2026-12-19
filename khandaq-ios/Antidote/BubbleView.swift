@@ -1926,11 +1926,21 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         return KQColor.danger.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): Reply and Forward mirror right to left, as the kit's reply and forward do
+    /// (their assets are directional), whatever the language the app started in (AirIcon.catalogImage).
     static func sharedGlyph(for systemImageName: String) -> UIImage? {
         guard let assetName = sharedGlyphNames[systemImageName] else {
             return nil
         }
-        return UIImage(named: assetName)?.withRenderingMode(.alwaysTemplate)
+        return AirIcon.catalogImage(assetName)
+    }
+
+    /// The shared glyph of `systemImageName` drawn at `side` (an icon of a bar), mirrored as sharedGlyph(for:) is.
+    static func sharedGlyph(for systemImageName: String, side: CGFloat) -> UIImage? {
+        guard let assetName = sharedGlyphNames[systemImageName] else {
+            return nil
+        }
+        return AirIcon.catalogImage(assetName, side: side)
     }
 
     /// KHANDAQ (wave 1, 30.11.2026): as Telegram draws it: the icon before the words, the card at the sheet radius of

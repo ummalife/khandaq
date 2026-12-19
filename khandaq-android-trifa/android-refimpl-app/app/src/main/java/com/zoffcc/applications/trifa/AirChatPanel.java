@@ -35,7 +35,6 @@ import android.view.WindowManager;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -493,6 +492,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (replyBar != null)
         {
             replyBar.setTag(R.id.air_reply_style, Boolean.TRUE);
+        }
+        // KHANDAQ (redesign v2, registry C03 editPending): Cancel sending under the plate of an edit in transit.
+        final View cancelSending = activity.findViewById(R.id.chat_reply_cancel_sending);
+        if (cancelSending != null)
+        {
+            cancelSending.setOnClickListener(v -> cancelSendingOfTheEdit());
         }
 
         dossier = (saved || this.publicKey == null) ? null : new AirDossier(activity, this);
@@ -1102,12 +1107,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String shownText = location != null
                                  ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
         final boolean neverLeft = neverLeft(m);
-        // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. A text
-        // that left once is corrected on the person's device too, by the rules of a correction. KHANDAQ (inbox
-        // #154): a forwarded text never, as in the menu (HelperMessageEdit.editWay).
+        // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. KHANDAQ
+        // (inbox #154): a forwarded text never. KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): by the
+        // rule the menu asks (HelperMessageEdit.editWay, docs/MESSAGE-TIME-AND-EDITS.md 3.1), as iOS's tray does
+        // (canEditTrayMessage): a text that never left is changed where it waits; one that left and waits for its
+        // receipt has no Edit (it had the correction before).
         final String markup = HelperMessageEdit.keptMarkup(m.text, body);
-        final boolean editable = markup != null && location == null && !HelperMessageEdit.isForwarded(body)
-                                 && (neverLeft || HelperMessageEdit.directEditBlockReason(m, now) == 0);
+        final boolean editable = markup != null && location == null
+                                 && HelperMessageEdit.menuOffersEdit(HelperMessageEdit.directEditWay(m, now));
         return new TrayItem(m.id, shownText, body, markup == null ? "" : markup, time, neverLeft, editable, rows, null,
                             null, false);
     }
@@ -1528,9 +1535,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 if (edit)
                 {
                     // KHANDAQ (owner, 28.11): the reply header a correction keeps travels with it and counts.
+                    // KHANDAQ (redesign v2, registry C03 editPending): a text still in transit changes where it waits,
+                    // by the limit of a new message (HelperMessageEdit.saveDirectEdit, IN_PLACE).
                     remaining = AirConversationModel.composeRemaining(
                             utf8Length(ChatReplyPreviewController.editedText(body)),
-                            HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
+                            ChatReplyPreviewController.isEditInTransit() ? AirConversationModel.COMPOSE_LIMIT_BYTES
+                                                                         : HelperMessageEdit.MAX_EDIT_TEXT_BYTES);
                 }
                 else if (!s.canChunk)
                 {
@@ -1707,6 +1717,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             trayItemsById.put(item.id, item);
         }
+        updateEditInTransit();
         final boolean shownBefore = tray.getVisibility() == View.VISIBLE;
         final boolean showNow = !ids.isEmpty();
         final Runnable change = () -> {
@@ -2050,6 +2061,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         trayDeparting = true;
         trayHead.setEnabled(false);
         trayIds = new ArrayList<>();
+        updateEditInTransit();
         // KHANDAQ (01.12.2026, #102): only with the end of the log in view.
         for (final Long id : leaving)
         {
@@ -2148,103 +2160,69 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         showDialog(dialog, false);
     }
 
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): the edit of an entry is made in the field, as the
+     * edit of a sent text is, under the plate of an edit in transit (the clock, "In transit" and its words, Cancel
+     * sending under it), as iOS makes it (presentMessageEditor, updateEditInTransit); it was a dialog. Its row is read
+     * by its id off the main thread first. Save is the field's (MessageListActivity.send_text_message): the rule is
+     * asked again on the row as it is then, by its id (HelperMessageEdit.saveDirectEdit): a text that never left
+     * changes where it waits, under the lock its queue sends under (UNSENT_LOCK), so it never leaves with its old words
+     * in between and nothing goes twice; one that left and got its receipt meanwhile takes the edit packet; one that
+     * left without it takes nothing, the field keeping the words (section 3.2).
+     */
     private void editTrayItem(final TrayItem item)
     {
-        final EditText input = dialogField(item.body, true);
-        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
-                .setTitle(R.string.air_tray_edit_title)
-                .setView(dialogBox(input))
-                .setPositiveButton(R.string.air_tray_save, null)
-                .setNegativeButton(R.string.cancel, (d, which) -> hideKeyboardFrom(input))
-                .create();
-        dialog.setOnShowListener(d -> {
-            final Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            save.setOnClickListener(v -> {
-                final String text = HelperGeneric.normalize_chat_input_text(String.valueOf(input.getText()));
-                if (text.trim().isEmpty())
+        final long id = item.id;
+        worker().post(() -> {
+            final Message m = readMessage(id);
+            MAIN.post(() -> {
+                if (destroyed)
                 {
                     return;
                 }
-                if (HelperMessageEdit.isUnchangedBody(item.body, text))
+                if (m == null || !trayIds.contains(id)
+                    || !HelperMessageEdit.menuOffersEdit(HelperMessageEdit.directEditWay(m, System.currentTimeMillis())))
                 {
-                    // The same words: the editor closes, and nothing is saved or sent.
-                    hideKeyboardFrom(input);
-                    dialog.dismiss();
+                    sayTrayProblem(R.string.air_tray_already_left);
                     return;
                 }
-                // A text that never left goes as a new message; one that left goes as a correction. Both carry
-                // the reply header they hold.
-                final int limit = item.neverLeft ? AirConversationModel.COMPOSE_LIMIT_BYTES
-                                                 : HelperMessageEdit.MAX_EDIT_TEXT_BYTES;
-                final int over = utf8Length(item.markup + text) - limit;
-                if (over > 0)
-                {
-                    input.setError(quantity(R.plurals.air_compose_bytes_over_edit, over));
-                    return;
-                }
-                hideKeyboardFrom(input);
-                dialog.dismiss();
-                saveTrayEdit(item.id, text);
+                ChatReplyPreviewController.startEditDirectMessage(activity, m);
+                ChatReplyPreviewController.setEditInTransit(true);
+                updateCounter();
             });
         });
-        showKeyboardWith(dialog);
-        showDialog(dialog, false);
-        input.requestFocus();
     }
 
-    private void saveTrayEdit(final long id, final String text)
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending): the plate of the open edit says In transit, with Cancel sending
+     * under it, while the text edited still waits in the tray; once it left, the plate of an edit again, and Save takes
+     * the way the rule gives it then (no second copy, no receipt made up), as on iOS.
+     */
+    private void updateEditInTransit()
     {
-        final String key = publicKey;
-        worker().post(() -> {
-            int problem = 0;
-            try
-            {
-                synchronized (UNSENT_LOCK)
-                {
-                    final Message m = readMessage(id);
-                    // KHANDAQ (owner, 28.11): the words change, the reply header the row holds stays.
-                    final String edited = (m == null) ? null : HelperMessageEdit.editedDirectText(m, text);
-                    if (m == null || m.read || !AirRepository.isWaitingDirectText(m))
-                    {
-                        problem = R.string.air_tray_already_left;
-                    }
-                    else if (edited == null)
-                    {
-                        problem = R.string.chat_edit_failed;
-                    }
-                    else if (neverLeft(m))
-                    {
-                        // Still on this device only: the service loop sends whatever the row holds when it
-                        // takes it, under the same lock. The person gets it as written, not as a correction.
-                        TrifaToxService.orma.updateMessage().idEq(id).text(edited).execute();
-                    }
-                    else
-                    {
-                        final int blocked = HelperMessageEdit.directEditBlockReason(m, System.currentTimeMillis());
-                        if (blocked != 0)
-                        {
-                            problem = blocked;
-                        }
-                        else if (!HelperMessageEdit.sendOwnFriendEdit(
-                                HelperFriend.tox_friend_by_public_key__wrapper(key), m, edited))
-                        {
-                            problem = R.string.chat_edit_failed;
-                        }
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Log.i(TAG, "trayEdit:EE:" + e.getMessage());
-                problem = R.string.chat_edit_failed;
-            }
-            AirRepository.requestRefresh();
-            final int message = problem;
-            if (message != 0)
-            {
-                MAIN.post(() -> sayTrayProblem(message));
-            }
-        });
+        final Message edited = ChatReplyPreviewController.peekEditDirect();
+        if (edited != null)
+        {
+            ChatReplyPreviewController.setEditInTransit(trayIds.contains(edited.id));
+            // Its limit is the way's: a new message's while it waits, the packet's once it left.
+            updateCounter();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending): Cancel sending under the plate: the edit ends first with nothing
+     * of it saved, the draft back in the field, then the message is called off as the tray's Cancel sending calls it
+     * off (cancelTrayItem), as on iOS (cancelSendingOfTheEdit).
+     */
+    private void cancelSendingOfTheEdit()
+    {
+        final Message edited = ChatReplyPreviewController.peekEditDirect();
+        if (edited == null || !ChatReplyPreviewController.isEditInTransit() || trayDeparting)
+        {
+            return;
+        }
+        ChatReplyPreviewController.clear();
+        cancelTrayItem(edited.id);
     }
 
     /** What Cancel of an entry of the tray takes (trayCancelOf). */
@@ -2370,6 +2348,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                     {
                         fragment.adapter.remove_item(gone);
                     }
+                }
+                // KHANDAQ (redesign v2, registry C03 editPending): an edit of one called off from its entry ends, the
+                // field keeping its words (as an edit of a message that went at its end, task 31).
+                for (final Message gone : removed)
+                {
+                    ChatReplyPreviewController.messageGone(false, gone.id);
                 }
                 if (message != 0)
                 {
@@ -3296,10 +3280,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private void removeContact(final String key)
     {
         closeDossier(false);
+        // KHANDAQ (inbox #99): nor the message a draft answered; first, as an edit it ends gives the field back its
+        // draft (ChatReplyPreviewController.clear).
+        ChatReplyPreviewController.clear();
         // Leaving with an empty field, so onPause stores no draft for a contact that is gone.
         HelperGeneric.clear_chat_input_field(field);
-        // KHANDAQ (inbox #99): nor the message a draft answered.
-        ChatReplyPreviewController.clear();
         ChatDraftHelper.clear_friend_draft(key);
         if (LOG_FRIEND_TOXID != null && key.equalsIgnoreCase(LOG_FRIEND_TOXID))
         {
@@ -3369,11 +3354,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /** Takes the keyboard down from the dialog field it serves, while that dialog is still showing. */
-    private void hideKeyboardFrom(final View dialogField)
-    {
-        hideKeyboardFrom(activity, dialogField);
-    }
-
     static void hideKeyboardFrom(final Context context, final View dialogField)
     {
         final InputMethodManager input = (InputMethodManager) context.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -3391,11 +3371,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return;
         }
         AirUi.showDialog(activity, dialog, destructive);
-    }
-
-    private EditText dialogField(final String text, final boolean multiLine)
-    {
-        return dialogField(activity, text, multiLine);
     }
 
     static EditText dialogField(final Context context, final String text, final boolean multiLine)

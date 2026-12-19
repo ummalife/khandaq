@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">እስኪላክ ድረስ ማስተካከል ወይም መሰረዝ ይችላሉ</string>
     <string name="air_tray_edit">አስተካክል</string>
     <string name="air_tray_cancel">መላኩን ሰርዝ</string>
-    <string name="air_tray_edit_title">መልእክት አስተካክል</string>
     <string name="air_tray_save">አስቀምጥ</string>
     <string name="air_tray_already_left">አስቀድሞ ተልኳል፣ እዚህ ሊቀየር አይችልም</string>
     <string name="air_failed_retry">አልተላከም። እንደገና ሞክር</string>

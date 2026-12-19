@@ -152,7 +152,6 @@
     <string name="air_tray_item_hint">送信されるまでは、編集やキャンセルができます</string>
     <string name="air_tray_edit">編集</string>
     <string name="air_tray_cancel">送信をキャンセル</string>
-    <string name="air_tray_edit_title">メッセージを編集</string>
     <string name="air_tray_save">保存</string>
     <string name="air_tray_already_left">すでに送信されたため、ここでは変更できません</string>
     <string name="air_failed_retry">未送信。再試行</string>

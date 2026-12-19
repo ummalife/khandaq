@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">চলে যাওয়ার আগ পর্যন্ত এটি সম্পাদনা বা বাতিল করতে পারবেন</string>
     <string name="air_tray_edit">সম্পাদনা করুন</string>
     <string name="air_tray_cancel">পাঠানো বাতিল করুন</string>
-    <string name="air_tray_edit_title">মেসেজ সম্পাদনা করুন</string>
     <string name="air_tray_save">সেভ করুন</string>
     <string name="air_tray_already_left">এটি আগেই চলে গেছে, এখানে আর বদলানো যাবে না</string>
     <string name="air_failed_retry">পাঠানো যায়নি। আবার চেষ্টা করুন</string>

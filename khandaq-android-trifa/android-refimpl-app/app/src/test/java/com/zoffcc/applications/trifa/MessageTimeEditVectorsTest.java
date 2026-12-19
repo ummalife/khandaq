@@ -298,7 +298,10 @@ public class MessageTimeEditVectorsTest
         final String tray = new String(Files.readAllBytes(
                 new File("src/main/java/com/zoffcc/applications/trifa/AirChatPanel.java").toPath()),
                                        StandardCharsets.UTF_8).replaceAll("\\s+", "");
-        assertTrue(tray.contains("finalbooleaneditable=markup!=null&&location==null&&!HelperMessageEdit.isForwarded(body)"));
+        // KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): by the menu's rule, which knows a forward
+        // (TransitEditInFieldTest).
+        assertTrue(tray.contains("finalbooleaneditable=markup!=null&&location==null"
+                                 + "&&HelperMessageEdit.menuOffersEdit(HelperMessageEdit.directEditWay(m,now));"));
     }
 
     /**

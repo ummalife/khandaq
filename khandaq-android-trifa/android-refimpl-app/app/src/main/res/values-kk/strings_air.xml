@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Ол жіберілгенше өңдеуге немесе бас тартуға болады</string>
     <string name="air_tray_edit">Өңдеу</string>
     <string name="air_tray_cancel">Жіберуден бас тарту</string>
-    <string name="air_tray_edit_title">Хабарды өңдеу</string>
     <string name="air_tray_save">Сақтау</string>
     <string name="air_tray_already_left">Хабар жіберіліп кетті, мұнда оны өзгерту мүмкін емес</string>
     <string name="air_failed_retry">Жіберілмеді. Қайталау</string>

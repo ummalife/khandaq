@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Gönderilene kadar düzenleyebilir ya da iptal edebilirsiniz</string>
     <string name="air_tray_edit">Düzenle</string>
     <string name="air_tray_cancel">Gönderimi iptal et</string>
-    <string name="air_tray_edit_title">Mesajı düzenle</string>
     <string name="air_tray_save">Kaydet</string>
     <string name="air_tray_already_left">Mesaj zaten gönderildi ve burada değiştirilemez</string>
     <string name="air_failed_retry">Gönderilmedi. Yeniden dene</string>

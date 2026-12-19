@@ -188,7 +188,6 @@
     <string name="air_tray_item_hint">Пока не ушло, можно изменить или отменить</string>
     <string name="air_tray_edit">Изменить</string>
     <string name="air_tray_cancel">Отменить отправку</string>
-    <string name="air_tray_edit_title">Изменить сообщение</string>
     <string name="air_tray_save">Сохранить</string>
     <string name="air_tray_already_left">Уже ушло, здесь его не изменить</string>
     <string name="air_failed_retry">Не отправлено. Повторить</string>

@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">जाने से पहले आप इसे एडिट या रद्द कर सकते हैं</string>
     <string name="air_tray_edit">एडिट करें</string>
     <string name="air_tray_cancel">भेजना रद्द करें</string>
-    <string name="air_tray_edit_title">मैसेज एडिट करें</string>
     <string name="air_tray_save">सेव करें</string>
     <string name="air_tray_already_left">यह जा चुका है और यहाँ बदला नहीं जा सकता</string>
     <string name="air_failed_retry">नहीं भेजा गया। फिर से कोशिश करें</string>

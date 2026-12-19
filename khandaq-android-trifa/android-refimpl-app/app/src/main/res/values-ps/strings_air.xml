@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">تر هغه چې ولاړ نه شي، کولی شئ یې سم یا لغوه کړئ</string>
     <string name="air_tray_edit">سمول</string>
     <string name="air_tray_cancel">لېږل لغوه کړئ</string>
-    <string name="air_tray_edit_title">پیغام سمول</string>
     <string name="air_tray_save">خوندي کول</string>
     <string name="air_tray_already_left">دا له مخکې تللی او دلته نشي بدلېدای</string>
     <string name="air_failed_retry">ونه لېږل شو. بیا هڅه</string>

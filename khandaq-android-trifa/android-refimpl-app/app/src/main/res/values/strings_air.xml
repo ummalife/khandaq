@@ -169,7 +169,6 @@
     <string name="air_tray_item_hint">You can edit or cancel it until it goes</string>
     <string name="air_tray_edit">Edit</string>
     <string name="air_tray_cancel">Cancel sending</string>
-    <string name="air_tray_edit_title">Edit message</string>
     <string name="air_tray_save">Save</string>
     <string name="air_tray_already_left">It has already left and cannot be changed here</string>
     <string name="air_failed_retry">Not sent. Retry</string>

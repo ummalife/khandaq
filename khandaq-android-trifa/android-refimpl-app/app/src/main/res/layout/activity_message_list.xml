@@ -240,8 +240,6 @@
                     android:textColor="?attr/kqInk2" />
             </LinearLayout>
 
-            <include layout="@layout/chat_reply_preview_bar" />
-
             <!-- The "In transit" tray: what waits on this device while the person is offline. KHANDAQ (redesign
                  v2, queue): the kit's tray, 12 from the edges, radius 16 on transit-tray, clipped to it. -->
             <LinearLayout
@@ -341,6 +339,11 @@
                         android:orientation="vertical" />
                 </com.zoffcc.applications.trifa.AirCappedScrollView>
             </LinearLayout>
+
+            <!-- KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): the plate of a reply or an edit right over
+                 the field, under the tray, as the kit's foot and iOS's (the tray, then the plate, then the field): over
+                 the tray, the plate of an edit in transit and its Cancel sending stood apart from the field it edits. -->
+            <include layout="@layout/chat_reply_preview_bar" />
 
             <!-- KHANDAQ (redesign v2, C04): Cancel and Lock over the recording bar, outside the composer. -->
             <include layout="@layout/chat_voice_recording_hints" />

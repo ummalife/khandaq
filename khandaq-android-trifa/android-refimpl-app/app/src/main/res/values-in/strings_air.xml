@@ -152,7 +152,6 @@
     <string name="air_tray_item_hint">Anda dapat mengedit atau membatalkannya sebelum terkirim</string>
     <string name="air_tray_edit">Edit</string>
     <string name="air_tray_cancel">Batalkan pengiriman</string>
-    <string name="air_tray_edit_title">Edit pesan</string>
     <string name="air_tray_save">Simpan</string>
     <string name="air_tray_already_left">Pesan sudah terkirim dan tidak dapat diubah di sini</string>
     <string name="air_failed_retry">Tidak terkirim. Coba lagi</string>

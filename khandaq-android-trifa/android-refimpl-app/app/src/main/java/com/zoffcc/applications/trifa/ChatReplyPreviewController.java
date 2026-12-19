@@ -42,6 +42,19 @@ final class ChatReplyPreviewController
      * from the menu of its picture. Saved empty, the caption goes for everyone (HelperMessageEdit.removeDirectCaption).
      */
     private static boolean pendingEditIsCaption;
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): the open edit is of a message of the chat with one
+     * person that still waits in the In transit tray (AirChatPanel): the plate has the clock and "In transit", and
+     * Cancel sending under it, as on iOS (ChatReplyPreviewView.setEditInTransit).
+     */
+    private static boolean pendingEditInTransit;
+    /**
+     * KHANDAQ (19.12.2026, as iOS ChatMessageEditor): what the field held when the edit began, a draft or nothing; it
+     * comes back when the edit ends, saved or not (clear, takeDraftBeforeEdit). An edit that cannot be saved leaves
+     * its words in the field instead (messageGone, the outcomes of a Save), and a second edit keeps the first's draft.
+     */
+    @Nullable
+    private static String draftBeforeEdit;
 
     @Nullable
     private static View bar;
@@ -54,6 +67,9 @@ final class ChatReplyPreviewController
     private static ImageView glyphView;
     @Nullable
     private static EmojiEditText inputField;
+    /** KHANDAQ (redesign v2, registry C03 editPending): Cancel sending under the plate of an edit in transit. */
+    @Nullable
+    private static View cancelSendingView;
     /**
      * KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 4): the bar of the steps of a search holds the place of the field
      * (searchHoldsTheField). The bar of a reply or an edit begun stands over the field, out of the field's own view, and
@@ -81,6 +97,7 @@ final class ChatReplyPreviewController
         headerView = activity.findViewById(R.id.chat_reply_header);
         previewView = activity.findViewById(R.id.chat_reply_preview_text);
         glyphView = activity.findViewById(R.id.chat_reply_glyph);
+        cancelSendingView = activity.findViewById(R.id.chat_reply_cancel_sending);
         final ImageButton cancel = activity.findViewById(R.id.chat_reply_cancel);
         if (cancel != null)
         {
@@ -96,15 +113,61 @@ final class ChatReplyPreviewController
     static void clear()
     {
         final boolean wasEdit = (pendingEditDirect != null) || (pendingEditGroup != null);
+        final String draft = takeDraftBeforeEdit();
         pendingReply = null;
         pendingEditDirect = null;
         pendingEditGroup = null;
         pendingEditIsCaption = false;
+        pendingEditInTransit = false;
         hideBar();
-        // cancelling an edit must also drop the prefilled old text from the input
+        // Cancelling an edit drops its words from the field. KHANDAQ (19.12.2026, as iOS): the draft the field held
+        // when the edit began comes back.
         if (wasEdit && inputField != null)
         {
-            inputField.setText("");
+            putInField(draft);
+        }
+    }
+
+    /**
+     * KHANDAQ (19.12.2026): what the field held when the open edit began, given once, for the field after a Save; empty
+     * when it held nothing or no edit kept one.
+     */
+    static String takeDraftBeforeEdit()
+    {
+        final String draft = draftBeforeEdit;
+        draftBeforeEdit = null;
+        return (draft == null) ? "" : draft;
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, as iOS): after a Save of an edit, or a caption saved empty, {@code field} (the chat's)
+     * gets back the draft it held when the edit began, or nothing.
+     */
+    static void giveBackDraft(@Nullable final android.widget.EditText field)
+    {
+        putIn(field, takeDraftBeforeEdit());
+    }
+
+    /** {@code text} in the chat's field, the cursor at its end. */
+    private static void putInField(final String text)
+    {
+        putIn(inputField, text);
+    }
+
+    private static void putIn(@Nullable final android.widget.EditText field, final String text)
+    {
+        if (field == null)
+        {
+            return;
+        }
+        field.clearComposingText();
+        field.setText(text);
+        try
+        {
+            field.setSelection(Math.min(text.length(), field.length()));
+        }
+        catch (Exception ignored)
+        {
         }
     }
 
@@ -128,6 +191,9 @@ final class ChatReplyPreviewController
             pendingEditDirect = null;
             pendingEditGroup = null;
             pendingEditIsCaption = false;
+            pendingEditInTransit = false;
+            // The field keeps the edit's words: the draft before it goes.
+            draftBeforeEdit = null;
             gone = true;
         }
         final MessageReplyHelper.ReplyMeta reply = pendingReply;
@@ -175,12 +241,15 @@ final class ChatReplyPreviewController
         pendingEditDirect = null;
         pendingEditGroup = null;
         pendingEditIsCaption = false;
+        pendingEditInTransit = false;
+        draftBeforeEdit = null;
         searchHolds = false;
         closesTheSearch = null;
         bar = null;
         headerView = null;
         previewView = null;
         glyphView = null;
+        cancelSendingView = null;
         inputField = null;
     }
 
@@ -204,6 +273,7 @@ final class ChatReplyPreviewController
         pendingEditDirect = null;
         pendingEditGroup = null;
         pendingEditIsCaption = false;
+        pendingEditInTransit = false;
         pendingReply = null;
         hideBar();
         return m;
@@ -216,9 +286,35 @@ final class ChatReplyPreviewController
         pendingEditDirect = null;
         pendingEditGroup = null;
         pendingEditIsCaption = false;
+        pendingEditInTransit = false;
         pendingReply = null;
         hideBar();
         return m;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending, 19.12.2026): the plate of the open edit of a text to a person
+     * follows whether it still waits in the In transit tray (AirChatPanel.updateEditInTransit): the clock, "In
+     * transit" and Cancel sending under it while it does; the pencil and "Editing" again once it left, and Save then
+     * takes the way the rule gives it (HelperMessageEdit.saveDirectEdit). A plate of a reply, or none, stays as it is.
+     */
+    static void setEditInTransit(final boolean inTransit)
+    {
+        if (pendingEditDirect == null || inTransit == pendingEditInTransit)
+        {
+            return;
+        }
+        pendingEditInTransit = inTransit;
+        if (bar != null && headerView != null)
+        {
+            showEditMode(bar.getContext());
+        }
+    }
+
+    /** Whether the open edit is of a text still waiting in the In transit tray. */
+    static boolean isEditInTransit()
+    {
+        return pendingEditInTransit && (pendingEditDirect != null);
     }
 
     /** The 1:1 text the open edit changes, left open. */
@@ -260,11 +356,22 @@ final class ChatReplyPreviewController
         {
             return;
         }
+        keepDraftBeforeEdit();
         pendingReply = null;
         pendingEditGroup = null;
         pendingEditDirect = message;
         pendingEditIsCaption = isCaption;
+        pendingEditInTransit = false;
         showEditBar(context, MessageReplyHelper.parse(message.text == null ? "" : message.text).bodyText);
+    }
+
+    /** What the field holds as an edit begins, unless an edit holds it already (its draft is the first's). */
+    private static void keepDraftBeforeEdit()
+    {
+        if (!isEditActive())
+        {
+            draftBeforeEdit = (inputField == null) ? null : String.valueOf(inputField.getText());
+        }
     }
 
     static void startEditGroupMessage(final Context context, final GroupMessage message)
@@ -279,10 +386,12 @@ final class ChatReplyPreviewController
         {
             return;
         }
+        keepDraftBeforeEdit();
         pendingReply = null;
         pendingEditDirect = null;
         pendingEditGroup = message;
         pendingEditIsCaption = isCaption;
+        pendingEditInTransit = false;
         // KHANDAQ (#T5): strip BOTH the reply header and the @mention block ([KQ|m|…][KQ/m]) so the edit
         // prefill shows only the visible text, never the raw wire markers.
         showEditBar(context, GroupMentionHelper.parse(message.text == null ? "" : message.text).bodyText);
@@ -298,6 +407,7 @@ final class ChatReplyPreviewController
             headerView.setText(context.getString(R.string.chat_edit_header));
             // Not the words of a reply this bar showed before.
             headerView.setContentDescription(null);
+            showEditMode(context);
             previewView.setText(MessageReplyHelper.previewForDisplay(context, body, 120));
             // An edit is chosen, never restored: under an open search it closes the search, the field back with it.
             closeTheSearch();
@@ -627,6 +737,12 @@ final class ChatReplyPreviewController
 
     private static void show(final Context context, final MessageReplyHelper.ReplyMeta meta, final boolean focus)
     {
+        // KHANDAQ (19.12.2026, as iOS): a reply chosen while an edit is open ends the edit with nothing saved, the
+        // draft back in the field; the bar was the reply's while Send still saved the edit.
+        if (isEditActive())
+        {
+            clear();
+        }
         pendingReply = meta;
         if (bar == null || headerView == null || previewView == null)
         {
@@ -634,6 +750,7 @@ final class ChatReplyPreviewController
         }
         applyTheme(context);
         showGlyph(R.drawable.kq_ic_reply);
+        showCancelSending(false);
         headerView.setText(barTitle(context, meta));
         headerView.setContentDescription(barSpoken(context, meta));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
@@ -648,6 +765,30 @@ final class ChatReplyPreviewController
         if (focus && (inputField != null))
         {
             inputField.requestFocus();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, registry C03 editPending): the plate of an open edit in its mode: the pencil and "Editing",
+     * or for a message still in transit the clock and "In transit" with Cancel sending under the plate; both in the
+     * action colour, as iOS's (ChatReplyPreviewView.setMode).
+     */
+    private static void showEditMode(final Context context)
+    {
+        final boolean inTransit = isEditInTransit();
+        showGlyph(inTransit ? R.drawable.kq_ic_clock_3 : R.drawable.kq_ic_pencil);
+        if (headerView != null)
+        {
+            headerView.setText(context.getString(inTransit ? R.string.air_filter_transit : R.string.chat_edit_header));
+        }
+        showCancelSending(inTransit);
+    }
+
+    private static void showCancelSending(final boolean shown)
+    {
+        if (cancelSendingView != null)
+        {
+            cancelSendingView.setVisibility(shown ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -666,6 +807,7 @@ final class ChatReplyPreviewController
         {
             bar.setVisibility(View.GONE);
         }
+        showCancelSending(false);
     }
 
     /**

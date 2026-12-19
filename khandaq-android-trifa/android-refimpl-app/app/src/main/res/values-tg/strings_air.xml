@@ -152,7 +152,6 @@
     <string name="air_tray_item_hint">То рафтани он метавонед онро таҳрир ё бекор кунед</string>
     <string name="air_tray_edit">Таҳрир кардан</string>
     <string name="air_tray_cancel">Бекор кардани фиристодан</string>
-    <string name="air_tray_edit_title">Таҳрири паём</string>
     <string name="air_tray_save">Захира кардан</string>
     <string name="air_tray_already_left">Он аллакай рафтааст ва дар ин ҷо тағйир дода намешавад</string>
     <string name="air_failed_retry">Фиристода нашуд. Такрор кардан</string>

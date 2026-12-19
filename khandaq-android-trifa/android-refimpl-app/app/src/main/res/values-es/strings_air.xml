@@ -172,7 +172,6 @@
     <string name="air_tray_item_hint">Puedes editarlo o cancelarlo hasta que salga</string>
     <string name="air_tray_edit">Editar</string>
     <string name="air_tray_cancel">Cancelar envío</string>
-    <string name="air_tray_edit_title">Editar mensaje</string>
     <string name="air_tray_save">Guardar</string>
     <string name="air_tray_already_left">Ya ha salido y aquí no se puede cambiar</string>
     <string name="air_failed_retry">No enviado. Reintentar</string>

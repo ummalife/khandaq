@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">تا پیش از ارسال، می‌توانید آن را ویرایش یا لغو کنید</string>
     <string name="air_tray_edit">ویرایش</string>
     <string name="air_tray_cancel">لغو ارسال</string>
-    <string name="air_tray_edit_title">ویرایش پیام</string>
     <string name="air_tray_save">ذخیره</string>
     <string name="air_tray_already_left">این پیام قبلاً ارسال شده و اینجا قابل تغییر نیست</string>
     <string name="air_failed_retry">ارسال نشد. تلاش دوباره</string>

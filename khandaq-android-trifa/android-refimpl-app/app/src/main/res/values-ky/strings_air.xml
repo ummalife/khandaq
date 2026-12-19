@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Жөнөп кеткенге чейин аны түзөтүп же жокко чыгара аласыз</string>
     <string name="air_tray_edit">Түзөтүү</string>
     <string name="air_tray_cancel">Жөнөтүүнү жокко чыгаруу</string>
-    <string name="air_tray_edit_title">Билдирүүнү түзөтүү</string>
     <string name="air_tray_save">Сактоо</string>
     <string name="air_tray_already_left">Билдирүү мурунтан эле жөнөп кеткен жана аны бул жерде өзгөртүү мүмкүн эмес</string>
     <string name="air_failed_retry">Жөнөтүлгөн жок. Кайталоо</string>

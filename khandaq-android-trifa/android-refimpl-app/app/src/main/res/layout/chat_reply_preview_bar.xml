@@ -2,92 +2,117 @@
 <!-- KHANDAQ (redesign v2, C03 reply and edit): the kit's quote over the field, on the surface: the glyph of what the
      field does (reply, or the pencil of an edit) in the action colour, the name in the action colour and the words in
      the second ink after a stripe of the action colour, and the X that drops it, 12 apart. AirChatPanel.styleReplyBar
-     and ChatReplyPreviewController draw the same over the first frame. -->
+     and ChatReplyPreviewController draw the same over the first frame. KHANDAQ (redesign v2, registry C03
+     editPending, 19.12.2026): the edit of a message still in transit has the clock and "In transit" on the plate and
+     Cancel sending under it, as on iOS (ChatReplyPreviewView). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/chat_reply_preview_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="?attr/kqSurface"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:paddingStart="@dimen/kq_space_12"
     android:paddingTop="@dimen/kq_space_8"
     android:paddingEnd="@dimen/kq_space_12"
     android:visibility="gone">
 
-    <ImageView
-        android:id="@+id/chat_reply_glyph"
-        android:layout_width="@dimen/kq_size_icon"
-        android:layout_height="@dimen/kq_size_icon"
-        android:layout_marginEnd="@dimen/kq_space_12"
-        android:importantForAccessibility="no"
-        android:src="@drawable/kq_ic_reply"
-        app:tint="?attr/kqAccent" />
-
-    <!-- The quote: the stripe as tall as its words, as the kit's border at the start of them. -->
     <LinearLayout
-        android:layout_width="0dp"
+        android:id="@+id/chat_reply_row"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/kq_space_12"
-        android:layout_weight="1"
-        android:baselineAligned="false"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
-            android:id="@+id/chat_reply_accent_bar"
-            android:layout_width="@dimen/kq_stroke_rule"
-            android:layout_height="match_parent"
-            android:layout_marginEnd="@dimen/kq_space_8"
-            android:background="?attr/kqAccent" />
-
-        <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
         <ImageView
-            android:id="@+id/circle_quote_picture"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginEnd="8dp"
+            android:id="@+id/chat_reply_glyph"
+            android:layout_width="@dimen/kq_size_icon"
+            android:layout_height="@dimen/kq_size_icon"
+            android:layout_marginEnd="@dimen/kq_space_12"
             android:importantForAccessibility="no"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
+            android:src="@drawable/kq_ic_reply"
+            app:tint="?attr/kqAccent" />
 
+        <!-- The quote: the stripe as tall as its words, as the kit's border at the start of them. -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/kq_space_12"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/chat_reply_header"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Quote.Title"
-                android:textColor="?attr/kqAccent" />
+            <View
+                android:id="@+id/chat_reply_accent_bar"
+                android:layout_width="@dimen/kq_stroke_rule"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="@dimen/kq_space_8"
+                android:background="?attr/kqAccent" />
 
-            <TextView
-                android:id="@+id/chat_reply_preview_text"
-                android:layout_width="match_parent"
+            <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
+            <ImageView
+                android:id="@+id/circle_quote_picture"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="center_vertical"
+                android:layout_marginEnd="8dp"
+                android:importantForAccessibility="no"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="2"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Quote.Text"
-                android:textColor="?attr/kqInk2" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/chat_reply_header"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Quote.Title"
+                    android:textColor="?attr/kqAccent" />
+
+                <TextView
+                    android:id="@+id/chat_reply_preview_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Quote.Text"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
         </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/chat_reply_cancel"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
+            android:background="@drawable/air_bg_composer_button"
+            android:contentDescription="@string/chat_reply_cancel"
+            android:scaleType="center"
+            android:src="@drawable/kq_ic_x"
+            app:tint="?attr/kqInk2" />
+
     </LinearLayout>
 
-    <ImageButton
-        android:id="@+id/chat_reply_cancel"
-        android:layout_width="@dimen/kq_size_target_android"
-        android:layout_height="@dimen/kq_size_target_android"
-        android:background="@drawable/air_bg_composer_button"
-        android:contentDescription="@string/chat_reply_cancel"
-        android:scaleType="center"
-        android:src="@drawable/kq_ic_x"
-        app:tint="?attr/kqInk2" />
+    <!-- KHANDAQ (redesign v2, registry C03 editPending): under the plate of an edit of a message still in transit, the
+         kit's quiet words in danger: the edit ends with nothing saved and the message is called off, as the tray's
+         Cancel sending does (AirChatPanel.cancelSendingOfTheEdit). Under the glyph's start, a 48dp target. -->
+    <TextView
+        android:id="@+id/chat_reply_cancel_sending"
+        style="@style/Widget.KQ.Air.Button.Link"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical|start"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:text="@string/air_tray_cancel"
+        android:textAlignment="viewStart"
+        android:textColor="?attr/kqDanger"
+        android:visibility="gone" />
 
 </LinearLayout>

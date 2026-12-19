@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Bis sie gesendet ist, können Sie sie bearbeiten oder abbrechen</string>
     <string name="air_tray_edit">Bearbeiten</string>
     <string name="air_tray_cancel">Senden abbrechen</string>
-    <string name="air_tray_edit_title">Nachricht bearbeiten</string>
     <string name="air_tray_save">Speichern</string>
     <string name="air_tray_already_left">Sie ist bereits gesendet und kann hier nicht mehr geändert werden</string>
     <string name="air_failed_retry">Nicht gesendet. Erneut versuchen</string>

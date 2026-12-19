@@ -1182,7 +1182,7 @@
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Вы остановили загрузку.";
 "air_file_stopped_app_closed" = "Загрузка прервалась, когда Khandaq был закрыт.";
-"air_file_stopped_sender_offline_format" = "%@ не в сети. Скачайте снова, когда он(а) вернётся.";
+"air_file_stopped_sender_offline_format" = "%@ не в сети. Скачайте снова, когда отправитель вернётся в сеть.";
 "air_file_stopped_silence_format" = "От %@ ничего не приходило целую минуту.";
 "air_file_failed_outgoing" = "Не отправлено";
 "air_file_waits_accept_format" = "Ждёт, когда %@ примет файл";

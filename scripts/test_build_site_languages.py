@@ -305,6 +305,35 @@ class VerifierLanguages(unittest.TestCase):
                 self.assertIn("not 404 in pa-Arab", problem)
 
 
+class Descriptions(unittest.TestCase):
+    PAGE = '<head><meta name="description" content="%s"></head>'
+
+    def test_a_description_in_its_bounds_passes(self):
+        self.assertEqual(bs.description_problems("de", "de/index.html", self.PAGE % ("a" * 120)), [])
+        self.assertEqual(bs.description_problems("de", "de/index.html", self.PAGE % ("a" * 155)), [])
+
+    def test_a_description_too_long_or_too_short_is_named(self):
+        for length in (119, 156, 247):
+            with self.subTest(length=length):
+                found = bs.description_problems("de", "de/index.html", self.PAGE % ("a" * length))
+                self.assertEqual(len(found), 1)
+                self.assertTrue(found[0].startswith(f"de: the description of de/index.html has {length} characters"))
+
+    def test_an_entity_counts_as_one_character(self):
+        self.assertEqual(bs.description_problems("fr", "fr/index.html", self.PAGE % ("&amp;" * 150)), [])
+
+    def test_chinese_and_japanese_have_their_own_bounds(self):
+        for code in ("zh", "ja"):
+            with self.subTest(code=code):
+                self.assertEqual(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 80)), [])
+                self.assertEqual(len(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 130))), 1)
+                self.assertEqual(len(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 55))), 1)
+
+    def test_a_page_without_a_description_is_named(self):
+        self.assertEqual(bs.description_problems("de", "de/privacy.html", "<head></head>"),
+                         ['de: de/privacy.html has no <meta name="description">'])
+
+
 class Repository(unittest.TestCase):
     def test_every_language_and_its_pages_are_complete_and_written(self):
         files, problems, _ = bs.build(False)

@@ -334,6 +334,53 @@ class Descriptions(unittest.TestCase):
                          ['de: de/privacy.html has no <meta name="description">'])
 
 
+class PageNames(unittest.TestCase):
+    def test_a_title_or_h1_two_pages_share_is_named_on_both(self):
+        files = {
+            bs.WEB / "ur" / "changelog.html": "<title>A: Khandaq</title><h1>تبدیلیاں</h1>",
+            bs.WEB / "pnb" / "changelog.html": "<title>B: Khandaq</title><h1 class='x'>تبدیلیاں</h1>",
+            bs.WEB / "de" / "changelog.html": "<title>C: Khandaq</title><h1>Änderungen</h1>",
+        }
+        self.assertEqual(bs.shared_name_problems(files), [
+            "ur: the <h1> of ur/changelog.html is also on pnb/changelog.html: تبدیلیاں",
+            "pnb: the <h1> of pnb/changelog.html is also on ur/changelog.html: تبدیلیاں",
+        ])
+
+    def test_names_are_compared_as_a_reader_sees_them(self):
+        files = {
+            bs.WEB / "downloads" / "index.html": "<title>Downloads: Khandaq &amp; more</title><h1>One</h1>",
+            bs.WEB / "nl" / "downloads" / "index.html": "<title>Downloads:  Khandaq &amp; more</title><h1>Two</h1>",
+            bs.WEB / "de" / "index.html": "<title>Start</title><h1>A <em>new</em>\n messenger</h1>",
+            bs.WEB / "fr" / "index.html": "<title>Accueil</title><h1>A new messenger</h1>",
+            bs.WEB / "fr" / "link.json": "<h1>A new messenger</h1>",
+        }
+        self.assertEqual(bs.shared_name_problems(files), [
+            "en: the <title> of downloads/index.html is also on nl/downloads/index.html: Downloads: Khandaq & more",
+            "nl: the <title> of nl/downloads/index.html is also on downloads/index.html: Downloads: Khandaq & more",
+            "de: the <h1> of de/index.html is also on fr/index.html: A new messenger",
+            "fr: the <h1> of fr/index.html is also on de/index.html: A new messenger",
+        ])
+
+
+class Titles(unittest.TestCase):
+    def test_a_title_over_the_limit_is_named_but_not_in_chinese_or_japanese(self):
+        files = {
+            bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("a" * 66),
+            bs.WEB / "de" / "index.html": "<title>%s</title>" % ("a" * 65),
+            bs.WEB / "index.html": "<title>%s</title>" % ("a" * 70),
+            bs.WEB / "zh" / "index.html": "<title>%s</title>" % ("字" * 80),
+            bs.WEB / "ja" / "privacy.html": "<title>%s</title>" % ("字" * 80),
+        }
+        self.assertEqual(bs.title_problems(files), [
+            "fr: the title of fr/index.html has 66 characters, more than 65: " + "a" * 66,
+            "en: the title of index.html has 70 characters, more than 65: " + "a" * 70,
+        ])
+
+    def test_an_entity_in_a_title_counts_as_one_character(self):
+        files = {bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("&amp;" * 65)}
+        self.assertEqual(bs.title_problems(files), [])
+
+
 class Repository(unittest.TestCase):
     def test_every_language_and_its_pages_are_complete_and_written(self):
         files, problems, _ = bs.build(False)

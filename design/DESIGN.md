@@ -1564,7 +1564,11 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   profile the change of ground is its edge), the status bar on the same surface and the navigation bar on it too,
   or on the tabs' field fill while they show; edge to edge (Android 16) the main screen's root paints those two
   strips, which the window no longer does. Until then it stood on the page's ground and closed with a hairline,
-  a seam over the list of Settings once that lay on the surface.
+  a seam over the list of Settings once that lay on the surface. Its way back is the kit's arrow (arrow-left) in the
+  second ink, as every bare icon button of the kit and the actions at its end, the arrow 30 from the edge, the
+  title 18 from the edge without it and 59 after it, an action 6 from the other edge (`AirScreenKit.kitBar`); every
+  page's bar takes the same, so a section of Settings and a page opened from it stand alike. Until then the
+  platform's heavier arrow stood in the ink, the title at the platform's 72 from the edge after it.
 - **The header's glyph (redesign v2, C11, Android):** a screen's header may carry one action as a glyph at its end
   (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
   screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the

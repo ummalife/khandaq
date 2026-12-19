@@ -26,7 +26,7 @@
 
         <!-- KHANDAQ (redesign v2): the kit's top bar over Settings and My profile, as every page's
              (AirScreenActivity): 64 high (bar-android), its buttons a target of 48 in its middle; the title in the
-             kit's one size is MainHeaderBrandingHelper's. -->
+             kit's one size is MainHeaderBrandingHelper's, the way back and the title's place AirScreenKit.kitBar's. -->
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"

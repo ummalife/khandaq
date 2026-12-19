@@ -3054,17 +3054,12 @@ public class MainActivity extends KqActivity
 
     private void apply_main_header_icon_tint(final Toolbar toolbar)
     {
-        // KHANDAQ (task 16, APP-01): the ink of the palette in force, not the resource's Air.
-        final int iconTint = AirUi.color(this, R.color.kq_ink);
+        // KHANDAQ (task 16, APP-01): the ink of the palette in force, not the resource's Air. KHANDAQ (redesign v2,
+        // C02): the kit's bar, as every page's (AirScreenActivity): its way back the kit's arrow in the second ink,
+        // the title where the kit puts it with the arrow and without it.
         if (toolbar != null)
         {
-            final Drawable nav = toolbar.getNavigationIcon();
-            if (nav != null)
-            {
-                final Drawable tinted = DrawableCompat.wrap(nav.mutate());
-                DrawableCompat.setTint(tinted, iconTint);
-                toolbar.setNavigationIcon(tinted);
-            }
+            AirScreenKit.kitBar(toolbar, getSupportActionBar());
         }
     }
 
@@ -3074,7 +3069,9 @@ public class MainActivity extends KqActivity
         {
             return;
         }
-        final int iconTint = ContextCompat.getColor(this, R.color.tg_chat_title);
+        // KHANDAQ (redesign v2, C02): an action of the kit's bar is a bare icon button in the second ink (More over
+        // My profile), as its way back and the actions of every page (Widget.KQ.Air.IconButton); in the palette in force.
+        final int iconTint = AirUi.color(this, R.color.kq_ink_2);
         for (int i = 0; i < menu.size(); i++)
         {
             final MenuItem item = menu.getItem(i);

@@ -4246,7 +4246,7 @@
 				CODE_SIGN_ENTITLEMENTS = Antidote/Antidote.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 143045;
+				CURRENT_PROJECT_VERSION = 143046;
 				DEVELOPMENT_TEAM = DQRPWB97AB;
 				ENABLE_BITCODE = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
@@ -4256,7 +4256,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				KHANDAQ_PUSH_AUTH_SECRET = "";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.43;
+				MARKETING_VERSION = 1.4.44;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger;
 				PRODUCT_MODULE_NAME = Antidote;
 				PRODUCT_NAME = Khandaq;
@@ -4281,7 +4281,7 @@
 				CLANG_STATIC_ANALYZER_MODE = deep;
 				CODE_SIGN_ENTITLEMENTS = Antidote/Antidote.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 143045;
+				CURRENT_PROJECT_VERSION = 143046;
 				DEVELOPMENT_TEAM = DQRPWB97AB;
 				ENABLE_BITCODE = NO;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
@@ -4291,7 +4291,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				KHANDAQ_PUSH_AUTH_SECRET = "";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.4.43;
+				MARKETING_VERSION = 1.4.44;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger;
 				PRODUCT_MODULE_NAME = Antidote;
 				PRODUCT_NAME = Khandaq;
@@ -4376,8 +4376,8 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				CURRENT_PROJECT_VERSION = 143045;
-				MARKETING_VERSION = 1.4.43;
+				CURRENT_PROJECT_VERSION = 143046;
+				MARKETING_VERSION = 1.4.44;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger.pushextension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -4404,8 +4404,8 @@
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				CURRENT_PROJECT_VERSION = 143045;
-				MARKETING_VERSION = 1.4.43;
+				CURRENT_PROJECT_VERSION = 143046;
+				MARKETING_VERSION = 1.4.44;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger.pushextension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -4431,10 +4431,10 @@
 				INFOPLIST_FILE = shareextension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.4.43;
+				MARKETING_VERSION = 1.4.44;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
-				CURRENT_PROJECT_VERSION = 143045;
+				CURRENT_PROJECT_VERSION = 143046;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger.shareextension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -4459,10 +4459,10 @@
 				INFOPLIST_FILE = shareextension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 1.4.43;
+				MARKETING_VERSION = 1.4.44;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
-				CURRENT_PROJECT_VERSION = 143045;
+				CURRENT_PROJECT_VERSION = 143046;
 				PRODUCT_BUNDLE_IDENTIFIER = org.khandaq.messenger.shareextension;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

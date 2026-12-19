@@ -991,6 +991,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                             rows.clear();
                             title = null;
                         }
+                        else if (lineUnderCard(key))
+                        {
+                            // KHANDAQ (redesign v2, C11 Startup): the same, for a row whose line changes while the
+                            // screen stands (Work in the background, back from the battery settings): the footnote
+                            // follows it.
+                            addPlateWithLine(column, title, rows, preference);
+                            rows.clear();
+                            title = null;
+                        }
                     }
                 }
                 addPlate(column, title, rows);
@@ -1036,11 +1045,13 @@ public class SettingsActivity extends AppCompatPreferenceActivity
 
         /**
          * KHANDAQ (redesign v2, C11 Chats; DIFFS.md W1, main's decisions 17.12.2026): a switch whose line stands under
-         * its card as the kit's footnote, one per group, not under its title: Group system messages.
+         * its card as the kit's footnote, one per group, not under its title: Group system messages. KHANDAQ (redesign
+         * v2, C11 Startup): and Work in the background, what Android allows now, under the card of Startup, whose rows
+         * the kit draws on one line each.
          */
         static boolean lineUnderCard(final String key)
         {
-            return "conference_show_system_messages".equals(key);
+            return "conference_show_system_messages".equals(key) || BACKGROUND_WORK_KEY.equals(key);
         }
 
         /** The heading of the card {@link #opensCard} opens; 0 for a card with none. */
@@ -1247,6 +1258,28 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             }
         }
 
+        /**
+         * The rows on their card under {@code title}, and under it the kit's footnote with the line of {@code
+         * preference}, which follows that line whenever the rows are brought in step with their preferences.
+         */
+        private void addPlateWithLine(final LinearLayout column, @Nullable final CharSequence title,
+                                      final List<View> rows, final Preference preference)
+        {
+            if (rows.isEmpty())
+            {
+                return;
+            }
+            final Context context = column.getContext();
+            final TextView line = AirScreenKit.note(context, preference.getSummary());
+            AirScreenKit.addSection(column, title, null,
+                                    AirScreenKit.plateOf(context, rows.toArray(new View[0])), line);
+            airRows.add(() -> {
+                final CharSequence summary = preference.getSummary();
+                line.setText(summary);
+                line.setVisibility(summary == null || summary.length() == 0 ? View.GONE : View.VISIBLE);
+            });
+        }
+
         private View rowFor(final Context context, final Preference preference, final boolean unsafe)
         {
             if (preference instanceof TwoStatePreference)
@@ -1384,7 +1417,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 }
             });
             airRows.add(() -> {
-                row.detail(preference.getSummary());
+                // A line that stands under its card says nothing under the title (lineUnderCard).
+                row.detail(preference.getKey() != null && lineUnderCard(preference.getKey()) ? null
+                                                                                            : preference.getSummary());
                 showEnabled(row, preference.isEnabled());
             });
             return row;

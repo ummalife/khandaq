@@ -268,30 +268,59 @@ class Flags(unittest.TestCase):
 
 class StructuredData(unittest.TestCase):
     @staticmethod
-    def data(block: str) -> dict:
-        return json.loads(re.fullmatch(r'<script type="application/ld\+json">(.*)</script>', block, re.S).group(1))
+    def nodes(page: str) -> list[dict]:
+        found = []
+        for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+            data = json.loads(block)
+            found += data.get("@graph", [data])
+        return found
 
-    def test_every_other_home_page_carries_the_organization_of_the_english_one(self):
-        organization = self.data(bs.structured_data("home", "de", ""))
-        self.assertEqual(organization["@type"], "Organization")
-        self.assertEqual(organization["@id"], "https://khandaq.org/#organization")
-        for field in ("name", "url", "logo", "sameAs"):
-            self.assertTrue(organization.get(field), field)
-        self.assertEqual(bs.structured_data("home", "en", ""), "")  # web/index.html holds its own
+    @staticmethod
+    def page(code: str, rel: str) -> str:
+        return (bs.WEB / (rel if code == "en" else f"{code}/{rel}")).read_text(encoding="utf-8")
+
+    def test_every_home_page_has_the_organization_the_website_and_a_dated_web_page(self):
+        dates = json.loads(bs.PAGE_DATES.read_text(encoding="utf-8"))["pages"]
+        for lang in bs.LANGS:
+            code = lang["code"]
+            with self.subTest(code=code):
+                nodes = {node["@id"]: node for node in self.nodes(self.page(code, "index.html"))}
+                organization = nodes["https://khandaq.org/#organization"]
+                self.assertEqual(organization["@type"], "Organization")  # the type itself, not a subtype
+                for field in ("name", "url", "logo", "sameAs"):
+                    self.assertTrue(organization.get(field), field)
+                self.assertEqual(nodes["https://khandaq.org/#website"]["@type"], "WebSite")
+                url = "https://khandaq.org" + bs.url_of("home", code)
+                webpage = nodes[f"{url}#webpage"]
+                self.assertEqual(webpage["@type"], "WebPage")
+                self.assertEqual(webpage["inLanguage"], lang["hreflang"])
+                self.assertEqual(webpage["dateModified"], dates["index.html" if code == "en" else f"{code}/index.html"]["date"])
+
+    def test_every_changelog_is_an_article_from_the_first_release_to_the_newest(self):
+        days = sorted(json.loads(path.read_text(encoding="utf-8"))["date"] for path in bs.RELEASES.glob("*.json"))
+        for lang in bs.LANGS:
+            code = lang["code"]
+            with self.subTest(code=code):
+                articles = [n for n in self.nodes(self.page(code, "changelog.html")) if n["@type"] == "Article"]
+                self.assertEqual(len(articles), 1)
+                article = articles[0]
+                self.assertEqual((article["datePublished"], article["dateModified"]), (days[0], days[-1]))
+                self.assertEqual(article["publisher"], {"@id": "https://khandaq.org/#organization"})
+                self.assertEqual(article["mainEntityOfPage"], "https://khandaq.org" + bs.url_of("changelog", code))
+                self.assertEqual(article["inLanguage"], lang["hreflang"])
+                self.assertTrue(article["headline"])
+
+    def test_a_page_keeps_its_day_until_its_content_changes(self):
+        known, seen = {}, {}
+        first = bs.page_date("de/index.html", '<link href="/style.css?v=aaa">Hallo', known, seen)
+        self.assertEqual(first, bs.TODAY)
+        kept = {"de/index.html": {"sha256": seen["de/index.html"]["sha256"], "date": "2026-01-02"}}
+        self.assertEqual(bs.page_date("de/index.html", '<link href="/style.css?v=bbb">Hallo', kept, {}), "2026-01-02")
+        self.assertEqual(bs.page_date("de/index.html", '<link href="/style.css?v=aaa">Hallo!', kept, {}), bs.TODAY)
 
     def test_the_english_home_page_has_no_app_node(self):
-        page = (bs.WEB / "index.html").read_text(encoding="utf-8")
-        graph = self.data(re.search(r'<script type="application/ld\+json">.*?</script>', page, re.S).group(0))["@graph"]
-        self.assertEqual([node["@type"] for node in graph], ["Organization", "WebSite"])
-
-    def test_a_changelog_is_a_web_page_of_the_day_of_the_newest_release(self):
-        page = self.data(bs.structured_data("changelog", "zh", "<title>更新日志：Khandaq Messenger</title>"))
-        self.assertEqual(page["@type"], "WebPage")
-        self.assertEqual(page["url"], "https://khandaq.org/zh/changelog.html")
-        self.assertEqual(page["inLanguage"], "zh-Hans")
-        self.assertEqual(page["name"], "更新日志：Khandaq Messenger")
-        newest = max(json.loads(p.read_text(encoding="utf-8"))["date"] for p in bs.RELEASES.glob("*.json"))
-        self.assertEqual(page["dateModified"], newest)
+        nodes = self.nodes(self.page("en", "index.html"))
+        self.assertNotIn("SoftwareApplication", [node["@type"] for node in nodes])
 
     def test_other_pages_get_none(self):
         self.assertEqual(bs.structured_data("privacy", "de", ""), "")

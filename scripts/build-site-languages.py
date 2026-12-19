@@ -30,6 +30,7 @@ Standard library and node (the English of the invitation page is read from web/a
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -38,6 +39,7 @@ import subprocess
 import sys
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -160,8 +162,10 @@ def title_problems(files: dict[Path, str]) -> list[str]:
     problems = []
     low, high = TITLE_CHARS
     for path, text in files.items():
+        if path.suffix != ".html":
+            continue
         rel = path.relative_to(WEB).as_posix()
-        if path.suffix != ".html" or page_group(rel) not in INDEXED:
+        if page_group(rel) not in INDEXED:
             continue
         for found in PAGE_NAMES["title"].findall(text):
             words = unicodedata.normalize("NFC", reader_words(found))
@@ -737,9 +741,18 @@ def head_region(group: str, code: str, indent: str, *extra: str) -> str:
 
 
 # KHANDAQ (SEO, 19.12.2026): structured data in every language. The English home page holds the site's
-# Organization and WebSite; the home page of every other language gets the same Organization (one @id), and
-# the changelog of every language is a WebPage whose dateModified is the day of the newest release.
+# Organization and WebSite (web/index.html); the home page of every other language gets the same two nodes (one @id
+# each), and every home page a WebPage whose dateModified is the day its content last changed (page_date). The
+# changelog of every language is an Article from the day of the first release to the day of the newest one.
 RELEASES = ROOT / "changelog" / "releases"
+ORGANIZATION = f"{SITE}/#organization"
+WEBSITE = f"{SITE}/#website"
+# The day each home page last changed, by the hash of its content (tools/site-i18n/page-dates.json): a build
+# that changes a page's content gives it the day of that build, one that does not keeps the day it has. The asset
+# stamps (?v=) are not content. A page changed without a build is stale for --check, its date with it.
+PAGE_DATES = I18N / "page-dates.json"
+DATE_SLOT = "@khandaq-date-modified@"
+TODAY = datetime.now(timezone.utc).date().isoformat()
 
 
 def json_ld(data: dict) -> str:
@@ -748,43 +761,69 @@ def json_ld(data: dict) -> str:
     return f'<script type="application/ld+json">{text}</script>'
 
 
-def organization_ld() -> str:
-    """The Organization of the English home page's structured data, for the home page of another language."""
+def english_nodes() -> dict[str, dict]:
+    """The nodes of the English home page's structured data, by @type."""
     page = (WEB / TEMPLATES["home"]).read_text(encoding="utf-8")
-    found = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
-    if not found:
-        raise SystemExit("ERROR: web/index.html has no structured data")
-    nodes = json.loads(found.group(1)).get("@graph", [])
-    organization = next((node for node in nodes if node.get("@type") == "Organization"), None)
-    if organization is None:
-        raise SystemExit("ERROR: the structured data of web/index.html has no Organization")
-    return json_ld({"@context": "https://schema.org", **organization})
+    nodes = {}
+    for block in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S):
+        data = json.loads(block)
+        nodes.update({node.get("@type"): node for node in data.get("@graph", [data])})
+    for kind in ("Organization", "WebSite"):
+        if kind not in nodes:
+            raise SystemExit(f"ERROR: the structured data of web/index.html has no {kind}")
+    return nodes
 
 
-def latest_release() -> str:
-    """The day of the newest release of changelog/releases: the day the changelog last changed."""
-    days = [json.loads(path.read_text(encoding="utf-8"))["date"] for path in RELEASES.glob("*.json")]
+def release_days() -> list[str]:
+    """The days of the releases of changelog/releases, oldest first."""
+    days = sorted(json.loads(path.read_text(encoding="utf-8"))["date"] for path in RELEASES.glob("*.json"))
     if not days:
         raise SystemExit("ERROR: no release in changelog/releases")
-    return max(days)
+    return days
+
+
+def page_title(page: str) -> str:
+    title = re.search(r"<title>(.*?)</title>", page, re.S)
+    return reader_words(title.group(1)) if title else "Khandaq Messenger"
 
 
 def changelog_ld(code: str, page: str) -> str:
-    """The changelog of a language as a WebPage, its name the page's title. After a release the pages are
-    written again, or --check finds them stale."""
+    """The changelog of a language as an Article: published the day of the first release, modified the day of the
+    newest. After a release the pages are written again, or --check finds them stale."""
     url = SITE + url_of("changelog", code)
-    title = re.search(r"<title>(.*?)</title>", page, re.S)
-    data = {"@context": "https://schema.org", "@type": "WebPage", "@id": f"{url}#webpage", "url": url,
-            "name": reader_words(title.group(1)) if title else "Khandaq", "inLanguage": BY_CODE[code]["hreflang"],
-            "dateModified": latest_release(), "isPartOf": {"@id": f"{SITE}/#website"},
-            "publisher": {"@id": f"{SITE}/#organization"}}
-    return json_ld(data)
+    days = release_days()
+    return json_ld({"@context": "https://schema.org", "@type": "Article", "@id": f"{url}#article",
+                    "headline": page_title(page), "inLanguage": BY_CODE[code]["hreflang"], "mainEntityOfPage": url,
+                    "publisher": {"@id": ORGANIZATION}, "datePublished": days[0], "dateModified": days[-1]})
+
+
+def home_ld(code: str, page: str) -> str:
+    """A home page: the Organization and WebSite of the English one (only there written by hand), and a WebPage whose
+    dateModified page_date fills in."""
+    url = SITE + url_of("home", code)
+    webpage = {"@type": "WebPage", "@id": f"{url}#webpage", "url": url, "name": page_title(page),
+               "inLanguage": BY_CODE[code]["hreflang"], "dateModified": DATE_SLOT, "isPartOf": {"@id": WEBSITE},
+               "publisher": {"@id": ORGANIZATION}}
+    if code == "en":
+        return json_ld({"@context": "https://schema.org", **webpage})
+    nodes = english_nodes()
+    return json_ld({"@context": "https://schema.org", "@graph": [nodes["Organization"], nodes["WebSite"], webpage]})
+
+
+def page_date(rel: str, page: str, known: dict, seen: dict) -> str:
+    """The day the content of a page last changed (PAGE_DATES), recorded in seen."""
+    content = re.sub(r"\?v=[0-9a-f]+", "?v=", page.replace("\r\n", "\n"))
+    digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+    before = known.get(rel, {})
+    day = before["date"] if before.get("sha256") == digest else TODAY
+    seen[rel] = {"sha256": digest, "date": day}
+    return day
 
 
 def structured_data(group: str, code: str, page: str) -> str:
     """The structured data the head region carries for a page: "" where the page has none of its own."""
-    if group == "home" and code != "en":
-        return organization_ld()
+    if group == "home":
+        return home_ld(code, page)
     if group == "changelog":
         return changelog_ld(code, page)
     return ""
@@ -1130,6 +1169,10 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         if entry["key"] in NOTES:
             entry["note"] = NOTES[entry["key"]]
 
+    # The day each home page last changed (page_date).
+    known = json.loads(PAGE_DATES.read_text(encoding="utf-8"))["pages"] if PAGE_DATES.is_file() else {}
+    seen: dict[str, dict] = {}
+
     # Hand-written pages: only their regions.
     ru = Catalog("ru", allow_missing)
     for rel, (group, code) in HAND.items():
@@ -1142,6 +1185,8 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
             text = replace_region(text, HEAD_BEGIN, HEAD_END, lambda ind, g=group, c=code, x=ld: head_region(g, c, ind, x), rel)
         text = replace_region(text, PICK_BEGIN, PICK_END,
                               lambda ind, g=group, c=code, cat=catalog: pick_region(g, c, ind, lambda k: words_in(cat, k)), rel)
+        if DATE_SLOT in text:
+            text = text.replace(DATE_SLOT, page_date(rel, text, known, seen))
         files[path] = text
     link = (WEB / LINK_PAGE).read_text(encoding="utf-8")
     files[WEB / LINK_PAGE] = replace_region(link, PICK_BEGIN, PICK_END,
@@ -1196,6 +1241,8 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
                               text, count=1, flags=re.S)
             if group in INDEXED:
                 problems += description_problems(code, f"{code}/{TEMPLATES[group]}", text)
+            if DATE_SLOT in text:
+                text = text.replace(DATE_SLOT, page_date(f"{code}/{TEMPLATES[group]}", text, known, seen))
             files[WEB / code / TEMPLATES[group]] = text
         files[WEB / code / "link.json"] = json.dumps(link_words(english, catalog, link_page, code),
                                                      ensure_ascii=False, indent=1) + "\n"
@@ -1216,6 +1263,10 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
     problems += [f"ru: missing: {m}" for m in sorted(set(ru.missing))]
     problems += [f"ru: broken: {b}" for b in sorted(set(ru.broken))]
     files[WEB / "sitemap.xml"] = sitemap()
+    files[PAGE_DATES] = json.dumps({
+        "comment": "The day each home page of khandaq.org last changed, by the hash of its content: written by "
+                   "scripts/build-site-languages.py (page_date), the dateModified of the page's WebPage. Do not edit.",
+        "pages": dict(sorted((seen if not only else {**known, **seen}).items()))}, ensure_ascii=False, indent=1) + "\n"
     # The flags of the picker are painted by style.css (flags_css).
     style = (WEB / "style.css").read_text(encoding="utf-8")
     files[WEB / "style.css"] = replace_region(style, FLAGS_CSS_BEGIN, FLAGS_CSS_END, flags_css, "style.css")

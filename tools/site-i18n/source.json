@@ -1597,7 +1597,7 @@
    ]
   },
   {
-   "key": "Changelog: Khandaq Messenger",
+   "key": "Changelog: every Khandaq Messenger release",
    "where": [
     "changelog.html: html > head > meta @content",
     "changelog.html: html > head > title"
@@ -1622,7 +1622,7 @@
    ]
   },
   {
-   "key": "Privacy Policy: Khandaq",
+   "key": "Privacy Policy: Khandaq Messenger",
    "where": [
     "privacy.html: html > head > meta @content",
     "privacy.html: html > head > title"
@@ -2120,7 +2120,7 @@
    ]
   },
   {
-   "key": "Downloads: Khandaq Messenger",
+   "key": "Direct downloads: Khandaq Messenger",
    "where": [
     "downloads/index.html: html > head > meta @content",
     "downloads/index.html: html > head > title"

@@ -399,11 +399,11 @@ class Descriptions(unittest.TestCase):
     PAGE = '<head><meta name="description" content="%s"></head>'
 
     def test_a_description_in_its_bounds_passes(self):
-        self.assertEqual(bs.description_problems("de", "de/index.html", self.PAGE % ("a" * 120)), [])
+        self.assertEqual(bs.description_problems("de", "de/index.html", self.PAGE % ("a" * 110)), [])
         self.assertEqual(bs.description_problems("de", "de/index.html", self.PAGE % ("a" * 155)), [])
 
     def test_a_description_too_long_or_too_short_is_named(self):
-        for length in (119, 156, 247):
+        for length in (109, 156, 247):
             with self.subTest(length=length):
                 found = bs.description_problems("de", "de/index.html", self.PAGE % ("a" * length))
                 self.assertEqual(len(found), 1)
@@ -412,12 +412,15 @@ class Descriptions(unittest.TestCase):
     def test_an_entity_counts_as_one_character(self):
         self.assertEqual(bs.description_problems("fr", "fr/index.html", self.PAGE % ("&amp;" * 150)), [])
 
-    def test_chinese_and_japanese_have_their_own_bounds(self):
+    def test_chinese_and_japanese_are_counted_as_every_script(self):
         for code in ("zh", "ja"):
             with self.subTest(code=code):
-                self.assertEqual(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 80)), [])
-                self.assertEqual(len(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 130))), 1)
-                self.assertEqual(len(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 55))), 1)
+                self.assertEqual(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 120)), [])
+                self.assertEqual(len(bs.description_problems(code, f"{code}/index.html", self.PAGE % ("字" * 86))), 1)
+
+    def test_a_letter_written_with_its_mark_apart_is_one_character(self):
+        decomposed = "a\u0301" * 110  # á as a and a combining acute: NFC makes it one
+        self.assertEqual(bs.description_problems("yo", "yo/index.html", self.PAGE % decomposed), [])
 
     def test_a_page_without_a_description_is_named(self):
         self.assertEqual(bs.description_problems("de", "de/privacy.html", "<head></head>"),
@@ -453,21 +456,31 @@ class PageNames(unittest.TestCase):
 
 
 class Titles(unittest.TestCase):
-    def test_a_title_over_the_limit_is_named_but_not_in_chinese_or_japanese(self):
+    def test_a_title_of_an_indexed_page_outside_its_bounds_is_named_in_every_script(self):
         files = {
-            bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("a" * 66),
-            bs.WEB / "de" / "index.html": "<title>%s</title>" % ("a" * 65),
-            bs.WEB / "index.html": "<title>%s</title>" % ("a" * 70),
-            bs.WEB / "zh" / "index.html": "<title>%s</title>" % ("字" * 80),
-            bs.WEB / "ja" / "privacy.html": "<title>%s</title>" % ("字" * 80),
+            bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("a" * 61),
+            bs.WEB / "de" / "index.html": "<title>%s</title>" % ("a" * 60),
+            bs.WEB / "privacy.html": "<title>%s</title>" % ("a" * 29),
+            bs.WEB / "nl" / "changelog.html": "<title>%s</title>" % ("a" * 30),
+            bs.WEB / "zh" / "privacy.html": "<title>%s</title>" % ("字" * 12),
+            bs.WEB / "ja" / "downloads" / "index.html": "<title>%s</title>" % ("字" * 40),
         }
         self.assertEqual(bs.title_problems(files), [
-            "fr: the title of fr/index.html has 66 characters, more than 65: " + "a" * 66,
-            "en: the title of index.html has 70 characters, more than 65: " + "a" * 70,
+            "fr: the title of fr/index.html has 61 characters, not 30 to 60: " + "a" * 61,
+            "en: the title of privacy.html has 29 characters, not 30 to 60: " + "a" * 29,
+            "zh: the title of zh/privacy.html has 12 characters, not 30 to 60: " + "字" * 12,
         ])
 
+    def test_pages_no_search_engine_indexes_have_no_bounds(self):
+        files = {
+            bs.WEB / "404.html": "<title>Not here</title>",
+            bs.WEB / "de" / "404.html": "<title>Nicht hier</title>",
+            bs.WEB / "link.html": "<title>Khandaq</title>",
+        }
+        self.assertEqual(bs.title_problems(files), [])
+
     def test_an_entity_in_a_title_counts_as_one_character(self):
-        files = {bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("&amp;" * 65)}
+        files = {bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("&amp;" * 60)}
         self.assertEqual(bs.title_problems(files), [])
 
 

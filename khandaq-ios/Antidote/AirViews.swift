@@ -29,9 +29,17 @@ enum AirIcon {
         guard let icon = image(name) else {
             return nil
         }
+        // KHANDAQ (19.12.2026, the RTL audit): the copy is drawn as the glyph runs left to right, and only the view that
+        // shows it mirrors it. A process started right to left (a phone in Arabic) loads the catalog's right-to-left
+        // look, which draws mirrored in the traits of the moment; the copy, marked to mirror once more, then pointed
+        // the way back of every screen to the left there (an Arabic picked in the app on an English phone did not).
+        let leftToRight = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: .leftToRight)])
+        let glyph = UIImage(named: "kq-" + name, in: nil, compatibleWith: leftToRight) ?? icon
         let size = CGSize(width: side, height: side)
         let drawn = UIGraphicsImageRenderer(size: size).image { _ in
-            icon.draw(in: CGRect(origin: .zero, size: size))
+            leftToRight.performAsCurrent {
+                glyph.draw(in: CGRect(origin: .zero, size: size))
+            }
         }.withRenderingMode(.alwaysTemplate)
         return keepingDirection(of: icon, drawn)
     }

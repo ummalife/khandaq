@@ -306,6 +306,55 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertEqual(navigation.viewControllers.count, 1, "the back button did not go back")
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): the chevron of the way back, the stack's item and the one in the title of a
+    /// conversation, is drawn as it runs left to right, pointing left, and marked to mirror, whatever the direction of
+    /// the moment it is made in; the view that shows it in a right-to-left bar turns it to point right, once. On a phone
+    /// in Arabic it was drawn already mirrored, then mirrored again: it pointed left on the right of every bar. Run in a
+    /// process started in Arabic too (xcodebuild -testLanguage ar), where the catalog gives its right-to-left look.
+    func testTheWayBackPointsToTheStartOfTheLanguage() throws {
+        for direction in [UITraitEnvironmentLayoutDirection.leftToRight, .rightToLeft] {
+            let moment = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: direction)])
+            var made: UIImage?
+            moment.performAsCurrent {
+                made = AirIcon.image("chevron-left", side: StackBack.side)
+            }
+            let chevron = try XCTUnwrap(made, "no chevron")
+            XCTAssertTrue(chevron.flipsForRightToLeftLayoutDirection, "\(direction.rawValue): the chevron does not turn right to left")
+            let (tip, ends) = try tipAndEnds(of: chevron)
+            XCTAssertLessThan(tip, ends, "\(direction.rawValue): the chevron is drawn pointing right, so a right-to-left bar shows it pointing left")
+        }
+        XCTAssertTrue(StackBack.makeItem(target: nil, action: #selector(UIView.layoutIfNeeded)).image?.flipsForRightToLeftLayoutDirection ?? false)
+    }
+
+    /// The x of the chevron's tip (the middle row) and of the ends of its arms (the row a quarter down), in pixels, from
+    /// the opaque pixels of `image`.
+    private func tipAndEnds(of image: UIImage) throws -> (CGFloat, CGFloat) {
+        let cgImage = try XCTUnwrap(image.cgImage, "no bitmap")
+        let width = cgImage.width
+        let height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        // The mean x of the opaque pixels of a row (rows counted from the top of the picture).
+        func meanX(_ row: Int) -> CGFloat? {
+            let xs = (0..<width).filter { bytes[(row * width + $0) * 4 + 3] > 128 }
+            return xs.isEmpty ? nil : CGFloat(xs.reduce(0, +)) / CGFloat(xs.count)
+        }
+        let tip = try XCTUnwrap(meanX(height / 2), "no tip in the middle row")
+        let quarter = (height / 4...height / 2).lazy.compactMap { row in meanX(row).map { _ in row } }.first ?? height / 4
+        let ends = try XCTUnwrap(meanX(quarter), "no arm a quarter down")
+        return (tip, ends)
+    }
+
     func testTheAddButtonOfTheContactsStandsInTheMenu() throws {
         let realm: RLMRealm = try screens.profile().realm
         let objects = OCTSubmanagerObjectsMock(realm: realm)

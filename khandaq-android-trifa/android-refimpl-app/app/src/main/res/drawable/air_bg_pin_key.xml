@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (redesign stage 4, E20): a key of the PIN keypad, a pill since redesign v2 (the kit's 100 by 54):
-     sunken at rest, the strong line while pressed so the touch shows in both themes, the focus ring under a
-     keyboard. -->
+     the surface at rest on the page's ground, as the kit's keys (`.id-keys button.key`, registry C01, 19.12.2026),
+     the strong line while pressed so the touch shows in both themes, the focus ring under a keyboard. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     android:exitFadeDuration="@integer/kq_dur_tap">
     <item android:state_pressed="true">
@@ -13,14 +13,14 @@
     <item android:state_focused="true">
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/kq_radius_round" />
-            <solid android:color="?attr/kqSunken" />
+            <solid android:color="?attr/kqSurface" />
             <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/kq_radius_round" />
-            <solid android:color="?attr/kqSunken" />
+            <solid android:color="?attr/kqSurface" />
         </shape>
     </item>
 </selector>

@@ -640,13 +640,14 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   keeps the padding and the picture's top corners are square; the same at the bottom over a caption. The box
   of a picture is what each client gives it today, at most as wide as the widest bubble and at least
   `bubble-min` (120): a narrower picture is centred on the plate. The bubble is as wide as the picture.
-- **Android since the redesign v2** (the kit's `.photo-msg`, for dsg-media; owner's choice through main 16.12.2026):
+- **Android and iOS since the redesign v2** (the kit's `.photo-msg`, for dsg-media; owner's choice through main 16.12.2026;
+  iOS since 18.12.2026, #1836):
   a photo, a video, an album and a map stand `space-4` (4) in from the sides of the bubble, from its top where
   nothing stands above and from its bottom where nothing stands under, with every corner round at `bubble` less 4
   (12), cut out of the picture so the bubble's fill shows around it; a name, a quote or a forwarded line above
   keeps its padding. The bubble is the picture plus 4 on each side, at least `bubble-min` (120). A caption, a
   file's state and the meta under a picture stand 10 from the bubble's edge (4 and the kit's 6). The box of a photo
-  and the width of its caption follow docs/MEDIA-BOX.md. iOS and the desktop keep the rule above until their stage.
+  and the width of its caption follow docs/MEDIA-BOX.md. The desktop keeps the rule above until its stage.
 - **Meta over a picture** with nothing under it: a plate of `media-shade` with radius `round`, 6 from the
   bottom and the end edge of the picture, 2 and 6 of padding, the words and checks in `fixed-white` (15.37 /
   17.40), `media-seen` (6.11 / 6.92), `media-transit` (7.70 / 8.72) and `media-danger` (6.76 / 7.66). An album

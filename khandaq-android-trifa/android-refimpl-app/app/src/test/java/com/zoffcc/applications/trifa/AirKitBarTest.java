@@ -120,8 +120,9 @@ public class AirKitBarTest
         final String paint = main.substring(main.indexOf("private void paintSystemBars("));
         assertTrue(paint.contains("window.setStatusBarColor(statusBar);"));
         assertTrue(paint.contains("window.setNavigationBarColor(navigationBar);"));
-        assertTrue(paint.contains("final View root = findViewById(R.id.main_root);"));
-        assertTrue(paint.contains("root.setBackground(new AirBarStrips(root, statusBar, navigationBar));"));
+        // The root of the screen, or AppCompat's frame around it, whichever takes the bars as its padding.
+        assertTrue(paint.contains("for (final int id : new int[]{R.id.main_root, androidx.appcompat.R.id.action_bar_root})"));
+        assertTrue(paint.contains("fits.setBackground(new AirBarStrips(fits, statusBar, navigationBar));"));
         final String layout = ChatPinsTest.read("src/main/res/layout/activity_main.xml");
         final int root = layout.indexOf("<RelativeLayout");
         final String rootTag = layout.substring(root, layout.indexOf(">", root));

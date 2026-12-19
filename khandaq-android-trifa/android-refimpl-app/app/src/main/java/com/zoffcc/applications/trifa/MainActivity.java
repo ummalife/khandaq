@@ -11439,8 +11439,10 @@ public class MainActivity extends KqActivity
 
     /**
      * KHANDAQ (redesign v2, C02): the colours under the status bar and the navigation bar: the window's, and edge to edge
-     * (Android 16 for an app that targets it), where the window paints neither, the strips of the root's ground
-     * (AirBarStrips).
+     * (Android 16 for an app that targets it), where the window paints neither, the strips of the ground of the view
+     * that takes the bars as its padding (AirBarStrips): the root of this screen, which fits the system windows, or
+     * AppCompat's frame around it (action_bar_root), which fits them too and takes them first when it is given them.
+     * Each paints its own padding; the other has none, and its ground stays under what covers it.
      */
     @SuppressWarnings("deprecation")
     private void paintSystemBars(@ColorInt final int statusBar, @ColorInt final int navigationBar)
@@ -11451,18 +11453,21 @@ public class MainActivity extends KqActivity
             window.setStatusBarColor(statusBar);
             window.setNavigationBarColor(navigationBar);
         }
-        final View root = findViewById(R.id.main_root);
-        if (root == null)
+        for (final int id : new int[]{R.id.main_root, androidx.appcompat.R.id.action_bar_root})
         {
-            return;
-        }
-        if (root.getBackground() instanceof AirBarStrips)
-        {
-            ((AirBarStrips) root.getBackground()).setColours(statusBar, navigationBar);
-        }
-        else
-        {
-            root.setBackground(new AirBarStrips(root, statusBar, navigationBar));
+            final View fits = findViewById(id);
+            if (fits == null)
+            {
+                continue;
+            }
+            if (fits.getBackground() instanceof AirBarStrips)
+            {
+                ((AirBarStrips) fits.getBackground()).setColours(statusBar, navigationBar);
+            }
+            else
+            {
+                fits.setBackground(new AirBarStrips(fits, statusBar, navigationBar));
+            }
         }
     }
 

@@ -13,12 +13,13 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 /**
- * KHANDAQ (redesign v2, C02): the ground of the main screen's root under the system bars, edge to edge (Android 16 for
- * an app that targets it, where Window.setStatusBarColor and setNavigationBarColor paint nothing). The root fits the
- * system windows, so its padding is the strip under the status bar at the top and the strip under the navigation bar
- * at the bottom, and only its ground shows there: the top strip takes the colour of the bar under it, the rest the
- * colour of what stands over the navigation bar (the tab bar or the page). Before edge to edge the window keeps the
- * bars out of the root, which then has no such padding, and the window's own colours paint them.
+ * KHANDAQ (redesign v2, C02): the ground of a view of the main screen that fits the system windows (its root, or
+ * AppCompat's frame around it), edge to edge (Android 16 for an app that targets it, where Window.setStatusBarColor
+ * and setNavigationBarColor paint nothing). The one given the bars takes them as its padding: the strip under the
+ * status bar at the top and the strip under the navigation bar at the bottom, where only its ground shows: the top
+ * strip takes the colour of the bar under it, the rest the colour of what stands over the navigation bar (the tab bar or
+ * the page). Before edge to edge the window keeps the bars out of both, which then have no such padding, and the
+ * window's own colours paint them.
  */
 final class AirBarStrips extends Drawable
 {

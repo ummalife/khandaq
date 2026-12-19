@@ -73,6 +73,14 @@ final class ChatGalleryRead
         final long circleMs;
         /** A picture a new member got as a preview (docs/DESIGN-history-new-members.md rule 31). */
         final boolean preview;
+        /**
+         * Theirs not here: its size and the bytes of it here already, 0 when not known (KHANDAQ, 19.12.2026: the room a
+         * download in place needs, section 6 item 5).
+         */
+        final long sizeBytes;
+        final long doneBytes;
+        /** The name of its file, as the words of no room name it. */
+        final String fileName;
         /** Its album, to page through in the viewer; null for an item alone. */
         @Nullable
         MediaAlbumUi.Album album;
@@ -101,6 +109,46 @@ final class ChatGalleryRead
             model = b.model;
             circleMs = b.circleMs;
             preview = b.preview;
+            sizeBytes = b.sizeBytes;
+            doneBytes = b.doneBytes;
+            fileName = b.fileName;
+        }
+
+        /**
+         * KHANDAQ (19.12.2026, docs/CHAT-GALLERY.md section 6 item 5): this item as it stands once a tap started its
+         * download where it stands: coming, with what of it came, until the next read says where it is.
+         */
+        Item coming()
+        {
+            final Builder b = new Builder();
+            b.group = group;
+            b.id = id;
+            b.row = row;
+            b.kind = kind;
+            b.state = ChatGallery.State.COMING;
+            b.tap = ChatGallery.tapOf(kind, ChatGallery.State.COMING);
+            b.ours = ours;
+            b.percent = Math.max(0, percent);
+            b.timeMs = timeMs;
+            b.time = time;
+            b.name = name;
+            b.glyph = glyph;
+            b.kindAndSize = kindAndSize;
+            b.audioFile = audioFile;
+            b.author = author;
+            b.path = path;
+            b.vfs = vfs;
+            b.mediaPath = mediaPath;
+            b.exportPath = exportPath;
+            b.model = model;
+            b.circleMs = circleMs;
+            b.preview = preview;
+            b.sizeBytes = sizeBytes;
+            b.doneBytes = doneBytes;
+            b.fileName = fileName;
+            final Item coming = new Item(b);
+            coming.album = album;
+            return coming;
         }
 
         /** What tells a change of what it shows: the next read keeps the screen as it is when none changed. */
@@ -136,6 +184,9 @@ final class ChatGalleryRead
         Object model;
         long circleMs = -1L;
         boolean preview;
+        long sizeBytes;
+        long doneBytes;
+        String fileName = "";
     }
 
     /** What one read found. */
@@ -406,6 +457,7 @@ final class ChatGalleryRead
         b.timeMs = MessageClock.shownMs(m);
         b.time = AirUi.localDigits(context, MessageClock.timeOfDay(context, b.timeMs));
         final String fileName = AirFileEntry.directFileName(m);
+        b.fileName = (fileName == null) ? "" : fileName;
         final VideoMessages.Shown circle = CircleRows.direct(m);
         final boolean voiceNote = HelperFiletransfer.isVoiceMessage(m);
         ChatGallery.Transfer transfer = ChatGallery.Transfer.DONE;
@@ -432,6 +484,10 @@ final class ChatGalleryRead
             else
             {
                 transfer = directTransfer(m, b);
+                if (b.sizeBytes <= 0L)
+                {
+                    b.sizeBytes = Math.max(0L, ChatFileBubbleHelper.resolveMessageFileSize(m));
+                }
             }
         }
         final LargeFileRules.TheirFileKind picture;
@@ -481,6 +537,8 @@ final class ChatGalleryRead
         if ((ft != null) && (ft.filesize > 0))
         {
             b.percent = percent(ft.current_position, ft.filesize);
+            b.sizeBytes = ft.filesize;
+            b.doneBytes = Math.max(0L, Math.min(ft.current_position, ft.filesize));
         }
         if (wait == FileResume.Wait.STOPPED)
         {
@@ -517,6 +575,7 @@ final class ChatGalleryRead
         final String fileName = !TextUtils.isEmpty(g.file_name) ? g.file_name
                                                                 : ChatMediaHelper.fileDisplayName(g.text, null,
                                                                                                   g.filename_fullpath);
+        b.fileName = (fileName == null) ? "" : fileName;
         final VideoMessages.Shown circle = CircleRows.group(g);
         final boolean voiceNote = HelperFiletransfer.isGroupVoiceMessage(g);
         ChatGallery.Transfer transfer = ChatGallery.Transfer.DONE;
@@ -543,6 +602,8 @@ final class ChatGalleryRead
             else
             {
                 transfer = groupTransfer(g, b);
+                b.sizeBytes = Math.max(0L, g.filesize);
+                b.doneBytes = (b.percent > 0) ? (b.sizeBytes * b.percent) / 100L : 0L;
             }
         }
         final LargeFileRules.TheirFileKind picture;

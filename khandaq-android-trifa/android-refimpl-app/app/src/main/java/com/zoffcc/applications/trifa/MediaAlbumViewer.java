@@ -47,21 +47,28 @@ final class MediaAlbumViewer
     /** How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first). */
     static final long PENDING_MS = 30_000L;
 
-    /** The items of an album that are here, and which one a viewer shows. */
+    /**
+     * The items a viewer pages through, and which one it shows: an album's items that are here, or (KHANDAQ, 19.12.2026,
+     * docs/CHAT-GALLERY.md section 6 item 1) the photos and videos of a chat's gallery that are here. Each row has its
+     * place among its album's items, "2 of 5" ({place, count}, null for an item alone), and its album's caption.
+     */
     private static final class Pages
     {
         final List<Object> rows;
+        final List<int[]> places;
+        final List<String> captions;
         final int at;
-        final String caption;
         final long openedAtMs;
         WeakReference<Activity> previous;
         GestureDetector gestures;
 
-        Pages(final List<Object> rows, final int at, final String caption, final long openedAtMs)
+        Pages(final List<Object> rows, final List<int[]> places, final List<String> captions, final int at,
+              final long openedAtMs)
         {
             this.rows = Collections.unmodifiableList(rows);
+            this.places = Collections.unmodifiableList(places);
+            this.captions = Collections.unmodifiableList(captions);
             this.at = at;
-            this.caption = caption;
             this.openedAtMs = openedAtMs;
         }
     }
@@ -93,12 +100,32 @@ final class MediaAlbumViewer
                 here.add(row);
             }
         }
-        pending = (at < 0) ? null : new Pages(here, at, album.captionText(context), System.currentTimeMillis());
-        final Object row = (at < 0) ? null : here.get(at);
-        if (row != null)
+        final List<int[]> places = new ArrayList<>(here.size());
+        final List<String> captions = new ArrayList<>(here.size());
+        final String caption = album.captionText(context);
+        for (int i = 0; i < here.size(); i++)
         {
-            openOne(context, row);
+            places.add(new int[]{i + 1, here.size()});
+            captions.add(caption);
         }
+        pages(context, here, places, captions, at);
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, docs/CHAT-GALLERY.md section 6 item 1): opens {@code rows[at]} (a Message or a GroupMessage
+     * that is here) in its viewer, which then pages through {@code rows}; {@code places} says each one's place among its
+     * album's items ({place, count}, or null for an item alone) and {@code captions} its album's caption (or null).
+     */
+    static void pages(final Context context, final List<Object> rows, final List<int[]> places,
+                      final List<String> captions, final int at)
+    {
+        if ((at < 0) || (at >= rows.size()) || (places.size() != rows.size()) || (captions.size() != rows.size()))
+        {
+            pending = null;
+            return;
+        }
+        pending = new Pages(rows, places, captions, at, System.currentTimeMillis());
+        openOne(context, rows.get(at));
     }
 
     private static void openOne(final Context context, final Object row)
@@ -236,7 +263,7 @@ final class MediaAlbumViewer
         }
         page.previous = null;
         showWhere(activity, page);
-        showCaption(activity, page.caption);
+        showCaption(activity, page.captions.get(page.at));
 
         final int minDistance = Math.round(48 * activity.getResources().getDisplayMetrics().density);
         final int minVelocity = ViewConfiguration.get(activity).getScaledMinimumFlingVelocity() * 4;
@@ -305,20 +332,25 @@ final class MediaAlbumViewer
         {
             return false;
         }
-        final Pages next = new Pages(new ArrayList<>(page.rows), to, page.caption, System.currentTimeMillis());
+        final Pages next = new Pages(new ArrayList<>(page.rows), new ArrayList<>(page.places),
+                                     new ArrayList<>(page.captions), to, System.currentTimeMillis());
         next.previous = new WeakReference<>(activity);
         pending = next;
         openOne(activity, page.rows.get(to));
         return true;
     }
 
-    /** "2 of 5" in the middle of the bottom bar (redesign v2, C05 viewer; it followed the date before). */
+    /**
+     * "2 of 5" in the middle of the bottom bar (redesign v2, C05 viewer; it followed the date before): the item's place
+     * among its album's items that are here; nothing for an item alone.
+     */
     private static void showWhere(final Activity activity, final Pages page)
     {
         final TextView where = activity.findViewById(R.id.media_viewer_where);
-        if (where != null)
+        final int[] place = page.places.get(page.at);
+        if ((where != null) && (place != null))
         {
-            where.setText(activity.getString(R.string.album_viewer_count, page.at + 1, page.rows.size()));
+            where.setText(activity.getString(R.string.album_viewer_count, place[0], place[1]));
         }
     }
 

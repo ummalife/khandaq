@@ -3470,6 +3470,54 @@ final class SwipeAndLanguageUITests: XCTestCase {
         galleryShot("gallery-downloading")
     }
 
+    /// KHANDAQ (iOS 26 and 27, 19.12.2026, redesign registry ios-C06): the titles of the bars are in the tree VoiceOver
+    /// reads, one element each in the bar, as the system's title is: a page's title (the group's dossier, the contact
+    /// profile), the two lines of Members and of Attachments read together, and a conversation's name. They stood 0
+    /// points tall in the bar, and the tree held the bar's buttons alone. That each is a header is the unit tests'
+    /// (ThemeChromeTest): the tree of the UI tests does not say an element's traits. The bars go to the run's artifacts
+    /// as bar-*.txt.
+    func testBarTitlesAreInTheTreeVoiceOverReads() {
+        let lang = "en"
+        func barTitle(_ shot: String, file: StaticString = #file, line: UInt = #line) -> String {
+            let bar = app.navigationBars.firstMatch
+            let title = bar.descendants(matching: .any)[AirBarTitleIdentifier.value]
+            let found = title.waitForExistence(timeout: 5)
+            try? bar.debugDescription.write(toFile: Self.artifactsDir + "bar-\(shot).txt", atomically: true, encoding: .utf8)
+            XCTAssertTrue(found, "no title in the bar of \(shot):\n\(bar.debugDescription)", file: file, line: line)
+            return found ? title.label : ""
+        }
+        let founderGroup = demoString("demo_s2_group_founder", lang)
+        XCTAssertTrue(openGroup(named: founderGroup), "no group \(founderGroup)")
+        app.buttons["air.chat.title"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
+        XCTAssertEqual(barTitle("group-dossier"), appString("air_group_dossier_title", lang))
+
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
+        let members = barTitle("members")
+        XCTAssertTrue(members.hasPrefix(appString("air_group_members", lang) + ", "), members)
+        XCTAssertTrue(members.contains(" online"), "the counts are not heard: \(members)")
+
+        app.buttons["BackButton"].tap()
+        let files = app.descendants(matching: .any)["air.group.dossier.files"]
+        let scroll = app.scrollViews.element(boundBy: 0)
+        for _ in 0..<6 where !(files.exists && files.isHittable) {
+            scroll.swipeUp()
+        }
+        XCTAssertTrue(files.exists && files.isHittable, "no Attachments in the dossier")
+        files.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chat.gallery.tabs"].waitForExistence(timeout: 5), "no gallery")
+        let gallery = barTitle("gallery")
+        XCTAssertEqual(gallery, appString("attachments_title", lang) + ", " + founderGroup)
+
+        let amina = demoString("demo_s2_amina", lang)
+        XCTAssertTrue(openConversation(with: amina), "no conversation with \(amina)")
+        let name = app.navigationBars.firstMatch.descendants(matching: .any)["air.chat.title"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5) && name.label.contains(amina), "the name of the chat is not heard")
+        name.tap()
+        XCTAssertTrue(app.otherElements["air.chat.dossier"].waitForExistence(timeout: 5), "no contact profile")
+        XCTAssertEqual(barTitle("contact-profile"), appString("air_dossier_page_title", lang))
+    }
+
     /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026): the dossier of the group you
     /// founded lists no member; its row Members opens their screen, with the counts and Invite and Group settings in its
     /// bar, the search, the members, and a member's actions from their row. The screens go to the run's artifacts as
@@ -5666,4 +5714,9 @@ extension SwipeAndLanguageUITests {
         while Date() < deadline
         return false
     }
+}
+
+/// The identifier the app gives the title of a bar (AirBarTitle.identifier): the UI tests do not link the app's code.
+private enum AirBarTitleIdentifier {
+    static let value = "air.bar.title"
 }

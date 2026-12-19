@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md): the rules of the gallery of a chat, apart from the screen
@@ -71,6 +73,20 @@ final class ChatGallery
         COMING,
         STOPPED,
         UNSHOWN
+    }
+
+    /**
+     * Section 6, item 5 (version 2): what a tap on an item that is not here does where it stands, the gallery staying
+     * open. Vectors: state's inPlace.
+     */
+    enum InPlace
+    {
+        /** Its download starts, the one its entry's Download or Download again starts. */
+        DOWNLOAD,
+        /** A file of Khandaq Community held here is shown, as its entry's Show shows it (MED-11). */
+        SHOW,
+        /** It is on its way: nothing more starts. */
+        WAIT
     }
 
     /** Section 6: what a tap on an item does. */
@@ -292,6 +308,91 @@ final class ChatGallery
             default:
                 return State.STOPPED;
         }
+    }
+
+    /**
+     * Section 6, item 5: what a tap on an item that is not here does where it stands; null for one that is here, whose
+     * tap is its kind's (tapOf).
+     */
+    @Nullable
+    static InPlace inPlace(final State state)
+    {
+        switch (state)
+        {
+            case WAITING:
+            case STOPPED:
+                return InPlace.DOWNLOAD;
+            case UNSHOWN:
+                return InPlace.SHOW;
+            case COMING:
+            case PREPARING:
+                return InPlace.WAIT;
+            case HERE:
+            default:
+                return null;
+        }
+    }
+
+    /** One page of the viewer opened from the gallery: its item, and its place among its album's items that are here. */
+    static final class Page<T>
+    {
+        final T item;
+        /** From 1; 0 for an item that is no album's. */
+        final int place;
+        /** The album's items that are here; 0 for an item that is no album's. */
+        final int count;
+
+        Page(final T item, final int place, final int count)
+        {
+            this.item = item;
+            this.place = place;
+            this.count = count;
+        }
+    }
+
+    /**
+     * Section 6, item 1 (version 2): the pages of the viewer opened from Photos and videos, in the gallery's order (the
+     * sections given, the newest day first; an album's items together, in its order): every photo and video that is
+     * here ({@code viewable}), an item of an album numbered among the album's items that are here ({@code albumOf}: the
+     * same object for the items of one album, null for an item alone). An item not here and a circle are no pages.
+     */
+    static <T> List<Page<T>> viewerPages(final List<Section<T>> sections, final Predicate<T> viewable,
+                                         final Function<T, Object> albumOf)
+    {
+        final List<T> here = new ArrayList<>();
+        final Map<Object, Integer> counts = new HashMap<>();
+        for (final Section<T> section : sections)
+        {
+            for (final T item : section.items)
+            {
+                if (viewable.test(item))
+                {
+                    here.add(item);
+                    final Object album = albumOf.apply(item);
+                    if (album != null)
+                    {
+                        final Integer was = counts.get(album);
+                        counts.put(album, (was == null) ? 1 : was + 1);
+                    }
+                }
+            }
+        }
+        final List<Page<T>> pages = new ArrayList<>(here.size());
+        final Map<Object, Integer> placed = new HashMap<>();
+        for (final T item : here)
+        {
+            final Object album = albumOf.apply(item);
+            if (album == null)
+            {
+                pages.add(new Page<>(item, 0, 0));
+                continue;
+            }
+            final Integer was = placed.get(album);
+            final int place = (was == null) ? 1 : was + 1;
+            placed.put(album, place);
+            pages.add(new Page<>(item, place, counts.get(album)));
+        }
+        return pages;
     }
 
     /** What a tap does: by its kind once it is here; anything not here, and a circle, goes to its message. */

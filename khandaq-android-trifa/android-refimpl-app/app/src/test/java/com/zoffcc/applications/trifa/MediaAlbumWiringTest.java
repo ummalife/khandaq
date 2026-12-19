@@ -247,7 +247,10 @@ public class MediaAlbumWiringTest
         // The swipe that closes is left alone: a page turns on a throw clearly more across than down.
         assertTrue(viewer.contains("(Math.abs(dx)<=Math.abs(dy)*1.5f)"));
         assertFalse(viewer.contains("MediaSwipeDismissLayout.attach("));
-        assertTrue(viewer.contains("activity.getString(R.string.album_viewer_count,page.at+1,page.rows.size())"));
+        // "2 of 5": each page's place among its album's items that are here (an album's, or the gallery's pages,
+        // docs/CHAT-GALLERY.md section 6 item 1); an item alone says none.
+        assertTrue(viewer.contains("activity.getString(R.string.album_viewer_count,place[0],place[1])"));
+        assertTrue(viewer.contains("places.add(newint[]{i+1,here.size()});"));
     }
 
     // ---- actions (1.4, section 5) ----

@@ -2557,7 +2557,7 @@
     <message>
         <source>%1 is offline. Download it again when they are back.</source>
         <comment>file entry of theirs that stopped; %1 is its sender</comment>
-        <translation>%1 не в сети. Скачайте снова, когда он(а) вернётся.</translation>
+        <translation>%1 не в сети. Скачайте снова, когда отправитель вернётся в сеть.</translation>
     </message>
     <message>
         <source>Nothing came from %1 for a minute.</source>

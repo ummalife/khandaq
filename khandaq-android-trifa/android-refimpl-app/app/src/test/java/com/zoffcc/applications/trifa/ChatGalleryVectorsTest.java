@@ -136,6 +136,10 @@ public class ChatGalleryVectorsTest
         }
     }
 
+    /**
+     * Sections 5 and 6: an item's state, its mark and its tap; and, since version 2 of the contract (19.12.2026), what a
+     * tap on an item not here does where it stands (inPlace, ChatGallery.inPlace), null for one that is here.
+     */
     @Test
     public void an_item_not_here_shows_its_mark_and_goes_to_its_message()
     {
@@ -154,6 +158,10 @@ public class ChatGalleryVectorsTest
             final String mark = (state == ChatGallery.State.HERE) ? null : name(state);
             assertEquals(name, expect.get("mark").isJsonNull() ? null : expect.get("mark").getAsString(), mark);
             assertEquals(name, expect.get("tap").getAsString(), name(ChatGallery.tapOf(kind, state)));
+            assertTrue(name, expect.has("inPlace"));
+            final ChatGallery.InPlace inPlace = ChatGallery.inPlace(state);
+            assertEquals(name, expect.get("inPlace").isJsonNull() ? null : expect.get("inPlace").getAsString(),
+                         (inPlace == null) ? null : inPlace.name().toLowerCase(Locale.ROOT));
         }
     }
 

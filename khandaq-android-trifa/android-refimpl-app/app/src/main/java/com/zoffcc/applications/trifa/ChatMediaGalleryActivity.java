@@ -118,6 +118,11 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     private final List<WeakReference<Activity>> viewers = new ArrayList<>();
     /** How far an item under way is now, read since the last read of all; by id. */
     private final Map<Long, Integer> progressOf = new HashMap<>();
+    /**
+     * KHANDAQ (19.12.2026, section 6 item 5): the items whose download a tap started where they stand, drawn coming
+     * until the next read says where they are.
+     */
+    private final Map<Long, ChatGalleryRead.Item> comingNow = new HashMap<>();
     private final ChatGalleryPace pace = new ChatGalleryPace(new ChatGalleryPace.Timer()
     {
         @Override
@@ -508,8 +513,10 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             finish();
             return;
         }
-        final boolean changed = (shown == null) || !shown.signature.equals(result.signature) || !progressOf.isEmpty();
+        final boolean changed = (shown == null) || !shown.signature.equals(result.signature) || !progressOf.isEmpty()
+                                || !comingNow.isEmpty();
         progressOf.clear();
+        comingNow.clear();
         shown = result;
         final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
         toolbar.setSubtitle(result.title);
@@ -659,7 +666,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                 for (int i = 0; i < places.size(); i++)
                 {
                     final ChatGalleryMosaic.Place place = places.get(i);
-                    final ChatGalleryRead.Item item = section.items.get(i);
+                    final ChatGalleryRead.Item item = shownAs(section.items.get(i));
                     final Entry tile = new Entry(TYPE_TILE, item.id, item, day);
                     tile.column = place.column;
                     tile.rowInDay = place.row;
@@ -691,8 +698,9 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             else
             {
                 boolean first = true;
-                for (final ChatGalleryRead.Item item : section.items)
+                for (final ChatGalleryRead.Item read : section.items)
                 {
+                    final ChatGalleryRead.Item item = shownAs(read);
                     out.add(new Entry(TYPE_ROW, item.id, item, first ? day : null));
                     first = false;
                 }
@@ -709,15 +717,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         switch (item.tap)
         {
             case VIEW:
-                if (item.album != null)
-                {
-                    // An item of an album pages through the album's items that are here, and no further.
-                    MediaAlbumViewer.open(this, item.album, item.id);
-                }
-                else
-                {
-                    open(item);
-                }
+                view(item);
                 break;
             case OPEN:
                 open(item);
@@ -727,9 +727,179 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                 break;
             case MESSAGE:
             default:
-                toMessage(item);
+                final ChatGallery.InPlace action = ChatGallery.inPlace(item.state);
+                if (action == null)
+                {
+                    // A circle (section 6, item 4).
+                    toMessage(item);
+                }
+                else
+                {
+                    inPlace(action, item);
+                }
                 break;
         }
+    }
+
+    /** The item as the screen draws it: coming, where a tap started its download since the last read. */
+    private ChatGalleryRead.Item shownAs(final ChatGalleryRead.Item item)
+    {
+        final ChatGalleryRead.Item coming = comingNow.get(item.id);
+        return (coming != null) ? coming : item;
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, section 6 item 1; Khandaq Testers 9617, inbox #233): a photo or a video opens in the viewer,
+     * which pages through every photo and video of Photos and videos that is here, in the gallery's order; an album's
+     * item says its place among the album's items that are here, with the album's caption. It paged through an album
+     * only, and an item alone did not page.
+     */
+    private void view(final ChatGalleryRead.Item item)
+    {
+        final List<ChatGallery.Section<ChatGalleryRead.Item>> media = (shown == null)
+                                                                       ? null
+                                                                       : shown.tabs.get(ChatGallery.Tab.MEDIA.ordinal());
+        final List<ChatGallery.Page<ChatGalleryRead.Item>> pages = (media == null)
+                ? new ArrayList<>()
+                : ChatGallery.viewerPages(media, ChatMediaGalleryActivity::viewable, each -> each.album);
+        final List<Object> rows = new ArrayList<>(pages.size());
+        final List<int[]> places = new ArrayList<>(pages.size());
+        final List<String> captions = new ArrayList<>(pages.size());
+        final Map<MediaAlbumUi.Album, String> captionOf = new HashMap<>();
+        int at = -1;
+        for (final ChatGallery.Page<ChatGalleryRead.Item> page : pages)
+        {
+            if (page.item.id == item.id)
+            {
+                at = rows.size();
+            }
+            rows.add(page.item.row);
+            places.add((page.count > 0) ? new int[]{page.place, page.count} : null);
+            final MediaAlbumUi.Album album = page.item.album;
+            if (album == null)
+            {
+                captions.add(null);
+            }
+            else
+            {
+                // One read of each album's caption for all its items.
+                if (!captionOf.containsKey(album))
+                {
+                    captionOf.put(album, album.captionText(this));
+                }
+                captions.add(captionOf.get(album));
+            }
+        }
+        if (at < 0)
+        {
+            open(item);
+            return;
+        }
+        MediaAlbumViewer.pages(this, rows, places, captions, at);
+    }
+
+    /** A page of the viewer: a photo or a video that is here. */
+    static boolean viewable(final ChatGalleryRead.Item item)
+    {
+        return (item.tap == ChatGallery.Tap.VIEW) && (item.state == ChatGallery.State.HERE)
+               && ((item.kind == ChatGallery.Kind.PHOTO) || (item.kind == ChatGallery.Kind.VIDEO));
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, section 6 item 5; Khandaq Testers 9617, inbox #233): an item that is not here does where it
+     * stands what its entry offers, the gallery staying open; it went to its message. Show in chat stays the way there.
+     */
+    private void inPlace(final ChatGallery.InPlace action, final ChatGalleryRead.Item item)
+    {
+        switch (action)
+        {
+            case WAIT:
+                // On its way: its ring says how far it came.
+                return;
+            case SHOW:
+                // A file of Khandaq Community held before its Show: Android holds none (it is not shown before its
+                // bytes come), so it goes to its entry, whose Show shows it.
+                toMessage(item);
+                return;
+            case DOWNLOAD:
+            default:
+                download(item);
+        }
+    }
+
+    /**
+     * The download its entry's Download or Download again starts, only with room for it here (docs/LARGE-FILES.md
+     * section 2; the words of the conversation's no room): a person's file accepted (it waits for the person while they
+     * are away and goes on when they are back: the gallery says so), or asked of its sender again; a member's file asked
+     * of its sender alone, not while they are offline (the words of its entry's note). The item stands coming at once.
+     */
+    private void download(final ChatGalleryRead.Item item)
+    {
+        final String noRoom = noRoomWords(item);
+        if (noRoom != null)
+        {
+            sayOver(noRoom);
+            return;
+        }
+        if (item.row instanceof GroupMessage)
+        {
+            final GroupMessage g = (GroupMessage) item.row;
+            if (!HelperGroup.is_group_message_sender_online(g))
+            {
+                sayOver(AirFileEntry.stoppedText(this, LargeFileRules.StoppedNote.SENDER_OFFLINE,
+                                                 AirFileEntry.groupSenderInSentence(this, g)));
+                return;
+            }
+            // The entry's Accept and Download again (AirFileEntry.applyGroupState): one call.
+            ChatTransferProgressHelper.groupCallbacks(this, g, false).onRetry();
+        }
+        else if (item.row instanceof Message)
+        {
+            final Message m = (Message) item.row;
+            if (item.state == ChatGallery.State.WAITING)
+            {
+                // The entry's Accept (MessageListHolder_file_incoming_state_pause_not_yet_accepted).
+                final FileRowFacts.Facts drawn = FileRowFacts.drawnFrom(m);
+                FileRowFacts.whenKnown(m, drawn, () -> HelperFiletransfer.accept_incoming_filetransfer_by_person(m));
+            }
+            else
+            {
+                // The entry's Download again.
+                ChatTransferProgressHelper.directCallbacks(this, list, m, false).onRetry();
+            }
+            if (!HelperFiletransfer.is_dm_sender_online(m.tox_friendpubkey))
+            {
+                sayOver(getString(R.string.air_file_waits_connection));
+            }
+        }
+        else
+        {
+            return;
+        }
+        comingNow.put(item.id, item.coming());
+        draw();
+        pace.changed();
+    }
+
+    /** The words of no room for the rest of {@code item}'s bytes here, as the conversation says them; null with room. */
+    @Nullable
+    private String noRoomWords(final ChatGalleryRead.Item item)
+    {
+        final long needed = Math.max(0L, item.sizeBytes - item.doneBytes);
+        final long free = OutgoingFileLimit.freeBytes(getDir("vfs", MODE_PRIVATE).getAbsolutePath());
+        if ((item.sizeBytes <= 0L) || !OutgoingFileLimit.noSpace(needed, free))
+        {
+            return null;
+        }
+        return OutgoingFileLimit.noSpaceWords(getString(R.string.air_file_no_space_format), item.fileName,
+                                              AirByteSize.text(this, LargeFileRules.freeSpaceNeeded(needed)),
+                                              AirByteSize.text(this, free));
+    }
+
+    /** Words over the gallery, where the person is, as the conversation says them: a toast. */
+    private void sayOver(final String words)
+    {
+        AirToast.show(findViewById(R.id.air_screen_root), words);
     }
 
     /** Opens a file that is here as a tap on its entry does: the viewer, the PDF reader or another app. */

@@ -200,6 +200,8 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         StoragePermission.onResult(this, requestCode);
+        // KHANDAQ (19.12.2026): and to the question of the tile "Show recent photos" (RecentMediaAccess).
+        RecentMediaAccess.onResult(this, requestCode);
     }
 
     @Override

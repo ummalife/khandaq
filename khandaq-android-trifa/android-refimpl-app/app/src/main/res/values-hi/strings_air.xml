@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">भेजें</string>
     <string name="air_compose_attach">फ़ाइल अटैच करें</string>
+    <string name="air_attach_show_recent">हाल की तस्वीरें दिखाएँ</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">रास्ते में: %1$d मैसेज</item>
         <item quantity="other">रास्ते में: %1$d मैसेज</item>

@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Жіберу</string>
     <string name="air_compose_attach">Файл тіркеу</string>
+    <string name="air_attach_show_recent">Соңғы фотоларды көрсету</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Жолда: %1$d хабар</item>
         <item quantity="other">Жолда: %1$d хабар</item>

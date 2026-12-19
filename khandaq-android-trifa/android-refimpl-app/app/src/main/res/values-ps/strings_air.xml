@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">لېږل</string>
     <string name="air_compose_attach">فایل ضمیمه کړئ</string>
+    <string name="air_attach_show_recent">وروستي انځورونه وښایه</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">په لاره کې: %1$d پیغام</item>
         <item quantity="other">په لاره کې: %1$d پیغامونه</item>

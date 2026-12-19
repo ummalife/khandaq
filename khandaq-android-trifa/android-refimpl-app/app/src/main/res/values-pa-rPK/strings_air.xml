@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">گھلو</string>
     <string name="air_compose_attach">فائل نال لاؤ</string>
+    <string name="air_attach_show_recent">حالیہ تصویراں وکھاؤ</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">رستے وچ: %1$d سنیہا</item>
         <item quantity="other">رستے وچ: %1$d سنیہے</item>

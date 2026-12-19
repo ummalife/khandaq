@@ -140,6 +140,7 @@
     </plurals>
     <string name="air_compose_send">Fi ránṣẹ́</string>
     <string name="air_compose_attach">So fáìlì mọ́ ọn</string>
+    <string name="air_attach_show_recent">Fi àwọn fọ́tò àìpẹ́ hàn</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">Lójú ọ̀nà: ìfiránṣẹ́ %1$d</item>
     </plurals>

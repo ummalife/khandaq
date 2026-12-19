@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Bişînin</string>
     <string name="air_compose_attach">Pelekî lê zêde bikin</string>
+    <string name="air_attach_show_recent">Wêneyên dawî nîşan bide</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Di rê de: %1$d peyam</item>
         <item quantity="other">Di rê de: %1$d peyam</item>

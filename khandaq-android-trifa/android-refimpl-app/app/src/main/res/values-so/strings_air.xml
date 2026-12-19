@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Dir</string>
     <string name="air_compose_attach">Ku lifaaq fayl</string>
+    <string name="air_attach_show_recent">Muuji sawirrada dhowaan</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Jidka ku jira: %1$d fariin</item>
         <item quantity="other">Jidka ku jira: %1$d fariimood</item>

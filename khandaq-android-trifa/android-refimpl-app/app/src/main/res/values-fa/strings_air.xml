@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">ارسال</string>
     <string name="air_compose_attach">پیوست کردن فایل</string>
+    <string name="air_attach_show_recent">نمایش عکس‌های اخیر</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">در راه: %1$d پیام</item>
         <item quantity="other">در راه: %1$d پیام</item>

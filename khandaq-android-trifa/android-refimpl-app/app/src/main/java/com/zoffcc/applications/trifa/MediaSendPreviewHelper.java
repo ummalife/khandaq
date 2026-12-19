@@ -217,17 +217,14 @@ public final class MediaSendPreviewHelper
         return out;
     }
 
-    /** KHANDAQ (Figma attachments grid): is the device media-read permission granted? */
+    /**
+     * KHANDAQ (Figma attachments grid): is the device media-read permission granted? KHANDAQ (19.12.2026): any of
+     * those of this Android (RecentMediaAccess.readPermissions): videos alone, and on 14 the photos the person chose,
+     * count too.
+     */
     public static boolean hasMediaReadPermission(final Context context)
     {
-        if (context == null)
-        {
-            return false;
-        }
-        final String perm = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
-                ? android.Manifest.permission.READ_MEDIA_IMAGES
-                : android.Manifest.permission.READ_EXTERNAL_STORAGE;
-        return context.checkSelfPermission(perm) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        return RecentMediaAccess.readable(context);
     }
 
     /** Recent device images + videos (newest first), as content Uris, for the in-app attach grid. */

@@ -333,10 +333,12 @@ public class MediaAlbumWiringTest
         final String activity = java("MediaSendPreviewActivity.java");
         assertTrue(activity.contains("counterView=findViewById(R.id.media_preview_counter);"));
         assertTrue(activity.contains("chosenCount=findViewById(R.id.media_preview_chosen);"));
-        // KHANDAQ (redesign v2, W2): in the title row of the sheet, for both chats (AttachSheet.showChoice).
+        // KHANDAQ (redesign v2, W2): in the title row of the sheet, for both chats (AttachSheet.showChoice); since
+        // 19.12.2026 both fill the row in AttachSheet.fillRecent (RecentMediaAccessTest).
+        assertTrue(java("AttachSheet.java").contains("chosen->showChoice(content,chosen)"));
         for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
-            assertTrue(chat, java(chat).contains("AttachSheet.showChoice(content,selectedList);"));
+            assertTrue(chat, java(chat).contains("AttachSheet.offerRecent(this,sheet,content,this::sendPicked"));
         }
         assertInOrder(java("AttachSheet.java"), "content.findViewById(R.id.attach_selected_count);",
                       "MediaSendPreviewHelper.showChosen(count,some?chosen.size():0);");

@@ -2214,41 +2214,11 @@ public class GroupMessageListActivity extends KqActivity
             share_current_location_group();
         });
 
-        final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
-        final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
-        final java.util.ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(this, 60);
-        if (!recentMedia.isEmpty())
-        {
-            grid.setLayoutManager(AttachSheet.recentRow(this, grid));
-            grid.setAdapter(new MediaGridAdapter(recentMedia,
-                    uri ->
-                    {
-                        sheet.dismiss();
-                        sendPickedMediaToGroup(java.util.Collections.singletonList(uri));
-                    },
-                    selectedList ->
-                    {
-                        // KHANDAQ (task 14; redesign v2, W2): how many are chosen and their Send, in the title row.
-                        AttachSheet.showChoice(content, selectedList);
-                    }));
-            sendSelected.setOnClickListener(v ->
-            {
-                final Object tag = sendSelected.getTag();
-                if (tag instanceof java.util.List)
-                {
-                    @SuppressWarnings("unchecked")
-                    final java.util.List<Uri> sel = (java.util.List<Uri>) tag;
-                    if (!sel.isEmpty())
-                    {
-                        sheet.dismiss();
-                        sendPickedMediaToGroup(sel);
-                    }
-                }
-            });
-            grid.setVisibility(View.VISIBLE);
-        }
-        // KHANDAQ (redesign v2, C04, W1): nothing asks for the photos as the sheet opens; Gallery's own picker needs no
-        // permission, and the recent media show once the phone lets the app read them.
+        // KHANDAQ (redesign v2, C04, W1 and W2): the row of recent device media above the options; nothing asks for the
+        // photos as the sheet opens, Gallery's own picker needs no permission. KHANDAQ (19.12.2026): read off the main
+        // thread as in a chat with one person, and without the permission the tile "Show recent photos" stands at the
+        // start of the row and asks when tapped (AttachSheet.offerRecent, RecentMediaAccess).
+        AttachSheet.offerRecent(this, sheet, content, this::sendPickedMediaToGroup);
 
         sheet.setContentView(content);
         // KHANDAQ (tester 23.11): whole, not at the peek height, so nothing of it waits below the screen.

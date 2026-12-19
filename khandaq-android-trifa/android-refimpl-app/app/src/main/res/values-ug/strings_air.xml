@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">يوللاش</string>
     <string name="air_compose_attach">ھۆججەت قوشۇش</string>
+    <string name="air_attach_show_recent">يېقىنقى سۈرەتلەرنى كۆرسىتىش</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">يولدا: %1$d ئۇچۇر</item>
         <item quantity="other">يولدا: %1$d ئۇچۇر</item>

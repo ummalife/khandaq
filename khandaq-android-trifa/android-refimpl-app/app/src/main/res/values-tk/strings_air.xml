@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Iber</string>
     <string name="air_compose_attach">Faýl goş</string>
+    <string name="air_attach_show_recent">Soňky suratlary görkez</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Ýolda: %1$d habar</item>
         <item quantity="other">Ýolda: %1$d habar</item>

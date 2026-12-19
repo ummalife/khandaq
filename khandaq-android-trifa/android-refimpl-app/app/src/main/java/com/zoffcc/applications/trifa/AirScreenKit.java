@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
@@ -23,9 +24,12 @@ import androidx.annotation.IdRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.StyleRes;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -723,6 +727,35 @@ final class AirScreenKit
         if (shown != null)
         {
             toolbar.removeView(shown);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02, C11): the kit's Android top bar (.android .toolbar) on a toolbar: its way back the
+     * kit's arrow (arrow-left) in the second ink as every bare icon button of the kit, its glyph 30 from the edge, the
+     * title 18 from the edge without a way back and 59 after one, an action at the end 6 from the edge
+     * (air_bar_*). Every page's bar (AirScreenActivity) and the header over Settings and My profile (MainActivity) take
+     * it, so a section of Settings and a page opened from it stand alike. Called again after a change of palette, the
+     * arrow takes the second ink in force.
+     */
+    static void kitBar(final Toolbar toolbar, @Nullable final ActionBar bar)
+    {
+        final Context context = toolbar.getContext();
+        final Resources res = context.getResources();
+        toolbar.setPaddingRelative(res.getDimensionPixelSize(R.dimen.air_bar_padding_start), toolbar.getPaddingTop(),
+                                   res.getDimensionPixelSize(R.dimen.kq_space_6), toolbar.getPaddingBottom());
+        toolbar.setContentInsetsRelative(res.getDimensionPixelSize(R.dimen.air_bar_title_start), 0);
+        toolbar.setContentInsetStartWithNavigation(res.getDimensionPixelSize(R.dimen.air_bar_title_after_back));
+        if (bar == null)
+        {
+            return;
+        }
+        final Drawable arrow = AppCompatResources.getDrawable(context, R.drawable.kq_ic_arrow_left);
+        if (arrow != null)
+        {
+            final Drawable back = DrawableCompat.wrap(arrow.mutate());
+            DrawableCompat.setTint(back, AirUi.color(context, R.color.kq_ink_2));
+            bar.setHomeAsUpIndicator(back);
         }
     }
 

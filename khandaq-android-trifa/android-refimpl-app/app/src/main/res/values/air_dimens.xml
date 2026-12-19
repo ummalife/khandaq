@@ -78,4 +78,11 @@
     <dimen name="air_pin_key_width">100dp</dimen>
     <!-- The round action on a photo (the camera that changes it); its ring of the page ground is kq_stroke_rule. -->
     <dimen name="air_photo_action">36dp</dimen>
+    <!-- The kit's Android top bar (.android .toolbar, redesign v2, AirScreenKit.kitBar): 6 of padding at each side, the
+         way back a target of 48 (its glyph 30 from the edge; the platform's button is 56 wide, so 2 of padding on its
+         side), the title 18 from the edge without a way back (.bartext:first-child, 6 + 12) and 59 after one
+         (6 + 48 + 5). -->
+    <dimen name="air_bar_padding_start">2dp</dimen>
+    <dimen name="air_bar_title_start">18dp</dimen>
+    <dimen name="air_bar_title_after_back">59dp</dimen>
 </resources>

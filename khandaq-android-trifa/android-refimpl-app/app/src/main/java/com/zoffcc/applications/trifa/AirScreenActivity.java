@@ -1,6 +1,5 @@
 package com.zoffcc.applications.trifa;
 
-import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -17,7 +16,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
@@ -70,11 +68,8 @@ abstract class AirScreenActivity extends KqActivity
         final int ink = AirUi.color(this, R.color.kq_ink);
         toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);
         toolbar.setTitleTextColor(ink);
-        final Drawable navigation = toolbar.getNavigationIcon();
-        if (navigation != null)
-        {
-            DrawableCompat.setTint(navigation.mutate(), ink);
-        }
+        // KHANDAQ (redesign v2, C02): the kit's way back and its title's place, as the header over Settings has them.
+        AirScreenKit.kitBar(toolbar, bar);
         if (!headerRule())
         {
             toolbar.setBackgroundColor(AirUi.color(this, R.color.kq_bg));

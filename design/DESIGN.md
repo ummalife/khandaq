@@ -1558,6 +1558,17 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **The header (redesign v2, C02 and C11, Android, 19.12.2026):** the header over Settings, its sections and My
+  profile is the kit's top bar, as every page's: a band of the surface 64 high with no line under it (over the list
+  of Settings, which lies on the same surface, as the top bar of Chats over its list; over a section and over My
+  profile the change of ground is its edge), the status bar on the same surface and the navigation bar on it too,
+  or on the tabs' field fill while they show; edge to edge (Android 16) the main screen's root paints those two
+  strips, which the window no longer does. Until then it stood on the page's ground and closed with a hairline,
+  a seam over the list of Settings once that lay on the surface. Its way back is the kit's arrow (arrow-left) in the
+  second ink, as every bare icon button of the kit and the actions at its end, the arrow 30 from the edge, the
+  title 18 from the edge without it and 59 after it, an action 6 from the other edge (`AirScreenKit.kitBar`); every
+  page's bar takes the same, so a section of Settings and a page opened from it stand alike. Until then the
+  platform's heavier arrow stood in the ink, the title at the platform's 72 from the edge after it.
 - **The header's glyph (redesign v2, C11, Android):** a screen's header may carry one action as a glyph at its end
   (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
   screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the
@@ -1615,6 +1626,10 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   diagnostics; Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
   app, but the notification server learns which network this device is on."
+- **Startup (Android):** Start after a restart, drawn only where Android lets an app open itself (8 and 9), and
+  Work in the background, which asks again for the battery exemption. Since the redesign v2 (C11, 19.12.2026) the
+  rows stand on one line each, as the kit's, and what Android allows now is the footnote under their card; it
+  follows the row back from the battery settings.
 - **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the
   versions; Copy diagnostics, which Network keeps too; on Android also Send logs by mail (task 19C).
 
@@ -2207,7 +2222,8 @@ Done in the Android client on 12.11.2026.
   contact with the keyboard up slid its ID field under a header with no edge. The first-launch, sign-in
   and PIN lock pages keep an open header, as LoginCoordinator does on iOS (`AirHeaderRuleTest`). You and
   Settings, the two pages of the main screen under its own header, close that header with the same line
-  (`main_header_rule`), as You does on iOS; Play frame 05 (You) is taken again with it in en-US and
+  (`main_header_rule`, until the kit's bar took its place on 19.12.2026: "Settings on the phone", The
+  header), as You does on iOS; Play frame 05 (You) is taken again with it in en-US and
   ru-RU. The Russian greeting of a request reads "Мир тебе! Добавьте меня, пожалуйста, в контакты.": the
   old imperative with a question mark read as a mistake. iOS and the computer change the same string.
 - **Play frame 03 (New contact)** is taken again in en-US and ru-RU on a build with that line: the ID

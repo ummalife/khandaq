@@ -130,16 +130,25 @@ public class OldColoursOnRolesTest
                            .contains("final int ground = AirUi.color(this, R.color.kq_call_ground);"));
     }
 
-    /** The main screen: the system bars over Air, the header over Settings and You, its up arrow. */
+    /**
+     * The main screen: the system bars over Air, the header over Settings and You, its up arrow. KHANDAQ (redesign v2,
+     * C02): the kit's bar on the surface, its way back and its actions in the second ink.
+     */
     @Test
     public void the_main_screen_takes_its_bars_and_header_from_the_palette_in_force()
     {
         assertTrue(method("MainActivity.java", "private void applyMainSystemBars(")
-                           .contains("final int bars = AirUi.color(this, air ? R.color.kq_surface : R.color.kq_bg);"));
+                           .contains("final int bars = AirUi.color(this, R.color.kq_surface);"));
+        assertTrue(method("MainActivity.java", "private void showTabBar(")
+                           .contains("paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);"));
         assertTrue(method("MainActivity.java", "private void updateMainToolbarForTab(")
-                           .contains("final int page = AirUi.color(this, R.color.kq_bg);"));
+                           .contains("final int bar = AirUi.color(this, R.color.kq_surface);"));
         assertTrue(method("MainActivity.java", "private void apply_main_header_icon_tint(")
-                           .contains("final int iconTint = AirUi.color(this, R.color.kq_ink);"));
+                           .contains("AirScreenKit.kitBar(toolbar, getSupportActionBar());"));
+        assertTrue(method("AirScreenKit.java", "static void kitBar(")
+                           .contains("DrawableCompat.setTint(back, AirUi.color(context, R.color.kq_ink_2));"));
+        assertTrue(method("MainActivity.java", "private void tint_main_options_menu_icons(")
+                           .contains("final int iconTint = AirUi.color(this, R.color.kq_ink_2);"));
     }
 
     /** The bars of a conversation: reply and edit, the jump to the latest, the recording dot. */

@@ -117,6 +117,7 @@ import java.util.Random;
 import java.util.concurrent.Semaphore;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -3053,17 +3054,12 @@ public class MainActivity extends KqActivity
 
     private void apply_main_header_icon_tint(final Toolbar toolbar)
     {
-        // KHANDAQ (task 16, APP-01): the ink of the palette in force, not the resource's Air.
-        final int iconTint = AirUi.color(this, R.color.kq_ink);
+        // KHANDAQ (task 16, APP-01): the ink of the palette in force, not the resource's Air. KHANDAQ (redesign v2,
+        // C02): the kit's bar, as every page's (AirScreenActivity): its way back the kit's arrow in the second ink,
+        // the title where the kit puts it with the arrow and without it.
         if (toolbar != null)
         {
-            final Drawable nav = toolbar.getNavigationIcon();
-            if (nav != null)
-            {
-                final Drawable tinted = DrawableCompat.wrap(nav.mutate());
-                DrawableCompat.setTint(tinted, iconTint);
-                toolbar.setNavigationIcon(tinted);
-            }
+            AirScreenKit.kitBar(toolbar, getSupportActionBar());
         }
     }
 
@@ -3073,7 +3069,9 @@ public class MainActivity extends KqActivity
         {
             return;
         }
-        final int iconTint = ContextCompat.getColor(this, R.color.tg_chat_title);
+        // KHANDAQ (redesign v2, C02): an action of the kit's bar is a bare icon button in the second ink (More over
+        // My profile), as its way back and the actions of every page (Widget.KQ.Air.IconButton); in the palette in force.
+        final int iconTint = AirUi.color(this, R.color.kq_ink_2);
         for (int i = 0; i < menu.size(); i++)
         {
             final MenuItem item = menu.getItem(i);
@@ -11292,11 +11290,10 @@ public class MainActivity extends KqActivity
         {
             getSupportActionBar().setDisplayHomeAsUpEnabled(tabId == R.id.bottom_nav_profile || section);
         }
-        final android.view.Window window = getWindow();
-        if (shown && window != null)
-        {
-            window.setNavigationBarColor(AirUi.color(this, R.color.kq_field_fill));
-        }
+        // KHANDAQ (redesign v2, C02): the navigation bar under the tabs on their field fill (the kit's home bar under
+        // its tabs), under a page on the surface (applyMainSystemBars); the status bar stays on the surface.
+        final int surface = AirUi.color(this, R.color.kq_surface);
+        paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);
     }
 
     /** KHANDAQ (redesign v2): a section of Settings opened or closed: the up arrow and the tab bar follow. */
@@ -11304,7 +11301,7 @@ public class MainActivity extends KqActivity
     {
         if (currentMainTab == R.id.bottom_nav_settings)
         {
-            applyMainSystemBars(false);
+            applyMainSystemBars();
             showTabBar(currentMainTab);
             updateMainBackCallback();
             showMainBarAction(currentMainTab);
@@ -11344,20 +11341,22 @@ public class MainActivity extends KqActivity
         if (header != null)
         {
             header.setVisibility(air ? View.GONE : View.VISIBLE);
-            // KHANDAQ (task 16, APP-01): the page of the palette in force, as Settings and You under it.
-            final int page = AirUi.color(this, R.color.kq_bg);
-            header.setBackgroundColor(page);
+            // KHANDAQ (task 16, APP-01): in the palette in force. KHANDAQ (redesign v2, C02, C11): the kit's top bar is a
+            // band of the surface, as the top bar of Chats and every page's; the list of Settings lies on the same
+            // surface, a section of Settings and My profile on the ground under it.
+            final int bar = AirUi.color(this, R.color.kq_surface);
+            header.setBackgroundColor(bar);
             final View toolbarView = findViewById(R.id.toolbar);
             if (toolbarView != null)
             {
-                toolbarView.setBackgroundColor(page);
+                toolbarView.setBackgroundColor(bar);
             }
         }
         if (getSupportActionBar() != null)
         {
             apply_main_header_icon_tint(findViewById(R.id.toolbar));
         }
-        applyMainSystemBars(air);
+        applyMainSystemBars();
         // KHANDAQ (redesign v2): the up arrow only over My profile and a section of Settings; the tabs elsewhere.
         showTabBar(tabId);
         showMainBarAction(tabId);
@@ -11417,25 +11416,59 @@ public class MainActivity extends KqActivity
 
     /**
      * KHANDAQ (redesign, Air): the system bars take the colour of the screen under them, so Air reads as
-     * one surface from the top edge to the bottom one. The status bar matches the toolbar elsewhere; the
-     * navigation bar is the surface on every main screen now that the tab bar is gone.
+     * one surface from the top edge to the bottom one. KHANDAQ (redesign v2, C02): the kit's colours on every page of
+     * the main screen: the status bar on the surface of the top bar under it (Chats, Contacts and Calls draw theirs,
+     * Settings and My profile have the header), the navigation bar on the surface, as the kit's home bar of a page,
+     * or on the field fill of the tabs while they show (showTabBar).
      */
-    private void applyMainSystemBars(final boolean air)
+    private void applyMainSystemBars()
     {
         final android.view.Window window = getWindow();
         if (window == null)
         {
             return;
         }
-        // Settings and the profile sit on the page colour, header included (redesign, E18).
         // KHANDAQ (task 16, APP-01): in the palette in force (AirUi.color); the resource is Air's in every theme.
-        final int bars = AirUi.color(this, air ? R.color.kq_surface : R.color.kq_bg);
-        window.setStatusBarColor(bars);
-        window.setNavigationBarColor(bars);
+        final int bars = AirUi.color(this, R.color.kq_surface);
+        paintSystemBars(bars, bars);
         final androidx.core.view.WindowInsetsControllerCompat insets =
                 androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView());
         insets.setAppearanceLightStatusBars(!is_nightmode_active(this));
         insets.setAppearanceLightNavigationBars(!is_nightmode_active(this));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02): the colours under the status bar and the navigation bar: the window's, and edge to edge
+     * (Android 16 for an app that targets it), where the window paints neither, the strips of the ground of the view
+     * that takes the bars as its padding (AirBarStrips): the root of this screen, which fits the system windows, or
+     * AppCompat's frame around it (action_bar_root), which fits them too and takes them first when it is given them.
+     * Each paints its own padding; the other has none, and its ground stays under what covers it.
+     */
+    @SuppressWarnings("deprecation")
+    private void paintSystemBars(@ColorInt final int statusBar, @ColorInt final int navigationBar)
+    {
+        final android.view.Window window = getWindow();
+        if (window != null)
+        {
+            window.setStatusBarColor(statusBar);
+            window.setNavigationBarColor(navigationBar);
+        }
+        for (final int id : new int[]{R.id.main_root, androidx.appcompat.R.id.action_bar_root})
+        {
+            final View fits = findViewById(id);
+            if (fits == null)
+            {
+                continue;
+            }
+            if (fits.getBackground() instanceof AirBarStrips)
+            {
+                ((AirBarStrips) fits.getBackground()).setColours(statusBar, navigationBar);
+            }
+            else
+            {
+                fits.setBackground(new AirBarStrips(fits, statusBar, navigationBar));
+            }
+        }
     }
 
     void toggleDarkModeFromToolbar()

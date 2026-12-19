@@ -16,7 +16,7 @@ import static org.junit.Assert.assertTrue;
  * bar on iOS. Redesign v2: the header of an Air screen is the kit's bar, a 64dp band of the surface over
  * the page's ground, and that change of ground is the edge, with no line; the first-launch and sign-in
  * pages keep an open header until their redesign. You and Settings, the two pages of the main screen
- * under its own header, close it with a line.
+ * under its own header, closed it with a line until that header became the kit's bar as well (19.12.2026).
  */
 public class AirHeaderRuleTest
 {
@@ -74,26 +74,41 @@ public class AirHeaderRuleTest
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C02, C11): the header of the main screen over Settings and My profile is the kit's bar too,
+     * a band of the surface with no line under it: over the list of Settings, on the same surface, as the top bar of
+     * Chats over its list; over a section of Settings and over My profile the change of ground is its edge. Until
+     * 19.12.2026 it stood on the page's ground and closed with main_header_rule, a seam over the list of Settings once
+     * that lay on the surface (QA, 18.12.2026).
+     */
     @Test
-    public void you_and_settings_close_the_main_header_with_the_same_line() throws Exception
+    public void the_main_header_over_settings_and_my_profile_is_a_band_of_the_surface_with_no_line() throws Exception
     {
-        // The line is the last view of the main header, under the toolbar and what the old tabs put there.
         final String layout = read("res/layout/activity_main.xml");
         final int header = layout.indexOf("@+id/main_header_container");
         final int toolbar = layout.indexOf("@+id/toolbar", header);
         final int tabs = layout.indexOf("@layout/chat_list_filter_tabs", toolbar);
-        final int rule = layout.indexOf("@+id/main_header_rule", tabs);
         final int closed = layout.indexOf("</LinearLayout>", tabs);
-        assertTrue(header > 0 && toolbar > header && tabs > toolbar && rule > tabs && closed > rule);
-        final String view = layout.substring(rule, closed);
-        assertTrue(view.contains("android:layout_height=\"@dimen/kq_stroke_hairline\""));
-        assertTrue(view.contains("android:background=\"?attr/kqLine\""));
-        assertFalse(view.contains("android:visibility"));
+        assertTrue(header > 0 && toolbar > header && tabs > toolbar && closed > tabs);
+        assertTrue(layout.substring(header, toolbar).contains("android:background=\"?attr/kqSurface\""));
+        assertTrue(layout.substring(toolbar, layout.indexOf("/>", toolbar))
+                         .contains("android:background=\"?attr/kqSurface\""));
+        final String whole = layout.substring(header, closed);
+        assertFalse(whole.contains("main_header_rule"));
+        assertFalse(whole.contains("?attr/kqLine"));
+        assertFalse(layout.contains("main_header_rule"));
 
-        // The header, and so its line, stands over You and Settings only: Air draws its own, and so do the pages of
-        // Contacts and Calls (redesign v2, AirTabPage); every other screen lands on Air. The pages themselves leave
-        // the line alone.
+        // In the palette in force, as the header is shown.
         final String main = read(JAVA + "MainActivity.java");
+        final String shown = main.substring(main.indexOf("private void updateMainToolbarForTab("));
+        assertTrue(shown.contains("final int bar = AirUi.color(this, R.color.kq_surface);\n"
+                                  + "            header.setBackgroundColor(bar);"));
+        assertTrue(shown.contains("toolbarView.setBackgroundColor(bar);"));
+        assertFalse(shown.substring(0, shown.indexOf("applyMainSystemBars();")).contains("R.color.kq_bg"));
+
+        // The header stands over You and Settings only: Air draws its own, and so do the pages of
+        // Contacts and Calls (redesign v2, AirTabPage); every other screen lands on Air. The pages themselves draw no
+        // line under it.
         assertTrue(main.contains("final int tabId = requestedTabId == R.id.bottom_nav_profile\n"
                                  + "                          || (asked != null && tabPages.get(asked) != null) ? requestedTabId"
                                  + " : R.id.main_screen_air;"));

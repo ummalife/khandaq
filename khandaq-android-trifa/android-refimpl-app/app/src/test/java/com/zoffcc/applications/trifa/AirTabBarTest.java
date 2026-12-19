@@ -229,7 +229,8 @@ public class AirTabBarTest
         assertTrue(show.contains("final boolean shown = airTabBar != null && tab != null && tabPages.get(tab) != null && !section"));
         assertTrue(show.contains("&& !keyboardShown;"));
         assertTrue(show.contains("setDisplayHomeAsUpEnabled(tabId == R.id.bottom_nav_profile || section);"));
-        assertTrue(show.contains("window.setNavigationBarColor(AirUi.color(this, R.color.kq_field_fill));"));
+        // KHANDAQ (redesign v2, C02): under the tabs their field fill, under a page the surface, edge to edge too.
+        assertTrue(show.contains("paintSystemBars(surface, shown ? AirUi.color(this, R.color.kq_field_fill) : surface);"));
         assertTrue(method(main, "private void updateMainToolbarForTab(").contains("showTabBar(tabId);"));
         assertTrue(method(main, "private void setUpTabBar()").contains("WindowInsetsCompat.Type.ime()"));
         // A section opened or closed tells the host.

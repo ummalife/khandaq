@@ -97,6 +97,30 @@ public class BackgroundWorkRowTest
                                    + "R.string.air_pref_background_work_on : R.string.air_pref_background_work_off);"));
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11 Startup): the kit draws the rows of Startup on one line each, so what Android allows now
+     * stands under the card as its footnote, and follows the row back from the battery settings.
+     */
+    @Test
+    public void what_android_allows_stands_under_the_card_of_startup()
+    {
+        assertTrue(SettingsActivity.GeneralPreferenceFragment.lineUnderCard("background_work"));
+        assertFalse(SettingsActivity.GeneralPreferenceFragment.lineUnderCard("start_on_boot"));
+        final String settings = java("SettingsActivity.java");
+        assertTrue(body(settings, "private void buildAirRows()").contains(
+                "else if (lineUnderCard(key)) { addPlateWithLine(column, title, rows, preference); rows.clear(); "
+                + "title = null; }"));
+        assertTrue(body(settings, "private View actionRow(").contains(
+                "row.detail(preference.getKey() != null && lineUnderCard(preference.getKey()) ? null "
+                + ": preference.getSummary());"));
+        final String line = body(settings, "private void addPlateWithLine(");
+        assertTrue(line.contains("final TextView line = AirScreenKit.note(context, preference.getSummary());"));
+        assertTrue(line.contains("AirScreenKit.addSection(column, title, null, "
+                                 + "AirScreenKit.plateOf(context, rows.toArray(new View[0])), line);"));
+        assertTrue(line.contains("airRows.add(() -> { final CharSequence summary = preference.getSummary(); "
+                                 + "line.setText(summary);"));
+    }
+
     @Test
     public void the_row_speaks_in_all_four_languages()
     {

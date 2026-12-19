@@ -48,15 +48,14 @@ function parseArgs(argv) {
   return args;
 }
 
-// The addresses of every page, as the sitemap and the picker write them (scripts/build-site-languages.py).
+// The addresses of every page, as the sitemap and the picker write them (scripts/build-site-languages.py):
+// /ru/downloads/ too since 19.12.2026.
 function addresses() {
   const out = [];
   for (const { code } of LANGS) {
     const base = code === "en" ? "/" : `/${code}/`;
-    out.push(base, code === "en" ? "/changelog" : `${base}changelog.html`, `${base}privacy.html`, `${base}404.html`);
-    if (code !== "ru") {
-      out.push(`${base}downloads/`);
-    }
+    out.push(base, code === "en" ? "/changelog" : `${base}changelog.html`, `${base}privacy.html`, `${base}downloads/`,
+             `${base}404.html`);
   }
   return out;
 }

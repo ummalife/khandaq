@@ -50,7 +50,11 @@ final class AirRowCell: UITableViewCell {
 
         backgroundColor = KQColor.surface
         contentView.backgroundColor = .clear
-        tintColor = KQColor.ink
+        // KHANDAQ (redesign v2, C02 Select): the check of a row chosen is the system's white mark on the row's tint: on
+        // the switch's action colour, whose white keeps 4.5:1 in both themes (tokens.json, switch-on). On ink the mark
+        // was lost in the dark theme, white on near white. What the row draws keeps ink.
+        tintColor = KQColor.switchOn
+        contentView.tintColor = KQColor.ink
 
         let highlight = UIView()
         highlight.backgroundColor = KQColor.sunken

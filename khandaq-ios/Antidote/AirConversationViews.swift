@@ -2071,3 +2071,100 @@ final class AirJumpButton: UIControl {
         layer.borderColor = airCGColor(KQColor.line)
     }
 }
+
+// MARK: - Select
+
+/// KHANDAQ (redesign v2, C03, client only: no mockup; the registry's ios-C03 Select): the bar of the messages picked in a
+/// person's chat, in the place of the field. It stands as the composer it covers does: on the surface with a hairline
+/// of line over it. Forward and Delete have the glyphs of the message menu (ChatReactionPopup.sharedGlyph, Android's
+/// toolbar_message_activity), Forward in ink and Delete in danger as the menu has them, and between them the count of
+/// the messages picked in the words of the list's Select (air_selected_format), as Android's action mode counts them.
+/// Its buttons stand on the bar itself, without the glass plates iOS 26 gives the items of a bar, as the header's do
+/// (KhandaqNavigationBar).
+final class ChatSelectBar: UIToolbar {
+    let forwardItem: UIBarButtonItem
+    let deleteItem: UIBarButtonItem
+    let countLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 1)
+    private let countItem: UIBarButtonItem
+
+    init(target: AnyObject, forward: Selector, delete: Selector) {
+        forwardItem = UIBarButtonItem(image: ChatSelectBar.glyph("arrowshape.turn.up.right"), style: .plain, target: target,
+                                      action: forward)
+        deleteItem = UIBarButtonItem(image: ChatSelectBar.glyph("trash"), style: .plain, target: target, action: delete)
+        countItem = UIBarButtonItem(customView: countLabel)
+        super.init(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
+
+        // Named in our words: the glyph alone gives VoiceOver nothing to read, and a walk of the app no button to find
+        // (16.12.2026).
+        forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
+        forwardItem.accessibilityIdentifier = "chat.select.forward"
+        forwardItem.tintColor = KQColor.ink
+        deleteItem.accessibilityLabel = String(localized: "alert_delete")
+        deleteItem.accessibilityIdentifier = "chat.select.delete"
+        deleteItem.tintColor = KQColor.danger
+        countLabel.translatesAutoresizingMaskIntoConstraints = false
+        countLabel.textAlignment = .center
+        countLabel.accessibilityIdentifier = "chat.select.count"
+        countLabel.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitUpdatesFrequently
+        if #available(iOS 26.0, *) {
+            for item in [forwardItem, countItem, deleteItem] {
+                item.hidesSharedBackground = true
+            }
+        }
+        items = [
+            forwardItem,
+            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+            countItem,
+            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
+            deleteItem,
+        ]
+
+        tintColor = KQColor.ink
+        let look = UIToolbarAppearance()
+        look.configureWithOpaqueBackground()
+        look.backgroundColor = KQColor.surface
+        look.shadowColor = nil
+        standardAppearance = look
+        compactAppearance = look
+        scrollEdgeAppearance = look
+        compactScrollEdgeAppearance = look
+        // iOS 27 draws a toolbar on glass whatever its appearance asks: the composer under the bar showed through it
+        // (27.2, 19.12.2026). The ground is a view of its own, under the items.
+        let ground = UIView(frame: bounds)
+        ground.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        ground.backgroundColor = KQColor.surface
+        ground.isUserInteractionEnabled = false
+        ground.accessibilityIdentifier = ChatSelectBar.groundIdentifier
+        insertSubview(ground, at: 0)
+        AirRowHairline.rule(self)
+        setCount(0)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The view the bar's ground is drawn by.
+    static let groundIdentifier = "chat.select.ground"
+
+    /// How many messages are picked: the count says it, and Forward and Delete wait for one.
+    private(set) var count = 0
+
+    func setCount(_ count: Int) {
+        self.count = count
+        countLabel.text = count > 0 ? String(localized: "air_selected_format", count) : nil
+        forwardItem.isEnabled = count > 0
+        deleteItem.isEnabled = count > 0
+    }
+
+    /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item.
+    private static func glyph(_ symbol: String) -> UIImage? {
+        guard let shared = ChatReactionPopup.sharedGlyph(for: symbol) else {
+            return UIImage(systemName: symbol)
+        }
+        let size = CGSize(width: KQSize.icon, height: KQSize.icon)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            shared.draw(in: CGRect(origin: .zero, size: size))
+        }.withRenderingMode(.alwaysTemplate)
+    }
+}

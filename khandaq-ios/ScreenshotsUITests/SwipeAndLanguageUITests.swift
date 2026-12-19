@@ -79,13 +79,15 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // right.
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
+            || name.contains("ChooseInTheListAndTheConversationRightToLeft")
         let uiLang = walkRightToLeft ? "ar" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
         if walkRightToLeft {
             app.launchArguments += ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
         }
         // The swipe to reply is looked at in the light and the dark theme, chosen in the app: a headless
         // simulator kept every app light whatever appearance it was given.
-        if name.contains("ReplySwipe") {
+        // So is Select in the list and in a conversation (redesign v2, C02 and C03).
+        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") {
             app.launchArguments += ["-user-info/theme-preference", name.contains("Dark") ? "dark" : "light"]
         }
         if env["KHANDAQ_UITEST_SYSTEM_LANG"] == "1" {
@@ -4332,6 +4334,121 @@ final class SwipeAndLanguageUITests: XCTestCase {
         unpinButton.tap()
         XCTAssertTrue(strip.waitForNonExistence(timeout: 3), "the strip stayed after Unpin in \(shot)")
         auditShot("\(shot)-unpinned")
+    }
+
+    // MARK: - Select in the list and in a conversation (redesign v2, C02 and C03)
+
+    /// KHANDAQ (redesign v2, C02 and C03, client only: no mockup, the registry's ios-C02 and ios-C03): the list with its
+    /// pinned rows; Select in the list from the menu of a row, a second chat chosen by a tap: the bar counts them and
+    /// offers Delete, Cancel ends it; Select in a conversation from the menu of a message, a second one chosen by a tap:
+    /// the bar over the field offers Forward and Delete and counts them, and taking back the last one ends Select, as in
+    /// the list and on Android; the encryption card of a conversation with nothing in it yet. Saves the frames to
+    /// $KHANDAQ_UITEST_ARTIFACTS/choose-<lang>[-dark][-rtl]/.
+    func testChooseInTheListAndTheConversationWalkScreens() {
+        walkChoose(dark: false, rightToLeft: false)
+    }
+
+    /// The same in the dark theme, chosen in the app (setUp).
+    func testChooseInTheListAndTheConversationDarkWalkScreens() {
+        walkChoose(dark: true, rightToLeft: false)
+    }
+
+    /// The same in Arabic with the system's direction forced right to left (setUp).
+    func testChooseInTheListAndTheConversationRightToLeftWalkScreens() {
+        walkChoose(dark: false, rightToLeft: true)
+    }
+
+    private func walkChoose(dark: Bool, rightToLeft: Bool) {
+        let lang = rightToLeft ? "ar" : (ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en")
+        auditDir = Self.artifactsDir + "choose-\(lang)" + (dark ? "-dark" : "") + (rightToLeft ? "-rtl" : "") + "/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
+            return
+        }
+        openAir()
+        XCTAssertTrue(waitForScreen(dark: dark), "the walk is not in the \(dark ? "dark" : "light") theme")
+        auditShot("list")
+        // The words of the count before its number ("Selected: "), in the digits of no language.
+        let format = appString("air_selected_format", lang)
+        let counted = (format.components(separatedBy: "%d").first ?? format).trimmingCharacters(in: .whitespaces)
+
+        // Select in the list: Select in the menu of Amina's row chooses her chat, a tap on Bilal's row his.
+        let amina = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@",
+                                                   people.amina)).element(boundBy: 0)
+        guard let aminaRow = scrollToRow(amina) else {
+            XCTFail("no row for \(people.amina)")
+            return
+        }
+        aminaRow.press(forDuration: 1.2)
+        let selectChats = app.buttons[appString("air_menu_select", lang)].firstMatch
+        XCTAssertTrue(selectChats.waitForExistence(timeout: 3), "the menu of a chat's row offers no Select")
+        selectChats.tap()
+        let bilal = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@",
+                                                   people.bilal)).element(boundBy: 0)
+        XCTAssertTrue(bilal.waitForExistence(timeout: 3), "no row for \(people.bilal)")
+        bilal.tap()
+        let bar = app.navigationBars.firstMatch
+        let chatsCount = bar.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", counted)).firstMatch
+        _ = chatsCount.waitForExistence(timeout: 3)
+        auditShot("list-select")
+        XCTAssertTrue(chatsCount.exists, "the bar of Select in the list does not count the chats chosen")
+        XCTAssertTrue(bar.buttons[appString("alert_delete", lang)].exists, "the bar of Select in the list has no Delete")
+        bar.buttons[appString("alert_cancel", lang)].tap()
+        XCTAssertTrue(backOnAir(), "Cancel did not end Select in the list")
+
+        // Select in a conversation: Select in the menu of its lowest message, a tap on the one above it.
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        guard let lowest = lowestTranscriptEntry() else {
+            XCTFail("no message in the conversation")
+            return
+        }
+        let lowestWords = lowest.label
+        lowest.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.75)).press(forDuration: 1.2)
+        let selectMessages = app.buttons[appString("chat_select_action", lang)].firstMatch
+        XCTAssertTrue(selectMessages.waitForExistence(timeout: 3), "the menu of a message offers no Select")
+        selectMessages.tap()
+        let log = transcript()
+        let firstPicked = log.cells.matching(NSPredicate(format: "label == %@", lowestWords)).firstMatch
+        let secondPicked = log.cells.matching(NSPredicate(format: "label != %@ AND value != ''", lowestWords))
+            .allElementsBoundByIndex.filter { $0.isHittable && $0.frame.maxY < firstPicked.frame.minY + 1 }
+            .max { $0.frame.maxY < $1.frame.maxY }
+        guard let second = secondPicked else {
+            XCTFail("no second message to choose")
+            return
+        }
+        let secondWords = second.label
+        second.tap()
+        let forward = app.buttons["chat.select.forward"]
+        let delete = app.buttons["chat.select.delete"]
+        let messagesCount = app.staticTexts["chat.select.count"]
+        _ = messagesCount.waitForExistence(timeout: 3)
+        auditShot("chat-select")
+        XCTAssertTrue(forward.exists && delete.exists, "the bar of Select in a conversation has no Forward or Delete")
+        XCTAssertTrue(messagesCount.exists && messagesCount.label.hasPrefix(counted),
+                      "the bar of Select in a conversation does not count the messages chosen: \(messagesCount.label)")
+        let two = messagesCount.label
+        log.cells.matching(NSPredicate(format: "label == %@", secondWords)).firstMatch.tap()
+        XCTAssertTrue(messagesCount.exists && messagesCount.label != two, "the count did not follow a message taken back")
+        firstPicked.tap()
+        XCTAssertTrue(forward.waitForNonExistence(timeout: 3), "taking back the last message chosen did not end Select")
+        auditShot("chat-select-ended")
+
+        // A conversation with nothing in it yet: Leila, whose request is not answered, opened from her row.
+        app.returnToAir()
+        let leilaName = demoString("demo_s2_leila", lang)
+        let leila = app.cells.matching(NSPredicate(format: "identifier == 'air.row.contact' AND label CONTAINS %@",
+                                                   leilaName)).element(boundBy: 0)
+        guard let leilaRow = scrollToRow(leila) else {
+            XCTFail("no row for \(leilaName)")
+            return
+        }
+        leilaRow.tap()
+        let card = app.descendants(matching: .any)["air.chat.encryption"]
+        _ = card.waitForExistence(timeout: 5)
+        auditShot("chat-empty")
+        XCTAssertTrue(card.exists, "a conversation with nothing in it shows no encryption card")
+        app.returnToAir()
     }
 
     private func walkReplySwipe(rightToLeft: Bool, dark: Bool) {

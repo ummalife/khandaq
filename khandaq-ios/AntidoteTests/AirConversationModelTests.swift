@@ -8288,6 +8288,61 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         }
     }
 
+    /// KHANDAQ (redesign v2, C03 Select, client only; Android's action mode): the bar of a person's chat counts the
+    /// messages picked between Forward and Delete, in the words of the list's Select, with the glyphs of the message menu
+    /// and Delete in danger, on the surface with a hairline as the composer it covers. Forward and Delete wait for a
+    /// message, and taking back the last one picked ends Select, as in the list (CNT-07) and on Android.
+    func testTheSelectBarCountsThePickedAndTheLastTakenBackEndsSelect() throws {
+        let screen = try personChat(words: ["Salam", "The lesson is at nine"])
+        let table = try logTable(of: screen)
+        let bar = try XCTUnwrap(screen.editMessagesToolbar)
+        let items = bar.items ?? []
+        XCTAssertEqual(items.count, 5)
+        XCTAssertTrue(items.first === bar.forwardItem && items.last === bar.deleteItem, "Forward and Delete are not at the ends")
+        XCTAssertTrue(items.dropFirst(2).first?.customView === bar.countLabel, "the count is not between them")
+        XCTAssertEqual(bar.forwardItem.tintColor, KQColor.ink)
+        XCTAssertEqual(bar.deleteItem.tintColor, KQColor.danger)
+        XCTAssertEqual(bar.deleteItem.accessibilityIdentifier, "chat.select.delete")
+        XCTAssertEqual(bar.forwardItem.image?.size, CGSize(width: KQSize.icon, height: KQSize.icon))
+        XCTAssertEqual(bar.standardAppearance.backgroundColor?.resolvedColor(with: bar.traitCollection),
+                       KQColor.surface.resolvedColor(with: bar.traitCollection))
+        XCTAssertTrue(bar.subviews.contains { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier }, "no hairline over the bar")
+        XCTAssertEqual(table.tintColor, KQColor.switchOn, "the check of a row in Select is not on the switch's colour")
+        // Its own ground, which iOS 27's glass does not take away.
+        let ground = try XCTUnwrap(bar.subviews.first { $0.accessibilityIdentifier == ChatSelectBar.groundIdentifier })
+        XCTAssertEqual(ground.backgroundColor, KQColor.surface)
+        bar.layoutIfNeeded()
+        XCTAssertEqual(ground.frame, bar.bounds)
+
+        let cells = (0..<table.numberOfRows(inSection: 0)).compactMap {
+            screen.tableView(table, cellForRowAt: IndexPath(row: $0, section: 0)) as? ChatMovableDateCell
+        }
+        XCTAssertEqual(cells.count, 2)
+        screen.chatMovableDateCellMorePressed(cells[0])
+        settle(for: 0.2)
+        XCTAssertFalse(bar.isHidden)
+        XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 1))
+        XCTAssertTrue(bar.forwardItem.isEnabled && bar.deleteItem.isEnabled)
+
+        let other = IndexPath(row: 1, section: 0)
+        table.selectRow(at: other, animated: false, scrollPosition: .none)
+        table.delegate?.tableView?(table, didSelectRowAt: other)
+        XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 2))
+        table.deselectRow(at: other, animated: false)
+        table.delegate?.tableView?(table, didDeselectRowAt: other)
+        XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 1))
+        XCTAssertTrue(table.isEditing, "taking back one message of two ended Select")
+
+        let first = IndexPath(row: 0, section: 0)
+        table.deselectRow(at: first, animated: false)
+        table.delegate?.tableView?(table, didDeselectRowAt: first)
+        settle(for: 0.2)
+        XCTAssertFalse(table.isEditing, "taking back the last message picked did not end Select")
+        XCTAssertTrue(bar.isHidden)
+        XCTAssertNil(bar.countLabel.text)
+        XCTAssertFalse(bar.forwardItem.isEnabled || bar.deleteItem.isEnabled, "Forward or Delete waits for nothing")
+    }
+
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message picked in Select that
     /// goes at its end leaves the choice; Select stays with the rest. The end of a message not picked changes nothing.
     func testTheChoiceLetsAMessageThatGoesAtItsEndGo() throws {

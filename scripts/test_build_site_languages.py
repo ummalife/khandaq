@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import html
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -263,6 +264,38 @@ class Flags(unittest.TestCase):
                 continue
             self.assertEqual((bs.FLAGS / f"{lang['flag']}.png").read_bytes()[:4], b"\x89PNG", lang["code"])
         self.assertIn("MIT License", (bs.FLAGS / "LICENSE.txt").read_text(encoding="utf-8"))
+
+
+class StructuredData(unittest.TestCase):
+    @staticmethod
+    def data(block: str) -> dict:
+        return json.loads(re.fullmatch(r'<script type="application/ld\+json">(.*)</script>', block, re.S).group(1))
+
+    def test_every_other_home_page_carries_the_organization_of_the_english_one(self):
+        organization = self.data(bs.structured_data("home", "de", ""))
+        self.assertEqual(organization["@type"], "Organization")
+        self.assertEqual(organization["@id"], "https://khandaq.org/#organization")
+        for field in ("name", "url", "logo", "sameAs"):
+            self.assertTrue(organization.get(field), field)
+        self.assertEqual(bs.structured_data("home", "en", ""), "")  # web/index.html holds its own
+
+    def test_the_english_home_page_has_no_app_node(self):
+        page = (bs.WEB / "index.html").read_text(encoding="utf-8")
+        graph = self.data(re.search(r'<script type="application/ld\+json">.*?</script>', page, re.S).group(0))["@graph"]
+        self.assertEqual([node["@type"] for node in graph], ["Organization", "WebSite"])
+
+    def test_a_changelog_is_a_web_page_of_the_day_of_the_newest_release(self):
+        page = self.data(bs.structured_data("changelog", "zh", "<title>更新日志：Khandaq Messenger</title>"))
+        self.assertEqual(page["@type"], "WebPage")
+        self.assertEqual(page["url"], "https://khandaq.org/zh/changelog.html")
+        self.assertEqual(page["inLanguage"], "zh-Hans")
+        self.assertEqual(page["name"], "更新日志：Khandaq Messenger")
+        newest = max(json.loads(p.read_text(encoding="utf-8"))["date"] for p in bs.RELEASES.glob("*.json"))
+        self.assertEqual(page["dateModified"], newest)
+
+    def test_other_pages_get_none(self):
+        self.assertEqual(bs.structured_data("privacy", "de", ""), "")
+        self.assertEqual(bs.structured_data("downloads", "ru", ""), "")
 
 
 class Images(unittest.TestCase):

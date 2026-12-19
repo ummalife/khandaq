@@ -711,7 +711,7 @@ def js_literal(value) -> str:
     return json.dumps(value, separators=(",", ":")).replace('"', "'")
 
 
-def head_region(group: str, code: str, indent: str, extra: str = "") -> str:
+def head_region(group: str, code: str, indent: str, *extra: str) -> str:
     lines = [HEAD_BEGIN]
     if group in INDEXED:
         for lang in LANGS:
@@ -724,10 +724,63 @@ def head_region(group: str, code: str, indent: str, extra: str = "") -> str:
         others = [lang["code"] for lang in LANGS if lang["code"] != "en"]
         lines.append("<script>" + REDIRECT % (js_literal(others), js_literal(tags_of("tags")),
                                               js_literal(tags_of("not_tags"))) + "</script>")
-    if extra:
-        lines.append(extra)
+    lines += [line for line in extra if line]
     lines.append(HEAD_END)
     return ("\n" + indent).join(lines)
+
+
+# KHANDAQ (SEO, 19.12.2026): structured data in every language. The English home page holds the site's
+# Organization and WebSite; the home page of every other language gets the same Organization (one @id), and
+# the changelog of every language is a WebPage whose dateModified is the day of the newest release.
+RELEASES = ROOT / "changelog" / "releases"
+
+
+def json_ld(data: dict) -> str:
+    """A JSON-LD data block: never executed, so outside the CSP's hashes (generate-security-headers.py)."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def organization_ld() -> str:
+    """The Organization of the English home page's structured data, for the home page of another language."""
+    page = (WEB / TEMPLATES["home"]).read_text(encoding="utf-8")
+    found = re.search(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+    if not found:
+        raise SystemExit("ERROR: web/index.html has no structured data")
+    nodes = json.loads(found.group(1)).get("@graph", [])
+    organization = next((node for node in nodes if node.get("@type") == "Organization"), None)
+    if organization is None:
+        raise SystemExit("ERROR: the structured data of web/index.html has no Organization")
+    return json_ld({"@context": "https://schema.org", **organization})
+
+
+def latest_release() -> str:
+    """The day of the newest release of changelog/releases: the day the changelog last changed."""
+    days = [json.loads(path.read_text(encoding="utf-8"))["date"] for path in RELEASES.glob("*.json")]
+    if not days:
+        raise SystemExit("ERROR: no release in changelog/releases")
+    return max(days)
+
+
+def changelog_ld(code: str, page: str) -> str:
+    """The changelog of a language as a WebPage, its name the page's title. After a release the pages are
+    written again, or --check finds them stale."""
+    url = SITE + url_of("changelog", code)
+    title = re.search(r"<title>(.*?)</title>", page, re.S)
+    data = {"@context": "https://schema.org", "@type": "WebPage", "@id": f"{url}#webpage", "url": url,
+            "name": reader_words(title.group(1)) if title else "Khandaq", "inLanguage": BY_CODE[code]["hreflang"],
+            "dateModified": latest_release(), "isPartOf": {"@id": f"{SITE}/#website"},
+            "publisher": {"@id": f"{SITE}/#organization"}}
+    return json_ld(data)
+
+
+def structured_data(group: str, code: str, page: str) -> str:
+    """The structured data the head region carries for a page: "" where the page has none of its own."""
+    if group == "home" and code != "en":
+        return organization_ld()
+    if group == "changelog":
+        return changelog_ld(code, page)
+    return ""
 
 
 GLOBE = ('<svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/>'
@@ -1078,7 +1131,8 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         catalog = ru if code == "ru" else None
         if group in INDEXED:
             problems += description_problems(code, rel, text)
-            text = replace_region(text, HEAD_BEGIN, HEAD_END, lambda ind, g=group, c=code: head_region(g, c, ind), rel)
+            ld = structured_data(group, code, text)
+            text = replace_region(text, HEAD_BEGIN, HEAD_END, lambda ind, g=group, c=code, x=ld: head_region(g, c, ind, x), rel)
         text = replace_region(text, PICK_BEGIN, PICK_END,
                               lambda ind, g=group, c=code, cat=catalog: pick_region(g, c, ind, lambda k: words_in(cat, k)), rel)
         files[path] = text
@@ -1115,7 +1169,9 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
                     block = json.dumps({"stats": page_text(english, catalog, code)["stats"]}, ensure_ascii=False,
                                        separators=(",", ":"))
                     data = f'<script type="application/json" id="kq-text">{block}</script>'
-                text = replace_region(text, HEAD_BEGIN, HEAD_END, lambda ind, g=group, c=code, d=data: head_region(g, c, ind, d),
+                ld = structured_data(group, code, text)
+                text = replace_region(text, HEAD_BEGIN, HEAD_END,
+                                      lambda ind, g=group, c=code, d=data, x=ld: head_region(g, c, ind, d, x),
                                       f"{code}/{TEMPLATES[group]}")
             text = replace_region(text, PICK_BEGIN, PICK_END,
                                   lambda ind, g=group, c=code, cat=catalog: pick_region(g, c, ind, lambda k: words_in(cat, k)),

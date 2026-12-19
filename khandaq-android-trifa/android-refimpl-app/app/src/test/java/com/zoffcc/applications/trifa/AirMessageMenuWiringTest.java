@@ -288,6 +288,28 @@ public class AirMessageMenuWiringTest
         }
     }
 
+    /**
+     * KHANDAQ (19.12.2026, the RTL audit; iOS ChatMessageMenuTests.testReplyAndForwardMirrorRightToLeft): Reply and
+     * Forward of the menu and of the selection bar mirror right to left, as the kit's reply and forward do; the other
+     * glyphs of the menu stand as they are. Both pointed as left to right in Arabic.
+     */
+    @Test
+    public void reply_and_forward_mirror_right_to_left()
+    {
+        for (final String icon : new String[]{"reply", "forward"})
+        {
+            assertTrue(icon, read(RES + "drawable/ic_msg_action_" + icon + ".xml").contains("android:autoMirrored=\"true\""));
+        }
+        for (final String icon : new String[]{"copy", "delete", "edit", "pin", "save", "select", "translate", "link"})
+        {
+            assertFalse(icon, read(RES + "drawable/ic_msg_action_" + icon + ".xml").contains("autoMirrored"));
+        }
+        for (final String icon : new String[]{"reply", "forward"})
+        {
+            assertTrue(icon, read(RES + "drawable/kq_ic_" + icon + ".xml").contains("android:autoMirrored=\"true\""));
+        }
+    }
+
     @Test
     public void the_pinned_plate_stands_over_the_log_of_both_chats_and_follows_its_changes()
     {

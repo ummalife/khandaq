@@ -208,6 +208,20 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(AirIcon.image("bell", side: 22)).flipsForRightToLeftLayoutDirection)
     }
 
+    /// KHANDAQ (main, 19.12.2026, the RTL audit; design/system/icons/catalog.json): right to left the glyphs mirror as
+    /// Material mirrors them: besides the kit's arrows, chevrons, send, reply and forward, log out, the direction of a
+    /// call and the speaker; play and pause, the clock, the checks, the camera, the microphone and the handset stand.
+    func testTheGlyphsOfADirectionMirrorAsMaterialMirrorsThem() throws {
+        for name in ["log-out", "phone-incoming", "phone-outgoing", "phone-missed", "volume", "volume-2", "volume-x",
+                     "chevron-left", "chevron-right", "arrow-left", "reply", "forward", "send"] {
+            XCTAssertTrue(try XCTUnwrap(AirIcon.image(name), name).flipsForRightToLeftLayoutDirection, name)
+            XCTAssertTrue(try XCTUnwrap(AirIcon.image(name, side: 22), name).flipsForRightToLeftLayoutDirection, "\(name) at a side")
+        }
+        for name in ["play", "pause", "clock", "check", "check-check", "camera", "mic", "phone", "phone-off", "bell"] {
+            XCTAssertFalse(try XCTUnwrap(AirIcon.image(name), name).flipsForRightToLeftLayoutDirection, name)
+        }
+    }
+
     /// In a view turned right to left by the in-app language (semanticContentAttribute, as AppLanguage turns them),
     /// the chevron is drawn mirrored, the catalog's and the one drawn at a side of its own.
     func testADirectionalGlyphIsDrawnMirroredInAViewTurnedRightToLeft() throws {

@@ -2,7 +2,8 @@
   "images": [
     {
       "filename": "kq-volume-2.svg",
-      "idiom": "universal"
+      "idiom": "universal",
+      "language-direction": "left-to-right"
     }
   ],
   "info": {

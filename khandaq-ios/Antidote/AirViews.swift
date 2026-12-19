@@ -26,7 +26,25 @@ enum AirIcon {
     /// sprite is vector, so the glyph stays sharp at any side; a directional one still mirrors in a right-to-left
     /// layout (a drawn copy loses the catalog's setting, so it is given back).
     static func image(_ name: String, side: CGFloat) -> UIImage? {
-        guard let icon = image(name) else {
+        return drawn("kq-" + name, side: side)
+    }
+
+    /// KHANDAQ (19.12.2026, the RTL audit): a glyph of the catalog by its whole name (the menu's msg-action-*), as
+    /// image(_:) gives the kit's: tinted by its view, and mirrored right to left when the catalog marks it directional.
+    static func catalogImage(_ assetName: String) -> UIImage? {
+        guard let icon = UIImage(named: assetName) else {
+            return nil
+        }
+        return keepingDirection(of: icon, icon.withRenderingMode(.alwaysTemplate))
+    }
+
+    /// The glyph of the catalog named `assetName` drawn at `side`, as image(_:side:) draws the kit's.
+    static func catalogImage(_ assetName: String, side: CGFloat) -> UIImage? {
+        return drawn(assetName, side: side)
+    }
+
+    private static func drawn(_ assetName: String, side: CGFloat) -> UIImage? {
+        guard let icon = catalogImage(assetName) else {
             return nil
         }
         // KHANDAQ (19.12.2026, the RTL audit): the copy is drawn as the glyph runs left to right, and only the view that
@@ -34,7 +52,7 @@ enum AirIcon {
         // look, which draws mirrored in the traits of the moment; the copy, marked to mirror once more, then pointed
         // the way back of every screen to the left there (an Arabic picked in the app on an English phone did not).
         let leftToRight = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: .leftToRight)])
-        let glyph = UIImage(named: "kq-" + name, in: nil, compatibleWith: leftToRight) ?? icon
+        let glyph = UIImage(named: assetName, in: nil, compatibleWith: leftToRight) ?? icon
         let size = CGSize(width: side, height: side)
         let drawn = UIGraphicsImageRenderer(size: size).image { _ in
             leftToRight.performAsCurrent {

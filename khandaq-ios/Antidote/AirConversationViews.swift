@@ -2192,14 +2192,9 @@ final class ChatSelectBar: UIToolbar {
         return view
     }
 
-    /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item.
+    /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item; Forward
+    /// mirrored right to left as in the menu (19.12.2026, the RTL audit).
     private static func glyph(_ symbol: String) -> UIImage? {
-        guard let shared = ChatReactionPopup.sharedGlyph(for: symbol) else {
-            return UIImage(systemName: symbol)
-        }
-        let size = CGSize(width: KQSize.icon, height: KQSize.icon)
-        return UIGraphicsImageRenderer(size: size).image { _ in
-            shared.draw(in: CGRect(origin: .zero, size: size))
-        }.withRenderingMode(.alwaysTemplate)
+        return ChatReactionPopup.sharedGlyph(for: symbol, side: KQSize.icon) ?? UIImage(systemName: symbol)
     }
 }

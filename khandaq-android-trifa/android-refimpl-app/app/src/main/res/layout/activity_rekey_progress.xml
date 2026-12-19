@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (#10, redesign stage 4): shown at the next start while the profile is encrypted with the new
      password. A busy state is a still dot and words; the brief bans endless animation, so no spinner.
-     When the change was rolled back, the same page says so at the operation and waits for Continue. -->
+     When the change was rolled back, the same page says so at the operation and waits for Continue.
+     KHANDAQ (redesign v2, registry C01, 19.12.2026): no mockup, so the kit's nearest page parts: the title of a
+     page (Display, as pageTitle), its words (LabelRegular in ink-2, as pageBody) and Continue as its main action,
+     the accent pill. A restore at the start says its result on the same page. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -27,7 +30,7 @@
         android:accessibilityLiveRegion="polite"
         android:gravity="center"
         android:text="@string/air_rekey_running"
-        android:textAppearance="@style/TextAppearance.KQ.Heading"
+        android:textAppearance="@style/TextAppearance.KQ.Display"
         android:textColor="?attr/kqInk" />
 
     <TextView
@@ -37,16 +40,19 @@
         android:layout_marginTop="@dimen/kq_space_8"
         android:gravity="center"
         android:text="@string/air_rekey_running_note"
-        android:textAppearance="@style/TextAppearance.KQ.Body"
+        android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
         android:textColor="?attr/kqInk2" />
 
     <TextView
         android:id="@+id/rekey_continue"
-        style="@style/Widget.KQ.Air.Button.Ink"
+        style="@style/Widget.KQ.Air.Button.Accent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/kq_space_24"
+        android:gravity="center"
+        android:minHeight="@dimen/kq_size_page_button"
         android:text="@string/air_rekey_continue"
+        android:textColor="?attr/kqOnAccent"
         android:visibility="gone" />
 
 </LinearLayout>

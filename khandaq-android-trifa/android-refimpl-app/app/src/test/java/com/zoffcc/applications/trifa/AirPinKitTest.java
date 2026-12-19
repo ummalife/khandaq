@@ -76,6 +76,52 @@ public class AirPinKitTest
     }
 
     @Test
+    public void a_pin_set_or_changed_on_a_page_is_the_kit_s_page()
+    {
+        // Registry C01 (19.12.2026): the tile of a secret over a Display title, the dots at the top, the room between
+        // them and the keypad, the keys surface pills on the page's ground; the lock keeps its own order.
+        final String pin = ChatPinsTest.bare(BubbleTokens.read(JAVA + "PinActivity.java"));
+        ChatPinsTest.assertInOrder(pin, "room=newSpace(this);",
+                                   "if(unlockMode()){column.addView(room,roomParams);}",
+                                   "pageHero=AirScreenKit.centred(AirScreenKit.heroTile(this,"
+                                   + "R.drawable.kq_ic_lock_keyhole,R.color.kq_sunken,R.color.kq_accent),heroSide,"
+                                   + "heroSide);",
+                                   "unlockMode()?R.style.TextAppearance_KQ_Heading:R.style.TextAppearance_KQ_Display,",
+                                   "column.addView(refusal,spaced(R.dimen.kq_space_8));",
+                                   "if(!unlockMode()){column.addView(room,roomParams);}",
+                                   "keypad=buildKeypad();");
+        assertTrue("a format changed puts the keypad back under the room",
+                   pin.contains("column.addView(keypad,column.indexOfChild(unlockMode()?refusal:room)+1,"));
+        final String key = BubbleTokens.read(RES + "drawable/air_bg_pin_key.xml");
+        assertTrue(key.contains("<solid android:color=\"?attr/kqSurface\" />"));
+        assertFalse(key.contains("kqSunken"));
+        // The recovery key's tile takes the page's place, and I wrote it down is the page's accent action.
+        final String shown = ChatPinsTest.bare(ChatPinsTest.body(BubbleTokens.read(JAVA + "PinActivity.java"),
+                                                                 "private void showKey("));
+        ChatPinsTest.assertInOrder(shown, "if(pageHero!=null){column.removeView(pageHero);pageHero=null;}",
+                                   "R.drawable.kq_ic_key_round",
+                                   "kept=AirScreenKit.button(this,getString(R.string.air_lock_recovery_kept),true);",
+                                   "kept=AirScreenKit.accentButton(this,"
+                                   + "getString(R.string.air_lock_recovery_kept),0);");
+    }
+
+    @Test
+    public void the_result_of_a_password_change_or_a_restore_is_the_kit_s_page()
+    {
+        // Registry C01 (19.12.2026): no mockup, so the page's title, its words and Continue as the accent pill.
+        final String page = ChatPinsTest.bare(BubbleTokens.read(RES + "layout/activity_rekey_progress.xml"));
+        ChatPinsTest.assertInOrder(page, "android:id=\"@+id/rekey_title\"",
+                                   "android:textAppearance=\"@style/TextAppearance.KQ.Display\"",
+                                   "android:id=\"@+id/rekey_note\"",
+                                   "android:textAppearance=\"@style/TextAppearance.KQ.Air.LabelRegular\"",
+                                   "android:id=\"@+id/rekey_continue\"style=\"@style/Widget.KQ.Air.Button.Accent\"",
+                                   "android:minHeight=\"@dimen/kq_size_page_button\"",
+                                   "android:textColor=\"?attr/kqOnAccent\"");
+        assertFalse(page.contains("Widget.KQ.Air.Button.Ink"));
+        assertFalse(page.contains("TextAppearance.KQ.Heading"));
+    }
+
+    @Test
     public void delete_is_a_glyph_named_for_talkback()
     {
         final String delete = body(BubbleTokens.read(JAVA + "PinActivity.java"), "private View deleteKey()");

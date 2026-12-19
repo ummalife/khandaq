@@ -215,6 +215,14 @@ public class PinActivity extends AirScreenActivity
     private View[] dots = new View[0];
     @Nullable
     private LinearLayout keypad;
+    /**
+     * The height left over: above the title on the lock, so the keypad stands low in the thumb's reach; on a page
+     * between the input and the keypad, as the kit's PIN page has it (the title and the dots at the top).
+     */
+    private Space room;
+    /** On a page, the kit's tile of a secret over the title; the recovery key's own takes its place. */
+    @Nullable
+    private View pageHero;
     @Nullable
     private AirStepKit.LineField passwordField;
     private TextView refusal;
@@ -389,13 +397,29 @@ public class PinActivity extends AirScreenActivity
             markParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
             column.addView(tile, markParams);
         }
-        // The height left over goes above the title, so the keypad stands low, in the thumb's reach.
-        column.addView(new Space(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        room = new Space(this);
+        final LinearLayout.LayoutParams roomParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                                   0, 1f);
+        if (unlockMode())
+        {
+            column.addView(room, roomParams);
+        }
+        else
+        {
+            // KHANDAQ (redesign v2, registry C01, 19.12.2026): a PIN set, repeated, changed or asked on a page is the
+            // kit's page: the tile of a secret over a page's title, as on the password page of the first launch.
+            final int heroSide = res.getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+            pageHero = AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_lock_keyhole,
+                                                                  R.color.kq_sunken, R.color.kq_accent),
+                                            heroSide, heroSide);
+            column.addView(pageHero, AirScreenKit.matchWidth());
+        }
 
-        titleView = centred(AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading,
+        titleView = centred(AirScreenKit.text(this, unlockMode() ? R.style.TextAppearance_KQ_Heading
+                                                                 : R.style.TextAppearance_KQ_Display,
                                               unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink));
         ViewCompat.setAccessibilityHeading(titleView, true);
-        column.addView(titleView, unlockMode() ? spaced(R.dimen.kq_space_24) : AirScreenKit.matchWidth());
+        column.addView(titleView, spaced(unlockMode() ? R.dimen.kq_space_24 : R.dimen.kq_space_16));
         // With the vault, the format a new lock starts at and what it can become (Settings, PIN or password); the PIN
         // record of the builds before: what a forgotten PIN means here. Later the words of the other steps (11).
         noteView = centred(AirScreenKit.body(this, null));
@@ -425,6 +449,10 @@ public class PinActivity extends AirScreenActivity
         // The refusal under the input keeps its two lines of room, so nothing below moves when it comes.
         refusal = centred(AirStepKit.fieldNote(this, null));
         column.addView(refusal, spaced(R.dimen.kq_space_8));
+        if (!unlockMode())
+        {
+            column.addView(room, roomParams);
+        }
         if (length > 0)
         {
             keypad = buildKeypad();
@@ -589,7 +617,8 @@ public class PinActivity extends AirScreenActivity
             cellsRow = buildCells();
             column.addView(cellsRow, at, centredWrap(R.dimen.kq_space_24));
             keypad = buildKeypad();
-            column.addView(keypad, column.indexOfChild(refusal) + 1, centredWrap(R.dimen.kq_space_16));
+            column.addView(keypad, column.indexOfChild(unlockMode() ? refusal : room) + 1,
+                           centredWrap(R.dimen.kq_space_16));
             fitKeypad(keypad);
         }
         else
@@ -1933,6 +1962,11 @@ public class PinActivity extends AirScreenActivity
         afterKey = done;
         removeInput();
         length = 0;
+        if (pageHero != null)
+        {
+            column.removeView(pageHero);
+            pageHero = null;
+        }
         final int heroSide = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
         final View hero = AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_key_round,
                                                                      R.color.kq_sunken, R.color.kq_accent),
@@ -1951,12 +1985,18 @@ public class PinActivity extends AirScreenActivity
         final LinearLayout card = AirScreenKit.card(this, true);
         card.addView(text, AirScreenKit.matchWidth());
         column.addView(card, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
-        final TextView kept = AirScreenKit.button(this, getString(R.string.air_lock_recovery_kept), true);
+        final TextView kept;
         if (unlockMode())
         {
             // On the dark lock ground the ink button would not show its shape: the lock's own translucent white.
+            kept = AirScreenKit.button(this, getString(R.string.air_lock_recovery_kept), true);
             kept.setBackgroundResource(R.drawable.air_bg_pin_cell_lock);
             kept.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
+        }
+        else
+        {
+            // On a page the kit's main action: the accent pill.
+            kept = AirScreenKit.accentButton(this, getString(R.string.air_lock_recovery_kept), 0);
         }
         kept.setTag(R.id.air_screen_root, "recovery_kept");
         kept.setOnClickListener(v -> closeKey());

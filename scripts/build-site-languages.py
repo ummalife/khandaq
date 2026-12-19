@@ -72,6 +72,26 @@ HAND = {
 INDEXED = ("home", "changelog", "privacy")
 LINK_PAGE = "link.html"
 
+# KHANDAQ (SEO, 19.12.2026): the meta description of an indexed page is what a search result shows under
+# the title, and the audits (SE Ranking, Ahrefs) call one over 160 too long. In characters, Chinese and
+# Japanese take about twice the width of a Latin letter, so they have their own bounds.
+DESCRIPTION_CHARS = (120, 155)
+DESCRIPTION_CHARS_WIDE = (70, 120)
+WIDE_SCRIPT = ("zh", "ja")
+META_DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)"')
+
+
+def description_problems(code: str, rel: str, text: str) -> list[str]:
+    """What is wrong with the meta description of an indexed page: nothing, or no description, or its length."""
+    found = META_DESCRIPTION.search(text)
+    if not found:
+        return [f'{code}: {rel} has no <meta name="description">']
+    words = html.unescape(found.group(1))
+    low, high = DESCRIPTION_CHARS_WIDE if code in WIDE_SCRIPT else DESCRIPTION_CHARS
+    if low <= len(words) <= high:
+        return []
+    return [f"{code}: the description of {rel} has {len(words)} characters, not {low} to {high}: {words[:70]}"]
+
 # KHANDAQ (site shots, 09.12.2026): the screens of the home page are captured in every language, as
 # web/assets/shots/<scene>-<code>-<width>.webp; the English template names the English ones. A generated page takes
 # its language's in every srcset. A scene of SHOTS_IN_EVERY_LANGUAGE missing in a language is a problem; another
@@ -944,6 +964,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         text = path.read_text(encoding="utf-8")
         catalog = ru if code == "ru" else None
         if group in INDEXED:
+            problems += description_problems(code, rel, text)
             text = replace_region(text, HEAD_BEGIN, HEAD_END, lambda ind, g=group, c=code: head_region(g, c, ind), rel)
         text = replace_region(text, PICK_BEGIN, PICK_END,
                               lambda ind, g=group, c=code, cat=catalog: pick_region(g, c, ind, lambda k: words_in(cat, k)), rel)
@@ -991,6 +1012,8 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
                 note = escape_text(catalog.get("@cl.note", "extra"))
                 text = re.sub(r'(<p class="lead">.*?</p>)', lambda m: m.group(1) + f'\n        <p class="small">{note}</p>',
                               text, count=1, flags=re.S)
+            if group in INDEXED:
+                problems += description_problems(code, f"{code}/{TEMPLATES[group]}", text)
             files[WEB / code / TEMPLATES[group]] = text
         files[WEB / code / "link.json"] = json.dumps(link_words(english, catalog, link_page, code),
                                                      ensure_ascii=False, indent=1) + "\n"

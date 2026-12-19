@@ -3667,6 +3667,143 @@ final class OwnNodeConversationTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (19.12.2026, design/DESIGN.md "In transit tray"; found by dsg-chat on Android): the tray's own Cancel sending of
+ the text whose edit is open calls the text off and ends the edit at once, the field keeping its words, as the tray of
+ Android does and as the edit of a message that goes at its end ends (task 31). Before, the plate of the edit stood until
+ Save said the message was gone.
+ */
+final class TrayCancelOfAnEditedTextTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screen: ChatPrivateController?
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        // The screen goes first: as it goes, its field ends the typing through the submanagers it holds weakly.
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        AirSelfNetwork.update(ownNode)
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testCancelSendingFromTheTrayEndsTheEditOfThatText() throws {
+        let (screen, message, other) = try conversation()
+        let tray = try XCTUnwrap(firstView(AirTrayView.self, in: screen.view), "the conversation has no tray")
+        let field = try XCTUnwrap(firstView(ChatInputView.self, in: screen.view), "the conversation has no field")
+        let plate = try XCTUnwrap(firstView(ChatReplyPreviewView.self, in: screen.view), "the conversation has no plate")
+        let id: String = message.uniqueIdentifier
+        let otherId: String = other.uniqueIdentifier
+        XCTAssertEqual(Set(tray.items.map { $0.id }), [id, otherId], "the texts do not wait in the tray")
+
+        tray.onItemAction?(id, .edit)
+        settle()
+        XCTAssertTrue(field.editsMessage, "the tray's pencil opened no edit")
+        XCTAssertEqual(field.text, "Salam")
+        XCTAssertFalse(plate.isHidden)
+        field.text = "Salam, all"
+
+        // Another text called off leaves the edit alone.
+        tray.onItemAction?(otherId, .cancel)
+        settle()
+        XCTAssertTrue(other.isInvalidated, "the other text was not called off")
+        XCTAssertTrue(field.editsMessage, "calling off another text ended the edit")
+        XCTAssertFalse(plate.isHidden)
+
+        tray.onItemAction?(id, .cancel)
+        settle()
+        XCTAssertTrue(message.isInvalidated, "the text was not called off")
+        XCTAssertFalse(field.editsMessage, "the edit of the text called off stands")
+        XCTAssertTrue(plate.isHidden, "the plate of the edit stands over the field")
+        XCTAssertEqual(field.text, "Salam, all", "the words of the edit were lost")
+        XCTAssertEqual(tray.items, [])
+    }
+
+    // MARK: - Helpers
+
+    private func settle() {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        screen?.view.layoutIfNeeded()
+    }
+
+    /// A conversation with Amina, away, and two texts of ours that never left, in the tray, in a profile of the test's own
+    /// made from the app's classes (OwnNodeConversationTests), loaded and laid out.
+    private func conversation() throws -> (ChatPrivateController, OCTMessageAbstract, OCTMessageAbstract) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tray-cancel-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "7A7A", count: 16)
+        friend.capabilities2 = ""
+        friend.connectionStatus = .none
+        friend.isConnected = false
+        friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 3600
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        var texts: [OCTMessageAbstract] = []
+        for (words, ago) in [("Salam", 120.0), ("On my way", 60.0)] {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = Date().timeIntervalSince1970 - ago
+            message.sortTimestamp = message.dateInterval
+            let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            messageText.text = words
+            messageText.isDelivered = false
+            messageText.messageId = -1
+            message.messageText = messageText
+            realm.add(message)
+            texts.append(message)
+        }
+        chat.lastReadDateInterval = Date().timeIntervalSince1970
+        try realm.commitWriteTransaction()
+
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        screen.loadViewIfNeeded()
+        screen.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        screen.view.layoutIfNeeded()
+        settle()
+        return (screen, texts[0], texts[1])
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+}
+
+/**
  KHANDAQ (UX-1, NET-01): while our own node is not online the line under a group's name says its state in the words of
  the Network screen, with no count, though toxcore still lists a member online; the numbers are back at once with our
  node, on the screen as it is. KHANDAQ (03.12.2026, task 17): the line names no member, online or not: the strip of who

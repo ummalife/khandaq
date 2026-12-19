@@ -3,19 +3,27 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.View;
-import android.widget.Button;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
-// KHANDAQ: full-screen editor for profile Имя / Статус (Figma) — replaces the old inline dialog.
-// Returns the new value via RESULT_OK; ProfileContentFragment writes it through saveProfileChanges().
-public class ProfileFieldEditActivity extends KqActivity
+/**
+ * KHANDAQ: the editor of one's own name or status on a page of its own; it returns the new value with RESULT_OK, and
+ * the caller writes it (ProfileContentFragment.saveProfileChanges, AirFragment for the fix of a legacy name).
+ * <p>
+ * KHANDAQ (redesign v2, registry C10, 19.12.2026): no mockup, so the kit's page parts (AirScreenActivity): the bar with
+ * the way back and the title, the field's label, the page's field with the pencil of a name, the error under it, and
+ * Save as the accent button on the bar above the keyboard. It was a page of its own drawing (the onboarding's field and
+ * an ink button on the surface).
+ */
+public class ProfileFieldEditActivity extends AirScreenActivity
 {
     public static final String EXTRA_IS_NAME = "khandaq.profile_edit.is_name";
     public static final String EXTRA_VALUE = "khandaq.profile_edit.value";
@@ -26,45 +34,55 @@ public class ProfileFieldEditActivity extends KqActivity
      */
     public static final String EXTRA_LEGACY_NAME = "khandaq.profile_edit.legacy_name";
 
+    private TextView errorLine;
+    /** The check of a name while it is typed; none for a status. */
+    @Nullable
+    private OwnNameField nameCheck;
+
+    private boolean isName()
+    {
+        return getIntent().getBooleanExtra(EXTRA_IS_NAME, true);
+    }
+
+    @Override
+    protected int screenTitle()
+    {
+        return isName() ? R.string.profile_label_name : R.string.profile_label_status;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_profile_field_edit);
-        ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
-
-        final boolean isName = getIntent().getBooleanExtra(EXTRA_IS_NAME, true);
+        final boolean isName = isName();
         final String value = getIntent().getStringExtra(EXTRA_VALUE);
+        final String hint = getString(isName ? R.string.profile_edit_name_hint : R.string.profile_edit_status_hint);
 
-        final TextView title = findViewById(R.id.edit_title);
-        final TextView label = findViewById(R.id.edit_label);
-        final EditText field = findViewById(R.id.edit_field);
-        final ImageView back = findViewById(R.id.edit_back_button);
-        final Button save = findViewById(R.id.edit_save_button);
-
-        title.setText(isName ? R.string.profile_label_name : R.string.profile_label_status);
-        label.setText(isName ? R.string.profile_edit_name_hint : R.string.profile_edit_status_hint);
-        field.setHint(isName ? R.string.profile_edit_name_hint : R.string.profile_edit_status_hint);
+        final AirStepKit.LineField line = new AirStepKit.LineField(this, hint, false).pageLook(R.drawable.kq_ic_pencil);
+        final EditText field = line.edit;
+        field.setInputType(InputType.TYPE_CLASS_TEXT);
+        field.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        // The label is for the eye: the field says its name to TalkBack itself.
+        final TextView label = AirScreenKit.fieldLabel(this, hint, field);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        field.setContentDescription(hint);
+        column.addView(label, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams fieldParams = AirScreenKit.matchWidth();
+        fieldParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        column.addView(line, fieldParams);
+        // KHANDAQ (docs/NAMES.md §3.3): the error of a name, under its field, as plain text.
+        errorLine = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink);
+        errorLine.setVisibility(View.GONE);
+        final LinearLayout.LayoutParams errorParams = AirScreenKit.matchWidth();
+        errorParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_6);
+        column.addView(errorLine, errorParams);
         if (value != null)
         {
             field.setText(value);
             field.setSelection(value.length());
         }
-        field.requestFocus();
 
-        // KHANDAQ (docs/NAMES.md §3.3): a name is saved only while valid, its error under the field as it is typed.
-        final OwnNameField nameCheck = isName ? watchName(field, save) : null;
-        final String legacy = isName ? getIntent().getStringExtra(EXTRA_LEGACY_NAME) : null;
-        if (legacy != null && nameCheck != null)
-        {
-            final NameRules.Verdict old = NameRules.validateOwnName(
-                    String.valueOf(field.getText()).trim().isEmpty() ? "" : legacy, NameRules.Kind.DISPLAY);
-            showError(OwnNameField.errorText(this, old, false));
-        }
-
-        back.setOnClickListener(v -> finish());
-        save.setOnClickListener(v ->
-        {
+        final AirStepKit.MainBar bar = new AirStepKit.MainBar(this, getString(R.string.profile_edit_save), 0, () -> {
             final String result;
             if (nameCheck != null)
             {
@@ -84,17 +102,29 @@ public class ProfileFieldEditActivity extends KqActivity
             setResult(Activity.RESULT_OK, data);
             finish();
         });
+        final TextView save = bar.button;
+
+        // KHANDAQ (docs/NAMES.md §3.3): a name is saved only while valid, its error under the field as it is typed.
+        nameCheck = isName ? watchName(field, save) : null;
+        final String legacy = isName ? getIntent().getStringExtra(EXTRA_LEGACY_NAME) : null;
+        if (legacy != null && nameCheck != null)
+        {
+            final NameRules.Verdict old = NameRules.validateOwnName(
+                    String.valueOf(field.getText()).trim().isEmpty() ? "" : legacy, NameRules.Kind.DISPLAY);
+            showError(OwnNameField.errorText(this, old, false));
+        }
+        AirStepKit.showKeyboard(field);
     }
 
-    private OwnNameField watchName(final EditText field, final Button save)
+    private OwnNameField watchName(final EditText field, final TextView save)
     {
         return OwnNameField.watch(field, new OwnNameField.Listener()
         {
             @Override
             public void onValid(final boolean valid)
             {
+                // The accent button has its own look while it waits (sunken, the quiet ink).
                 save.setEnabled(valid);
-                save.setAlpha(valid ? 1f : 0.38f);
             }
 
             @Override
@@ -107,8 +137,7 @@ public class ProfileFieldEditActivity extends KqActivity
 
     private void showError(@Nullable final CharSequence error)
     {
-        final TextView line = findViewById(R.id.edit_error);
-        line.setText(error);
-        line.setVisibility(error == null ? View.GONE : View.VISIBLE);
+        errorLine.setText(error);
+        errorLine.setVisibility(error == null ? View.GONE : View.VISIBLE);
     }
 }

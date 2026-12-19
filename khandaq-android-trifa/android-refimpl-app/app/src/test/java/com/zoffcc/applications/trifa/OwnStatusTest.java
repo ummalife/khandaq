@@ -87,7 +87,9 @@ public class OwnStatusTest
         assertTrue(body(page, "void bindOwnStatus(final int status)").contains("OwnStatus.words(status)"));
 
         final String choose = body(java("ProfileContentFragment.java"), "public void chooseStatus()");
-        assertTrue(choose, choose.contains("setSingleChoiceItems(words, checked"));
+        // Registry C10 (19.12.2026): the kit's sheet of choice rows (ProfileKitSheetsTest), the one held checked.
+        assertTrue(choose, choose.contains(".asChoice();"));
+        assertTrue(choose, choose.contains("row.setChosen(status == held);"));
         assertTrue(choose, choose.contains("OwnStatus.choose("));
         assertTrue(choose, choose.contains("you.bindOwnStatus(OwnStatus.chosen());"));
 

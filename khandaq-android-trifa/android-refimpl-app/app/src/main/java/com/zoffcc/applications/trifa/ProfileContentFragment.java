@@ -34,6 +34,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -58,6 +59,7 @@ import android.widget.TextView.OnEditorActionListener;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -746,31 +748,34 @@ public class ProfileContentFragment extends Fragment
         public void chooseStatus()
         {
             // KHANDAQ (task 19C, CNT-11): Online, Away or Busy, the one chosen checked, as the desktop's Status menu.
-            final int[] statuses = OwnStatus.ALL;
-            final CharSequence[] words = new CharSequence[statuses.length];
-            int checked = 0;
-            for (int i = 0; i < statuses.length; i++)
+            // Redesign v2 (registry C10, 19.12.2026): no mockup, so the kit's sheet of choice rows, as the timer of
+            // auto-delete offers its terms: the title, the rows on their plate with the check on the one held, Cancel.
+            final Context context = requireContext();
+            final AirSheet sheet = AirSheet.create(context, getString(R.string.air_you_own_status), null);
+            if (sheet == null)
             {
-                words[i] = getString(OwnStatus.words(statuses[i]));
-                if (statuses[i] == OwnStatus.chosen())
-                {
-                    checked = i;
-                }
+                return;
             }
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.air_you_own_status)
-                    .setSingleChoiceItems(words, checked, (d, which) -> {
-                        d.dismiss();
-                        OwnStatus.choose(PreferenceManager.getDefaultSharedPreferences(requireContext()),
-                                         statuses[which]);
-                        if (you != null)
-                        {
-                            you.bindOwnStatus(OwnStatus.chosen());
-                        }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
+            final int held = OwnStatus.chosen();
+            final View[] rows = new View[OwnStatus.ALL.length];
+            for (int i = 0; i < rows.length; i++)
+            {
+                final int status = OwnStatus.ALL[i];
+                final AirSettingRow row = new AirSettingRow(sheet.context, getString(OwnStatus.words(status)), false)
+                        .asChoice();
+                row.setChosen(status == held);
+                row.setOnClickListener(v -> sheet.dismissThen(() -> {
+                    OwnStatus.choose(PreferenceManager.getDefaultSharedPreferences(context), status);
+                    if (you != null)
+                    {
+                        you.bindOwnStatus(OwnStatus.chosen());
+                    }
+                }));
+                rows[i] = row;
+            }
+            sheet.add(ruledPlate(sheet.context, rows), R.dimen.kq_space_12);
+            sheet.cancel(null);
+            sheet.show();
         }
 
         @Override
@@ -823,19 +828,32 @@ public class ProfileContentFragment extends Fragment
                 launchAvatarPicker();
                 return;
             }
-            final CharSequence[] choices = {getString(R.string.air_you_photo_choose),
-                                            getString(R.string.air_you_photo_remove)};
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext()).setItems(choices, (d, which) -> {
-                if (which == 0)
+            // KHANDAQ (redesign v2, registry C10, 19.12.2026): no mockup, so the kit's sheet of rows, as Create offers
+            // its ways: Choose a photo with the picture's glyph, Remove the photo with the bin in the danger colour.
+            final AirSheet sheet = AirSheet.create(requireContext(), getString(R.string.air_you_photo), null);
+            if (sheet == null)
+            {
+                return;
+            }
+            final AirSettingRow choose = new AirSettingRow(sheet.context, getString(R.string.air_you_photo_choose),
+                                                           true).icon(R.drawable.kq_ic_image);
+            choose.setOnClickListener(v -> sheet.dismissThen(() -> {
+                if (isAdded())
                 {
                     launchAvatarPicker();
                 }
-                else
+            }));
+            final AirSettingRow remove = new AirSettingRow(sheet.context, getString(R.string.air_you_photo_remove),
+                                                           false).icon(R.drawable.kq_ic_trash).danger();
+            remove.setOnClickListener(v -> sheet.dismissThen(() -> {
+                if (isAdded())
                 {
                     removeOwnAvatar();
                 }
-            }).setNegativeButton(R.string.cancel, null).create();
-            AirUi.showDialog(requireContext(), dialog, false);
+            }));
+            sheet.add(ruledPlate(sheet.context, choose, remove), R.dimen.kq_space_12);
+            sheet.cancel(null);
+            sheet.show();
         }
 
         @Override
@@ -963,6 +981,21 @@ public class ProfileContentFragment extends Fragment
                     });
         }
     };
+
+    /**
+     * The rows of a sheet on their plate with a hairline in the line colour between each two, as the kit's rows (and
+     * AutoDeleteWords' terms) have.
+     */
+    private static View ruledPlate(final Context context, final View... rows)
+    {
+        final LinearLayout plate = AirScreenKit.plateOf(context, rows);
+        final GradientDrawable line = new GradientDrawable();
+        line.setColor(AirUi.color(context, R.color.kq_line));
+        line.setSize(0, context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+        plate.setDividerDrawable(line);
+        plate.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        return plate;
+    }
 
     /**
      * A new random antispam after the question. KHANDAQ (task 20, F2): Reset link is the one change of the antispam,

@@ -41,10 +41,11 @@ GRADLE = os.path.join(ROOT, "khandaq-android-trifa", "android-refimpl-app", "app
 PBX = os.path.join(ROOT, "khandaq-ios", "Antidote.xcodeproj", "project.pbxproj")
 MANIFEST = os.path.join(ROOT, "web", "release-manifest.json")
 
-# The App Store page of Khandaq (the iOS app opens the same, khandaq-ios/Antidote/UpdateCheck.swift):
-# no country in it, so the store opens the visitor's own.
+# The App Store page of Khandaq. Since 19.12.2026 the address the store's own answers with: the one with no country
+# in it (which the iOS app still opens, khandaq-ios/Antidote/UpdateCheck.swift) is a 301 to this one, and the audits
+# count a link that redirects. On an iPhone the App Store opens the person's own country whatever the address says.
 APP_STORE_ID = "6778094710"
-APP_STORE_URL = "https://apps.apple.com/app/id" + APP_STORE_ID
+APP_STORE_URL = "https://apps.apple.com/us/app/khandaq-secure-messenger/id" + APP_STORE_ID
 APP_STORE_LOOKUP = "https://itunes.apple.com/lookup?id=" + APP_STORE_ID
 
 

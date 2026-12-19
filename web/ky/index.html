@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/ky/changelog.html","level":{"critical":"Критикалык","important":"Маанилүү","medium":"Орточо","low":"Төмөн"},"filter":{"critical":"Критикалык","important":"Маанилүү","medium":"Орточо","low":"Төмөн","all":"Баары"},"partLevel":{"critical":"критикалык","important":"маанилүү","medium":"орточо","low":"төмөн"},"platform":{"desktop":"Компьютер","web":"Сайт","network":"Тармак","infra":"Инфраструктура"},"filterGroup":"Өзгөрүүлөрдү деңгээли боюнча көрсөтүү","commits":"Коммиттер","nothing":"Бул деңгээлде өзгөрүүсү бар чыгарылыш жок.","failed":"Өзгөрүүлөр тизмесин азыр жүктөө мүмкүн болгон жок.","fallback":"GitHub’дагы чыгарылыштар","count":"Өзгөрүүлөр: {total}","countParts":"Өзгөрүүлөр: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Көрсөтүлгөн чыгарылыштар: {n}.","generated":"Репозиторийден алынган күнү: {date}."},"stats":{"label":"Кирүүлөрдүн статистикасы","before":"Биз бул сайтка кирүүлөрдү Yandex Metrica жана Google Analytics аркылуу эсептейбиз, бирок сиз уруксат берсеңиз гана. Бул колдонмого тиешелүү эмес. Кеңири маалымат ","link":"купуялык саясатында","after":".","brief":"Бул сайтта Yandex Metrica жана Google Analytics колдонууга уруксат бересизби? ","briefLink":"Кененирээк","accept":"Кабыл алуу","decline":"Баш тартуу","href":"/ky/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ky/#webpage","url":"https://khandaq.org/ky/","name":"Khandaq Messenger: Tox’тогу жеке чат, телефон номерисиз","inLanguage":"ky","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -73,9 +73,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -374,19 +374,19 @@
           <p class="lead">Өзүнчө сапта башкача айтылбаса, Android, iPhone жана iPad, ошондой эле компьютерлерде мүмкүнчүлүктөр бирдей.</p>
         </div>
         <div class="gallery" data-gallery>
-          <div class="story-tabs" data-story-tabs hidden>
+          <div class="story-tabs" data-story-tabs>
             <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Чат</span></button>
             <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Топтор</span></button>
             <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Файлдар</span></button>
             <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Чалуулар</span></button>
             <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Темалар</span></button>
           </div>
-          <div class="story-keys" data-story-keys hidden>
+          <div class="story-keys" data-story-keys>
             <button class="head-icon" type="button" data-step="-1" aria-label="Мурунку экран"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
             <button class="head-icon" type="button" data-step="1" aria-label="Кийинки экран"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
           </div>
           <div class="stories" data-stories>
-          <figure class="story" id="story-chat" data-story-panel="chat">
+          <figure class="story is-current" id="story-chat" data-story-panel="chat">
             <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-ky-400.webp 400w, /assets/shots/chat-light-ky-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’деги чат: билдирүүлөр «Жолдо» тизмесинде күтөт жана маектеш тармакка чыкканда өзү кетет."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-ky-400.webp 400w, /assets/shots/chat-dark-ky-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’деги чат: билдирүүлөр «Жолдо» тизмесинде күтөт жана маектеш тармакка чыкканда өзү кетет."></picture></div>
             <figcaption><b>Чат.</b> Азыр байланыш жокпу? Билдирүүлөр «Жолдо» тизмесинде күтөт, ар бирин кеткенге чейин өзгөртүп же жокко чыгарсаңыз болот.</figcaption>
           </figure>
@@ -516,7 +516,7 @@
                 <span class="meta">1.4.41 App Store’до, MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>App Store’ду ачуу</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>App Store’ду ачуу</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Windows үчүн жүктөп алуу" data-note="Windows 10 жана 11, x64. Орноткучта азырынча Authenticode кол тамгасы жок: анын кол тамгасын төмөндө көрсөтүлгөндөй текшериңиз.">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> чыкса, бул файл биз курган файл экенин билдирет. Башка ар кандай жыйынтык мындай дегенди билдирет: аны иштетпеңиз жана бизге кабарлаңыз.</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> macOS жана Linux’та мурунтан эле бар, ал эми Windows үчүн Git for Windows менен кошо келет. <code>SHA256SUMS.txt</code> дагы эле жарыяланат, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">GitHub’да</a> жана <a href="/downloads/SHA256SUMS.txt">бул сайтта</a>, бирок ишенимдин негизи катары эмес, бүтүндүктү текшерүү каражаты катары: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> macOS жана Linux’та мурунтан эле бар, ал эми Windows үчүн Git for Windows менен кошо келет. <code>SHA256SUMS.txt</code> дагы эле жарыяланат, <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">GitHub’да</a> жана <a href="/downloads/SHA256SUMS.txt">бул сайтта</a>, бирок ишенимдин негизи катары эмес, бүтүндүктү текшерүү каражаты катары: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone жана iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>iPhone же iPad түзмөгүңүздө <a href="https://apps.apple.com/app/id6778094710">App Store’догу Khandaq барагын</a> ачыңыз.</li>
+                  <li>iPhone же iPad түзмөгүңүздө <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store’догу Khandaq барагын</a> ачыңыз.</li>
                   <li>«Жүктөп алуу» баскычын басыңыз. Жаңыртуулар App Store аркылуу келет.</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>Android, iPhone жана компьютер колдонмолору, ойготуу кызматы жана бул сайт, баары GitHub’да. Khandaq ачык Tox протоколу менен иштейт жана жалпыга ачык Tox тармагы менен шайкеш бойдон калат. Ал топтук чаттарды, билдирүүлөрдү эки тарап үчүн тең оңдоону жана өчүрүүнү, реакцияларды, үн жана тегерек видео билдирүүлөрүн, альбомдорду, кол коюлган топ тарыхын жана билдирүүнүн мазмунун ташыбаган ойготуу кызматын кошумчалайт.</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">GitHub’дагы баштапкы код</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Акыркы чыгарылыш</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">Акыркы чыгарылыш</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Коопсуздук саясаты</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Khandaq’ты кайдан жүктөп алсам болот?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкөнүндөгү расмий барак, ал колдонмону жаңыртып да турат, же Google Play жок телефондо <a href="#dl-android">Жүктөп алуу</a> бөлүмүндөгү APK. <strong>iPhone жана iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a> дүкөнү, ал да колдонмону жаңыртып турат. <strong>Windows, macOS, Linux:</strong> жогорудагы <a href="#download">Жүктөп алуу</a> бөлүмү.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> дүкөнүндөгү расмий барак, ал колдонмону жаңыртып да турат, же Google Play жок телефондо <a href="#dl-android">Жүктөп алуу</a> бөлүмүндөгү APK. <strong>iPhone жана iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a> дүкөнү, ал да колдонмону жаңыртып турат. <strong>Windows, macOS, Linux:</strong> жогорудагы <a href="#download">Жүктөп алуу</a> бөлүмү.</p></div>
             </details>
             <details class="qa">
               <summary>Ката тууралуу кантип кабарлайм?</summary>
-              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> дарегине жазыңыз же <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> бөлүмүндө маселе ачыңыз. Аялуулук тууралуу кабарлоо үчүн <a href="https://github.com/ummalife/khandaq/security/advisories/new">жабык коопсуздук билдирүүсүнүн формасын</a> колдонуңуз.</p></div>
+              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> дарегине жазыңыз же <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> бөлүмүндө маселе ачыңыз. Аялуулук тууралуу кабарлоо үчүн <a href="https://github.com/ummalife/khandaq/security/policy">жабык коопсуздук билдирүүсүнүн формасын</a> колдонуңуз.</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">Бардык платформалар</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android (Google Play)</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">iPhone (App Store)</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">iPhone (App Store)</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Коопсуздук</a></li>
             <li><a href="https://tox.chat">Tox протоколу</a></li>
             <li><a href="https://t.me/khandaq_messenger">Telegram каналы</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">VK коомчулугу</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">VK коомчулугу</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">Көйгөй тууралуу кабарлоо</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Аялуулук тууралуу кабарлоо</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">Аялуулук тууралуу кабарлоо</a></li>
             <li><a href="/ky/privacy.html">Купуялык боюнча суроолор</a></li>
           </ul>
         </div>

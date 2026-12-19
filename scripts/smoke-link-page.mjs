@@ -79,7 +79,7 @@ const IN_APP = {
 };
 
 const EXPECT_MAIN = {
-  iphone: /^https:\/\/apps\.apple\.com\/app\/id6778094710$/,
+  iphone: /^https:\/\/apps\.apple\.com\/us\/app\/khandaq-secure-messenger\/id6778094710$/,
   android: /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.khandaq\.messenger&referrer=khandaq%3A%2F%2F/,
   windows: /^https:\/\/github\.com\/ummalife\/khandaq\/releases\/download\/v[0-9.]+\/khandaq-windows-installer\.exe$/,
   macos: /^https:\/\/github\.com\/ummalife\/khandaq\/releases\/download\/v[0-9.]+\/khandaq-macos\.zip$/,

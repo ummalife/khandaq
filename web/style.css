@@ -3464,7 +3464,7 @@ pre code {
   width: min(100%, 260px);
 }
 
-.gallery.is-live .story-screen picture {
+:root.js .gallery .story-screen picture {
   width: min(100%, clamp(235px, 20vw, 312px));
 }
 
@@ -3508,53 +3508,62 @@ pre code {
   color: var(--kq-ink);
 }
 
+/* Without a script the stories stand side by side in a row that scrolls, and the tabs and arrows, which need one,
+   are not there. With one (the class js, which the head's first script sets before the first paint) the gallery shows
+   one story at a time from the first paint on, the first already current: nothing moves when site.js starts it
+   (a layout shift of 0.7 at 1440 px, 19.12.2026). */
+:root:not(.js) .story-tabs,
+:root:not(.js) .story-keys {
+  display: none;
+}
+
 .gallery .shots-note {
   color: var(--kq-ink-2);
   font: var(--site-small);
   text-align: center;
 }
 
-.gallery.is-live .stories {
+:root.js .gallery .stories {
   display: block;
   overflow: visible;
 }
 
-.gallery.is-live .story:not(.is-current) {
+:root.js .gallery .story:not(.is-current) {
   display: none;
 }
 
 @media (min-width: 821px) {
-  .gallery.is-live {
+  :root.js .gallery {
     grid-template-columns: minmax(0, 22%) minmax(0, 1fr);
     grid-template-rows: auto auto 1fr auto;
     column-gap: 5.3%;
   }
 
-  .gallery.is-live .story-tabs {
+  :root.js .gallery .story-tabs {
     flex-direction: column;
     grid-column: 1;
   }
 
-  .gallery.is-live .story-tabs button {
+  :root.js .gallery .story-tabs button {
     width: 100%;
   }
 
-  .gallery.is-live .story-keys {
+  :root.js .gallery .story-keys {
     grid-column: 1;
   }
 
-  .gallery.is-live .stories {
+  :root.js .gallery .stories {
     grid-column: 2;
     grid-row: 1 / span 4;
   }
 
-  .gallery.is-live .shots-note {
+  :root.js .gallery .shots-note {
     grid-column: 2;
   }
 }
 
 @media (max-width: 820px) {
-  .gallery.is-live .story-keys {
+  :root.js .gallery .story-keys {
     order: 3;
     justify-content: center;
   }

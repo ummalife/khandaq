@@ -172,7 +172,7 @@ def main():
     # asked of the store by scripts/generate-release-manifest.py --app-store), not the project's build.
     claim("web/index.html", site_current, r"(\d+\.\d+\.\d+) on the App Store",
           "App Store version", ios["appStore"]["version"])
-    claim("web/index.html", site_current, r"https://apps\.apple\.com/app/id(\d+)",
+    claim("web/index.html", site_current, r"https://apps\.apple\.com/(?:[a-z]{2}/)?app/(?:[a-z0-9-]+/)?id(\d+)",
           "App Store id", ios["appStore"]["id"])
     claim("web/index.html", site_current, r"var release = '(v[0-9.]+)'",
           "desktop release tag", tag)
@@ -198,7 +198,7 @@ def main():
           "minimum Android release", min_android)
     claim("web/ru/index.html", site_ru, r"(\d+\.\d+\.\d+) в&nbsp;App Store",
           "App Store version", ios["appStore"]["version"])
-    claim("web/ru/index.html", site_ru, r"https://apps\.apple\.com/app/id(\d+)",
+    claim("web/ru/index.html", site_ru, r"https://apps\.apple\.com/(?:[a-z]{2}/)?app/(?:[a-z0-9-]+/)?id(\d+)",
           "App Store id", ios["appStore"]["id"])
     claim("web/ru/index.html", site_ru, r"var release = '(v[0-9.]+)'",
           "desktop release tag", tag)

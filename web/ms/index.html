@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/ms/changelog.html","level":{"critical":"Kritikal","important":"Penting","medium":"Sederhana","low":"Rendah"},"filter":{"critical":"Kritikal","important":"Penting","medium":"Sederhana","low":"Rendah","all":"Semua"},"partLevel":{"critical":"kritikal","important":"penting","medium":"sederhana","low":"rendah"},"platform":{"desktop":"Desktop","web":"Laman web","network":"Rangkaian","infra":"Infrastruktur"},"filterGroup":"Tunjukkan perubahan mengikut tahap","commits":"Komit","nothing":"Tiada keluaran yang mempunyai perubahan pada tahap ini.","failed":"Log perubahan tidak dapat dimuatkan sekarang.","fallback":"Keluaran di GitHub","count":"Perubahan: {total}","countParts":"Perubahan: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Keluaran dipaparkan: {n}.","generated":"Diambil daripada repositori pada {date}."},"stats":{"label":"Statistik lawatan","before":"Kami mengira lawatan ke laman web ini dengan Yandex Metrica dan Google Analytics, tetapi hanya jika anda membenarkannya. Ini tidak berkaitan dengan aplikasi. Butiran lanjut ada dalam ","link":"dasar privasi","after":".","brief":"Benarkan Yandex Metrica dan Google Analytics di laman ini? ","briefLink":"Butiran","accept":"Terima","decline":"Tolak","href":"/ms/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ms/#webpage","url":"https://khandaq.org/ms/","name":"Khandaq Messenger: sembang sulit di Tox tanpa nombor telefon","inLanguage":"ms","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -73,9 +73,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -374,19 +374,19 @@
           <p class="lead">Android, iPhone dan iPad, serta komputer mempunyai ciri yang sama, melainkan jika sesuatu baris menyatakan sebaliknya.</p>
         </div>
         <div class="gallery" data-gallery>
-          <div class="story-tabs" data-story-tabs hidden>
+          <div class="story-tabs" data-story-tabs>
             <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Sembang</span></button>
             <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Kumpulan</span></button>
             <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Fail</span></button>
             <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Panggilan</span></button>
             <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Tema</span></button>
           </div>
-          <div class="story-keys" data-story-keys hidden>
+          <div class="story-keys" data-story-keys>
             <button class="head-icon" type="button" data-step="-1" aria-label="Skrin sebelumnya"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
             <button class="head-icon" type="button" data-step="1" aria-label="Skrin seterusnya"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
           </div>
           <div class="stories" data-stories>
-          <figure class="story" id="story-chat" data-story-panel="chat">
+          <figure class="story is-current" id="story-chat" data-story-panel="chat">
             <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-ms-400.webp 400w, /assets/shots/chat-light-ms-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sembang di Android: mesej menunggu dalam dulang Dalam perjalanan dan dihantar sendiri sebaik sahaja pihak lain dalam talian."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-ms-400.webp 400w, /assets/shots/chat-dark-ms-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sembang di Android: mesej menunggu dalam dulang Dalam perjalanan dan dihantar sendiri sebaik sahaja pihak lain dalam talian."></picture></div>
             <figcaption><b>Sembang.</b> Tiada sambungan sekarang? Mesej menunggu dalam dulang Dalam perjalanan, dan anda boleh menyunting atau membatalkan setiap satu sehingga ia dihantar.</figcaption>
           </figure>
@@ -516,7 +516,7 @@
                 <span class="meta">1.4.41 di App Store, MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>Buka App Store</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>Buka App Store</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Muat turun untuk Windows" data-note="Windows 10 dan 11, x64. Pemasang belum ditandatangani dengan Authenticode: semak tandatangannya seperti yang ditunjukkan di bawah.">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> bermakna fail itu ialah fail yang kami bina. Hasil lain bermakna: jangan jalankannya, dan sila maklumkan kepada kami.</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> sudah tersedia pada macOS dan Linux dan disertakan bersama Git for Windows. <code>SHA256SUMS.txt</code> masih diterbitkan, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">di GitHub</a> dan <a href="/downloads/SHA256SUMS.txt">di laman ini</a>, sebagai semakan integriti dan bukan sebagai asas kepercayaan: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> sudah tersedia pada macOS dan Linux dan disertakan bersama Git for Windows. <code>SHA256SUMS.txt</code> masih diterbitkan, <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">di GitHub</a> dan <a href="/downloads/SHA256SUMS.txt">di laman ini</a>, sebagai semakan integriti dan bukan sebagai asas kepercayaan: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone dan iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>Buka <a href="https://apps.apple.com/app/id6778094710">Khandaq di App Store</a> pada iPhone atau iPad anda.</li>
+                  <li>Buka <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">Khandaq di App Store</a> pada iPhone atau iPad anda.</li>
                   <li>Ketik Dapatkan. Kemas kini diterima melalui App Store.</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>Aplikasi Android, iPhone dan desktop, geganti kejut serta laman web ini semuanya ada di GitHub. Khandaq menggunakan protokol Tox yang terbuka dan kekal serasi dengan rangkaian Tox awam. Khandaq menambah sembang kumpulan, suntingan dan pemadaman mesej bagi kedua-dua pihak, reaksi, mesej suara dan mesej video bulat, album, sejarah kumpulan yang ditandatangani dan geganti kejut yang tidak membawa kandungan mesej.</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">Kod sumber di GitHub</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Keluaran terbaharu</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">Keluaran terbaharu</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Dasar keselamatan</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Di mana saya boleh memuat turun Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> halaman rasmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang turut memastikannya sentiasa dikemas kini, atau, pada telefon tanpa Google Play, APK dalam bahagian <a href="#dl-android">Muat turun</a>. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, yang turut memastikannya sentiasa dikemas kini. <strong>Windows, macOS, Linux:</strong> bahagian <a href="#download">Muat turun</a> di atas.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> halaman rasmi di <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, yang turut memastikannya sentiasa dikemas kini, atau, pada telefon tanpa Google Play, APK dalam bahagian <a href="#dl-android">Muat turun</a>. <strong>iPhone dan iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a>, yang turut memastikannya sentiasa dikemas kini. <strong>Windows, macOS, Linux:</strong> bahagian <a href="#download">Muat turun</a> di atas.</p></div>
             </details>
             <details class="qa">
               <summary>Bagaimana saya melaporkan pepijat?</summary>
-              <div class="qa-body"><p>Tulis kepada <a href="mailto:support@khandaq.org">support@khandaq.org</a> atau buka isu di <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Untuk kelemahan keselamatan, gunakan <a href="https://github.com/ummalife/khandaq/security/advisories/new">borang nasihat keselamatan sulit</a>.</p></div>
+              <div class="qa-body"><p>Tulis kepada <a href="mailto:support@khandaq.org">support@khandaq.org</a> atau buka isu di <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Untuk kelemahan keselamatan, gunakan <a href="https://github.com/ummalife/khandaq/security/policy">borang nasihat keselamatan sulit</a>.</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">Semua platform</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android di Google Play</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">iPhone di App Store</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">iPhone di App Store</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Keselamatan</a></li>
             <li><a href="https://tox.chat">Protokol Tox</a></li>
             <li><a href="https://t.me/khandaq_messenger">Saluran Telegram</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">Komuniti VK</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">Komuniti VK</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">Laporkan masalah</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Laporkan kelemahan keselamatan</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">Laporkan kelemahan keselamatan</a></li>
             <li><a href="/ms/privacy.html">Soalan privasi</a></li>
           </ul>
         </div>

@@ -6,30 +6,13 @@
 // screen, the mirror's link back did the same, and a key's fingerprint in a release note widened the
 // changelog.
 //
-// The pages come from this checkout through a server of its own on 127.0.0.1, at nginx's addresses
-// (/changelog, /<code>/, /downloads/). Every other request fails in the browser: nothing leaves the
-// machine. It runs on the Windows machine with its Edge, as a step of the site's deploy
-// (scripts/deploy-site.sh) and by hand, about 15 s; never on the Mac, whose only Chrome is the owner's
-// browser. Node with WebSocket: 22, or 20 and 21 with --experimental-websocket.
+// The pages, the browser and where it runs: scripts/site-edge.mjs. About 15 s.
 //
 // Usage: node --experimental-websocket scripts/check-site-overflow.mjs [--width 360] [--theme light|dark] [--tabs 6]
 //        [--chrome PATH]   (another browser than Edge, one that is nobody's own)
 
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { createServer } from "node:http";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { Cdp, Page, launchChrome, sleep } from "../design/system/cdp.mjs";
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const WEB = path.join(ROOT, "web");
-const LANGS = JSON.parse(readFileSync(path.join(ROOT, "tools", "site-i18n", "languages.json"), "utf8")).languages;
-const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-const TYPES = {
-  ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript", ".json": "application/json",
-  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
-  ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
-};
+import { EDGE, LANGS, browserOrFail, onlyFrom, serve } from "./site-edge.mjs";
 
 const USAGE = "usage: node --experimental-websocket scripts/check-site-overflow.mjs [--width 360] [--theme light|dark] [--tabs 6] [--chrome PATH]";
 
@@ -48,41 +31,16 @@ function parseArgs(argv) {
   return args;
 }
 
-// The addresses of every page, as the sitemap and the picker write them (scripts/build-site-languages.py).
+// The addresses of every page, as the sitemap and the picker write them (scripts/build-site-languages.py):
+// /ru/downloads/ too since 19.12.2026.
 function addresses() {
   const out = [];
   for (const { code } of LANGS) {
     const base = code === "en" ? "/" : `/${code}/`;
-    out.push(base, code === "en" ? "/changelog" : `${base}changelog.html`, `${base}privacy.html`, `${base}404.html`);
-    if (code !== "ru") {
-      out.push(`${base}downloads/`);
-    }
+    out.push(base, code === "en" ? "/changelog" : `${base}changelog.html`, `${base}privacy.html`, `${base}downloads/`,
+             `${base}404.html`);
   }
   return out;
-}
-
-// The file nginx answers an address with: a folder's index.html, /changelog is changelog.html.
-function fileOf(address) {
-  const name = decodeURIComponent(address.split(/[?#]/)[0]);
-  const file = path.join(WEB, name.endsWith("/") ? `${name}index.html` : name);
-  if (!file.startsWith(WEB + path.sep)) {
-    return null;
-  }
-  for (const candidate of [file, `${file}.html`]) {
-    if (existsSync(candidate) && statSync(candidate).isFile()) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function serve() {
-  const server = createServer((request, response) => {
-    const file = fileOf(request.url);
-    response.writeHead(file ? 200 : 404, { "content-type": TYPES[path.extname(file || ".html")] || "application/octet-stream" });
-    response.end(readFileSync(file || path.join(WEB, "404.html")));
-  });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
 // Runs in the page: its width and, when it is wider than the screen, the outermost elements that stick out.
@@ -126,10 +84,7 @@ async function check(page, origin, address) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!existsSync(args.chrome)) {
-    throw new Error(`no browser at ${args.chrome}. This check runs on the Windows machine with Edge: ` +
-                    "node --experimental-websocket scripts/check-site-overflow.mjs (never on the Mac: its Chrome is the owner's)");
-  }
+  browserOrFail(args.chrome, "check-site-overflow.mjs");
   const width = Number(args.width);
   const server = await serve();
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -143,15 +98,7 @@ async function main() {
       const page = await Page.open(cdp, {});
       await page.send("Emulation.setDeviceMetricsOverride", { width, height: 800, deviceScaleFactor: 1, mobile: true });
       await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: args.theme }] });
-      await page.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
-      page.cdp.listen((message) => {
-        if (message.sessionId === page.sessionId && message.method === "Fetch.requestPaused") {
-          const local = message.params.request.url.startsWith(origin);
-          page.send(local ? "Fetch.continueRequest" : "Fetch.failRequest",
-                    local ? { requestId: message.params.requestId } : { requestId: message.params.requestId, errorReason: "BlockedByClient" })
-            .catch(() => {});
-        }
-      });
+      await onlyFrom(page, origin);
       return page;
     }));
     await Promise.all(tabs.map(async (page) => {

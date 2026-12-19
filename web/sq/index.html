@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/sq/changelog.html","level":{"critical":"Kritik","important":"I rëndësishëm","medium":"Mesatar","low":"I ulët"},"filter":{"critical":"Kritik","important":"I rëndësishëm","medium":"Mesatar","low":"I ulët","all":"Të gjitha"},"partLevel":{"critical":"kritik","important":"i rëndësishëm","medium":"mesatar","low":"i ulët"},"platform":{"desktop":"Kompjuter","web":"Uebfaqja","network":"Rrjeti","infra":"Infrastruktura"},"filterGroup":"Shfaq ndryshimet sipas nivelit","commits":"Commit-et","nothing":"Asnjë version nuk ka ndryshime në këtë nivel.","failed":"Lista e ndryshimeve nuk mund të ngarkohej tani.","fallback":"Versionet në GitHub","count":"Ndryshime: {total}","countParts":"Ndryshime: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Versione të shfaqura: {n}.","generated":"Marrë nga repozitori më {date}."},"stats":{"label":"Statistikat e vizitave","before":"Vizitat në këtë faqe interneti i numërojmë me Yandex Metrica dhe Google Analytics, por vetëm nëse ju e lejoni. Kjo nuk ka të bëjë me aplikacionin. Hollësitë gjenden në ","link":"politikën e privatësisë","after":".","brief":"A i lejoni Yandex Metrica dhe Google Analytics në këtë faqe? ","briefLink":"Hollësi","accept":"Prano","decline":"Refuzo","href":"/sq/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/sq/#webpage","url":"https://khandaq.org/sq/","name":"Khandaq Messenger: bisedë private në Tox, pa numër telefoni","inLanguage":"sq","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -73,9 +73,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -374,19 +374,19 @@
           <p class="lead">Android, iPhone dhe iPad, si dhe kompjuterët kanë të njëjtat veçori, përveç rasteve kur një rresht thotë ndryshe.</p>
         </div>
         <div class="gallery" data-gallery>
-          <div class="story-tabs" data-story-tabs hidden>
+          <div class="story-tabs" data-story-tabs>
             <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Biseda</span></button>
             <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Grupet</span></button>
             <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Skedarët</span></button>
             <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Thirrjet</span></button>
             <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Temat</span></button>
           </div>
-          <div class="story-keys" data-story-keys hidden>
+          <div class="story-keys" data-story-keys>
             <button class="head-icon" type="button" data-step="-1" aria-label="Ekrani i mëparshëm"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
             <button class="head-icon" type="button" data-step="1" aria-label="Ekrani tjetër"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
           </div>
           <div class="stories" data-stories>
-          <figure class="story" id="story-chat" data-story-panel="chat">
+          <figure class="story is-current" id="story-chat" data-story-panel="chat">
             <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-sq-400.webp 400w, /assets/shots/chat-light-sq-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Një bisedë në Android: mesazhet presin në tabakanë Në tranzit dhe nisen vetë sapo personi tjetër të jetë në linjë."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-sq-400.webp 400w, /assets/shots/chat-dark-sq-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Një bisedë në Android: mesazhet presin në tabakanë Në tranzit dhe nisen vetë sapo personi tjetër të jetë në linjë."></picture></div>
             <figcaption><b>Biseda.</b> Nuk ka lidhje tani? Mesazhet presin në tabakanë Në tranzit, dhe secilin mund ta redaktoni ose ta anuloni derisa të largohet.</figcaption>
           </figure>
@@ -516,7 +516,7 @@
                 <span class="meta">1.4.41 në App Store, MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>Hap App Store</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>Hap App Store</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Shkarko për Windows" data-note="Windows 10 dhe 11, x64. Instaluesi ende nuk është nënshkruar me Authenticode: kontrolloni nënshkrimin e tij si më poshtë.">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> do të thotë se skedari është ai që kemi ndërtuar ne. Çdo gjë tjetër do të thotë: mos e ekzekutoni dhe, ju lutemi, na njoftoni.</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> gjendet tashmë në macOS dhe Linux dhe vjen me Git for Windows. <code>SHA256SUMS.txt</code> publikohet ende, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">në GitHub</a> dhe <a href="/downloads/SHA256SUMS.txt">në këtë faqe</a>, si kontroll integriteti dhe jo si bazë besimi: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> gjendet tashmë në macOS dhe Linux dhe vjen me Git for Windows. <code>SHA256SUMS.txt</code> publikohet ende, <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">në GitHub</a> dhe <a href="/downloads/SHA256SUMS.txt">në këtë faqe</a>, si kontroll integriteti dhe jo si bazë besimi: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone dhe iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>Hapni <a href="https://apps.apple.com/app/id6778094710">Khandaq në App Store</a> në iPhone ose iPad.</li>
+                  <li>Hapni <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">Khandaq në App Store</a> në iPhone ose iPad.</li>
                   <li>Prekni „Merr“. Përditësimet vijnë përmes App Store.</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>Aplikacionet për Android, iPhone dhe kompjuter, releja e zgjimit dhe kjo faqe interneti janë të gjitha në GitHub. Khandaq përdor protokollin e hapur Tox dhe mbetet i përputhshëm me rrjetin publik Tox. Ai shton biseda në grup, redaktimin dhe fshirjen e mesazheve për të dyja palët, reagime, mesazhe zanore dhe mesazhe video të rrumbullakëta, albume, historik të nënshkruar të grupeve dhe një rele zgjimi që nuk bart përmbajtje mesazhesh.</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">Kodi burimor në GitHub</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Versioni i fundit</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">Versioni i fundit</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Politika e sigurisë</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Ku ta shkarkoj Khandaq?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> faqja zyrtare në <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, e cila e mban edhe të përditësuar, ose, në një telefon pa Google Play, APK-ja në seksionin <a href="#dl-android">Shkarko</a>. <strong>iPhone dhe iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, që e mban edhe të përditësuar. <strong>Windows, macOS, Linux:</strong> seksioni <a href="#download">Shkarko</a> më lart.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> faqja zyrtare në <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, e cila e mban edhe të përditësuar, ose, në një telefon pa Google Play, APK-ja në seksionin <a href="#dl-android">Shkarko</a>. <strong>iPhone dhe iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a>, që e mban edhe të përditësuar. <strong>Windows, macOS, Linux:</strong> seksioni <a href="#download">Shkarko</a> më lart.</p></div>
             </details>
             <details class="qa">
               <summary>Si ta raportoj një gabim?</summary>
-              <div class="qa-body"><p>Shkruani në <a href="mailto:support@khandaq.org">support@khandaq.org</a> ose hapni një çështje te <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Për një dobësi sigurie, përdorni <a href="https://github.com/ummalife/khandaq/security/advisories/new">formularin privat për njoftimet e sigurisë</a>.</p></div>
+              <div class="qa-body"><p>Shkruani në <a href="mailto:support@khandaq.org">support@khandaq.org</a> ose hapni një çështje te <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Për një dobësi sigurie, përdorni <a href="https://github.com/ummalife/khandaq/security/policy">formularin privat për njoftimet e sigurisë</a>.</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">Të gjitha platformat</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android në Google Play</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">iPhone në App Store</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">iPhone në App Store</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Siguria</a></li>
             <li><a href="https://tox.chat">Protokolli Tox</a></li>
             <li><a href="https://t.me/khandaq_messenger">Kanali në Telegram</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">Komuniteti në VK</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">Komuniteti në VK</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">Raporto një problem</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Raporto një dobësi sigurie</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">Raporto një dobësi sigurie</a></li>
             <li><a href="/sq/privacy.html">Pyetje për privatësinë</a></li>
           </ul>
         </div>

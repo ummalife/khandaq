@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/sw/changelog.html","level":{"critical":"Muhimu sana","important":"Muhimu","medium":"Wastani","low":"Chini"},"filter":{"critical":"Muhimu sana","important":"Muhimu","medium":"Wastani","low":"Chini","all":"Zote"},"partLevel":{"critical":"muhimu sana","important":"muhimu","medium":"wastani","low":"chini"},"platform":{"desktop":"Kompyuta","web":"Tovuti","network":"Mtandao","infra":"Miundombinu"},"filterGroup":"Onyesha mabadiliko kwa kiwango","commits":"Mabadiliko ya msimbo","nothing":"Hakuna toleo lenye mabadiliko ya kiwango hiki.","failed":"Orodha ya mabadiliko haikuweza kupakiwa kwa sasa.","fallback":"Matoleo kwenye GitHub","count":"Mabadiliko: {total}","countParts":"Mabadiliko: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"Matoleo yanayoonyeshwa: {n}.","generated":"Imetolewa kutoka kwenye hazina ya msimbo tarehe {date}."},"stats":{"label":"Takwimu za ziara","before":"Tunahesabu ziara kwenye tovuti hii kwa Yandex Metrica na Google Analytics, lakini ikiwa tu unaruhusu. Hili halihusu programu. Maelezo zaidi yako kwenye ","link":"sera ya faragha","after":".","brief":"Je, unaruhusu Yandex Metrica na Google Analytics kwenye tovuti hii? ","briefLink":"Maelezo","accept":"Kubali","decline":"Kataa","href":"/sw/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/sw/#webpage","url":"https://khandaq.org/sw/","name":"Khandaq Messenger: gumzo la siri kwa Tox, bila namba ya simu","inLanguage":"sw","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -73,9 +73,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -374,19 +374,19 @@
           <p class="lead">Android, iPhone na iPad, pamoja na kompyuta, zina vipengele sawa, isipokuwa pale mstari unaposema vinginevyo.</p>
         </div>
         <div class="gallery" data-gallery>
-          <div class="story-tabs" data-story-tabs hidden>
+          <div class="story-tabs" data-story-tabs>
             <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Gumzo</span></button>
             <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Vikundi</span></button>
             <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Faili</span></button>
             <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Simu</span></button>
             <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Mandhari</span></button>
           </div>
-          <div class="story-keys" data-story-keys hidden>
+          <div class="story-keys" data-story-keys>
             <button class="head-icon" type="button" data-step="-1" aria-label="Skrini iliyotangulia"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
             <button class="head-icon" type="button" data-step="1" aria-label="Skrini inayofuata"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
           </div>
           <div class="stories" data-stories>
-          <figure class="story" id="story-chat" data-story-panel="chat">
+          <figure class="story is-current" id="story-chat" data-story-panel="chat">
             <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-sw-400.webp 400w, /assets/shots/chat-light-sw-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Gumzo kwenye Android: ujumbe unasubiri kwenye trei ya Njiani na kuondoka wenyewe mara mtu mwingine anapokuwa mtandaoni."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-sw-400.webp 400w, /assets/shots/chat-dark-sw-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Gumzo kwenye Android: ujumbe unasubiri kwenye trei ya Njiani na kuondoka wenyewe mara mtu mwingine anapokuwa mtandaoni."></picture></div>
             <figcaption><b>Gumzo.</b> Hakuna muunganisho sasa? Ujumbe husubiri kwenye trei ya Njiani, na unaweza kuhariri au kughairi kila mmoja hadi utakapoondoka.</figcaption>
           </figure>
@@ -516,7 +516,7 @@
                 <span class="meta">1.4.41 kwenye App Store, MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>Fungua App Store</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>Fungua App Store</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Pakua kwa Windows" data-note="Windows 10 na 11, x64. Kisakinishi bado hakijatiwa sahihi ya Authenticode: kagua sahihi yake kama inavyoonyeshwa hapa chini.">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> inamaanisha kwamba faili ndiyo ile tuliyoiunda. Jibu lingine lolote linamaanisha: usiiendeshe, na tafadhali utujulishe.</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> tayari iko kwenye macOS na Linux, na huja pamoja na Git for Windows. <code>SHA256SUMS.txt</code> bado inachapishwa, <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">kwenye GitHub</a> na <a href="/downloads/SHA256SUMS.txt">kwenye tovuti hii</a>, kama ukaguzi wa ukamilifu wa faili badala ya msingi wa uaminifu: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> tayari iko kwenye macOS na Linux, na huja pamoja na Git for Windows. <code>SHA256SUMS.txt</code> bado inachapishwa, <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">kwenye GitHub</a> na <a href="/downloads/SHA256SUMS.txt">kwenye tovuti hii</a>, kama ukaguzi wa ukamilifu wa faili badala ya msingi wa uaminifu: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone na iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>Fungua <a href="https://apps.apple.com/app/id6778094710">Khandaq kwenye App Store</a> kwenye iPhone au iPad yako.</li>
+                  <li>Fungua <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">Khandaq kwenye App Store</a> kwenye iPhone au iPad yako.</li>
                   <li>Gusa Pata. Masasisho huja kupitia App Store.</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>Programu za Android, iPhone na kompyuta, huduma ya kuamsha na tovuti hii zote ziko kwenye GitHub. Khandaq hutumia itifaki wazi ya Tox na inaendana na mtandao wa umma wa Tox. Inaongeza gumzo za vikundi, kuhariri na kufuta ujumbe kwa pande zote mbili, miitikio, jumbe za sauti na jumbe za video za duara, albamu, historia ya kikundi iliyotiwa sahihi na huduma ya kuamsha isiyobeba maudhui ya ujumbe.</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">Msimbo chanzo kwenye GitHub</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">Toleo jipya zaidi</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">Toleo jipya zaidi</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Sera ya usalama</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Ninapakua Khandaq wapi?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> ukurasa rasmi kwenye <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ambao pia huisasisha programu, au, kwenye simu isiyo na Google Play, APK iliyo katika sehemu ya <a href="#dl-android">Pakua</a>. <strong>iPhone na iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, ambayo pia huisasisha programu. <strong>Windows, macOS, Linux:</strong> sehemu ya <a href="#download">Pakua</a> iliyo hapo juu.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> ukurasa rasmi kwenye <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a>, ambao pia huisasisha programu, au, kwenye simu isiyo na Google Play, APK iliyo katika sehemu ya <a href="#dl-android">Pakua</a>. <strong>iPhone na iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a>, ambayo pia huisasisha programu. <strong>Windows, macOS, Linux:</strong> sehemu ya <a href="#download">Pakua</a> iliyo hapo juu.</p></div>
             </details>
             <details class="qa">
               <summary>Ninaripotije hitilafu?</summary>
-              <div class="qa-body"><p>Andika kwa <a href="mailto:support@khandaq.org">support@khandaq.org</a> au fungua suala kwenye <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Kwa udhaifu wa kiusalama, tumia <a href="https://github.com/ummalife/khandaq/security/advisories/new">fomu ya faragha ya kuripoti masuala ya usalama</a>.</p></div>
+              <div class="qa-body"><p>Andika kwa <a href="mailto:support@khandaq.org">support@khandaq.org</a> au fungua suala kwenye <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a>. Kwa udhaifu wa kiusalama, tumia <a href="https://github.com/ummalife/khandaq/security/policy">fomu ya faragha ya kuripoti masuala ya usalama</a>.</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">Majukwaa yote</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android kwenye Google Play</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">iPhone kwenye App Store</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">iPhone kwenye App Store</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">Usalama</a></li>
             <li><a href="https://tox.chat">Itifaki ya Tox</a></li>
             <li><a href="https://t.me/khandaq_messenger">Chaneli ya Telegram</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">Jumuiya ya VK</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">Jumuiya ya VK</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">Ripoti tatizo</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">Ripoti udhaifu wa kiusalama</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">Ripoti udhaifu wa kiusalama</a></li>
             <li><a href="/sw/privacy.html">Maswali kuhusu faragha</a></li>
           </ul>
         </div>

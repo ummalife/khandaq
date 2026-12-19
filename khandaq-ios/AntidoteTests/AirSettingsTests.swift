@@ -800,6 +800,30 @@ class AirSettingsTests: XCTestCase {
         XCTAssertNil(appearance.restoreRow.iconView)
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): the times of the text preview are written as the log writes the time of a
+    /// message, on the system's clock in the app's language and digits: Arabic-Indic digits in Arabic, as Android's
+    /// preview. They were "10:02", "10:03" and "10:04" in every language.
+    func testTheTimesOfThePreviewAreWrittenAsTheLogWritesThem() {
+        let saved = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        let savedSystem = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+        defer {
+            UserDefaults.standard.set(saved, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(savedSystem, forKey: AppLanguage.systemLanguagesKey)
+            AppLanguage.applyAtLaunch()
+        }
+        let tenTwo = Calendar.current.date(bySettingHour: 10, minute: 2, second: 0, of: Date()) ?? Date()
+        for language in ["en", "ru", "ar"] {
+            AppLanguage.set(language)
+            let written = AirTypePreview.time(10, 2)
+            XCTAssertEqual(written, DateFormatter(type: .time).string(from: tenTwo), language)
+            XCTAssertLessThanOrEqual(written.filter { $0 == ":" }.count, 1, "\(language): \(written) has its seconds")
+        }
+        AppLanguage.set("ar")
+        let arabic = AirTypePreview.time(10, 4)
+        XCTAssertTrue(arabic.unicodeScalars.contains { (0x0660...0x0669).contains($0.value) }, "\(arabic) has no Arabic-Indic digit")
+        XCTAssertFalse(arabic.unicodeScalars.contains { (0x30...0x39).contains($0.value) }, "\(arabic) has a digit 0 to 9")
+    }
+
     /// KHANDAQ (redesign v2, C11 `appearance`): the theme cards stand in the kit's grid: three to a row on a phone of the
     /// kit (3 x 2), two on a narrow one; the first at the start, the last of a row at its end, the rows apart; mirrored
     /// right to left.

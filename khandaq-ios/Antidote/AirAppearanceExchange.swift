@@ -422,11 +422,11 @@ final class AirLookPreview: UIView {
         [
             AirEntry(id: "preview-1", kind: .direct, title: "Amina", reach: .direct,
                      preview: String(localized: "settings_text_preview_ask"), previewStyle: .message,
-                     lastDelivery: .seen, timeText: "10:04", activity: 1, transitCount: 0, unreadCount: 0,
+                     lastDelivery: .seen, timeText: AirTypePreview.time(10, 4), activity: 1, transitCount: 0, unreadCount: 0,
                      isFavorite: false, avatarData: nil, tone: 2),
             AirEntry(id: "preview-2", kind: .direct, title: "Yusuf", reach: .direct,
                      preview: String(localized: "settings_text_preview_reply"), previewStyle: .message,
-                     lastDelivery: .seen, timeText: "10:03", activity: 1, transitCount: 0, unreadCount: 0,
+                     lastDelivery: .seen, timeText: AirTypePreview.time(10, 3), activity: 1, transitCount: 0, unreadCount: 0,
                      isFavorite: false, avatarData: nil, tone: 4),
         ]
     }

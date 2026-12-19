@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UIKit
 import XCTest
 @testable import Antidote
 
@@ -172,6 +173,24 @@ class AirCallsHistoryTests: XCTestCase {
         XCTAssertNil(Rows.lengthShown(entry(answered: false, outgoing: false)))
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): in a language written right to left the length runs right to left as the
+    /// row does: the dot stands next to the words and the digits at the far end, read from the right. Without a letter
+    /// its label ran left to right: the dot at the far end and the digits against the words.
+    func testTheLengthRunsAsTheRowDoesRightToLeft() throws {
+        use("ar")
+        let answered = entry(answered: true, duration: 725, outgoing: false)
+        let shown = try XCTUnwrap(Rows.lengthShown(answered))
+        XCTAssertEqual(shown, "\u{200F}" + ForwardHeaders.dot + "١٢:٠٥")
+        XCTAssertEqual(Rows.lengthShown(answered, rightToLeft: false), ForwardHeaders.dot + "١٢:٠٥")
+        // Laid out on its own, as the row's label lays it: the runs of the line in the order they are drawn, from the
+        // left, the digits first and the dot after them, at the right, next to the words.
+        XCTAssertEqual(try drawnOrder(of: shown), ["١٢:٠٥", "\u{00B7}"], "the dot does not stand between the words and the digits")
+        XCTAssertEqual(try drawnOrder(of: ForwardHeaders.dot + "١٢:٠٥"), ["\u{00B7}", "١٢:٠٥"],
+                       "without the mark the dot stood at the far end")
+        use("en")
+        XCTAssertEqual(Rows.lengthShown(answered), ForwardHeaders.dot + "12:05", "left to right, as before")
+    }
+
     func testVoiceOverHearsTheNameTheWordsTheLengthAndTheTime() {
         let answered = entry(answered: true, duration: 252, outgoing: false)
         XCTAssertEqual(Rows.spoken(name: "Amina", words: Rows.words(answered), length: Rows.length(answered), time: "14:05"),
@@ -195,6 +214,23 @@ class AirCallsHistoryTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The dot and the digits of a length in the order CoreText draws them from the left (its runs are in visual order).
+    private func drawnOrder(of shown: String) throws -> [String] {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: shown, attributes: [.font: UIFont.systemFont(ofSize: 15)]))
+        let runs = CTLineGetGlyphRuns(line) as? [CTRun] ?? []
+        let text = shown as NSString
+        let parts = ["\u{00B7}", "١٢:٠٥"]
+        let firstRun: [String: Int] = Dictionary(uniqueKeysWithValues: try parts.map { part in
+            let at = text.range(of: part).location
+            let run = try XCTUnwrap(runs.firstIndex { run in
+                let range = CTRunGetStringRange(run)
+                return at >= range.location && at < range.location + range.length
+            }, "no run holds \(part)")
+            return (part, run)
+        })
+        return parts.sorted { firstRun[$0, default: 0] < firstRun[$1, default: 0] }
+    }
 
     private func entry(id: String = "m", date: Date = Date(timeIntervalSince1970: 1_800_000_000), answered: Bool = true,
                        duration: TimeInterval = 60, outgoing: Bool = true) -> Rows.Entry {

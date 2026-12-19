@@ -20,6 +20,8 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.text.Bidi;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -203,5 +205,25 @@ public class ThemeGridTest
                                 + "ProfileAppearance.theme(),"));
         assertFalse(tab.contains("AirThemeCards.row("));
         assertFalse(SettingsParitySource.java("AirThemeCards.java").contains("HorizontalScrollView"));
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, the RTL audit; iOS AppearanceThemeTests): right to left the sample of a card runs as the
+     * interface does, a right-to-left mark before it, so the seen mark of our bubble ends its line as left to right
+     * (AirEntryMetaLayout.fitsOnLastLine). A Latin "Aa" alone ran against the interface: the mark took a line of its
+     * own under the words and the card cut it.
+     */
+    @Test
+    public void the_sample_of_a_card_runs_as_the_interface_does()
+    {
+        assertEquals("Aa", AirThemeCards.sample(false));
+        assertEquals("\u200FAa", AirThemeCards.sample(true));
+        assertTrue(new Bidi(AirThemeCards.sample(false), Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight());
+        assertFalse(new Bidi(AirThemeCards.sample(true), Bidi.DIRECTION_DEFAULT_LEFT_TO_RIGHT).baseIsLeftToRight());
+        // The card gives its entries the sample of the interface's direction.
+        final String cards = SettingsParitySource.java("AirThemeCards.java");
+        assertTrue(cards.contains("final String words = sample(rightToLeft);"));
+        assertTrue(cards.contains("AirTextPreview.message(ours ? 1 : 0, line, words);"));
+        assertTrue(cards.contains("AirTextPreview.parsed(line, words);"));
     }
 }

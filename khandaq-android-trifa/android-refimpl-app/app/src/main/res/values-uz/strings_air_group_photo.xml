@@ -3,6 +3,6 @@
 <resources>
     <string name="air_group_photo">Guruh rasmi</string>
     <string name="air_group_photo_too_small">Bu rasm juda kichik.</string>
-    <string name="air_group_photo_unusable">Bu rasmdan foydalanib boʻlmadi.</string>
-    <string name="air_group_photo_offline">Guruh ulanmagan. Ulangach, uning rasmini oʻzgartirishingiz mumkin.</string>
+    <string name="air_group_photo_unusable">Bu rasmdan foydalanib bo‘lmadi.</string>
+    <string name="air_group_photo_offline">Guruh ulanmagan. Ulangach, uning rasmini o‘zgartirishingiz mumkin.</string>
 </resources>

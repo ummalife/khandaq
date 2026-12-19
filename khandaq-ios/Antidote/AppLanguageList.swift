@@ -27,7 +27,7 @@ enum AppLanguageList {
         "fa": "فارسی",
         "hi": "हिन्दी",
         "bn": "বাংলা",
-        "uz": "Oʻzbekcha",
+        "uz": "O‘zbekcha",
         "kk": "Қазақша",
         "ky": "Кыргызча",
         "tg": "Тоҷикӣ",

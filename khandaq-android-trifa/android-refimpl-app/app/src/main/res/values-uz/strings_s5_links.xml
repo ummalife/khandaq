@@ -6,5 +6,5 @@
     <string name="air_text_email_question">Bu manzilga yozasizmi?</string>
     <string name="air_text_email_write">Yozish</string>
     <string name="air_text_email_chooser">Qaysi ilova orqali yozish</string>
-    <string name="air_text_id_question">Bu ID’ga kontakt soʻrovi yuborilsinmi?</string>
+    <string name="air_text_id_question">Bu ID’ga kontakt so‘rovi yuborilsinmi?</string>
 </resources>

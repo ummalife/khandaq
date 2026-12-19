@@ -12,7 +12,7 @@
 
 "chat_encryption_badge" = "Tox protokoli";
 
-"chat_encryption_info" = "Chatdagi barcha ma’lumotlar Tox’ning uchdan-uchga shifrlashi bilan himoyalangan, ularni sizdan va suhbatdoshingizdan boshqa hech kim koʻra olmaydi";
+"chat_encryption_info" = "Chatdagi barcha ma’lumotlar Tox’ning uchdan-uchga shifrlashi bilan himoyalangan, ularni sizdan va suhbatdoshingizdan boshqa hech kim ko‘ra olmaydi";
 
 /* Password field */
 "password" = "Parol";
@@ -27,22 +27,22 @@
 "pin_enter_to_unlock" = "PIN-kodingizni kiriting";
 
 /* PIN screen text */
-"pin_set" = "PIN-kod oʻrnating";
+"pin_set" = "PIN-kod o‘rnating";
 
 /* PIN screen text */
 "pin_confirm" = "PIN-kodni takrorlang";
 
 /* PIN screen error */
-"pin_do_not_match" = "PIN-kodlar mos kelmadi. Uni qayta oʻrnating.";
+"pin_do_not_match" = "PIN-kodlar mos kelmadi. Uni qayta o‘rnating.";
 
 /* PIN screen error */
-"pin_incorrect" = "PIN-kod notoʻgʻri.";
+"pin_incorrect" = "PIN-kod noto‘g‘ri.";
 
 /* PIN pad delete key */
-"pin_delete" = "Oʻchirish";
+"pin_delete" = "O‘chirish";
 
 /* PIN screen message shown on log out */
-"pin_logout_message" = "Muvaffaqiyatsiz urinishlar juda koʻp. Siz profildan chiqarildingiz.";
+"pin_logout_message" = "Muvaffaqiyatsiz urinishlar juda ko‘p. Siz profildan chiqarildingiz.";
 
 /* PIN screen screen */
 "pin_enabled" = "PIN-kodni yoqish";
@@ -50,17 +50,17 @@
 /* PIN screen screen */
 "pin_biometrics_unavailable" = "Bu qurilmada biometrik qulfdan chiqarish mavjud emas.";
 
-"pin_biometrics_failed" = "Biometrik tekshiruv amalga oshmadi. Qayta urinib koʻring yoki PIN-koddan foydalaning.";
+"pin_biometrics_failed" = "Biometrik tekshiruv amalga oshmadi. Qayta urinib ko‘ring yoki PIN-koddan foydalaning.";
 
 /* PIN screen screen */
-"pin_touch_id_description" = "PIN-kod kiritish oʻrniga barmoq izingizdan foydalaning.";
+"pin_touch_id_description" = "PIN-kod kiritish o‘rniga barmoq izingizdan foydalaning.";
 
 /* Label shown when connecting to Tox network */
 "connecting_label" = "Ulanmoqda...";
 
 "conn_quality_strong" = "kuchli";
 
-"conn_quality_medium" = "oʻrtacha";
+"conn_quality_medium" = "o‘rtacha";
 
 "conn_quality_weak" = "kuchsiz";
 
@@ -74,7 +74,7 @@
 
 "chat_filter_favorites" = "Sevimlilar";
 
-"chat_filter_add_favorite" = "Sevimlilarga qoʻshish";
+"chat_filter_add_favorite" = "Sevimlilarga qo‘shish";
 
 "chat_filter_remove_favorite" = "Sevimlilardan olib tashlash";
 
@@ -82,14 +82,14 @@
 
 "voice_recording_send" = "Ovozli xabarni yuborish";
 
-"voice_recording_pause" = "Yozishni toʻxtatib turish";
+"voice_recording_pause" = "Yozishni to‘xtatib turish";
 
 "voice_recording_resume" = "Yozishni davom ettirish";
 "voice_recording_lock" = "Qulflash";
 
 "voice_recording_slide_hint" = "‹ bekor qilish   ⌃ qulflash";
 
-"voice_recording_release_to_cancel" = "Bekor qilish uchun qoʻyib yuboring";
+"voice_recording_release_to_cancel" = "Bekor qilish uchun qo‘yib yuboring";
 
 "global_search_no_results" = "Hech narsa topilmadi";
 
@@ -100,22 +100,22 @@
 "profile_title" = "Profil";
 
 /* No contacts placeholder text */
-"contact_no_contacts" = "Kontaktlar yoʻq";
+"contact_no_contacts" = "Kontaktlar yo‘q";
 
 /* No contacts placeholder text */
-"contact_no_contacts_add_contact" = "Kontakt qoʻshing\nyoki\n";
+"contact_no_contacts_add_contact" = "Kontakt qo‘shing\nyoki\n";
 
 /* No contacts placeholder text */
 "contact_no_contacts_share_tox_id" = "ID’ingizni ulashing";
 
 /* Contact request section title */
-"contact_requests_section" = "Kontakt soʻrovlari";
+"contact_requests_section" = "Kontakt so‘rovlari";
 
 /* Contact last seen status */
 "contact_last_seen" = "Oxirgi ulanish: %@";
 
 /* Screen name */
-"contact_request" = "Kontakt soʻrovi";
+"contact_request" = "Kontakt so‘rovi";
 
 /* Contact request button */
 "contact_request_decline" = "Rad etish";
@@ -124,21 +124,21 @@
 "contact_request_accept" = "Qabul qilish";
 
 /* Contact request confirmation */
-"contact_request_delete_title" = "Kontakt soʻrovi oʻchirilsinmi?";
+"contact_request_delete_title" = "Kontakt so‘rovi o‘chirilsinmi?";
 
 /* Text shown when contact was deleted */
-"contact_deleted" = "Oʻchirilgan kontakt";
+"contact_deleted" = "O‘chirilgan kontakt";
 
 /* Share Tox ID text */
-"show_qr_code" = "QR-kodni koʻrsatish";
+"show_qr_code" = "QR-kodni ko‘rsatish";
 
 /* Share Tox ID text */
 "copy" = "Nusxalash";
 
 /* Add contat screen name */
-"add_contact_title" = "Kontakt qoʻshish";
+"add_contact_title" = "Kontakt qo‘shish";
 
-"add_contact_own_id_error" = "Oʻz ID’ingizni qoʻsha olmaysiz. Ikkinchi qurilmada boshqa profildan foydalaning yoki xuddi shu profilni eksport/import qiling (bir vaqtda faqat bitta qurilma onlayn boʻla oladi).";
+"add_contact_own_id_error" = "O‘z ID’ingizni qo‘sha olmaysiz. Ikkinchi qurilmada boshqa profildan foydalaning yoki xuddi shu profilni eksport/import qiling (bir vaqtda faqat bitta qurilma onlayn bo‘la oladi).";
 
 /* Add contat button */
 "add_contact_send" = "Yuborish";
@@ -152,30 +152,30 @@
 "add_contact_or_label" = "yoki";
 
 /* Add contat button */
-"add_contact_use_qr" = "QR-kod orqali qoʻshish";
+"add_contact_use_qr" = "QR-kod orqali qo‘shish";
 
 "add_contact_use_qr_gallery" = "Galereyadagi QR-kod";
 
-"add_contact_paste" = "Buferdan qoʻyish";
+"add_contact_paste" = "Buferdan qo‘yish";
 
-"add_contact_paste_short" = "Qoʻyish";
+"add_contact_paste_short" = "Qo‘yish";
 
 /* Add contat placeholder text */
 "add_contact_default_message_title" = "Xabar";
 
 /* Add contat default text sended to contact */
-"add_contact_default_message_text" = "Salom! Meni kontaktlaringiz roʻyxatiga qoʻsha olasizmi?";
+"add_contact_default_message_text" = "Salom! Meni kontaktlaringiz ro‘yxatiga qo‘sha olasizmi?";
 
 /* Add contat error */
-"add_contact_wrong_qr" = "Bu QR-kodda ID yoʻq";
+"add_contact_wrong_qr" = "Bu QR-kodda ID yo‘q";
 
-"add_contact_invalid_id_format" = "ID formati notoʻgʻri";
+"add_contact_invalid_id_format" = "ID formati noto‘g‘ri";
 
-"add_contact_already_friend" = "Bu kontakt roʻyxatingizda allaqachon bor.";
+"add_contact_already_friend" = "Bu kontakt ro‘yxatingizda allaqachon bor.";
 
-"add_contact_request_already_pending" = "Bu kontaktga soʻrov allaqachon yuborilgan va javob kutmoqda.";
+"add_contact_request_already_pending" = "Bu kontaktga so‘rov allaqachon yuborilgan va javob kutmoqda.";
 
-"add_contact_public_key_only_hint" = "Faqat ochiq kalit kiritildi. Soʻrov yetib bormasligi mumkin: u odamdan profilidagi toʻliq 76 belgili ID’ni soʻrang.";
+"add_contact_public_key_only_hint" = "Faqat ochiq kalit kiritildi. So‘rov yetib bormasligi mumkin: u odamdan profilidagi to‘liq 76 belgili ID’ni so‘rang.";
 
 /* User name text */
 "name" = "Ism";
@@ -242,7 +242,7 @@
 "status_last_seen_long_ago" = "ancha oldin ulangan";
 
 /* Status message */
-"status_away" = "Joyida yoʻq";
+"status_away" = "Joyida yo‘q";
 
 /* Status message */
 "status_busy" = "Band";
@@ -251,10 +251,10 @@
 "notification_new_message" = "Yangi xabar";
 
 /* Notification text */
-"notification_incoming_contact_request" = "Kiruvchi kontakt soʻrovi";
+"notification_incoming_contact_request" = "Kiruvchi kontakt so‘rovi";
 
 /* Notification text */
-"notification_is_calling" = "qoʻngʻiroq qilmoqda";
+"notification_is_calling" = "qo‘ng‘iroq qilmoqda";
 
 /* Notification text */
 "notification_incoming_file" = "Kiruvchi fayl";
@@ -269,7 +269,7 @@
 "settings_khandaq_version" = "Versiya";
 
 /* About screen menu */
-"settings_khandaq_build" = "Yigʻma";
+"settings_khandaq_build" = "Yig‘ma";
 
 /* About screen menu */
 "settings_website" = "Veb-sayt";
@@ -286,7 +286,7 @@
 /* Settings screen menu */
 "settings_longer_bg_mode" = "Uzaytirilgan fon rejimi";
 
-"settings_longer_bg_mode_description" = "Ilovadan chiqqaningizdan keyin xabarlar joʻnashi uchun koʻproq vaqt beriladi, lekin bildirishnoma serveri bu qurilma qaysi tarmoqda ekanini bilib oladi.";
+"settings_longer_bg_mode_description" = "Ilovadan chiqqaningizdan keyin xabarlar jo‘nashi uchun ko‘proq vaqt beriladi, lekin bildirishnoma serveri bu qurilma qaysi tarmoqda ekanini bilib oladi.";
 
 "settings_import_profile_invalid_file" = "Tanlangan fayl yaroqli Tox profili (.tox) emas.";
 
@@ -296,27 +296,27 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP’dan foydalanish";
 
-"settings_call_on_top" = "Qoʻngʻiroqni boshqa oynalar ustida saqlash";
+"settings_call_on_top" = "Qo‘ng‘iroqni boshqa oynalar ustida saqlash";
 
-"settings_call_on_top_detail" = "Boshqa ilovalardan foydalanayotganingizda videoqoʻngʻiroq ekranda «rasm ichida rasm» koʻrinishida qoladi.";
+"settings_call_on_top_detail" = "Boshqa ilovalardan foydalanayotganingizda videoqo‘ng‘iroq ekranda «rasm ichida rasm» ko‘rinishida qoladi.";
 
 "settings_call_audio_vpio" = "Exo va shovqinni kamaytirish";
 
-"settings_call_audio_vpio_detail" = "Apple’ning ovozga ishlov berish funksiyasi mikrofoningizdan dinamik ovozini va doimiy shovqinni olib tashlaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.";
+"settings_call_audio_vpio_detail" = "Apple’ning ovozga ishlov berish funksiyasi mikrofoningizdan dinamik ovozini va doimiy shovqinni olib tashlaydi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.";
 
 "settings_call_agc" = "Mikrofon darajasini avtomatik sozlash";
 
-"settings_call_agc_detail" = "Past ovozni balandlatadi, baland ovozni pasaytiradi. Exoni bostirish yoqilganda ishlaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.";
+"settings_call_agc_detail" = "Past ovozni balandlatadi, baland ovozni pasaytiradi. Exoni bostirish yoqilganda ishlaydi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.";
 
 "settings_call_quality" = "Ovoz sifati";
 
 "settings_call_quality_high" = "Yuqori";
 
-"settings_call_quality_medium" = "Oʻrtacha";
+"settings_call_quality_medium" = "O‘rtacha";
 
 "settings_call_quality_low" = "Past";
 
-"settings_call_quality_note" = "Yuqori sifat aniqroq eshitiladi va koʻproq trafik sarflaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.";
+"settings_call_quality_note" = "Yuqori sifat aniqroq eshitiladi va ko‘proq trafik sarflaydi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.";
 
 "settings_call_camera" = "Kamera aniqligi";
 
@@ -324,18 +324,18 @@
 
 "settings_call_camera_hd" = "HD";
 
-"settings_call_camera_note" = "Video qoʻngʻiroqlarda tasviringiz qanchalik tiniq boʻlishi. HD uchun tezroq ulanish kerak.";
+"settings_call_camera_note" = "Video qo‘ng‘iroqlarda tasviringiz qanchalik tiniq bo‘lishi. HD uchun tezroq ulanish kerak.";
 
 /* Advanced settings, UDP restart confirmation */
 "settings_udp_restart_title" = "Qayta ishga tushirish kerak";
 
-"settings_udp_restart_enable_message" = "iOS’da UDP tajriba holatida va ilovaning ishdan chiqishiga sabab boʻlishi mumkin. Bu sozlamani qoʻllash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
+"settings_udp_restart_enable_message" = "iOS’da UDP tajriba holatida va ilovaning ishdan chiqishiga sabab bo‘lishi mumkin. Bu sozlamani qo‘llash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
 
-"settings_udp_restart_disable_message" = "Tarmoq sozlamalarini qoʻllash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
+"settings_udp_restart_disable_message" = "Tarmoq sozlamalarini qo‘llash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
 
 "settings_udp_restart_confirm" = "Qayta ishga tushirish";
 
-"settings_udp_restart_failed_message" = "Tarmoq stekini qayta ishga tushirib boʻlmadi. Qayta urinish uchun OK tugmasini bosing.";
+"settings_udp_restart_failed_message" = "Tarmoq stekini qayta ishga tushirib bo‘lmadi. Qayta urinish uchun OK tugmasini bosing.";
 
 /* KHANDAQ (task 19C, NET-06): Settings, Network: Restore default network settings, done. */
 "air_settings_network_restored" = "Tarmoq sozlamalari tiklandi";
@@ -350,23 +350,23 @@
 "settings_always" = "Har doim";
 
 /* Profile settings menu */
-"change_password" = "Parolni oʻzgartirish";
+"change_password" = "Parolni o‘zgartirish";
 
 /* Change password button */
 "change_password_done" = "Tayyor";
 
 /* Change password error */
-"password_is_empty_error" = "Parol boʻsh boʻlmasligi kerak";
+"password_is_empty_error" = "Parol bo‘sh bo‘lmasligi kerak";
 
 /* Change password error */
-"wrong_old_password" = "Parol notoʻgʻri";
+"wrong_old_password" = "Parol noto‘g‘ri";
 
 /* Change password error */
 "passwords_do_not_match" = "Parollar mos kelmadi";
 
-"password_too_short_error" = "Parol kamida 8 ta belgidan iborat boʻlishi kerak.";
+"password_too_short_error" = "Parol kamida 8 ta belgidan iborat bo‘lishi kerak.";
 
-"password_too_weak_error" = "Parolda harflar ham, raqamlar ham boʻlishi kerak.";
+"password_too_weak_error" = "Parolda harflar ham, raqamlar ham bo‘lishi kerak.";
 
 /* Source of photo to take */
 "photo_from_camera" = "Kamera";
@@ -382,46 +382,46 @@
 "attach_location" = "Joylashuv";
 
 /* Error while converting avatar image */
-"change_avatar_error_convert_image" = "Rasmni tayyorlab boʻlmadi. Boshqa rasm tanlang.";
+"change_avatar_error_convert_image" = "Rasmni tayyorlab bo‘lmadi. Boshqa rasm tanlang.";
 
 /* Alert text when sending file to contacts */
 "file_send_to_contact" = "Kontaktga yuborish";
 
 "file_send_to_group" = "Guruhga yuborish";
 
-"group_select_no_groups" = "Hozircha guruhlar yoʻq";
+"group_select_no_groups" = "Hozircha guruhlar yo‘q";
 
 /* Profile menu item */
 "export_profile" = "Profilni eksport qilish";
 
 /* Deleting chat confirmation */
-"delete_chat_title" = "Bu chat va xabarlar tarixi oʻchirilsinmi?";
+"delete_chat_title" = "Bu chat va xabarlar tarixi o‘chirilsinmi?";
 
-"delete_selected_chats_title" = "Tanlangan chatlar (%d) oʻchirilsinmi?";
+"delete_selected_chats_title" = "Tanlangan chatlar (%d) o‘chirilsinmi?";
 
-"unread_messages_separator" = "Oʻqilmagan xabarlar";
+"unread_messages_separator" = "O‘qilmagan xabarlar";
 
 "group_create_select_contacts" = "Guruh yaratish";
 
 /* Deleting contat confirmation */
-"delete_contact_title" = "Bu kontakt oʻchirilsinmi?\nYozishmalar tarixi yoʻqoladi.";
+"delete_contact_title" = "Bu kontakt o‘chirilsinmi?\nYozishmalar tarixi yo‘qoladi.";
 
 /* Deleting contat request confirmation */
-"delete_contact_request_title" = "Bu kontakt soʻrovi oʻchirilsinmi?";
+"delete_contact_request_title" = "Bu kontakt so‘rovi o‘chirilsinmi?";
 
 /* Deleting single message in chat */
-"delete_single_message" = "Xabarni oʻchirish";
+"delete_single_message" = "Xabarni o‘chirish";
 
 /* Deleting multiple messages in chat. */
-"delete_multiple_messages" = "Xabarlarni oʻchirish";
+"delete_multiple_messages" = "Xabarlarni o‘chirish";
 
 /* Deleting all messages in chat. */
-"delete_all_messages" = "Hammasini oʻchirish";
+"delete_all_messages" = "Hammasini o‘chirish";
 
 /* KHANDAQ (#205): delete scope choice */
-"delete_for_me" = "Faqat men uchun oʻchirish";
+"delete_for_me" = "Faqat men uchun o‘chirish";
 
-"delete_for_everyone" = "Hamma uchun oʻchirish";
+"delete_for_everyone" = "Hamma uchun o‘chirish";
 
 /* KHANDAQ (#208): edit sent message */
 "chat_edit_action" = "Tahrirlash";
@@ -432,11 +432,11 @@
 
 "message_edit_save" = "Saqlash";
 
-"chat_edit_too_long" = "Oʻzgartirish uchun juda uzun: matnni qisqartiring yoki uni yangi xabar sifatida yuboring.";
+"chat_edit_too_long" = "O‘zgartirish uchun juda uzun: matnni qisqartiring yoki uni yangi xabar sifatida yuboring.";
 
-"chat_edit_expired" = "Oʻzgartirishga kech: xabarni yuborilganidan keyin 48 soat ichida oʻzgartirish mumkin. Soʻzlaringiz yangi xabar sifatida yuborish uchun maydonda qoladi.";
+"chat_edit_expired" = "O‘zgartirishga kech: xabarni yuborilganidan keyin 48 soat ichida o‘zgartirish mumkin. So‘zlaringiz yangi xabar sifatida yuborish uchun maydonda qoladi.";
 
-"chat_edit_gone" = "Bu xabar oʻchirilgan. Soʻzlaringiz yangi xabar sifatida yuborish uchun maydonda qoladi.";
+"chat_edit_gone" = "Bu xabar o‘chirilgan. So‘zlaringiz yangi xabar sifatida yuborish uchun maydonda qoladi.";
 
 "chat_edit_bar_title" = "Tahrirlanmoqda";
 
@@ -445,7 +445,7 @@
 "group_msg_sender_unverified" = "Tarixdan boshqa a’zolar orqali kelgan, yuboruvchi tasdiqlanmagan";
 
 /* Delete button */
-"alert_delete" = "Oʻchirish";
+"alert_delete" = "O‘chirish";
 
 /* Delete button */
 "alert_cancel" = "Bekor qilish";
@@ -463,10 +463,10 @@
 "error_retry_button" = "Qayta urinish";
 
 /* Error */
-"error_contact_not_connected" = "Kontakt hozir oflayn. Keyinroq qayta urinib koʻring.";
+"error_contact_not_connected" = "Kontakt hozir oflayn. Keyinroq qayta urinib ko‘ring.";
 
 /* Error */
-"error_too_many_files" = "Faol fayl almashinuvlari juda koʻp";
+"error_too_many_files" = "Faol fayl almashinuvlari juda ko‘p";
 
 /* Error */
 "error_internal_message" = "Ichki xato";
@@ -476,28 +476,28 @@
 
 "media_pick_loading" = "Fayllar galereyadan olinmoqda...";
 
-"video_send_preparation_failed" = "Videoni yuborishga tayyorlab boʻlmadi.";
+"video_send_preparation_failed" = "Videoni yuborishga tayyorlab bo‘lmadi.";
 
 "video_send_busy" = "Boshqa video hali tayyorlanmoqda. Iltimos, kuting.";
 
-"video_send_too_long" = "Video juda uzun (koʻpi bilan 10 daqiqa).";
+"video_send_too_long" = "Video juda uzun (ko‘pi bilan 10 daqiqa).";
 
 "video_send_cancel" = "Bekor qilish";
 
-"file_transfer_stalled" = "Fayl almashinuvi toʻxtab qoldi. Uni bekor qilib, qayta urinib koʻrishingiz mumkin.";
+"file_transfer_stalled" = "Fayl almashinuvi to‘xtab qoldi. Uni bekor qilib, qayta urinib ko‘rishingiz mumkin.";
 
-"media_send_caption_hint" = "Izoh qoʻshing...";
+"media_send_caption_hint" = "Izoh qo‘shing...";
 
 "media_send_counter_format" = "%1$d / %2$d";
 
 "media_send_chosen_format" = "Tanlandi: %1$d / %2$d";
 
 /* KHANDAQ (tester 8264/8265): the send preview: more items, and the pencil's menu for a photo */
-"media_send_add_more" = "Rasm yoki video qoʻshish";
+"media_send_add_more" = "Rasm yoki video qo‘shish";
 
 "media_edit_crop" = "Kesish va burish";
 
-"media_edit_markup" = "Chizish va matn qoʻshish";
+"media_edit_markup" = "Chizish va matn qo‘shish";
 
 /* KHANDAQ (09.12.2026): the crop editor of a photo to send (TOCropViewController) in our words: Original is the
    photo's own proportions in its sheet of aspect ratios; Set back names its button that puts the crop back as it was */
@@ -526,37 +526,37 @@
 
 "media_album_download_all" = "Hammasini yuklab olish";
 
-"media_album_show_all" = "Hammasini koʻrsatish";
+"media_album_show_all" = "Hammasini ko‘rsatish";
 
 "media_send_remove" = "Olib tashlash";
 
-"media_send_reorder_hint" = "Tartibni oʻzgartirish uchun torting";
+"media_send_reorder_hint" = "Tartibni o‘zgartirish uchun torting";
 
 "media_send_summary_format" = "%1$@, %2$@";
 
 /* Error */
-"error_wrong_password_title" = "Parol notoʻgʻri";
+"error_wrong_password_title" = "Parol noto‘g‘ri";
 
 /* Error */
 "error_wrong_password_message" = "Parolda yaroqsiz belgilar bor.";
 
 /* Error */
-"error_import_not_exist_title" = "Tox profil faylini import qilib boʻlmadi";
+"error_import_not_exist_title" = "Tox profil faylini import qilib bo‘lmadi";
 
 /* Error */
 "error_import_not_exist_message" = "Fayl mavjud emas.";
 
 /* Error */
-"error_decrypt_title" = "Tox profil faylining shifrini ochib boʻlmadi";
+"error_decrypt_title" = "Tox profil faylining shifrini ochib bo‘lmadi";
 
 /* Error */
-"error_decrypt_empty_data_message" = "Kiritilgan ma’lumotlarning bir qismi boʻsh.";
+"error_decrypt_empty_data_message" = "Kiritilgan ma’lumotlarning bir qismi bo‘sh.";
 
 /* Error */
-"error_decrypt_bad_format_message" = "Fayl formati notoʻgʻri yoki fayl buzilgan.";
+"error_decrypt_bad_format_message" = "Fayl formati noto‘g‘ri yoki fayl buzilgan.";
 
 /* Error */
-"error_decrypt_wrong_password_message" = "Parol notoʻgʻri yoki fayl buzilgan.";
+"error_decrypt_wrong_password_message" = "Parol noto‘g‘ri yoki fayl buzilgan.";
 
 /* Error */
 "error_general_unknown_message" = "Noma’lum xato yuz berdi.";
@@ -565,25 +565,25 @@
 "error_general_no_memory_message" = "Xotira yetarli emas.";
 
 /* Error */
-"error_general_bind_port_message" = "Portni band qilib boʻlmadi.";
+"error_general_bind_port_message" = "Portni band qilib bo‘lmadi.";
 
 /* Error */
 "error_general_profile_encrypted_message" = "Profil shifrlangan.";
 
 /* Error */
-"error_general_bad_format_message" = "Fayl formati notoʻgʻri yoki fayl buzilgan.";
+"error_general_bad_format_message" = "Fayl formati noto‘g‘ri yoki fayl buzilgan.";
 
 /* Error */
 "error_proxy_title" = "Proksi xatosi";
 
 /* Error */
-"error_proxy_invalid_address_message" = "Proksi manzilining formati notoʻgʻri.";
+"error_proxy_invalid_address_message" = "Proksi manzilining formati noto‘g‘ri.";
 
 /* Error */
-"error_proxy_invalid_port_message" = "Proksi porti notoʻgʻri.";
+"error_proxy_invalid_port_message" = "Proksi porti noto‘g‘ri.";
 
 /* Error */
-"error_proxy_host_not_resolved_message" = "Proksi xostini aniqlab boʻlmadi.";
+"error_proxy_host_not_resolved_message" = "Proksi xostini aniqlab bo‘lmadi.";
 
 /* Error */
 "error_name_too_long" = "Ism juda uzun.";
@@ -595,54 +595,54 @@
 "error_contact_request_no_message" = "Xabar kiritilmagan";
 
 /* Error */
-"error_contact_request_own_key" = "Oʻzingizni kontaktlar roʻyxatiga qoʻsha olmaysiz";
+"error_contact_request_own_key" = "O‘zingizni kontaktlar ro‘yxatiga qo‘sha olmaysiz";
 
 /* Error */
-"error_contact_request_already_sent" = "Soʻrov allaqachon yuborilgan. Agar suhbatdoshingiz uni olmagan boʻlsa, ikkalangiz ham onlayn ekaningizga ishonch hosil qiling va qayta urinib koʻring";
+"error_contact_request_already_sent" = "So‘rov allaqachon yuborilgan. Agar suhbatdoshingiz uni olmagan bo‘lsa, ikkalangiz ham onlayn ekaningizga ishonch hosil qiling va qayta urinib ko‘ring";
 
 /* Error */
 "error_contact_request_new_nospam" = "Bu kontaktda yangi antispam bor: ID’ni qayta tekshiring";
 
 /* Call error */
-"call_error_already_in_call" = "Siz allaqachon qoʻngʻiroqdasiz";
+"call_error_already_in_call" = "Siz allaqachon qo‘ng‘iroqdasiz";
 
 /* Call error */
 "call_error_contact_is_offline" = "Kontakt oflayn";
 
 /* Call error */
-"call_error_no_active_call" = "Faol qoʻngʻiroq yoʻq";
+"call_error_no_active_call" = "Faol qo‘ng‘iroq yo‘q";
 
 /* Call error */
-"call_error_codec" = "Audio yoki video kodeklarini ishga tushirib boʻlmadi";
+"call_error_codec" = "Audio yoki video kodeklarini ishga tushirib bo‘lmadi";
 
 /* Call error */
-"call_error_connection" = "Suhbatdosh bilan sinxronlab boʻlmadi. Qayta urinib koʻring.";
+"call_error_connection" = "Suhbatdosh bilan sinxronlab bo‘lmadi. Qayta urinib ko‘ring.";
 
 /* Call error */
-"call_error_bitrate" = "Qoʻngʻiroq bitreyti sozlamalari notoʻgʻri";
+"call_error_bitrate" = "Qo‘ng‘iroq bitreyti sozlamalari noto‘g‘ri";
 
 /* Call error */
-"call_error_contact_unreachable" = "Kontakt bilan bogʻlanib boʻlmaydi";
+"call_error_contact_unreachable" = "Kontakt bilan bog‘lanib bo‘lmaydi";
 
 /* Call error */
-"call_error_microphone_denied" = "Qoʻngʻiroqlarga javob berish uchun mikrofonga ruxsat kerak";
+"call_error_microphone_denied" = "Qo‘ng‘iroqlarga javob berish uchun mikrofonga ruxsat kerak";
 
 "permission_denied_title" = "Ruxsat kerak";
 
-"camera_access_denied_message" = "Kameraga ruxsat oʻchirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida kameraga ruxsat bering.";
+"camera_access_denied_message" = "Kameraga ruxsat o‘chirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida kameraga ruxsat bering.";
 
-"microphone_access_denied_message" = "Mikrofonga ruxsat oʻchirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida mikrofonga ruxsat bering.";
+"microphone_access_denied_message" = "Mikrofonga ruxsat o‘chirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida mikrofonga ruxsat bering.";
 
 "open_settings" = "Sozlamalarni ochish";
 
 /* Error while using color theme */
-"theme_error_cannot_open" = "Mavzuni ochib boʻlmadi, format notoʻgʻri";
+"theme_error_cannot_open" = "Mavzuni ochib bo‘lmadi, format noto‘g‘ri";
 
 /* Avatar button label in settings */
 "accessibility_avatar_button_label" = "Profil rasmi";
 
 /* Avatar button hint in settings */
-"accessibility_avatar_button_hint" = "Profil rasmini oʻrnatadi yoki olib tashlaydi.";
+"accessibility_avatar_button_hint" = "Profil rasmini o‘rnatadi yoki olib tashlaydi.";
 
 /* Chat button label in contact screen */
 "accessibility_chat_button_label" = "Chat";
@@ -651,19 +651,19 @@
 "accessibility_chat_button_hint" = "Chatni ochadi.";
 
 /* Call button label in contact screen */
-"accessibility_call_button_label" = "Audio qoʻngʻiroq";
+"accessibility_call_button_label" = "Audio qo‘ng‘iroq";
 
 /* Call button hint in contact screen */
-"accessibility_call_button_hint" = "Audio qoʻngʻiroq qiladi.";
+"accessibility_call_button_hint" = "Audio qo‘ng‘iroq qiladi.";
 
 /* Video button label in contact screen */
-"accessibility_video_button_label" = "Video qoʻngʻiroq";
+"accessibility_video_button_label" = "Video qo‘ng‘iroq";
 
 /* Video button hint in contact screen */
-"accessibility_video_button_hint" = "Video qoʻngʻiroq qiladi.";
+"accessibility_video_button_hint" = "Video qo‘ng‘iroq qiladi.";
 
 /* Tap to copy hint */
-"accessibility_show_copy_hint" = "Nusxalash menyusini koʻrsatadi.";
+"accessibility_show_copy_hint" = "Nusxalash menyusini ko‘rsatadi.";
 
 /* Tap to edit value hint */
 "accessibility_edit_value_hint" = "Qiymatni tahrirlaydi.";
@@ -673,25 +673,25 @@
 
 "group_create_private" = "Yopiq guruh yaratish";
 
-"group_create_private_hint" = "Faqat taklif qilinganlar qoʻshila olishi uchun parol qoʻying.";
+"group_create_private_hint" = "Faqat taklif qilinganlar qo‘shila olishi uchun parol qo‘ying.";
 
-"group_create_private_failed" = "Yopiq guruh yaratib boʻlmadi.";
+"group_create_private_failed" = "Yopiq guruh yaratib bo‘lmadi.";
 
 "group_name_placeholder" = "Guruh nomi";
 
-"group_create_failed" = "Guruh yaratib boʻlmadi.";
+"group_create_failed" = "Guruh yaratib bo‘lmadi.";
 
 "group_create_in_progress" = "Guruh yaratilmoqda...";
 
 "launch_loading" = "Yuklanmoqda...";
 
-"group_join_failed" = "Guruhga qoʻshilib boʻlmadi.";
+"group_join_failed" = "Guruhga qo‘shilib bo‘lmadi.";
 
-"group_join_fail_peer_limit" = "Bu guruh toʻla. A’zolar soni chegarasiga yetildi.";
+"group_join_fail_peer_limit" = "Bu guruh to‘la. A’zolar soni chegarasiga yetildi.";
 
-"group_join_fail_invalid_password" = "Guruh paroli notoʻgʻri.";
+"group_join_fail_invalid_password" = "Guruh paroli noto‘g‘ri.";
 
-"group_join_invalid_qr" = "Bu QR-kodda yaroqli guruh chati ID’si yoʻq.";
+"group_join_invalid_qr" = "Bu QR-kodda yaroqli guruh chati ID’si yo‘q.";
 
 "group_chat_default_title" = "Guruh";
 
@@ -701,9 +701,9 @@
 
 "group_chat_list_disconnected" = "Ulanmoqda...";
 
-"group_chat_list_private_unread_format" = "%d ta oʻqilmagan shaxsiy xabar";
+"group_chat_list_private_unread_format" = "%d ta o‘qilmagan shaxsiy xabar";
 
-"group_disconnected_banner" = "Guruhga ulanmoqda. Ulanish bilanoq xabarlar joʻnaydi.";
+"group_disconnected_banner" = "Guruhga ulanmoqda. Ulanish bilanoq xabarlar jo‘naydi.";
 
 "group_connecting_banner_format" = "Guruhga ulanmoqda, %d-urinish";
 
@@ -711,13 +711,13 @@
 
 "group_member_online_count_format" = "%1$d a’zo, %2$d onlayn";
 
-"group_send_observer_role" = "Siz bu guruhda kuzatuvchisiz va xabar yubora olmaysiz. Moderatordan rolingizni «A’zo»ga oʻzgartirishni soʻrang.";
+"group_send_observer_role" = "Siz bu guruhda kuzatuvchisiz va xabar yubora olmaysiz. Moderatordan rolingizni «A’zo»ga o‘zgartirishni so‘rang.";
 
-"group_my_peer_name_set_failed" = "Guruhdagi ismingizni yangilab boʻlmadi.";
+"group_my_peer_name_set_failed" = "Guruhdagi ismingizni yangilab bo‘lmadi.";
 
-"group_system_peer_renamed" = "%@ ismini oʻzgartirdi";
+"group_system_peer_renamed" = "%@ ismini o‘zgartirdi";
 
-"group_system_privacy_changed" = "Maxfiylik oʻzgardi: %@";
+"group_system_privacy_changed" = "Maxfiylik o‘zgardi: %@";
 
 "group_system_privacy_public" = "Ochiq";
 
@@ -727,7 +727,7 @@
 
 "group_member_status_offline" = "Oflayn";
 
-"group_member_action_add_friend_sent" = "Kontakt soʻrovi yuborildi.";
+"group_member_action_add_friend_sent" = "Kontakt so‘rovi yuborildi.";
 
 "group_member_action_copy_id" = "ID’ni nusxalash";
 
@@ -763,7 +763,7 @@
 
 "chat_translate_action" = "Tarjima qilish";
 
-"chat_menu_read" = "oʻqildi";
+"chat_menu_read" = "o‘qildi";
 
 "chat_menu_delivered" = "yetkazildi";
 
@@ -791,19 +791,19 @@
 
 "chat_reply_self_name" = "Siz";
 
-"chat_reply_header_self" = "Oʻzingizga javob";
+"chat_reply_header_self" = "O‘zingizga javob";
 
 "chat_reply_header_message" = "Xabarga javob";
 
 "chat_reply_unknown_sender" = "Noma’lum";
 
-"chat_reply_deleted" = "Oʻchirilgan xabar";
+"chat_reply_deleted" = "O‘chirilgan xabar";
 
-"chat_reply_target_missing" = "Bu xabar ushbu qurilmada yoʻq";
+"chat_reply_target_missing" = "Bu xabar ushbu qurilmada yo‘q";
 
 "chat_location_title" = "Joylashuv";
 
-"chat_location_failed" = "Joylashuvingizni aniqlab boʻlmadi. Qayta urinib koʻring.";
+"chat_location_failed" = "Joylashuvingizni aniqlab bo‘lmadi. Qayta urinib ko‘ring.";
 
 "group_messages_select_action" = "Xabarlarni tanlash";
 
@@ -813,35 +813,35 @@
 
 "network_connections_loading" = "Tarmoq holati yuklanmoqda...";
 
-"network_connections_beta_notice" = "Ulanish hodisalari jurnali va ish vaqtidagi sifat koʻrsatkichlari. iOS’da toʻliq UDP/TCP dampi hozircha mavjud emas.";
+"network_connections_beta_notice" = "Ulanish hodisalari jurnali va ish vaqtidagi sifat ko‘rsatkichlari. iOS’da to‘liq UDP/TCP dampi hozircha mavjud emas.";
 
 "group_peer_fallback_format" = "A’zo %d";
 
-"group_error_disconnected" = "Guruh hali ulanmagan. Biroz kutib, qayta urinib koʻring.";
+"group_error_disconnected" = "Guruh hali ulanmagan. Biroz kutib, qayta urinib ko‘ring.";
 
-"group_error_not_found" = "Guruh seansi uzildi. Guruhni qayta oching yoki chat ID’si orqali yana qoʻshiling.";
+"group_error_not_found" = "Guruh seansi uzildi. Guruhni qayta oching yoki chat ID’si orqali yana qo‘shiling.";
 
-"group_error_permissions" = "Bu guruhda xabar yuborishga ruxsatingiz yoʻq.";
+"group_error_permissions" = "Bu guruhda xabar yuborishga ruxsatingiz yo‘q.";
 
-"group_error_send_failed" = "Guruhga xabar yuborib boʻlmadi.";
+"group_error_send_failed" = "Guruhga xabar yuborib bo‘lmadi.";
 
 "group_invite_alert_title" = "Guruhga taklif";
 
 "group_invite_alert_message_format" = "%@ sizni «%@» guruhiga taklif qildi.";
 
-"group_invite_accept" = "Qoʻshilish";
+"group_invite_accept" = "Qo‘shilish";
 
-"group_invite_accept_failed" = "Guruhga qoʻshilib boʻlmadi.";
+"group_invite_accept_failed" = "Guruhga qo‘shilib bo‘lmadi.";
 
-"group_invite_accept_bad_invite" = "Taklif yaroqsiz yoki muddati oʻtgan.";
+"group_invite_accept_bad_invite" = "Taklif yaroqsiz yoki muddati o‘tgan.";
 
 "group_invite_unknown_friend" = "Kontaktingiz";
 
-"group_invite_friend_failed" = "Kontaktni taklif qilib boʻlmadi.";
+"group_invite_friend_failed" = "Kontaktni taklif qilib bo‘lmadi.";
 
 "group_invite_friend_not_found" = "Kontakt topilmadi.";
 
-"group_error_password" = "Guruh paroli notoʻgʻri.";
+"group_error_password" = "Guruh paroli noto‘g‘ri.";
 
 "group_live_audio_toggle" = "Jonli audio";
 
@@ -857,11 +857,11 @@
 
 "group_live_video_toggle_incoming" = "Kiruvchi jonli video";
 
-"group_live_video_streams_empty" = "Hozircha video yoʻq";
+"group_live_video_streams_empty" = "Hozircha video yo‘q";
 
 "group_live_video_streams_format" = "Videolar: %llu\n%@";
 
-"group_video_join_title" = "Guruh videosiga qoʻshilasizmi?";
+"group_video_join_title" = "Guruh videosiga qo‘shilasizmi?";
 
 "group_video_join_message" = "Videoingiz va ovozingiz guruhdagi hammaga yuborilsinmi?";
 
@@ -869,15 +869,15 @@
 
 "group_live_video_stream_unknown_peer" = "Noma’lum";
 
-"group_live_media_not_connected" = "Guruh ulanmagan. Guruh onlayn boʻlishini kuting, soʻng qayta urinib koʻring.";
+"group_live_media_not_connected" = "Guruh ulanmagan. Guruh onlayn bo‘lishini kuting, so‘ng qayta urinib ko‘ring.";
 
-"group_live_media_start_failed" = "Bu guruhda jonli efirni boshlab boʻlmadi.";
+"group_live_media_start_failed" = "Bu guruhda jonli efirni boshlab bo‘lmadi.";
 
 "group_live_video_simulator_unavailable" = "Simulyatorda guruh jonli videosi ishlamaydi. Haqiqiy qurilmadan foydalaning.";
 
 "group_live_video_camera_denied" = "Guruh videosi uchun kameraga ruxsat kerak.";
 
-"group_live_video_no_camera" = "Bu qurilmada kamera yoʻq.";
+"group_live_video_no_camera" = "Bu qurilmada kamera yo‘q.";
 
 "group_live_audio_codec_unavailable" = "Bu qurilmada jonli audio mavjud emas.";
 
@@ -895,9 +895,9 @@
 
 "media_label_file" = "Fayl";
 
-"group_file_too_large" = "Fayl juda katta (koʻpi bilan 200 MB).";
+"group_file_too_large" = "Fayl juda katta (ko‘pi bilan 200 MB).";
 
-"group_file_send_failed" = "Faylni yuborib boʻlmadi.";
+"group_file_send_failed" = "Faylni yuborib bo‘lmadi.";
 
 "group_peer_notifications_mute" = "A’zo bildirishnomalarini ovozsiz qilish";
 
@@ -907,17 +907,17 @@
 
 "group_peer_kick" = "Guruhdan chiqarish";
 
-"group_peer_kick_failed" = "A’zoni chiqarib boʻlmadi.";
+"group_peer_kick_failed" = "A’zoni chiqarib bo‘lmadi.";
 
 "group_peer_kick_not_found" = "Guruhda bunday a’zo topilmadi.";
 
-"group_leave_failed" = "Guruhni tark etib boʻlmadi.";
+"group_leave_failed" = "Guruhni tark etib bo‘lmadi.";
 
-"group_danger_footer_with_system_format" = "«Tarixni tozalash» xabarlarni faqat shu qurilmadan oʻchiradi. %ld ta tizim xabarini alohida oʻchirish mumkin.";
+"group_danger_footer_with_system_format" = "«Tarixni tozalash» xabarlarni faqat shu qurilmadan o‘chiradi. %ld ta tizim xabarini alohida o‘chirish mumkin.";
 
 "group_delete_system_msgs_count_format" = "%ld ta xabar";
 
-"group_delete_system_msgs_title" = "Tizim xabarlarini oʻchirish";
+"group_delete_system_msgs_title" = "Tizim xabarlarini o‘chirish";
 
 "group_info_member_online" = "Onlayn";
 
@@ -929,19 +929,19 @@
 
 "group_member_last_seen_long_ago" = "Ancha oldin onlayn edi";
 
-"group_system_peer_joined" = "%@ guruhga qoʻshildi";
+"group_system_peer_joined" = "%@ guruhga qo‘shildi";
 
 "group_system_peer_left" = "%@ guruhni tark etdi";
 
 "group_system_peer_kicked" = "%@ guruhdan chiqarildi";
 
-"group_system_peer_changed_photo" = "%@ guruh rasmini oʻzgartirdi";
+"group_system_peer_changed_photo" = "%@ guruh rasmini o‘zgartirdi";
 
 "group_system_peer_removed_photo" = "%@ guruh rasmini olib tashladi";
 
 "group_system_group_created" = "Guruh yaratildi";
 
-"group_system_you_joined" = "Siz guruhga qoʻshildingiz";
+"group_system_you_joined" = "Siz guruhga qo‘shildingiz";
 
 "air_system_line_open_member_format" = "Menyuni ochish: %@";
 
@@ -959,17 +959,17 @@
 
 "group_role_make_observer" = "Kuzatuvchi qilish";
 
-"group_role_set_failed" = "A’zoning rolini oʻzgartirib boʻlmadi.";
+"group_role_set_failed" = "A’zoning rolini o‘zgartirib bo‘lmadi.";
 
 "group_role_set_invalid" = "Bu a’zo uchun yaroqsiz rol.";
 
-"group_role_set_self" = "Oʻz rolingizni oʻzgartira olmaysiz.";
+"group_role_set_self" = "O‘z rolingizni o‘zgartira olmaysiz.";
 
-"group_peer_private_unread_format" = "%d ta oʻqilmagan shaxsiy xabar";
+"group_peer_private_unread_format" = "%d ta o‘qilmagan shaxsiy xabar";
 
-"group_private_message_unread_action_format" = "Shaxsiy xabar (%d ta oʻqilmagan)";
+"group_private_message_unread_action_format" = "Shaxsiy xabar (%d ta o‘qilmagan)";
 
-"group_topic_set_failed" = "Guruh mavzusini yangilab boʻlmadi.";
+"group_topic_set_failed" = "Guruh mavzusini yangilab bo‘lmadi.";
 
 "group_topic_too_long" = "Mavzu juda uzun.";
 
@@ -977,17 +977,17 @@
 
 "group_password_header" = "Guruh paroli";
 
-"group_password_placeholder" = "Parol qoʻyish yoki oʻzgartirish";
+"group_password_placeholder" = "Parol qo‘yish yoki o‘zgartirish";
 
-"group_password_set_failed" = "Guruh parolini yangilab boʻlmadi.";
+"group_password_set_failed" = "Guruh parolini yangilab bo‘lmadi.";
 
 "group_password_too_long" = "Parol juda uzun.";
 
-"group_topic_lock_set_failed" = "Mavzu qulfini yangilab boʻlmadi.";
+"group_topic_lock_set_failed" = "Mavzu qulfini yangilab bo‘lmadi.";
 
-"group_peer_limit_set_failed" = "A’zolar chegarasini yangilab boʻlmadi.";
+"group_peer_limit_set_failed" = "A’zolar chegarasini yangilab bo‘lmadi.";
 
-"group_privacy_set_failed" = "Maxfiylik holatini yangilab boʻlmadi.";
+"group_privacy_set_failed" = "Maxfiylik holatini yangilab bo‘lmadi.";
 
 "group_voice_all" = "Barcha a’zolar";
 
@@ -995,13 +995,13 @@
 
 "group_voice_founder" = "Faqat asoschi";
 
-"group_voice_set_failed" = "Kim yoza olishini oʻzgartirib boʻlmadi.";
+"group_voice_set_failed" = "Kim yoza olishini o‘zgartirib bo‘lmadi.";
 
 "group_peer_limit_invalid" = "Noldan katta son kiriting.";
 
 "group_private_message_action" = "Shaxsiy xabar";
 
-"group_private_message_failed" = "Shaxsiy xabarni yuborib boʻlmadi.";
+"group_private_message_failed" = "Shaxsiy xabarni yuborib bo‘lmadi.";
 
 "group_private_message_notification_title_format" = "🔒 %@ (shaxsiy)";
 
@@ -1027,11 +1027,11 @@
 
 "attachments_voice" = "Ovozli";
 
-"attachments_empty" = "Bu yerda hozircha hech narsa yoʻq";
+"attachments_empty" = "Bu yerda hozircha hech narsa yo‘q";
 "chat_gallery_tab_media" = "Rasmlar va videolar";
 "chat_gallery_tab_voice" = "Ovozli xabarlar";
-"chat_gallery_read_failed" = "Biriktirmalarni oʻqib boʻlmadi.";
-"chat_gallery_show_in_chat" = "Chatda koʻrsatish";
+"chat_gallery_read_failed" = "Biriktirmalarni o‘qib bo‘lmadi.";
+"chat_gallery_show_in_chat" = "Chatda ko‘rsatish";
 
 "attachments_not_downloaded" = "Bu fayl hali yuklab olinmagan.";
 
@@ -1042,19 +1042,19 @@
 "settings_theme" = "Mavzu";
 
 /* KHANDAQ (task 16, stage 4): the text settings in Settings > Appearance. */
-"settings_message_size" = "Xabarlar oʻlchami";
+"settings_message_size" = "Xabarlar o‘lchami";
 
-"settings_message_size_exact" = "Aniq oʻlcham";
+"settings_message_size_exact" = "Aniq o‘lcham";
 
-"settings_interface_size" = "Interfeys oʻlchami";
+"settings_interface_size" = "Interfeys o‘lchami";
 
-"settings_interface_size_exact" = "Interfeysning aniq oʻlchami";
+"settings_interface_size_exact" = "Interfeysning aniq o‘lchami";
 
 "settings_size_xs" = "Juda kichik";
 
 "settings_size_s" = "Kichik";
 
-"settings_size_m" = "Oʻrtacha";
+"settings_size_m" = "O‘rtacha";
 
 "settings_size_l" = "Katta";
 
@@ -1064,7 +1064,7 @@
 
 "settings_heavier_detail" = "Tizimdagi «Bold Text» ham buni yoqadi.";
 
-"settings_line_spacing" = "Qatorlar oraligʻi";
+"settings_line_spacing" = "Qatorlar oralig‘i";
 
 "settings_line_compact" = "Zich";
 
@@ -1092,7 +1092,7 @@
 
 "settings_font_system_spoken" = "Tizim shrifti";
 
-"settings_chat_list" = "Chatlar roʻyxati";
+"settings_chat_list" = "Chatlar ro‘yxati";
 
 "settings_chat_list_regular" = "Oddiy";
 
@@ -1102,26 +1102,26 @@
 
 "settings_theme_system" = "Tizimga mos";
 
-"settings_theme_light" = "Yorugʻ";
+"settings_theme_light" = "Yorug‘";
 
-"settings_theme_dark" = "Qorongʻi";
+"settings_theme_dark" = "Qorong‘i";
 
 /* KHANDAQ (task 16, stage 2b): Settings > Appearance: the mode, the theme cards, black, the preview and Restore. */
 "settings_mode" = "Rejim";
 
 "settings_theme_card" = "Mavzu: %@";
 
-"settings_black" = "Qorongʻi mavzuda qora fon";
+"settings_black" = "Qorong‘i mavzuda qora fon";
 
-"settings_theme_apply" = "Qoʻllash";
+"settings_theme_apply" = "Qo‘llash";
 
 "settings_preview_cancel" = "Bekor qilish";
 
-"settings_restore_appearance" = "Standart koʻrinishni tiklash";
+"settings_restore_appearance" = "Standart ko‘rinishni tiklash";
 
-"settings_restore_appearance_question" = "Standart koʻrinish tiklansinmi?";
+"settings_restore_appearance_question" = "Standart ko‘rinish tiklansinmi?";
 
-"settings_restore_appearance_message" = "Mavzu, ranglaringiz, chat fonlari va matn sozlamalari Khandaq’ning dastlabki koʻrinishiga qaytadi.";
+"settings_restore_appearance_message" = "Mavzu, ranglaringiz, chat fonlari va matn sozlamalari Khandaq’ning dastlabki ko‘rinishiga qaytadi.";
 
 "settings_restore_appearance_verb" = "Tiklash";
 
@@ -1129,11 +1129,11 @@
 
 "settings_your_colours_on" = "Yoqilgan";
 
-"settings_colours_side_light" = "yorugʻ";
+"settings_colours_side_light" = "yorug‘";
 
-"settings_colours_side_dark" = "qorongʻi";
+"settings_colours_side_dark" = "qorong‘i";
 
-"settings_colours_accent" = "Urgʻu rangi";
+"settings_colours_accent" = "Urg‘u rangi";
 
 "settings_colours_own" = "Sizning xabarlaringiz";
 
@@ -1157,36 +1157,36 @@
 
 "settings_colours_fix_first" = "Avval ogohlantirishni tuzating";
 
-"settings_colours_unreadable" = "Bu rangdagi matnni oʻqib boʻlmaydi";
+"settings_colours_unreadable" = "Bu rangdagi matnni o‘qib bo‘lmaydi";
 
-"settings_colours_hard_to_read" = "Bu rangdagi matn qiyin oʻqiladi";
+"settings_colours_hard_to_read" = "Bu rangdagi matn qiyin o‘qiladi";
 
-"settings_colours_blends" = "Xabarlar fonga qoʻshilib ketadi";
+"settings_colours_blends" = "Xabarlar fonga qo‘shilib ketadi";
 
-"settings_colours_sides" = "Xabarlaringiz suhbatdoshnikiga oʻxshaydi";
+"settings_colours_sides" = "Xabarlaringiz suhbatdoshnikiga o‘xshaydi";
 
-"settings_colours_meaning_private" = "Shaxsiy xabarga oʻxshaydi";
+"settings_colours_meaning_private" = "Shaxsiy xabarga o‘xshaydi";
 
-"settings_colours_meaning_transit" = "Yoʻldagi xabarga oʻxshaydi";
+"settings_colours_meaning_transit" = "Yo‘ldagi xabarga o‘xshaydi";
 
-"settings_colours_meaning_danger" = "Yuborilmagan xabarga oʻxshaydi";
+"settings_colours_meaning_danger" = "Yuborilmagan xabarga o‘xshaydi";
 
-"settings_colours_accent_live" = "«Onlayn» rangiga oʻxshaydi";
+"settings_colours_accent_live" = "«Onlayn» rangiga o‘xshaydi";
 
-"settings_colours_accent_transit" = "Yoʻldagi xabar rangiga oʻxshaydi";
+"settings_colours_accent_transit" = "Yo‘ldagi xabar rangiga o‘xshaydi";
 
-"settings_colours_accent_danger" = "Xato rangiga oʻxshaydi";
+"settings_colours_accent_danger" = "Xato rangiga o‘xshaydi";
 
-"settings_colours_accent_private" = "Shaxsiy xabar rangiga oʻxshaydi";
+"settings_colours_accent_private" = "Shaxsiy xabar rangiga o‘xshaydi";
 
-"settings_colours_accent_focus" = "Klaviatura fokusi rangiga oʻxshaydi";
+"settings_colours_accent_focus" = "Klaviatura fokusi rangiga o‘xshaydi";
 
-"settings_colours_marks" = "Bu rangdagi belgilar qiyin koʻrinadi";
+"settings_colours_marks" = "Bu rangdagi belgilar qiyin ko‘rinadi";
 
 /* KHANDAQ (task 16, stage 3): Settings > Appearance > Chat wallpaper. */
 "settings_chat_wallpaper" = "Chat fon rasmi";
 
-"settings_wallpaper_none" = "Yoʻq";
+"settings_wallpaper_none" = "Yo‘q";
 
 "settings_wallpaper_gradient" = "Gradiyent";
 
@@ -1194,7 +1194,7 @@
 
 "settings_wallpaper_solid" = "Bir tekis rang";
 
-"settings_wallpaper_intensity" = "Toʻyinganlik";
+"settings_wallpaper_intensity" = "To‘yinganlik";
 
 "settings_wallpaper_scale" = "Masshtab";
 
@@ -1202,13 +1202,13 @@
 
 "settings_wallpaper_moved" = "%1$@ endi %2$@: xabarlar ajralib turishi uchun";
 
-"settings_wallpaper_moved_light" = "%1$@ endi %2$@: yorugʻ mavzuda xabarlar ajralib turishi uchun";
+"settings_wallpaper_moved_light" = "%1$@ endi %2$@: yorug‘ mavzuda xabarlar ajralib turishi uchun";
 
-"settings_wallpaper_moved_dark" = "%1$@ endi %2$@: qorongʻi mavzuda xabarlar ajralib turishi uchun";
+"settings_wallpaper_moved_dark" = "%1$@ endi %2$@: qorong‘i mavzuda xabarlar ajralib turishi uchun";
 
-"settings_wallpaper_blends_light" = "Yorugʻ mavzuda xabarlar fonga qoʻshilib ketadi";
+"settings_wallpaper_blends_light" = "Yorug‘ mavzuda xabarlar fonga qo‘shilib ketadi";
 
-"settings_wallpaper_blends_dark" = "Qorongʻi mavzuda xabarlar fonga qoʻshilib ketadi";
+"settings_wallpaper_blends_dark" = "Qorong‘i mavzuda xabarlar fonga qo‘shilib ketadi";
 
 "settings_wallpaper_set_back" = "Qaytarish";
 
@@ -1222,47 +1222,47 @@
 
 "settings_wallpaper_photo_another" = "Boshqa rasm tanlash";
 
-"settings_wallpaper_photo_failed" = "Bu rasmni ochib boʻlmadi";
+"settings_wallpaper_photo_failed" = "Bu rasmni ochib bo‘lmadi";
 
 "settings_wallpaper_dim" = "Qoraytirish";
 
 "settings_wallpaper_blur" = "Xiralik";
 
-"settings_wallpaper_photo_blur_note" = "Xiralikni oʻzgartirish uchun rasmni qayta tanlang";
+"settings_wallpaper_photo_blur_note" = "Xiralikni o‘zgartirish uchun rasmni qayta tanlang";
 
 /* KHANDAQ (task 16, stage 5): Settings > Appearance, Export appearance and Import appearance. */
-"settings_appearance_export" = "Koʻrinishni eksport qilish";
+"settings_appearance_export" = "Ko‘rinishni eksport qilish";
 
-"settings_appearance_import" = "Koʻrinishni import qilish";
+"settings_appearance_import" = "Ko‘rinishni import qilish";
 
-"settings_appearance_include_photo" = "Rasmimni qoʻshish (%@)";
+"settings_appearance_include_photo" = "Rasmimni qo‘shish (%@)";
 
 "settings_appearance_save_file" = "Fayl sifatida saqlash";
 
-"settings_appearance_show_code" = "Kodni koʻrsatish";
+"settings_appearance_show_code" = "Kodni ko‘rsatish";
 
-"settings_appearance_too_large_for_code" = "Bu koʻrinish kod uchun juda katta. Uni fayl sifatida saqlang.";
+"settings_appearance_too_large_for_code" = "Bu ko‘rinish kod uchun juda katta. Uni fayl sifatida saqlang.";
 
 "settings_appearance_scan_code" = "QR-kodni skanerlash";
 
-"settings_appearance_apply_replaces" = "“Qoʻllash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari oʻzgarmaydi.";
+"settings_appearance_apply_replaces" = "“Qo‘llash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari o‘zgarmaydi.";
 
-"settings_appearance_photo_not_included" = "Rasm qoʻshilmagan: fon rasmingiz oʻzgarishsiz qoladi.";
+"settings_appearance_photo_not_included" = "Rasm qo‘shilmagan: fon rasmingiz o‘zgarishsiz qoladi.";
 
-"settings_appearance_refused_too_large" = "Bu fayl Khandaq koʻrinishi boʻlishi uchun juda katta.";
+"settings_appearance_refused_too_large" = "Bu fayl Khandaq ko‘rinishi bo‘lishi uchun juda katta.";
 
-"settings_appearance_refused_not_appearance" = "Bu Khandaq koʻrinishi fayli emas.";
+"settings_appearance_refused_not_appearance" = "Bu Khandaq ko‘rinishi fayli emas.";
 
-"settings_appearance_refused_damaged" = "Bu koʻrinish buzilgan, uni import qilib boʻlmaydi.";
+"settings_appearance_refused_damaged" = "Bu ko‘rinish buzilgan, uni import qilib bo‘lmaydi.";
 
-"settings_appearance_refused_newer" = "Bu koʻrinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.";
+"settings_appearance_refused_newer" = "Bu ko‘rinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.";
 
-"settings_appearance_refused_photo" = "Bu fayldagi rasmni ochib boʻlmadi.";
+"settings_appearance_refused_photo" = "Bu fayldagi rasmni ochib bo‘lmadi.";
 
 "settings_choice_current" = "Hozir: %@";
 
 /* KHANDAQ redesign (B): the Air screen, one list for people, groups and requests. */
-"air_command_placeholder" = "Chat qidiring yoki ID qoʻying";
+"air_command_placeholder" = "Chat qidiring yoki ID qo‘ying";
 
 "air_create" = "Yaratish";
 
@@ -1272,20 +1272,20 @@
 
 "air_you_hint" = "Profilingizni ochadi";
 
-"air_net_direct" = "onlayn, toʻgʻridan-toʻgʻri";
+"air_net_direct" = "onlayn, to‘g‘ridan-to‘g‘ri";
 
 "air_net_relay" = "onlayn, vositachi orqali";
 
 "air_net_connecting" = "ulanmoqda";
 
-"air_net_offline" = "tarmoq yoʻq: xabarlar kutib turadi";
+"air_net_offline" = "tarmoq yo‘q: xabarlar kutib turadi";
 
-"air_net_restricted" = "bu internet orqali aloqa yoʻq";
+"air_net_restricted" = "bu internet orqali aloqa yo‘q";
 
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
-"air_net_band_offline" = "Tarmoq yoʻq";
+"air_net_band_offline" = "Tarmoq yo‘q";
 
-"air_net_band_offline_line" = "Xabarlar va fayllar kutib turadi va siz yana onlayn boʻlishingiz bilan oʻzi joʻnaydi.";
+"air_net_band_offline_line" = "Xabarlar va fayllar kutib turadi va siz yana onlayn bo‘lishingiz bilan o‘zi jo‘naydi.";
 
 "air_net_band_connecting" = "Ulanmoqda";
 
@@ -1294,9 +1294,9 @@
 "air_filter_all" = "Hammasi";
 "air_filter_online" = "Onlayn";
 
-"air_filter_requests" = "Soʻrovlar";
+"air_filter_requests" = "So‘rovlar";
 
-"air_filter_transit" = "Yoʻlda";
+"air_filter_transit" = "Yo‘lda";
 
 "air_section_live" = "Hozir onlayn";
 
@@ -1306,9 +1306,9 @@
 
 "air_section_messages" = "Xabarlar";
 
-"air_request_tag" = "Kiruvchi soʻrov";
+"air_request_tag" = "Kiruvchi so‘rov";
 
-"air_request_key_format" = "kalit %@. Soʻrovni qabul qilganingizdan keyin ismni koʻrasiz";
+"air_request_key_format" = "kalit %@. So‘rovni qabul qilganingizdan keyin ismni ko‘rasiz";
 
 "air_request_from_group_format" = "«%@» guruhidan";
 
@@ -1334,81 +1334,81 @@
 
 "air_reach_long_ago" = "ancha oldin";
 
-"air_delivery_transit" = "yoʻlda";
+"air_delivery_transit" = "yo‘lda";
 
 "air_delivery_sent" = "yuborildi";
 
 "air_delivery_delivered" = "yetkazildi";
 
-"air_delivery_seen" = "oʻqildi";
+"air_delivery_seen" = "o‘qildi";
 
-"air_transit_format" = "%d ta yoʻlda";
+"air_transit_format" = "%d ta yo‘lda";
 
-"air_unread_a11y" = "oʻqilmagan: %d";
+"air_unread_a11y" = "o‘qilmagan: %d";
 
 /* KHANDAQ (task 19 B, docs/DESIGN-chatlist-badges.md §7): the marks of the chat list. */
 "air_badge_reactions_a11y" = "yangi reaksiyalar: %d";
 
-"air_badge_mentions_a11y" = "sizni eslatib oʻtishlar: %d";
+"air_badge_mentions_a11y" = "sizni eslatib o‘tishlar: %d";
 
-"air_badge_next_mention" = "Keyingi eslatib oʻtish, %d";
+"air_badge_next_mention" = "Keyingi eslatib o‘tish, %d";
 
 "air_badge_next_reaction" = "Keyingi reaksiya, %d";
 
-"air_badge_mark_all_read" = "Hammasini oʻqilgan deb belgilash";
+"air_badge_mark_all_read" = "Hammasini o‘qilgan deb belgilash";
 
-"air_hint_request_sent" = "soʻrov yuborildi";
+"air_hint_request_sent" = "so‘rov yuborildi";
 
 "air_hint_saved" = "faqat shu qurilmada";
 
-"air_hint_no_messages" = "hozircha xabar yoʻq";
+"air_hint_no_messages" = "hozircha xabar yo‘q";
 
 "air_menu_select" = "Tanlash";
 
-"air_menu_remove_contact" = "Kontaktni oʻchirish";
+"air_menu_remove_contact" = "Kontaktni o‘chirish";
 
 "air_selected_format" = "Tanlandi: %d";
 
-"air_empty_nothing_title" = "Bu yerda hozircha hech kim yoʻq";
+"air_empty_nothing_title" = "Bu yerda hozircha hech kim yo‘q";
 
-"air_empty_nothing_body" = "Odamning ID’sini yuqoridagi qatorga qoʻying yoki «Yangi kontakt»ni oching.";
+"air_empty_nothing_body" = "Odamning ID’sini yuqoridagi qatorga qo‘ying yoki «Yangi kontakt»ni oching.";
 
 "air_empty_no_match_title" = "Hech narsa topilmadi";
 
-"air_empty_no_match_body" = "Mos keladigan ism yoki xabar yoʻq. Agar bu ID boʻlsa, toʻliqligini tekshiring: 76 ta belgi.";
+"air_empty_no_match_body" = "Mos keladigan ism yoki xabar yo‘q. Agar bu ID bo‘lsa, to‘liqligini tekshiring: 76 ta belgi.";
 
-"air_empty_no_requests_title" = "Soʻrovlar yoʻq";
+"air_empty_no_requests_title" = "So‘rovlar yo‘q";
 
-"air_empty_no_requests_body" = "Bu yerda kiruvchi soʻrovlar va hali javob kutayotgan soʻrovlaringiz chiqadi.";
+"air_empty_no_requests_body" = "Bu yerda kiruvchi so‘rovlar va hali javob kutayotgan so‘rovlaringiz chiqadi.";
 
 "air_empty_no_transit_title" = "Hammasi yetkazildi";
 
-"air_empty_no_transit_body" = "Kimdir onlayn boʻlishini kutayotgan xabarlar shu yerda yigʻiladi.";
+"air_empty_no_transit_body" = "Kimdir onlayn bo‘lishini kutayotgan xabarlar shu yerda yig‘iladi.";
 
-"air_empty_no_favorites_title" = "Hozircha sevimlilar yoʻq";
+"air_empty_no_favorites_title" = "Hozircha sevimlilar yo‘q";
 
-"air_empty_no_favorites_body" = "Chatni uning menyusida belgilang, u shu yerda paydo boʻladi.";
+"air_empty_no_favorites_body" = "Chatni uning menyusida belgilang, u shu yerda paydo bo‘ladi.";
 "air_empty_no_online_title" = "Hech kim onlayn emas";
-"air_empty_no_online_body" = "Kontaktlar onlayn boʻlgan vaqtda shu yerda koʻrinadi.";
+"air_empty_no_online_body" = "Kontaktlar onlayn bo‘lgan vaqtda shu yerda ko‘rinadi.";
 
-"air_empty_show_all" = "Barcha chatlarni koʻrsatish";
+"air_empty_show_all" = "Barcha chatlarni ko‘rsatish";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
 "air_chat_back_to_reply" = "Javobga qaytish";
 
 "air_back" = "Orqaga";
 
-"air_chat_call" = "Qoʻngʻiroq qilish";
+"air_chat_call" = "Qo‘ng‘iroq qilish";
 
-"air_chat_dossier_hint" = "Kartochkani ochadi: aloqa, soʻnggi 24 soat, kalit";
+"air_chat_dossier_hint" = "Kartochkani ochadi: aloqa, so‘nggi 24 soat, kalit";
 
-"air_chat_jump_latest" = "Soʻnggi xabarlarga";
+"air_chat_jump_latest" = "So‘nggi xabarlarga";
 
-"air_chat_jump_latest_new" = "Soʻnggi xabarlarga, yangi: %@";
+"air_chat_jump_latest_new" = "So‘nggi xabarlarga, yangi: %@";
 
 "air_chat_search" = "Suhbatdan qidirish";
 
-"air_chat_video" = "Video qoʻngʻiroq";
+"air_chat_video" = "Video qo‘ng‘iroq";
 
 "air_compose_attach" = "Fayl biriktirish";
 
@@ -1419,19 +1419,19 @@
 
 "air_compose_hint_saved" = "Qayd faqat shu qurilmada qoladi";
 
-"air_compose_parts_format" = "%d ta xabar boʻlib joʻnaydi";
+"air_compose_parts_format" = "%d ta xabar bo‘lib jo‘naydi";
 
 "air_compose_placeholder" = "Xabar";
 
 "air_compose_send" = "Yuborish";
 
-"air_compose_send_blocked" = "Hozir yuborib boʻlmaydi: sababi maydon ostidagi satrda yozilgan";
+"air_compose_send_blocked" = "Hozir yuborib bo‘lmaydi: sababi maydon ostidagi satrda yozilgan";
 
 "air_compose_voice" = "Ovozli xabar";
 
-"air_compose_voice_hint" = "Yozish uchun bosib turing yoki qoʻl tekkizmasdan yozish uchun bir marta bosing";
+"air_compose_voice_hint" = "Yozish uchun bosib turing yoki qo‘l tekkizmasdan yozish uchun bir marta bosing";
 
-"voice_recording_too_short" = "Juda qisqa. Uzoqroq bosib turing yoki qoʻl tekkizmasdan yozish uchun yuqoriga suring.";
+"voice_recording_too_short" = "Juda qisqa. Uzoqroq bosib turing yoki qo‘l tekkizmasdan yozish uchun yuqoriga suring.";
 
 "air_delivery_failed" = "yuborilmadi";
 
@@ -1447,15 +1447,15 @@
 
 "air_dossier_key_copied" = "Kalit nusxalandi";
 
-"air_dossier_full_id_note" = "Uning toʻliq ID’si u Khandaq’ning yangi versiyasi bilan onlayn boʻlganda keladi.";
+"air_dossier_full_id_note" = "Uning to‘liq ID’si u Khandaq’ning yangi versiyasi bilan onlayn bo‘lganda keladi.";
 
 "air_dossier_key_title" = "Kalit";
 
-"air_dossier_link_direct" = "Toʻgʻridan-toʻgʻri, vositachisiz.";
+"air_dossier_link_direct" = "To‘g‘ridan-to‘g‘ri, vositachisiz.";
 
-"air_dossier_link_none" = "Hozir aloqa yoʻq. Xabarlar yoʻlda kutib turadi va oʻzi joʻnaydi.";
+"air_dossier_link_none" = "Hozir aloqa yo‘q. Xabarlar yo‘lda kutib turadi va o‘zi jo‘naydi.";
 
-"air_dossier_link_relay" = "Vositachi orqali. U shifrlangan xabarlarni yetkazib beradi, lekin ularda nima yozilganini koʻra olmaydi.";
+"air_dossier_link_relay" = "Vositachi orqali. U shifrlangan xabarlarni yetkazib beradi, lekin ularda nima yozilganini ko‘ra olmaydi.";
 
 "air_dossier_link_title" = "Aloqa";
 
@@ -1463,19 +1463,19 @@
 
 "air_dossier_notifications_title" = "Bildirishnomalar";
 
-"air_dossier_push_off" = "Bildirishnomalar yoʻq: suhbatdoshingiz ilovasida ular yoqilmagan. Xabarlar u Khandaq’ni ochganda yetib boradi.";
+"air_dossier_push_off" = "Bildirishnomalar yo‘q: suhbatdoshingiz ilovasida ular yoqilmagan. Xabarlar u Khandaq’ni ochganda yetib boradi.";
 
-"air_dossier_push_on_format" = "Bildirishnomalar yetib boradi. %@ oflayn boʻlganda telefoni matnsiz signal oladi va xabarlarni oʻzi olib ketadi.";
+"air_dossier_push_on_format" = "Bildirishnomalar yetib boradi. %@ oflayn bo‘lganda telefoni matnsiz signal oladi va xabarlarni o‘zi olib ketadi.";
 
 "air_dossier_qr" = "QR-kod";
 
 "air_dossier_remove" = "Olib tashlash";
 
-"air_dossier_remove_message" = "Suhbat bu qurilmadan oʻchiriladi. Bir-biringizga yana yozish uchun yangi soʻrov kerak boʻladi.";
+"air_dossier_remove_message" = "Suhbat bu qurilmadan o‘chiriladi. Bir-biringizga yana yozish uchun yangi so‘rov kerak bo‘ladi.";
 
-"air_dossier_remove_title_format" = "%@ kontaktlardan oʻchirilsinmi?";
+"air_dossier_remove_title_format" = "%@ kontaktlardan o‘chirilsinmi?";
 
-"air_dossier_rename" = "Nomini oʻzgartirish";
+"air_dossier_rename" = "Nomini o‘zgartirish";
 
 "air_dossier_unverify" = "Tekshiruvni bekor qilish";
 
@@ -1493,7 +1493,7 @@
 
 "air_path_relay" = "vositachi";
 
-"air_pin_jump_hint" = "Qadalgan xabarni suhbatda koʻrsatadi";
+"air_pin_jump_hint" = "Qadalgan xabarni suhbatda ko‘rsatadi";
 
 "air_pin_remove" = "Qadashni bekor qilish";
 
@@ -1506,7 +1506,7 @@
 
 "air_presence_away_hours" = "%d soatdan beri oflayn";
 
-"air_presence_away_just_now" = "hozirgina oflayn boʻldi";
+"air_presence_away_just_now" = "hozirgina oflayn bo‘ldi";
 
 "air_presence_away_long" = "bir haftadan ortiq oflayn";
 
@@ -1514,7 +1514,7 @@
 
 "air_presence_in_group_format" = "«%@» guruhida onlayn";
 
-"air_presence_pending" = "soʻrovga javob kutilmoqda";
+"air_presence_pending" = "so‘rovga javob kutilmoqda";
 
 "air_presence_typing" = "yozmoqda";
 
@@ -1526,25 +1526,25 @@
 
 "air_tray_cancel" = "Yuborishni bekor qilish";
 
-"air_tray_collapse_hint" = "«Yoʻlda» boʻlimini yigʻadi";
+"air_tray_collapse_hint" = "«Yo‘lda» bo‘limini yig‘adi";
 
-"air_tray_departed" = "Yoʻldagi xabarlar joʻnab ketdi";
+"air_tray_departed" = "Yo‘ldagi xabarlar jo‘nab ketdi";
 
-"air_tray_edit_unavailable" = "Bu xabarni tahrirlab boʻlmaydi";
+"air_tray_edit_unavailable" = "Bu xabarni tahrirlab bo‘lmaydi";
 
-"air_tray_expand_hint" = "Yoʻldagi xabarlarni koʻrsatadi";
+"air_tray_expand_hint" = "Yo‘ldagi xabarlarni ko‘rsatadi";
 
-"air_tray_head_format" = "Yoʻlda: %d ta xabar";
+"air_tray_head_format" = "Yo‘lda: %d ta xabar";
 
-"air_tray_item_hint" = "Joʻnab ketmaguncha uni tahrirlash yoki bekor qilish mumkin";
+"air_tray_item_hint" = "Jo‘nab ketmaguncha uni tahrirlash yoki bekor qilish mumkin";
 
-"air_tray_wait_format" = "%@ onlayn boʻlishi bilan ular oʻzi joʻnaydi.";
+"air_tray_wait_format" = "%@ onlayn bo‘lishi bilan ular o‘zi jo‘naydi.";
 
-"air_tray_wait_push_format" = "%@ onlayn boʻlishi bilan ular oʻzi joʻnaydi. Telefon matnsiz signal oladi va ularni oʻzi olib ketadi.";
+"air_tray_wait_push_format" = "%@ onlayn bo‘lishi bilan ular o‘zi jo‘naydi. Telefon matnsiz signal oladi va ularni o‘zi olib ketadi.";
 
 "air_verify_match" = "Mos keladi";
 
-"air_verify_message" = "Suhbatdoshingizdan profilidagi ID’ni oʻqib berishini soʻrang. Agar uning dastlabki 64 ta belgisi quyidagi kalitga mos kelsa, siz kerakli odam bilan gaplashyapsiz.";
+"air_verify_message" = "Suhbatdoshingizdan profilidagi ID’ni o‘qib berishini so‘rang. Agar uning dastlabki 64 ta belgisi quyidagi kalitga mos kelsa, siz kerakli odam bilan gaplashyapsiz.";
 
 "air_verify_title" = "Kalitni tekshirish";
 
@@ -1555,29 +1555,29 @@
 /* KHANDAQ redesign (B), stage 3: block, privacy, refused messages. */
 "air_dossier_block_title_format" = "%@ bloklansinmi?";
 
-"air_dossier_block_message" = "Kontakt va suhbat bu qurilmadan oʻchiriladi, bu kalitdan keladigan yangi soʻrovlar esa koʻrsatilmaydi.";
+"air_dossier_block_message" = "Kontakt va suhbat bu qurilmadan o‘chiriladi, bu kalitdan keladigan yangi so‘rovlar esa ko‘rsatilmaydi.";
 
-"air_dossier_block_hint" = "Avval soʻraydi, soʻng kontaktni oʻchiradi va bu kalitdan kelgan soʻrovlarni yashiradi";
+"air_dossier_block_hint" = "Avval so‘raydi, so‘ng kontaktni o‘chiradi va bu kalitdan kelgan so‘rovlarni yashiradi";
 
 "air_privacy_title" = "Maxfiylik";
 
-"air_privacy_read_receipts" = "Oʻqilganlik belgilarini yuborish";
+"air_privacy_read_receipts" = "O‘qilganlik belgilarini yuborish";
 
-"air_privacy_read_receipts_detail" = "Oʻchirilganda boshqalar ularning xabarlarini oʻqiganingizni koʻrmaydi.";
+"air_privacy_read_receipts_detail" = "O‘chirilganda boshqalar ularning xabarlarini o‘qiganingizni ko‘rmaydi.";
 
-"air_privacy_typing" = "Yozayotganimni koʻrsatish";
+"air_privacy_typing" = "Yozayotganimni ko‘rsatish";
 
 "air_blocked_title" = "Bloklanganlar";
 
-"air_blocked_none" = "Yoʻq";
+"air_blocked_none" = "Yo‘q";
 
 "air_blocked_count_format" = "%d";
 
-"air_blocked_section_note" = "Bloklangan kalitlardan kelgan soʻrovlar koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.";
+"air_blocked_section_note" = "Bloklangan kalitlardan kelgan so‘rovlar ko‘rsatilmaydi. Ro‘yxat faqat shu qurilmada saqlanadi.";
 
 "air_blocked_empty" = "Kontakt kartochkasidan bloklagan kalitlaringiz shu yerda chiqadi.";
 
-"air_blocked_note" = "Bu kalitlardan kelgan soʻrovlar koʻrsatilmaydi. Blokdan chiqarish kontaktni qaytarmaydi: buning uchun yangi soʻrov kerak.";
+"air_blocked_note" = "Bu kalitlardan kelgan so‘rovlar ko‘rsatilmaydi. Blokdan chiqarish kontaktni qaytarmaydi: buning uchun yangi so‘rov kerak.";
 
 "air_blocked_unblock" = "Blokdan chiqarish";
 
@@ -1585,16 +1585,16 @@
 
 "air_hidden_title" = "Guruhlarda yashirilganlar";
 
-"air_hidden_section_note" = "Bu a’zolarning xabarlari hech bir guruhda koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.";
+"air_hidden_section_note" = "Bu a’zolarning xabarlari hech bir guruhda ko‘rsatilmaydi. Ro‘yxat faqat shu qurilmada saqlanadi.";
 
 "air_hidden_empty" = "Guruh kartochkasidan xabarlarini yashirgan a’zolaringiz shu yerda chiqadi.";
 
-"air_hidden_shown" = "Xabarlar yana koʻrsatilmoqda";
+"air_hidden_shown" = "Xabarlar yana ko‘rsatilmoqda";
 
 /* KHANDAQ redesign (B), stage 3: new contact and the command line. */
 "air_nc_id_label" = "Kontakt ID’si";
 
-"air_nc_id_placeholder" = "ID’ni qoʻying: 76 ta belgi, raqamlar va A dan F gacha harflar";
+"air_nc_id_placeholder" = "ID’ni qo‘ying: 76 ta belgi, raqamlar va A dan F gacha harflar";
 
 "air_nc_ruler_key" = "kalit";
 
@@ -1604,73 +1604,73 @@
 
 "air_nc_ruler_part_format" = "%1$@: %2$d / %3$d";
 
-"air_nc_verdict_empty" = "Boʻshliqlar, qator koʻchirishlari va tox: prefiksi qolishi mumkin: maydon ularni oʻzi tozalaydi.";
+"air_nc_verdict_empty" = "Bo‘shliqlar, qator ko‘chirishlari va tox: prefiksi qolishi mumkin: maydon ularni o‘zi tozalaydi.";
 
 "air_nc_verdict_left" = "%d ta belgi qoldi.";
 
-"air_nc_verdict_bad" = "Nazorat summasi mos kelmadi: ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.";
+"air_nc_verdict_bad" = "Nazorat summasi mos kelmadi: ID’da xato bor yoki u to‘liq nusxalanmagan. Uni qayta nusxalang.";
 
-"air_nc_id_not_valid" = "ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.";
+"air_nc_id_not_valid" = "ID yaroqsiz: unda xato bor yoki u to‘liq nusxalanmagan.";
 
-"air_nc_verdict_own" = "Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.";
+"air_nc_verdict_own" = "Bu o‘z ID’ingiz: uni boshqalarga yuborasiz, qo‘shmaysiz.";
 
-"air_nc_key_own" = "Bu oʻz kalitingiz.";
+"air_nc_key_own" = "Bu o‘z kalitingiz.";
 
 "air_nc_key_contact_format" = "«%@» kontaktlaringizda bor.";
 
-"air_nc_key_unknown" = "Bu ID emas, kalit: Khandaq ID’si 76 ta belgidan iborat. Undan ID’sini soʻrang yoki guruhda uning ustida «Kontaktlarga qoʻshish» amalidan foydalaning.";
+"air_nc_key_unknown" = "Bu ID emas, kalit: Khandaq ID’si 76 ta belgidan iborat. Undan ID’sini so‘rang yoki guruhda uning ustida «Kontaktlarga qo‘shish» amalidan foydalaning.";
 
 "air_nc_verdict_contact_format" = "%@ allaqachon kontaktlaringizda bor.";
 
-"air_nc_verdict_they_asked" = "Bu odam sizga allaqachon soʻrov yuborgan. U «Soʻrovlar»da kutmoqda.";
+"air_nc_verdict_they_asked" = "Bu odam sizga allaqachon so‘rov yuborgan. U «So‘rovlar»da kutmoqda.";
 
-"air_nc_verdict_blocked" = "Bu kalit ushbu qurilmada bloklangan. Soʻrov yuborsangiz, blok olib tashlanadi.";
+"air_nc_verdict_blocked" = "Bu kalit ushbu qurilmada bloklangan. So‘rov yuborsangiz, blok olib tashlanadi.";
 
-"air_nc_verdict_ok" = "ID toʻgʻri. Soʻrov u onlayn boʻlishi bilan joʻnaydi.";
+"air_nc_verdict_ok" = "ID to‘g‘ri. So‘rov u onlayn bo‘lishi bilan jo‘naydi.";
 
-"air_nc_why_whole" = "Avval ID’ni toʻliq qoʻying: 76 ta belgi.";
+"air_nc_why_whole" = "Avval ID’ni to‘liq qo‘ying: 76 ta belgi.";
 
-"air_nc_why_own" = "Oʻz ID’ingizni qoʻsha olmaysiz.";
+"air_nc_why_own" = "O‘z ID’ingizni qo‘sha olmaysiz.";
 
 "air_nc_why_fix" = "Avval ID’ni tuzating.";
 
 "air_nc_why_contact" = "Bu odam allaqachon kontaktlaringizda bor.";
 
-"air_nc_why_they_asked" = "Uning soʻrovini «Soʻrovlar»da qabul qiling.";
+"air_nc_why_they_asked" = "Uning so‘rovini «So‘rovlar»da qabul qiling.";
 
 "air_nc_open_chat" = "Chatni ochish";
 
-"air_nc_open_requests" = "«Soʻrovlar»ni ochish";
+"air_nc_open_requests" = "«So‘rovlar»ni ochish";
 
-"air_nc_paste" = "Qoʻyish";
+"air_nc_paste" = "Qo‘yish";
 
 "air_nc_scan" = "QR-kodni skanerlash";
 
 "air_nc_scan_photo" = "Rasmdagi QR-kod";
 
-"air_nc_wrong_qr" = "Bu QR-kodda ID yoʻq.";
+"air_nc_wrong_qr" = "Bu QR-kodda ID yo‘q.";
 
-"air_nc_message_label" = "Soʻrov bilan birga xabar";
+"air_nc_message_label" = "So‘rov bilan birga xabar";
 
-"air_nc_message_note" = "Suhbatdosh buni qabul qilishdan oldin oʻqiydi. Boʻsh qolsa, maydondagi salomlashuv yuboriladi.";
+"air_nc_message_note" = "Suhbatdosh buni qabul qilishdan oldin o‘qiydi. Bo‘sh qolsa, maydondagi salomlashuv yuboriladi.";
 
-"air_nc_message_too_long" = "Soʻrov uchun juda uzun: xabarni qisqartiring.";
+"air_nc_message_too_long" = "So‘rov uchun juda uzun: xabarni qisqartiring.";
 
-"air_nc_send" = "Soʻrov yuborish";
+"air_nc_send" = "So‘rov yuborish";
 
 "air_nc_own_title" = "ID’ingiz";
 
-"air_nc_own_note" = "Uni sizni qoʻshmoqchi boʻlgan odamlarga yuboring.";
+"air_nc_own_note" = "Uni sizni qo‘shmoqchi bo‘lgan odamlarga yuboring.";
 
 "air_nc_copy" = "Nusxalash";
 
 "air_nc_copied" = "ID nusxalandi";
 
-"air_nc_sent_title" = "Soʻrov yoʻlda";
+"air_nc_sent_title" = "So‘rov yo‘lda";
 
-"air_nc_sent_text" = "Soʻrov u onlayn boʻlishi bilan joʻnaydi. Uning ismi soʻrovni qabul qilganidan keyin ma’lum boʻladi. Ungacha u roʻyxatda «javob kutilmoqda» holatida turadi.";
+"air_nc_sent_text" = "So‘rov u onlayn bo‘lishi bilan jo‘naydi. Uning ismi so‘rovni qabul qilganidan keyin ma’lum bo‘ladi. Ungacha u ro‘yxatda «javob kutilmoqda» holatida turadi.";
 
-"air_nc_accepted_title" = "Soʻrov qabul qilindi";
+"air_nc_accepted_title" = "So‘rov qabul qilindi";
 
 "air_nc_accepted_text_format" = "%@ kontaktlaringizda: endi yozishingiz mumkin.";
 
@@ -1678,13 +1678,13 @@
 
 "air_nc_done" = "Tayyor";
 
-"air_nc_path_label_format" = "Siz va %@, hozircha aloqa yoʻq";
+"air_nc_path_label_format" = "Siz va %@, hozircha aloqa yo‘q";
 
 "air_nc_path_live_format" = "Siz va %@, aloqa bor";
 
 "air_cmd_new_contact" = "Shu ID bilan yangi kontakt";
 
-"air_cmd_id_ok" = "ID toʻgʻri";
+"air_cmd_id_ok" = "ID to‘g‘ri";
 
 "air_cmd_id_left" = "%d ta belgi yetishmaydi";
 
@@ -1703,11 +1703,11 @@
 
 "air_invite_from_format" = "%@ sizni taklif qilmoqda.";
 
-"air_invite_wait_format" = "%@ onlayn boʻlganda qoʻshila olasiz.";
+"air_invite_wait_format" = "%@ onlayn bo‘lganda qo‘shila olasiz.";
 
-"air_invite_join" = "Qoʻshilish";
+"air_invite_join" = "Qo‘shilish";
 
-"air_request_declined" = "Soʻrov rad etildi";
+"air_request_declined" = "So‘rov rad etildi";
 
 "air_invite_declined" = "Taklif rad etildi";
 
@@ -1728,16 +1728,16 @@
 
 "air_group_you_user" = "Siz a’zosiz. Guruhda yozasiz; uni asoschi va moderatorlar boshqaradi.";
 
-"air_group_you_observer" = "Siz kuzatuvchisiz. Guruhni oʻqiysiz, lekin yoza olmaysiz; moderator sizga yozish huquqini bera oladi.";
+"air_group_you_observer" = "Siz kuzatuvchisiz. Guruhni o‘qiysiz, lekin yoza olmaysiz; moderator sizga yozish huquqini bera oladi.";
 
 /* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
 "air_group_photo" = "Guruh rasmi";
 
 "air_group_photo_too_small" = "Bu rasm juda kichik.";
 
-"air_group_photo_unusable" = "Bu rasmdan foydalanib boʻlmadi.";
+"air_group_photo_unusable" = "Bu rasmdan foydalanib bo‘lmadi.";
 
-"air_group_photo_offline" = "Guruh ulanmagan. Ulangach, uning rasmini oʻzgartirishingiz mumkin.";
+"air_group_photo_offline" = "Guruh ulanmagan. Ulangach, uning rasmini o‘zgartirishingiz mumkin.";
 
 "air_group_members_count" = "%d a’zo";
 
@@ -1745,30 +1745,30 @@
 
 "air_group_header_none_format" = "%@, faqat siz onlayn";
 
-"air_group_header_offline_format" = "%@, guruh bilan aloqa yoʻq";
+"air_group_header_offline_format" = "%@, guruh bilan aloqa yo‘q";
 
-"air_group_hint_offline" = "Guruh bilan aloqa yoʻq: xabarlar shu qurilmada kutib turadi va ulanish bilanoq joʻnaydi";
+"air_group_hint_offline" = "Guruh bilan aloqa yo‘q: xabarlar shu qurilmada kutib turadi va ulanish bilanoq jo‘naydi";
 
 /* a long time stand apart. */
 "air_group_header_open_none" = "faqat siz onlayn";
 
-"air_group_header_open_offline" = "guruh bilan aloqa yoʻq";
+"air_group_header_open_offline" = "guruh bilan aloqa yo‘q";
 
-"air_group_members_seen_format" = "Bu qurilma koʻrgan a’zolar: %d";
+"air_group_members_seen_format" = "Bu qurilma ko‘rgan a’zolar: %d";
 
-"air_group_members_old" = "Uzoq vaqtdan beri koʻrinmagan";
+"air_group_members_old" = "Uzoq vaqtdan beri ko‘rinmagan";
 
-"air_group_who_gets_now_open_note_format" = "Hozir onlayn: %d, sizdan tashqari. Qolganlar xabarlarni onlayn boʻlganda oladi.";
+"air_group_who_gets_now_open_note_format" = "Hozir onlayn: %d, sizdan tashqari. Qolganlar xabarlarni onlayn bo‘lganda oladi.";
 
 "air_group_hint_alone" = "Hozircha guruhda faqat sizsiz: odamlarni guruh kartochkasidan taklif qiling";
 
-"air_group_hint_none" = "Hech kim onlayn emas: a’zolar uni onlayn boʻlganda oladi";
+"air_group_hint_none" = "Hech kim onlayn emas: a’zolar uni onlayn bo‘lganda oladi";
 
-"air_group_read_only_observer" = "Faqat oʻqish. Siz kuzatuvchisiz: moderator sizga yozish huquqini bera oladi.";
+"air_group_read_only_observer" = "Faqat o‘qish. Siz kuzatuvchisiz: moderator sizga yozish huquqini bera oladi.";
 
-"air_group_read_only_moderators" = "Faqat oʻqish. Bu yerda faqat moderatorlar va asoschi yozadi.";
+"air_group_read_only_moderators" = "Faqat o‘qish. Bu yerda faqat moderatorlar va asoschi yozadi.";
 
-"air_group_read_only_founder" = "Faqat oʻqish. Bu yerda faqat asoschi yozadi.";
+"air_group_read_only_founder" = "Faqat o‘qish. Bu yerda faqat asoschi yozadi.";
 
 "air_group_ask_moderator" = "Moderatorga yozish";
 
@@ -1794,13 +1794,13 @@
 
 "air_group_who_gets_now" = "Xabarni hozir kim oladi";
 
-"air_group_who_gets_now_note_format" = "Hozir onlayn: %2$d tadan %1$d tasi, sizdan tashqari. Qolganlar xabarlarni onlayn boʻlganda oladi.";
+"air_group_who_gets_now_note_format" = "Hozir onlayn: %2$d tadan %1$d tasi, sizdan tashqari. Qolganlar xabarlarni onlayn bo‘lganda oladi.";
 
 "air_group_members" = "A’zolar";
 
 "air_group_search_members" = "A’zoni topish";
 
-"air_group_nobody_found" = "Bunday ismli hech kim yoʻq";
+"air_group_nobody_found" = "Bunday ismli hech kim yo‘q";
 
 "air_group_key" = "Guruh kaliti";
 
@@ -1814,17 +1814,17 @@
 
 "air_group_qr_subtitle" = "Guruhni kaliti orqali topish uchun skanerlang";
 
-"air_group_muted_note" = "Bu guruhning yangi xabarlari uchun bildirishnomalar kelmaydi; oʻqilmaganlar soni roʻyxatda qoladi.";
+"air_group_muted_note" = "Bu guruhning yangi xabarlari uchun bildirishnomalar kelmaydi; o‘qilmaganlar soni ro‘yxatda qoladi.";
 
 "air_group_unmuted_note" = "Bu guruhning yangi xabarlari bildirishnoma bilan keladi.";
 
 "air_group_history" = "Tarix";
 
-"air_group_history_note" = "Siz yoʻqligingizda yozilgan xabarlarni boshqa a’zolar yetkazib beradi. Agar muallifning imzosi tasdiqlanmasa, xabarda yuboruvchi tasdiqlanmagani yoziladi.";
+"air_group_history_note" = "Siz yo‘qligingizda yozilgan xabarlarni boshqa a’zolar yetkazib beradi. Agar muallifning imzosi tasdiqlanmasa, xabarda yuboruvchi tasdiqlanmagani yoziladi.";
 
-"air_group_remove_system_format" = "Xizmat xabarlarini oʻchirish: %d";
+"air_group_remove_system_format" = "Xizmat xabarlarini o‘chirish: %d";
 
-"air_group_remove_system_message" = "Qoʻshilish, chiqish va guruh oʻzgarishlari haqidagi qaydlar shu qurilmadan oʻchiriladi.";
+"air_group_remove_system_message" = "Qo‘shilish, chiqish va guruh o‘zgarishlari haqidagi qaydlar shu qurilmadan o‘chiriladi.";
 
 "air_group_remove_system_action" = "Olib tashlash";
 
@@ -1832,47 +1832,47 @@
 
 "air_group_clear_history_title" = "Bu guruh tarixi tozalansinmi?";
 
-"air_group_clear_history_message" = "Xabarlar faqat shu qurilmadan oʻchiriladi; a’zolarda ular saqlanib qoladi.";
+"air_group_clear_history_message" = "Xabarlar faqat shu qurilmadan o‘chiriladi; a’zolarda ular saqlanib qoladi.";
 
 "air_dossier_clear_history" = "Tarixni tozalash";
 
 "air_dossier_clear_history_title" = "Bu chat tarixi tozalansinmi?";
 
-"air_dossier_clear_history_message" = "Xabarlar va ularning fayllari faqat shu qurilmadan oʻchiriladi; suhbatdoshingizda ular saqlanib qoladi.";
+"air_dossier_clear_history_message" = "Xabarlar va ularning fayllari faqat shu qurilmadan o‘chiriladi; suhbatdoshingizda ular saqlanib qoladi.";
 "air_dossier_page_title" = "Kontakt profili";
 
 "air_group_settings" = "Guruh sozlamalari";
 
-"air_group_settings_detail" = "Guruhdagi ismingiz, mavzu, kim qoʻshiladi va kim yozadi";
+"air_group_settings_detail" = "Guruhdagi ismingiz, mavzu, kim qo‘shiladi va kim yozadi";
 
-"air_group_settings_detail_group_name" = "Guruhdagi ismingiz, guruh nomi, kim qoʻshiladi va kim yozadi";
+"air_group_settings_detail_group_name" = "Guruhdagi ismingiz, guruh nomi, kim qo‘shiladi va kim yozadi";
 
 "air_group_leave" = "Guruhni tark etish";
 
 "air_group_leave_title_format" = "«%@» guruhini tark etasizmi?";
 
-"air_group_leave_message" = "A’zolar siz chiqib ketganingizni koʻradi. Qaytish uchun taklif yoki guruh kaliti kerak.";
+"air_group_leave_message" = "A’zolar siz chiqib ketganingizni ko‘radi. Qaytish uchun taklif yoki guruh kaliti kerak.";
 
 "air_group_write_privately" = "Shaxsan yozish";
 
-"air_group_add_contact" = "Kontaktlarga qoʻshish";
+"air_group_add_contact" = "Kontaktlarga qo‘shish";
 
 "air_group_member_key_copied" = "Kalit nusxalandi";
 
-"air_group_contact_waiting_format" = "Soʻrov «%1$@» «%2$@» guruhiga qaytganda joʻnaydi.";
+"air_group_contact_waiting_format" = "So‘rov «%1$@» «%2$@» guruhiga qaytganda jo‘naydi.";
 
-"air_group_contact_request_sent_format" = "Soʻrov yuborildi: %@ uni qabul qilgach, kontaktlaringizda paydo boʻladi";
+"air_group_contact_request_sent_format" = "So‘rov yuborildi: %@ uni qabul qilgach, kontaktlaringizda paydo bo‘ladi";
 
 "air_group_contact_now_format" = "%@ endi kontaktlaringizda";
 
-"air_group_contact_failed" = "Soʻrovni yuborib boʻlmadi: qayta urinib koʻring";
+"air_group_contact_failed" = "So‘rovni yuborib bo‘lmadi: qayta urinib ko‘ring";
 
 "air_group_member_key_title" = "Bu guruhdagi kalit";
 
-"air_group_member_key_note" = "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qoʻshmaydi. «Kontaktlarga qoʻshish»dan foydalaning.";
-"air_group_member_kept_link" = "Bu a’zo kontaktlaringizdan biri bilan bogʻlangan edi. Oʻsha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bogʻlanish qaytadi.";
+"air_group_member_key_note" = "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qo‘shmaydi. «Kontaktlarga qo‘shish»dan foydalaning.";
+"air_group_member_kept_link" = "Bu a’zo kontaktlaringizdan biri bilan bog‘langan edi. O‘sha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bog‘lanish qaytadi.";
 
-"air_group_contact_accept_message_format" = "«%@» guruhidan kelgan soʻrovingizni qabul qildim";
+"air_group_contact_accept_message_format" = "«%@» guruhidan kelgan so‘rovingizni qabul qildim";
 
 "air_group_member_mute" = "Bu guruhda ovozsiz qilish";
 
@@ -1884,7 +1884,7 @@
 
 "air_group_member_hide" = "Uning xabarlarini yashirish";
 
-"air_group_member_show" = "Uning xabarlarini koʻrsatish";
+"air_group_member_show" = "Uning xabarlarini ko‘rsatish";
 
 /* KHANDAQ (X-3, docs/GROUP-SETTINGS.md sections 7 and 8): the member menu (Key and link and its page, What is this bot?), and leaving a group with its history kept or deleted. */
 "air_group_member_details" = "Kalit va aloqa";
@@ -1901,30 +1901,30 @@
 
 "air_group_member_muted" = "ovozsiz";
 
-"air_group_leave_message_invite_only" = "A’zolar siz chiqib ketganingizni koʻradi. Qaytish uchun yangi taklif kerak.";
+"air_group_leave_message_invite_only" = "A’zolar siz chiqib ketganingizni ko‘radi. Qaytish uchun yangi taklif kerak.";
 
 "air_group_leave_keep" = "Tark etish va tarixni saqlash";
 
-"air_group_leave_delete" = "Tark etish va tarixni oʻchirish";
+"air_group_leave_delete" = "Tark etish va tarixni o‘chirish";
 
-"air_group_leave_choice_note" = "Guruh xabarlari kelmay qoʻyadi. Uning tarixi shu qurilmada qolish-qolmasligini oʻzingiz tanlaysiz.";
+"air_group_leave_choice_note" = "Guruh xabarlari kelmay qo‘yadi. Uning tarixi shu qurilmada qolish-qolmasligini o‘zingiz tanlaysiz.";
 
 "air_group_left_bar" = "Siz bu guruhni tark etdingiz.";
 
 /* Khandaq Community explains itself (task 32, docs/COMMUNITY-HINT.md section 4): the title of the card at the top of its chat and the heading of the section of its dossier; the card's words (%@ is the name Khandaq Community, never translated; the group's info is its dossier, which a tap on its name at the top of the chat opens); the words of the section of the dossier (here: in this dossier, where its mute and Leave the group are); the card's button, which takes it away for good */
 "air_community_hint_title" = "Bu qanday guruh?";
 
-"air_community_hint_card" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.";
+"air_community_hint_card" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga o‘zi qo‘shiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.";
 
-"air_community_hint_info" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.";
+"air_community_hint_info" = "%@ Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga o‘zi qo‘shiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.";
 
 "air_community_hint_got_it" = "Tushunarli";
 
-"air_group_delete" = "Oʻchirish";
+"air_group_delete" = "O‘chirish";
 
 "air_group_member_hidden_format" = "%@: xabarlar shu qurilmada yashirildi";
 
-"air_group_member_shown_format" = "%@: xabarlar yana koʻrsatilmoqda";
+"air_group_member_shown_format" = "%@: xabarlar yana ko‘rsatilmoqda";
 
 "air_group_make_moderator" = "Moderator qilish";
 
@@ -1944,11 +1944,11 @@
 
 "air_group_make_observer_title_format" = "%@ kuzatuvchi qilinsinmi?";
 
-"air_group_make_observer_message" = "Kuzatuvchi guruhni oʻqiydi, lekin yoza olmaydi.";
+"air_group_make_observer_message" = "Kuzatuvchi guruhni o‘qiydi, lekin yoza olmaydi.";
 
 "air_group_kick_title_format" = "%@ guruhdan chiqarilsinmi?";
 
-"air_group_kick_message" = "Guruh xabarlari kelmay qoʻyadi. Qaytish uchun yangi taklif yoki ochiq guruhda uning kaliti kerak boʻladi.";
+"air_group_kick_message" = "Guruh xabarlari kelmay qo‘yadi. Qaytish uchun yangi taklif yoki ochiq guruhda uning kaliti kerak bo‘ladi.";
 
 "air_group_now_moderator_format" = "%@ endi moderator";
 
@@ -1960,7 +1960,7 @@
 
 "air_group_invite_title" = "Guruhga taklif qilish";
 
-"air_invite_online_note" = "Taklif kontakt bilan aloqangiz orqali joʻnaydi: hozir oflayn boʻlgan kontakt uni onlayn boʻlganda oladi.";
+"air_invite_online_note" = "Taklif kontakt bilan aloqangiz orqali jo‘naydi: hozir oflayn bo‘lgan kontakt uni onlayn bo‘lganda oladi.";
 
 "air_invite_choose_first" = "Kimni taklif qilishni tanlang";
 
@@ -1968,17 +1968,17 @@
 
 "air_invite_sent" = "%d ta taklif yuborildi";
 
-"air_invite_later" = "%d ta taklif kontaktlar onlayn boʻlganda joʻnaydi";
+"air_invite_later" = "%d ta taklif kontaktlar onlayn bo‘lganda jo‘naydi";
 
 "air_invite_already_member" = "allaqachon guruhda";
 
 "air_invite_already_member_format" = "«%@» allaqachon guruhda";
 
-"air_invite_when_online" = "onlayn boʻlganda taklifni oladi";
+"air_invite_when_online" = "onlayn bo‘lganda taklifni oladi";
 
-"air_invite_no_contacts" = "Hozircha kontaktlar yoʻq: avval kimnidir qoʻshing.";
+"air_invite_no_contacts" = "Hozircha kontaktlar yo‘q: avval kimnidir qo‘shing.";
 
-"air_invite_nobody_found" = "Bunday ismli kontakt yoʻq";
+"air_invite_nobody_found" = "Bunday ismli kontakt yo‘q";
 
 "air_invite_search" = "Kontaktni topish";
 "air_contacts_search" = "Qidiruv";
@@ -1989,19 +1989,19 @@
 
 "air_new_group_name_placeholder" = "Masalan, Kitobxonlar klubi";
 
-"air_new_group_name_note" = "Uni siz taklif qilgan har bir kishi koʻradi. Keyinroq guruh sozlamalarida oʻzgartirishingiz mumkin.";
+"air_new_group_name_note" = "Uni siz taklif qilgan har bir kishi ko‘radi. Keyinroq guruh sozlamalarida o‘zgartirishingiz mumkin.";
 
-"air_new_group_privacy" = "Kim qoʻshila oladi";
+"air_new_group_privacy" = "Kim qo‘shila oladi";
 
 "air_group_privacy_invite_only" = "Faqat taklif orqali";
 
-"air_group_privacy_invite_only_note" = "Faqat a’zo taklif qilgan odamlar qoʻshila oladi. Guruh kaliti hech kimni ichkariga kiritmaydi.";
+"air_group_privacy_invite_only_note" = "Faqat a’zo taklif qilgan odamlar qo‘shila oladi. Guruh kaliti hech kimni ichkariga kiritmaydi.";
 
 "air_group_privacy_open" = "Guruh kaliti bor har kim uchun ochiq";
 
-"air_group_privacy_open_note" = "Guruh kaliti bor har kim taklifsiz qoʻshila oladi.";
+"air_group_privacy_open_note" = "Guruh kaliti bor har kim taklifsiz qo‘shila oladi.";
 
-"air_new_group_invite_note" = "Taklif kontakt bilan aloqangiz orqali joʻnaydi: hozir oflayn boʻlgan kontakt uni onlayn boʻlganda oladi.";
+"air_new_group_invite_note" = "Taklif kontakt bilan aloqangiz orqali jo‘naydi: hozir oflayn bo‘lgan kontakt uni onlayn bo‘lganda oladi.";
 
 "air_new_group_create" = "Guruh yaratish";
 
@@ -2015,7 +2015,7 @@
 
 "air_group_author_unconfirmed" = "Muallif tasdiqlanmagan";
 
-"air_group_mentions_you" = "Sizni eslatib oʻtadi";
+"air_group_mentions_you" = "Sizni eslatib o‘tadi";
 
 "air_group_live_on" = "yoqilgan";
 
@@ -2028,7 +2028,7 @@
 /* Redesign stage 3: files, photos and voice notes in the transcript (E8) */
 "air_file_accept" = "Qabul qilish";
 
-"air_file_show" = "Koʻrsatish";
+"air_file_show" = "Ko‘rsatish";
 
 "air_file_waits_tap" = "Fayl bosishingizni kutmoqda";
 
@@ -2074,15 +2074,15 @@
 
 "air_file_paused" = "Pauzada";
 
-"air_file_failed_incoming" = "Yuklab olish toʻxtadi";
+"air_file_failed_incoming" = "Yuklab olish to‘xtadi";
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
-"air_file_not_sent_again_format" = "%@ uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yoʻq.";
+"air_file_not_sent_again_format" = "%@ uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
-"air_file_stopped_by_you" = "Siz yuklab olishni toʻxtatdingiz.";
+"air_file_stopped_by_you" = "Siz yuklab olishni to‘xtatdingiz.";
 
-"air_file_stopped_app_closed" = "Khandaq yopilganda yuklab olish toʻxtadi.";
+"air_file_stopped_app_closed" = "Khandaq yopilganda yuklab olish to‘xtadi.";
 
 "air_file_stopped_sender_offline_format" = "%@ oflayn. U qaytganda faylni qayta yuklab oling.";
 
@@ -2092,7 +2092,7 @@
 
 "air_file_waits_accept_format" = "%@ qabul qilishini kutmoqda";
 
-"air_file_waits_online_format" = "%@ onlayn boʻlganda joʻnaydi";
+"air_file_waits_online_format" = "%@ onlayn bo‘lganda jo‘naydi";
 
 "air_file_waits_connection" = "Aloqa kutilmoqda";
 
@@ -2110,12 +2110,12 @@
 
 "air_file_too_large_unnamed_format" = "Fayl juda katta: fayl hajmining chegarasi %@.";
 "air_file_their_limit_format" = "Uning Khandaq’ida fayl hajmi chegarasi: %@.";
-"air_file_no_space_format" = "Joy yetarli emas: %1$@ uchun %2$@ kerak, %3$@ boʻsh.";
+"air_file_no_space_format" = "Joy yetarli emas: %1$@ uchun %2$@ kerak, %3$@ bo‘sh.";
 "air_file_keep_open" = "Fayl yuborilguncha Khandaq’ni ochiq qoldiring";
 
-"air_video_not_small_enough_format" = "Video hajmini %@ chegarasigacha kamaytirib boʻlmadi. Qisqaroq video yuboring.";
+"air_video_not_small_enough_format" = "Video hajmini %@ chegarasigacha kamaytirib bo‘lmadi. Qisqaroq video yuboring.";
 
-"air_media_not_taken_format" = "%@ galereyadan olinmadi. Agar fayl iCloud’da boʻlsa, ulanishni tekshiring va qayta urinib koʻring.";
+"air_media_not_taken_format" = "%@ galereyadan olinmadi. Agar fayl iCloud’da bo‘lsa, ulanishni tekshiring va qayta urinib ko‘ring.";
 
 "air_media_no_room_format" = "Bu qurilmada %@ uchun joy yetarli emas.";
 
@@ -2127,7 +2127,7 @@
 /* KHANDAQ (task 14, part 2): a copy into Saved Messages still running after 1 s, and the copies that failed */
 "air_saved_saving" = "«Saqlangan xabarlar»ga saqlanmoqda";
 
-"air_saved_failed_format" = "%2$d ta fayldan %1$d tasini «Saqlangan xabarlar»ga saqlab boʻlmadi";
+"air_saved_failed_format" = "%2$d ta fayldan %1$d tasini «Saqlangan xabarlar»ga saqlab bo‘lmadi";
 
 "air_voice_listen" = "Tinglash";
 
@@ -2139,63 +2139,63 @@
 
 "air_voice_speed_format" = "%@x";
 
-"air_voice_position" = "Ijro oʻrni";
+"air_voice_position" = "Ijro o‘rni";
 
 "air_voice_position_format" = "%1$@ / %2$@";
 
 "air_tray_file_format" = "%1$@, %2$@";
 
 /* Redesign stage 3: calls, their screens and their entries in the transcript (E9) */
-"air_call_entry_format" = "Qoʻngʻiroq, %@";
+"air_call_entry_format" = "Qo‘ng‘iroq, %@";
 
-"air_call_missed" = "Oʻtkazib yuborilgan qoʻngʻiroq";
+"air_call_missed" = "O‘tkazib yuborilgan qo‘ng‘iroq";
 
-"air_call_no_answer" = "Javob yoʻq";
+"air_call_no_answer" = "Javob yo‘q";
 
-"air_call_offline_title_format" = "%@ oflayn: qoʻngʻiroq yetib bormaydi";
+"air_call_offline_title_format" = "%@ oflayn: qo‘ng‘iroq yetib bormaydi";
 
-"air_call_offline_push" = "Shu yerda kutishingiz mumkin: uning telefoni matnsiz signal oladi va u onlayn boʻlishi bilan qoʻngʻiroq boshlanadi.";
+"air_call_offline_push" = "Shu yerda kutishingiz mumkin: uning telefoni matnsiz signal oladi va u onlayn bo‘lishi bilan qo‘ng‘iroq boshlanadi.";
 
-"air_call_offline_wait" = "Shu yerda kutishingiz mumkin: u onlayn boʻlishi bilan qoʻngʻiroq boshlanadi.";
+"air_call_offline_wait" = "Shu yerda kutishingiz mumkin: u onlayn bo‘lishi bilan qo‘ng‘iroq boshlanadi.";
 
-"air_call_wait_action" = "Kutib qoʻngʻiroq qilish";
+"air_call_wait_action" = "Kutib qo‘ng‘iroq qilish";
 
-"air_call_waiting_format" = "%@ onlayn boʻlishi kutilmoqda";
+"air_call_waiting_format" = "%@ onlayn bo‘lishi kutilmoqda";
 
-"air_call_waiting_push" = "Uning telefoniga matnsiz signal yuborildi. U onlayn boʻlishi bilan qoʻngʻiroq oʻzi boshlanadi.";
+"air_call_waiting_push" = "Uning telefoniga matnsiz signal yuborildi. U onlayn bo‘lishi bilan qo‘ng‘iroq o‘zi boshlanadi.";
 
-"air_call_waiting_no_push" = "U onlayn boʻlishi bilan qoʻngʻiroq oʻzi boshlanadi.";
+"air_call_waiting_no_push" = "U onlayn bo‘lishi bilan qo‘ng‘iroq o‘zi boshlanadi.";
 
 "air_call_cancel" = "Bekor qilish";
 
-"air_call_mic_title" = "Mikrofonga ruxsat yoʻq";
+"air_call_mic_title" = "Mikrofonga ruxsat yo‘q";
 
 "air_call_mic_message" = "Mikrofonsiz suhbatdoshingiz sizni eshitmaydi. Unga bu yerda ruxsat bering: «Settings, Khandaq, Microphone».";
 
-"air_call_camera_title" = "Kameraga ruxsat yoʻq";
+"air_call_camera_title" = "Kameraga ruxsat yo‘q";
 
-"air_call_camera_message" = "Kamerasiz suhbatdoshingiz sizni koʻrmaydi; qoʻngʻiroq faqat ovoz bilan davom etishi mumkin. Unga bu yerda ruxsat bering: «Settings, Khandaq, Camera».";
+"air_call_camera_message" = "Kamerasiz suhbatdoshingiz sizni ko‘rmaydi; qo‘ng‘iroq faqat ovoz bilan davom etishi mumkin. Unga bu yerda ruxsat bering: «Settings, Khandaq, Camera».";
 
 "air_call_open_settings" = "Sozlamalarni ochish";
 
-"air_call_audio_only" = "Videosiz qoʻngʻiroq qilish";
+"air_call_audio_only" = "Videosiz qo‘ng‘iroq qilish";
 
-"air_call_calling" = "Qoʻngʻiroq qilinmoqda";
+"air_call_calling" = "Qo‘ng‘iroq qilinmoqda";
 
-"air_call_incoming" = "Kiruvchi qoʻngʻiroq";
+"air_call_incoming" = "Kiruvchi qo‘ng‘iroq";
 
-"air_call_outgoing" = "Chiquvchi qoʻngʻiroq";
+"air_call_outgoing" = "Chiquvchi qo‘ng‘iroq";
 
-"air_calls_empty" = "Hozircha qoʻngʻiroqlar yoʻq";
-"air_call_new" = "Yangi qoʻngʻiroq";
+"air_calls_empty" = "Hozircha qo‘ng‘iroqlar yo‘q";
+"air_call_new" = "Yangi qo‘ng‘iroq";
 
-"air_call_ended" = "Qoʻngʻiroq tugadi";
+"air_call_ended" = "Qo‘ng‘iroq tugadi";
 
-"air_call_line_direct" = "Toʻgʻridan-toʻgʻri aloqa";
+"air_call_line_direct" = "To‘g‘ridan-to‘g‘ri aloqa";
 
 "air_call_line_relay" = "Vositachi orqali";
 
-"air_call_line_none" = "Hozir aloqa yoʻq";
+"air_call_line_none" = "Hozir aloqa yo‘q";
 
 "air_call_decline" = "Rad etish";
 
@@ -2205,26 +2205,26 @@
 
 "air_call_end" = "Tugatish";
 "air_call_minimize" = "Kichraytirish";
-"air_group_video_stop_name" = "Guruh videosini toʻxtatish";
+"air_group_video_stop_name" = "Guruh videosini to‘xtatish";
 "air_group_video_next" = "Keyingi video";
 
 "air_call_mic" = "Mikrofon";
 
 "air_call_mic_on" = "yoqilgan";
 
-"air_call_mic_off" = "oʻchiq";
+"air_call_mic_off" = "o‘chiq";
 
 "air_call_speaker" = "Dinamik";
 
 "air_call_speaker_on" = "yoqilgan";
 
-"air_call_speaker_off" = "oʻchiq";
+"air_call_speaker_off" = "o‘chiq";
 
 "air_call_camera" = "Kamera";
 
 "air_call_camera_on" = "yoqilgan";
 
-"air_call_camera_off" = "oʻchiq";
+"air_call_camera_off" = "o‘chiq";
 
 "air_call_switch_camera" = "Kamerani almashtirish";
 
@@ -2245,7 +2245,7 @@
 
 "air_you_photo" = "Profil rasmi";
 
-"air_you_photo_hint" = "Rasmni oʻzgartiradi";
+"air_you_photo_hint" = "Rasmni o‘zgartiradi";
 
 "air_you_name" = "Ism";
 
@@ -2257,11 +2257,11 @@
 
 "air_you_own_status_online" = "Onlayn";
 
-"air_you_own_status_away" = "Joyida yoʻq";
+"air_you_own_status_away" = "Joyida yo‘q";
 
 "air_you_own_status_busy" = "Band";
 
-"air_you_status_placeholder" = "Kontaktlaringiz koʻradigan satr";
+"air_you_status_placeholder" = "Kontaktlaringiz ko‘radigan satr";
 
 "air_you_saved" = "Saqlandi";
 
@@ -2283,7 +2283,7 @@
 
 "air_you_reset_link_title" = "Havola almashtirilsinmi?";
 
-"air_you_reset_link_message" = "Eski havolalar, QR-kodlar va eski ID’ingiz yangi soʻrovlarni qabul qilmay qoʻyadi. Kontaktlaringiz saqlanib qoladi.";
+"air_you_reset_link_message" = "Eski havolalar, QR-kodlar va eski ID’ingiz yangi so‘rovlarni qabul qilmay qo‘yadi. Kontaktlaringiz saqlanib qoladi.";
 
 "air_you_reset_link_action" = "Almashtirish";
 
@@ -2292,9 +2292,9 @@
 /* KHANDAQ (task 20, docs/DESIGN-my-profile.md section 6): My profile. */
 "air_you_page_title" = "Mening profilim";
 
-"air_you_qr_scan" = "Meni qoʻshish uchun skanerlang";
+"air_you_qr_scan" = "Meni qo‘shish uchun skanerlang";
 
-"air_you_qr_opens" = "Kodni toʻliq ekranda ochadi";
+"air_you_qr_opens" = "Kodni to‘liq ekranda ochadi";
 
 /* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
 "air_you_qr_bigger" = "Kattalashtirish";
@@ -2305,35 +2305,35 @@
 
 "air_you_edit_status" = "Holatni tahrirlash";
 
-"air_you_change_photo" = "Rasmni oʻzgartirish";
+"air_you_change_photo" = "Rasmni o‘zgartirish";
 
-"air_you_show_qr" = "QR-kodni koʻrsatish";
+"air_you_show_qr" = "QR-kodni ko‘rsatish";
 
 "air_you_loading_id" = "ID’ingiz yuklanmoqda";
 
-"link_share_text_format" = "Meni Khandaq’da qoʻshing: %@";
+"link_share_text_format" = "Meni Khandaq’da qo‘shing: %@";
 
-"link_error_damaged" = "Havola buzilgan yoki kesilib qolgan. Uni qayta yuborishlarini soʻrang.";
+"link_error_damaged" = "Havola buzilgan yoki kesilib qolgan. Uni qayta yuborishlarini so‘rang.";
 
 "link_error_update" = "Bu havola uchun Khandaq’ning yangiroq versiyasi kerak. Ilovani yangilang.";
 
 "link_error_not_khandaq" = "Bu Khandaq havolasi emas.";
 
-"link_error_enter_id" = "ID’ni oʻzingiz kiriting";
+"link_error_enter_id" = "ID’ni o‘zingiz kiriting";
 
 "link_error_update_action" = "Yangilash";
 
 "link_card_title" = "Taklif";
 
-"link_card_name_from_link" = "Havolada koʻrsatilgan ism";
+"link_card_name_from_link" = "Havolada ko‘rsatilgan ism";
 
-"link_card_status_self" = "Bu oʻz havolangiz.";
+"link_card_status_self" = "Bu o‘z havolangiz.";
 
 "link_card_status_blocked" = "Siz bu odamni bloklagansiz.";
 
-"link_card_status_request_sent" = "Soʻrov yuborildi, javob kutilmoqda.";
+"link_card_status_request_sent" = "So‘rov yuborildi, javob kutilmoqda.";
 
-"link_card_status_request_received" = "Bu odam sizga allaqachon soʻrov yuborgan.";
+"link_card_status_request_received" = "Bu odam sizga allaqachon so‘rov yuborgan.";
 
 "link_card_unblock" = "Blokdan chiqarish";
 
@@ -2341,11 +2341,11 @@
 
 "link_card_open_chat" = "Chatni ochish";
 
-"link_card_accept" = "Soʻrovni qabul qilish";
+"link_card_accept" = "So‘rovni qabul qilish";
 
-"link_card_add" = "Kontaktlarga qoʻshish";
+"link_card_add" = "Kontaktlarga qo‘shish";
 
-"link_card_show_id" = "ID’ni toʻliq koʻrsatish";
+"link_card_show_id" = "ID’ni to‘liq ko‘rsatish";
 
 "link_card_hide_id" = "ID’ni yashirish";
 
@@ -2357,35 +2357,35 @@
 
 "air_you_logout_message" = "Profil shu qurilmada qoladi; unga parol bilan qayta kirishingiz mumkin.";
 
-"air_you_delete" = "Profilni shu qurilmadan oʻchirish";
+"air_you_delete" = "Profilni shu qurilmadan o‘chirish";
 
-"air_you_delete_title" = "Profil shu qurilmadan oʻchirilsinmi?";
+"air_you_delete_title" = "Profil shu qurilmadan o‘chirilsinmi?";
 
-"air_you_delete_message_format" = "%@: profil, uning kontaktlari va tarixi shu qurilmadan oʻchiriladi. Eksport qilingan nusxasiz ularni qaytarib boʻlmaydi.";
+"air_you_delete_message_format" = "%@: profil, uning kontaktlari va tarixi shu qurilmadan o‘chiriladi. Eksport qilingan nusxasiz ularni qaytarib bo‘lmaydi.";
 
-"air_you_delete_action" = "Oʻchirish";
+"air_you_delete_action" = "O‘chirish";
 
 /* Settings by task (redesign stage 3, E18) */
-"air_settings_appearance" = "Koʻrinish";
+"air_settings_appearance" = "Ko‘rinish";
 
 "air_settings_notifications" = "Bildirishnomalar";
 
-"air_settings_transfer" = "Profilni koʻchirish";
+"air_settings_transfer" = "Profilni ko‘chirish";
 
 "air_settings_network" = "Tarmoq";
 
 "air_settings_debug" = "Nosozliklarni tuzatish";
 
-"air_settings_group_events_detail" = "Kim qoʻshildi, chiqdi yoki ismini oʻzgartirdi";
+"air_settings_group_events_detail" = "Kim qo‘shildi, chiqdi yoki ismini o‘zgartirdi";
 
 "air_settings_hide_living_emoji" = "Jonzotlar tasvirlangan emojilarni yashirish";
 
-"air_settings_hide_living_emoji_detail" = "Emoji paneli, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qoʻllar, yuraklar va oʻsimliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi. Tizimning emoji klaviaturasini ilova filtrlay olmaydi.";
+"air_settings_hide_living_emoji_detail" = "Emoji paneli, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qo‘llar, yuraklar va o‘simliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi. Tizimning emoji klaviaturasini ilova filtrlay olmaydi.";
 
 /* KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, after Hide emoji of living beings: a segment of three short choices, then a switch. */
 "air_text_formatting" = "Matn formatlash";
 
-"air_text_formatting_off" = "Oʻchiq";
+"air_text_formatting_off" = "O‘chiq";
 
 "air_text_formatting_keep" = "Belgilarni qoldirish";
 
@@ -2402,23 +2402,23 @@
 
 "air_settings_busy_sound" = "«Band» holatida tovush";
 
-"air_settings_busy_sound_note" = "Holatingiz «Band» boʻlganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan boʻlsa.";
+"air_settings_busy_sound_note" = "Holatingiz «Band» bo‘lganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan bo‘lsa.";
 
 "air_settings_groups_title" = "Guruhlar";
 
-"air_settings_mentions_only" = "Faqat kimdir sizni eslatib oʻtganda";
+"air_settings_mentions_only" = "Faqat kimdir sizni eslatib o‘tganda";
 
 "air_settings_mentions_only_detail" = "Guruhdagi boshqa xabarlar tovushsiz va bildirishnomasiz sanaladi.";
 
 "air_settings_system_on" = "Yoqilgan";
 
-"air_settings_system_off" = "Oʻchiq";
+"air_settings_system_off" = "O‘chiq";
 
-"air_settings_notify_system_note" = "Khandaq bildirishnomalarini iOS yoqadi va oʻchiradi: bosilganda ularning sahifasi iOS sozlamalarida ochiladi.";
+"air_settings_notify_system_note" = "Khandaq bildirishnomalarini iOS yoqadi va o‘chiradi: bosilganda ularning sahifasi iOS sozlamalarida ochiladi.";
 
 "air_settings_notify_level" = "Bildirishnoma mazmuni";
 
-"air_notify_level_off" = "Oʻchiq";
+"air_notify_level_off" = "O‘chiq";
 
 "air_notify_level_no_text" = "Matnsiz";
 
@@ -2426,7 +2426,7 @@
 
 "air_notify_level_normal" = "Oddiy";
 
-"air_settings_notify_level_note" = "«Matnsiz» kim yozganini koʻrsatadi, soʻzlarni esa yashiradi. «Yuboruvchi ismisiz» soʻzlarni ism, guruh va rasmsiz koʻrsatadi, ammo soʻzlarning oʻzi kim yozganini bildirishi mumkin. «Oʻchiq» bu profil uchun hech narsa koʻrsatmaydi.";
+"air_settings_notify_level_note" = "«Matnsiz» kim yozganini ko‘rsatadi, so‘zlarni esa yashiradi. «Yuboruvchi ismisiz» so‘zlarni ism, guruh va rasmsiz ko‘rsatadi, ammo so‘zlarning o‘zi kim yozganini bildirishi mumkin. «O‘chiq» bu profil uchun hech narsa ko‘rsatmaydi.";
 
 
 "air_settings_chat_sounds" = "Chatdagi tovushlar";
@@ -2436,22 +2436,22 @@
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */
 "air_settings_sounds" = "Tovushlar";
 
-"air_settings_sound_set" = "Tovushlar toʻplami";
+"air_settings_sound_set" = "Tovushlar to‘plami";
 
-"air_settings_sound_set_note" = "Bildirishnomasini eshitish uchun toʻplamni bosing";
+"air_settings_sound_set_note" = "Bildirishnomasini eshitish uchun to‘plamni bosing";
 
 "sound_set_drops" = "Tomchilar";
 
 "sound_set_clicks" = "Chertishlar";
 
-"sound_set_wood" = "Yogʻoch";
+"sound_set_wood" = "Yog‘och";
 
-"sound_set_paper" = "Qogʻoz";
+"sound_set_paper" = "Qog‘oz";
 
 "sound_set_bubbles" = "Pufakchalar";
 
 /* KHANDAQ (mute for a time, 30.11.2026): docs/SOUNDS.md, rules 11 and 16 */
-"chat_notify_mute" = "Bildirishnomalarni oʻchirish";
+"chat_notify_mute" = "Bildirishnomalarni o‘chirish";
 
 "chat_notify_unmute" = "Bildirishnomalarni yoqish";
 
@@ -2469,7 +2469,7 @@
 
 "chat_notify_forever" = "Butunlay";
 
-"chat_notify_picker_title" = "Qachongacha oʻchirilsin";
+"chat_notify_picker_title" = "Qachongacha o‘chirilsin";
 
 "chat_notify_picker_mute" = "Ovozsiz qilish";
 
@@ -2486,7 +2486,7 @@
 /* KHANDAQ (a chat's own sound, 30.11.2026): docs/SOUNDS.md, rules 10 and 16 */
 "chat_notify_choose_sound" = "Tovush tanlash";
 
-"chat_notify_sound_off" = "Tovushni oʻchirish";
+"chat_notify_sound_off" = "Tovushni o‘chirish";
 
 "chat_notify_sound_on" = "Tovushni yoqish";
 
@@ -2494,7 +2494,7 @@
 
 "chat_sound_none" = "Tovushsiz";
 
-"chat_notify_value_sound_off" = "Tovush oʻchiq";
+"chat_notify_value_sound_off" = "Tovush o‘chiq";
 
 "air_settings_transfer_note" = "Profil faylida ID’ingiz va kontaktlaringiz bor. Yozishmalar tarixi shu qurilmada qoladi.";
 
@@ -2502,9 +2502,9 @@
 
 "air_settings_import_action" = "Fayl tanlash";
 
-"air_settings_attachments_note" = "Oʻzi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.";
+"air_settings_attachments_note" = "O‘zi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.";
 
-"air_settings_calls" = "Qoʻngʻiroqlar";
+"air_settings_calls" = "Qo‘ng‘iroqlar";
 
 /* KHANDAQ (task 19C, SET-06): sections of Settings, as on Android and the desktop; the reset of Network named for what it restores. */
 "air_settings_chats" = "Chatlar";
@@ -2520,22 +2520,22 @@
 "air_settings_restore_network" = "Standart tarmoq sozlamalarini tiklash";
 
 /* KHANDAQ (task 19C, NET-02): Settings, Network: the own SOCKS5 proxy. */
-"air_settings_own_proxy" = "Oʻz proksingiz orqali ulanish";
+"air_settings_own_proxy" = "O‘z proksingiz orqali ulanish";
 
 "air_settings_proxy_host" = "Proksi manzili";
 
 "air_settings_proxy_port" = "Proksi porti";
 
-"air_settings_proxy_note" = "Khandaq shu manzildagi proksi orqali, faqat vositachilar yordamida ulanadi: UDP undan oʻtmaydi. Proksi parol soʻramasligi kerak. Uni qoʻllash uchun tarmoq qayta ishga tushadi.";
+"air_settings_proxy_note" = "Khandaq shu manzildagi proksi orqali, faqat vositachilar yordamida ulanadi: UDP undan o‘tmaydi. Proksi parol so‘ramasligi kerak. Uni qo‘llash uchun tarmoq qayta ishga tushadi.";
 
 /* KHANDAQ (X-2, docs/PARITY-settings.md "Network"): Connection, Proxy type and the line of Log for support. */
 "air_settings_connection" = "Ulanish";
 
 "air_settings_proxy_type" = "Proksi turi";
 
-"air_settings_log_note" = "Yordam xizmati soʻrasa, ulanishning texnik tafsilotlari.";
+"air_settings_log_note" = "Yordam xizmati so‘rasa, ulanishning texnik tafsilotlari.";
 
-"air_settings_proxy_bad_host" = "Bu IP manzil emas. 127.0.0.1 yoki ::1 kabi manzil kiriting: nom qabul qilinmaydi, chunki uni aniqlash proksini chetlab oʻtadi.";
+"air_settings_proxy_bad_host" = "Bu IP manzil emas. 127.0.0.1 yoki ::1 kabi manzil kiriting: nom qabul qilinmaydi, chunki uni aniqlash proksini chetlab o‘tadi.";
 
 "air_settings_proxy_bad_port" = "1 dan 65535 gacha port kiriting.";
 
@@ -2544,49 +2544,49 @@
 
 "air_settings_local_network" = "Mahalliy tarmoqda kontaktlarni topish";
 
-"air_settings_udp_proxy" = "Proksi oʻrnatilganda oʻchiq: proksi faqat TCP’ni oʻtkazadi.";
+"air_settings_udp_proxy" = "Proksi o‘rnatilganda o‘chiq: proksi faqat TCP’ni o‘tkazadi.";
 
 "air_settings_restore_network_question" = "Standart tarmoq sozlamalari tiklansinmi?";
 
-"air_settings_restore_network_note" = "UDP, IPv6, mahalliy tarmoq va proksi yangi profil qiymatlariga qaytadi. Tarmoq sozlamalarini qoʻllash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
+"air_settings_restore_network_note" = "UDP, IPv6, mahalliy tarmoq va proksi yangi profil qiymatlariga qaytadi. Tarmoq sozlamalarini qo‘llash uchun ilova qayta ishga tushadi. Qayta ishga tushish tugaguncha Khandaq’dan chiqmang.";
 
 "air_settings_restore_network_verb" = "Tiklash";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
-"air_network_title_direct" = "Onlayn, toʻgʻridan-toʻgʻri";
+"air_network_title_direct" = "Onlayn, to‘g‘ridan-to‘g‘ri";
 
 "air_network_title_relay" = "Onlayn, vositachi orqali";
 
 "air_network_title_connecting" = "Ulanmoqda";
 
-"air_network_title_offline" = "Tarmoq yoʻq";
+"air_network_title_offline" = "Tarmoq yo‘q";
 
-"air_network_title_restricted" = "Bu internet orqali aloqa yoʻq";
+"air_network_title_restricted" = "Bu internet orqali aloqa yo‘q";
 
-"air_network_meaning_direct" = "Xabarlar darhol, toʻgʻridan-toʻgʻri boshqa telefonga boradi.";
+"air_network_meaning_direct" = "Xabarlar darhol, to‘g‘ridan-to‘g‘ri boshqa telefonga boradi.";
 
-"air_network_meaning_relay" = "Xabarlar darhol vositachi orqali boradi: bu tarmoq toʻgʻridan-toʻgʻri yoʻlni yopadi, yetkazish esa bundan zarar koʻrmaydi.";
+"air_network_meaning_relay" = "Xabarlar darhol vositachi orqali boradi: bu tarmoq to‘g‘ridan-to‘g‘ri yo‘lni yopadi, yetkazish esa bundan zarar ko‘rmaydi.";
 
-"air_network_meaning_connecting" = "Bu qurilmada internet bor va ilova tarmoqni qidirmoqda. Yangi xabarlar yoʻlda kutib turadi va oʻzi joʻnaydi.";
+"air_network_meaning_connecting" = "Bu qurilmada internet bor va ilova tarmoqni qidirmoqda. Yangi xabarlar yo‘lda kutib turadi va o‘zi jo‘naydi.";
 
-"air_network_meaning_offline" = "Bu qurilmada internet yoʻq. Yangi xabarlar yoʻlda kutib turadi va internet qaytishi bilan joʻnaydi.";
+"air_network_meaning_offline" = "Bu qurilmada internet yo‘q. Yangi xabarlar yo‘lda kutib turadi va internet qaytishi bilan jo‘naydi.";
 
 /* KHANDAQ (RU wave 1, C5): the one hint of a restricted-network episode (RestrictedNetworkMode). */
-"air_network_meaning_restricted" = "Bu internet orqali Khandaq tarmogʻiga aloqa yoʻq. Rossiyadagi mobil internetda bu odatda cheklovlarni bildiradi; Khandaq Wi-Fi yoki uy internetida oʻzi qayta ulanadi.";
+"air_network_meaning_restricted" = "Bu internet orqali Khandaq tarmog‘iga aloqa yo‘q. Rossiyadagi mobil internetda bu odatda cheklovlarni bildiradi; Khandaq Wi-Fi yoki uy internetida o‘zi qayta ulanadi.";
 
 "air_network_internet" = "Internet";
 
 "air_network_internet_yes" = "Bor";
 
-"air_network_internet_no" = "Yoʻq";
+"air_network_internet_no" = "Yo‘q";
 
 "air_network_link" = "Aloqa";
 
-"air_network_link_direct" = "Toʻgʻridan-toʻgʻri";
+"air_network_link_direct" = "To‘g‘ridan-to‘g‘ri";
 
 "air_network_link_relay" = "Vositachi orqali";
 
-"air_network_link_none" = "Hali yoʻq";
+"air_network_link_none" = "Hali yo‘q";
 
 "air_network_reconnect" = "Qayta ulanish";
 
@@ -2594,7 +2594,7 @@
 
 "air_network_log" = "Yordam xizmati uchun jurnal";
 
-"air_network_log_note" = "Yordam xizmati soʻrasa, ulanishning texnik tafsilotlari.";
+"air_network_log_note" = "Yordam xizmati so‘rasa, ulanishning texnik tafsilotlari.";
 
 "air_network_copy_diagnostics" = "Diagnostikani nusxalash";
 
@@ -2602,13 +2602,13 @@
 
 "air_net_hint" = "Tarmoq holatini ochadi";
 
-"air_compose_hint_self_connecting" = "Yoʻlda kutmoqda: ilova ulanmoqda. Oʻzi joʻnaydi";
+"air_compose_hint_self_connecting" = "Yo‘lda kutmoqda: ilova ulanmoqda. O‘zi jo‘naydi";
 
-"air_compose_hint_self_offline" = "Yoʻlda kutmoqda: bu qurilmada tarmoq yoʻq. Oʻzi joʻnaydi";
+"air_compose_hint_self_offline" = "Yo‘lda kutmoqda: bu qurilmada tarmoq yo‘q. O‘zi jo‘naydi";
 
 "air_banner_hint" = "Chatni ochadi";
 
-"air_banner_hint_request" = "Soʻrovni ochadi";
+"air_banner_hint_request" = "So‘rovni ochadi";
 
 "notification_group_invite" = "Sizni guruhga taklif qilmoqda";
 
@@ -2617,71 +2617,71 @@
 "air_banner_hint_invite" = "Taklifni ochadi";
 
 /* Errors and confirmations (redesign stage 3, E21) */
-"error_failed_open_page" = "Sahifani ochib boʻlmadi";
+"error_failed_open_page" = "Sahifani ochib bo‘lmadi";
 
-"error_failed_open_profile" = "Profilni ochib boʻlmadi";
+"error_failed_open_profile" = "Profilni ochib bo‘lmadi";
 
-"error_failed_name" = "Ismni oʻzgartirib boʻlmadi";
+"error_failed_name" = "Ismni o‘zgartirib bo‘lmadi";
 
-"error_failed_status" = "Holatni oʻzgartirib boʻlmadi";
+"error_failed_status" = "Holatni o‘zgartirib bo‘lmadi";
 
-"error_failed_add_contact" = "Kontaktni qoʻshib boʻlmadi";
+"error_failed_add_contact" = "Kontaktni qo‘shib bo‘lmadi";
 
-"error_failed_remove_contact" = "Kontaktni oʻchirib boʻlmadi";
+"error_failed_remove_contact" = "Kontaktni o‘chirib bo‘lmadi";
 
-"error_failed_call" = "Qoʻngʻiroqni boshlab boʻlmadi";
+"error_failed_call" = "Qo‘ng‘iroqni boshlab bo‘lmadi";
 
-"error_failed_export" = "Profilni eksport qilib boʻlmadi";
+"error_failed_export" = "Profilni eksport qilib bo‘lmadi";
 
-"error_failed_delete_profile" = "Profilni oʻchirib boʻlmadi";
+"error_failed_delete_profile" = "Profilni o‘chirib bo‘lmadi";
 
 "error_failed_password" = "Parol mos kelmadi";
 
-"error_failed_answer" = "Qoʻngʻiroqqa javob berib boʻlmadi";
+"error_failed_answer" = "Qo‘ng‘iroqqa javob berib bo‘lmadi";
 
-"error_failed_speaker" = "Dinamikni yoqib boʻlmadi";
+"error_failed_speaker" = "Dinamikni yoqib bo‘lmadi";
 
-"error_failed_camera" = "Kamerani yoqib boʻlmadi";
+"error_failed_camera" = "Kamerani yoqib bo‘lmadi";
 
-"error_failed_switch_camera" = "Kamerani almashtirib boʻlmadi";
+"error_failed_switch_camera" = "Kamerani almashtirib bo‘lmadi";
 
-"error_failed_photo" = "Rasmni oʻzgartirib boʻlmadi";
+"error_failed_photo" = "Rasmni o‘zgartirib bo‘lmadi";
 
-"error_failed_send_message" = "Xabarni yuborib boʻlmadi";
+"error_failed_send_message" = "Xabarni yuborib bo‘lmadi";
 
-"error_failed_join_group" = "Guruhga qoʻshilib boʻlmadi";
+"error_failed_join_group" = "Guruhga qo‘shilib bo‘lmadi";
 
-"error_failed_invite" = "Guruhga taklif qilib boʻlmadi";
+"error_failed_invite" = "Guruhga taklif qilib bo‘lmadi";
 
-"error_failed_kick" = "A’zoni chiqarib boʻlmadi";
+"error_failed_kick" = "A’zoni chiqarib bo‘lmadi";
 
-"error_failed_leave_group" = "Guruhni tark etib boʻlmadi";
+"error_failed_leave_group" = "Guruhni tark etib bo‘lmadi";
 
-"error_failed_role" = "Rolni oʻzgartirib boʻlmadi";
+"error_failed_role" = "Rolni o‘zgartirib bo‘lmadi";
 
-"error_failed_topic" = "Mavzuni oʻzgartirib boʻlmadi";
+"error_failed_topic" = "Mavzuni o‘zgartirib bo‘lmadi";
 
-"error_failed_rename_group" = "Nomni oʻzgartirib boʻlmadi";
+"error_failed_rename_group" = "Nomni o‘zgartirib bo‘lmadi";
 
-"error_failed_group_name" = "Guruhdagi ismingizni oʻzgartirib boʻlmadi";
+"error_failed_group_name" = "Guruhdagi ismingizni o‘zgartirib bo‘lmadi";
 
-"error_failed_group_settings" = "Guruh sozlamalarini oʻzgartirib boʻlmadi";
+"error_failed_group_settings" = "Guruh sozlamalarini o‘zgartirib bo‘lmadi";
 
-"error_failed_send_file" = "Faylni yuborib boʻlmadi";
+"error_failed_send_file" = "Faylni yuborib bo‘lmadi";
 
-"error_failed_accept_file" = "Faylni qabul qilib boʻlmadi";
+"error_failed_accept_file" = "Faylni qabul qilib bo‘lmadi";
 
-"error_failed_cancel_file" = "Fayl almashinuvini bekor qilib boʻlmadi";
+"error_failed_cancel_file" = "Fayl almashinuvini bekor qilib bo‘lmadi";
 
-"error_failed_pause_file" = "Fayl almashinuvini toʻxtatib turib boʻlmadi";
+"error_failed_pause_file" = "Fayl almashinuvini to‘xtatib turib bo‘lmadi";
 
-"error_failed_pick_media" = "Faylni olib boʻlmadi";
+"error_failed_pick_media" = "Faylni olib bo‘lmadi";
 
 "error_failed_generic" = "Amalga oshmadi";
 
 "error_pin_logout_title" = "Siz profildan chiqarildingiz";
 
-"error_try_again_message" = "Qayta urinib koʻring.";
+"error_try_again_message" = "Qayta urinib ko‘ring.";
 
 "error_details" = "Batafsil";
 
@@ -2689,26 +2689,26 @@
 
 "error_details_copy" = "Nusxalash";
 
-"error_try_again_support_message" = "Qayta urinib koʻring. Yana xato boʻlsa, yordam xizmatiga yozing va tafsilotlarni biriktiring.";
+"error_try_again_support_message" = "Qayta urinib ko‘ring. Yana xato bo‘lsa, yordam xizmatiga yozing va tafsilotlarni biriktiring.";
 
-"air_delete_chat_title" = "Chat oʻchirilsinmi?";
+"air_delete_chat_title" = "Chat o‘chirilsinmi?";
 
-"air_delete_chat_message" = "Suhbat shu qurilmadan oʻchiriladi; kontakt qoladi.";
+"air_delete_chat_message" = "Suhbat shu qurilmadan o‘chiriladi; kontakt qoladi.";
 
-"air_delete_chats_message" = "Suhbatlar shu qurilmadan oʻchiriladi va siz tanlangan guruhlarni tark etasiz.";
+"air_delete_chats_message" = "Suhbatlar shu qurilmadan o‘chiriladi va siz tanlangan guruhlarni tark etasiz.";
 
 /* A message in markup this build cannot read (redesign stage 3, item 10) */
-"air_message_unknown_format" = "Bu xabar ilova hozircha koʻrsata olmaydigan shaklda";
+"air_message_unknown_format" = "Bu xabar ilova hozircha ko‘rsata olmaydigan shaklda";
 
 /* The play control of a video in the media gallery, for VoiceOver (redesign stage 3, item 9) */
-"air_media_play_video" = "Videoni koʻrish";
+"air_media_play_video" = "Videoni ko‘rish";
 
 /* First launch, sign-in, password, PIN and moving a profile in (redesign stage 4, E19 and E20) */
 "air_first_step_format" = "Qadam: %1$ld / %2$ld";
 
 "air_first_name_title" = "Sizni qanday chaqiraylik";
 
-"air_first_name_body" = "Bu ismni faqat siz qoʻshgan odamlar koʻradi.";
+"air_first_name_body" = "Bu ismni faqat siz qo‘shgan odamlar ko‘radi.";
 
 "air_first_name_placeholder" = "Ism";
 
@@ -2716,9 +2716,9 @@
 
 "air_first_next" = "Keyingi";
 
-"air_first_move_profile" = "Profilni boshqa qurilmadan koʻchirish";
+"air_first_move_profile" = "Profilni boshqa qurilmadan ko‘chirish";
 
-"air_first_photo_add" = "Rasm qoʻshish";
+"air_first_photo_add" = "Rasm qo‘shish";
 
 "air_first_photo_remove" = "Rasmni olib tashlash";
 
@@ -2728,15 +2728,15 @@
 
 "air_first_password_title" = "Profil paroli";
 
-"air_first_password_body" = "Parolni tiklab boʻlmaydi: serverlar yoʻq. Profil faqat shu qurilmada saqlanadi.";
+"air_first_password_body" = "Parolni tiklab bo‘lmaydi: serverlar yo‘q. Profil faqat shu qurilmada saqlanadi.";
 
-"air_first_password_set" = "Parol oʻrnatish";
+"air_first_password_set" = "Parol o‘rnatish";
 
-"air_first_password_set_detail" = "Profil faqat parol bilan ochiladi. Parol bilan profilni boshqa qurilmaga koʻchirish mumkin.";
+"air_first_password_set_detail" = "Profil faqat parol bilan ochiladi. Parol bilan profilni boshqa qurilmaga ko‘chirish mumkin.";
 
 "air_first_password_skip" = "Parolsiz davom etish";
 
-"air_first_password_skip_detail" = "Profil baribir shifrlangan: uning kaliti shu qurilmaning Keychain’ida saqlanadi. U parolsiz ochiladi, lekin faqat shu yerda. Uni koʻchirish uchun avval parol oʻrnating.";
+"air_first_password_skip_detail" = "Profil baribir shifrlangan: uning kaliti shu qurilmaning Keychain’ida saqlanadi. U parolsiz ochiladi, lekin faqat shu yerda. Uni ko‘chirish uchun avval parol o‘rnating.";
 
 "air_first_password_placeholder" = "Parol";
 
@@ -2744,11 +2744,11 @@
 
 "air_first_password_rule" = "Kamida 8 ta belgi, harf va raqam bilan.";
 
-"air_first_password_empty" = "Avval parol oʻylab toping.";
+"air_first_password_empty" = "Avval parol o‘ylab toping.";
 
 "air_first_password_short" = "Parol 8 ta belgidan qisqa.";
 
-"air_first_password_weak" = "Parolda harf va raqam boʻlishi kerak.";
+"air_first_password_weak" = "Parolda harf va raqam bo‘lishi kerak.";
 
 "air_first_password_repeat_first" = "Parolni ikkinchi maydonga qayta kiriting.";
 
@@ -2758,26 +2758,26 @@
 
 "air_first_creating" = "Profil yaratilmoqda";
 
-"air_first_create_failed" = "Profilni yaratib boʻlmadi. Qayta urinib koʻring.";
+"air_first_create_failed" = "Profilni yaratib bo‘lmadi. Qayta urinib ko‘ring.";
 
-"air_first_keychain_failed" = "Bu qurilmaning Keychain’i kalitni qabul qilmadi. Parol oʻrnating: parol bilan profil yaratish mumkin.";
+"air_first_keychain_failed" = "Bu qurilmaning Keychain’i kalitni qabul qilmadi. Parol o‘rnating: parol bilan profil yaratish mumkin.";
 
 "air_first_id_title" = "ID’ingiz tayyor";
 
-"air_first_id_body" = "ID’ingizni yozishmoqchi boʻlgan odamlarga yuboring yoki ularga QR-kodni koʻrsating.";
+"air_first_id_body" = "ID’ingizni yozishmoqchi bo‘lgan odamlarga yuboring yoki ularga QR-kodni ko‘rsating.";
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Ulashish";
 
-"air_first_add_person" = "Birinchi odamni qoʻshish";
+"air_first_add_person" = "Birinchi odamni qo‘shish";
 
 "air_first_invite_title" = "Taklif havolangiz bormi?";
 
-"air_first_invite_paste" = "Havolani qoʻyish";
+"air_first_invite_paste" = "Havolani qo‘yish";
 
-"air_first_invite_note" = "Sizga yuborilgan havolani qoʻying: kirishingiz bilan u ochiladi.";
+"air_first_invite_note" = "Sizga yuborilgan havolani qo‘ying: kirishingiz bilan u ochiladi.";
 
-"air_field_show_password" = "Parolni koʻrsatish";
+"air_field_show_password" = "Parolni ko‘rsatish";
 
 "air_field_hide_password" = "Parolni yashirish";
 
@@ -2795,57 +2795,57 @@
 
 "air_signin_profiles" = "Shu qurilmadagi profillar";
 
-"air_signin_profiles_note" = "Profilni oʻchirish uchun uni bosib turing.";
+"air_signin_profiles_note" = "Profilni o‘chirish uchun uni bosib turing.";
 
 "air_signin_forgot" = "Parolni unutdingizmi?";
 
-"air_signin_forgot_title" = "Parolni tiklab boʻlmaydi";
+"air_signin_forgot_title" = "Parolni tiklab bo‘lmaydi";
 
-"air_signin_forgot_message" = "Serverlar yoʻq va parolni faqat siz bilasiz. Yangi ID bilan yangi profil yaratishingiz mumkin: bu profil qurilmada qoladi va parolni eslasangiz ochiladi. Yoki bu profilni qurilmadan oʻchiring.";
+"air_signin_forgot_message" = "Serverlar yo‘q va parolni faqat siz bilasiz. Yangi ID bilan yangi profil yaratishingiz mumkin: bu profil qurilmada qoladi va parolni eslasangiz ochiladi. Yoki bu profilni qurilmadan o‘chiring.";
 
 "air_signin_create" = "Yangi profil yaratish";
 
-"air_signin_delete" = "Bu profilni oʻchirish";
+"air_signin_delete" = "Bu profilni o‘chirish";
 
-"air_signin_delete_short" = "Oʻchirish";
+"air_signin_delete_short" = "O‘chirish";
 
-"air_signin_wrong_password" = "Parol notoʻgʻri. Klaviatura tilini va Caps Lock’ni tekshiring.";
+"air_signin_wrong_password" = "Parol noto‘g‘ri. Klaviatura tilini va Caps Lock’ni tekshiring.";
 
-"air_signin_damaged" = "Profil fayli buzilgan. Agar eksport qilingan nusxangiz boʻlsa, profilni undan koʻchiring.";
+"air_signin_damaged" = "Profil fayli buzilgan. Agar eksport qilingan nusxangiz bo‘lsa, profilni undan ko‘chiring.";
 
-"air_signin_no_access" = "Profil fayliga kirish imkoni yoʻq. Qurilmani qulfdan chiqaring va qayta urinib koʻring.";
+"air_signin_no_access" = "Profil fayliga kirish imkoni yo‘q. Qurilmani qulfdan chiqaring va qayta urinib ko‘ring.";
 
 "air_signin_failed_title" = "Profil ochilmadi";
 
-"air_import_title" = "Profilni koʻchirish";
+"air_import_title" = "Profilni ko‘chirish";
 
-"air_import_password_body_format" = "«%@» fayli parol bilan himoyalangan. Profil qaysi parol bilan saqlangan boʻlsa, oʻshani kiriting.";
+"air_import_password_body_format" = "«%@» fayli parol bilan himoyalangan. Profil qaysi parol bilan saqlangan bo‘lsa, o‘shani kiriting.";
 
-"air_import_reading" = "Fayl oʻqilmoqda";
+"air_import_reading" = "Fayl o‘qilmoqda";
 
 "air_import_wrong_password" = "Bu parol faylni ochmaydi. Fayl kelgan qurilmadagi profil paroli kerak.";
 
 "air_import_preview_title" = "Bu sizning profilingizmi?";
 
-"air_import_preview_body" = "Ism va ID’ni tekshiring: profil shu qurilmaga qoʻshiladi.";
+"air_import_preview_body" = "Ism va ID’ni tekshiring: profil shu qurilmaga qo‘shiladi.";
 
 "air_import_name" = "Ism";
 
 "air_import_no_name" = "Ismsiz";
 
-"air_import_confirm" = "Profilni shu yerga koʻchirish";
+"air_import_confirm" = "Profilni shu yerga ko‘chirish";
 
-"air_import_moving" = "Profil koʻchirilmoqda";
+"air_import_moving" = "Profil ko‘chirilmoqda";
 
 "air_import_other_file" = "Boshqa fayl tanlash";
 
 "air_import_not_profile" = "Bu Khandaq profil fayli emas. Profildan eksport qilingan .tox faylini tanlang.";
 
-"air_import_failed_title" = "Profilni koʻchirib boʻlmadi";
+"air_import_failed_title" = "Profilni ko‘chirib bo‘lmadi";
 
-"air_share_import_action" = "Profilni shu fayldan koʻchirish";
+"air_share_import_action" = "Profilni shu fayldan ko‘chirish";
 
-"air_share_import_verb" = "Koʻchirish";
+"air_share_import_verb" = "Ko‘chirish";
 
 "air_share_in_title" = "Kimga yuborish";
 
@@ -2859,37 +2859,37 @@
 
 "air_share_ext_open_app" = "Tayyor. Khandaq’ni oching va kimga yuborishni tanlang.";
 
-"air_share_ext_failed" = "Buni Khandaq’ga oʻtkazib boʻlmadi.";
+"air_share_ext_failed" = "Buni Khandaq’ga o‘tkazib bo‘lmadi.";
 
 "air_settings_import_message_device" = "Ilova bu profildan chiqadi va fayldagi profilni ochadi. Bu profil qurilmada qoladi va yana parolsiz ochiladi.";
 
-"air_password_set_title" = "Parol oʻrnatish";
+"air_password_set_title" = "Parol o‘rnatish";
 
-"air_password_set_body" = "Profil hozir shu qurilmaning Keychain’idagi kalit bilan ochiladi. Parol bilan uni boshqa qurilmaga koʻchirish mumkin. Parolni tiklab boʻlmaydi: serverlar yoʻq.";
+"air_password_set_body" = "Profil hozir shu qurilmaning Keychain’idagi kalit bilan ochiladi. Parol bilan uni boshqa qurilmaga ko‘chirish mumkin. Parolni tiklab bo‘lmaydi: serverlar yo‘q.";
 
-"air_password_set_action" = "Parol oʻrnatish";
+"air_password_set_action" = "Parol o‘rnatish";
 
-"air_password_change_action" = "Parolni oʻzgartirish";
+"air_password_change_action" = "Parolni o‘zgartirish";
 
 "air_password_old_first" = "Avval eski parolni kiriting.";
 
 "air_password_saving" = "Parol saqlanmoqda";
 
-"air_password_wrong_old" = "Eski parol notoʻgʻri.";
+"air_password_wrong_old" = "Eski parol noto‘g‘ri.";
 
-"air_password_set_failed" = "Parolni oʻrnatib boʻlmadi: shu qurilmaning kaliti profilni ochmadi. Qayta urinib koʻring.";
+"air_password_set_failed" = "Parolni o‘rnatib bo‘lmadi: shu qurilmaning kaliti profilni ochmadi. Qayta urinib ko‘ring.";
 
-"air_password_changed" = "Parol oʻzgartirildi";
+"air_password_changed" = "Parol o‘zgartirildi";
 
-"air_password_set_done" = "Parol oʻrnatildi";
+"air_password_set_done" = "Parol o‘rnatildi";
 
 "air_password_old_placeholder" = "Eski parol";
 
 "air_password_new_placeholder" = "Yangi parol";
 
-"air_export_needs_password_title" = "Avval parol oʻrnating";
+"air_export_needs_password_title" = "Avval parol o‘rnating";
 
-"air_export_needs_password_message" = "Parolsiz profil faqat shu qurilmaning kaliti bilan ochiladi, shuning uchun uning fayli boshqa qurilmada ochilmaydi. Parol oʻrnating, shunda fayl parol bilan ochiladi.";
+"air_export_needs_password_message" = "Parolsiz profil faqat shu qurilmaning kaliti bilan ochiladi, shuning uchun uning fayli boshqa qurilmada ochilmaydi. Parol o‘rnating, shunda fayl parol bilan ochiladi.";
 
 "air_you_logout_message_device" = "Profil shu qurilmada qoladi va yana parolsiz, faqat shu yerda ochiladi.";
 
@@ -2898,123 +2898,123 @@
 "air_pin_entered_format" = "%2$ld tadan %1$ld tasi kiritildi";
 
 /* Redesign stage 5: group settings, joining by key, private messages in a group */
-"air_group_private_note_format" = "«%1$@» guruhidagi shaxsiy xabarlar: ularni faqat siz va %2$@ koʻrasiz.";
+"air_group_private_note_format" = "«%1$@» guruhidagi shaxsiy xabarlar: ularni faqat siz va %2$@ ko‘rasiz.";
 
 "air_group_private_hint_away_format" = "%@ oflayn: u qaytganda yozing";
 
-"air_group_private_to_format" = "%@ uchun shaxsan: boshqa a’zolar buni koʻrmaydi";
+"air_group_private_to_format" = "%@ uchun shaxsan: boshqa a’zolar buni ko‘rmaydi";
 
-"air_group_private_to_you" = "Siz uchun shaxsan: boshqa a’zolar buni koʻrmaydi";
+"air_group_private_to_you" = "Siz uchun shaxsan: boshqa a’zolar buni ko‘rmaydi";
 
-"air_group_mention_hint" = "Xabarda bu a’zoni eslatib oʻtadi";
+"air_group_mention_hint" = "Xabarda bu a’zoni eslatib o‘tadi";
 
 "air_group_settings_self_name" = "Guruhdagi ismingiz";
 
-"air_group_settings_self_name_note" = "Uni bu guruh a’zolari koʻradi. Profilingizdagi ism oʻzgarmaydi.";
+"air_group_settings_self_name_note" = "Uni bu guruh a’zolari ko‘radi. Profilingizdagi ism o‘zgarmaydi.";
 
 "air_group_settings_topic" = "Mavzu";
 
-"air_group_settings_topic_none" = "Mavzu yoʻq";
+"air_group_settings_topic_none" = "Mavzu yo‘q";
 
-"air_group_settings_topic_note" = "Mavzuni har bir a’zo koʻradi: roʻyxatda va guruh tepasida u nom oʻrnida turadi.";
+"air_group_settings_topic_note" = "Mavzuni har bir a’zo ko‘radi: ro‘yxatda va guruh tepasida u nom o‘rnida turadi.";
 
-"air_group_settings_topic_locked" = "Mavzuni faqat asoschi va moderatorlar oʻzgartiradi.";
+"air_group_settings_topic_locked" = "Mavzuni faqat asoschi va moderatorlar o‘zgartiradi.";
 
-"air_group_settings_topic_not_observers" = "Kuzatuvchilardan boshqa hamma mavzuni oʻzgartira oladi.";
+"air_group_settings_topic_not_observers" = "Kuzatuvchilardan boshqa hamma mavzuni o‘zgartira oladi.";
 
-"air_group_settings_topic_lock" = "Mavzuni faqat asoschi va moderatorlar oʻzgartiradi";
+"air_group_settings_topic_lock" = "Mavzuni faqat asoschi va moderatorlar o‘zgartiradi";
 
 "air_group_settings_group_name" = "Guruh nomi";
 
-"air_group_settings_group_name_note" = "Uni har bir a’zo chatlar roʻyxatida va guruh tepasida koʻradi.";
+"air_group_settings_group_name_note" = "Uni har bir a’zo chatlar ro‘yxatida va guruh tepasida ko‘radi.";
 
-"air_group_settings_group_name_locked" = "Nomni faqat asoschi va moderatorlar oʻzgartiradi.";
+"air_group_settings_group_name_locked" = "Nomni faqat asoschi va moderatorlar o‘zgartiradi.";
 
-"air_group_settings_group_name_not_observers" = "Kuzatuvchilardan boshqa hamma nomni oʻzgartira oladi.";
+"air_group_settings_group_name_not_observers" = "Kuzatuvchilardan boshqa hamma nomni o‘zgartira oladi.";
 
-"air_group_settings_group_name_lock" = "Nomni faqat asoschi va moderatorlar oʻzgartiradi";
+"air_group_settings_group_name_lock" = "Nomni faqat asoschi va moderatorlar o‘zgartiradi";
 
-"air_group_settings_group_name_empty" = "Nom boʻsh boʻlishi mumkin emas.";
+"air_group_settings_group_name_empty" = "Nom bo‘sh bo‘lishi mumkin emas.";
 
-"air_group_settings_join" = "Kim qoʻshila oladi";
+"air_group_settings_join" = "Kim qo‘shila oladi";
 
-"air_group_settings_password_set" = "Oʻrnatilgan";
+"air_group_settings_password_set" = "O‘rnatilgan";
 
-"air_group_settings_password_none" = "Yoʻq";
+"air_group_settings_password_none" = "Yo‘q";
 
-"air_group_settings_password_note" = "Yangi a’zolarga parol kerak boʻladi. Guruhdagilar unda qoladi.";
+"air_group_settings_password_note" = "Yangi a’zolarga parol kerak bo‘ladi. Guruhdagilar unda qoladi.";
 
 "air_group_settings_limit" = "A’zolar chegarasi";
 
-"air_group_settings_limit_full" = "Guruh toʻla: chegara oshirilmaguncha yangi a’zolar qoʻshila olmaydi.";
+"air_group_settings_limit_full" = "Guruh to‘la: chegara oshirilmaguncha yangi a’zolar qo‘shila olmaydi.";
 
 "air_group_settings_write" = "Kim yoza oladi";
 
 "air_group_voice_all_note" = "Kuzatuvchilardan boshqa hamma.";
 
-"air_group_settings_founder_only" = "Buni guruh asoschisi oʻzgartiradi.";
+"air_group_settings_founder_only" = "Buni guruh asoschisi o‘zgartiradi.";
 
 "air_group_settings_saved" = "Saqlandi";
 
 /* KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 6): the founder's choice History for new members, and a picture a new member got as a preview. %1$d is the most messages (500), %2$d the days (7). */
 "air_group_settings_history" = "Yangi a’zolar uchun tarix";
 
-"air_group_settings_history_visible" = "Koʻrinadi";
+"air_group_settings_history_visible" = "Ko‘rinadi";
 
 "air_group_settings_history_hidden" = "Yashirin";
 
-"air_group_settings_history_visible_note" = "Yangi a’zolar onlayn a’zodan soʻnggi %2$d kunlik %1$d tagacha xabar oladi.";
+"air_group_settings_history_visible_note" = "Yangi a’zolar onlayn a’zodan so‘nggi %2$d kunlik %1$d tagacha xabar oladi.";
 
-"air_group_settings_history_hidden_note_public" = "Yangi a’zolar faqat taxminan soʻnggi 2 soatlik xabarlarni oladi.";
+"air_group_settings_history_hidden_note_public" = "Yangi a’zolar faqat taxminan so‘nggi 2 soatlik xabarlarni oladi.";
 
 "air_group_settings_history_hidden_note_private" = "Yangi a’zolar avvalgi xabarlarni olmaydi.";
 
-"air_history_preview_only" = "Faqat kichik nusxa: rasm siz qoʻshilishingizdan oldin yuborilgan.";
+"air_history_preview_only" = "Faqat kichik nusxa: rasm siz qo‘shilishingizdan oldin yuborilgan.";
 
 "air_group_password_remove" = "Parolni olib tashlash";
 
 "air_group_password_removed" = "Parol olib tashlandi";
 
-"air_group_name_empty" = "Nom boʻsh boʻlishi mumkin emas.";
+"air_group_name_empty" = "Nom bo‘sh bo‘lishi mumkin emas.";
 
-"air_group_limit_range" = "Chegara 1 dan 65 535 gacha boʻlgan son.";
+"air_group_limit_range" = "Chegara 1 dan 65 535 gacha bo‘lgan son.";
 
-"air_join_title" = "Guruhga qoʻshilish";
+"air_join_title" = "Guruhga qo‘shilish";
 
 "air_join_key_placeholder" = "64 ta belgidan iborat kalit";
 
-"air_join_key_hint" = "Guruh kaliti uning kartochkasida: a’zodan u yerda «Nusxalash»ni bosishini yoki QR-kodni koʻrsatishini soʻrang.";
+"air_join_key_hint" = "Guruh kaliti uning kartochkasida: a’zodan u yerda «Nusxalash»ni bosishini yoki QR-kodni ko‘rsatishini so‘rang.";
 
 "air_join_key_partial_format" = "64 ta belgidan %d tasi";
 
 "air_join_key_not_key" = "Bu guruh kaliti emas: kalit 64 ta belgidan, raqamlar va A dan F gacha harflardan iborat.";
 
-"air_join_key_person" = "Bu guruh kaliti emas, odamning ID’si. Odam «Yangi kontakt» orqali qoʻshiladi.";
+"air_join_key_person" = "Bu guruh kaliti emas, odamning ID’si. Odam «Yangi kontakt» orqali qo‘shiladi.";
 
 "air_join_key_member" = "Siz allaqachon bu guruhdasiz.";
 
 "air_join_open_group" = "Guruhni ochish";
 
-"air_join_password_placeholder" = "Agar asoschi oʻrnatgan boʻlsa";
+"air_join_password_placeholder" = "Agar asoschi o‘rnatgan bo‘lsa";
 
-"air_join_password_note" = "Guruhda parol boʻlmasa, boʻsh qoldiring.";
+"air_join_password_note" = "Guruhda parol bo‘lmasa, bo‘sh qoldiring.";
 
-"air_join_how" = "Guruh uning a’zolaridan biri onlayn boʻlganda topiladi. Agar ular orasida kontaktingiz boʻlsa, Khandaq undan sizga taklif yuborishni soʻraydi.";
+"air_join_how" = "Guruh uning a’zolaridan biri onlayn bo‘lganda topiladi. Agar ular orasida kontaktingiz bo‘lsa, Khandaq undan sizga taklif yuborishni so‘raydi.";
 
 "air_join_why_key" = "Avval guruh kaliti";
 
-"air_cmd_join_group" = "Shu kalit bilan guruhga qoʻshilish";
+"air_cmd_join_group" = "Shu kalit bilan guruhga qo‘shilish";
 
 "air_cmd_group_note" = "64 ta belgi, guruh kalitidagi kabi";
 
 "air_cmd_member_format" = "«%2$@» guruhidagi «%1$@»";
 
-"air_cmd_member_note" = "Kontakt soʻrovini yuborish";
+"air_cmd_member_note" = "Kontakt so‘rovini yuborish";
 
 /* Stage 5: Password and PIN */
 "air_security_pin" = "Ilova qulfi";
 
-"air_security_pin_note" = "Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt oʻtgach PIN-kod yoki parol soʻraydi.";
+"air_security_pin_note" = "Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt o‘tgach PIN-kod yoki parol so‘raydi.";
 
 "air_security_lock" = "Ilova qulfi";
 
@@ -3034,7 +3034,7 @@
 
 "air_lock_now" = "Hozir qulflash";
 
-"air_lock_switcher_note" = "Qulf yoqilgan paytda ilovalar almashtirgichida Khandaq yopiq koʻrinadi, qoʻngʻiroq vaqtida ham.";
+"air_lock_switcher_note" = "Qulf yoqilgan paytda ilovalar almashtirgichida Khandaq yopiq ko‘rinadi, qo‘ng‘iroq vaqtida ham.";
 
 "air_lock_level2_row" = "Profilni faqat PIN-kod bilan ochish";
 
@@ -3042,23 +3042,23 @@
 
 "air_lock_level2_question" = "Profil faqat PIN-kod bilan ochilsinmi?";
 
-"air_lock_level2_warning" = "PIN-kodni unutsangiz, profil faqat tiklash kaliti bilan yoki, agar paroli boʻlsa, paroli bilan ochiladi. Ularsiz profil yoʻqoladi.";
+"air_lock_level2_warning" = "PIN-kodni unutsangiz, profil faqat tiklash kaliti bilan yoki, agar paroli bo‘lsa, paroli bilan ochiladi. Ularsiz profil yo‘qoladi.";
 
 "air_lock_level2_verb" = "Yoqish";
 
-"air_lock_open_failed" = "Profilni ochib boʻlmadi. Qayta urinib koʻring.";
+"air_lock_open_failed" = "Profilni ochib bo‘lmadi. Qayta urinib ko‘ring.";
 
-"air_level2_no_password_change" = "Profil faqat PIN-kod bilan ochiladigan paytda uning parolini oʻzgartirib boʻlmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» boʻlimida oʻchiring.";
+"air_level2_no_password_change" = "Profil faqat PIN-kod bilan ochiladigan paytda uning parolini o‘zgartirib bo‘lmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» bo‘limida o‘chiring.";
 
 "air_lock_level2_first_question" = "Avval profil PIN-kodsiz ochilsinmi?";
 
-"air_lock_level2_first_note" = "Profil faqat PIN-kod bilan ochiladi, shuning uchun bu oʻchirilmaguncha qulf yoqilgan qoladi. Shundan soʻng qulfni oʻchirishingiz mumkin.";
+"air_lock_level2_first_note" = "Profil faqat PIN-kod bilan ochiladi, shuning uchun bu o‘chirilmaguncha qulf yoqilgan qoladi. Shundan so‘ng qulfni o‘chirishingiz mumkin.";
 
-"air_lock_level2_off_verb" = "Oʻchirish";
+"air_lock_level2_off_verb" = "O‘chirish";
 
 "air_lock_forgot" = "PIN-kodni unutdingizmi?";
 
-"air_lock_forgot_message" = "Tiklash kaliti yoki, agar profilda parol boʻlsa, profil paroli bilan oching. Soʻng yangi PIN-kod tanlang.";
+"air_lock_forgot_message" = "Tiklash kaliti yoki, agar profilda parol bo‘lsa, profil paroli bilan oching. So‘ng yangi PIN-kod tanlang.";
 
 "air_lock_use_recovery" = "Tiklash kalitidan foydalanish";
 
@@ -3068,37 +3068,37 @@
 
 "air_lock_not_recovery" = "Bu tiklash kaliti emas. Uning 28 ta belgisini tekshiring.";
 
-"air_lock_set_new_title" = "Yangi PIN-kod oʻrnating";
+"air_lock_set_new_title" = "Yangi PIN-kod o‘rnating";
 
 "air_lock_set_new_message" = "Siz Khandaq’ni PIN-kodsiz ochdingiz. Yangisini tanlang; siz yangi tiklash kalitini ham olasiz.";
 
 "air_lock_recovery_title" = "Tiklash kalitingiz";
 
-"air_lock_recovery_message" = "Bu kalitni yozib qoʻying va bu qurilmadan uzoqda saqlang. PIN-kodni unutsangiz, Khandaq shu kalit bilan ochiladi. Kalit faqat hozir koʻrsatiladi.";
+"air_lock_recovery_message" = "Bu kalitni yozib qo‘ying va bu qurilmadan uzoqda saqlang. PIN-kodni unutsangiz, Khandaq shu kalit bilan ochiladi. Kalit faqat hozir ko‘rsatiladi.";
 
 "air_lock_recovery_kept" = "Yozib oldim";
 
 "air_lock_recovery_declined_title" = "Tiklash kalitisiz";
 
-"air_lock_recovery_declined" = "Kalitsiz unutilgan PIN-kodni faqat profil paroli bilan (agar u boʻlsa) yoki hamma narsani oʻchirib chetlab oʻtish mumkin.";
+"air_lock_recovery_declined" = "Kalitsiz unutilgan PIN-kodni faqat profil paroli bilan (agar u bo‘lsa) yoki hamma narsani o‘chirib chetlab o‘tish mumkin.";
 
 "air_lock_new_recovery" = "Yangi tiklash kaliti";
 
-"air_lock_new_recovery_detail" = "Har qanday oldingi kalit hech narsani ochmay qoʻyadi.";
+"air_lock_new_recovery_detail" = "Har qanday oldingi kalit hech narsani ochmay qo‘yadi.";
 
-"air_lock_erase" = "Hammasini oʻchirish";
+"air_lock_erase" = "Hammasini o‘chirish";
 
-"air_lock_erase_detail" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham oʻchiriladi.";
+"air_lock_erase_detail" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham o‘chiriladi.";
 
-"air_lock_erase_title" = "Bu qurilmadagi hamma narsa oʻchirilsinmi?";
+"air_lock_erase_title" = "Bu qurilmadagi hamma narsa o‘chirilsinmi?";
 
-"air_lock_erase_message" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham oʻchiriladi. Buni ortga qaytarib boʻlmaydi.";
+"air_lock_erase_message" = "Bu qurilmadagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham o‘chiriladi. Buni ortga qaytarib bo‘lmaydi.";
 
-"air_lock_erase_hold" = "Oʻchirish uchun «Hammasini oʻchirish» tugmasini %@ soniya bosib turing.";
+"air_lock_erase_hold" = "O‘chirish uchun «Hammasini o‘chirish» tugmasini %@ soniya bosib turing.";
 
-"air_lock_erase_failed_title" = "Hech narsa oʻchirilmadi";
+"air_lock_erase_failed_title" = "Hech narsa o‘chirilmadi";
 
-"air_lock_erase_failed" = "Khandaq oʻchirishni boshlay olmadi. Qayta urinib koʻring.";
+"air_lock_erase_failed" = "Khandaq o‘chirishni boshlay olmadi. Qayta urinib ko‘ring.";
 
 "air_security_lock_note" = "Khandaq’dan chiqqan paytingizdan boshlab hisoblanadi.";
 
@@ -3106,9 +3106,9 @@
 
 "air_security_touch_id" = "Touch ID bilan ochish";
 
-"air_security_biometrics_note" = "PIN-kod oʻrniga. Khandaq PIN-kod bilan ham ochiladi.";
+"air_security_biometrics_note" = "PIN-kod o‘rniga. Khandaq PIN-kod bilan ham ochiladi.";
 
-"air_lock_biometric_note" = "Telefon taniydigan barmoq izingiz yoki yuzingiz Khandaq’ni ochadi. Khandaq ularni hech qachon koʻrmaydi va saqlamaydi.";
+"air_lock_biometric_note" = "Telefon taniydigan barmoq izingiz yoki yuzingiz Khandaq’ni ochadi. Khandaq ularni hech qachon ko‘rmaydi va saqlamaydi.";
 
 "air_lock_biometric_title" = "Khandaq qulfini ochish";
 
@@ -3116,22 +3116,22 @@
 
 "air_lock_biometric_use_pin" = "PIN-koddan foydalanish";
 
-"air_lock_biometric_invalidated" = "Bu telefonga yangi barmoq izi yoki yuz qoʻshildi, shuning uchun biometrik qulfdan chiqarish oʻchirildi. PIN-kodni kiriting, soʻng uni qayta yoqing.";
+"air_lock_biometric_invalidated" = "Bu telefonga yangi barmoq izi yoki yuz qo‘shildi, shuning uchun biometrik qulfdan chiqarish o‘chirildi. PIN-kodni kiriting, so‘ng uni qayta yoqing.";
 
 "air_security_password_section" = "Profil paroli";
 
-"air_security_password_note" = "Shu qurilmadagi profil u bilan shifrlangan. Parolni tiklab boʻlmaydi: serverlar yoʻq.";
+"air_security_password_note" = "Shu qurilmadagi profil u bilan shifrlangan. Parolni tiklab bo‘lmaydi: serverlar yo‘q.";
 
-"air_security_device_key_note" = "Profil shu qurilmaning Keychain’idagi kalit bilan ochiladi. Parol bilan uni boshqa qurilmaga koʻchirish mumkin.";
+"air_security_device_key_note" = "Profil shu qurilmaning Keychain’idagi kalit bilan ochiladi. Parol bilan uni boshqa qurilmaga ko‘chirish mumkin.";
 
 /* Stage 5: a profile whose key is not on this device */
-"air_signin_key_missing" = "Bu profil parolsiz, u yaratilgan qurilmaning kaliti bilan ochilgan. Bu qurilmada u kalit yoʻq, shuning uchun profil bu yerda ochilmaydi.";
+"air_signin_key_missing" = "Bu profil parolsiz, u yaratilgan qurilmaning kaliti bilan ochilgan. Bu qurilmada u kalit yo‘q, shuning uchun profil bu yerda ochilmaydi.";
 
-"air_signin_key_missing_note" = "Agar oʻsha qurilma qoʻlingizda boʻlsa, u yerda «Parol va PIN-kod» boʻlimida parol oʻrnating, profilni eksport qiling va faylni shu yerga koʻchiring.";
+"air_signin_key_missing_note" = "Agar o‘sha qurilma qo‘lingizda bo‘lsa, u yerda «Parol va PIN-kod» bo‘limida parol o‘rnating, profilni eksport qiling va faylni shu yerga ko‘chiring.";
 
-"air_signin_key_missing_short" = "Bu qurilmada kalit yoʻq";
+"air_signin_key_missing_short" = "Bu qurilmada kalit yo‘q";
 
-"air_signin_key_missing_move" = "Profilni koʻchirish";
+"air_signin_key_missing_move" = "Profilni ko‘chirish";
 
 /* KHANDAQ (names, docs/NAMES.md §3.5): an own name that breaks a rule of names. */
 "own_name_not_allowed" = "Ismingizda ruxsat etilmagan belgilar bor";
@@ -3140,7 +3140,7 @@
 
 "own_name_banner_close" = "Yopish";
 
-"own_name_not_saved" = "Ismni saqlab boʻlmadi. Qayta urinib koʻring.";
+"own_name_not_saved" = "Ismni saqlab bo‘lmadi. Qayta urinib ko‘ring.";
 
 "own_name_title" = "Ismingiz";
 
@@ -3165,13 +3165,13 @@
 
 "update_later" = "Keyinroq";
 
-"update_reason_security" = "Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz boʻlishi uchun yangilang.";
+"update_reason_security" = "Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz bo‘lishi uchun yangilang.";
 
 "update_reason_compatibility" = "Bu versiya Khandaq’ning hozirgi versiyalari bilan endi ishlamaydi. Aloqada qolish uchun yangilang.";
 
-"update_busy" = "Qoʻngʻiroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.";
+"update_busy" = "Qo‘ng‘iroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.";
 
-"update_store_failed" = "%@ ochilmadi. Uni oʻzingiz oching va Khandaq’ni u yerda yangilang.";
+"update_store_failed" = "%@ ochilmadi. Uni o‘zingiz oching va Khandaq’ni u yerda yangilang.";
 
 "update_continue" = "Hozircha davom etish";
 
@@ -3181,11 +3181,11 @@
 
 "update_checking" = "Tekshirilmoqda";
 
-"update_latest" = "Sizda soʻnggi versiya";
+"update_latest" = "Sizda so‘nggi versiya";
 
-"update_failed" = "Tekshirib boʻlmadi. Keyinroq qayta urinib koʻring.";
+"update_failed" = "Tekshirib bo‘lmadi. Keyinroq qayta urinib ko‘ring.";
 
-"update_offline" = "Tarmoq yoʻq. Onlayn boʻlganingizda qayta tekshiring.";
+"update_offline" = "Tarmoq yo‘q. Onlayn bo‘lganingizda qayta tekshiring.";
 
 "update_available" = "%@ versiyasi mavjud";
 
@@ -3194,9 +3194,9 @@
 
 "air_forward_search" = "Chatlarni qidirish";
 
-"air_forward_none" = "Bunday nomli chat yoʻq";
+"air_forward_none" = "Bunday nomli chat yo‘q";
 
-"air_forward_comment_hint" = "Izoh qoʻshish";
+"air_forward_comment_hint" = "Izoh qo‘shish";
 
 "air_forward_send_format" = "Yuborish (%d)";
 
@@ -3208,11 +3208,11 @@
 
 "air_forward_not_sent" = "%1$@ chatiga yuborilmadi: %2$@";
 
-"air_forward_deleted" = "Oʻchirilgan xabar uzatilmadi";
+"air_forward_deleted" = "O‘chirilgan xabar uzatilmadi";
 
-"air_forward_read_only" = "Faqat oʻqish";
+"air_forward_read_only" = "Faqat o‘qish";
 
-"air_forward_files_away" = "Hali shu qurilmada boʻlmagan fayllarni uzatib boʻlmaydi";
+"air_forward_files_away" = "Hali shu qurilmada bo‘lmagan fayllarni uzatib bo‘lmaydi";
 
 "air_msg_save_to_saved" = "«Saqlangan xabarlar»ga saqlash";
 
@@ -3225,23 +3225,23 @@
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolingizni kiriting";
 
-"air_lock_wrong_password" = "Parol notoʻgʻri.";
+"air_lock_wrong_password" = "Parol noto‘g‘ri.";
 
-"air_lock_wait" = "Urinishlar juda koʻp. %@ oʻtgach qayta urinib koʻring.";
+"air_lock_wait" = "Urinishlar juda ko‘p. %@ o‘tgach qayta urinib ko‘ring.";
 
-"air_lock_no_answer" = "Qurilmaning kalitlar ombori javob bermadi. Qayta urinib koʻring.";
+"air_lock_no_answer" = "Qurilmaning kalitlar ombori javob bermadi. Qayta urinib ko‘ring.";
 
-"air_lock_cannot_use_pin" = "Bu PIN-koddan foydalanib boʻlmaydi. Boshqasini tanlang.";
+"air_lock_cannot_use_pin" = "Bu PIN-koddan foydalanib bo‘lmaydi. Boshqasini tanlang.";
 
-"air_lock_cannot_use_password" = "Bu paroldan foydalanib boʻlmaydi. Boshqasini tanlang.";
+"air_lock_cannot_use_password" = "Bu paroldan foydalanib bo‘lmaydi. Boshqasini tanlang.";
 
-"air_lock_not_written" = "Hech narsa yozilmadi. Qayta urinib koʻring.";
+"air_lock_not_written" = "Hech narsa yozilmadi. Qayta urinib ko‘ring.";
 
 "air_space_create" = "Ikkinchi makon yaratish";
 
-"air_space_create_detail" = "Oʻz chatlari, kontaktlari va Khandaq ID’si bor, oʻsha qulf ekranida oʻz PIN-kodi bilan ochiladi.";
+"air_space_create_detail" = "O‘z chatlari, kontaktlari va Khandaq ID’si bor, o‘sha qulf ekranida o‘z PIN-kodi bilan ochiladi.";
 
-"air_space_replace_warning" = "Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Joriy makoningizga tegilmaydi.";
+"air_space_replace_warning" = "Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga o‘chiradi. Joriy makoningizga tegilmaydi.";
 
 "air_space_create_verb" = "Davom etish";
 
@@ -3251,31 +3251,31 @@
 
 "air_space_created" = "Ikkinchi makon tayyor. Khandaq’ni qulflang va ochish uchun uning PIN-kodini kiriting.";
 
-"air_space_delete" = "Bu makonni oʻchirish";
+"air_space_delete" = "Bu makonni o‘chirish";
 
-"air_space_delete_detail" = "Uning chatlari, kontaktlari, fayllari va sozlamalari oʻchiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.";
+"air_space_delete_detail" = "Uning chatlari, kontaktlari, fayllari va sozlamalari o‘chiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.";
 
-"air_space_delete_warning" = "Bu ushbu makonni chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Boshqa makoningizga tegilmaydi.";
+"air_space_delete_warning" = "Bu ushbu makonni chatlari, kontaktlari, fayllari va sozlamalari bilan birga o‘chiradi. Boshqa makoningizga tegilmaydi.";
 
-"air_space_delete_verb" = "Oʻchirish";
+"air_space_delete_verb" = "O‘chirish";
 
-"air_space_lock_off_question" = "Qulf oʻchirilsinmi?";
+"air_space_lock_off_question" = "Qulf o‘chirilsinmi?";
 
-"air_space_lock_off_verb" = "Oʻchirish";
+"air_space_lock_off_verb" = "O‘chirish";
 
 "air_space_biometric" = "Bu makonni biometrika bilan ochish";
 
-"air_space_biometric_warning" = "Bu telefonni yuzingiz yoki barmoq izingiz bilan ocha oladigan har kim bu makonni ochadi va uning mavjudligini koʻradi.";
+"air_space_biometric_warning" = "Bu telefonni yuzingiz yoki barmoq izingiz bilan ocha oladigan har kim bu makonni ochadi va uning mavjudligini ko‘radi.";
 
 "air_space_biometric_verb" = "Yoqish";
 
-"air_lock_change_pin" = "PIN-kodni oʻzgartirish";
+"air_lock_change_pin" = "PIN-kodni o‘zgartirish";
 
 "air_lock_current_pin" = "Joriy PIN-kodni kiriting";
 
 "air_lock_new_pin" = "Yangi PIN-kod";
 
-"air_lock_changed" = "Qulf oʻzgartirildi.";
+"air_lock_changed" = "Qulf o‘zgartirildi.";
 
 /* KHANDAQ (SEC-01, docs/DESIGN-spaces.md 6, 7.2, 13.3): PIN or password, erasing after ten wrong tries and the tries left, Forgot password?, a lock that takes a password. */
 "air_lock_format_row" = "PIN-kod yoki parol";
@@ -3286,31 +3286,31 @@
 
 "air_lock_format_password" = "Parol";
 
-"air_lock_format_title" = "Oʻzgartirish: %@";
+"air_lock_format_title" = "O‘zgartirish: %@";
 
-"air_lock_format_message" = "Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qoʻyadi.";
+"air_lock_format_message" = "Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qo‘yadi.";
 
-"air_lock_change" = "Oʻzgartirish";
+"air_lock_change" = "O‘zgartirish";
 
-"air_lock_change_password" = "Qulf parolini oʻzgartirish";
+"air_lock_change_password" = "Qulf parolini o‘zgartirish";
 
 "air_lock_new_password" = "Yangi parol";
 
 "air_lock_repeat_password" = "Parolni takrorlang";
 
-"air_lock_password_mismatch" = "Parollar mos kelmadi. Uni qayta oʻrnating.";
+"air_lock_password_mismatch" = "Parollar mos kelmadi. Uni qayta o‘rnating.";
 
 "air_lock_forgot_password" = "Parolni unutdingizmi?";
 
-"air_lock_set_password" = "Parol oʻrnatish";
+"air_lock_set_password" = "Parol o‘rnatish";
 
 "air_lock_current_password" = "Joriy parolni kiriting";
 
-"air_lock_erase_after_ten" = "%ld ta notoʻgʻri urinishdan keyin oʻchirish";
+"air_lock_erase_after_ten" = "%ld ta noto‘g‘ri urinishdan keyin o‘chirish";
 
-"air_lock_erase_after_ten_detail" = "Ketma-ket oʻnta notoʻgʻri urinishdan keyin Khandaq bu qurilmada saqlaydigan hamma narsa oʻchiriladi.";
+"air_lock_erase_after_ten_detail" = "Ketma-ket o‘nta noto‘g‘ri urinishdan keyin Khandaq bu qurilmada saqlaydigan hamma narsa o‘chiriladi.";
 
-"air_lock_remaining" = "Bu qurilmadagi hamma narsa oʻchirilishigacha qolgan urinishlar: %ld.";
+"air_lock_remaining" = "Bu qurilmadagi hamma narsa o‘chirilishigacha qolgan urinishlar: %ld.";
 
 /* KHANDAQ (task 25): the words of a notification (PushPreviewText, the push extension and the app alike); the marks before them stay in the code. {e} is the emoji of a reaction, {b} the words reacted to. */
 "push_preview_new_message" = "Yangi xabar";
@@ -3359,37 +3359,37 @@
 
 "name_error_too_long" = "Ism juda uzun. Undan {remove} ta belgini olib tashlang.";
 
-"name_error_markup" = "Ismda HTML va kodga ruxsat yoʻq. Faqat harf va raqamlardan foydalaning.";
+"name_error_markup" = "Ismda HTML va kodga ruxsat yo‘q. Faqat harf va raqamlardan foydalaning.";
 
-"name_error_digit" = "Ismda bu raqam belgisiga ruxsat yoʻq: «{char}». Oddiy harf va raqamlardan foydalaning.";
+"name_error_digit" = "Ismda bu raqam belgisiga ruxsat yo‘q: «{char}». Oddiy harf va raqamlardan foydalaning.";
 
-"name_error_punctuation" = "Chiziqcha yoki apostrof faqat ikki harf orasida turishi mumkin; boshqa tinish belgilariga ruxsat yoʻq: «{char}».";
+"name_error_punctuation" = "Chiziqcha yoki apostrof faqat ikki harf orasida turishi mumkin; boshqa tinish belgilariga ruxsat yo‘q: «{char}».";
 
-"name_error_symbol" = "Ismda maxsus belgilarga ruxsat yoʻq: «{char}». Faqat harf va raqamlardan foydalaning.";
+"name_error_symbol" = "Ismda maxsus belgilarga ruxsat yo‘q: «{char}». Faqat harf va raqamlardan foydalaning.";
 
-"name_error_emoji" = "Ismda emojiga ruxsat yoʻq. Ularni olib tashlang.";
+"name_error_emoji" = "Ismda emojiga ruxsat yo‘q. Ularni olib tashlang.";
 
-"name_error_space" = "Soʻzlarni tabulyatsiya yoki qator koʻchirish bilan emas, faqat oddiy boʻshliq bilan ajrating.";
+"name_error_space" = "So‘zlarni tabulyatsiya yoki qator ko‘chirish bilan emas, faqat oddiy bo‘shliq bilan ajrating.";
 
-"name_error_double_space" = "Soʻzlar orasida bitta boʻshliq qoldiring.";
+"name_error_double_space" = "So‘zlar orasida bitta bo‘shliq qoldiring.";
 
-"name_error_invisible" = "Ismda koʻrinmas belgilar bor. Ularni oʻchiring yoki ismni qayta yozing.";
+"name_error_invisible" = "Ismda ko‘rinmas belgilar bor. Ularni o‘chiring yoki ismni qayta yozing.";
 
-"name_error_unsupported" = "Ismda qoʻllab-quvvatlanmaydigan belgi bor. Ismni qayta yozing.";
+"name_error_unsupported" = "Ismda qo‘llab-quvvatlanmaydigan belgi bor. Ismni qayta yozing.";
 
-"name_error_mark_without_letter" = "Urgʻu yoki unli belgisi harfdan keyin turishi kerak.";
+"name_error_mark_without_letter" = "Urg‘u yoki unli belgisi harfdan keyin turishi kerak.";
 
-"name_error_too_many_marks" = "Bitta harfda belgilar juda koʻp: koʻpi bilan {max} ta har xil belgi qoldiring.";
+"name_error_too_many_marks" = "Bitta harfda belgilar juda ko‘p: ko‘pi bilan {max} ta har xil belgi qoldiring.";
 
-"name_error_compat_char" = "Bezatilgan harf va raqamlar oʻrniga oddiylaridan foydalaning: «{char}».";
+"name_error_compat_char" = "Bezatilgan harf va raqamlar o‘rniga oddiylaridan foydalaning: «{char}».";
 
-"name_error_mixed_script" = "«{word}» soʻzida turli alifbolar aralashgan. Har bir soʻzni bitta alifboda yozing.";
+"name_error_mixed_script" = "«{word}» so‘zida turli alifbolar aralashgan. Har bir so‘zni bitta alifboda yozing.";
 
-"name_error_no_letter" = "Ismda kamida bitta harf boʻlishi kerak.";
+"name_error_no_letter" = "Ismda kamida bitta harf bo‘lishi kerak.";
 
 "name_error_mixed_digits" = "Ismda turli yozuv tizimlarining raqamlari aralashgan: «{char}». Barcha raqamlarni bir xil yozing.";
 
-"name_error_username_space" = "Foydalanuvchi nomida boʻshliq boʻlishi mumkin emas.";
+"name_error_username_space" = "Foydalanuvchi nomida bo‘shliq bo‘lishi mumkin emas.";
 
 "name_fallback_member" = "A’zo";
 
@@ -3404,23 +3404,23 @@
 
 "voice_message_record" = "Ovozli xabar yozish";
 
-"video_message_switch_to_video" = "Video xabarlarga oʻtish";
+"video_message_switch_to_video" = "Video xabarlarga o‘tish";
 
-"video_message_switch_to_voice" = "Ovozli xabarlarga oʻtish";
+"video_message_switch_to_voice" = "Ovozli xabarlarga o‘tish";
 
 "video_message_slide_to_cancel" = "Bekor qilish uchun suring";
 
 "video_message_switch_camera" = "Kamerani almashtirish";
 
-"video_message_stop" = "Toʻxtatish";
+"video_message_stop" = "To‘xtatish";
 
 "video_message_access" = "Video xabar yozish uchun Khandaq’ga kamera va mikrofon kerak.";
 
-"video_message_failed" = "Video xabarni yozib boʻlmadi.";
+"video_message_failed" = "Video xabarni yozib bo‘lmadi.";
 
 "video_message_spoken_from_format" = "Video xabar, %1$@, yuboruvchi: %2$@";
 
-"video_message_not_played" = "Hali koʻrilmagan";
+"video_message_not_played" = "Hali ko‘rilmagan";
 
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Keyingi ovozli xabar";
@@ -3428,17 +3428,17 @@
 "play_next_circle_spoken" = "Keyingi video xabar";
 
 /* GRP-10 (docs/GROUP-SETTINGS.md section 4, rules 6 and 9): an invitation to a group with a password, Enter password after a refusal for it, and the line while the join by the group's ID waits. */
-"air_invite_join_password" = "Parol bilan qoʻshilish";
+"air_invite_join_password" = "Parol bilan qo‘shilish";
 
-"air_group_password_if_set" = "Agar asoschi oʻrnatgan boʻlsa";
+"air_group_password_if_set" = "Agar asoschi o‘rnatgan bo‘lsa";
 
 "air_group_enter_password" = "Parolni kiriting";
 
-"air_group_rejoin_new_member" = "Guruhga yana yangi a’zo sifatida qoʻshilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.";
+"air_group_rejoin_new_member" = "Guruhga yana yangi a’zo sifatida qo‘shilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.";
 
-"air_group_ask_inviter_format" = "Guruh ochilmasa, %@ ismli kishidan sizni qayta taklif qilishini soʻrang.";
+"air_group_ask_inviter_format" = "Guruh ochilmasa, %@ ismli kishidan sizni qayta taklif qilishini so‘rang.";
 
-"air_group_ask_member" = "Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini soʻrang.";
+"air_group_ask_member" = "Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini so‘rang.";
 
 /* X-1 (docs/MESSAGE-MENU.md section 5): the menu of a chat's row, Invite to group (To new group, then each group; %@ is the group's name, then that item for a group the contact is in already) and Copy Group ID; Delete of a group (docs/GROUP-SETTINGS.md section 8, rule 5), %@ the group's name. */
 "air_menu_invite_to_group" = "Guruhga taklif qilish";
@@ -3451,12 +3451,12 @@
 
 "air_menu_copy_group_id" = "Guruh ID’sini nusxalash";
 
-"air_group_delete_title_format" = "%@ oʻchirilsinmi?";
+"air_group_delete_title_format" = "%@ o‘chirilsinmi?";
 
-"air_group_delete_message" = "Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.";
+"air_group_delete_message" = "Guruh, uning xabarlari va fayllari shu qurilmadan o‘chiriladi. Agar hali guruhda bo‘lsangiz, uni tark etasiz.";
 
 /* Export profile: the line of its sheet */
-"air_backup_export_line" = "Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz boʻladi, boshqa Tox ilovasiga oʻtish uchun.";
+"air_backup_export_line" = "Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz bo‘ladi, boshqa Tox ilovasiga o‘tish uchun.";
 
 /* Export profile: the main button, opens the sheet of a backup */
 "air_backup_make" = "Shifrlangan zaxira nusxa yaratish";
@@ -3468,7 +3468,7 @@
 "air_backup_title" = "Shifrlangan zaxira nusxa";
 
 /* the sheet of a backup: the line under the title */
-"air_backup_warning" = "Bu parol butun profilni himoya qiladi: xabarlar, media va shaxsiy kalit. Uni yoʻqotsangiz, zaxira nusxani ochib boʻlmaydi; tiklash imkoni yoʻq.";
+"air_backup_warning" = "Bu parol butun profilni himoya qiladi: xabarlar, media va shaxsiy kalit. Uni yo‘qotsangiz, zaxira nusxani ochib bo‘lmaydi; tiklash imkoni yo‘q.";
 
 /* the sheet of a backup, and restoring one: the password's field */
 "air_backup_password" = "Zaxira nusxa paroli";
@@ -3477,13 +3477,13 @@
 "air_backup_repeat" = "Parolni takrorlang";
 
 /* the sheet of a backup: a switch, on by default; %@ the size of the files, such as 2.25 GB */
-"air_backup_include_files_format" = "Fayllarni qoʻshish (%@)";
+"air_backup_include_files_format" = "Fayllarni qo‘shish (%@)";
 
 /* the sheet of a backup: under Include files */
 "air_backup_include_files_note" = "Bu qurilmadagi har bir chatning suratlari, videolari, ovozli xabarlari va fayllari.";
 
 /* the sheet of a backup: a switch, off by default, shown only while a photo of a wallpaper is here; %@ its size */
-"air_backup_include_photos_format" = "Suratlarimni qoʻshish (%@)";
+"air_backup_include_photos_format" = "Suratlarimni qo‘shish (%@)";
 
 /* the sheet of a backup: its verb, writes the backup and asks where to keep it */
 "air_backup_choose_place" = "Qayerga saqlashni tanlash";
@@ -3495,10 +3495,10 @@
 "air_backup_created" = "Zaxira nusxa yaratildi.";
 
 /* a backup that failed for the space */
-"air_backup_no_space" = "Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli boʻsh joy yoʻq.";
+"air_backup_no_space" = "Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli bo‘sh joy yo‘q.";
 
 /* a backup that failed otherwise */
-"air_backup_not_written" = "Zaxira nusxa yaratilmadi: faylni u yerga yozib boʻlmadi.";
+"air_backup_not_written" = "Zaxira nusxa yaratilmadi: faylni u yerga yozib bo‘lmadi.";
 
 /* restoring a backup: the title of its password page */
 "air_restore_title" = "Zaxira nusxani tiklash";
@@ -3522,7 +3522,7 @@
 "air_restore_newer_messages" = "Yangiroq turdagi %d ta xabar tushirib qoldirildi.";
 
 /* restoring a backup: after what it holds, for a profile not here */
-"air_restore_beside" = "U alohida profil sifatida qoʻshiladi; bu yerdagi profillar qoladi.";
+"air_restore_beside" = "U alohida profil sifatida qo‘shiladi; bu yerdagi profillar qoladi.";
 
 /* restoring a backup: where it was made, in the line of what it holds */
 "air_restore_on_computer" = "kompyuter";
@@ -3543,31 +3543,31 @@
 "air_restore_done" = "Profil tiklandi.";
 
 /* once a backup is restored: what did not come */
-"air_restore_look_newer" = "Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.";
+"air_restore_look_newer" = "Ko‘rinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.";
 
 /* once a backup is restored: what did not come */
-"air_restore_no_files" = "Ayrim fayllar zaxira nusxada boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.";
+"air_restore_no_files" = "Ayrim fayllar zaxira nusxada bo‘lmagan; ular bu qurilmada yo‘qdek ko‘rsatiladi.";
 
 /* restoring a backup: why one made by an older Android app is refused */
-"air_restore_android_v1" = "Bu zaxira nusxa Android uchun Khandaq’ning eski versiyasida yaratilgan. Uni Android’da tiklang, soʻng u yerda yangi zaxira nusxa yarating.";
+"air_restore_android_v1" = "Bu zaxira nusxa Android uchun Khandaq’ning eski versiyasida yaratilgan. Uni Android’da tiklang, so‘ng u yerda yangi zaxira nusxa yarating.";
 
 /* restoring a backup: why one of a newer version is refused */
 "air_restore_newer" = "Bu zaxira nusxa Khandaq’ning yangiroq versiyasida yaratilgan. Avval ilovani yangilang.";
 
 /* restoring a backup: why a damaged one is refused */
-"air_restore_damaged" = "Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.";
+"air_restore_damaged" = "Zaxira nusxa shikastlangan va uni tiklab bo‘lmaydi.";
 
 /* restoring a backup: %1$@ the space it needs, %2$@ the space there is */
-"air_restore_no_room_format" = "Joy yetarli emas: zaxira nusxaga %1$@ kerak, %2$@ boʻsh.";
+"air_restore_no_room_format" = "Joy yetarli emas: zaxira nusxaga %1$@ kerak, %2$@ bo‘sh.";
 
 /* auto-delete (docs/AUTO-DELETE.md 9): the row of a chat with a person, its choices, and the default under Settings > Privacy */
-"air_autodelete_title" = "Xabarlarni avtomatik oʻchirish";
+"air_autodelete_title" = "Xabarlarni avtomatik o‘chirish";
 
 /* auto-delete: the row of our own timer in a group's settings */
-"air_autodelete_title_own" = "Xabarlarimni avtomatik oʻchirish";
+"air_autodelete_title_own" = "Xabarlarimni avtomatik o‘chirish";
 
 /* auto-delete: the value of no timer */
-"air_autodelete_off" = "Oʻchiq";
+"air_autodelete_off" = "O‘chiq";
 
 /* auto-delete: the choice that opens the longer list of periods */
 "air_autodelete_other" = "Boshqa muddat";
@@ -3576,10 +3576,10 @@
 "air_autodelete_year" = "1 yil";
 
 /* auto-delete: the line under the menu of a message: %@ the time left, a period's name ("6 days") */
-"air_autodelete_remaining" = "Oʻchirilishiga qoldi: %@";
+"air_autodelete_remaining" = "O‘chirilishiga qoldi: %@";
 
 /* auto-delete: what a screen reader says of the small timer at the picture of a chat's header: %@ a period's name */
-"air_autodelete_spoken" = "Avtomatik oʻchirish: %@";
+"air_autodelete_spoken" = "Avtomatik o‘chirish: %@";
 
 /* auto-delete: the note under the choices of a chat with a person */
 "air_autodelete_note_person" = "Bu chatdagi yangi xabarlarga, ikkalangiz uchun ham amal qiladi. Avval yuborilgan xabarlar qoladi.";
@@ -3591,43 +3591,43 @@
 "air_autodelete_note_old" = "Khandaq’ning eski versiyalari va boshqa Tox ilovalari xabarlarni saqlab qoladi.";
 
 /* auto-delete: our change has not reached the person yet: %@ the person's name */
-"air_autodelete_waiting" = "%@ onlayn boʻlganda bu oʻzgarishni oladi.";
+"air_autodelete_waiting" = "%@ onlayn bo‘lganda bu o‘zgarishni oladi.";
 
 /* auto-delete: the person's app took no timer: %@ the person's name */
-"air_autodelete_unsupported" = "%@ ilovasi avtomatik oʻchirishni qoʻllab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.";
+"air_autodelete_unsupported" = "%@ ilovasi avtomatik o‘chirishni qo‘llab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.";
 
 /* auto-delete: the note of the default timer under Settings > Privacy */
-"air_autodelete_default_note" = "Biror kishi bilan yangi chatlarga va siz yaratgan yoki qoʻshilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar oʻz holicha qoladi.";
+"air_autodelete_default_note" = "Biror kishi bilan yangi chatlarga va siz yaratgan yoki qo‘shilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar o‘z holicha qoladi.";
 
 /* auto-delete: under the default timer, makes it the timer of the chats chosen */
-"air_autodelete_apply" = "Chatlarga qoʻllash";
+"air_autodelete_apply" = "Chatlarga qo‘llash";
 
 /* auto-delete: a service line: %@ a period's name */
-"air_autodelete_line_our_set" = "Siz xabarlarni %@ oʻtgach avtomatik oʻchiriladigan qilib sozladingiz.";
+"air_autodelete_line_our_set" = "Siz xabarlarni %@ o‘tgach avtomatik o‘chiriladigan qilib sozladingiz.";
 
 /* auto-delete: a service line */
-"air_autodelete_line_our_off" = "Siz avtomatik oʻchirishni bekor qildingiz.";
+"air_autodelete_line_our_off" = "Siz avtomatik o‘chirishni bekor qildingiz.";
 
 /* auto-delete: a service line: %@ a period's name */
-"air_autodelete_line_our_default" = "Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan %@ oʻtgach oʻchiriladi.";
+"air_autodelete_line_our_default" = "Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan %@ o‘tgach o‘chiriladi.";
 
 /* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
-"air_autodelete_line_their_set" = "%1$@ xabarlarni %2$@ oʻtgach avtomatik oʻchiriladigan qilib sozladi.";
+"air_autodelete_line_their_set" = "%1$@ xabarlarni %2$@ o‘tgach avtomatik o‘chiriladigan qilib sozladi.";
 
 /* auto-delete: a service line: %@ the person's name */
-"air_autodelete_line_their_off" = "%@ avtomatik oʻchirishni bekor qildi.";
+"air_autodelete_line_their_off" = "%@ avtomatik o‘chirishni bekor qildi.";
 
 /* auto-delete: a service line: %1$@ the person's name, %2$@ a period's name */
-"air_autodelete_line_their_default" = "%1$@ yangi chatlar uchun avtomatik oʻchirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2$@ oʻtgach oʻchiriladi.";
+"air_autodelete_line_their_default" = "%1$@ yangi chatlar uchun avtomatik o‘chirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2$@ o‘tgach o‘chiriladi.";
 
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
-"air_autodelete_line_own_set" = "Bu guruhdagi xabarlaringiz yuborilganidan %@ oʻtgach oʻchiriladi.";
+"air_autodelete_line_own_set" = "Bu guruhdagi xabarlaringiz yuborilganidan %@ o‘tgach o‘chiriladi.";
 
 /* auto-delete: a service line of our own timer in a group */
-"air_autodelete_line_own_off" = "Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.";
+"air_autodelete_line_own_off" = "Siz bu guruhdagi xabarlaringiz uchun avtomatik o‘chirishni bekor qildingiz.";
 
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
-"air_autodelete_line_own_default" = "Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %@ oʻtgach oʻchiriladi.";
+"air_autodelete_line_own_default" = "Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %@ o‘tgach o‘chiriladi.";
 
 "air_autodelete_days" = "%d kun";
 
@@ -3637,6 +3637,6 @@
 
 "air_autodelete_months" = "%d oy";
 
-"air_autodelete_restored" = "%d ta xabar allaqachon avtomatik oʻchirilgan edi.";
+"air_autodelete_restored" = "%d ta xabar allaqachon avtomatik o‘chirilgan edi.";
 
 "air_autodelete_weeks" = "%d hafta";

@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>Disabled</source>
-        <translation>Oʻchirilgan</translation>
+        <translation>O‘chirilgan</translation>
     </message>
     <message>
         <source>Select region</source>
@@ -53,7 +53,7 @@
     </message>
     <message>
         <source>Listen to your microphone while adjusting gain. Use headphones to avoid echo.</source>
-        <translation>Kuchaytirishni sozlayotganda mikrofoningizni tinglang. Exo boʻlmasligi uchun quloqchindan foydalaning.</translation>
+        <translation>Kuchaytirishni sozlayotganda mikrofoningizni tinglang. Exo bo‘lmasligi uchun quloqchindan foydalaning.</translation>
     </message>
     <message>
         <source>Echo cancellation</source>
@@ -61,7 +61,7 @@
     </message>
     <message>
         <source>In a call, takes the sound of your speakers out of your microphone, so the other side does not hear themselves.</source>
-        <translation>Qoʻngʻiroqda dinamiklaringiz ovozini mikrofoningizdan olib tashlaydi, shunda suhbatdoshingiz oʻz ovozini eshitmaydi.</translation>
+        <translation>Qo‘ng‘iroqda dinamiklaringiz ovozini mikrofoningizdan olib tashlaydi, shunda suhbatdoshingiz o‘z ovozini eshitmaydi.</translation>
     </message>
     <message>
         <source>Noise reduction</source>
@@ -69,7 +69,7 @@
     </message>
     <message>
         <source>In a call, takes a steady background noise, such as a fan or traffic, out of your voice.</source>
-        <translation>Qoʻngʻiroqda ventilyator yoki transport kabi doimiy fon shovqinini ovozingizdan olib tashlaydi.</translation>
+        <translation>Qo‘ng‘iroqda ventilyator yoki transport kabi doimiy fon shovqinini ovozingizdan olib tashlaydi.</translation>
     </message>
     <message>
         <source>Automatic microphone level</source>
@@ -77,7 +77,7 @@
     </message>
     <message>
         <source>In a call, raises a quiet voice and lowers a loud one, so the other side hears you at one level.</source>
-        <translation>Qoʻngʻiroqda past ovozni balandlatadi, baland ovozni pasaytiradi, shunda suhbatdoshingiz sizni bir xil darajada eshitadi.</translation>
+        <translation>Qo‘ng‘iroqda past ovozni balandlatadi, baland ovozni pasaytiradi, shunda suhbatdoshingiz sizni bir xil darajada eshitadi.</translation>
     </message>
     <message>
         <source>Audio quality</source>
@@ -93,7 +93,7 @@
     </message>
     <message>
         <source>Play a test sound while changing the output volume.</source>
-        <translation>Chiqish ovoz balandligini oʻzgartirayotganda sinov tovushini ijro etish.</translation>
+        <translation>Chiqish ovoz balandligini o‘zgartirayotganda sinov tovushini ijro etish.</translation>
     </message>
     <message>
         <source>Use slider to set the activation volume for your input device.</source>
@@ -101,23 +101,23 @@
     </message>
     <message>
         <source>The resolution of your camera. The higher it is, the sharper the picture your contacts get, and the better the connection a video call needs.</source>
-        <translation>Kamerangiz aniqligi. U qanchalik yuqori boʻlsa, kontaktlaringiz shunchalik tiniq tasvir oladi va video qoʻngʻiroq uchun shunchalik yaxshi ulanish kerak boʻladi.</translation>
+        <translation>Kamerangiz aniqligi. U qanchalik yuqori bo‘lsa, kontaktlaringiz shunchalik tiniq tasvir oladi va video qo‘ng‘iroq uchun shunchalik yaxshi ulanish kerak bo‘ladi.</translation>
     </message>
     <message>
         <source>Use slider to set the gain of your input device ranging from %1 to %2.</source>
-        <translation>Kirish qurilmangiz kuchaytirishini %1 va %2 oraligʻida sozlash uchun slayderdan foydalaning.</translation>
+        <translation>Kirish qurilmangiz kuchaytirishini %1 va %2 oralig‘ida sozlash uchun slayderdan foydalaning.</translation>
     </message>
     <message>
         <source>Call sound</source>
-        <translation>Qoʻngʻiroq ovozi</translation>
+        <translation>Qo‘ng‘iroq ovozi</translation>
     </message>
     <message>
         <source>Higher quality sounds clearer and uses more data. Applies from the next call.</source>
-        <translation>Yuqori sifat aniqroq eshitiladi va koʻproq trafik sarflaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.</translation>
+        <translation>Yuqori sifat aniqroq eshitiladi va ko‘proq trafik sarflaydi. Keyingi qo‘ng‘iroqdan boshlab amal qiladi.</translation>
     </message>
     <message>
         <source>Call video</source>
-        <translation>Qoʻngʻiroq videosi</translation>
+        <translation>Qo‘ng‘iroq videosi</translation>
     </message>
     <message>
         <source>Camera resolution</source>
@@ -129,7 +129,7 @@
     </message>
     <message>
         <source>Medium</source>
-        <translation>Oʻrtacha</translation>
+        <translation>O‘rtacha</translation>
     </message>
     <message>
         <source>Low</source>
@@ -144,32 +144,32 @@
     </message>
     <message>
         <source>Couldn&apos;t send the request</source>
-        <translation>Soʻrovni yuborib boʻlmadi</translation>
+        <translation>So‘rovni yuborib bo‘lmadi</translation>
     </message>
     <message numerus="yes">
         <source>%n request(s) sent.</source>
         <translation>
-            <numerusform>%n ta soʻrov yuborildi.</numerusform>
-            <numerusform>%n ta soʻrov yuborildi.</numerusform>
+            <numerusform>%n ta so‘rov yuborildi.</numerusform>
+            <numerusform>%n ta so‘rov yuborildi.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n ID(s) skipped: already in your contacts.</source>
         <translation>
-            <numerusform>%n ta ID oʻtkazib yuborildi: ular allaqachon kontaktlaringizda.</numerusform>
-            <numerusform>%n ta ID oʻtkazib yuborildi: ular allaqachon kontaktlaringizda.</numerusform>
+            <numerusform>%n ta ID o‘tkazib yuborildi: ular allaqachon kontaktlaringizda.</numerusform>
+            <numerusform>%n ta ID o‘tkazib yuborildi: ular allaqachon kontaktlaringizda.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n ID(s) skipped: repeated in the file.</source>
         <translation>
-            <numerusform>%n ta ID oʻtkazib yuborildi: faylda takrorlangan.</numerusform>
-            <numerusform>%n ta ID oʻtkazib yuborildi: faylda takrorlangan.</numerusform>
+            <numerusform>%n ta ID o‘tkazib yuborildi: faylda takrorlangan.</numerusform>
+            <numerusform>%n ta ID o‘tkazib yuborildi: faylda takrorlangan.</numerusform>
         </translation>
     </message>
     <message>
         <source>Couldn&apos;t send the requests</source>
-        <translation>Soʻrovlarni yuborib boʻlmadi</translation>
+        <translation>So‘rovlarni yuborib bo‘lmadi</translation>
     </message>
     <message>
         <source>Choose a file with IDs</source>
@@ -177,15 +177,15 @@
     </message>
     <message>
         <source>Couldn&apos;t import contacts</source>
-        <translation>Kontaktlarni import qilib boʻlmadi</translation>
+        <translation>Kontaktlarni import qilib bo‘lmadi</translation>
     </message>
     <message>
         <source>The file couldn&apos;t be opened. Check that it can be read.</source>
-        <translation>Faylni ochib boʻlmadi. Uni oʻqish mumkinligini tekshiring.</translation>
+        <translation>Faylni ochib bo‘lmadi. Uni o‘qish mumkinligini tekshiring.</translation>
     </message>
     <message>
         <source>There are no IDs in this file. Each line holds one ID of 76 characters.</source>
-        <translation>Bu faylda ID’lar yoʻq. Har bir qatorda 76 belgili bitta ID boʻladi.</translation>
+        <translation>Bu faylda ID’lar yo‘q. Har bir qatorda 76 belgili bitta ID bo‘ladi.</translation>
     </message>
     <message>
         <source>Choose a file</source>
@@ -194,17 +194,17 @@
     </message>
     <message>
         <source>Send requests</source>
-        <translation>Soʻrovlarni yuborish</translation>
+        <translation>So‘rovlarni yuborish</translation>
     </message>
     <message>
         <source>Choose a text file with one ID on each line.</source>
-        <translation>Har bir qatorida bitta ID boʻlgan matn faylini tanlang.</translation>
+        <translation>Har bir qatorida bitta ID bo‘lgan matn faylini tanlang.</translation>
     </message>
     <message numerus="yes">
         <source>Requests are ready for %n ID(s) from the file.</source>
         <translation>
-            <numerusform>Fayldagi %n ta ID uchun soʻrovlar tayyor.</numerusform>
-            <numerusform>Fayldagi %n ta ID uchun soʻrovlar tayyor.</numerusform>
+            <numerusform>Fayldagi %n ta ID uchun so‘rovlar tayyor.</numerusform>
+            <numerusform>Fayldagi %n ta ID uchun so‘rovlar tayyor.</numerusform>
         </translation>
     </message>
 </context>
@@ -223,7 +223,7 @@
     <message>
         <source>The messages are removed from this device only; the other person keeps theirs. The files you saved stay on the disk.</source>
         <comment>what clearing the history of a conversation with a person does</comment>
-        <translation>Xabarlar faqat shu qurilmadan oʻchiriladi; suhbatdoshingizda ular saqlanib qoladi. Siz saqlagan fayllar diskda qoladi.</translation>
+        <translation>Xabarlar faqat shu qurilmadan o‘chiriladi; suhbatdoshingizda ular saqlanib qoladi. Siz saqlagan fayllar diskda qoladi.</translation>
     </message>
     <message numerus="yes">
         <source>%n message(s) not sent yet will not be sent.</source>
@@ -241,7 +241,7 @@
     <message>
         <source>Hides faces, people, animals and figures in emoji panels, reactions and messages. Hands, hearts and plants stay. Alcohol, idols, sorcery, devils, LGBT symbols and symbols of other religions are always hidden.</source>
         <comment>Settings, Chats: under Hide emoji of living beings</comment>
-        <translation>Emoji panellari, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qoʻllar, yuraklar va oʻsimliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi.</translation>
+        <translation>Emoji panellari, reaksiyalar va xabarlarda yuzlar, odamlar, hayvonlar va figuralarni yashiradi. Qo‘llar, yuraklar va o‘simliklar qoladi. Spirtli ichimliklar, butlar, sehrgarlik, shaytonlar, LGBT ramzlari va boshqa dinlarning ramzlari har doim yashiriladi.</translation>
     </message>
     <message>
         <source>Emoji hidden</source>
@@ -266,7 +266,7 @@
     <message>
         <source>online, direct</source>
         <comment>own node: connected over UDP</comment>
-        <translation>onlayn, toʻgʻridan-toʻgʻri</translation>
+        <translation>onlayn, to‘g‘ridan-to‘g‘ri</translation>
     </message>
     <message>
         <source>online, via a relay</source>
@@ -281,22 +281,22 @@
     <message>
         <source>no network: messages wait</source>
         <comment>own node: the device has no network</comment>
-        <translation>tarmoq yoʻq: xabarlar kutib turadi</translation>
+        <translation>tarmoq yo‘q: xabarlar kutib turadi</translation>
     </message>
     <message>
         <source>no connection through this internet</source>
         <comment>own node: the computer has a network, and for 3 minutes nothing got through it</comment>
-        <translation>bu internet orqali aloqa yoʻq</translation>
+        <translation>bu internet orqali aloqa yo‘q</translation>
     </message>
     <message>
         <source>No network</source>
         <comment>band at the top of the window: the computer has had no network for 3 seconds</comment>
-        <translation>Tarmoq yoʻq</translation>
+        <translation>Tarmoq yo‘q</translation>
     </message>
     <message>
         <source>Messages and files will wait and go on their own once you&apos;re back online.</source>
         <comment>band at the top of the window, after No network</comment>
-        <translation>Xabarlar va fayllar kutib turadi va siz yana onlayn boʻlishingiz bilan oʻzi joʻnaydi.</translation>
+        <translation>Xabarlar va fayllar kutib turadi va siz yana onlayn bo‘lishingiz bilan o‘zi jo‘naydi.</translation>
     </message>
     <message>
         <source>Connecting</source>
@@ -356,22 +356,22 @@
     <message>
         <source>The file did not pass the check and was deleted</source>
         <comment>update band at the top of the window: error, the download is not the signed release</comment>
-        <translation>Fayl tekshiruvdan oʻtmadi va oʻchirildi</translation>
+        <translation>Fayl tekshiruvdan o‘tmadi va o‘chirildi</translation>
     </message>
     <message>
         <source>The update could not be unpacked</source>
         <comment>update band at the top of the window: error</comment>
-        <translation>Yangilanishni arxivdan chiqarib boʻlmadi</translation>
+        <translation>Yangilanishni arxivdan chiqarib bo‘lmadi</translation>
     </message>
     <message>
         <source>Not installed: permission was not given</source>
         <comment>update band at the top of the window: Windows asked for permission to install and it was refused</comment>
-        <translation>Oʻrnatib boʻlmadi: ruxsat berilmadi</translation>
+        <translation>O‘rnatib bo‘lmadi: ruxsat berilmadi</translation>
     </message>
     <message>
         <source>The update could not start</source>
         <comment>update band at the top of the window: error</comment>
-        <translation>Yangilanishni ishga tushirib boʻlmadi</translation>
+        <translation>Yangilanishni ishga tushirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Your name contains characters that are not allowed</source>
@@ -386,22 +386,22 @@
     <message>
         <source>Install it with this command: %1</source>
         <comment>update band at the top of the window: Linux package; %1 is the command</comment>
-        <translation>Uni shu buyruq bilan oʻrnating: %1</translation>
+        <translation>Uni shu buyruq bilan o‘rnating: %1</translation>
     </message>
     <message>
         <source>Quit Khandaq and put the new version in place of this one</source>
         <comment>update band at the top of the window: this copy cannot be replaced by Khandaq itself</comment>
-        <translation>Khandaq’dan chiqib, yangi versiyani shu versiya oʻrniga qoʻyish</translation>
+        <translation>Khandaq’dan chiqib, yangi versiyani shu versiya o‘rniga qo‘yish</translation>
     </message>
     <message>
         <source>Khandaq could not finish the update. Nothing was deleted, but some of your files may not be back in place: your settings (khandaq.ini) and the profiles folder, which holds your profiles. Look for them in these folders:</source>
         <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back; the folders follow, one a line</comment>
-        <translation>Khandaq yangilanishni yakunlay olmadi. Hech narsa oʻchirilmadi, lekin ba’zi fayllaringiz joyiga qaytmagan boʻlishi mumkin: sozlamalaringiz (khandaq.ini) va profillaringiz saqlanadigan profiles jildi. Ularni quyidagi jildlardan qidiring:</translation>
+        <translation>Khandaq yangilanishni yakunlay olmadi. Hech narsa o‘chirilmadi, lekin ba’zi fayllaringiz joyiga qaytmagan bo‘lishi mumkin: sozlamalaringiz (khandaq.ini) va profillaringiz saqlanadigan profiles jildi. Ularni quyidagi jildlardan qidiring:</translation>
     </message>
     <message>
         <source>Close Khandaq, move them into the folder you start Khandaq from, and start it again.</source>
         <comment>text file Khandaq opens when an update of a portable Windows folder could not put everything back: the last line, after the folders</comment>
-        <translation>Khandaq’ni yoping, ularni Khandaq’ni ishga tushiradigan jildingizga koʻchiring va uni qayta ishga tushiring.</translation>
+        <translation>Khandaq’ni yoping, ularni Khandaq’ni ishga tushiradigan jildingizga ko‘chiring va uni qayta ishga tushiring.</translation>
     </message>
     <message>
         <source>A new update is available</source>
@@ -441,7 +441,7 @@
     <message>
         <source>This version has a serious security problem. Update to keep your conversations safe.</source>
         <comment>update window over the whole app: why this version must be updated</comment>
-        <translation>Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz boʻlishi uchun yangilang.</translation>
+        <translation>Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz bo‘lishi uchun yangilang.</translation>
     </message>
     <message>
         <source>This version no longer works with current versions of Khandaq. Update to stay in touch.</source>
@@ -451,12 +451,12 @@
     <message>
         <source>You can update when the call, the voice recording or the file transfer ends.</source>
         <comment>update window: Update is off while one of these runs</comment>
-        <translation>Qoʻngʻiroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.</translation>
+        <translation>Qo‘ng‘iroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.</translation>
     </message>
     <message>
         <source>The update installs when the call, the voice recording or the file transfer ends</source>
         <comment>update band at the top of the window and update window: Update was pressed and the update waits</comment>
-        <translation>Yangilanish qoʻngʻiroq, ovoz yozish yoki fayl almashinuvi tugagach oʻrnatiladi</translation>
+        <translation>Yangilanish qo‘ng‘iroq, ovoz yozish yoki fayl almashinuvi tugagach o‘rnatiladi</translation>
     </message>
     <message>
         <source>Continue for now</source>
@@ -466,17 +466,17 @@
     <message>
         <source>Installing the update</source>
         <comment>update band at the top of the window: the Linux package manager installs the new version</comment>
-        <translation>Yangilanish oʻrnatilmoqda</translation>
+        <translation>Yangilanish o‘rnatilmoqda</translation>
     </message>
     <message>
         <source>The update was not installed</source>
         <comment>update band at the top of the window: error, the Linux package manager did not install the package</comment>
-        <translation>Yangilanishni oʻrnatib boʻlmadi</translation>
+        <translation>Yangilanishni o‘rnatib bo‘lmadi</translation>
     </message>
     <message>
         <source>Find a chat or paste an ID</source>
         <comment>placeholder of the command line</comment>
-        <translation>Chat qidiring yoki ID qoʻying</translation>
+        <translation>Chat qidiring yoki ID qo‘ying</translation>
     </message>
     <message>
         <source>Press / to search</source>
@@ -511,12 +511,12 @@
     <message>
         <source>Requests</source>
         <comment>filter pill</comment>
-        <translation>Soʻrovlar</translation>
+        <translation>So‘rovlar</translation>
     </message>
     <message>
         <source>In transit</source>
         <comment>filter pill: messages still on their way</comment>
-        <translation>Yoʻlda</translation>
+        <translation>Yo‘lda</translation>
     </message>
     <message>
         <source>Online now</source>
@@ -541,12 +541,12 @@
     <message>
         <source>Incoming request</source>
         <comment>label of a friend request card</comment>
-        <translation>Kiruvchi soʻrov</translation>
+        <translation>Kiruvchi so‘rov</translation>
     </message>
     <message>
         <source>key %1. You will see the name once you accept the request</source>
         <comment>%1 is the start of the public key</comment>
-        <translation>kalit %1. Soʻrovni qabul qilganingizdan keyin ismni koʻrasiz</translation>
+        <translation>kalit %1. So‘rovni qabul qilganingizdan keyin ismni ko‘rasiz</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -615,7 +615,7 @@
     <message>
         <source>in transit</source>
         <comment>state of our last message</comment>
-        <translation>yoʻlda</translation>
+        <translation>yo‘lda</translation>
     </message>
     <message>
         <source>sent</source>
@@ -630,7 +630,7 @@
     <message>
         <source>seen</source>
         <comment>state of our last message: the person has read it</comment>
-        <translation>oʻqildi</translation>
+        <translation>o‘qildi</translation>
     </message>
     <message>
         <source>not sent</source>
@@ -640,27 +640,27 @@
     <message>
         <source>%1 in transit</source>
         <comment>row flag: %1 messages on their way</comment>
-        <translation>%1 ta yoʻlda</translation>
+        <translation>%1 ta yo‘lda</translation>
     </message>
     <message>
         <source>unread: %1</source>
         <comment>accessible text of the unread badge</comment>
-        <translation>oʻqilmagan: %1</translation>
+        <translation>o‘qilmagan: %1</translation>
     </message>
     <message>
         <source>You were mentioned</source>
         <comment>accessible text of the @ flag</comment>
-        <translation>Sizni eslatib oʻtishdi</translation>
+        <translation>Sizni eslatib o‘tishdi</translation>
     </message>
     <message>
         <source>request sent</source>
         <comment>row hint of a contact who has not answered yet</comment>
-        <translation>soʻrov yuborildi</translation>
+        <translation>so‘rov yuborildi</translation>
     </message>
     <message>
         <source>no messages yet</source>
         <comment>row hint of a conversation without messages</comment>
-        <translation>hozircha xabar yoʻq</translation>
+        <translation>hozircha xabar yo‘q</translation>
     </message>
     <message>
         <source>typing</source>
@@ -685,12 +685,12 @@
     <message>
         <source>Remove contact</source>
         <comment>row action: removes the contact from this profile</comment>
-        <translation>Kontaktni oʻchirish</translation>
+        <translation>Kontaktni o‘chirish</translation>
     </message>
     <message>
         <source>Add to favorites</source>
         <comment>row action</comment>
-        <translation>Sevimlilarga qoʻshish</translation>
+        <translation>Sevimlilarga qo‘shish</translation>
     </message>
     <message>
         <source>Remove from favorites</source>
@@ -710,17 +710,17 @@
     <message>
         <source>You can pin no more than 5 chats</source>
         <comment>toast after Pin when five chats are pinned already; Saved Messages and Khandaq Community do not count</comment>
-        <translation>5 tadan ortiq chatni qadab boʻlmaydi</translation>
+        <translation>5 tadan ortiq chatni qadab bo‘lmaydi</translation>
     </message>
     <message>
         <source>Nobody here yet</source>
         <comment>empty list</comment>
-        <translation>Bu yerda hozircha hech kim yoʻq</translation>
+        <translation>Bu yerda hozircha hech kim yo‘q</translation>
     </message>
     <message>
         <source>Paste a person’s ID into the line at the top or open “New contact”.</source>
         <comment>empty list</comment>
-        <translation>Odamning ID’sini yuqoridagi qatorga qoʻying yoki «Yangi kontakt»ni oching.</translation>
+        <translation>Odamning ID’sini yuqoridagi qatorga qo‘ying yoki «Yangi kontakt»ni oching.</translation>
     </message>
     <message>
         <source>Nothing found</source>
@@ -730,17 +730,17 @@
     <message>
         <source>No names or messages match. If it is an ID, check that it is complete: 76 characters.</source>
         <comment>search found nothing</comment>
-        <translation>Mos keladigan ism yoki xabar yoʻq. Agar bu ID boʻlsa, toʻliqligini tekshiring: 76 ta belgi.</translation>
+        <translation>Mos keladigan ism yoki xabar yo‘q. Agar bu ID bo‘lsa, to‘liqligini tekshiring: 76 ta belgi.</translation>
     </message>
     <message>
         <source>No requests</source>
         <comment>requests filter is empty</comment>
-        <translation>Soʻrovlar yoʻq</translation>
+        <translation>So‘rovlar yo‘q</translation>
     </message>
     <message>
         <source>Incoming requests appear here, and yours that are still waiting for a reply.</source>
         <comment>requests filter is empty</comment>
-        <translation>Bu yerda kiruvchi soʻrovlar va hali javob kutayotgan soʻrovlaringiz chiqadi.</translation>
+        <translation>Bu yerda kiruvchi so‘rovlar va hali javob kutayotgan so‘rovlaringiz chiqadi.</translation>
     </message>
     <message>
         <source>Everything delivered</source>
@@ -750,22 +750,22 @@
     <message>
         <source>Messages waiting for someone to come online gather here.</source>
         <comment>in transit filter is empty</comment>
-        <translation>Kimdir onlayn boʻlishini kutayotgan xabarlar shu yerda yigʻiladi.</translation>
+        <translation>Kimdir onlayn bo‘lishini kutayotgan xabarlar shu yerda yig‘iladi.</translation>
     </message>
     <message>
         <source>No favorites yet</source>
         <comment>favorites filter is empty</comment>
-        <translation>Hozircha sevimlilar yoʻq</translation>
+        <translation>Hozircha sevimlilar yo‘q</translation>
     </message>
     <message>
         <source>Mark a chat in its menu and it will be here.</source>
         <comment>favorites filter is empty</comment>
-        <translation>Chatni uning menyusida belgilang, u shu yerda paydo boʻladi.</translation>
+        <translation>Chatni uning menyusida belgilang, u shu yerda paydo bo‘ladi.</translation>
     </message>
     <message>
         <source>Show all chats</source>
         <comment>empty state action</comment>
-        <translation>Barcha chatlarni koʻrsatish</translation>
+        <translation>Barcha chatlarni ko‘rsatish</translation>
     </message>
     <message>
         <source>Match system</source>
@@ -775,12 +775,12 @@
     <message>
         <source>Light</source>
         <comment>theme choice</comment>
-        <translation>Yorugʻ</translation>
+        <translation>Yorug‘</translation>
     </message>
     <message>
         <source>Dark</source>
         <comment>theme choice</comment>
-        <translation>Qorongʻi</translation>
+        <translation>Qorong‘i</translation>
     </message>
     <message>
         <source>Group name</source>
@@ -810,12 +810,12 @@
     <message>
         <source>Call</source>
         <comment>accessible name of the audio call button in the conversation header</comment>
-        <translation>Qoʻngʻiroq qilish</translation>
+        <translation>Qo‘ng‘iroq qilish</translation>
     </message>
     <message>
         <source>Video call</source>
         <comment>accessible name of the video call button in the conversation header</comment>
-        <translation>Video qoʻngʻiroq</translation>
+        <translation>Video qo‘ng‘iroq</translation>
     </message>
     <message>
         <source>Opens the dossier: link, notifications, key</source>
@@ -845,7 +845,7 @@
     <message>
         <source>waiting for a reply to the request</source>
         <comment>line under the name: our request is not answered yet</comment>
-        <translation>soʻrovga javob kutilmoqda</translation>
+        <translation>so‘rovga javob kutilmoqda</translation>
     </message>
     <message>
         <source>online in «%1»</source>
@@ -855,7 +855,7 @@
     <message>
         <source>offline for under a minute</source>
         <comment>line under the name</comment>
-        <translation>hozirgina oflayn boʻldi</translation>
+        <translation>hozirgina oflayn bo‘ldi</translation>
     </message>
     <message numerus="yes">
         <source>offline for %n minute(s)</source>
@@ -929,12 +929,12 @@
     <message>
         <source>Recording paused</source>
         <comment>in place of the message field while the recording of a voice message is paused</comment>
-        <translation>Yozish toʻxtatildi</translation>
+        <translation>Yozish to‘xtatildi</translation>
     </message>
     <message>
         <source>Pause recording</source>
         <comment>button while a voice message is recorded: what the microphone hears is not taken until it goes on</comment>
-        <translation>Yozishni toʻxtatib turish</translation>
+        <translation>Yozishni to‘xtatib turish</translation>
     </message>
     <message>
         <source>Resume recording</source>
@@ -944,32 +944,32 @@
     <message>
         <source>Too short: a voice message lasts at least a second</source>
         <comment>toast when a voice message was shorter than a second</comment>
-        <translation>Juda qisqa: ovozli xabar kamida bir soniya boʻlishi kerak</translation>
+        <translation>Juda qisqa: ovozli xabar kamida bir soniya bo‘lishi kerak</translation>
     </message>
     <message>
         <source>No microphone: check that one is connected</source>
         <comment>toast when no microphone could be opened for a voice message</comment>
-        <translation>Mikrofon yoʻq: u ulanganini tekshiring</translation>
+        <translation>Mikrofon yo‘q: u ulanganini tekshiring</translation>
     </message>
     <message>
         <source>%1 is offline. A voice message goes only while you are both online.</source>
         <comment>why a voice message cannot be recorded or sent now: %1 is the person</comment>
-        <translation>%1 oflayn. Ovozli xabar faqat ikkalangiz ham onlayn boʻlganda joʻnaydi.</translation>
+        <translation>%1 oflayn. Ovozli xabar faqat ikkalangiz ham onlayn bo‘lganda jo‘naydi.</translation>
     </message>
     <message>
         <source>Without the microphone a voice message cannot be recorded. Allow it in System Settings: Privacy and Security, Microphone.</source>
         <comment>dialog when macOS refuses the microphone for a voice message</comment>
-        <translation>Mikrofonsiz ovozli xabar yozib boʻlmaydi. Unga bu yerda ruxsat bering: «System Settings, Privacy and Security, Microphone».</translation>
+        <translation>Mikrofonsiz ovozli xabar yozib bo‘lmaydi. Unga bu yerda ruxsat bering: «System Settings, Privacy and Security, Microphone».</translation>
     </message>
     <message>
         <source>The voice message could not be saved</source>
         <comment>dialog when a recorded voice message could not be written to disk</comment>
-        <translation>Ovozli xabarni saqlab boʻlmadi</translation>
+        <translation>Ovozli xabarni saqlab bo‘lmadi</translation>
     </message>
     <message>
         <source>A voice message lasts up to 5 minutes: this one was sent</source>
         <comment>toast when a voice message reached its longest length and went by itself</comment>
-        <translation>Ovozli xabar koʻpi bilan 5 daqiqa davom etadi: bu xabar yuborildi</translation>
+        <translation>Ovozli xabar ko‘pi bilan 5 daqiqa davom etadi: bu xabar yuborildi</translation>
     </message>
     <message>
         <source>The note stays only on this device</source>
@@ -988,37 +988,37 @@
         <source>%n byte(s) over one message: it goes in parts</source>
         <comment>length counter: the text is longer than one message and is sent as several</comment>
         <translation>
-            <numerusform>bitta xabardan %n bayt ortiq: u qismlarga boʻlinib joʻnaydi</numerusform>
-            <numerusform>bitta xabardan %n bayt ortiq: u qismlarga boʻlinib joʻnaydi</numerusform>
+            <numerusform>bitta xabardan %n bayt ortiq: u qismlarga bo‘linib jo‘naydi</numerusform>
+            <numerusform>bitta xabardan %n bayt ortiq: u qismlarga bo‘linib jo‘naydi</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>In transit: %n message(s)</source>
         <comment>heading of the tray of messages waiting for the person</comment>
         <translation>
-            <numerusform>Yoʻlda: %n ta xabar</numerusform>
-            <numerusform>Yoʻlda: %n ta xabar</numerusform>
+            <numerusform>Yo‘lda: %n ta xabar</numerusform>
+            <numerusform>Yo‘lda: %n ta xabar</numerusform>
         </translation>
     </message>
     <message>
         <source>They go on their own once %1 comes online.</source>
         <comment>under the tray heading; %1 is the first name</comment>
-        <translation>%1 onlayn boʻlishi bilan ular oʻzi joʻnaydi.</translation>
+        <translation>%1 onlayn bo‘lishi bilan ular o‘zi jo‘naydi.</translation>
     </message>
     <message>
         <source>You can edit or cancel it until it goes</source>
         <comment>tooltip of a message in the tray</comment>
-        <translation>Joʻnab ketmaguncha uni tahrirlash yoki bekor qilish mumkin</translation>
+        <translation>Jo‘nab ketmaguncha uni tahrirlash yoki bekor qilish mumkin</translation>
     </message>
     <message>
         <source>Collapses the tray</source>
         <comment>tooltip of the tray heading while the tray is open</comment>
-        <translation>«Yoʻlda» boʻlimini yigʻadi</translation>
+        <translation>«Yo‘lda» bo‘limini yig‘adi</translation>
     </message>
     <message>
         <source>Shows the messages in transit</source>
         <comment>tooltip of the tray heading while the tray is collapsed</comment>
-        <translation>Yoʻldagi xabarlarni koʻrsatadi</translation>
+        <translation>Yo‘ldagi xabarlarni ko‘rsatadi</translation>
     </message>
     <message>
         <source>Cancel sending</source>
@@ -1058,17 +1058,17 @@
     <message>
         <source>Direct, with no relay.</source>
         <comment>dossier, link section</comment>
-        <translation>Toʻgʻridan-toʻgʻri, vositachisiz.</translation>
+        <translation>To‘g‘ridan-to‘g‘ri, vositachisiz.</translation>
     </message>
     <message>
         <source>Via a relay. It passes on encrypted messages and cannot see what they say.</source>
         <comment>dossier, link section</comment>
-        <translation>Vositachi orqali. U shifrlangan xabarlarni yetkazib beradi, lekin ularda nima yozilganini koʻra olmaydi.</translation>
+        <translation>Vositachi orqali. U shifrlangan xabarlarni yetkazib beradi, lekin ularda nima yozilganini ko‘ra olmaydi.</translation>
     </message>
     <message>
         <source>No link right now. Messages wait in transit and go on their own.</source>
         <comment>dossier, link section</comment>
-        <translation>Hozir aloqa yoʻq. Xabarlar yoʻlda kutib turadi va oʻzi joʻnaydi.</translation>
+        <translation>Hozir aloqa yo‘q. Xabarlar yo‘lda kutib turadi va o‘zi jo‘naydi.</translation>
     </message>
     <message>
         <source>relay</source>
@@ -1123,7 +1123,7 @@
     <message>
         <source>Ask the other person to read their ID from their profile. If its first 64 characters match the key below, you are talking to the right person.</source>
         <comment>key check</comment>
-        <translation>Suhbatdoshingizdan profilidagi ID’ni oʻqib berishini soʻrang. Agar uning dastlabki 64 ta belgisi quyidagi kalitga mos kelsa, siz kerakli odam bilan gaplashyapsiz.</translation>
+        <translation>Suhbatdoshingizdan profilidagi ID’ni o‘qib berishini so‘rang. Agar uning dastlabki 64 ta belgisi quyidagi kalitga mos kelsa, siz kerakli odam bilan gaplashyapsiz.</translation>
     </message>
     <message>
         <source>It matches</source>
@@ -1148,7 +1148,7 @@
     <message>
         <source>Their full ID comes when they are online with an up-to-date Khandaq.</source>
         <comment>dossier, beside Copy key: the contact&apos;s whole ID is not known yet; their Khandaq sends it</comment>
-        <translation>Uning toʻliq ID’si u Khandaq’ning yangi versiyasi bilan onlayn boʻlganda keladi.</translation>
+        <translation>Uning to‘liq ID’si u Khandaq’ning yangi versiyasi bilan onlayn bo‘lganda keladi.</translation>
     </message>
     <message>
         <source>QR code</source>
@@ -1193,7 +1193,7 @@
     <message>
         <source>Nothing here yet</source>
         <comment>Attachments: a tab with no files in it</comment>
-        <translation>Bu yerda hozircha hech narsa yoʻq</translation>
+        <translation>Bu yerda hozircha hech narsa yo‘q</translation>
     </message>
     <message>
         <source>This file has not been downloaded yet.</source>
@@ -1203,7 +1203,7 @@
     <message>
         <source>This file is no longer on this computer.</source>
         <comment>Attachments: under a file that was moved or deleted from where it was kept</comment>
-        <translation>Bu fayl endi bu kompyuterda yoʻq.</translation>
+        <translation>Bu fayl endi bu kompyuterda yo‘q.</translation>
     </message>
     <message>
         <source>%1, %2 at %3</source>
@@ -1213,7 +1213,7 @@
     <message>
         <source>Show %1 in folder</source>
         <comment>Attachments, for a screen reader: the button beside a file; %1 is the file name</comment>
-        <translation>Jildda koʻrsatish: %1</translation>
+        <translation>Jildda ko‘rsatish: %1</translation>
     </message>
     <message>
         <source>Block</source>
@@ -1228,7 +1228,7 @@
     <message>
         <source>Rename</source>
         <comment>dossier button</comment>
-        <translation>Nomini oʻzgartirish</translation>
+        <translation>Nomini o‘zgartirish</translation>
     </message>
     <message>
         <source>Saved Messages</source>
@@ -1243,7 +1243,7 @@
     <message>
         <source>Asks first, then deletes the contact and hides requests from this key</source>
         <comment>tooltip of the Block button in the dossier</comment>
-        <translation>Avval soʻraydi, soʻng kontaktni oʻchiradi va bu kalitdan kelgan soʻrovlarni yashiradi</translation>
+        <translation>Avval so‘raydi, so‘ng kontaktni o‘chiradi va bu kalitdan kelgan so‘rovlarni yashiradi</translation>
     </message>
     <message>
         <source>Block %1?</source>
@@ -1253,7 +1253,7 @@
     <message>
         <source>The contact and the conversation are deleted from this device, and new requests from this key will not be shown.</source>
         <comment>block confirmation</comment>
-        <translation>Kontakt va suhbat bu qurilmadan oʻchiriladi, bu kalitdan keladigan yangi soʻrovlar esa koʻrsatilmaydi.</translation>
+        <translation>Kontakt va suhbat bu qurilmadan o‘chiriladi, bu kalitdan keladigan yangi so‘rovlar esa ko‘rsatilmaydi.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -1268,12 +1268,12 @@
     <message>
         <source>None</source>
         <comment>settings, privacy: no key is blocked</comment>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>Requests from blocked keys are not shown. The list is kept on this device only.</source>
         <comment>settings, privacy: under the Blocked row</comment>
-        <translation>Bloklangan kalitlardan kelgan soʻrovlar koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.</translation>
+        <translation>Bloklangan kalitlardan kelgan so‘rovlar ko‘rsatilmaydi. Ro‘yxat faqat shu qurilmada saqlanadi.</translation>
     </message>
     <message>
         <source>Keys you block from a contact&apos;s dossier appear here.</source>
@@ -1293,17 +1293,17 @@
     <message>
         <source>Delete message</source>
         <comment>menu action on a message in Saved Messages</comment>
-        <translation>Xabarni oʻchirish</translation>
+        <translation>Xabarni o‘chirish</translation>
     </message>
     <message>
         <source>Delete this message?</source>
         <comment>title of the confirmation before a saved message is deleted</comment>
-        <translation>Bu xabar oʻchirilsinmi?</translation>
+        <translation>Bu xabar o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>Saved messages are kept only on this device, so it cannot be brought back.</source>
         <comment>confirmation before a saved message is deleted</comment>
-        <translation>Saqlangan xabarlar faqat shu qurilmada saqlanadi, shuning uchun uni qaytarib boʻlmaydi.</translation>
+        <translation>Saqlangan xabarlar faqat shu qurilmada saqlanadi, shuning uchun uni qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>Edit message</source>
@@ -1323,17 +1323,17 @@
     <message>
         <source>Text too long to edit-sync (max ~1300 bytes)</source>
         <comment>an edit of a message of ours with its quote and mentions is over the 1300 bytes one edit carries; the editor stays; as chat_edit_too_long on Android</comment>
-        <translation>Tahrirni sinxronlash uchun matn juda uzun (koʻpi bilan ~1300 bayt)</translation>
+        <translation>Tahrirni sinxronlash uchun matn juda uzun (ko‘pi bilan ~1300 bayt)</translation>
     </message>
     <message>
         <source>Could not edit the message</source>
         <comment>Enter or Save on an edit of a message of ours that stopped being ours to edit while the field held it: its 48 hours passed, or it was deleted; nothing goes and the editor closes; as chat_edit_failed on Android</comment>
-        <translation>Xabarni tahrirlab boʻlmadi</translation>
+        <translation>Xabarni tahrirlab bo‘lmadi</translation>
     </message>
     <message>
         <source>Delete</source>
         <comment>dialog button that deletes</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>%1 B</source>
@@ -1363,7 +1363,7 @@
     <message>
         <source>Unblocking does not bring the contact back: that takes a new request.</source>
         <comment>settings, privacy: above the blocked keys, under the note of the Blocked row</comment>
-        <translation>Blokdan chiqarish kontaktni qaytarmaydi: buning uchun yangi soʻrov kerak.</translation>
+        <translation>Blokdan chiqarish kontaktni qaytarmaydi: buning uchun yangi so‘rov kerak.</translation>
     </message>
     <message>
         <source>Their ID</source>
@@ -1373,7 +1373,7 @@
     <message>
         <source>Paste the ID: 76 characters, digits and letters A to F</source>
         <comment>new contact: the empty ID field</comment>
-        <translation>ID’ni qoʻying: 76 ta belgi, raqamlar va A dan F gacha harflar</translation>
+        <translation>ID’ni qo‘ying: 76 ta belgi, raqamlar va A dan F gacha harflar</translation>
     </message>
     <message>
         <source>key</source>
@@ -1398,7 +1398,7 @@
     <message>
         <source>Spaces, line breaks and a tox: prefix can stay: the field cleans them up.</source>
         <comment>new contact: verdict while the ID field is empty</comment>
-        <translation>Boʻshliqlar, qator koʻchirishlari va tox: prefiksi qolishi mumkin: maydon ularni oʻzi tozalaydi.</translation>
+        <translation>Bo‘shliqlar, qator ko‘chirishlari va tox: prefiksi qolishi mumkin: maydon ularni o‘zi tozalaydi.</translation>
     </message>
     <message numerus="yes">
         <source>%n character(s) left.</source>
@@ -1411,17 +1411,17 @@
     <message>
         <source>The check does not match: the ID has a typo or was not copied whole. Copy it again.</source>
         <comment>new contact: verdict, the checksum failed</comment>
-        <translation>Nazorat summasi mos kelmadi: ID’da xato bor yoki u toʻliq nusxalanmagan. Uni qayta nusxalang.</translation>
+        <translation>Nazorat summasi mos kelmadi: ID’da xato bor yoki u to‘liq nusxalanmagan. Uni qayta nusxalang.</translation>
     </message>
     <message>
         <source>The ID is not valid: it has a typo or was not copied whole.</source>
         <comment>new contact: verdict on a whole ID whose check holds but whose key Tox refuses (its last byte 0x80 or more), so the request could not go</comment>
-        <translation>ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.</translation>
+        <translation>ID yaroqsiz: unda xato bor yoki u to‘liq nusxalanmagan.</translation>
     </message>
     <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>new contact: verdict</comment>
-        <translation>Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.</translation>
+        <translation>Bu o‘z ID’ingiz: uni boshqalarga yuborasiz, qo‘shmaysiz.</translation>
     </message>
     <message>
         <source>%1 is already in your contacts.</source>
@@ -1431,7 +1431,7 @@
     <message>
         <source>This is your own key.</source>
         <comment>new contact: verdict on 64 characters, the key of your ID or yours in a group</comment>
-        <translation>Bu oʻz kalitingiz.</translation>
+        <translation>Bu o‘z kalitingiz.</translation>
     </message>
     <message>
         <source>«%1» is in your contacts.</source>
@@ -1441,32 +1441,32 @@
     <message>
         <source>This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their ID, or use Add to contacts on them in a group.</source>
         <comment>new contact: verdict on 64 characters nobody you know has</comment>
-        <translation>Bu ID emas, kalit: Khandaq ID’si 76 ta belgidan iborat. Undan ID’sini soʻrang yoki guruhda uning ustida «Kontaktlarga qoʻshish» amalidan foydalaning.</translation>
+        <translation>Bu ID emas, kalit: Khandaq ID’si 76 ta belgidan iborat. Undan ID’sini so‘rang yoki guruhda uning ustida «Kontaktlarga qo‘shish» amalidan foydalaning.</translation>
     </message>
     <message>
         <source>This person has already sent you a request. It is waiting in Requests.</source>
         <comment>new contact: verdict</comment>
-        <translation>Bu odam sizga allaqachon soʻrov yuborgan. U «Soʻrovlar»da kutmoqda.</translation>
+        <translation>Bu odam sizga allaqachon so‘rov yuborgan. U «So‘rovlar»da kutmoqda.</translation>
     </message>
     <message>
         <source>This key is blocked on this device. Sending the request lifts the block.</source>
         <comment>new contact: verdict</comment>
-        <translation>Bu kalit ushbu qurilmada bloklangan. Soʻrov yuborsangiz, blok olib tashlanadi.</translation>
+        <translation>Bu kalit ushbu qurilmada bloklangan. So‘rov yuborsangiz, blok olib tashlanadi.</translation>
     </message>
     <message>
         <source>The ID is fine. The request goes as soon as they are online.</source>
         <comment>new contact: verdict</comment>
-        <translation>ID toʻgʻri. Soʻrov u onlayn boʻlishi bilan joʻnaydi.</translation>
+        <translation>ID to‘g‘ri. So‘rov u onlayn bo‘lishi bilan jo‘naydi.</translation>
     </message>
     <message>
         <source>Paste the whole ID first: 76 characters.</source>
         <comment>new contact: why Send request is off</comment>
-        <translation>Avval ID’ni toʻliq qoʻying: 76 ta belgi.</translation>
+        <translation>Avval ID’ni to‘liq qo‘ying: 76 ta belgi.</translation>
     </message>
     <message>
         <source>You cannot add your own ID.</source>
         <comment>new contact: why Send request is off</comment>
-        <translation>Oʻz ID’ingizni qoʻsha olmaysiz.</translation>
+        <translation>O‘z ID’ingizni qo‘sha olmaysiz.</translation>
     </message>
     <message>
         <source>Fix the ID first.</source>
@@ -1481,7 +1481,7 @@
     <message>
         <source>Accept their request in Requests.</source>
         <comment>new contact: why Send request is off</comment>
-        <translation>Uning soʻrovini «Soʻrovlar»da qabul qiling.</translation>
+        <translation>Uning so‘rovini «So‘rovlar»da qabul qiling.</translation>
     </message>
     <message>
         <source>Open chat</source>
@@ -1491,12 +1491,12 @@
     <message>
         <source>Open Requests</source>
         <comment>new contact: link beside the verdict</comment>
-        <translation>«Soʻrovlar»ni ochish</translation>
+        <translation>«So‘rovlar»ni ochish</translation>
     </message>
     <message>
         <source>Paste</source>
         <comment>new contact: under the empty ID field</comment>
-        <translation>Qoʻyish</translation>
+        <translation>Qo‘yish</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -1506,32 +1506,32 @@
     <message>
         <source>Message with the request</source>
         <comment>new contact: label of the message field</comment>
-        <translation>Soʻrov bilan birga xabar</translation>
+        <translation>So‘rov bilan birga xabar</translation>
     </message>
     <message>
         <source>They read it before they accept. Left empty, the greeting in the field goes.</source>
         <comment>new contact: under the message field</comment>
-        <translation>Suhbatdosh buni qabul qilishdan oldin oʻqiydi. Boʻsh qolsa, maydondagi salomlashuv yuboriladi.</translation>
+        <translation>Suhbatdosh buni qabul qilishdan oldin o‘qiydi. Bo‘sh qolsa, maydondagi salomlashuv yuboriladi.</translation>
     </message>
     <message>
         <source>Too long for a request: shorten the message.</source>
         <comment>new contact: the message is over 1016 bytes</comment>
-        <translation>Soʻrov uchun juda uzun: xabarni qisqartiring.</translation>
+        <translation>So‘rov uchun juda uzun: xabarni qisqartiring.</translation>
     </message>
     <message>
         <source>Hello! Could you please add me to your contact list?</source>
         <comment>new contact: the greeting sent when the message is left empty</comment>
-        <translation>Salom! Meni kontaktlaringiz roʻyxatiga qoʻsha olasizmi?</translation>
+        <translation>Salom! Meni kontaktlaringiz ro‘yxatiga qo‘sha olasizmi?</translation>
     </message>
     <message>
         <source>Send request</source>
         <comment>new contact: the main button</comment>
-        <translation>Soʻrov yuborish</translation>
+        <translation>So‘rov yuborish</translation>
     </message>
     <message>
         <source>The request was not sent. Try again.</source>
         <comment>new contact: Tox refused the request</comment>
-        <translation>Soʻrovni yuborib boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>So‘rovni yuborib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Your ID</source>
@@ -1541,7 +1541,7 @@
     <message>
         <source>Send it to people who want to add you.</source>
         <comment>new contact: under your own ID</comment>
-        <translation>Uni sizni qoʻshmoqchi boʻlgan odamlarga yuboring.</translation>
+        <translation>Uni sizni qo‘shmoqchi bo‘lgan odamlarga yuboring.</translation>
     </message>
     <message>
         <source>Copy</source>
@@ -1561,17 +1561,17 @@
     <message>
         <source>Request on its way</source>
         <comment>new contact: after Send request</comment>
-        <translation>Soʻrov yoʻlda</translation>
+        <translation>So‘rov yo‘lda</translation>
     </message>
     <message>
         <source>The request goes as soon as they are online. Their name becomes known once they accept it. Until then they are in the list as waiting for reply.</source>
         <comment>new contact: after Send request</comment>
-        <translation>Soʻrov u onlayn boʻlishi bilan joʻnaydi. Uning ismi soʻrovni qabul qilganidan keyin ma’lum boʻladi. Ungacha u roʻyxatda «javob kutilmoqda» holatida turadi.</translation>
+        <translation>So‘rov u onlayn bo‘lishi bilan jo‘naydi. Uning ismi so‘rovni qabul qilganidan keyin ma’lum bo‘ladi. Ungacha u ro‘yxatda «javob kutilmoqda» holatida turadi.</translation>
     </message>
     <message>
         <source>Request accepted</source>
         <comment>new contact: the person accepted while the panel was open</comment>
-        <translation>Soʻrov qabul qilindi</translation>
+        <translation>So‘rov qabul qilindi</translation>
     </message>
     <message>
         <source>%1 is in your contacts: you can write now.</source>
@@ -1591,7 +1591,7 @@
     <message>
         <source>You and %1, the link is not there yet</source>
         <comment>new contact: the path picture for screen readers; %1 is the name</comment>
-        <translation>Siz va %1, hozircha aloqa yoʻq</translation>
+        <translation>Siz va %1, hozircha aloqa yo‘q</translation>
     </message>
     <message>
         <source>You and %1, connected</source>
@@ -1611,7 +1611,7 @@
     <message>
         <source>the ID is fine</source>
         <comment>command line: note of the New contact row</comment>
-        <translation>ID toʻgʻri</translation>
+        <translation>ID to‘g‘ri</translation>
     </message>
     <message numerus="yes">
         <source>%n character(s) missing</source>
@@ -1654,12 +1654,12 @@
     <message>
         <source>Join the group with this key</source>
         <comment>command line: row over the matches when it holds a whole group key</comment>
-        <translation>Shu kalit bilan guruhga qoʻshilish</translation>
+        <translation>Shu kalit bilan guruhga qo‘shilish</translation>
     </message>
     <message>
         <source>if the group is open to anyone with its key</source>
         <comment>command line: note of the Join row</comment>
-        <translation>agar guruh kaliti bor har kim uchun ochiq boʻlsa</translation>
+        <translation>agar guruh kaliti bor har kim uchun ochiq bo‘lsa</translation>
     </message>
     <message>
         <source>Open %1</source>
@@ -1674,7 +1674,7 @@
     <message>
         <source>Choose a conversation in the list. To add someone, paste their ID into the line at the top.</source>
         <comment>the conversation column while no conversation is open</comment>
-        <translation>Roʻyxatdan suhbatni tanlang. Kimnidir qoʻshish uchun uning ID’sini yuqoridagi qatorga qoʻying.</translation>
+        <translation>Ro‘yxatdan suhbatni tanlang. Kimnidir qo‘shish uchun uning ID’sini yuqoridagi qatorga qo‘ying.</translation>
     </message>
     <message>
         <source>Group invitation</source>
@@ -1689,17 +1689,17 @@
     <message>
         <source>You can join once %1 is online.</source>
         <comment>group invitation card and toast: %1 is the contact who invites</comment>
-        <translation>%1 onlayn boʻlganda qoʻshila olasiz.</translation>
+        <translation>%1 onlayn bo‘lganda qo‘shila olasiz.</translation>
     </message>
     <message>
         <source>Join</source>
         <comment>group invitation card button</comment>
-        <translation>Qoʻshilish</translation>
+        <translation>Qo‘shilish</translation>
     </message>
     <message>
         <source>Request declined</source>
         <comment>toast after Decline on a friend request card</comment>
-        <translation>Soʻrov rad etildi</translation>
+        <translation>So‘rov rad etildi</translation>
     </message>
     <message>
         <source>Invitation declined</source>
@@ -1754,7 +1754,7 @@
     <message>
         <source>You are an observer. You read the group but cannot write; a moderator can give you the right to write.</source>
         <comment>group dossier: Your role</comment>
-        <translation>Siz kuzatuvchisiz. Guruhni oʻqiysiz, lekin yoza olmaysiz; moderator sizga yozish huquqini bera oladi.</translation>
+        <translation>Siz kuzatuvchisiz. Guruhni o‘qiysiz, lekin yoza olmaysiz; moderator sizga yozish huquqini bera oladi.</translation>
     </message>
     <message>
         <source>%1, %2 online</source>
@@ -1769,7 +1769,7 @@
     <message>
         <source>%1, not connected to the group</source>
         <comment>group header: %1 is the member count</comment>
-        <translation>%1, guruh bilan aloqa yoʻq</translation>
+        <translation>%1, guruh bilan aloqa yo‘q</translation>
     </message>
     <message>
         <source>only you online</source>
@@ -1779,7 +1779,7 @@
     <message>
         <source>not connected to the group</source>
         <comment>group header of a group open to anyone, which says no member count</comment>
-        <translation>guruh bilan aloqa yoʻq</translation>
+        <translation>guruh bilan aloqa yo‘q</translation>
     </message>
     <message>
         <source>Only you are in the group so far: invite people from the group dossier</source>
@@ -1794,17 +1794,17 @@
     <message>
         <source>Read only. You are an observer: a moderator can give you the right to write.</source>
         <comment>bar in place of the field of a group</comment>
-        <translation>Faqat oʻqish. Siz kuzatuvchisiz: moderator sizga yozish huquqini bera oladi.</translation>
+        <translation>Faqat o‘qish. Siz kuzatuvchisiz: moderator sizga yozish huquqini bera oladi.</translation>
     </message>
     <message>
         <source>Read only. Here only the moderators and the founder write.</source>
         <comment>bar in place of the field of a group</comment>
-        <translation>Faqat oʻqish. Bu yerda faqat moderatorlar va asoschi yozadi.</translation>
+        <translation>Faqat o‘qish. Bu yerda faqat moderatorlar va asoschi yozadi.</translation>
     </message>
     <message>
         <source>Read only. Here only the founder writes.</source>
         <comment>bar in place of the field of a group</comment>
-        <translation>Faqat oʻqish. Bu yerda faqat asoschi yozadi.</translation>
+        <translation>Faqat o‘qish. Bu yerda faqat asoschi yozadi.</translation>
     </message>
     <message>
         <source>Write to a moderator</source>
@@ -1854,7 +1854,7 @@
     <message>
         <source>Members of this group see it. Your profile name stays as it is.</source>
         <comment>group dossier: under the field of our name in the group</comment>
-        <translation>Uni bu guruh a’zolari koʻradi. Profilingizdagi ism oʻzgarmaydi.</translation>
+        <translation>Uni bu guruh a’zolari ko‘radi. Profilingizdagi ism o‘zgarmaydi.</translation>
     </message>
     <message>
         <source>Your role</source>
@@ -1869,12 +1869,12 @@
     <message>
         <source>Online now: %1 of %2, not counting you. The others get messages when they come online.</source>
         <comment>group dossier: %1 online of %2 others</comment>
-        <translation>Hozir onlayn: %2 tadan %1 tasi, sizdan tashqari. Qolganlar xabarlarni onlayn boʻlganda oladi.</translation>
+        <translation>Hozir onlayn: %2 tadan %1 tasi, sizdan tashqari. Qolganlar xabarlarni onlayn bo‘lganda oladi.</translation>
     </message>
     <message>
         <source>Online now: %1, not counting you. The others get messages when they come online.</source>
         <comment>group dossier of a group open to anyone: %1 others online</comment>
-        <translation>Hozir onlayn: %1, sizdan tashqari. Qolganlar xabarlarni onlayn boʻlganda oladi.</translation>
+        <translation>Hozir onlayn: %1, sizdan tashqari. Qolganlar xabarlarni onlayn bo‘lganda oladi.</translation>
     </message>
     <message>
         <source>Members</source>
@@ -1884,12 +1884,12 @@
     <message>
         <source>Members this device has seen: %1</source>
         <comment>group dossier section of a group open to anyone: %1 is how many are on the list, you included</comment>
-        <translation>Bu qurilma koʻrgan a’zolar: %1</translation>
+        <translation>Bu qurilma ko‘rgan a’zolar: %1</translation>
     </message>
     <message>
         <source>Not seen for a long time</source>
         <comment>group dossier: over the members at the end of the list</comment>
-        <translation>Uzoq vaqtdan beri koʻrinmagan</translation>
+        <translation>Uzoq vaqtdan beri ko‘rinmagan</translation>
     </message>
     <message>
         <source>Find a member</source>
@@ -1899,7 +1899,7 @@
     <message>
         <source>Nobody with that name</source>
         <comment>member search found nobody</comment>
-        <translation>Bunday ismli hech kim yoʻq</translation>
+        <translation>Bunday ismli hech kim yo‘q</translation>
     </message>
     <message>
         <source>Group key</source>
@@ -1934,12 +1934,12 @@
     <message>
         <source>Members join by invitation, so the key is not shown.</source>
         <comment>group dossier of a group by invitation only, in place of the group key</comment>
-        <translation>A’zolar taklif orqali qoʻshiladi, shuning uchun kalit koʻrsatilmaydi.</translation>
+        <translation>A’zolar taklif orqali qo‘shiladi, shuning uchun kalit ko‘rsatilmaydi.</translation>
     </message>
     <message>
         <source>No notifications for new messages of this group; the unread count stays in the list.</source>
         <comment>group dossier, under Mute</comment>
-        <translation>Bu guruhning yangi xabarlari uchun bildirishnomalar kelmaydi; oʻqilmaganlar soni roʻyxatda qoladi.</translation>
+        <translation>Bu guruhning yangi xabarlari uchun bildirishnomalar kelmaydi; o‘qilmaganlar soni ro‘yxatda qoladi.</translation>
     </message>
     <message>
         <source>New messages of this group come with a notification.</source>
@@ -1959,12 +1959,12 @@
     <message>
         <source>The members see that you left. To come back you need an invitation or the group key.</source>
         <comment>question before leaving a group</comment>
-        <translation>A’zolar siz chiqib ketganingizni koʻradi. Qaytish uchun taklif yoki guruh kaliti kerak.</translation>
+        <translation>A’zolar siz chiqib ketganingizni ko‘radi. Qaytish uchun taklif yoki guruh kaliti kerak.</translation>
     </message>
     <message>
         <source>The members see that you left. To come back you need a new invitation.</source>
         <comment>question before leaving a group by invitation only</comment>
-        <translation>A’zolar siz chiqib ketganingizni koʻradi. Qaytish uchun yangi taklif kerak.</translation>
+        <translation>A’zolar siz chiqib ketganingizni ko‘radi. Qaytish uchun yangi taklif kerak.</translation>
     </message>
     <message>
         <source>Leave</source>
@@ -2029,12 +2029,12 @@
     <message>
         <source>An observer reads the group but cannot write.</source>
         <comment>question before making someone an observer</comment>
-        <translation>Kuzatuvchi guruhni oʻqiydi, lekin yoza olmaydi.</translation>
+        <translation>Kuzatuvchi guruhni o‘qiydi, lekin yoza olmaydi.</translation>
     </message>
     <message>
         <source>The group&apos;s messages stop coming. Coming back takes a new invitation or, in an open group, its key.</source>
         <comment>question before removing someone from a group</comment>
-        <translation>Guruh xabarlari kelmay qoʻyadi. Qaytish uchun yangi taklif yoki ochiq guruhda uning kaliti kerak boʻladi.</translation>
+        <translation>Guruh xabarlari kelmay qo‘yadi. Qaytish uchun yangi taklif yoki ochiq guruhda uning kaliti kerak bo‘ladi.</translation>
     </message>
     <message>
         <source>%1 is a moderator now</source>
@@ -2059,7 +2059,7 @@
     <message>
         <source>An invitation goes over your connection with the contact: a contact offline now gets it once they are online.</source>
         <comment>invitation list</comment>
-        <translation>Taklif kontakt bilan aloqangiz orqali joʻnaydi: hozir oflayn boʻlgan kontakt uni onlayn boʻlganda oladi.</translation>
+        <translation>Taklif kontakt bilan aloqangiz orqali jo‘naydi: hozir oflayn bo‘lgan kontakt uni onlayn bo‘lganda oladi.</translation>
     </message>
     <message>
         <source>Choose whom to invite</source>
@@ -2069,7 +2069,7 @@
     <message>
         <source>gets the invitation once online</source>
         <comment>invitation list: a contact who is offline; the invitation waits for them</comment>
-        <translation>onlayn boʻlganda taklifni oladi</translation>
+        <translation>onlayn bo‘lganda taklifni oladi</translation>
     </message>
     <message>
         <source>already in the group</source>
@@ -2089,12 +2089,12 @@
     <message>
         <source>No contacts yet: add someone first.</source>
         <comment>invitation list without contacts</comment>
-        <translation>Hozircha kontaktlar yoʻq: avval kimnidir qoʻshing.</translation>
+        <translation>Hozircha kontaktlar yo‘q: avval kimnidir qo‘shing.</translation>
     </message>
     <message>
         <source>No contact with that name</source>
         <comment>invitation list search found nobody</comment>
-        <translation>Bunday ismli kontakt yoʻq</translation>
+        <translation>Bunday ismli kontakt yo‘q</translation>
     </message>
     <message>
         <source>Find a contact</source>
@@ -2119,12 +2119,12 @@
     <message>
         <source>Everyone you invite sees it. You can change it later in the group dossier.</source>
         <comment>New group: under the name</comment>
-        <translation>Uni siz taklif qilgan har bir kishi koʻradi. Keyinroq guruh kartochkasida oʻzgartirishingiz mumkin.</translation>
+        <translation>Uni siz taklif qilgan har bir kishi ko‘radi. Keyinroq guruh kartochkasida o‘zgartirishingiz mumkin.</translation>
     </message>
     <message>
         <source>Who can join</source>
         <comment>New group and group dossier section</comment>
-        <translation>Kim qoʻshila oladi</translation>
+        <translation>Kim qo‘shila oladi</translation>
     </message>
     <message>
         <source>By invitation only</source>
@@ -2134,7 +2134,7 @@
     <message>
         <source>Only people invited by a member can join. The group key alone does not let anyone in.</source>
         <comment>who can join a group: consequence</comment>
-        <translation>Faqat a’zo taklif qilgan odamlar qoʻshila oladi. Guruh kalitining oʻzi hech kimni kiritmaydi.</translation>
+        <translation>Faqat a’zo taklif qilgan odamlar qo‘shila oladi. Guruh kalitining o‘zi hech kimni kiritmaydi.</translation>
     </message>
     <message>
         <source>Open to anyone with the group key</source>
@@ -2144,12 +2144,12 @@
     <message>
         <source>Anyone who has the group key can join, no invitation needed.</source>
         <comment>who can join a group: consequence</comment>
-        <translation>Guruh kaliti bor har kim taklifsiz qoʻshila oladi.</translation>
+        <translation>Guruh kaliti bor har kim taklifsiz qo‘shila oladi.</translation>
     </message>
     <message>
         <source>Contacts online get the invitation at once, the others once they come online.</source>
         <comment>New group: over the contacts to invite</comment>
-        <translation>Onlayn kontaktlar taklifni darhol oladi, qolganlar onlayn boʻlganda oladi.</translation>
+        <translation>Onlayn kontaktlar taklifni darhol oladi, qolganlar onlayn bo‘lganda oladi.</translation>
     </message>
     <message>
         <source>Create group</source>
@@ -2169,12 +2169,12 @@
     <message>
         <source>Could not create the group. Try again.</source>
         <comment>New group: toxcore refused it</comment>
-        <translation>Guruh yaratib boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>Guruh yaratib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Join a group by its key</source>
         <comment>New group: the quiet link to joining by key</comment>
-        <translation>Guruhga kaliti orqali qoʻshilish</translation>
+        <translation>Guruhga kaliti orqali qo‘shilish</translation>
     </message>
     <message>
         <source>Create a new group</source>
@@ -2184,12 +2184,12 @@
     <message>
         <source>Join a group</source>
         <comment>title of the panel while it joins by key</comment>
-        <translation>Guruhga qoʻshilish</translation>
+        <translation>Guruhga qo‘shilish</translation>
     </message>
     <message>
         <source>A group open to anyone with its key can be joined here. A group by invitation only needs an invitation from one of its members.</source>
         <comment>join by key: under the field</comment>
-        <translation>Kaliti bor har kim uchun ochiq guruhga shu yerda qoʻshilish mumkin. Faqat taklif orqali qoʻshiladigan guruh uchun uning a’zolaridan birining taklifi kerak.</translation>
+        <translation>Kaliti bor har kim uchun ochiq guruhga shu yerda qo‘shilish mumkin. Faqat taklif orqali qo‘shiladigan guruh uchun uning a’zolaridan birining taklifi kerak.</translation>
     </message>
     <message>
         <source>A group key has 64 characters: 0 to 9 and A to F.</source>
@@ -2224,22 +2224,22 @@
     <message>
         <source>Not sent: the group is not connected or the member left. Try again.</source>
         <comment>private messages: toxcore refused the message</comment>
-        <translation>Yuborilmadi: guruh ulanmagan yoki a’zo chiqib ketgan. Qayta urinib koʻring.</translation>
+        <translation>Yuborilmadi: guruh ulanmagan yoki a’zo chiqib ketgan. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Privately to %1: other members don&apos;t see this</source>
         <comment>first line of our private message in the feed of a group: %1 is the member it went to</comment>
-        <translation>%1 uchun shaxsan: boshqa a’zolar buni koʻrmaydi</translation>
+        <translation>%1 uchun shaxsan: boshqa a’zolar buni ko‘rmaydi</translation>
     </message>
     <message>
         <source>Privately to you: other members don&apos;t see this</source>
         <comment>first line of a private message to us in the feed of a group</comment>
-        <translation>Siz uchun shaxsan: boshqa a’zolar buni koʻrmaydi</translation>
+        <translation>Siz uchun shaxsan: boshqa a’zolar buni ko‘rmaydi</translation>
     </message>
     <message>
         <source>Add to contacts</source>
         <comment>member menu and a member&apos;s private messages: asks the member to become a contact</comment>
-        <translation>Kontaktlarga qoʻshish</translation>
+        <translation>Kontaktlarga qo‘shish</translation>
     </message>
     <message>
         <source>Open the conversation</source>
@@ -2249,17 +2249,17 @@
     <message>
         <source>The request goes when «%1» is back in «%2».</source>
         <comment>toast and New contact: the offer to become contacts waits for the member to be online in the group; %1 is the member, %2 the group</comment>
-        <translation>Soʻrov «%1» «%2» guruhiga qaytganda joʻnaydi.</translation>
+        <translation>So‘rov «%1» «%2» guruhiga qaytganda jo‘naydi.</translation>
     </message>
     <message>
         <source>Request sent: %1 will be in your contacts once they accept</source>
         <comment>toast after the offer to become contacts went: %1 is the member</comment>
-        <translation>Soʻrov yuborildi: %1 uni qabul qilgach, kontaktlaringizda paydo boʻladi</translation>
+        <translation>So‘rov yuborildi: %1 uni qabul qilgach, kontaktlaringizda paydo bo‘ladi</translation>
     </message>
     <message>
         <source>The request did not leave. Try again.</source>
         <comment>toast: the offer to become contacts could not be sent</comment>
-        <translation>Soʻrovni yuborib boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>So‘rovni yuborib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>%1 is now in your contacts</source>
@@ -2279,7 +2279,7 @@
     <message>
         <source>I accepted your request from the group «%1»</source>
         <comment>the words of the contact request that accepts the offer of a member: %1 is the group</comment>
-        <translation>«%1» guruhidan kelgan soʻrovingizni qabul qildim</translation>
+        <translation>«%1» guruhidan kelgan so‘rovingizni qabul qildim</translation>
     </message>
     <message>
         <source>Key in this group</source>
@@ -2289,12 +2289,12 @@
     <message>
         <source>This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.</source>
         <comment>a member&apos;s private messages: under the member&apos;s key in the group</comment>
-        <translation>Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qoʻshmaydi. «Kontaktlarga qoʻshish»dan foydalaning.</translation>
+        <translation>Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qo‘shmaydi. «Kontaktlarga qo‘shish»dan foydalaning.</translation>
     </message>
     <message>
         <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
         <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
-        <translation>Bu a’zo kontaktlaringizdan biri bilan bogʻlangan edi. Oʻsha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bogʻlanish qaytadi.</translation>
+        <translation>Bu a’zo kontaktlaringizdan biri bilan bog‘langan edi. O‘sha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bog‘lanish qaytadi.</translation>
     </message>
     <message>
         <source>«%1» in the group «%2»</source>
@@ -2304,12 +2304,12 @@
     <message>
         <source>Send a contact request</source>
         <comment>row over the list and New contact: sends the member the offer to become contacts</comment>
-        <translation>Kontakt soʻrovini yuborish</translation>
+        <translation>Kontakt so‘rovini yuborish</translation>
     </message>
     <message>
         <source>Members to mention</source>
         <comment>the list of members over the field after @</comment>
-        <translation>Eslatib oʻtiladigan a’zolar</translation>
+        <translation>Eslatib o‘tiladigan a’zolar</translation>
     </message>
     <message>
         <source>Mute in this group</source>
@@ -2339,7 +2339,7 @@
     <message>
         <source>Show their messages</source>
         <comment>member menu</comment>
-        <translation>Uning xabarlarini koʻrsatish</translation>
+        <translation>Uning xabarlarini ko‘rsatish</translation>
     </message>
     <message>
         <source>%1: messages hidden on this device</source>
@@ -2349,7 +2349,7 @@
     <message>
         <source>%1: messages shown again</source>
         <comment>toast: %1 is the member</comment>
-        <translation>%1: xabarlar yana koʻrsatilmoqda</translation>
+        <translation>%1: xabarlar yana ko‘rsatilmoqda</translation>
     </message>
     <message numerus="yes">
         <source>%n member(s)</source>
@@ -2387,8 +2387,8 @@
         <source>%n invitation(s) will go once the contacts are online</source>
         <comment>toast after inviting: invitations kept for contacts who are offline</comment>
         <translation>
-            <numerusform>%n ta taklif kontaktlar onlayn boʻlganda joʻnaydi</numerusform>
-            <numerusform>%n ta taklif kontaktlar onlayn boʻlganda joʻnaydi</numerusform>
+            <numerusform>%n ta taklif kontaktlar onlayn bo‘lganda jo‘naydi</numerusform>
+            <numerusform>%n ta taklif kontaktlar onlayn bo‘lganda jo‘naydi</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -2407,12 +2407,12 @@
     <message>
         <source>No connection to the group: you can send once it connects</source>
         <comment>line under the field of a group: Send waits, the desktop keeps no group message for later</comment>
-        <translation>Guruh bilan aloqa yoʻq: ulanish bilanoq yubora olasiz</translation>
+        <translation>Guruh bilan aloqa yo‘q: ulanish bilanoq yubora olasiz</translation>
     </message>
     <message>
         <source>Nobody else is online: you can send once someone comes online</source>
         <comment>line under the field of a group: Send waits, a message now would reach nobody</comment>
-        <translation>Boshqa hech kim onlayn emas: kimdir onlayn boʻlganda yubora olasiz</translation>
+        <translation>Boshqa hech kim onlayn emas: kimdir onlayn bo‘lganda yubora olasiz</translation>
     </message>
     <message>
         <source>Accept</source>
@@ -2452,12 +2452,12 @@
     <message>
         <source>Show in folder</source>
         <comment>file entry: open the folder that holds the file</comment>
-        <translation>Jildda koʻrsatish</translation>
+        <translation>Jildda ko‘rsatish</translation>
     </message>
     <message>
         <source>Show</source>
         <comment>file entry: a file of Khandaq Community that is on this computer already and waits for a click: shows it</comment>
-        <translation>Koʻrsatish</translation>
+        <translation>Ko‘rsatish</translation>
     </message>
     <message>
         <source>%1 left</source>
@@ -2508,7 +2508,7 @@
     <message>
         <source>Paused on the other side</source>
         <comment>file entry: the other person paused the transfer, only they can go on</comment>
-        <translation>Suhbatdosh tomonidan toʻxtatildi</translation>
+        <translation>Suhbatdosh tomonidan to‘xtatildi</translation>
     </message>
     <message>
         <source>Waits for %1 to accept it</source>
@@ -2518,17 +2518,17 @@
     <message>
         <source>Waits for someone in the group to come online</source>
         <comment>file entry of ours in a group where nobody else is online now: it goes when someone is</comment>
-        <translation>Guruhda kimdir onlayn boʻlishini kutmoqda</translation>
+        <translation>Guruhda kimdir onlayn bo‘lishini kutmoqda</translation>
     </message>
     <message>
         <source>The download stopped</source>
         <comment>file entry of theirs that broke or was cancelled</comment>
-        <translation>Yuklab olish toʻxtadi</translation>
+        <translation>Yuklab olish to‘xtadi</translation>
     </message>
     <message>
         <source>You stopped the download.</source>
         <comment>file entry of theirs the person stopped or declined</comment>
-        <translation>Siz yuklab olishni toʻxtatdingiz.</translation>
+        <translation>Siz yuklab olishni to‘xtatdingiz.</translation>
     </message>
     <message>
         <source>%1 is offline. Download it again when they are back.</source>
@@ -2578,17 +2578,17 @@
     <message>
         <source>The file wasn&apos;t sent</source>
         <comment>title of the dialog when a file could not be sent</comment>
-        <translation>Faylni yuborib boʻlmadi</translation>
+        <translation>Faylni yuborib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t accept the file</source>
         <comment>title of the dialog when a received file could not be saved</comment>
-        <translation>Faylni qabul qilib boʻlmadi</translation>
+        <translation>Faylni qabul qilib bo‘lmadi</translation>
     </message>
     <message>
         <source>%1 is offline. A file goes only while you are both online.</source>
         <comment>why a file was not sent: %1 is the person</comment>
-        <translation>%1 oflayn. Fayl faqat ikkalangiz ham onlayn boʻlganda joʻnaydi.</translation>
+        <translation>%1 oflayn. Fayl faqat ikkalangiz ham onlayn bo‘lganda jo‘naydi.</translation>
     </message>
     <message>
         <source>%1 (%2) is too large: a file can be up to %3.</source>
@@ -2598,22 +2598,22 @@
     <message>
         <source>%1 is empty: there is nothing to send.</source>
         <comment>why a file was not sent: %1 the file name</comment>
-        <translation>%1 boʻsh: yuboradigan narsa yoʻq.</translation>
+        <translation>%1 bo‘sh: yuboradigan narsa yo‘q.</translation>
     </message>
     <message>
         <source>%1 could not be read. Check that the file is still there and can be opened.</source>
         <comment>why a file was not sent: %1 the file name</comment>
-        <translation>%1 faylini oʻqib boʻlmadi. Fayl hali joyida ekanini va uni ochish mumkinligini tekshiring.</translation>
+        <translation>%1 faylini o‘qib bo‘lmadi. Fayl hali joyida ekanini va uni ochish mumkinligini tekshiring.</translation>
     </message>
     <message>
         <source>This folder cannot be written to. Choose another one.</source>
         <comment>why a received file could not be saved</comment>
-        <translation>Bu jildga yozib boʻlmaydi. Boshqasini tanlang.</translation>
+        <translation>Bu jildga yozib bo‘lmaydi. Boshqasini tanlang.</translation>
     </message>
     <message>
         <source>The group is not connected right now. Try again once it is.</source>
         <comment>why a file was not sent to a group</comment>
-        <translation>Guruh hozir ulanmagan. Ulangandan keyin qayta urinib koʻring.</translation>
+        <translation>Guruh hozir ulanmagan. Ulangandan keyin qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Saving to Saved Messages</source>
@@ -2623,12 +2623,12 @@
     <message>
         <source>Could not save %1 of %2 files to Saved Messages</source>
         <comment>toast when copies into Saved Messages failed: %1 how many failed, %2 how many there were</comment>
-        <translation>%2 ta fayldan %1 tasini «Saqlangan xabarlar»ga saqlab boʻlmadi</translation>
+        <translation>%2 ta fayldan %1 tasini «Saqlangan xabarlar»ga saqlab bo‘lmadi</translation>
     </message>
     <message>
         <source>Not enough space: %1 needs %2, %3 free.</source>
         <comment>why a file was not taken or saved: %1 the file name, %2 the space it needs, %3 the space free; sizes such as 2.25 GB</comment>
-        <translation>Joy yetarli emas: %1 uchun %2 kerak, %3 boʻsh.</translation>
+        <translation>Joy yetarli emas: %1 uchun %2 kerak, %3 bo‘sh.</translation>
     </message>
     <message>
         <source>Their Khandaq takes files up to %1.</source>
@@ -2643,7 +2643,7 @@
     <message>
         <source>%1 did not send it again. It may no longer be on their device.</source>
         <comment>toast when a person did not offer a file again within 30 s of Download again: %1 is the person</comment>
-        <translation>%1 uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yoʻq.</translation>
+        <translation>%1 uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.</translation>
     </message>
     <message>
         <source>Send to the group?</source>
@@ -2704,7 +2704,7 @@
     <message>
         <source>Add more</source>
         <comment>dialog before files go: the button between Cancel and Send that opens the system dialog again; the files chosen there join the list</comment>
-        <translation>Yana qoʻshish</translation>
+        <translation>Yana qo‘shish</translation>
     </message>
     <message>
         <source>Video message</source>
@@ -2724,7 +2724,7 @@
     <message>
         <source>Not played yet</source>
         <comment>what a screen reader says after a video message of someone else not yet played with sound to its end</comment>
-        <translation>Hali koʻrilmagan</translation>
+        <translation>Hali ko‘rilmagan</translation>
     </message>
     <message>
         <source>Play</source>
@@ -2764,12 +2764,12 @@
     <message>
         <source>Couldn&apos;t play the voice message</source>
         <comment>title of the dialog when a voice note can be played neither here nor by the system</comment>
-        <translation>Ovozli xabarni ijro etib boʻlmadi</translation>
+        <translation>Ovozli xabarni ijro etib bo‘lmadi</translation>
     </message>
     <message>
         <source>Try again.</source>
         <comment>what to do after an error that has no other advice</comment>
-        <translation>Qayta urinib koʻring.</translation>
+        <translation>Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>OK</source>
@@ -2794,62 +2794,62 @@
     <message>
         <source>Call, %1</source>
         <comment>a call in the transcript: %1 is its length such as 4:12</comment>
-        <translation>Qoʻngʻiroq, %1</translation>
+        <translation>Qo‘ng‘iroq, %1</translation>
     </message>
     <message>
         <source>Call, %1, cut off</source>
         <comment>a call in the transcript that ended by an error: %1 is its length</comment>
-        <translation>Qoʻngʻiroq, %1, uzilib qoldi</translation>
+        <translation>Qo‘ng‘iroq, %1, uzilib qoldi</translation>
     </message>
     <message>
         <source>Missed call</source>
         <comment>a call of theirs in the transcript that nobody answered</comment>
-        <translation>Oʻtkazib yuborilgan qoʻngʻiroq</translation>
+        <translation>O‘tkazib yuborilgan qo‘ng‘iroq</translation>
     </message>
     <message>
         <source>No answer</source>
         <comment>a call of ours in the transcript that nobody answered</comment>
-        <translation>Javob yoʻq</translation>
+        <translation>Javob yo‘q</translation>
     </message>
     <message>
         <source>Outgoing call</source>
         <comment>a call of ours in the transcript, written by an older version</comment>
-        <translation>Chiquvchi qoʻngʻiroq</translation>
+        <translation>Chiquvchi qo‘ng‘iroq</translation>
     </message>
     <message>
         <source>Incoming call</source>
         <comment>a call of theirs: the band while it rings, and in the transcript of an older version</comment>
-        <translation>Kiruvchi qoʻngʻiroq</translation>
+        <translation>Kiruvchi qo‘ng‘iroq</translation>
     </message>
     <message>
         <source>Calling</source>
         <comment>the call band while our call rings</comment>
-        <translation>Qoʻngʻiroq qilinmoqda</translation>
+        <translation>Qo‘ng‘iroq qilinmoqda</translation>
     </message>
     <message>
         <source>%1 is offline: the call will not get through</source>
         <comment>question before calling someone offline: %1 is the person</comment>
-        <translation>%1 oflayn: qoʻngʻiroq yetib bormaydi</translation>
+        <translation>%1 oflayn: qo‘ng‘iroq yetib bormaydi</translation>
     </message>
     <message>
         <source>You can wait here: the call starts once they are online.</source>
         <comment>question before calling someone offline</comment>
-        <translation>Shu yerda kutishingiz mumkin: u onlayn boʻlishi bilan qoʻngʻiroq boshlanadi.</translation>
+        <translation>Shu yerda kutishingiz mumkin: u onlayn bo‘lishi bilan qo‘ng‘iroq boshlanadi.</translation>
     </message>
     <message>
         <source>Wait and call</source>
         <comment>button: wait for the person and call once they are online</comment>
-        <translation>Kutib qoʻngʻiroq qilish</translation>
+        <translation>Kutib qo‘ng‘iroq qilish</translation>
     </message>
     <message>
         <source>Waiting for %1 to come online</source>
         <comment>the call band while it waits: %1 is the person</comment>
-        <translation>%1 onlayn boʻlishi kutilmoqda</translation>
+        <translation>%1 onlayn bo‘lishi kutilmoqda</translation>
     </message>
     <message>
         <source>The call starts on its own once they are online.</source>
         <comment>the call band while it waits</comment>
-        <translation>U onlayn boʻlishi bilan qoʻngʻiroq oʻzi boshlanadi.</translation>
+        <translation>U onlayn bo‘lishi bilan qo‘ng‘iroq o‘zi boshlanadi.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2859,7 +2859,7 @@
     <message>
         <source>No access to the microphone</source>
         <comment>title of the dialog when macOS refuses the microphone</comment>
-        <translation>Mikrofonga ruxsat yoʻq</translation>
+        <translation>Mikrofonga ruxsat yo‘q</translation>
     </message>
     <message>
         <source>Without the microphone the other person will not hear you. Allow it in System Settings: Privacy and Security, Microphone.</source>
@@ -2869,12 +2869,12 @@
     <message>
         <source>No access to the camera</source>
         <comment>title of the dialog when macOS refuses the camera</comment>
-        <translation>Kameraga ruxsat yoʻq</translation>
+        <translation>Kameraga ruxsat yo‘q</translation>
     </message>
     <message>
         <source>Without the camera the other person will not see you; the call can go with sound. Allow it in System Settings: Privacy and Security, Camera.</source>
         <comment>dialog when macOS refuses the camera</comment>
-        <translation>Kamerasiz suhbatdoshingiz sizni koʻrmaydi; qoʻngʻiroq faqat ovoz bilan davom etishi mumkin. Unga bu yerda ruxsat bering: «System Settings, Privacy and Security, Camera».</translation>
+        <translation>Kamerasiz suhbatdoshingiz sizni ko‘rmaydi; qo‘ng‘iroq faqat ovoz bilan davom etishi mumkin. Unga bu yerda ruxsat bering: «System Settings, Privacy and Security, Camera».</translation>
     </message>
     <message>
         <source>Open Settings</source>
@@ -2884,7 +2884,7 @@
     <message>
         <source>Call without video</source>
         <comment>button: a video call goes with sound alone</comment>
-        <translation>Videosiz qoʻngʻiroq qilish</translation>
+        <translation>Videosiz qo‘ng‘iroq qilish</translation>
     </message>
     <message>
         <source>Answer</source>
@@ -2909,7 +2909,7 @@
     <message>
         <source>Mute the microphone</source>
         <comment>the call band</comment>
-        <translation>Mikrofonni oʻchirish</translation>
+        <translation>Mikrofonni o‘chirish</translation>
     </message>
     <message>
         <source>Unmute the microphone</source>
@@ -2919,7 +2919,7 @@
     <message>
         <source>Mute the sound</source>
         <comment>the call band: the other person&apos;s voice</comment>
-        <translation>Ovozni oʻchirish</translation>
+        <translation>Ovozni o‘chirish</translation>
     </message>
     <message>
         <source>Unmute the sound</source>
@@ -2929,22 +2929,22 @@
     <message>
         <source>Couldn&apos;t start the call</source>
         <comment>title of the dialog when a call could not start</comment>
-        <translation>Qoʻngʻiroqni boshlab boʻlmadi</translation>
+        <translation>Qo‘ng‘iroqni boshlab bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t answer the call</source>
         <comment>title of the dialog when a call could not be answered</comment>
-        <translation>Qoʻngʻiroqqa javob berib boʻlmadi</translation>
+        <translation>Qo‘ng‘iroqqa javob berib bo‘lmadi</translation>
     </message>
     <message>
         <source>A call with this person is already on.</source>
         <comment>why a call could not start</comment>
-        <translation>Bu odam bilan qoʻngʻiroq allaqachon davom etmoqda.</translation>
+        <translation>Bu odam bilan qo‘ng‘iroq allaqachon davom etmoqda.</translation>
     </message>
     <message>
         <source>%1 is no longer calling.</source>
         <comment>why a call could not be answered: the person hung up first</comment>
-        <translation>%1 endi qoʻngʻiroq qilmayapti.</translation>
+        <translation>%1 endi qo‘ng‘iroq qilmayapti.</translation>
     </message>
     <message>
         <source>Microphone</source>
@@ -2959,7 +2959,7 @@
     <message>
         <source>Self view</source>
         <comment>the video call stage: shows or hides the small box with our own video, under its circle</comment>
-        <translation>Oʻz tasvirim</translation>
+        <translation>O‘z tasvirim</translation>
     </message>
     <message>
         <source>Messages</source>
@@ -2969,12 +2969,12 @@
     <message>
         <source>Full screen</source>
         <comment>the video call stage: the switch between the window and the full screen, under its circle</comment>
-        <translation>Toʻliq ekran</translation>
+        <translation>To‘liq ekran</translation>
     </message>
     <message>
         <source>Direct link</source>
         <comment>the video call stage in full screen: the link under the timer</comment>
-        <translation>Toʻgʻridan-toʻgʻri aloqa</translation>
+        <translation>To‘g‘ridan-to‘g‘ri aloqa</translation>
     </message>
     <message>
         <source>Via a relay</source>
@@ -2984,7 +2984,7 @@
     <message>
         <source>No link right now</source>
         <comment>the video call stage in full screen: the link under the timer</comment>
-        <translation>Hozir aloqa yoʻq</translation>
+        <translation>Hozir aloqa yo‘q</translation>
     </message>
     <message>
         <source>QR code of your ID</source>
@@ -3029,7 +3029,7 @@
     <message>
         <source>Changes the photo</source>
         <comment>You: what a click on the photo does</comment>
-        <translation>Rasmni oʻzgartiradi</translation>
+        <translation>Rasmni o‘zgartiradi</translation>
     </message>
     <message>
         <source>Choose a photo</source>
@@ -3049,12 +3049,12 @@
     <message>
         <source>The photo wasn&apos;t changed</source>
         <comment>You: title of the error when a photo could not be set</comment>
-        <translation>Rasmni oʻzgartirib boʻlmadi</translation>
+        <translation>Rasmni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>This file can&apos;t be read as a picture. Choose another one.</source>
         <comment>You: why a photo could not be set</comment>
-        <translation>Bu faylni rasm sifatida oʻqib boʻlmaydi. Boshqasini tanlang.</translation>
+        <translation>Bu faylni rasm sifatida o‘qib bo‘lmaydi. Boshqasini tanlang.</translation>
     </message>
     <message>
         <source>The picture is too large. Choose a smaller one.</source>
@@ -3079,7 +3079,7 @@
     <message>
         <source>A line your contacts see</source>
         <comment>You: placeholder of the status field</comment>
-        <translation>Kontaktlaringiz koʻradigan satr</translation>
+        <translation>Kontaktlaringiz ko‘radigan satr</translation>
     </message>
     <message>
         <source>Saved</source>
@@ -3149,7 +3149,7 @@
     <message>
         <source>Add me on Khandaq: %1</source>
         <comment>the sentence Copy invitation copies; %1 is the link</comment>
-        <translation>Meni Khandaq’da qoʻshing: %1</translation>
+        <translation>Meni Khandaq’da qo‘shing: %1</translation>
     </message>
     <message>
         <source>Reset link</source>
@@ -3164,7 +3164,7 @@
     <message>
         <source>Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</source>
         <comment>You: consequence of resetting the link, the one change of the antispam</comment>
-        <translation>Eski havolalar, QR-kodlar va eski ID’ingiz yangi soʻrovlarni qabul qilmay qoʻyadi. Kontaktlaringiz saqlanib qoladi.</translation>
+        <translation>Eski havolalar, QR-kodlar va eski ID’ingiz yangi so‘rovlarni qabul qilmay qo‘yadi. Kontaktlaringiz saqlanib qoladi.</translation>
     </message>
     <message>
         <source>Reset</source>
@@ -3189,12 +3189,12 @@
     <message>
         <source>Scan to add me</source>
         <comment>My profile: under the title of the card of your QR code</comment>
-        <translation>Meni qoʻshish uchun skanerlang</translation>
+        <translation>Meni qo‘shish uchun skanerlang</translation>
     </message>
     <message>
         <source>Opens the code full screen</source>
         <comment>My profile: what a screen reader says the card of your QR code does</comment>
-        <translation>Kodni toʻliq ekranda ochadi</translation>
+        <translation>Kodni to‘liq ekranda ochadi</translation>
     </message>
     <message>
         <source>More</source>
@@ -3214,12 +3214,12 @@
     <message>
         <source>Change photo</source>
         <comment>My profile: menu item that offers to change your photo</comment>
-        <translation>Rasmni oʻzgartirish</translation>
+        <translation>Rasmni o‘zgartirish</translation>
     </message>
     <message>
         <source>Show QR code</source>
         <comment>My profile: menu item that opens your QR code full screen</comment>
-        <translation>QR-kodni koʻrsatish</translation>
+        <translation>QR-kodni ko‘rsatish</translation>
     </message>
     <message>
         <source>Loading your ID</source>
@@ -3244,7 +3244,7 @@
     <message>
         <source>Name given in the link</source>
         <comment>link card: under a name that only the link says, which anyone can write</comment>
-        <translation>Havolada koʻrsatilgan ism</translation>
+        <translation>Havolada ko‘rsatilgan ism</translation>
     </message>
     <message>
         <source>Contact %1</source>
@@ -3259,12 +3259,12 @@
     <message>
         <source>Show the whole ID</source>
         <comment>link card: shows the whole ID or key the link holds</comment>
-        <translation>ID’ni toʻliq koʻrsatish</translation>
+        <translation>ID’ni to‘liq ko‘rsatish</translation>
     </message>
     <message>
         <source>This is your own link.</source>
         <comment>link card: the link is to your own profile</comment>
-        <translation>Bu oʻz havolangiz.</translation>
+        <translation>Bu o‘z havolangiz.</translation>
     </message>
     <message>
         <source>You blocked this person.</source>
@@ -3274,32 +3274,32 @@
     <message>
         <source>Request sent, waiting for a reply.</source>
         <comment>link card: our request to the person has not been accepted yet</comment>
-        <translation>Soʻrov yuborildi, javob kutilmoqda.</translation>
+        <translation>So‘rov yuborildi, javob kutilmoqda.</translation>
     </message>
     <message>
         <source>This person has already sent you a request.</source>
         <comment>link card: their request waits in Requests</comment>
-        <translation>Bu odam sizga allaqachon soʻrov yuborgan.</translation>
+        <translation>Bu odam sizga allaqachon so‘rov yuborgan.</translation>
     </message>
     <message>
         <source>Accept request</source>
         <comment>link card: accepts the request the person sent</comment>
-        <translation>Soʻrovni qabul qilish</translation>
+        <translation>So‘rovni qabul qilish</translation>
     </message>
     <message>
         <source>Add to contacts</source>
         <comment>link card: sends a contact request, as New contact does</comment>
-        <translation>Kontaktlarga qoʻshish</translation>
+        <translation>Kontaktlarga qo‘shish</translation>
     </message>
     <message>
         <source>Join the group</source>
         <comment>link card: joins a group open to anyone with its key</comment>
-        <translation>Guruhga qoʻshilish</translation>
+        <translation>Guruhga qo‘shilish</translation>
     </message>
     <message>
         <source>The link is damaged or cut short. Ask for it to be sent again.</source>
         <comment>link card: the link does not check out</comment>
-        <translation>Havola buzilgan yoki kesilib qolgan. Uni qayta yuborishlarini soʻrang.</translation>
+        <translation>Havola buzilgan yoki kesilib qolgan. Uni qayta yuborishlarini so‘rang.</translation>
     </message>
     <message>
         <source>This link needs a newer version of Khandaq. Update the app.</source>
@@ -3314,7 +3314,7 @@
     <message>
         <source>Enter an ID yourself</source>
         <comment>link card of a damaged link: opens an empty New contact</comment>
-        <translation>ID’ni oʻzingiz kiriting</translation>
+        <translation>ID’ni o‘zingiz kiriting</translation>
     </message>
     <message>
         <source>Download the new version</source>
@@ -3329,7 +3329,7 @@
     <message>
         <source>Paste an invitation link</source>
         <comment>first launch, ID ready: reads the clipboard only when pressed</comment>
-        <translation>Taklif havolasini qoʻyish</translation>
+        <translation>Taklif havolasini qo‘yish</translation>
     </message>
     <message>
         <source>Password</source>
@@ -3344,17 +3344,17 @@
     <message>
         <source>The profile has no password: its files on this device are not encrypted.</source>
         <comment>You: under Password while the profile has none</comment>
-        <translation>Profilda parol yoʻq: uning bu qurilmadagi fayllari shifrlanmagan.</translation>
+        <translation>Profilda parol yo‘q: uning bu qurilmadagi fayllari shifrlanmagan.</translation>
     </message>
     <message>
         <source>Set a password</source>
         <comment>You: button while the profile has no password</comment>
-        <translation>Parol oʻrnatish</translation>
+        <translation>Parol o‘rnatish</translation>
     </message>
     <message>
         <source>Change password</source>
         <comment>You: button while the profile has a password</comment>
-        <translation>Parolni oʻzgartirish</translation>
+        <translation>Parolni o‘zgartirish</translation>
     </message>
     <message>
         <source>Type the new password twice.</source>
@@ -3394,12 +3394,12 @@
     <message>
         <source>The password wasn&apos;t changed</source>
         <comment>You: title of the error when the password could not change</comment>
-        <translation>Parolni oʻzgartirib boʻlmadi</translation>
+        <translation>Parolni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>The history could not take the new password. Try again.</source>
         <comment>You: why the password could not change</comment>
-        <translation>Tarixga yangi parolni qoʻllab boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>Tarixga yangi parolni qo‘llab bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Profile file</source>
@@ -3409,12 +3409,12 @@
     <message>
         <source>Rename</source>
         <comment>You: renames the profile file</comment>
-        <translation>Nomini oʻzgartirish</translation>
+        <translation>Nomini o‘zgartirish</translation>
     </message>
     <message>
         <source>Rename the profile</source>
         <comment>You: title of the rename dialog</comment>
-        <translation>Profil nomini oʻzgartirish</translation>
+        <translation>Profil nomini o‘zgartirish</translation>
     </message>
     <message>
         <source>New name of the profile file</source>
@@ -3424,12 +3424,12 @@
     <message>
         <source>Profile renamed</source>
         <comment>You: toast after renaming the profile</comment>
-        <translation>Profil nomi oʻzgartirildi</translation>
+        <translation>Profil nomi o‘zgartirildi</translation>
     </message>
     <message>
         <source>The profile wasn&apos;t renamed</source>
         <comment>You: title of the error when the profile could not be renamed</comment>
-        <translation>Profil nomini oʻzgartirib boʻlmadi</translation>
+        <translation>Profil nomini o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>A profile named %1 already exists. Choose another name.</source>
@@ -3454,12 +3454,12 @@
     <message>
         <source>The profile wasn&apos;t exported</source>
         <comment>You: title of the error when the profile could not be saved</comment>
-        <translation>Profilni eksport qilib boʻlmadi</translation>
+        <translation>Profilni eksport qilib bo‘lmadi</translation>
     </message>
     <message>
         <source>This folder can&apos;t be written to. Choose another one.</source>
         <comment>You: why a file could not be saved</comment>
-        <translation>Bu jildga yozib boʻlmaydi. Boshqasini tanlang.</translation>
+        <translation>Bu jildga yozib bo‘lmaydi. Boshqasini tanlang.</translation>
     </message>
     <message>
         <source>Log out</source>
@@ -3479,32 +3479,32 @@
     <message>
         <source>The profile stays on this device. It has no password, so anyone who opens the app on this computer can get back into it.</source>
         <comment>You: what logging out means for a profile without a password</comment>
-        <translation>Profil shu qurilmada qoladi. Unda parol yoʻq, shuning uchun bu kompyuterda ilovani ochgan har kim unga qayta kira oladi.</translation>
+        <translation>Profil shu qurilmada qoladi. Unda parol yo‘q, shuning uchun bu kompyuterda ilovani ochgan har kim unga qayta kira oladi.</translation>
     </message>
     <message>
         <source>Delete the profile from this device</source>
         <comment>You: button at the bottom</comment>
-        <translation>Profilni shu qurilmadan oʻchirish</translation>
+        <translation>Profilni shu qurilmadan o‘chirish</translation>
     </message>
     <message>
         <source>Delete the profile from this device?</source>
         <comment>You: question before deleting the profile</comment>
-        <translation>Profil shu qurilmadan oʻchirilsinmi?</translation>
+        <translation>Profil shu qurilmadan o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>%1: the profile, its contacts and history are erased from this computer. Without an exported copy they cannot be brought back.</source>
         <comment>You: consequence of deleting; %1 is the name of the profile</comment>
-        <translation>%1: profil, uning kontaktlari va tarixi shu kompyuterdan oʻchiriladi. Eksport qilingan nusxasiz ularni qaytarib boʻlmaydi.</translation>
+        <translation>%1: profil, uning kontaktlari va tarixi shu kompyuterdan o‘chiriladi. Eksport qilingan nusxasiz ularni qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>Couldn&apos;t delete the profile</source>
         <comment>You: title of the error when files of the profile stayed</comment>
-        <translation>Profilni oʻchirib boʻlmadi</translation>
+        <translation>Profilni o‘chirib bo‘lmadi</translation>
     </message>
     <message>
         <source>These files are still on this device: %1. Remove them by hand.</source>
         <comment>You: the files that could not be deleted, separated by commas</comment>
-        <translation>Bu fayllar hali shu qurilmada: %1. Ularni qoʻlda oʻchiring.</translation>
+        <translation>Bu fayllar hali shu qurilmada: %1. Ularni qo‘lda o‘chiring.</translation>
     </message>
     <message>
         <source>QR code saved</source>
@@ -3514,22 +3514,22 @@
     <message>
         <source>The QR code wasn&apos;t saved</source>
         <comment>You: title of the error when the QR code could not be saved</comment>
-        <translation>QR-kodni saqlab boʻlmadi</translation>
+        <translation>QR-kodni saqlab bo‘lmadi</translation>
     </message>
     <message>
         <source>The profile file couldn&apos;t be renamed. Try another name.</source>
         <comment>You: why the profile could not be renamed when no other profile has the name</comment>
-        <translation>Profil faylining nomini oʻzgartirib boʻlmadi. Boshqa nom sinab koʻring.</translation>
+        <translation>Profil faylining nomini o‘zgartirib bo‘lmadi. Boshqa nom sinab ko‘ring.</translation>
     </message>
     <message>
         <source>Sections of the settings</source>
         <comment>Settings: screen reader name of the column of sections</comment>
-        <translation>Sozlamalar boʻlimlari</translation>
+        <translation>Sozlamalar bo‘limlari</translation>
     </message>
     <message>
         <source>Appearance</source>
         <comment>Settings: section</comment>
-        <translation>Koʻrinish</translation>
+        <translation>Ko‘rinish</translation>
     </message>
     <message>
         <source>Notifications</source>
@@ -3549,12 +3549,12 @@
     <message>
         <source>Calls</source>
         <comment>Settings: section of the call devices</comment>
-        <translation>Qoʻngʻiroqlar</translation>
+        <translation>Qo‘ng‘iroqlar</translation>
     </message>
     <message>
         <source>Profile transfer</source>
         <comment>Settings: section of exporting and importing the profile</comment>
-        <translation>Profilni koʻchirish</translation>
+        <translation>Profilni ko‘chirish</translation>
     </message>
     <message>
         <source>Network</source>
@@ -3609,12 +3609,12 @@
     <message>
         <source>Black background in the dark theme</source>
         <comment>Settings, Appearance: switch under the theme cards</comment>
-        <translation>Qorongʻi mavzuda qora fon</translation>
+        <translation>Qorong‘i mavzuda qora fon</translation>
     </message>
     <message>
         <source>Apply</source>
         <comment>Settings, Appearance: the bar of a theme previewed, puts it on</comment>
-        <translation>Qoʻllash</translation>
+        <translation>Qo‘llash</translation>
     </message>
     <message>
         <source>Language</source>
@@ -3629,7 +3629,7 @@
     <message>
         <source>Chat list</source>
         <comment>Settings, Appearance: how close the rows of the chat list stand</comment>
-        <translation>Chatlar roʻyxati</translation>
+        <translation>Chatlar ro‘yxati</translation>
     </message>
     <message>
         <source>Regular</source>
@@ -3644,12 +3644,12 @@
     <message>
         <source>Message size</source>
         <comment>Settings, Appearance: how large the words of messages are drawn, XS to XL</comment>
-        <translation>Xabarlar oʻlchami</translation>
+        <translation>Xabarlar o‘lchami</translation>
     </message>
     <message>
         <source>Exact size</source>
         <comment>Settings, Appearance: the message size as a percentage, in steps of 5</comment>
-        <translation>Aniq oʻlcham</translation>
+        <translation>Aniq o‘lcham</translation>
     </message>
     <message>
         <source>Extra small</source>
@@ -3664,7 +3664,7 @@
     <message>
         <source>Medium</source>
         <comment>Settings, Appearance: a message size, as a screen reader says XS to XL</comment>
-        <translation>Oʻrtacha</translation>
+        <translation>O‘rtacha</translation>
     </message>
     <message>
         <source>Large</source>
@@ -3684,7 +3684,7 @@
     <message>
         <source>Line spacing</source>
         <comment>Settings, Appearance: the room between the lines of a message</comment>
-        <translation>Qatorlar oraligʻi</translation>
+        <translation>Qatorlar oralig‘i</translation>
     </message>
     <message>
         <source>Compact</source>
@@ -3749,7 +3749,7 @@
     <message>
         <source>Interface size</source>
         <comment>Settings, Appearance: how large the whole interface is drawn, as a percentage</comment>
-        <translation>Interfeys oʻlchami</translation>
+        <translation>Interfeys o‘lchami</translation>
     </message>
     <message>
         <source>Takes effect after Khandaq restarts.</source>
@@ -3764,7 +3764,7 @@
     <message>
         <source>The interface takes its new size when Khandaq starts again.</source>
         <comment>Settings, Appearance: dialog after a new interface size is chosen</comment>
-        <translation>Interfeys yangi oʻlchamini Khandaq qayta ishga tushganda oladi.</translation>
+        <translation>Interfeys yangi o‘lchamini Khandaq qayta ishga tushganda oladi.</translation>
     </message>
     <message>
         <source>Restart</source>
@@ -3779,7 +3779,7 @@
     <message>
         <source>Off</source>
         <comment>Settings, Appearance: text formatting choice, the text shows as it was written</comment>
-        <translation>Oʻchiq</translation>
+        <translation>O‘chiq</translation>
     </message>
     <message>
         <source>Keep the marks</source>
@@ -3799,12 +3799,12 @@
     <message>
         <source>Smiley set</source>
         <comment>Settings, Appearance: which pictures the smileys use</comment>
-        <translation>Smayliklar toʻplami</translation>
+        <translation>Smayliklar to‘plami</translation>
     </message>
     <message>
         <source>Smiley size</source>
         <comment>Settings, Appearance: number field in pixels</comment>
-        <translation>Smayliklar oʻlchami</translation>
+        <translation>Smayliklar o‘lchami</translation>
     </message>
     <message>
         <source>%1 px</source>
@@ -3824,7 +3824,7 @@
     <message>
         <source>Who joined, left or changed their name</source>
         <comment>Settings, Appearance: under Group system messages</comment>
-        <translation>Kim qoʻshildi, chiqdi yoki ismini oʻzgartirdi</translation>
+        <translation>Kim qo‘shildi, chiqdi yoki ismini o‘zgartirdi</translation>
     </message>
     <message>
         <source>Check spelling</source>
@@ -3844,7 +3844,7 @@
     <message>
         <source>Off</source>
         <comment>Settings, Notifications, Notification content: nothing shows</comment>
-        <translation>Oʻchiq</translation>
+        <translation>O‘chiq</translation>
     </message>
     <message>
         <source>No text</source>
@@ -3864,12 +3864,12 @@
     <message>
         <source>No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.</source>
         <comment>Settings, Notifications: under Notification content</comment>
-        <translation>«Matnsiz» kim yozganini koʻrsatadi, soʻzlarni esa yashiradi. «Yuboruvchi ismisiz» soʻzlarni ism, guruh va rasmsiz koʻrsatadi, ammo soʻzlarning oʻzi kim yozganini bildirishi mumkin. «Oʻchiq» bu profil uchun hech narsa koʻrsatmaydi.</translation>
+        <translation>«Matnsiz» kim yozganini ko‘rsatadi, so‘zlarni esa yashiradi. «Yuboruvchi ismisiz» so‘zlarni ism, guruh va rasmsiz ko‘rsatadi, ammo so‘zlarning o‘zi kim yozganini bildirishi mumkin. «O‘chiq» bu profil uchun hech narsa ko‘rsatmaydi.</translation>
     </message>
     <message>
         <source>Until you choose here, system notifications leave out the name too, as they did with Show message text off.</source>
         <comment>Settings, Notifications: under Notification content, while the level moved over from Show message text is not chosen yet</comment>
-        <translation>Bu yerda tanlamaguningizcha, tizim bildirishnomalarida ism ham koʻrsatilmaydi, xuddi «Xabar matnini koʻrsatish» oʻchiq boʻlgandagidek.</translation>
+        <translation>Bu yerda tanlamaguningizcha, tizim bildirishnomalarida ism ham ko‘rsatilmaydi, xuddi «Xabar matnini ko‘rsatish» o‘chiq bo‘lgandagidek.</translation>
     </message>
     <message>
         <source>System notifications</source>
@@ -3879,12 +3879,12 @@
     <message>
         <source>They come through the Khandaq icon: turn it on in Startup.</source>
         <comment>Settings, Notifications: why System notifications is off; Startup and window is the section</comment>
-        <translation>Tizim bildirishnomalari Khandaq belgisi orqali keladi: belgini «Ishga tushish» boʻlimida yoqing.</translation>
+        <translation>Tizim bildirishnomalari Khandaq belgisi orqali keladi: belgini «Ishga tushish» bo‘limida yoqing.</translation>
     </message>
     <message>
         <source>This desktop shows no tray icons, and system notifications come through the Khandaq icon.</source>
         <comment>Settings, Notifications: why System notifications is off on a desktop without a tray</comment>
-        <translation>Bu ish stoli tizim panelida belgilarni koʻrsatmaydi, tizim bildirishnomalari esa Khandaq belgisi orqali keladi.</translation>
+        <translation>Bu ish stoli tizim panelida belgilarni ko‘rsatmaydi, tizim bildirishnomalari esa Khandaq belgisi orqali keladi.</translation>
     </message>
     <message>
         <source>Open the window on a new message</source>
@@ -3914,12 +3914,12 @@
     <message>
         <source>Sound set</source>
         <comment>Settings, Sounds: row; its value is the chosen set of chat sounds (Drops, Clicks, Wood, Paper, Bubbles), and it opens the list of them</comment>
-        <translation>Tovushlar toʻplami</translation>
+        <translation>Tovushlar to‘plami</translation>
     </message>
     <message>
         <source>Tap a set to hear its notification</source>
         <comment>Settings, Sounds: under Sound set; picking a set plays its notification sound once</comment>
-        <translation>Bildirishnomasini eshitish uchun toʻplamni bosing</translation>
+        <translation>Bildirishnomasini eshitish uchun to‘plamni bosing</translation>
     </message>
     <message>
         <source>Drops</source>
@@ -3934,12 +3934,12 @@
     <message>
         <source>Wood</source>
         <comment>name of a set of chat sounds: knocks on wood</comment>
-        <translation>Yogʻoch</translation>
+        <translation>Yog‘och</translation>
     </message>
     <message>
         <source>Paper</source>
         <comment>name of a set of chat sounds: pages flicked</comment>
-        <translation>Qogʻoz</translation>
+        <translation>Qog‘oz</translation>
     </message>
     <message>
         <source>Bubbles</source>
@@ -3949,7 +3949,7 @@
     <message>
         <source>Mute notifications</source>
         <comment>a chat&apos;s menu (its row in the list and the bell of its header): submenu, and the tooltip of the bell; muting a chat for a time or for good</comment>
-        <translation>Bildirishnomalarni oʻchirish</translation>
+        <translation>Bildirishnomalarni o‘chirish</translation>
     </message>
     <message>
         <source>Unmute</source>
@@ -3994,7 +3994,7 @@
     <message>
         <source>Mute until</source>
         <comment>title of the picker of Until a date and time, over the field of the date and time</comment>
-        <translation>Qachongacha oʻchirilsin</translation>
+        <translation>Qachongacha o‘chirilsin</translation>
     </message>
     <message>
         <source>Mute</source>
@@ -4014,7 +4014,7 @@
     <message>
         <source>Turn off sound</source>
         <comment>a chat&apos;s menu, Mute notifications: its notifications keep showing, without a sound</comment>
-        <translation>Tovushni oʻchirish</translation>
+        <translation>Tovushni o‘chirish</translation>
     </message>
     <message>
         <source>Turn on sound</source>
@@ -4039,7 +4039,7 @@
     <message>
         <source>Only when someone mentions you</source>
         <comment>Settings, Notifications: when a group message notifies</comment>
-        <translation>Faqat kimdir sizni eslatib oʻtganda</translation>
+        <translation>Faqat kimdir sizni eslatib o‘tganda</translation>
     </message>
     <message>
         <source>Other group messages are counted without a sound or a notification.</source>
@@ -4049,12 +4049,12 @@
     <message>
         <source>Show that I&apos;m typing</source>
         <comment>Settings, Privacy: switch</comment>
-        <translation>Yozayotganimni koʻrsatish</translation>
+        <translation>Yozayotganimni ko‘rsatish</translation>
     </message>
     <message>
         <source>Send read receipts</source>
         <comment>Settings, Privacy: switch; the second check of a message turns teal once it is read</comment>
-        <translation>Oʻqilganlik belgilarini yuborish</translation>
+        <translation>O‘qilganlik belgilarini yuborish</translation>
     </message>
     <message>
         <source>Keep chat history</source>
@@ -4064,7 +4064,7 @@
     <message>
         <source>Turned off, new messages are not kept on this device. Messages waiting to be sent are kept either way.</source>
         <comment>Settings, Privacy: under Keep chat history</comment>
-        <translation>Oʻchirilganda yangi xabarlar shu qurilmada saqlanmaydi. Yuborilishini kutayotgan xabarlar har holda saqlanadi.</translation>
+        <translation>O‘chirilganda yangi xabarlar shu qurilmada saqlanmaydi. Yuborilishini kutayotgan xabarlar har holda saqlanadi.</translation>
     </message>
     <message>
         <source>Block screenshots</source>
@@ -4089,12 +4089,12 @@
     <message>
         <source>Too many tries. Try again in %1.</source>
         <comment>Lock screen: a wait; %1 is minutes and seconds, such as 4:59</comment>
-        <translation>Urinishlar juda koʻp. %1 oʻtgach qayta urinib koʻring.</translation>
+        <translation>Urinishlar juda ko‘p. %1 o‘tgach qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Tries left before everything on this device is erased: %1.</source>
         <comment>Lock screen: from the seventh wrong try when erasing is on; %1 is a number</comment>
-        <translation>Bu qurilmadagi hamma narsa oʻchirilishigacha qolgan urinishlar: %1.</translation>
+        <translation>Bu qurilmadagi hamma narsa o‘chirilishigacha qolgan urinishlar: %1.</translation>
     </message>
     <message>
         <source>%1 of %2 entered</source>
@@ -4104,7 +4104,7 @@
     <message>
         <source>Delete the last digit</source>
         <comment>Lock screen: the key that deletes a digit, for a screen reader</comment>
-        <translation>Oxirgi raqamni oʻchirish</translation>
+        <translation>Oxirgi raqamni o‘chirish</translation>
     </message>
     <message>
         <source>Forgot PIN?</source>
@@ -4124,7 +4124,7 @@
     <message>
         <source>Open with your recovery key, or with your profile&apos;s password where it has one. Then choose a new PIN.</source>
         <comment>Lock screen: Forgot PIN, the words</comment>
-        <translation>Tiklash kaliti yoki, agar profilda parol boʻlsa, profil paroli bilan oching. Soʻng yangi PIN-kod tanlang.</translation>
+        <translation>Tiklash kaliti yoki, agar profilda parol bo‘lsa, profil paroli bilan oching. So‘ng yangi PIN-kod tanlang.</translation>
     </message>
     <message>
         <source>Use a recovery key</source>
@@ -4159,7 +4159,7 @@
     <message>
         <source>Khandaq asks for a PIN or a password when it opens, when you lock it and after the time below.</source>
         <comment>Settings, Privacy, Lock: what the switch does</comment>
-        <translation>Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt oʻtgach PIN-kod yoki parol soʻraydi.</translation>
+        <translation>Khandaq ochilganda, uni qulflaganingizda va quyidagi vaqt o‘tgach PIN-kod yoki parol so‘raydi.</translation>
     </message>
     <message>
         <source>Immediately</source>
@@ -4189,17 +4189,17 @@
     <message>
         <source>Change the PIN</source>
         <comment>Settings, Privacy, Lock: row and question</comment>
-        <translation>PIN-kodni oʻzgartirish</translation>
+        <translation>PIN-kodni o‘zgartirish</translation>
     </message>
     <message>
         <source>Change the lock password</source>
         <comment>Settings, Privacy, Lock: row and question, when the lock takes a password</comment>
-        <translation>Qulf parolini oʻzgartirish</translation>
+        <translation>Qulf parolini o‘zgartirish</translation>
     </message>
     <message>
         <source>Change</source>
         <comment>Settings, Privacy, Lock: the button and verb that change the lock</comment>
-        <translation>Oʻzgartirish</translation>
+        <translation>O‘zgartirish</translation>
     </message>
     <message>
         <source>New recovery key</source>
@@ -4209,7 +4209,7 @@
     <message>
         <source>Any earlier key will open nothing.</source>
         <comment>Settings, Privacy, Lock: under New recovery key</comment>
-        <translation>Har qanday oldingi kalit hech narsani ochmay qoʻyadi.</translation>
+        <translation>Har qanday oldingi kalit hech narsani ochmay qo‘yadi.</translation>
     </message>
     <message>
         <source>Make</source>
@@ -4219,7 +4219,7 @@
     <message>
         <source>Erase after %1 wrong tries</source>
         <comment>Settings, Privacy, Lock: the switch; %1 is 10</comment>
-        <translation>%1 ta notoʻgʻri urinishdan keyin oʻchirish</translation>
+        <translation>%1 ta noto‘g‘ri urinishdan keyin o‘chirish</translation>
     </message>
     <message>
         <source>Choose a PIN of %1 digits. Later you can make it %2 digits or a password.</source>
@@ -4244,27 +4244,27 @@
     <message>
         <source>This PIN cannot be used. Choose another.</source>
         <comment>Lock: a new PIN refused, the same words whatever the reason</comment>
-        <translation>Bu PIN-koddan foydalanib boʻlmaydi. Boshqasini tanlang.</translation>
+        <translation>Bu PIN-koddan foydalanib bo‘lmaydi. Boshqasini tanlang.</translation>
     </message>
     <message>
         <source>This password cannot be used. Choose another.</source>
         <comment>Lock: a new password of the lock refused</comment>
-        <translation>Bu paroldan foydalanib boʻlmaydi. Boshqasini tanlang.</translation>
+        <translation>Bu paroldan foydalanib bo‘lmaydi. Boshqasini tanlang.</translation>
     </message>
     <message>
         <source>The lock was not changed</source>
         <comment>Lock: a notice when a change did not happen</comment>
-        <translation>Qulfni oʻzgartirib boʻlmadi</translation>
+        <translation>Qulfni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Nothing was written. Try again.</source>
         <comment>Lock: under its title, when the vault could not be written</comment>
-        <translation>Hech narsa yozilmadi. Qayta urinib koʻring.</translation>
+        <translation>Hech narsa yozilmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Turn off the lock?</source>
         <comment>Lock: question</comment>
-        <translation>Qulf oʻchirilsinmi?</translation>
+        <translation>Qulf o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>Khandaq will open without a PIN, and the recovery key will open nothing.</source>
@@ -4274,17 +4274,17 @@
     <message>
         <source>Turn off</source>
         <comment>Lock: the verb that takes the lock off</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>Change to: %1</source>
         <comment>Lock: question before another format; %1 is 4 digits, 6 digits or Password</comment>
-        <translation>Oʻzgartirish: %1</translation>
+        <translation>O‘zgartirish: %1</translation>
     </message>
     <message>
         <source>You get a new recovery key; any earlier key will open nothing.</source>
         <comment>Lock: what another format means</comment>
-        <translation>Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qoʻyadi.</translation>
+        <translation>Siz yangi tiklash kaliti olasiz; har qanday oldingi kalit hech narsani ochmay qo‘yadi.</translation>
     </message>
     <message>
         <source>Your recovery key</source>
@@ -4294,7 +4294,7 @@
     <message>
         <source>Write it down and keep it away from this computer. If you forget the PIN, it opens Khandaq. It is shown only now.</source>
         <comment>Lock: under the recovery key</comment>
-        <translation>Bu kalitni yozib qoʻying va bu kompyuterdan uzoqda saqlang. PIN-kodni unutsangiz, Khandaq shu kalit bilan ochiladi. Kalit faqat hozir koʻrsatiladi.</translation>
+        <translation>Bu kalitni yozib qo‘ying va bu kompyuterdan uzoqda saqlang. PIN-kodni unutsangiz, Khandaq shu kalit bilan ochiladi. Kalit faqat hozir ko‘rsatiladi.</translation>
     </message>
     <message>
         <source>I wrote it down</source>
@@ -4309,12 +4309,12 @@
     <message>
         <source>Without the key, a forgotten PIN is passed only with the profile&apos;s password, where it has one, or by erasing everything.</source>
         <comment>Lock: the one sentence said when the recovery key is not kept</comment>
-        <translation>Kalitsiz unutilgan PIN-kodni faqat profil paroli bilan (agar u boʻlsa) yoki hamma narsani oʻchirib chetlab oʻtish mumkin.</translation>
+        <translation>Kalitsiz unutilgan PIN-kodni faqat profil paroli bilan (agar u bo‘lsa) yoki hamma narsani o‘chirib chetlab o‘tish mumkin.</translation>
     </message>
     <message>
         <source>Set a new PIN</source>
         <comment>Lock: after it opened without the PIN</comment>
-        <translation>Yangi PIN-kod oʻrnating</translation>
+        <translation>Yangi PIN-kod o‘rnating</translation>
     </message>
     <message>
         <source>You opened Khandaq without the PIN. Choose a new one; you also get a new recovery key.</source>
@@ -4334,57 +4334,57 @@
     <message>
         <source>The lock is off.</source>
         <comment>Lock: said once it was taken off</comment>
-        <translation>Qulf oʻchirildi.</translation>
+        <translation>Qulf o‘chirildi.</translation>
     </message>
     <message>
         <source>The lock was changed.</source>
         <comment>Lock: said after a new PIN, format or recovery key</comment>
-        <translation>Qulf oʻzgartirildi.</translation>
+        <translation>Qulf o‘zgartirildi.</translation>
     </message>
     <message>
         <source>Erase everything</source>
         <comment>Lock: the third way out of a forgotten PIN, the row of Settings and the verb that erases every profile of this computer</comment>
-        <translation>Hammasini oʻchirish</translation>
+        <translation>Hammasini o‘chirish</translation>
     </message>
     <message>
         <source>Every profile on this computer goes, with its chats, contacts, files and settings, and the lock.</source>
         <comment>Settings, Privacy, Lock: under Erase everything</comment>
-        <translation>Bu kompyuterdagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham oʻchiriladi.</translation>
+        <translation>Bu kompyuterdagi har bir profil chatlari, kontaktlari, fayllari va sozlamalari bilan, shuningdek qulf ham o‘chiriladi.</translation>
     </message>
     <message>
         <source>Erase everything on this computer?</source>
         <comment>Lock: the question before Erase everything</comment>
-        <translation>Bu kompyuterdagi hamma narsa oʻchirilsinmi?</translation>
+        <translation>Bu kompyuterdagi hamma narsa o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>This erases the profile %1 on this computer and everything in it, with the lock. This cannot be undone.</source>
         <comment>Lock: what Erase everything erases with one profile; %1 is its name</comment>
-        <translation>Bu kompyuterdagi %1 profili va undagi hamma narsa qulf bilan birga oʻchiriladi. Buni ortga qaytarib boʻlmaydi.</translation>
+        <translation>Bu kompyuterdagi %1 profili va undagi hamma narsa qulf bilan birga o‘chiriladi. Buni ortga qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>This erases %1 profiles on this computer: %2, and everything in them, with the lock. This cannot be undone.</source>
         <comment>Lock: what Erase everything erases; %1 is how many profiles, %2 their names</comment>
-        <translation>Bu kompyuterdagi %1 ta profil: %2 va ulardagi hamma narsa qulf bilan birga oʻchiriladi. Buni ortga qaytarib boʻlmaydi.</translation>
+        <translation>Bu kompyuterdagi %1 ta profil: %2 va ulardagi hamma narsa qulf bilan birga o‘chiriladi. Buni ortga qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>This erases the lock and everything Khandaq keeps on this computer. This cannot be undone.</source>
         <comment>Lock: what Erase everything erases when no profile is left</comment>
-        <translation>Qulf va Khandaq bu kompyuterda saqlaydigan hamma narsa oʻchiriladi. Buni ortga qaytarib boʻlmaydi.</translation>
+        <translation>Qulf va Khandaq bu kompyuterda saqlaydigan hamma narsa o‘chiriladi. Buni ortga qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>To erase, hold Erase everything for %1 seconds.</source>
         <comment>Lock: after what Erase everything erases; %1 is 3</comment>
-        <translation>Oʻchirish uchun «Hammasini oʻchirish» tugmasini %1 soniya bosib turing.</translation>
+        <translation>O‘chirish uchun «Hammasini o‘chirish» tugmasini %1 soniya bosib turing.</translation>
     </message>
     <message>
         <source>Nothing was erased</source>
         <comment>Lock: a notice when the erase could not start</comment>
-        <translation>Hech narsa oʻchirilmadi</translation>
+        <translation>Hech narsa o‘chirilmadi</translation>
     </message>
     <message>
         <source>Khandaq could not start the erase. Try again.</source>
         <comment>Lock: under its title</comment>
-        <translation>Khandaq oʻchirishni boshlay olmadi. Qayta urinib koʻring.</translation>
+        <translation>Khandaq o‘chirishni boshlay olmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Open the profile only with the PIN</source>
@@ -4399,7 +4399,7 @@
     <message>
         <source>Set a password for the profile first, in My profile, Password.</source>
         <comment>Settings, Privacy, Lock: under Open the profile only with the PIN, when the profile has no password; My profile and Password are the page and the section as the app names them</comment>
-        <translation>Avval «Mening profilim», «Parol» boʻlimida profil uchun parol oʻrnating.</translation>
+        <translation>Avval «Mening profilim», «Parol» bo‘limida profil uchun parol o‘rnating.</translation>
     </message>
     <message>
         <source>Open the profile only with the PIN?</source>
@@ -4409,12 +4409,12 @@
     <message>
         <source>If you forget the PIN, the profile opens with its password or with the recovery key.</source>
         <comment>Lock: under the question before level 2</comment>
-        <translation>PIN-kodni unutsangiz, profil oʻz paroli yoki tiklash kaliti bilan ochiladi.</translation>
+        <translation>PIN-kodni unutsangiz, profil o‘z paroli yoki tiklash kaliti bilan ochiladi.</translation>
     </message>
     <message>
         <source>While the profile opens only with the PIN, its password cannot be changed. Turn that off in Settings, Privacy, Lock first.</source>
         <comment>My profile, Password: why the password cannot be changed or removed at level 2; the words of the phones</comment>
-        <translation>Profil faqat PIN-kod bilan ochiladigan paytda uning parolini oʻzgartirib boʻlmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» boʻlimida oʻchiring.</translation>
+        <translation>Profil faqat PIN-kod bilan ochiladigan paytda uning parolini o‘zgartirib bo‘lmaydi. Avval buni «Sozlamalar», «Maxfiylik», «Ilova qulfi» bo‘limida o‘chiring.</translation>
     </message>
     <message>
         <source>Open the profile without the PIN first?</source>
@@ -4424,27 +4424,27 @@
     <message>
         <source>The profile opens only with the PIN, so the lock stays on until that is turned off. Then you can turn the lock off.</source>
         <comment>Lock: under that question; the words of the phones</comment>
-        <translation>Profil faqat PIN-kod bilan ochiladi, shuning uchun bu oʻchirilmaguncha qulf yoqilgan qoladi. Shundan soʻng qulfni oʻchirishingiz mumkin.</translation>
+        <translation>Profil faqat PIN-kod bilan ochiladi, shuning uchun bu o‘chirilmaguncha qulf yoqilgan qoladi. Shundan so‘ng qulfni o‘chirishingiz mumkin.</translation>
     </message>
     <message>
         <source>Erase the history kept so far?</source>
         <comment>Settings, Privacy: question once Keep chat history is turned off</comment>
-        <translation>Hozirgacha saqlangan tarix oʻchirilsinmi?</translation>
+        <translation>Hozirgacha saqlangan tarix o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>New messages are no longer kept. Erasing removes the chats kept so far from this device; messages waiting to be sent and Saved Messages stay.</source>
         <comment>Settings, Privacy: the question once Keep chat history is turned off</comment>
-        <translation>Yangi xabarlar endi saqlanmaydi. Oʻchirish hozirgacha saqlangan chatlarni shu qurilmadan olib tashlaydi; yuborilishini kutayotgan xabarlar va «Saqlangan xabarlar» qoladi.</translation>
+        <translation>Yangi xabarlar endi saqlanmaydi. O‘chirish hozirgacha saqlangan chatlarni shu qurilmadan olib tashlaydi; yuborilishini kutayotgan xabarlar va «Saqlangan xabarlar» qoladi.</translation>
     </message>
     <message>
         <source>Erase</source>
         <comment>Settings, Privacy: the verb of the history question</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>History erased</source>
         <comment>Settings, Privacy: toast</comment>
-        <translation>Tarix oʻchirildi</translation>
+        <translation>Tarix o‘chirildi</translation>
     </message>
     <message>
         <source>Hidden in groups</source>
@@ -4454,7 +4454,7 @@
     <message>
         <source>Their messages are not shown in any group. The list is kept on this device only.</source>
         <comment>Settings, Privacy: under Hidden in groups</comment>
-        <translation>Bu a’zolarning xabarlari hech bir guruhda koʻrsatilmaydi. Roʻyxat faqat shu qurilmada saqlanadi.</translation>
+        <translation>Bu a’zolarning xabarlari hech bir guruhda ko‘rsatilmaydi. Ro‘yxat faqat shu qurilmada saqlanadi.</translation>
     </message>
     <message>
         <source>Members whose messages you hide from a group&apos;s dossier appear here.</source>
@@ -4464,7 +4464,7 @@
     <message>
         <source>Messages shown again</source>
         <comment>Settings, Privacy: toast after Show their messages</comment>
-        <translation>Xabarlar yana koʻrsatilmoqda</translation>
+        <translation>Xabarlar yana ko‘rsatilmoqda</translation>
     </message>
     <message>
         <source>Import</source>
@@ -4489,7 +4489,7 @@
     <message>
         <source>The profile wasn&apos;t imported</source>
         <comment>Settings, Profile transfer: title of the error</comment>
-        <translation>Profilni import qilib boʻlmadi</translation>
+        <translation>Profilni import qilib bo‘lmadi</translation>
     </message>
     <message>
         <source>Keep the profile next to the app</source>
@@ -4509,7 +4509,7 @@
     <message>
         <source>Off while a proxy is set: a proxy carries TCP only.</source>
         <comment>Settings, Network: under Use UDP</comment>
-        <translation>Proksi oʻrnatilganda oʻchiq: proksi faqat TCP’ni oʻtkazadi.</translation>
+        <translation>Proksi o‘rnatilganda o‘chiq: proksi faqat TCP’ni o‘tkazadi.</translation>
     </message>
     <message>
         <source>Use IPv6</source>
@@ -4579,12 +4579,12 @@
     <message>
         <source>Change</source>
         <comment>Settings, Network: chooses another folder</comment>
-        <translation>Oʻzgartirish</translation>
+        <translation>O‘zgartirish</translation>
     </message>
     <message>
         <source>Files that do not download by themselves wait for Accept in the chat.</source>
         <comment>Settings, Network: under Download attachments; Accept is the button of a file</comment>
-        <translation>Oʻzi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.</translation>
+        <translation>O‘zi yuklab olinmaydigan fayllar chatda «Qabul qilish» bosilishini kutadi.</translation>
     </message>
     <message>
         <source>Save the log</source>
@@ -4619,7 +4619,7 @@
     <message>
         <source>The log wasn&apos;t saved</source>
         <comment>Settings, Network: title of the error</comment>
-        <translation>Jurnalni saqlab boʻlmadi</translation>
+        <translation>Jurnalni saqlab bo‘lmadi</translation>
     </message>
     <message>
         <source>Log (*.log)</source>
@@ -4654,17 +4654,17 @@
     <message>
         <source>Restore default appearance</source>
         <comment>Settings, Appearance: button in the danger style</comment>
-        <translation>Standart koʻrinishni tiklash</translation>
+        <translation>Standart ko‘rinishni tiklash</translation>
     </message>
     <message>
         <source>Restore default appearance?</source>
         <comment>Settings, Appearance: question</comment>
-        <translation>Standart koʻrinish tiklansinmi?</translation>
+        <translation>Standart ko‘rinish tiklansinmi?</translation>
     </message>
     <message>
         <source>The theme, your colours, the chat backgrounds and the text settings go back to how Khandaq looks at first.</source>
         <comment>Settings, Appearance: consequence of restoring</comment>
-        <translation>Mavzu, ranglaringiz, chat fonlari va matn sozlamalari Khandaq’ning dastlabki koʻrinishiga qaytadi.</translation>
+        <translation>Mavzu, ranglaringiz, chat fonlari va matn sozlamalari Khandaq’ning dastlabki ko‘rinishiga qaytadi.</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -4689,17 +4689,17 @@
     <message>
         <source>light</source>
         <comment>Settings, Your colours: the light side, named in a warning of one side</comment>
-        <translation>yorugʻ</translation>
+        <translation>yorug‘</translation>
     </message>
     <message>
         <source>dark</source>
         <comment>Settings, Your colours: the dark side, named in a warning of one side</comment>
-        <translation>qorongʻi</translation>
+        <translation>qorong‘i</translation>
     </message>
     <message>
         <source>Accent</source>
         <comment>Settings, Your colours: group of the accent</comment>
-        <translation>Urgʻu rangi</translation>
+        <translation>Urg‘u rangi</translation>
     </message>
     <message>
         <source>Your messages</source>
@@ -4759,67 +4759,67 @@
     <message>
         <source>Text on this colour can&apos;t be read</source>
         <comment>Settings, Your colours: warning</comment>
-        <translation>Bu rangdagi matnni oʻqib boʻlmaydi</translation>
+        <translation>Bu rangdagi matnni o‘qib bo‘lmaydi</translation>
     </message>
     <message>
         <source>Text on this colour is hard to read</source>
         <comment>Settings, Your colours: warning</comment>
-        <translation>Bu rangdagi matn qiyin oʻqiladi</translation>
+        <translation>Bu rangdagi matn qiyin o‘qiladi</translation>
     </message>
     <message>
         <source>Messages blend into the background</source>
         <comment>Settings, Your colours: warning</comment>
-        <translation>Xabarlar fonga qoʻshilib ketadi</translation>
+        <translation>Xabarlar fonga qo‘shilib ketadi</translation>
     </message>
     <message>
         <source>Your messages look like theirs</source>
         <comment>Settings, Your colours: warning</comment>
-        <translation>Xabarlaringiz suhbatdoshnikiga oʻxshaydi</translation>
+        <translation>Xabarlaringiz suhbatdoshnikiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like a private message</source>
         <comment>Settings, Your colours: warning, your messages near the fill of a private message</comment>
-        <translation>Shaxsiy xabarga oʻxshaydi</translation>
+        <translation>Shaxsiy xabarga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like a message on its way</source>
         <comment>Settings, Your colours: warning, your messages near the fill of a message on its way</comment>
-        <translation>Yoʻldagi xabarga oʻxshaydi</translation>
+        <translation>Yo‘ldagi xabarga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like a message that was not sent</source>
         <comment>Settings, Your colours: warning, your messages near the fill of a message that failed</comment>
-        <translation>Yuborilmagan xabarga oʻxshaydi</translation>
+        <translation>Yuborilmagan xabarga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like the colour of online</source>
         <comment>Settings, Your colours: warning, the accent near the colour of online</comment>
-        <translation>«Onlayn» rangiga oʻxshaydi</translation>
+        <translation>«Onlayn» rangiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like the colour of a message on its way</source>
         <comment>Settings, Your colours: warning, the accent near the colour of a message on its way</comment>
-        <translation>Yoʻldagi xabar rangiga oʻxshaydi</translation>
+        <translation>Yo‘ldagi xabar rangiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like the colour of an error</source>
         <comment>Settings, Your colours: warning, the accent near the colour of an error</comment>
-        <translation>Xato rangiga oʻxshaydi</translation>
+        <translation>Xato rangiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like the colour of a private message</source>
         <comment>Settings, Your colours: warning, the accent near the colour of a private message</comment>
-        <translation>Shaxsiy xabar rangiga oʻxshaydi</translation>
+        <translation>Shaxsiy xabar rangiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Looks like the colour of the keyboard focus</source>
         <comment>Settings, Your colours: warning, the accent near the colour of the keyboard focus</comment>
-        <translation>Klaviatura fokusi rangiga oʻxshaydi</translation>
+        <translation>Klaviatura fokusi rangiga o‘xshaydi</translation>
     </message>
     <message>
         <source>Marks on this colour are hard to see</source>
         <comment>Settings, Your colours: warning</comment>
-        <translation>Bu rangdagi belgilar qiyin koʻrinadi</translation>
+        <translation>Bu rangdagi belgilar qiyin ko‘rinadi</translation>
     </message>
     <message>
         <source>Chat wallpaper</source>
@@ -4829,7 +4829,7 @@
     <message>
         <source>None</source>
         <comment>Settings, Chat wallpaper: the tile of the plain ground, and the value of the row without a wallpaper</comment>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>Gradient</source>
@@ -4849,7 +4849,7 @@
     <message>
         <source>Intensity</source>
         <comment>Settings, Chat wallpaper: slider of a pattern</comment>
-        <translation>Toʻyinganlik</translation>
+        <translation>To‘yinganlik</translation>
     </message>
     <message>
         <source>Scale</source>
@@ -4869,22 +4869,22 @@
     <message>
         <source>%1 moved to %2 so messages stand out in the light theme</source>
         <comment>Settings, Chat wallpaper: what the fit moved for the light side; %1 is the setting, %2 its value</comment>
-        <translation>%1 endi %2: yorugʻ mavzuda xabarlar ajralib turishi uchun</translation>
+        <translation>%1 endi %2: yorug‘ mavzuda xabarlar ajralib turishi uchun</translation>
     </message>
     <message>
         <source>%1 moved to %2 so messages stand out in the dark theme</source>
         <comment>Settings, Chat wallpaper: what the fit moved for the dark side; %1 is the setting, %2 its value</comment>
-        <translation>%1 endi %2: qorongʻi mavzuda xabarlar ajralib turishi uchun</translation>
+        <translation>%1 endi %2: qorong‘i mavzuda xabarlar ajralib turishi uchun</translation>
     </message>
     <message>
         <source>Messages blend into the background in the light theme</source>
         <comment>Settings, Chat wallpaper: warning of the light side</comment>
-        <translation>Yorugʻ mavzuda xabarlar fonga qoʻshilib ketadi</translation>
+        <translation>Yorug‘ mavzuda xabarlar fonga qo‘shilib ketadi</translation>
     </message>
     <message>
         <source>Messages blend into the background in the dark theme</source>
         <comment>Settings, Chat wallpaper: warning of the dark side</comment>
-        <translation>Qorongʻi mavzuda xabarlar fonga qoʻshilib ketadi</translation>
+        <translation>Qorong‘i mavzuda xabarlar fonga qo‘shilib ketadi</translation>
     </message>
     <message>
         <source>Set back</source>
@@ -4919,7 +4919,7 @@
     <message>
         <source>This picture could not be opened</source>
         <comment>Settings, Chat wallpaper: the line when the picture chosen does not decode</comment>
-        <translation>Bu rasmni ochib boʻlmadi</translation>
+        <translation>Bu rasmni ochib bo‘lmadi</translation>
     </message>
     <message>
         <source>Dim</source>
@@ -4934,7 +4934,7 @@
     <message>
         <source>To change the blur, choose the photo again</source>
         <comment>Settings, Chat wallpaper: the line in place of Blur once the photo is written</comment>
-        <translation>Xiralikni oʻzgartirish uchun rasmni qayta tanlang</translation>
+        <translation>Xiralikni o‘zgartirish uchun rasmni qayta tanlang</translation>
     </message>
     <message>
         <source>Open Khandaq when you log in to the computer</source>
@@ -4949,12 +4949,12 @@
     <message>
         <source>Show in the menu bar</source>
         <comment>Settings, Startup and window: the Khandaq icon in the macOS menu bar</comment>
-        <translation>Menyu satrida koʻrsatish</translation>
+        <translation>Menyu satrida ko‘rsatish</translation>
     </message>
     <message>
         <source>Show in the tray</source>
         <comment>Settings, Startup and window: the Khandaq icon in the system tray</comment>
-        <translation>Tizim panelida koʻrsatish</translation>
+        <translation>Tizim panelida ko‘rsatish</translation>
     </message>
     <message>
         <source>Start without the window</source>
@@ -4964,7 +4964,7 @@
     <message>
         <source>Hide the window on minimize</source>
         <comment>Settings, Startup and window: minimizing leaves only the icon</comment>
-        <translation>Yigʻilganda oynani yashirish</translation>
+        <translation>Yig‘ilganda oynani yashirish</translation>
     </message>
     <message>
         <source>Keep running when the window is closed</source>
@@ -4994,7 +4994,7 @@
     <message>
         <source>Away when idle for</source>
         <comment>Settings, Startup and window: number field in minutes; Away is the status</comment>
-        <translation>Harakatsizlikdan keyin «Joyida yoʻq»</translation>
+        <translation>Harakatsizlikdan keyin «Joyida yo‘q»</translation>
     </message>
     <message>
         <source>%1 min</source>
@@ -5014,7 +5014,7 @@
     <message>
         <source>Build</source>
         <comment>Settings, About: the commit the app was built from</comment>
-        <translation>Yigʻma</translation>
+        <translation>Yig‘ma</translation>
     </message>
     <message>
         <source>Toxcore version</source>
@@ -5034,7 +5034,7 @@
     <message>
         <source>You have the latest version</source>
         <comment>Settings, About: beside Check now</comment>
-        <translation>Sizda soʻnggi versiya</translation>
+        <translation>Sizda so‘nggi versiya</translation>
     </message>
     <message>
         <source>Version %1 is available</source>
@@ -5044,12 +5044,12 @@
     <message>
         <source>Could not check</source>
         <comment>Settings, About: beside Check now, when khandaq.org could not be reached or its answer was refused</comment>
-        <translation>Tekshirib boʻlmadi</translation>
+        <translation>Tekshirib bo‘lmadi</translation>
     </message>
     <message>
         <source>This build does not update itself</source>
         <comment>Settings, About: beside Check now, in development builds and copies a package manager keeps</comment>
-        <translation>Bu yigʻma oʻzini oʻzi yangilamaydi</translation>
+        <translation>Bu yig‘ma o‘zini o‘zi yangilamaydi</translation>
     </message>
     <message>
         <source>Owner and developer: Isa Dagestani</source>
@@ -5104,22 +5104,22 @@
     <message>
         <source>Waits in transit: the app is connecting. It will go on its own</source>
         <comment>line under the message field while our own node looks for the network</comment>
-        <translation>Yoʻlda kutmoqda: ilova ulanmoqda. Oʻzi joʻnaydi</translation>
+        <translation>Yo‘lda kutmoqda: ilova ulanmoqda. O‘zi jo‘naydi</translation>
     </message>
     <message>
         <source>Waits in transit: this computer has no network. It will go on its own</source>
         <comment>line under the message field while the computer has no network</comment>
-        <translation>Yoʻlda kutmoqda: bu kompyuterda tarmoq yoʻq. Oʻzi joʻnaydi</translation>
+        <translation>Yo‘lda kutmoqda: bu kompyuterda tarmoq yo‘q. O‘zi jo‘naydi</translation>
     </message>
     <message>
         <source>Technical details of the app and its connection, if support asks for them.</source>
         <comment>Settings, Network: under the buttons of the log</comment>
-        <translation>Yordam xizmati soʻrasa, ilova va uning ulanishi haqidagi texnik tafsilotlar.</translation>
+        <translation>Yordam xizmati so‘rasa, ilova va uning ulanishi haqidagi texnik tafsilotlar.</translation>
     </message>
     <message>
         <source>Online, direct</source>
         <comment>Settings, Network: the state of our node, connected over UDP</comment>
-        <translation>Onlayn, toʻgʻridan-toʻgʻri</translation>
+        <translation>Onlayn, to‘g‘ridan-to‘g‘ri</translation>
     </message>
     <message>
         <source>Online, via a relay</source>
@@ -5134,37 +5134,37 @@
     <message>
         <source>No network</source>
         <comment>Settings, Network: the state of our node, the computer has no network</comment>
-        <translation>Tarmoq yoʻq</translation>
+        <translation>Tarmoq yo‘q</translation>
     </message>
     <message>
         <source>Messages go at once, straight to the other device.</source>
         <comment>Settings, Network: what the direct state means</comment>
-        <translation>Xabarlar darhol, toʻgʻridan-toʻgʻri boshqa qurilmaga boradi.</translation>
+        <translation>Xabarlar darhol, to‘g‘ridan-to‘g‘ri boshqa qurilmaga boradi.</translation>
     </message>
     <message>
         <source>Messages go at once through a relay: this network closes the direct path, and delivery does not suffer.</source>
         <comment>Settings, Network: what the relay state means</comment>
-        <translation>Xabarlar darhol vositachi orqali boradi: bu tarmoq toʻgʻridan-toʻgʻri yoʻlni yopadi, yetkazish esa bundan zarar koʻrmaydi.</translation>
+        <translation>Xabarlar darhol vositachi orqali boradi: bu tarmoq to‘g‘ridan-to‘g‘ri yo‘lni yopadi, yetkazish esa bundan zarar ko‘rmaydi.</translation>
     </message>
     <message>
         <source>This computer has internet and the app is looking for the network. New messages wait in transit and go on their own.</source>
         <comment>Settings, Network: what the connecting state means</comment>
-        <translation>Bu kompyuterda internet bor va ilova tarmoqni qidirmoqda. Yangi xabarlar yoʻlda kutib turadi va oʻzi joʻnaydi.</translation>
+        <translation>Bu kompyuterda internet bor va ilova tarmoqni qidirmoqda. Yangi xabarlar yo‘lda kutib turadi va o‘zi jo‘naydi.</translation>
     </message>
     <message>
         <source>This computer has no internet. New messages wait in transit and go once it is back.</source>
         <comment>Settings, Network: what having no network means</comment>
-        <translation>Bu kompyuterda internet yoʻq. Yangi xabarlar yoʻlda kutib turadi va internet qaytishi bilan joʻnaydi.</translation>
+        <translation>Bu kompyuterda internet yo‘q. Yangi xabarlar yo‘lda kutib turadi va internet qaytishi bilan jo‘naydi.</translation>
     </message>
     <message>
         <source>No connection through this internet</source>
         <comment>Settings, Network: the state of our node, a network that let nothing through for 3 minutes</comment>
-        <translation>Bu internet orqali aloqa yoʻq</translation>
+        <translation>Bu internet orqali aloqa yo‘q</translation>
     </message>
     <message>
         <source>No connection to the Khandaq network through this internet. On mobile internet in Russia this usually means restrictions; Khandaq reconnects by itself on Wi-Fi or home internet.</source>
         <comment>Settings, Network: the one hint of a restricted-network episode</comment>
-        <translation>Bu internet orqali Khandaq tarmogʻiga aloqa yoʻq. Rossiyadagi mobil internetda bu odatda cheklovlarni bildiradi; Khandaq Wi-Fi yoki uy internetida oʻzi qayta ulanadi.</translation>
+        <translation>Bu internet orqali Khandaq tarmog‘iga aloqa yo‘q. Rossiyadagi mobil internetda bu odatda cheklovlarni bildiradi; Khandaq Wi-Fi yoki uy internetida o‘zi qayta ulanadi.</translation>
     </message>
     <message>
         <source>Internet</source>
@@ -5179,7 +5179,7 @@
     <message>
         <source>None</source>
         <comment>Settings, Network: value of the Internet row</comment>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>Link</source>
@@ -5189,7 +5189,7 @@
     <message>
         <source>Direct</source>
         <comment>Settings, Network: value of the Link row</comment>
-        <translation>Toʻgʻridan-toʻgʻri</translation>
+        <translation>To‘g‘ridan-to‘g‘ri</translation>
     </message>
     <message>
         <source>Via a relay</source>
@@ -5199,7 +5199,7 @@
     <message>
         <source>Not yet</source>
         <comment>Settings, Network: value of the Link row while not linked</comment>
-        <translation>Hali yoʻq</translation>
+        <translation>Hali yo‘q</translation>
     </message>
     <message>
         <source>Nodes</source>
@@ -5209,7 +5209,7 @@
     <message>
         <source>Relays this computer is connected to and contacts it reaches directly.</source>
         <comment>Settings, Network: what the Nodes row counts</comment>
-        <translation>Bu kompyuter ulangan vositachilar va u toʻgʻridan-toʻgʻri bogʻlanadigan kontaktlar.</translation>
+        <translation>Bu kompyuter ulangan vositachilar va u to‘g‘ridan-to‘g‘ri bog‘lanadigan kontaktlar.</translation>
     </message>
     <message>
         <source>Connect again</source>
@@ -5224,17 +5224,17 @@
     <message>
         <source>Could not accept the request. Try again.</source>
         <comment>error dialog under Couldn&apos;t add the contact: Tox refused to add the person</comment>
-        <translation>Soʻrovni qabul qilib boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>So‘rovni qabul qilib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Could not join the group.</source>
         <comment>New group, under the key field: Tox refused to join</comment>
-        <translation>Guruhga qoʻshilib boʻlmadi.</translation>
+        <translation>Guruhga qo‘shilib bo‘lmadi.</translation>
     </message>
     <message>
         <source>The group did not take the change. Try again once it is connected.</source>
         <comment>error dialog: toxcore refused a role change or a removal</comment>
-        <translation>Guruh oʻzgarishni qabul qilmadi. Guruh ulangandan keyin qayta urinib koʻring.</translation>
+        <translation>Guruh o‘zgarishni qabul qilmadi. Guruh ulangandan keyin qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Open the group to anyone with its key?</source>
@@ -5244,7 +5244,7 @@
     <message>
         <source>Anyone who has the group key can then join without an invitation, and every member can see and share the key.</source>
         <comment>question before opening a group to anyone with its key</comment>
-        <translation>Shunda guruh kaliti bor har kim taklifsiz qoʻshila oladi, har bir a’zo esa kalitni koʻrishi va ulashishi mumkin.</translation>
+        <translation>Shunda guruh kaliti bor har kim taklifsiz qo‘shila oladi, har bir a’zo esa kalitni ko‘rishi va ulashishi mumkin.</translation>
     </message>
     <message>
         <source>Open the group</source>
@@ -5305,7 +5305,7 @@
     <message>
         <source>Opens the request</source>
         <comment>screen reader: what a click on the band of a request does</comment>
-        <translation>Soʻrovni ochadi</translation>
+        <translation>So‘rovni ochadi</translation>
     </message>
     <message>
         <source>Opens the invitation</source>
@@ -5315,42 +5315,42 @@
     <message>
         <source>Couldn&apos;t add the contact</source>
         <comment>title of the error when Tox refused a request or its acceptance</comment>
-        <translation>Kontaktni qoʻshib boʻlmadi</translation>
+        <translation>Kontaktni qo‘shib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t join the group</source>
         <comment>title of the error when Tox refused to join a group</comment>
-        <translation>Guruhga qoʻshilib boʻlmadi</translation>
+        <translation>Guruhga qo‘shilib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t change the role</source>
         <comment>title of the error when the group refused a change of role</comment>
-        <translation>Rolni oʻzgartirib boʻlmadi</translation>
+        <translation>Rolni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t remove the member</source>
         <comment>title of the error when the group refused to remove a member</comment>
-        <translation>A’zoni chiqarib boʻlmadi</translation>
+        <translation>A’zoni chiqarib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t change who can join</source>
         <comment>title of the error when the group refused a change of who can join</comment>
-        <translation>Kim qoʻshila olishini oʻzgartirib boʻlmadi</translation>
+        <translation>Kim qo‘shila olishini o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t change your name in the group</source>
         <comment>title of the error when the group refused our name in it</comment>
-        <translation>Guruhdagi ismingizni oʻzgartirib boʻlmadi</translation>
+        <translation>Guruhdagi ismingizni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t change the name</source>
         <comment>title of the error when the group refused its new name</comment>
-        <translation>Nomni oʻzgartirib boʻlmadi</translation>
+        <translation>Nomni o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>Couldn&apos;t invite to the group</source>
         <comment>title of the error when no invitation went</comment>
-        <translation>Guruhga taklif qilib boʻlmadi</translation>
+        <translation>Guruhga taklif qilib bo‘lmadi</translation>
     </message>
     <message>
         <source>Not everyone was invited</source>
@@ -5360,12 +5360,12 @@
     <message>
         <source>Try again once the group is connected and they are online.</source>
         <comment>what to do when invitations did not go</comment>
-        <translation>Guruh ulangandan va ular onlayn boʻlgandan keyin qayta urinib koʻring.</translation>
+        <translation>Guruh ulangandan va ular onlayn bo‘lgandan keyin qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The screenshot couldn&apos;t be saved for sending. Try again.</source>
         <comment>why a screenshot was not sent</comment>
-        <translation>Skrinshotni yuborish uchun saqlab boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>Skrinshotni yuborish uchun saqlab bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Open a local or network file?</source>
@@ -5379,7 +5379,7 @@
 
 Opening it can run a program on your computer. Links in messages come from other people.</source>
         <comment>question before a file:// or smb:// link opens; %1 is the whole address</comment>
-        <translation>Bu havola kompyuteringiz yoki tarmogʻingizdagi faylni ochadi:
+        <translation>Bu havola kompyuteringiz yoki tarmog‘ingizdagi faylni ochadi:
 
 %1
 
@@ -5408,7 +5408,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Only this window is cleared: the history on this device stays as it is.</source>
         <comment>consequence of Clear displayed messages</comment>
-        <translation>Faqat shu oyna tozalanadi: bu qurilmadagi tarix oʻz holicha qoladi.</translation>
+        <translation>Faqat shu oyna tozalanadi: bu qurilmadagi tarix o‘z holicha qoladi.</translation>
     </message>
     <message>
         <source>Clear</source>
@@ -5418,7 +5418,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Mentions you</source>
         <comment>what a screen reader says of a group message that mentions you</comment>
-        <translation>Sizni eslatib oʻtadi</translation>
+        <translation>Sizni eslatib o‘tadi</translation>
     </message>
     <message>
         <source>new reactions: %1</source>
@@ -5428,12 +5428,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>mentions of you: %1</source>
         <comment>accessible text of the @ mark of a group row: how many mentions of you you have not seen; as air_badge_mentions on the phones</comment>
-        <translation>sizni eslatib oʻtishlar: %1</translation>
+        <translation>sizni eslatib o‘tishlar: %1</translation>
     </message>
     <message>
         <source>Next mention, %1</source>
         <comment>the round @ button over the foot of a group chat: goes to the next mention of you not seen yet; %1 is how many are left; what a screen reader says for it, and its tooltip</comment>
-        <translation>Keyingi eslatib oʻtish, %1</translation>
+        <translation>Keyingi eslatib o‘tish, %1</translation>
     </message>
     <message>
         <source>Next reaction, %1</source>
@@ -5443,7 +5443,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Mark all as read</source>
         <comment>the only item of the menu of the @ button and of the reaction button of a chat: clears that mark without going through the messages</comment>
-        <translation>Hammasini oʻqilgan deb belgilash</translation>
+        <translation>Hammasini o‘qilgan deb belgilash</translation>
     </message>
     <message>
         <source>Messages</source>
@@ -5453,22 +5453,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Unread messages</source>
         <comment>conversation: the line over the first message that came while it was not open; it opens there</comment>
-        <translation>Oʻqilmagan xabarlar</translation>
+        <translation>O‘qilmagan xabarlar</translation>
     </message>
     <message>
         <source>Remove %1 from contacts?</source>
         <comment>title of the remove confirmation; %1 is the contact&apos;s name</comment>
-        <translation>%1 kontaktlardan oʻchirilsinmi?</translation>
+        <translation>%1 kontaktlardan o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>The conversation is deleted from this device. To write to each other again, you will need a new request.</source>
         <comment>remove confirmation</comment>
-        <translation>Suhbat bu qurilmadan oʻchiriladi. Bir-biringizga yana yozish uchun yangi soʻrov kerak boʻladi.</translation>
+        <translation>Suhbat bu qurilmadan o‘chiriladi. Bir-biringizga yana yozish uchun yangi so‘rov kerak bo‘ladi.</translation>
     </message>
     <message>
         <source>This message is in a form this app cannot show yet</source>
         <comment>in place of a message whose markup this version cannot read, in the transcript, the list and notifications; as air_message_unknown_format on the phones</comment>
-        <translation>Bu xabar ilova hozircha koʻrsata olmaydigan shaklda</translation>
+        <translation>Bu xabar ilova hozircha ko‘rsata olmaydigan shaklda</translation>
     </message>
     <message>
         <source>edited</source>
@@ -5478,7 +5478,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Read more</source>
         <comment>under a long message that shows only its start; shows the whole message; as air_entry_read_more on the phones</comment>
-        <translation>Toʻliq oʻqish</translation>
+        <translation>To‘liq o‘qish</translation>
     </message>
     <message>
         <source>Unknown</source>
@@ -5498,7 +5498,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>In reply to yourself</source>
         <comment>the title above the message field when the message answers one of your own; as chat_reply_header_self on the phones</comment>
-        <translation>Oʻzingizga javob</translation>
+        <translation>O‘zingizga javob</translation>
     </message>
     <message>
         <source>Reply to a message</source>
@@ -5528,17 +5528,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The quoted message is not in this chat</source>
         <comment>toast after a click on the quote of a reply when the chat holds no message it quotes; as chat_reply_target_missing on the phones</comment>
-        <translation>Iqtibos keltirilgan xabar bu chatda yoʻq</translation>
+        <translation>Iqtibos keltirilgan xabar bu chatda yo‘q</translation>
     </message>
     <message>
         <source>Go to the quoted message</source>
         <comment>what a screen reader offers to do on a reply: brings the message its quote quotes to the middle of the chat, as a click on the quote does</comment>
-        <translation>Iqtibos keltirilgan xabarga oʻtish</translation>
+        <translation>Iqtibos keltirilgan xabarga o‘tish</translation>
     </message>
     <message>
         <source>Deleted message</source>
         <comment>in the quote of a reply, in place of the quoted words, when the quoted message was deleted on this device; as chat_reply_deleted on the phones</comment>
-        <translation>Oʻchirilgan xabar</translation>
+        <translation>O‘chirilgan xabar</translation>
     </message>
     <message>
         <source>Back to the reply</source>
@@ -5548,12 +5548,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>To the latest messages</source>
         <comment>the same round button once it has gone back to every reply: goes to the end of the chat; as air_chat_jump_latest on iOS</comment>
-        <translation>Soʻnggi xabarlarga</translation>
+        <translation>So‘nggi xabarlarga</translation>
     </message>
     <message>
         <source>To the latest messages, new: %1</source>
         <comment>what a screen reader says of the round button down while new messages of others below are not seen yet: %1 is how many</comment>
-        <translation>Soʻnggi xabarlarga, yangi: %1</translation>
+        <translation>So‘nggi xabarlarga, yangi: %1</translation>
     </message>
     <message>
         <source>React</source>
@@ -5598,17 +5598,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Delete</source>
         <comment>menu action on a message, and a button of the bar of chosen messages; asks first</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>Delete for Me</source>
         <comment>the choice that deletes a message on this device only</comment>
-        <translation>Faqat men uchun oʻchirish</translation>
+        <translation>Faqat men uchun o‘chirish</translation>
     </message>
     <message>
         <source>Delete for Everyone</source>
         <comment>the choice that deletes a message of yours for the person or the group too</comment>
-        <translation>Hamma uchun oʻchirish</translation>
+        <translation>Hamma uchun o‘chirish</translation>
     </message>
     <message>
         <source>Select</source>
@@ -5619,8 +5619,8 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <source>Delete %n message(s)?</source>
         <comment>title of the confirmation before chosen messages are deleted</comment>
         <translation>
-            <numerusform>%n ta xabar oʻchirilsinmi?</numerusform>
-            <numerusform>%n ta xabar oʻchirilsinmi?</numerusform>
+            <numerusform>%n ta xabar o‘chirilsinmi?</numerusform>
+            <numerusform>%n ta xabar o‘chirilsinmi?</numerusform>
         </translation>
     </message>
     <message>
@@ -5666,12 +5666,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>No chat by that name</source>
         <comment>the window that chooses the chats a forward goes to, when its search finds none</comment>
-        <translation>Bunday nomli chat yoʻq</translation>
+        <translation>Bunday nomli chat yo‘q</translation>
     </message>
     <message>
         <source>Add a comment</source>
         <comment>the field under the chats chosen for a forward: words that go before the messages forwarded</comment>
-        <translation>Izoh qoʻshish</translation>
+        <translation>Izoh qo‘shish</translation>
     </message>
     <message>
         <source>Send (%1)</source>
@@ -5701,17 +5701,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>A deleted message was not forwarded</source>
         <comment>a line of the toast after a forward: a message chosen was deleted before Send</comment>
-        <translation>Oʻchirilgan xabar uzatilmadi</translation>
+        <translation>O‘chirilgan xabar uzatilmadi</translation>
     </message>
     <message>
         <source>Read only</source>
         <comment>why a group takes no forward: you may not write there</comment>
-        <translation>Faqat oʻqish</translation>
+        <translation>Faqat o‘qish</translation>
     </message>
     <message>
         <source>Files that are not on this device yet can&apos;t be forwarded</source>
         <comment>why Forward does nothing: a file chosen has not come whole to this computer</comment>
-        <translation>Hali shu qurilmada boʻlmagan fayllarni uzatib boʻlmaydi</translation>
+        <translation>Hali shu qurilmada bo‘lmagan fayllarni uzatib bo‘lmaydi</translation>
     </message>
     <message numerus="yes">
         <source>%n selected</source>
@@ -5744,7 +5744,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>read</source>
         <comment>under the menu of a message of yours, after two ticks: it was read, when is not known</comment>
-        <translation>oʻqildi</translation>
+        <translation>o‘qildi</translation>
     </message>
     <message>
         <source>delivered at %1</source>
@@ -5849,7 +5849,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Add a caption</source>
         <comment>dialog before photos go: the empty field for the words of the album</comment>
-        <translation>Izoh qoʻshish</translation>
+        <translation>Izoh qo‘shish</translation>
     </message>
     <message>
         <source>Album: %1</source>
@@ -5895,7 +5895,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Show all</source>
         <comment>menu of an album of Khandaq Community: show every item that is on this computer already and waits for a click</comment>
-        <translation>Hammasini koʻrsatish</translation>
+        <translation>Hammasini ko‘rsatish</translation>
     </message>
     <message>
         <source>Cancel sending</source>
@@ -5920,7 +5920,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Drag to change the order</source>
         <comment>dialog before photos go: what the handle of a photo or video says to a screen reader and as a tooltip</comment>
-        <translation>Tartibni oʻzgartirish uchun torting</translation>
+        <translation>Tartibni o‘zgartirish uchun torting</translation>
     </message>
     <message>
         <source>Chosen: %1 of %2</source>
@@ -5970,7 +5970,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Only the people you add will see this name.</source>
         <comment>first launch, step 1: under the title</comment>
-        <translation>Bu ismni faqat siz qoʻshgan odamlar koʻradi.</translation>
+        <translation>Bu ismni faqat siz qo‘shgan odamlar ko‘radi.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -5990,17 +5990,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Move a profile from another device</source>
         <comment>start window: quiet button that moves a profile file in</comment>
-        <translation>Profilni boshqa qurilmadan koʻchirish</translation>
+        <translation>Profilni boshqa qurilmadan ko‘chirish</translation>
     </message>
     <message>
         <source>Add a photo (optional)</source>
         <comment>first launch, step 1: what a click on the photo tile at the start of the name does; the photo can be skipped</comment>
-        <translation>Rasm qoʻshish (ixtiyoriy)</translation>
+        <translation>Rasm qo‘shish (ixtiyoriy)</translation>
     </message>
     <message>
         <source>The photo wasn&apos;t added</source>
         <comment>first launch, step 1: title of the error when the chosen picture could not be read</comment>
-        <translation>Rasmni qoʻshib boʻlmadi</translation>
+        <translation>Rasmni qo‘shib bo‘lmadi</translation>
     </message>
     <message>
         <source>Profile</source>
@@ -6015,12 +6015,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>A password cannot be recovered: there are no servers. Without a password, the profile on this device is not encrypted.</source>
         <comment>first launch, step 2: under the title, said before the choice</comment>
-        <translation>Parolni tiklab boʻlmaydi: serverlar yoʻq. Parolsiz bu qurilmadagi profil shifrlanmaydi.</translation>
+        <translation>Parolni tiklab bo‘lmaydi: serverlar yo‘q. Parolsiz bu qurilmadagi profil shifrlanmaydi.</translation>
     </message>
     <message>
         <source>Set a password</source>
         <comment>first launch, step 2: choice</comment>
-        <translation>Parol oʻrnatish</translation>
+        <translation>Parol o‘rnatish</translation>
     </message>
     <message>
         <source>The profile and its history on this device are encrypted with the password, and the profile opens only with it.</source>
@@ -6035,7 +6035,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The profile and its history are kept on this device unencrypted: anyone who can open its files can read them. It opens without a password.</source>
         <comment>first launch, step 2: what Continue without a password means</comment>
-        <translation>Profil va uning tarixi bu qurilmada shifrlanmagan holda saqlanadi: uning fayllarini ocha oladigan har kim ularni oʻqiy oladi. U parolsiz ochiladi.</translation>
+        <translation>Profil va uning tarixi bu qurilmada shifrlanmagan holda saqlanadi: uning fayllarini ocha oladigan har kim ularni o‘qiy oladi. U parolsiz ochiladi.</translation>
     </message>
     <message>
         <source>Password</source>
@@ -6055,7 +6055,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Make up a password first.</source>
         <comment>first launch, step 2: why Create profile waits</comment>
-        <translation>Avval parol oʻylab toping.</translation>
+        <translation>Avval parol o‘ylab toping.</translation>
     </message>
     <message>
         <source>The password is shorter than 8 characters.</source>
@@ -6065,7 +6065,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The password needs a letter and a digit.</source>
         <comment>first launch, step 2: why Create profile waits</comment>
-        <translation>Parolda harf va raqam boʻlishi kerak.</translation>
+        <translation>Parolda harf va raqam bo‘lishi kerak.</translation>
     </message>
     <message>
         <source>Type the password again in the second field.</source>
@@ -6080,7 +6080,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Show password</source>
         <comment>password field: button that shows what is typed</comment>
-        <translation>Parolni koʻrsatish</translation>
+        <translation>Parolni ko‘rsatish</translation>
     </message>
     <message>
         <source>Hide password</source>
@@ -6095,7 +6095,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The password is kept in this computer&apos;s system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.</source>
         <comment>start window: what Log in automatically means for a profile with a password</comment>
-        <translation>Parol bu kompyuterning tizim hisob ma’lumotlari omborida saqlanadi va profil ishga tushganda soʻramasdan ochiladi. Umumiy kompyuterda buni yoqmang.</translation>
+        <translation>Parol bu kompyuterning tizim hisob ma’lumotlari omborida saqlanadi va profil ishga tushganda so‘ramasdan ochiladi. Umumiy kompyuterda buni yoqmang.</translation>
     </message>
     <message>
         <source>Create profile</source>
@@ -6110,7 +6110,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The profile was not created. Try again.</source>
         <comment>first launch, step 2: error under the choice</comment>
-        <translation>Profilni yaratib boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>Profilni yaratib bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>Your ID is ready</source>
@@ -6120,7 +6120,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Send your ID to the people you want to write to, or show them the QR code.</source>
         <comment>first launch, step 3: under the title</comment>
-        <translation>ID’ingizni yozishmoqchi boʻlgan odamlarga yuboring yoki ularga QR-kodni koʻrsating.</translation>
+        <translation>ID’ingizni yozishmoqchi bo‘lgan odamlarga yuboring yoki ularga QR-kodni ko‘rsating.</translation>
     </message>
     <message>
         <source>Share</source>
@@ -6130,7 +6130,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Add the first person</source>
         <comment>first launch, step 3: the main button, opens New contact</comment>
-        <translation>Birinchi odamni qoʻshish</translation>
+        <translation>Birinchi odamni qo‘shish</translation>
     </message>
     <message>
         <source>Log in</source>
@@ -6155,7 +6155,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>This profile has no password: it opens without one, and its files on this device are not encrypted.</source>
         <comment>sign-in: under the name of a profile without a password</comment>
-        <translation>Bu profilda parol yoʻq: u parolsiz ochiladi va uning bu qurilmadagi fayllari shifrlanmagan.</translation>
+        <translation>Bu profilda parol yo‘q: u parolsiz ochiladi va uning bu qurilmadagi fayllari shifrlanmagan.</translation>
     </message>
     <message>
         <source>No password</source>
@@ -6165,7 +6165,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The profile opens at start without asking.</source>
         <comment>sign-in: what Log in automatically means for a profile without a password</comment>
-        <translation>Profil ishga tushganda soʻramasdan ochiladi.</translation>
+        <translation>Profil ishga tushganda so‘ramasdan ochiladi.</translation>
     </message>
     <message>
         <source>Profiles on this device</source>
@@ -6175,7 +6175,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Right-click a profile to delete it.</source>
         <comment>sign-in: under the list of profiles</comment>
-        <translation>Profilni oʻchirish uchun uning ustida sichqonchaning oʻng tugmasini bosing.</translation>
+        <translation>Profilni o‘chirish uchun uning ustida sichqonchaning o‘ng tugmasini bosing.</translation>
     </message>
     <message>
         <source>Forgot the password?</source>
@@ -6185,12 +6185,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The password cannot be recovered</source>
         <comment>sign-in: title of what Forgot the password says</comment>
-        <translation>Parolni tiklab boʻlmaydi</translation>
+        <translation>Parolni tiklab bo‘lmaydi</translation>
     </message>
     <message>
         <source>There are no servers, and only you know the password. You can create a new profile with a new ID: this one stays on this device, in its file %1, and opens if you remember the password. Or delete this profile from this device.</source>
         <comment>sign-in: what Forgot the password says; %1 is the name of the profile file</comment>
-        <translation>Serverlar yoʻq va parolni faqat siz bilasiz. Yangi ID bilan yangi profil yaratishingiz mumkin: bu profil shu qurilmada, %1 faylida qoladi va parolni eslasangiz ochiladi. Yoki bu profilni shu qurilmadan oʻchiring.</translation>
+        <translation>Serverlar yo‘q va parolni faqat siz bilasiz. Yangi ID bilan yangi profil yaratishingiz mumkin: bu profil shu qurilmada, %1 faylida qoladi va parolni eslasangiz ochiladi. Yoki bu profilni shu qurilmadan o‘chiring.</translation>
     </message>
     <message>
         <source>Create a new profile</source>
@@ -6200,32 +6200,32 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Delete this profile</source>
         <comment>sign-in: a choice of Forgot the password</comment>
-        <translation>Bu profilni oʻchirish</translation>
+        <translation>Bu profilni o‘chirish</translation>
     </message>
     <message>
         <source>%1: the profile, its contacts and history are erased from this computer without its password. This cannot be undone. To erase it, hold Delete for 3 seconds.</source>
         <comment>sign-in: Forgot the password, then Delete this profile; %1 is the name of the profile; Delete is the dialog button that deletes</comment>
-        <translation>%1: profil, uning kontaktlari va tarixi parolisiz shu kompyuterdan oʻchiriladi. Buni ortga qaytarib boʻlmaydi. Oʻchirish uchun «Oʻchirish» tugmasini 3 soniya bosib turing.</translation>
+        <translation>%1: profil, uning kontaktlari va tarixi parolisiz shu kompyuterdan o‘chiriladi. Buni ortga qaytarib bo‘lmaydi. O‘chirish uchun «O‘chirish» tugmasini 3 soniya bosib turing.</translation>
     </message>
     <message>
         <source>Wrong password. Check the keyboard language and Caps Lock.</source>
         <comment>sign-in: error under the password field</comment>
-        <translation>Parol notoʻgʻri. Klaviatura tilini va Caps Lock’ni tekshiring.</translation>
+        <translation>Parol noto‘g‘ri. Klaviatura tilini va Caps Lock’ni tekshiring.</translation>
     </message>
     <message>
         <source>The profile file is damaged. If you have an exported copy, move the profile in from it.</source>
         <comment>sign-in: error under the password field</comment>
-        <translation>Profil fayli buzilgan. Agar eksport qilingan nusxangiz boʻlsa, profilni undan koʻchiring.</translation>
+        <translation>Profil fayli buzilgan. Agar eksport qilingan nusxangiz bo‘lsa, profilni undan ko‘chiring.</translation>
     </message>
     <message>
         <source>No access to the profile file. Check that it is still in its folder and that you may read it, then try again.</source>
         <comment>sign-in: error under the password field</comment>
-        <translation>Profil fayliga kirish imkoni yoʻq. U hali oʻz jildida ekanini va uni oʻqishga ruxsatingiz borligini tekshiring, soʻng qayta urinib koʻring.</translation>
+        <translation>Profil fayliga kirish imkoni yo‘q. U hali o‘z jildida ekanini va uni o‘qishga ruxsatingiz borligini tekshiring, so‘ng qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>This profile is already open in Khandaq on this computer. Close it there, then log in here.</source>
         <comment>sign-in: error under the password field</comment>
-        <translation>Bu profil shu kompyuterda Khandaq’da allaqachon ochiq. Uni u yerda yoping, soʻng shu yerda kiring.</translation>
+        <translation>Bu profil shu kompyuterda Khandaq’da allaqachon ochiq. Uni u yerda yoping, so‘ng shu yerda kiring.</translation>
     </message>
     <message>
         <source>The proxy in this profile&apos;s network settings did not work, so the profile did not open. Check that the proxy is running, or log in without it.</source>
@@ -6245,12 +6245,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The proxy is turned off in the network settings of this profile: contacts and relays will see this computer&apos;s address.</source>
         <comment>sign-in: consequence of logging in without the proxy</comment>
-        <translation>Bu profilning tarmoq sozlamalarida proksi oʻchiriladi: kontaktlar va vositachilar bu kompyuterning manzilini koʻradi.</translation>
+        <translation>Bu profilning tarmoq sozlamalarida proksi o‘chiriladi: kontaktlar va vositachilar bu kompyuterning manzilini ko‘radi.</translation>
     </message>
     <message>
         <source>Khandaq could not start this profile. Try again; if it fails again, write to support and attach the details.</source>
         <comment>sign-in: error under the password field when the reason has only a code</comment>
-        <translation>Khandaq bu profilni ishga tushira olmadi. Qayta urinib koʻring; yana xato boʻlsa, yordam xizmatiga yozing va tafsilotlarni biriktiring.</translation>
+        <translation>Khandaq bu profilni ishga tushira olmadi. Qayta urinib ko‘ring; yana xato bo‘lsa, yordam xizmatiga yozing va tafsilotlarni biriktiring.</translation>
     </message>
     <message>
         <source>The profile did not open</source>
@@ -6260,7 +6260,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Move a profile</source>
         <comment>moving a profile in: title; also the title of the file dialog</comment>
-        <translation>Profilni koʻchirish</translation>
+        <translation>Profilni ko‘chirish</translation>
     </message>
     <message>
         <source>Khandaq profile (*.tox)</source>
@@ -6270,12 +6270,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The file &quot;%1&quot; is protected by a password. Enter the password the profile was saved with.</source>
         <comment>moving a profile in: %1 is the name of the file</comment>
-        <translation>«%1» fayli parol bilan himoyalangan. Profil qaysi parol bilan saqlangan boʻlsa, oʻshani kiriting.</translation>
+        <translation>«%1» fayli parol bilan himoyalangan. Profil qaysi parol bilan saqlangan bo‘lsa, o‘shani kiriting.</translation>
     </message>
     <message>
         <source>Reading the file</source>
         <comment>moving a profile in: the main button while the file is read</comment>
-        <translation>Fayl oʻqilmoqda</translation>
+        <translation>Fayl o‘qilmoqda</translation>
     </message>
     <message>
         <source>This password does not open the file. It takes the profile&apos;s password on the device the file came from.</source>
@@ -6290,7 +6290,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Check the name and the ID: the profile will be added to this device.</source>
         <comment>moving a profile in: under the title</comment>
-        <translation>Ism va ID’ni tekshiring: profil shu qurilmaga qoʻshiladi.</translation>
+        <translation>Ism va ID’ni tekshiring: profil shu qurilmaga qo‘shiladi.</translation>
     </message>
     <message>
         <source>Name</source>
@@ -6305,12 +6305,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Move the profile here</source>
         <comment>moving a profile in: the main button</comment>
-        <translation>Profilni shu yerga koʻchirish</translation>
+        <translation>Profilni shu yerga ko‘chirish</translation>
     </message>
     <message>
         <source>Moving the profile</source>
         <comment>moving a profile in: the main button while the profile is copied and opened</comment>
-        <translation>Profil koʻchirilmoqda</translation>
+        <translation>Profil ko‘chirilmoqda</translation>
     </message>
     <message>
         <source>Choose another file</source>
@@ -6325,32 +6325,32 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The file is damaged, and the profile in it cannot be read. Choose another copy of it.</source>
         <comment>moving a profile in: what is wrong with the file</comment>
-        <translation>Fayl buzilgan va undagi profilni oʻqib boʻlmaydi. Uning boshqa nusxasini tanlang.</translation>
+        <translation>Fayl buzilgan va undagi profilni o‘qib bo‘lmaydi. Uning boshqa nusxasini tanlang.</translation>
     </message>
     <message>
         <source>The file could not be read. Check that it is still there and that you may read it, then choose it again.</source>
         <comment>moving a profile in: what is wrong with the file</comment>
-        <translation>Faylni oʻqib boʻlmadi. U hali joyida ekanini va uni oʻqishga ruxsatingiz borligini tekshiring, soʻng uni qayta tanlang.</translation>
+        <translation>Faylni o‘qib bo‘lmadi. U hali joyida ekanini va uni o‘qishga ruxsatingiz borligini tekshiring, so‘ng uni qayta tanlang.</translation>
     </message>
     <message>
         <source>The file couldn&apos;t be copied into the folder of profiles. Try again.</source>
         <comment>moving a profile in: why the profile was not moved</comment>
-        <translation>Faylni profillar jildiga nusxalab boʻlmadi. Qayta urinib koʻring.</translation>
+        <translation>Faylni profillar jildiga nusxalab bo‘lmadi. Qayta urinib ko‘ring.</translation>
     </message>
     <message>
         <source>The profile was not moved</source>
         <comment>moving a profile in: title of the error</comment>
-        <translation>Profilni koʻchirib boʻlmadi</translation>
+        <translation>Profilni ko‘chirib bo‘lmadi</translation>
     </message>
     <message>
         <source>It didn&apos;t open by itself at start. Log in to it here.</source>
         <comment>under the password field of sign-in: the profile set to open at start did not</comment>
-        <translation>Profil Khandaq ishga tushganda oʻzi ochilmadi. Unga shu yerda kiring.</translation>
+        <translation>Profil Khandaq ishga tushganda o‘zi ochilmadi. Unga shu yerda kiring.</translation>
     </message>
     <message>
         <source>Move</source>
         <comment>The verb of the import question for a profile file opened with the app, as on the phones</comment>
-        <translation>Koʻchirish</translation>
+        <translation>Ko‘chirish</translation>
     </message>
     <message>
         <source>Open menu for %1</source>
@@ -6385,12 +6385,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Only the founder and moderators change the name</source>
         <comment>group dossier: the founder&apos;s switch</comment>
-        <translation>Nomni faqat asoschi va moderatorlar oʻzgartiradi</translation>
+        <translation>Nomni faqat asoschi va moderatorlar o‘zgartiradi</translation>
     </message>
     <message>
         <source>Only the founder and moderators change the topic</source>
         <comment>dossier of Khandaq Community, which keeps its name: the founder&apos;s switch</comment>
-        <translation>Mavzuni faqat asoschi va moderatorlar oʻzgartiradi</translation>
+        <translation>Mavzuni faqat asoschi va moderatorlar o‘zgartiradi</translation>
     </message>
     <message>
         <source>Group password</source>
@@ -6400,17 +6400,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Set</source>
         <comment>group dossier: the group has a password</comment>
-        <translation>Oʻrnatilgan</translation>
+        <translation>O‘rnatilgan</translation>
     </message>
     <message>
         <source>None</source>
         <comment>group dossier: the group has no password</comment>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>New members will need the password. Those already in the group stay in it.</source>
         <comment>group dossier: under the password field</comment>
-        <translation>Yangi a’zolarga parol kerak boʻladi. Guruhdagilar unda qoladi.</translation>
+        <translation>Yangi a’zolarga parol kerak bo‘ladi. Guruhdagilar unda qoladi.</translation>
     </message>
     <message>
         <source>Password is too long.</source>
@@ -6425,22 +6425,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The group is full: new members cannot join until the limit is raised.</source>
         <comment>group dossier: under the member limit</comment>
-        <translation>Guruh toʻla: chegara oshirilmaguncha yangi a’zolar qoʻshila olmaydi.</translation>
+        <translation>Guruh to‘la: chegara oshirilmaguncha yangi a’zolar qo‘shila olmaydi.</translation>
     </message>
     <message>
         <source>The limit is a number from 1 to 65,535.</source>
         <comment>group dossier: under the member limit when it is no such number</comment>
-        <translation>Chegara 1 dan 65 535 gacha boʻlgan son.</translation>
+        <translation>Chegara 1 dan 65 535 gacha bo‘lgan son.</translation>
     </message>
     <message>
         <source>The group&apos;s founder changes this.</source>
         <comment>group dossier: under the settings a member sees</comment>
-        <translation>Buni guruh asoschisi oʻzgartiradi.</translation>
+        <translation>Buni guruh asoschisi o‘zgartiradi.</translation>
     </message>
     <message>
         <source>This device is not in the group now, so its settings cannot change here.</source>
         <comment>group dossier: why the founder&apos;s settings wait</comment>
-        <translation>Bu qurilma hozir guruhda emas, shuning uchun uning sozlamalarini bu yerda oʻzgartirib boʻlmaydi.</translation>
+        <translation>Bu qurilma hozir guruhda emas, shuning uchun uning sozlamalarini bu yerda o‘zgartirib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>Saved</source>
@@ -6455,7 +6455,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Visible</source>
         <comment>History for new members: the founder lets them get earlier messages</comment>
-        <translation>Koʻrinadi</translation>
+        <translation>Ko‘rinadi</translation>
     </message>
     <message>
         <source>Hidden</source>
@@ -6465,12 +6465,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>New members get up to %1 messages of the last %2 days from a member who is online.</source>
         <comment>History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers</comment>
-        <translation>Yangi a’zolar onlayn a’zodan soʻnggi %2 kunlik %1 tagacha xabar oladi.</translation>
+        <translation>Yangi a’zolar onlayn a’zodan so‘nggi %2 kunlik %1 tagacha xabar oladi.</translation>
     </message>
     <message>
         <source>New members get only the messages of about the last 2 hours.</source>
         <comment>History for new members, under Hidden, in a group anyone with its key joins</comment>
-        <translation>Yangi a’zolar faqat taxminan soʻnggi 2 soatlik xabarlarni oladi.</translation>
+        <translation>Yangi a’zolar faqat taxminan so‘nggi 2 soatlik xabarlarni oladi.</translation>
     </message>
     <message>
         <source>New members get no earlier messages.</source>
@@ -6480,17 +6480,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Preview only: the picture was sent before you joined.</source>
         <comment>a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer</comment>
-        <translation>Faqat kichik nusxa: rasm siz qoʻshilishingizdan oldin yuborilgan.</translation>
+        <translation>Faqat kichik nusxa: rasm siz qo‘shilishingizdan oldin yuborilgan.</translation>
     </message>
     <message>
         <source>Invalid group password.</source>
         <comment>why the members of a group do not let us in</comment>
-        <translation>Guruh paroli notoʻgʻri.</translation>
+        <translation>Guruh paroli noto‘g‘ri.</translation>
     </message>
     <message>
         <source>This group is full. The peer limit has been reached.</source>
         <comment>why the members of a group do not let us in</comment>
-        <translation>Bu guruh toʻla. A’zolar soni chegarasiga yetildi.</translation>
+        <translation>Bu guruh to‘la. A’zolar soni chegarasiga yetildi.</translation>
     </message>
     <message>
         <source>Enter password</source>
@@ -6500,22 +6500,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>If the founder set one</source>
         <comment>join by key: placeholder of the password</comment>
-        <translation>Agar asoschi oʻrnatgan boʻlsa</translation>
+        <translation>Agar asoschi o‘rnatgan bo‘lsa</translation>
     </message>
     <message>
         <source>Leave it empty if the group has none.</source>
         <comment>join by key: under the password</comment>
-        <translation>Guruhda parol boʻlmasa, boʻsh qoldiring.</translation>
+        <translation>Guruhda parol bo‘lmasa, bo‘sh qoldiring.</translation>
     </message>
     <message>
         <source>The members of this group did not take the password. With the right one you join it as a new member.</source>
         <comment>join by key: the key is of a group in the list that refused our password</comment>
-        <translation>Bu guruh a’zolari parolni qabul qilmadi. Toʻgʻri parol bilan siz unga yangi a’zo sifatida qoʻshilasiz.</translation>
+        <translation>Bu guruh a’zolari parolni qabul qilmadi. To‘g‘ri parol bilan siz unga yangi a’zo sifatida qo‘shilasiz.</translation>
     </message>
     <message>
         <source>Couldn&apos;t change the group&apos;s settings</source>
         <comment>title of the error when the group refused a change of its password, its member limit, who writes or who renames it</comment>
-        <translation>Guruh sozlamalarini oʻzgartirib boʻlmadi</translation>
+        <translation>Guruh sozlamalarini o‘zgartirib bo‘lmadi</translation>
     </message>
     <message>
         <source>History</source>
@@ -6525,17 +6525,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Remove service messages: %1</source>
         <comment>group dossier button; %1 is how many there are</comment>
-        <translation>Xizmat xabarlarini oʻchirish: %1</translation>
+        <translation>Xizmat xabarlarini o‘chirish: %1</translation>
     </message>
     <message>
         <source>Remove the service messages of this group?</source>
         <comment>question before they are removed</comment>
-        <translation>Bu guruhning xizmat xabarlari oʻchirilsinmi?</translation>
+        <translation>Bu guruhning xizmat xabarlari o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>Notes about joins, leaves and changes of the group are removed from this device.</source>
         <comment>what removing the service messages of a group does</comment>
-        <translation>Qoʻshilish, chiqish va guruh oʻzgarishlari haqidagi qaydlar shu qurilmadan oʻchiriladi.</translation>
+        <translation>Qo‘shilish, chiqish va guruh o‘zgarishlari haqidagi qaydlar shu qurilmadan o‘chiriladi.</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -6555,7 +6555,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The messages are removed from this device only; the members keep theirs. The files you saved stay on the disk.</source>
         <comment>what clearing the history of a group does</comment>
-        <translation>Xabarlar faqat shu qurilmadan oʻchiriladi; a’zolarda ular saqlanib qoladi. Siz saqlagan fayllar diskda qoladi.</translation>
+        <translation>Xabarlar faqat shu qurilmadan o‘chiriladi; a’zolarda ular saqlanib qoladi. Siz saqlagan fayllar diskda qoladi.</translation>
     </message>
     <message>
         <source>Only on this device.</source>
@@ -6565,7 +6565,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Couldn&apos;t clear the history</source>
         <comment>title of the error when the history of a group could not be cleared</comment>
-        <translation>Tarixni tozalab boʻlmadi</translation>
+        <translation>Tarixni tozalab bo‘lmadi</translation>
     </message>
     <message>
         <source>Scan QR</source>
@@ -6590,12 +6590,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Reading the picture</source>
         <comment>under the field while a picture is searched for a QR code</comment>
-        <translation>Rasm oʻqilmoqda</translation>
+        <translation>Rasm o‘qilmoqda</translation>
     </message>
     <message>
         <source>There is no ID in this QR code.</source>
         <comment>the QR code of the picture is not of Khandaq</comment>
-        <translation>Bu QR-kodda ID yoʻq.</translation>
+        <translation>Bu QR-kodda ID yo‘q.</translation>
     </message>
     <message>
         <source>No QR code found in this image.</source>
@@ -6605,12 +6605,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>There is no picture in the clipboard.</source>
         <comment>QR from the clipboard</comment>
-        <translation>Buferda rasm yoʻq.</translation>
+        <translation>Buferda rasm yo‘q.</translation>
     </message>
     <message>
         <source>The picture could not be read.</source>
         <comment>QR from a picture</comment>
-        <translation>Rasmni oʻqib boʻlmadi.</translation>
+        <translation>Rasmni o‘qib bo‘lmadi.</translation>
     </message>
     <message>
         <source>The picture is too large.</source>
@@ -6640,7 +6640,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Paste</source>
         <comment>the Edit menu of macOS: puts the clipboard into the field that has the focus</comment>
-        <translation>Qoʻyish</translation>
+        <translation>Qo‘yish</translation>
     </message>
     <message>
         <source>Select All</source>
@@ -6655,7 +6655,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Sound off</source>
         <comment>dossier, Notifications: the chat notifies without a sound (its own sound is No sound)</comment>
-        <translation>Tovush oʻchiq</translation>
+        <translation>Tovush o‘chiq</translation>
     </message>
     <message>
         <source>Muted until %1</source>
@@ -6680,12 +6680,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Switch to video messages</source>
         <comment>the button at the end of the message field: its menu, and what a click does while it shows the microphone</comment>
-        <translation>Video xabarlarga oʻtish</translation>
+        <translation>Video xabarlarga o‘tish</translation>
     </message>
     <message>
         <source>Switch to voice messages</source>
         <comment>the button at the end of the message field: its menu, and what a click does while it shows the camera</comment>
-        <translation>Ovozli xabarlarga oʻtish</translation>
+        <translation>Ovozli xabarlarga o‘tish</translation>
     </message>
     <message>
         <source>Hold to record. Click to switch between voice and video messages.</source>
@@ -6700,7 +6700,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Too short. Hold longer, or slide up to record hands-free.</source>
         <comment>toast when the button was held to record for less than a second: nothing was sent</comment>
-        <translation>Juda qisqa. Uzoqroq bosib turing yoki qoʻl tekkizmasdan yozish uchun yuqoriga suring.</translation>
+        <translation>Juda qisqa. Uzoqroq bosib turing yoki qo‘l tekkizmasdan yozish uchun yuqoriga suring.</translation>
     </message>
     <message>
         <source>Switch camera</source>
@@ -6710,7 +6710,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Stop</source>
         <comment>button while a video message is recorded hands-free: ends it and shows it before it is sent</comment>
-        <translation>Toʻxtatish</translation>
+        <translation>To‘xtatish</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -6720,7 +6720,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Delete</source>
         <comment>the trash while a recorded video message is shown before it is sent: drops it</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>Khandaq needs the camera and the microphone to record a video message.</source>
@@ -6730,7 +6730,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The video message could not be recorded.</source>
         <comment>toast when the camera gave no picture or the video message could not be written</comment>
-        <translation>Video xabarni yozib boʻlmadi.</translation>
+        <translation>Video xabarni yozib bo‘lmadi.</translation>
     </message>
     <message>
         <source>Create</source>
@@ -6750,57 +6750,57 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>This erases any other space on this device, with its chats, contacts, files and settings. Your current space is not touched.</source>
         <comment>Lock: said every time before a second space is made, the format changes or the lock is turned off, whether a second space is there or not</comment>
-        <translation>Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga oʻchiradi. Joriy makoningizga tegilmaydi.</translation>
+        <translation>Bu qurilmadagi boshqa har qanday makonni uning chatlari, kontaktlari, fayllari va sozlamalari bilan birga o‘chiradi. Joriy makoningizga tegilmaydi.</translation>
     </message>
     <message>
         <source>The second space is ready. Lock Khandaq and enter its PIN to open it. Its notifications are off until you turn them on there.</source>
         <comment>Lock: once the second space is made and its recovery key shown</comment>
-        <translation>Ikkinchi makon tayyor. Uni ochish uchun Khandaq’ni qulflang va uning PIN-kodini kiriting. Siz u yerda yoqmaguningizcha bildirishnomalari oʻchiq turadi.</translation>
+        <translation>Ikkinchi makon tayyor. Uni ochish uchun Khandaq’ni qulflang va uning PIN-kodini kiriting. Siz u yerda yoqmaguningizcha bildirishnomalari o‘chiq turadi.</translation>
     </message>
     <message>
         <source>This is the profile open now. The second space needs an account of its own.</source>
         <comment>Lock: a profile file refused for the second space, as it holds the ID of the profile open now</comment>
-        <translation>Bu hozir ochiq turgan profil. Ikkinchi makonga oʻzining akkaunti kerak.</translation>
+        <translation>Bu hozir ochiq turgan profil. Ikkinchi makonga o‘zining akkaunti kerak.</translation>
     </message>
     <message>
         <source>Delete this space</source>
         <comment>Settings, Privacy, Lock, in the second space: the row that deletes it, and the title of its question</comment>
-        <translation>Bu makonni oʻchirish</translation>
+        <translation>Bu makonni o‘chirish</translation>
     </message>
     <message>
         <source>Its account, chats, contacts, files and settings, its PIN and its recovery key are erased from this device. This cannot be undone.</source>
         <comment>Lock, in the second space: under Delete this space, and in its question</comment>
-        <translation>Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan oʻchiriladi. Buni ortga qaytarib boʻlmaydi.</translation>
+        <translation>Uning akkaunti, chatlari, kontaktlari, fayllari va sozlamalari, PIN-kodi va tiklash kaliti shu qurilmadan o‘chiriladi. Buni ortga qaytarib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>This space could not be opened</source>
         <comment>Lock: its PIN was right, and its files did not open</comment>
-        <translation>Bu makonni ochib boʻlmadi</translation>
+        <translation>Bu makonni ochib bo‘lmadi</translation>
     </message>
     <message>
         <source>Its files on this device are damaged or missing.</source>
         <comment>Lock: under This space could not be opened</comment>
-        <translation>Uning shu qurilmadagi fayllari buzilgan yoki yoʻq.</translation>
+        <translation>Uning shu qurilmadagi fayllari buzilgan yoki yo‘q.</translation>
     </message>
     <message>
         <source>Settings of this computer (language, sounds, window, devices, network) changed here last only until you lock this space.</source>
         <comment>Settings, in the second space only: under the title of each section; its own settings are kept, those of the computer are not</comment>
-        <translation>Bu yerda oʻzgartirilgan ushbu kompyuter sozlamalari (til, tovushlar, oyna, qurilmalar, tarmoq) faqat siz bu makonni qulflaguningizcha amal qiladi.</translation>
+        <translation>Bu yerda o‘zgartirilgan ushbu kompyuter sozlamalari (til, tovushlar, oyna, qurilmalar, tarmoq) faqat siz bu makonni qulflaguningizcha amal qiladi.</translation>
     </message>
     <message>
         <source>Export appearance</source>
         <comment>Settings, Appearance: the row above Restore default appearance, the title of its page and of the code of the appearance</comment>
-        <translation>Koʻrinishni eksport qilish</translation>
+        <translation>Ko‘rinishni eksport qilish</translation>
     </message>
     <message>
         <source>Import appearance</source>
         <comment>Settings, Appearance: the row under Export appearance, and the title of its page</comment>
-        <translation>Koʻrinishni import qilish</translation>
+        <translation>Ko‘rinishni import qilish</translation>
     </message>
     <message>
         <source>Include my photo (%1)</source>
         <comment>Export appearance: switch, off each time; %1 is the size of the photo of the chat wallpaper, as 154 KB</comment>
-        <translation>Rasmimni qoʻshish (%1)</translation>
+        <translation>Rasmimni qo‘shish (%1)</translation>
     </message>
     <message>
         <source>Save as a file</source>
@@ -6810,62 +6810,62 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Show code</source>
         <comment>Export appearance: shows the QR code of the appearance, for a phone to scan</comment>
-        <translation>Kodni koʻrsatish</translation>
+        <translation>Kodni ko‘rsatish</translation>
     </message>
     <message>
         <source>This appearance is too large for a code. Export it as a file.</source>
         <comment>Export appearance: in place of Show code when the appearance does not fit in a QR code</comment>
-        <translation>Bu koʻrinish kod uchun juda katta. Uni fayl sifatida saqlang.</translation>
+        <translation>Bu ko‘rinish kod uchun juda katta. Uni fayl sifatida saqlang.</translation>
     </message>
     <message>
         <source>Khandaq appearance (*.khandaq-appearance)</source>
         <comment>Export appearance: the file type of the save dialog; keep (*.khandaq-appearance)</comment>
-        <translation>Khandaq koʻrinishi (*.khandaq-appearance)</translation>
+        <translation>Khandaq ko‘rinishi (*.khandaq-appearance)</translation>
     </message>
     <message>
         <source>Appearance exported</source>
         <comment>Export appearance: toast once the file is saved</comment>
-        <translation>Koʻrinish eksport qilindi</translation>
+        <translation>Ko‘rinish eksport qilindi</translation>
     </message>
     <message>
         <source>Paste a link</source>
         <comment>Import appearance: the field for a link of an appearance, with Import beside it</comment>
-        <translation>Havolani qoʻyish</translation>
+        <translation>Havolani qo‘yish</translation>
     </message>
     <message>
         <source>Apply replaces your theme, colours, wallpaper and text settings. Wallpapers of single chats stay.</source>
         <comment>Import appearance: under the preview of the appearance, before Apply</comment>
-        <translation>“Qoʻllash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari oʻzgarmaydi.</translation>
+        <translation>“Qo‘llash” mavzu, ranglar, fon rasmi va matn sozlamalaringizni almashtiradi. Alohida chatlarning fon rasmlari o‘zgarmaydi.</translation>
     </message>
     <message>
         <source>The photo is not included: your wallpaper stays as it is.</source>
         <comment>Import appearance: under the preview when the appearance came without its photo</comment>
-        <translation>Rasm qoʻshilmagan: fon rasmingiz oʻzgarishsiz qoladi.</translation>
+        <translation>Rasm qo‘shilmagan: fon rasmingiz o‘zgarishsiz qoladi.</translation>
     </message>
     <message>
         <source>This file is too large to be a Khandaq appearance.</source>
         <comment>Import appearance: a file refused for its size</comment>
-        <translation>Bu fayl Khandaq koʻrinishi boʻlishi uchun juda katta.</translation>
+        <translation>Bu fayl Khandaq ko‘rinishi bo‘lishi uchun juda katta.</translation>
     </message>
     <message>
         <source>This is not a Khandaq appearance file.</source>
         <comment>Import appearance: a file of something else</comment>
-        <translation>Bu Khandaq koʻrinishi fayli emas.</translation>
+        <translation>Bu Khandaq ko‘rinishi fayli emas.</translation>
     </message>
     <message>
         <source>This appearance is damaged and cannot be imported.</source>
         <comment>Import appearance: a file that is broken or holds a value out of its range</comment>
-        <translation>Bu koʻrinish buzilgan, uni import qilib boʻlmaydi.</translation>
+        <translation>Bu ko‘rinish buzilgan, uni import qilib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>This appearance was made by a newer Khandaq. Update the app to import it.</source>
         <comment>Import appearance: a file of a newer version, or with a theme or pattern this version does not have</comment>
-        <translation>Bu koʻrinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.</translation>
+        <translation>Bu ko‘rinish Khandaq’ning yangiroq versiyasida yaratilgan. Uni import qilish uchun ilovani yangilang.</translation>
     </message>
     <message>
         <source>The photo in this file could not be opened.</source>
         <comment>Import appearance: the photo of the chat wallpaper in the file does not open</comment>
-        <translation>Bu fayldagi rasmni ochib boʻlmadi.</translation>
+        <translation>Bu fayldagi rasmni ochib bo‘lmadi.</translation>
     </message>
     <message>
         <source>Select</source>
@@ -6880,22 +6880,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Delete</source>
         <comment>a button over the chat list while chats are chosen: asks, then deletes them</comment>
-        <translation>Oʻchirish</translation>
+        <translation>O‘chirish</translation>
     </message>
     <message>
         <source>Delete selected chats (%1)?</source>
         <comment>question before the chats chosen in the list are deleted: %1 how many</comment>
-        <translation>Tanlangan chatlar (%1) oʻchirilsinmi?</translation>
+        <translation>Tanlangan chatlar (%1) o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>The conversations will be deleted from this device, and you will leave the selected groups.</source>
         <comment>what deleting the chats chosen in the list does</comment>
-        <translation>Suhbatlar shu qurilmadan oʻchiriladi va siz tanlangan guruhlarni tark etasiz.</translation>
+        <translation>Suhbatlar shu qurilmadan o‘chiriladi va siz tanlangan guruhlarni tark etasiz.</translation>
     </message>
     <message>
         <source>%1 couldn&apos;t be cleaned of its location, device and dates. As a file, it goes with them.</source>
         <comment>why a photo or a video did not go as one: %1 the file name; the location, the device and the dates its camera wrote in it could not be taken out, and the dialog offers to send it as a file, as it is</comment>
-        <translation>%1 ichidan joylashuv, qurilma va sanalarni olib tashlab boʻlmadi. Fayl sifatida ular bilan birga yuboriladi.</translation>
+        <translation>%1 ichidan joylashuv, qurilma va sanalarni olib tashlab bo‘lmadi. Fayl sifatida ular bilan birga yuboriladi.</translation>
     </message>
     <message>
         <source>Send as files</source>
@@ -6910,7 +6910,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The download stopped when Khandaq was closed.</source>
         <comment>file entry of theirs that was under way as the app closed</comment>
-        <translation>Khandaq yopilganda yuklab olish toʻxtadi.</translation>
+        <translation>Khandaq yopilganda yuklab olish to‘xtadi.</translation>
     </message>
     <message>
         <source>Send a message</source>
@@ -6920,7 +6920,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Couldn&apos;t edit photo</source>
         <comment>toast when the photo chosen to be edited before it goes could not be read, or its edit could not be written</comment>
-        <translation>Rasmni tahrirlab boʻlmadi</translation>
+        <translation>Rasmni tahrirlab bo‘lmadi</translation>
     </message>
     <message>
         <source>Crop</source>
@@ -6975,7 +6975,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Mute the sound</source>
         <comment>the viewer of a video: the button that turns its sound off</comment>
-        <translation>Ovozni oʻchirish</translation>
+        <translation>Ovozni o‘chirish</translation>
     </message>
     <message>
         <source>Unmute the sound</source>
@@ -6990,7 +6990,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Playback position</source>
         <comment>the viewer of a video: what a screen reader calls the bar of where it stands</comment>
-        <translation>Ijro oʻrni</translation>
+        <translation>Ijro o‘rni</translation>
     </message>
     <message>
         <source>More</source>
@@ -7045,12 +7045,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Add text</source>
         <comment>Draw and write: the title of the question that asks for the words to put on the photo</comment>
-        <translation>Matn qoʻshish</translation>
+        <translation>Matn qo‘shish</translation>
     </message>
     <message>
         <source>Type the words</source>
         <comment>Draw and write: the placeholder of the field of Add text</comment>
-        <translation>Soʻzlarni yozing</translation>
+        <translation>So‘zlarni yozing</translation>
     </message>
     <message>
         <source>OK</source>
@@ -7085,7 +7085,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Blue</source>
         <comment>Draw and write: a colour of the lines and the words, a swatch under the photo</comment>
-        <translation>Koʻk</translation>
+        <translation>Ko‘k</translation>
     </message>
     <message>
         <source>Export profile</source>
@@ -7095,27 +7095,27 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Exact interface size</source>
         <comment>Settings, Appearance: what a screen reader says for Exact size under Interface size, the size as a percentage in steps of 5</comment>
-        <translation>Interfeysning aniq oʻlchami</translation>
+        <translation>Interfeysning aniq o‘lchami</translation>
     </message>
     <message>
         <source>While your status is Busy (My profile, Status) messages come without a sound, unless this is on.</source>
         <comment>Settings, Notifications: under Sound while Busy</comment>
-        <translation>Holatingiz «Band» boʻlganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan boʻlsa.</translation>
+        <translation>Holatingiz «Band» bo‘lganda (Mening profilim, Holat) xabarlar tovushsiz keladi, agar bu yoqilmagan bo‘lsa.</translation>
     </message>
     <message>
         <source>Turned off, others don&apos;t see that you have read their messages.</source>
         <comment>Settings, Privacy: under Send read receipts</comment>
-        <translation>Oʻchirilganda boshqalar ularning xabarlarini oʻqiganingizni koʻrmaydi.</translation>
+        <translation>O‘chirilganda boshqalar ularning xabarlarini o‘qiganingizni ko‘rmaydi.</translation>
     </message>
     <message>
         <source>Wrong PIN.</source>
         <comment>Lock screen: after any wrong PIN, the same words</comment>
-        <translation>PIN-kod notoʻgʻri.</translation>
+        <translation>PIN-kod noto‘g‘ri.</translation>
     </message>
     <message>
         <source>Wrong password.</source>
         <comment>Lock screen: after any wrong password, the same words</comment>
-        <translation>Parol notoʻgʻri.</translation>
+        <translation>Parol noto‘g‘ri.</translation>
     </message>
     <message>
         <source>App lock</source>
@@ -7160,12 +7160,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>After ten wrong tries in a row, everything Khandaq keeps on this computer is erased.</source>
         <comment>Settings, Privacy, Lock: under the switch</comment>
-        <translation>Ketma-ket oʻnta notoʻgʻri urinishdan keyin Khandaq bu kompyuterda saqlaydigan hamma narsa oʻchiriladi.</translation>
+        <translation>Ketma-ket o‘nta noto‘g‘ri urinishdan keyin Khandaq bu kompyuterda saqlaydigan hamma narsa o‘chiriladi.</translation>
     </message>
     <message>
         <source>Set a PIN</source>
         <comment>Lock: the question that sets a lock, which starts at a PIN of 6 digits</comment>
-        <translation>PIN-kod oʻrnating</translation>
+        <translation>PIN-kod o‘rnating</translation>
     </message>
     <message>
         <source>Repeat the PIN</source>
@@ -7180,12 +7180,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The PINs do not match. Set it again.</source>
         <comment>Lock: the new PIN and its repetition differ</comment>
-        <translation>PIN-kodlar mos kelmadi. Uni qayta oʻrnating.</translation>
+        <translation>PIN-kodlar mos kelmadi. Uni qayta o‘rnating.</translation>
     </message>
     <message>
         <source>The passwords do not match. Set it again.</source>
         <comment>Lock: the new lock password and its repetition differ</comment>
-        <translation>Parollar mos kelmadi. Uni qayta oʻrnating.</translation>
+        <translation>Parollar mos kelmadi. Uni qayta o‘rnating.</translation>
     </message>
     <message>
         <source>Enter the current PIN</source>
@@ -7205,12 +7205,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Its own chats, contacts and Khandaq ID, opened by its own PIN on the same lock screen.</source>
         <comment>Settings, Privacy, Lock: under Create a second space</comment>
-        <translation>Oʻz chatlari, kontaktlari va Khandaq ID’si bor, oʻsha qulf ekranida oʻz PIN-kodi bilan ochiladi.</translation>
+        <translation>O‘z chatlari, kontaktlari va Khandaq ID’si bor, o‘sha qulf ekranida o‘z PIN-kodi bilan ochiladi.</translation>
     </message>
     <message>
         <source>Its chats, contacts, files and settings are erased, and Khandaq returns to your other space, locked.</source>
         <comment>Settings, Privacy, Lock, in the second space: under Delete this space</comment>
-        <translation>Uning chatlari, kontaktlari, fayllari va sozlamalari oʻchiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.</translation>
+        <translation>Uning chatlari, kontaktlari, fayllari va sozlamalari o‘chiriladi, Khandaq esa qulflangan holda boshqa makoningizga qaytadi.</translation>
     </message>
     <message>
         <source>Import profile</source>
@@ -7220,7 +7220,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Connect through your own proxy</source>
         <comment>Settings, Network: the switch of a proxy the person runs; its type, address and port show under it while it is on</comment>
-        <translation>Oʻz proksingiz orqali ulanish</translation>
+        <translation>O‘z proksingiz orqali ulanish</translation>
     </message>
     <message>
         <source>Proxy type</source>
@@ -7245,17 +7245,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Join with a password</source>
         <comment>group invitation card button, and the title over its field: joins the group with the password the founder set</comment>
-        <translation>Parol bilan qoʻshilish</translation>
+        <translation>Parol bilan qo‘shilish</translation>
     </message>
     <message>
         <source>If the group does not open, ask %1 to invite you again.</source>
         <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation: %1 is the contact whose invitation was taken</comment>
-        <translation>Guruh ochilmasa, %1 ismli kishidan sizni qayta taklif qilishini soʻrang.</translation>
+        <translation>Guruh ochilmasa, %1 ismli kishidan sizni qayta taklif qilishini so‘rang.</translation>
     </message>
     <message>
         <source>If the group does not open, ask a member to invite you again.</source>
         <comment>under the field of a group, and under Group password in its dossier, while it is joined again with a password and waits for an invitation, when no contact can be named</comment>
-        <translation>Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini soʻrang.</translation>
+        <translation>Guruh ochilmasa, a’zolardan biridan sizni qayta taklif qilishini so‘rang.</translation>
     </message>
     <message>
         <source>Remove the password</source>
@@ -7265,7 +7265,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>You join the group again as a new member: its history stays on this device, your role in it does not.</source>
         <comment>Enter password in a group this device was in: what joining it again with another password does</comment>
-        <translation>Guruhga yana yangi a’zo sifatida qoʻshilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.</translation>
+        <translation>Guruhga yana yangi a’zo sifatida qo‘shilasiz: tarix shu qurilmada qoladi, guruhdagi rolingiz saqlanmaydi.</translation>
     </message>
     <message>
         <source>sent</source>
@@ -7300,22 +7300,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Stop</source>
         <comment>the camera of the paper clip&apos;s menu: the shutter while a video records; it ends it and the video waits over the field</comment>
-        <translation>Toʻxtatish</translation>
+        <translation>To‘xtatish</translation>
     </message>
     <message>
         <source>Camera access is disabled. Allow camera access in Settings to use this feature.</source>
         <comment>the system refuses the camera for Camera of the paper clip&apos;s menu; Open Settings follows</comment>
-        <translation>Kameraga ruxsat oʻchirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida kameraga ruxsat bering.</translation>
+        <translation>Kameraga ruxsat o‘chirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida kameraga ruxsat bering.</translation>
     </message>
     <message>
         <source>Microphone access is disabled. Allow microphone access in Settings to use this feature.</source>
         <comment>the system refuses the microphone as a video of the paper clip&apos;s camera starts; Open Settings follows</comment>
-        <translation>Mikrofonga ruxsat oʻchirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida mikrofonga ruxsat bering.</translation>
+        <translation>Mikrofonga ruxsat o‘chirilgan. Bu funksiyadan foydalanish uchun «Settings» ilovasida mikrofonga ruxsat bering.</translation>
     </message>
     <message>
         <source>Could not prepare video for sending.</source>
         <comment>the camera of the paper clip&apos;s menu: the video could not be recorded or written</comment>
-        <translation>Videoni yuborishga tayyorlab boʻlmadi.</translation>
+        <translation>Videoni yuborishga tayyorlab bo‘lmadi.</translation>
     </message>
     <message>
         <source>Info</source>
@@ -7325,22 +7325,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Delete the chat?</source>
         <comment>the question of Delete in the menu of a person&apos;s row and of Saved Messages</comment>
-        <translation>Chat oʻchirilsinmi?</translation>
+        <translation>Chat o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>The conversation will be deleted from this device; the contact stays.</source>
         <comment>under Delete the chat? of a person&apos;s row</comment>
-        <translation>Suhbat shu qurilmadan oʻchiriladi; kontakt qoladi.</translation>
+        <translation>Suhbat shu qurilmadan o‘chiriladi; kontakt qoladi.</translation>
     </message>
     <message>
         <source>Delete %1?</source>
         <comment>the question of Delete in the menu of a group&apos;s row; %1 the group&apos;s name</comment>
-        <translation>%1 oʻchirilsinmi?</translation>
+        <translation>%1 o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>The group, its messages and its files are deleted from this device. If you are still in the group, you leave it.</source>
         <comment>under the question of Delete of a group&apos;s row</comment>
-        <translation>Guruh, uning xabarlari va fayllari shu qurilmadan oʻchiriladi. Agar hali guruhda boʻlsangiz, uni tark etasiz.</translation>
+        <translation>Guruh, uning xabarlari va fayllari shu qurilmadan o‘chiriladi. Agar hali guruhda bo‘lsangiz, uni tark etasiz.</translation>
     </message>
     <message>
         <source>More</source>
@@ -7355,7 +7355,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>An encrypted backup carries the whole profile with its chats and files, under a password you choose. The .tox file carries only your ID and contacts, for moving to another Tox app.</source>
         <comment>Export profile: the line under its title, before the two ways to export</comment>
-        <translation>Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz boʻladi, boshqa Tox ilovasiga oʻtish uchun.</translation>
+        <translation>Shifrlangan zaxira nusxa butun profilni chatlari va fayllari bilan birga siz tanlagan parol ostida saqlaydi. .tox faylida faqat ID va kontaktlaringiz bo‘ladi, boshqa Tox ilovasiga o‘tish uchun.</translation>
     </message>
     <message>
         <source>Make an encrypted backup</source>
@@ -7375,7 +7375,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>This password protects the whole profile: messages, media and identity. If you lose it, the backup cannot be opened; there is no recovery.</source>
         <comment>the sheet of a backup: said before the password is chosen</comment>
-        <translation>Bu parol butun profilni himoya qiladi: xabarlar, media va shaxsiy kalit. Uni yoʻqotsangiz, zaxira nusxani ochib boʻlmaydi; tiklash imkoni yoʻq.</translation>
+        <translation>Bu parol butun profilni himoya qiladi: xabarlar, media va shaxsiy kalit. Uni yo‘qotsangiz, zaxira nusxani ochib bo‘lmaydi; tiklash imkoni yo‘q.</translation>
     </message>
     <message>
         <source>Backup password</source>
@@ -7390,7 +7390,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Include files (%1)</source>
         <comment>the sheet of a backup: a switch, on by default; %1 how large the files are, as 2.25 GB</comment>
-        <translation>Fayllarni qoʻshish (%1)</translation>
+        <translation>Fayllarni qo‘shish (%1)</translation>
     </message>
     <message>
         <source>Photos, videos, voice messages and files of every chat that are on this device.</source>
@@ -7400,7 +7400,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Include my photos (%1)</source>
         <comment>the sheet of a backup: a switch, off by default, for the photos of wallpapers; %1 how large they are, as 340 KB</comment>
-        <translation>Suratlarimni qoʻshish (%1)</translation>
+        <translation>Suratlarimni qo‘shish (%1)</translation>
     </message>
     <message>
         <source>Choose where to save</source>
@@ -7420,12 +7420,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The backup was not made: there is not enough free space where it was to be saved.</source>
         <comment>why a backup failed</comment>
-        <translation>Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli boʻsh joy yoʻq.</translation>
+        <translation>Zaxira nusxa yaratilmadi: saqlanadigan joyda yetarli bo‘sh joy yo‘q.</translation>
     </message>
     <message>
         <source>The backup was not made: the file could not be written there.</source>
         <comment>why a backup failed</comment>
-        <translation>Zaxira nusxa yaratilmadi: faylni u yerga yozib boʻlmadi.</translation>
+        <translation>Zaxira nusxa yaratilmadi: faylni u yerga yozib bo‘lmadi.</translation>
     </message>
     <message>
         <source>Khandaq backup (*.kbk)</source>
@@ -7460,7 +7460,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>It comes as a profile of its own; the profiles here stay.</source>
         <comment>restoring a backup: after what it holds, when it is added beside the profiles of this device</comment>
-        <translation>U alohida profil sifatida qoʻshiladi; bu yerdagi profillar qoladi.</translation>
+        <translation>U alohida profil sifatida qo‘shiladi; bu yerdagi profillar qoladi.</translation>
     </message>
     <message numerus="yes">
         <source>%n chat(s)</source>
@@ -7511,7 +7511,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Your appearance was not restored: it was made by a newer version of Khandaq.</source>
         <comment>once a backup is restored: what did not come</comment>
-        <translation>Koʻrinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.</translation>
+        <translation>Ko‘rinishingiz tiklanmadi: u Khandaq’ning yangiroq versiyasida yaratilgan.</translation>
     </message>
     <message numerus="yes">
         <source>%n message(s) of a newer kind were left out.</source>
@@ -7525,14 +7525,14 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
         <source>%n message(s) had been auto-deleted.</source>
         <comment>once a backup is restored: messages whose auto-delete time had passed, not restored</comment>
         <translation>
-            <numerusform>%n ta xabar allaqachon avtomatik oʻchirilgan edi.</numerusform>
-            <numerusform>%n ta xabar allaqachon avtomatik oʻchirilgan edi.</numerusform>
+            <numerusform>%n ta xabar allaqachon avtomatik o‘chirilgan edi.</numerusform>
+            <numerusform>%n ta xabar allaqachon avtomatik o‘chirilgan edi.</numerusform>
         </translation>
     </message>
     <message>
         <source>This backup was made by an older Khandaq for Android. Restore it on Android, then make a new backup there.</source>
         <comment>restoring a backup: why one made by an older Android app is not restored</comment>
-        <translation>Bu zaxira nusxa Android uchun Khandaq’ning eski versiyasida yaratilgan. Uni Android’da tiklang, soʻng u yerda yangi zaxira nusxa yarating.</translation>
+        <translation>Bu zaxira nusxa Android uchun Khandaq’ning eski versiyasida yaratilgan. Uni Android’da tiklang, so‘ng u yerda yangi zaxira nusxa yarating.</translation>
     </message>
     <message>
         <source>This backup was made by a newer version of Khandaq. Update the app first.</source>
@@ -7542,17 +7542,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The backup is damaged and cannot be restored.</source>
         <comment>restoring a backup: why it is not restored; Details give the code</comment>
-        <translation>Zaxira nusxa shikastlangan va uni tiklab boʻlmaydi.</translation>
+        <translation>Zaxira nusxa shikastlangan va uni tiklab bo‘lmaydi.</translation>
     </message>
     <message>
         <source>Not enough space: the backup needs %1, %2 free.</source>
         <comment>restoring a backup: why it does not start; %1 the room it needs, %2 the room free, as 2.4 GB</comment>
-        <translation>Joy yetarli emas: zaxira nusxaga %1 kerak, %2 boʻsh.</translation>
+        <translation>Joy yetarli emas: zaxira nusxaga %1 kerak, %2 bo‘sh.</translation>
     </message>
     <message>
         <source>Some files were not in the backup; they show as not on this device.</source>
         <comment>once a backup is restored: what did not come</comment>
-        <translation>Ayrim fayllar zaxira nusxada boʻlmagan; ular bu qurilmada yoʻqdek koʻrsatiladi.</translation>
+        <translation>Ayrim fayllar zaxira nusxada bo‘lmagan; ular bu qurilmada yo‘qdek ko‘rsatiladi.</translation>
     </message>
     <message>
         <source>Audio</source>
@@ -7597,7 +7597,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Its messages stop coming. You choose whether its history stays on this device.</source>
         <comment>group dossier, under Leave the group: the question that follows asks whether the history stays</comment>
-        <translation>Guruh xabarlari kelmay qoʻyadi. Uning tarixi shu qurilmada qolish-qolmasligini oʻzingiz tanlaysiz.</translation>
+        <translation>Guruh xabarlari kelmay qo‘yadi. Uning tarixi shu qurilmada qolish-qolmasligini o‘zingiz tanlaysiz.</translation>
     </message>
     <message>
         <source>Leave and keep the history</source>
@@ -7607,7 +7607,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Leave and delete the history</source>
         <comment>question before leaving a group: the group, its messages and its files go from this device</comment>
-        <translation>Tark etish va tarixni oʻchirish</translation>
+        <translation>Tark etish va tarixni o‘chirish</translation>
     </message>
     <message>
         <source>You left this group.</source>
@@ -7642,12 +7642,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>No camera is available on this device.</source>
         <comment>Camera of the QR menu on a computer with no camera</comment>
-        <translation>Bu qurilmada kamera yoʻq.</translation>
+        <translation>Bu qurilmada kamera yo‘q.</translation>
     </message>
     <message>
         <source>No access to the camera</source>
         <comment>title: the system refuses the camera for reading a QR code</comment>
-        <translation>Kameraga ruxsat yoʻq</translation>
+        <translation>Kameraga ruxsat yo‘q</translation>
     </message>
     <message>
         <source>Scanning needs the camera: allow it for Khandaq, or choose a photo of the code</source>
@@ -7657,17 +7657,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Couldn&apos;t turn on the camera</source>
         <comment>the camera gave no picture while a QR code was to be read</comment>
-        <translation>Kamerani yoqib boʻlmadi</translation>
+        <translation>Kamerani yoqib bo‘lmadi</translation>
     </message>
     <message>
         <source>Auto-delete messages</source>
         <comment>the row of a chat&apos;s info and of Settings, Privacy: a timer after which new messages are deleted</comment>
-        <translation>Xabarlarni avtomatik oʻchirish</translation>
+        <translation>Xabarlarni avtomatik o‘chirish</translation>
     </message>
     <message>
         <source>Off</source>
         <comment>auto-delete: no timer, the value of its row and the first choice</comment>
-        <translation>Oʻchiq</translation>
+        <translation>O‘chiq</translation>
     </message>
     <message>
         <source>Other period</source>
@@ -7722,12 +7722,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Deletes in %1</source>
         <comment>the line under the menu of a message: the time left before it is auto-deleted, %1 a period as 6 days</comment>
-        <translation>Oʻchirilishiga qoldi: %1</translation>
+        <translation>O‘chirilishiga qoldi: %1</translation>
     </message>
     <message>
         <source>Auto-delete: %1</source>
         <comment>what a screen reader says of the timer in the header of a chat, %1 a period as 1 week</comment>
-        <translation>Avtomatik oʻchirish: %1</translation>
+        <translation>Avtomatik o‘chirish: %1</translation>
     </message>
     <message>
         <source>Applies to new messages in this chat, for both of you. Messages sent before stay.</source>
@@ -7742,57 +7742,57 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>%1 gets this when they are online.</source>
         <comment>auto-delete: under the row while the person has not been online since the change, %1 their name</comment>
-        <translation>%1 onlayn boʻlganda bu oʻzgarishni oladi.</translation>
+        <translation>%1 onlayn bo‘lganda bu o‘zgarishni oladi.</translation>
     </message>
     <message>
         <source>%1&apos;s app does not support auto-delete: messages stay on their device.</source>
         <comment>auto-delete: under the row when the person&apos;s app never answered the change, %1 their name</comment>
-        <translation>%1 ilovasi avtomatik oʻchirishni qoʻllab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.</translation>
+        <translation>%1 ilovasi avtomatik o‘chirishni qo‘llab-quvvatlamaydi: xabarlar uning qurilmasida qoladi.</translation>
     </message>
     <message>
         <source>Applies to new chats with a person and to your messages in groups you create or join. Chats you have now stay as they are.</source>
         <comment>Settings, Privacy: under the default timer of auto-delete</comment>
-        <translation>Biror kishi bilan yangi chatlarga va siz yaratgan yoki qoʻshilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar oʻz holicha qoladi.</translation>
+        <translation>Biror kishi bilan yangi chatlarga va siz yaratgan yoki qo‘shilgan guruhlardagi xabarlaringizga amal qiladi. Hozirgi chatlar o‘z holicha qoladi.</translation>
     </message>
     <message>
         <source>Apply to chats</source>
         <comment>Settings, Privacy: opens the chats to give the default timer of auto-delete</comment>
-        <translation>Chatlarga qoʻllash</translation>
+        <translation>Chatlarga qo‘llash</translation>
     </message>
     <message>
         <source>You set messages to auto-delete after %1.</source>
         <comment>service line of a chat: you turned on the timer, %1 a period as 1 week</comment>
-        <translation>Siz xabarlarni %1 oʻtgach avtomatik oʻchiriladigan qilib sozladingiz.</translation>
+        <translation>Siz xabarlarni %1 o‘tgach avtomatik o‘chiriladigan qilib sozladingiz.</translation>
     </message>
     <message>
         <source>You turned off auto-delete.</source>
         <comment>service line of a chat</comment>
-        <translation>Siz avtomatik oʻchirishni bekor qildingiz.</translation>
+        <translation>Siz avtomatik o‘chirishni bekor qildingiz.</translation>
     </message>
     <message>
         <source>Your default timer applies here: new messages are deleted %1 after they are sent.</source>
         <comment>service line of a new chat, %1 a period as 1 week</comment>
-        <translation>Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan %1 oʻtgach oʻchiriladi.</translation>
+        <translation>Bu yerda odatiy taymeringiz amal qiladi: yangi xabarlar yuborilganidan %1 o‘tgach o‘chiriladi.</translation>
     </message>
     <message>
         <source>%1 set messages to auto-delete after %2.</source>
         <comment>service line of a chat: the person turned on the timer, %1 their name, %2 a period as 1 week</comment>
-        <translation>%1 xabarlarni %2 oʻtgach avtomatik oʻchiriladigan qilib sozladi.</translation>
+        <translation>%1 xabarlarni %2 o‘tgach avtomatik o‘chiriladigan qilib sozladi.</translation>
     </message>
     <message>
         <source>%1 turned off auto-delete.</source>
         <comment>service line of a chat, %1 the person&apos;s name</comment>
-        <translation>%1 avtomatik oʻchirishni bekor qildi.</translation>
+        <translation>%1 avtomatik o‘chirishni bekor qildi.</translation>
     </message>
     <message>
         <source>%1 has auto-delete on for new chats: new messages here are deleted %2 after they are sent.</source>
         <comment>service line of a new chat, %1 the person&apos;s name, %2 a period as 1 week</comment>
-        <translation>%1 yangi chatlar uchun avtomatik oʻchirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2 oʻtgach oʻchiriladi.</translation>
+        <translation>%1 yangi chatlar uchun avtomatik o‘chirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan %2 o‘tgach o‘chiriladi.</translation>
     </message>
     <message>
         <source>Auto-delete my messages</source>
         <comment>the row of a group&apos;s settings: our own timer for the messages we send there</comment>
-        <translation>Xabarlarimni avtomatik oʻchirish</translation>
+        <translation>Xabarlarimni avtomatik o‘chirish</translation>
     </message>
     <message>
         <source>Applies to the messages you send in this group from now on, for every member. Messages sent before stay.</source>
@@ -7802,17 +7802,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Your messages in this group are deleted %1 after they are sent.</source>
         <comment>service line of a group, on this device only: you turned on your own timer, %1 a period as 1 week</comment>
-        <translation>Bu guruhdagi xabarlaringiz yuborilganidan %1 oʻtgach oʻchiriladi.</translation>
+        <translation>Bu guruhdagi xabarlaringiz yuborilganidan %1 o‘tgach o‘chiriladi.</translation>
     </message>
     <message>
         <source>You turned off auto-delete for your messages in this group.</source>
         <comment>service line of a group, on this device only</comment>
-        <translation>Siz bu guruhdagi xabarlaringiz uchun avtomatik oʻchirishni bekor qildingiz.</translation>
+        <translation>Siz bu guruhdagi xabarlaringiz uchun avtomatik o‘chirishni bekor qildingiz.</translation>
     </message>
     <message>
         <source>Your default timer applies here: your messages in this group are deleted %1 after they are sent.</source>
         <comment>service line of a new group, on this device only, %1 a period as 1 week</comment>
-        <translation>Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %1 oʻtgach oʻchiriladi.</translation>
+        <translation>Bu yerda odatiy taymeringiz amal qiladi: bu guruhdagi xabarlaringiz yuborilganidan %1 o‘tgach o‘chiriladi.</translation>
     </message>
     <message>
         <source>Camera</source>
@@ -7822,12 +7822,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Call with %1</source>
         <comment>the small window of a call that stays over other programs: its title and the name a screen reader says; %1 the person</comment>
-        <translation>%1 bilan qoʻngʻiroq</translation>
+        <translation>%1 bilan qo‘ng‘iroq</translation>
     </message>
     <message>
         <source>Turn the camera off</source>
         <comment>the small window of a video call: the tooltip of the switch of our camera while it is on</comment>
-        <translation>Kamerani oʻchirish</translation>
+        <translation>Kamerani o‘chirish</translation>
     </message>
     <message>
         <source>Turn the camera on</source>
@@ -7837,17 +7837,17 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Keep the call on top</source>
         <comment>Settings, Calls: the switch of the small window of a call that stays over other programs</comment>
-        <translation>Qoʻngʻiroqni boshqa oynalar ustida saqlash</translation>
+        <translation>Qo‘ng‘iroqni boshqa oynalar ustida saqlash</translation>
     </message>
     <message>
         <source>A small window of the call stays over other programs while Khandaq&apos;s window is minimised or behind them.</source>
         <comment>Settings, Calls: the line under Keep the call on top</comment>
-        <translation>Khandaq oynasi yigʻilgan yoki boshqa dasturlar ortida boʻlganda qoʻngʻiroqning kichik oynasi ular ustida turadi.</translation>
+        <translation>Khandaq oynasi yig‘ilgan yoki boshqa dasturlar ortida bo‘lganda qo‘ng‘iroqning kichik oynasi ular ustida turadi.</translation>
     </message>
     <message>
         <source>Wayland does not let a program keep its window over others.</source>
         <comment>Settings, Calls: the line under Keep the call on top where the system is Wayland, which has no window on top; the switch is off</comment>
-        <translation>Wayland dasturga oʻz oynasini boshqalar ustida saqlashga ruxsat bermaydi.</translation>
+        <translation>Wayland dasturga o‘z oynasini boshqalar ustida saqlashga ruxsat bermaydi.</translation>
     </message>
     <message>
         <source>Sharing from other apps</source>
@@ -7872,22 +7872,22 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Windows did not open this lock&apos;s key on this computer. Try again, or open it with your recovery key.</source>
         <comment>Lock screen and the current PIN&apos;s question, Windows: the system did not give back the key that binds the lock to this computer and account (another computer, another account, a password reset), so the PIN was not checked</comment>
-        <translation>Windows bu kompyuterda ushbu qulfning kalitini ochmadi. Qayta urinib koʻring yoki uni tiklash kalitingiz bilan oching.</translation>
+        <translation>Windows bu kompyuterda ushbu qulfning kalitini ochmadi. Qayta urinib ko‘ring yoki uni tiklash kalitingiz bilan oching.</translation>
     </message>
     <message>
         <source>They go on their own once %1 comes online. The phone gets a signal with no text and fetches them itself.</source>
         <comment>under the tray heading, when a wake goes to their phone (NOT-03); %1 is the first name</comment>
-        <translation>%1 onlayn boʻlishi bilan ular oʻzi joʻnaydi. Telefon matnsiz signal oladi va ularni oʻzi olib ketadi.</translation>
+        <translation>%1 onlayn bo‘lishi bilan ular o‘zi jo‘naydi. Telefon matnsiz signal oladi va ularni o‘zi olib ketadi.</translation>
     </message>
     <message>
         <source>You can wait here: their phone gets a signal with no text, and the call starts once they are online.</source>
         <comment>question before calling someone offline, when a wake goes to their phone (NOT-03)</comment>
-        <translation>Shu yerda kutishingiz mumkin: uning telefoni matnsiz signal oladi va u onlayn boʻlishi bilan qoʻngʻiroq boshlanadi.</translation>
+        <translation>Shu yerda kutishingiz mumkin: uning telefoni matnsiz signal oladi va u onlayn bo‘lishi bilan qo‘ng‘iroq boshlanadi.</translation>
     </message>
     <message>
         <source>A signal with no text went to their phone. The call starts on its own once they are online.</source>
         <comment>the call band while it waits, when a wake goes to their phone (NOT-03)</comment>
-        <translation>Uning telefoniga matnsiz signal yuborildi. U onlayn boʻlishi bilan qoʻngʻiroq oʻzi boshlanadi.</translation>
+        <translation>Uning telefoniga matnsiz signal yuborildi. U onlayn bo‘lishi bilan qo‘ng‘iroq o‘zi boshlanadi.</translation>
     </message>
     <message>
         <source>What is this group?</source>
@@ -7897,12 +7897,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it in the group&apos;s info: click its name at the top. An invitation or its link brings you back.</source>
         <comment>Khandaq Community: the words of the card at the top of its chat, until Got it. %1 is the name Khandaq Community, never translated. The group&apos;s info is its dossier, which a click on the name at the top of the chat opens</comment>
-        <translation>%1 Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.</translation>
+        <translation>%1 Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga o‘zi qo‘shiladi. Uni guruh ma’lumotlarida ovozsiz qilishingiz yoki undan chiqishingiz mumkin: tepadagi nomiga bosing. Taklif yoki uning havolasi sizni qaytaradi.</translation>
     </message>
     <message>
         <source>%1 is where the people of Khandaq meet: news of the app, questions and help. Every new profile joins it by itself. You can mute it or leave it here. An invitation or its link brings you back.</source>
         <comment>Khandaq Community: the section of its dossier, always there while the person is in it. %1 is the name Khandaq Community, never translated. Here: in this dossier, where its mute and Leave the group are</comment>
-        <translation>%1 Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga oʻzi qoʻshiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.</translation>
+        <translation>%1 Khandaq foydalanuvchilari jamlanadigan joy: ilova yangiliklari, savollar va yordam. Har bir yangi profil unga o‘zi qo‘shiladi. Uni shu yerda ovozsiz qilishingiz yoki undan chiqishingiz mumkin. Taklif yoki uning havolasi sizni qaytaradi.</translation>
     </message>
     <message>
         <source>Got it</source>
@@ -7918,7 +7918,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Starts new instance and loads specified profile.</source>
-        <translation>Yangi nusxani ishga tushiradi va koʻrsatilgan profilni yuklaydi.</translation>
+        <translation>Yangi nusxani ishga tushiradi va ko‘rsatilgan profilni yuklaydi.</translation>
     </message>
     <message>
         <source>profile</source>
@@ -7930,7 +7930,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Sets IPv6 &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation>IPv6’ni &lt;on&gt;/&lt;off&gt; holatiga oʻrnatadi. Standart: ON.</translation>
+        <translation>IPv6’ni &lt;on&gt;/&lt;off&gt; holatiga o‘rnatadi. Standart: ON.</translation>
     </message>
     <message>
         <source>on/off</source>
@@ -7938,15 +7938,15 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Sets UDP &lt;on&gt;/&lt;off&gt;. Default is ON.</source>
-        <translation>UDP’ni &lt;on&gt;/&lt;off&gt; holatiga oʻrnatadi. Standart: ON.</translation>
+        <translation>UDP’ni &lt;on&gt;/&lt;off&gt; holatiga o‘rnatadi. Standart: ON.</translation>
     </message>
     <message>
         <source>Sets LAN discovery &lt;on&gt;/&lt;off&gt;. UDP off overrides. Default is ON.</source>
-        <translation>LAN’da topishni &lt;on&gt;/&lt;off&gt; holatiga oʻrnatadi. UDP oʻchiq boʻlsa, u ustun turadi. Standart: ON.</translation>
+        <translation>LAN’da topishni &lt;on&gt;/&lt;off&gt; holatiga o‘rnatadi. UDP o‘chiq bo‘lsa, u ustun turadi. Standart: ON.</translation>
     </message>
     <message>
         <source>Sets proxy settings. Default is NONE.</source>
-        <translation>Proksi sozlamalarini oʻrnatadi. Standart: NONE.</translation>
+        <translation>Proksi sozlamalarini o‘rnatadi. Standart: NONE.</translation>
     </message>
     <message>
         <source>(SOCKS5/HTTP/NONE):(ADDRESS):(PORT)</source>
@@ -7961,7 +7961,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Call duration: </source>
-        <translation>Qoʻngʻiroq davomiyligi: </translation>
+        <translation>Qo‘ng‘iroq davomiyligi: </translation>
     </message>
 </context>
 <context>
@@ -7988,7 +7988,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>in transit</source>
         <extracomment>Copied text of several messages: in place of the time of one that has not gone yet</extracomment>
-        <translation>yoʻlda</translation>
+        <translation>yo‘lda</translation>
     </message>
 </context>
 <context>
@@ -7996,12 +7996,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>The ID is not valid: it has a typo or was not copied whole.</source>
         <comment>Error while sending a request</comment>
-        <translation>ID yaroqsiz: unda xato bor yoki u toʻliq nusxalanmagan.</translation>
+        <translation>ID yaroqsiz: unda xato bor yoki u to‘liq nusxalanmagan.</translation>
     </message>
     <message>
         <source>The message is too long for a request.</source>
         <comment>Error while sending a request</comment>
-        <translation>Xabar soʻrov uchun juda uzun.</translation>
+        <translation>Xabar so‘rov uchun juda uzun.</translation>
     </message>
     <message>
         <source>They are already in your contacts.</source>
@@ -8011,7 +8011,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>This is your own ID: you send it to others, you do not add it.</source>
         <comment>Error while sending a request</comment>
-        <translation>Bu oʻz ID’ingiz: uni boshqalarga yuborasiz, qoʻshmaysiz.</translation>
+        <translation>Bu o‘z ID’ingiz: uni boshqalarga yuborasiz, qo‘shmaysiz.</translation>
     </message>
     <message>
         <source>Group %1</source>
@@ -8025,7 +8025,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>/me sent a request: &quot;%1&quot;</source>
         <extracomment>Written into the history when you send a request; /me stands for your name</extracomment>
-        <translation>/me soʻrov yubordi: «%1»</translation>
+        <translation>/me so‘rov yubordi: «%1»</translation>
     </message>
 </context>
 <context>
@@ -8087,7 +8087,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Away</source>
-        <translation>Joyida yoʻq</translation>
+        <translation>Joyida yo‘q</translation>
     </message>
     <message>
         <source>Busy</source>
@@ -8114,7 +8114,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Clear displayed messages</source>
-        <translation>Koʻrsatilgan xabarlarni tozalash</translation>
+        <translation>Ko‘rsatilgan xabarlarni tozalash</translation>
     </message>
     <message>
         <source>Quote selected text</source>
@@ -8130,7 +8130,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Go to current date</source>
-        <translation>Joriy sanaga oʻtish</translation>
+        <translation>Joriy sanaga o‘tish</translation>
     </message>
     <message>
         <source>Load chat history...</source>
@@ -8205,7 +8205,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>You have asked Khandaq to open an executable file. Executable files can potentially damage your computer. Are you sure you want to open this file?</source>
         <comment>popup text</comment>
-        <translation>Siz Khandaq’dan bajariladigan faylni ochishni soʻradingiz. Bajariladigan fayllar kompyuteringizga zarar yetkazishi mumkin. Bu faylni ochishga ishonchingiz komilmi?</translation>
+        <translation>Siz Khandaq’dan bajariladigan faylni ochishni so‘radingiz. Bajariladigan fayllar kompyuteringizga zarar yetkazishi mumkin. Bu faylni ochishga ishonchingiz komilmi?</translation>
     </message>
 </context>
 <context>
@@ -8223,72 +8223,72 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>HTML and code are not allowed in a name. Use letters and digits only.</source>
         <comment>under the name field: it has &lt;, &gt;, an &amp;entity; or javascript:</comment>
-        <translation>Ismda HTML va kodga ruxsat yoʻq. Faqat harf va raqamlardan foydalaning.</translation>
+        <translation>Ismda HTML va kodga ruxsat yo‘q. Faqat harf va raqamlardan foydalaning.</translation>
     </message>
     <message>
         <source>This number sign is not allowed in a name: “%1”. Use regular letters and digits.</source>
         <comment>under the name field; %1 is a superscript, a circled number, a Roman numeral or a fraction</comment>
-        <translation>Ismda bu raqam belgisiga ruxsat yoʻq: «%1». Oddiy harf va raqamlardan foydalaning.</translation>
+        <translation>Ismda bu raqam belgisiga ruxsat yo‘q: «%1». Oddiy harf va raqamlardan foydalaning.</translation>
     </message>
     <message>
         <source>A hyphen or an apostrophe can only stand between two letters; other punctuation is not allowed: “%1”.</source>
         <comment>under the name field; %1 is the punctuation mark</comment>
-        <translation>Chiziqcha yoki apostrof faqat ikki harf orasida turishi mumkin; boshqa tinish belgilariga ruxsat yoʻq: «%1».</translation>
+        <translation>Chiziqcha yoki apostrof faqat ikki harf orasida turishi mumkin; boshqa tinish belgilariga ruxsat yo‘q: «%1».</translation>
     </message>
     <message>
         <source>Symbols are not allowed in a name: “%1”. Use letters and digits only.</source>
         <comment>under the name field; %1 is the symbol</comment>
-        <translation>Ismda maxsus belgilarga ruxsat yoʻq: «%1». Faqat harf va raqamlardan foydalaning.</translation>
+        <translation>Ismda maxsus belgilarga ruxsat yo‘q: «%1». Faqat harf va raqamlardan foydalaning.</translation>
     </message>
     <message>
         <source>Emoji are not allowed in a name. Remove them.</source>
         <comment>under the name field</comment>
-        <translation>Ismda emojiga ruxsat yoʻq. Ularni olib tashlang.</translation>
+        <translation>Ismda emojiga ruxsat yo‘q. Ularni olib tashlang.</translation>
     </message>
     <message>
         <source>Separate words with a regular space only, not with tabs or line breaks.</source>
         <comment>under the name field: a tab, a line break or another kind of space</comment>
-        <translation>Soʻzlarni tabulyatsiya yoki qator koʻchirish bilan emas, faqat oddiy boʻshliq bilan ajrating.</translation>
+        <translation>So‘zlarni tabulyatsiya yoki qator ko‘chirish bilan emas, faqat oddiy bo‘shliq bilan ajrating.</translation>
     </message>
     <message>
         <source>Use a single space between words.</source>
         <comment>under the name field</comment>
-        <translation>Soʻzlar orasida bitta boʻshliq qoldiring.</translation>
+        <translation>So‘zlar orasida bitta bo‘shliq qoldiring.</translation>
     </message>
     <message>
         <source>The name contains invisible characters. Delete them or type the name again.</source>
         <comment>under the name field</comment>
-        <translation>Ismda koʻrinmas belgilar bor. Ularni oʻchiring yoki ismni qayta yozing.</translation>
+        <translation>Ismda ko‘rinmas belgilar bor. Ularni o‘chiring yoki ismni qayta yozing.</translation>
     </message>
     <message>
         <source>The name contains an unsupported character. Type the name again.</source>
         <comment>under the name field</comment>
-        <translation>Ismda qoʻllab-quvvatlanmaydigan belgi bor. Ismni qayta yozing.</translation>
+        <translation>Ismda qo‘llab-quvvatlanmaydigan belgi bor. Ismni qayta yozing.</translation>
     </message>
     <message>
         <source>An accent or vowel mark must follow a letter.</source>
         <comment>under the name field</comment>
-        <translation>Urgʻu yoki unli belgisi harfdan keyin turishi kerak.</translation>
+        <translation>Urg‘u yoki unli belgisi harfdan keyin turishi kerak.</translation>
     </message>
     <message>
         <source>Too many marks on one letter: keep at most %1 different ones.</source>
         <comment>under the name field; %1 is a number (4)</comment>
-        <translation>Bitta harfda belgilar juda koʻp: koʻpi bilan %1 ta har xil belgi qoldiring.</translation>
+        <translation>Bitta harfda belgilar juda ko‘p: ko‘pi bilan %1 ta har xil belgi qoldiring.</translation>
     </message>
     <message>
         <source>Use regular letters and digits instead of styled ones: “%1”.</source>
         <comment>under the name field; %1 is a styled letter or digit such as a full-width or bold mathematical one</comment>
-        <translation>Bezatilgan harf va raqamlar oʻrniga oddiylaridan foydalaning: «%1».</translation>
+        <translation>Bezatilgan harf va raqamlar o‘rniga oddiylaridan foydalaning: «%1».</translation>
     </message>
     <message>
         <source>The word “%1” mixes alphabets. Type each word in one alphabet.</source>
         <comment>under the name field; %1 is the word</comment>
-        <translation>«%1» soʻzida turli alifbolar aralashgan. Har bir soʻzni bitta alifboda yozing.</translation>
+        <translation>«%1» so‘zida turli alifbolar aralashgan. Har bir so‘zni bitta alifboda yozing.</translation>
     </message>
     <message>
         <source>A name needs at least one letter.</source>
         <comment>under the name field: it has only digits</comment>
-        <translation>Ismda kamida bitta harf boʻlishi kerak.</translation>
+        <translation>Ismda kamida bitta harf bo‘lishi kerak.</translation>
     </message>
     <message>
         <source>The name mixes digits of different writing systems: “%1”. Type all digits the same way.</source>
@@ -8298,7 +8298,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>A username cannot contain spaces.</source>
         <comment>under a username field</comment>
-        <translation>Foydalanuvchi nomida boʻshliq boʻlishi mumkin emas.</translation>
+        <translation>Foydalanuvchi nomida bo‘shliq bo‘lishi mumkin emas.</translation>
     </message>
     <message>
         <source>Member #%1</source>
@@ -8316,7 +8316,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Video call</source>
         <extracomment>Title of the window of a video call</extracomment>
-        <translation>Video qoʻngʻiroq</translation>
+        <translation>Video qo‘ng‘iroq</translation>
     </message>
 </context>
 <context>
@@ -8324,7 +8324,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>View</source>
         <comment>OS X Menu bar</comment>
-        <translation>Koʻrinish</translation>
+        <translation>Ko‘rinish</translation>
     </message>
     <message>
         <source>Window</source>
@@ -8334,7 +8334,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Minimize</source>
         <comment>OS X Menu bar</comment>
-        <translation>Yigʻish</translation>
+        <translation>Yig‘ish</translation>
     </message>
     <message>
         <source>Bring All to Front</source>
@@ -8343,11 +8343,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Exit Fullscreen</source>
-        <translation>Toʻliq ekrandan chiqish</translation>
+        <translation>To‘liq ekrandan chiqish</translation>
     </message>
     <message>
         <source>Enter Fullscreen</source>
-        <translation>Toʻliq ekranga oʻtish</translation>
+        <translation>To‘liq ekranga o‘tish</translation>
     </message>
 </context>
 <context>
@@ -8373,7 +8373,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>No</source>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>LTR</source>
@@ -8386,7 +8386,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>None</source>
         <comment>No camera device set</comment>
-        <translation>Yoʻq</translation>
+        <translation>Yo‘q</translation>
     </message>
     <message>
         <source>Desktop</source>
@@ -8399,7 +8399,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Khandaq couldn&apos;t open your chat logs, they will be disabled.</source>
-        <translation>Khandaq chat jurnallaringizni ocha olmadi, ular oʻchirib qoʻyiladi.</translation>
+        <translation>Khandaq chat jurnallaringizni ocha olmadi, ular o‘chirib qo‘yiladi.</translation>
     </message>
     <message>
         <source>Reformatting text...</source>
@@ -8408,11 +8408,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Failed to send file &quot;%1&quot;</source>
-        <translation>«%1» faylini yuborib boʻlmadi</translation>
+        <translation>«%1» faylini yuborib bo‘lmadi</translation>
     </message>
     <message>
         <source>%1 has joined the group</source>
-        <translation>%1 guruhga qoʻshildi</translation>
+        <translation>%1 guruhga qo‘shildi</translation>
     </message>
     <message>
         <source>%1 has left the group</source>
@@ -8420,11 +8420,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>%1 is now known as %2</source>
-        <translation>%1 ismini %2 deb oʻzgartirdi</translation>
+        <translation>%1 ismini %2 deb o‘zgartirdi</translation>
     </message>
     <message>
         <source>%1 renamed the group to %2</source>
-        <translation>%1 guruh nomini «%2» deb oʻzgartirdi</translation>
+        <translation>%1 guruh nomini «%2» deb o‘zgartirdi</translation>
     </message>
     <message>
         <source>Cleared</source>
@@ -8437,7 +8437,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Message failed to send</source>
-        <translation>Xabarni yuborib boʻlmadi</translation>
+        <translation>Xabarni yuborib bo‘lmadi</translation>
     </message>
     <message>
         <source>Initializing</source>
@@ -8465,7 +8465,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Remote paused</source>
-        <translation>Suhbatdosh toʻxtatdi</translation>
+        <translation>Suhbatdosh to‘xtatdi</translation>
     </message>
     <message>
         <source>File Name</source>
@@ -8497,7 +8497,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>You have joined the group</source>
-        <translation>Siz guruhga qoʻshildingiz</translation>
+        <translation>Siz guruhga qo‘shildingiz</translation>
     </message>
     <message>
         <source>You have left the group</source>
@@ -8505,30 +8505,30 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Failed to load chat history</source>
-        <translation>Chat tarixini yuklab boʻlmadi</translation>
+        <translation>Chat tarixini yuklab bo‘lmadi</translation>
     </message>
     <message>
         <source>Database version (%1) is newer than we currently support (%2). Please upgrade Khandaq.</source>
-        <translation>Ma’lumotlar bazasi versiyasi (%1) biz qoʻllab-quvvatlaydigan versiyadan (%2) yangiroq. Iltimos, Khandaq’ni yangilang.</translation>
+        <translation>Ma’lumotlar bazasi versiyasi (%1) biz qo‘llab-quvvatlaydigan versiyadan (%2) yangiroq. Iltimos, Khandaq’ni yangilang.</translation>
     </message>
 </context>
 <context>
     <name>RemoveChatDialog</name>
     <message>
         <source>Remove friend</source>
-        <translation>Kontaktni oʻchirish</translation>
+        <translation>Kontaktni o‘chirish</translation>
     </message>
     <message>
         <source>Remove all chat history with the friend if set</source>
-        <translation>Belgilangan boʻlsa, kontakt bilan barcha chat tarixini oʻchirish</translation>
+        <translation>Belgilangan bo‘lsa, kontakt bilan barcha chat tarixini o‘chirish</translation>
     </message>
     <message>
         <source>Also remove chat history</source>
-        <translation>Chat tarixini ham oʻchirish</translation>
+        <translation>Chat tarixini ham o‘chirish</translation>
     </message>
     <message>
         <source>Are you sure you want to remove %1 from your contacts list?</source>
-        <translation>%1 kontaktlar roʻyxatingizdan oʻchirilsinmi?</translation>
+        <translation>%1 kontaktlar ro‘yxatingizdan o‘chirilsinmi?</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -8540,12 +8540,12 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Click and drag to select a region. Press %1 to hide/show Khandaq window, or %2 to cancel.</source>
         <comment>Help text shown when no region has been selected yet</comment>
-        <translation>Hududni tanlash uchun bosib torting. Khandaq oynasini yashirish/koʻrsatish uchun %1 tugmasini, bekor qilish uchun %2 tugmasini bosing.</translation>
+        <translation>Hududni tanlash uchun bosib torting. Khandaq oynasini yashirish/ko‘rsatish uchun %1 tugmasini, bekor qilish uchun %2 tugmasini bosing.</translation>
     </message>
     <message>
         <source>Space</source>
         <comment>[Space] key on the keyboard</comment>
-        <translation>Boʻshliq</translation>
+        <translation>Bo‘shliq</translation>
     </message>
     <message>
         <source>Escape</source>
@@ -8555,7 +8555,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Press %1 to send a screenshot of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
         <comment>Help text shown when a region has been selected</comment>
-        <translation>Tanlangan qism skrinshotini yuborish uchun %1, Khandaq oynasini yashirish/koʻrsatish uchun %2, bekor qilish uchun %3 tugmasini bosing.</translation>
+        <translation>Tanlangan qism skrinshotini yuborish uchun %1, Khandaq oynasini yashirish/ko‘rsatish uchun %2, bekor qilish uchun %3 tugmasini bosing.</translation>
     </message>
     <message>
         <source>Enter</source>
@@ -8565,7 +8565,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Press %1 to read the QR code of the selection, %2 to hide/show Khandaq window, or %3 to cancel.</source>
         <comment>Help text shown when a region with a QR code has been selected</comment>
-        <translation>Tanlangan qismdagi QR-kodni oʻqish uchun %1, Khandaq oynasini yashirish/koʻrsatish uchun %2, bekor qilish uchun %3 tugmasini bosing.</translation>
+        <translation>Tanlangan qismdagi QR-kodni o‘qish uchun %1, Khandaq oynasini yashirish/ko‘rsatish uchun %2, bekor qilish uchun %3 tugmasini bosing.</translation>
     </message>
 </context>
 <context>
@@ -8607,7 +8607,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Whole words only</source>
-        <translation>Faqat butun soʻzlar</translation>
+        <translation>Faqat butun so‘zlar</translation>
     </message>
     <message>
         <source>Use regular expressions</source>
@@ -8626,7 +8626,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <name>SetPasswordDialog</name>
     <message>
         <source>Set your password</source>
-        <translation>Parolingizni oʻrnating</translation>
+        <translation>Parolingizni o‘rnating</translation>
     </message>
     <message>
         <source>Confirm:</source>
@@ -8661,15 +8661,15 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <name>Settings</name>
     <message>
         <source>Failed to load personal settings</source>
-        <translation>Shaxsiy sozlamalarni yuklab boʻlmadi</translation>
+        <translation>Shaxsiy sozlamalarni yuklab bo‘lmadi</translation>
     </message>
     <message>
         <source>Unable to upgrade settings from version %1 to version %2. Cannot start Khandaq.</source>
-        <translation>Sozlamalarni %1 versiyasidan %2 versiyasiga yangilab boʻlmadi. Khandaq’ni ishga tushirib boʻlmaydi.</translation>
+        <translation>Sozlamalarni %1 versiyasidan %2 versiyasiga yangilab bo‘lmadi. Khandaq’ni ishga tushirib bo‘lmaydi.</translation>
     </message>
     <message>
         <source>Failed to load global settings</source>
-        <translation>Umumiy sozlamalarni yuklab boʻlmadi</translation>
+        <translation>Umumiy sozlamalarni yuklab bo‘lmadi</translation>
     </message>
 </context>
 <context>
@@ -8682,7 +8682,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Away</source>
         <comment>Button to set your status to &apos;Away&apos;</comment>
-        <translation>Joyida yoʻq</translation>
+        <translation>Joyida yo‘q</translation>
     </message>
     <message>
         <source>Busy</source>
@@ -8708,7 +8708,7 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     <message>
         <source>Show</source>
         <comment>Tray action menu to show Khandaq window</comment>
-        <translation>Koʻrsatish</translation>
+        <translation>Ko‘rsatish</translation>
     </message>
     <message>
         <source>File transfers</source>
@@ -8722,11 +8722,11 @@ Uni ochish kompyuteringizda dasturni ishga tushirishi mumkin. Xabarlardagi havol
     </message>
     <message>
         <source>Change status</source>
-        <translation>Holatni oʻzgartirish</translation>
+        <translation>Holatni o‘zgartirish</translation>
     </message>
     <message>
         <source>Add contact...</source>
-        <translation>Kontakt qoʻshish...</translation>
+        <translation>Kontakt qo‘shish...</translation>
     </message>
     <message>
         <source>Next conversation</source>

@@ -3,9 +3,9 @@
 <resources>
     <string name="air_first_password_for_profile">%1$s profili uchun</string>
     <string name="share_choose_target">Qayerga yuborishni tanlang</string>
-    <string name="share_turned_off">Boshqa ilovalardan ulashish oʻchirilgan. Uni Sozlamalardagi «Kengaytirilgan sozlamalar» boʻlimida yoqishingiz mumkin.</string>
-    <string name="share_no_targets">Hozircha uni yuborish uchun suhbat yoʻq.</string>
-    <string name="air_signin_not_opened">Bu telefondagi profil fayllari bu profilning kaliti bilan ochilmaydi. Khandaq’dan yana foydalanish uchun ularni oʻchiring va yangi profil yarating.</string>
-    <string name="air_signin_not_opened_title">Profilni ochib boʻlmaydi</string>
-    <string name="air_signin_not_opened_message">Yangi profil yangi ID oladi va bu profil oʻrnini egallaydi: bu profil, uning kontaktlari va tarixi telefondan oʻchiriladi.</string>
+    <string name="share_turned_off">Boshqa ilovalardan ulashish o‘chirilgan. Uni Sozlamalardagi «Kengaytirilgan sozlamalar» bo‘limida yoqishingiz mumkin.</string>
+    <string name="share_no_targets">Hozircha uni yuborish uchun suhbat yo‘q.</string>
+    <string name="air_signin_not_opened">Bu telefondagi profil fayllari bu profilning kaliti bilan ochilmaydi. Khandaq’dan yana foydalanish uchun ularni o‘chiring va yangi profil yarating.</string>
+    <string name="air_signin_not_opened_title">Profilni ochib bo‘lmaydi</string>
+    <string name="air_signin_not_opened_message">Yangi profil yangi ID oladi va bu profil o‘rnini egallaydi: bu profil, uning kontaktlari va tarixi telefondan o‘chiriladi.</string>
 </resources>

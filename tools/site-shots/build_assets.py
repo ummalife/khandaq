@@ -31,8 +31,8 @@ ROOT = HERE.parents[1]
 SHOTS = ROOT / "web" / "assets" / "shots"
 LANGUAGES = [lang["code"] for lang in
              json.loads((ROOT / "tools" / "site-i18n" / "languages.json").read_text(encoding="utf-8"))["languages"]]
-# The languages captured so far; the others show the English screens until their emulator window comes.
-CAPTURED = ("en", "ru", "ar", "tr", "id", "ms")
+# Every language of the site is captured (19.12.2026).
+CAPTURED = tuple(LANGUAGES)
 STORIES = ("chat", "group", "files", "calls", "themes")
 LOOKS = ("light", "dark")
 # Everything in web/assets/shots this builder owns; nothing else may be there but khatam.svg.
@@ -43,7 +43,7 @@ SCENES = {
 }
 # My profile, dark, the exhibit of "Your profile lives on your device".
 SCENES["profile-dark"] = ("android", "profile-dark.png", (400, 800), 400, CAPTURED)
-WEBP_QUALITY = "78"
+WEBP_QUALITY = "75"
 JPEG_QUALITY = "76"
 BUDGET = 20 * 1024 * 1024
 KEEP = {"khatam.svg"}

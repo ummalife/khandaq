@@ -81,7 +81,9 @@ SHOTS = WEB / "assets" / "shots"
 SHOT_IN_SRCSET = re.compile(r"/assets/shots/([a-z0-9-]+?)-en-(\d+)\.webp")
 # Redesign v2 (19.12.2026): the phone scenes of the new design (tools/site-shots/build_assets.py); a scene joins this
 # list once every language of the site is captured, until then a language without it shows the English one.
-SHOTS_IN_EVERY_LANGUAGE: tuple[str, ...] = ()
+SHOTS_IN_EVERY_LANGUAGE: tuple[str, ...] = (
+    "chat-light", "chat-dark", "group-light", "group-dark", "files-light", "files-dark", "calls-light", "calls-dark", "themes-light", "themes-dark", "profile-dark",
+)
 MISSING_SHOTS: list[str] = []
 
 

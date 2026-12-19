@@ -236,6 +236,16 @@ final class AirTypePreview: UIView {
     /// in Arabic: alone in its bubble, in every language of the interface.
     static let arabic = "سَأُرْسِلُ قَائِمَةَ الأَغْرَاضِ مَسَاءً"
 
+    /// KHANDAQ (19.12.2026, the RTL audit): a time of the conversation, `hour`:`minute` today, as the log writes the time
+    /// of a message (DateFormatter(type: .time), MSG-31): the system's clock of 12 or 24 hours, in the app's language and
+    /// digits, "١٠:٠٢ ص" in Arabic, as Android's preview writes it (AirTextPreview). It was "10:02" in every language.
+    static func time(_ hour: Int, _ minute: Int, calendar: Calendar = Calendar.current) -> String {
+        let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: Date()) ?? Date()
+        let clock = DateFormatter(type: .time)
+        clock.timeZone = calendar.timeZone
+        return clock.string(from: date)
+    }
+
     private let bubbles: [BubbleView] = [BubbleView(), BubbleView(), BubbleView()]
     private let metas: [AirEntryMeta] = [AirEntryMeta(), AirEntryMeta(), AirEntryMeta()]
 
@@ -252,9 +262,9 @@ final class AirTypePreview: UIView {
     func fill() {
         let theme = try? ThemeAppearance.loadTheme()
         let lines: [(side: AirBubbleSide, text: String, time: String, status: AirEntryStatus)] = [
-            (.other, AirTypePreview.arabic, "10:02", .none),
-            (.own, String(localized: "settings_text_preview_reply"), "10:03", .seen),
-            (.own, String(localized: "settings_text_preview_ask"), "10:04", .seen),
+            (.other, AirTypePreview.arabic, AirTypePreview.time(10, 2), .none),
+            (.own, String(localized: "settings_text_preview_reply"), AirTypePreview.time(10, 3), .seen),
+            (.own, String(localized: "settings_text_preview_ask"), AirTypePreview.time(10, 4), .seen),
         ]
         for (index, line) in lines.enumerated() {
             let bubble = bubbles[index]

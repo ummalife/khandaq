@@ -72,7 +72,8 @@ public class AirTextPreviewTest
 
     /**
      * KHANDAQ (19.12.2026): the conversation of iOS's AirTypePreview, the same sides, times and quote: Amina's Arabic,
-     * the same words on both, then our two messages under the same strings.
+     * the same words on both, then our two messages under the same strings. The times as the log writes them on both
+     * (iOS AirTypePreview.time, the RTL audit 19.12.2026).
      */
     @Test
     public void the_conversation_is_the_one_of_ios() throws Exception
@@ -82,7 +83,8 @@ public class AirTextPreviewTest
         assertTrue(arabic.find());
         assertEquals(AirTextPreview.ARABIC, arabic.group(1));
         final Matcher line = Pattern.compile(
-                "\\(\\.(other|own), (AirTypePreview\\.arabic|String\\(localized: \"([a-z_]+)\"\\)), \"(\\d+):(\\d+)\"")
+                "\\(\\.(other|own), (AirTypePreview\\.arabic|String\\(localized: \"([a-z_]+)\"\\)), "
+                + "AirTypePreview\\.time\\((\\d+), (\\d+)\\)")
                                     .matcher(ios);
         int i = 0;
         while (line.find())

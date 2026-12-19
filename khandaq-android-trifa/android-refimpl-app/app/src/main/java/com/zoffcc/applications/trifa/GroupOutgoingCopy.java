@@ -273,11 +273,6 @@ final class GroupOutgoingCopy
     }
 
     /**
-     * The copy is complete: its row is drawn again whole, with the picture of the file now there. When the copy's
-     * size is not the one the provider gave at Send, the row takes it first, and the row read back takes the place
-     * of the one shown. Any thread.
-     */
-    /**
      * KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 7): the row of a photo or a video whose copy went under a media
      * item's name ({@code file}) takes that name, and {@code text}, its line of a file with it. Before {@link #complete}.
      */
@@ -297,18 +292,33 @@ final class GroupOutgoingCopy
         }
     }
 
+    /**
+     * The copy is complete: its row is drawn again whole, with the picture of the file now there. When the copy's
+     * size is not the one the provider gave at Send, the row takes it first. Any thread.
+     * <p>
+     * KHANDAQ (QA, 20.12.2026): the list holds the row as it read it at Send (add_single_group_message_from_messge_id),
+     * an object of its own. A copy that went under a media item's name ({@link #renamed}) at the size the photo was
+     * picked with was drawn again from that object, at the reserved place where no file is: the photo stood blank in
+     * the group until the chat was opened again. So the row read back always takes the place of the one shown, and
+     * then the row is drawn whole: to the list (update_item) a row of the same size is only a step of a transfer.
+     */
     static void complete(final GroupMessage m, final long bytes, final String text)
     {
-        if (bytes == m.filesize)
+        if (bytes != m.filesize)
         {
-            HelperGroup.refresh_group_file_row(m.group_identifier, m.msg_id_hash);
-            return;
+            m.filesize = bytes;
+            m.text = text;
+            try
+            {
+                orma.updateGroupMessage().idEq(m.id).filesize(bytes).text(text).execute();
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "complete:EE:" + e.getMessage());
+            }
         }
-        m.filesize = bytes;
-        m.text = text;
         try
         {
-            orma.updateGroupMessage().idEq(m.id).filesize(bytes).text(text).execute();
             final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(m.id).toList();
             final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
             if ((rows != null) && !rows.isEmpty() && (fragment != null) && (m.group_identifier != null)
@@ -319,8 +329,9 @@ final class GroupOutgoingCopy
         }
         catch (Exception e)
         {
-            Log.i(TAG, "complete:EE:" + e.getMessage());
+            Log.i(TAG, "complete:read:EE:" + e.getMessage());
         }
+        HelperGroup.refresh_group_file_row(m.group_identifier, m.msg_id_hash);
     }
 
     /**

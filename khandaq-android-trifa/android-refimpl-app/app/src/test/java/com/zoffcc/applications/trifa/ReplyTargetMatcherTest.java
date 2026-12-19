@@ -121,6 +121,31 @@ public class ReplyTargetMatcherTest
                                                 meta(3, tail(PEER_Y), T + 400, "the meeting moved to six")));
     }
 
+    /**
+     * KHANDAQ (inbox #141, Khandaq Testers 03.12.2026; checked on master 19.12.2026): a member's voice note quoted by a
+     * reply from another phone ("Voice message", a label: a file has no words to match) is found by its time, which since
+     * GRP-24 (docs/MESSAGE-TIME-AND-EDITS.md version 5) is when it was sent on every device, here as on the replier's,
+     * however late it came here and however far up the log it stands: the whole chat is in the log.
+     */
+    @Test
+    public void a_members_voice_note_far_up_the_log_is_found_by_its_sending()
+    {
+        final List<GroupMessage> group = new ArrayList<>();
+        final GroupMessage voice = group(500, PEER_Y, T, T + 3 * HOUR, "");
+        voice.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        voice.file_name = "1733250000.file.m4a";
+        group.add(voice);
+        for (int i = 1; i <= 400; i++)
+        {
+            group.add(group(500 + i, (i % 2 == 0) ? PEER_X : ME, T + 3 * HOUR + i * 60_000L,
+                            T + 3 * HOUR + i * 60_000L, "message " + i));
+        }
+        // The replier got it at once: their head carries T, the time it was sent; here it came three hours later.
+        assertEquals(0, ReplyTargetMatcher.find(groupRows(group), meta(77, tail(PEER_Y), T, "Голосовое сообщение")));
+        // A label in another language names it alike.
+        assertEquals(0, ReplyTargetMatcher.find(groupRows(group), meta(77, tail(PEER_Y), T + 300, "Voice message")));
+    }
+
     @Test
     public void a_group_message_dated_hours_apart_is_found_by_its_words()
     {

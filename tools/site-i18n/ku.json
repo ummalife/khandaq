@@ -318,7 +318,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>îmze</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: berhevokên kontrolê, ji bo kontrola yekparebûnê, ne wek bingeha baweriyê",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Cihê sereke yê weşanan: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Neynika daxistina rasterast a Khandaq Messenger li ser khandaq.org: APK-ya Android û guhertoyên Windows, macOS û Linux, her yek bi îmzeyeke ku hûn berî meşandinê kontrol bikin.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Khandaq Messenger ji khandaq.org daxînin: APK-ya Android û guhertoyên Windows, macOS û Linux, her yek bi îmzeyeke ku hûn berî meşandinê kontrol bikin.",
   "Page not found: Khandaq": "Rûpel nehat dîtin: Khandaq",
   "404: no path to this page": "404: rêya vê rûpelê tune",
   "That page is not here": "Ew rûpel ne li vir e",

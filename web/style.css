@@ -835,15 +835,184 @@ pre code {
   background: var(--kq-selected);
 }
 
-/* The flags are images (web/assets/flags): Windows has no flag emoji and drew two letters. A hairline
-   keeps a white flag (Japan, Indonesia) from melting into the panel. */
+/* The flags are the pictures of web/assets/flags (Windows has no flag emoji and drew two letters), painted
+   on a box 24 px wide in the flag's proportions (the region below), not images: a
+   screen reader reads the language's name beside them once, and an empty alt was the audits' "alt text
+   missing" (19.12.2026). A hairline keeps a white flag (Japan, Indonesia) from melting into the panel. */
 .lang-flag {
+  display: inline-block;
   flex: none;
   width: var(--site-lang-flag);
   height: auto;
+  aspect-ratio: 3 / 2;
   border-radius: var(--kq-radius-tick);
+  background: center / 100% 100% no-repeat;
   box-shadow: 0 0 0 var(--kq-stroke-hairline) var(--kq-line);
 }
+
+/* KHANDAQ-FLAGS-BEGIN: written by scripts/build-site-languages.py, do not edit */
+
+.lang-flag--af {
+  background-image: url("assets/flags/af.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--al {
+  background-image: url("assets/flags/al.png");
+  aspect-ratio: 100 / 71;
+}
+
+.lang-flag--az {
+  background-image: url("assets/flags/az.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--ba {
+  background-image: url("assets/flags/ba.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--bd {
+  background-image: url("assets/flags/bd.png");
+  aspect-ratio: 100 / 60;
+}
+
+.lang-flag--br {
+  background-image: url("assets/flags/br.png");
+  aspect-ratio: 100 / 70;
+}
+
+.lang-flag--cn {
+  background-image: url("assets/flags/cn.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--de {
+  background-image: url("assets/flags/de.png");
+  aspect-ratio: 100 / 60;
+}
+
+.lang-flag--es {
+  background-image: url("assets/flags/es.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--et {
+  background-image: url("assets/flags/et.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--fr {
+  background-image: url("assets/flags/fr.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--gb {
+  background-image: url("assets/flags/gb.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--id {
+  background-image: url("assets/flags/id.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--in {
+  background-image: url("assets/flags/in.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--ir {
+  background-image: url("assets/flags/ir.png");
+  aspect-ratio: 100 / 57;
+}
+
+.lang-flag--it {
+  background-image: url("assets/flags/it.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--jp {
+  background-image: url("assets/flags/jp.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--kg {
+  background-image: url("assets/flags/kg.png");
+  aspect-ratio: 100 / 60;
+}
+
+.lang-flag--kz {
+  background-image: url("assets/flags/kz.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--my {
+  background-image: url("assets/flags/my.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--ng {
+  background-image: url("assets/flags/ng.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--nl {
+  background-image: url("assets/flags/nl.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--pk {
+  background-image: url("assets/flags/pk.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--ru {
+  background-image: url("assets/flags/ru.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--sa {
+  background-image: url("assets/flags/sa.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--so {
+  background-image: url("assets/flags/so.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--tj {
+  background-image: url("assets/flags/tj.png");
+  aspect-ratio: 100 / 50;
+}
+
+.lang-flag--tm {
+  background-image: url("assets/flags/tm.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--tr {
+  background-image: url("assets/flags/tr.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--tz {
+  background-image: url("assets/flags/tz.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--ua {
+  background-image: url("assets/flags/ua.png");
+  aspect-ratio: 100 / 67;
+}
+
+.lang-flag--uz {
+  background-image: url("assets/flags/uz.png");
+  aspect-ratio: 100 / 50;
+}
+
+/* KHANDAQ-FLAGS-END */
 
 /* A language with no flag (Kurdish, Uyghur): a globe in a flag's box, in the ink of the text. */
 .lang-flag-none {

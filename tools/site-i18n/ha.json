@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>sa hannu</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: lambobin tantancewa, binciken cikar fayil ne, ba tushen amincewa ba",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Babban wurin ajiye sigogi: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Kwafin saukewa kai tsaye na Khandaq Messenger a khandaq.org: APK na Android da ginin Windows, macOS da Linux, kowanne da sa hannu da za ku tantance kafin ku kunna shi.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Sauke Khandaq Messenger daga khandaq.org: APK na Android da ginin Windows, macOS da Linux, kowanne da sa hannu da za ku tantance kafin ku kunna shi.",
   "Page not found: Khandaq": "Ba a sami shafin ba: Khandaq",
   "404: no path to this page": "404: babu hanya zuwa wannan shafi",
   "That page is not here": "Wannan shafi ba ya nan",

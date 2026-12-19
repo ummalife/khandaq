@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>кол тамга</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: текшерүү суммалары, ишенимдин негизи эмес, бүтүндүктү текшерүү каражаты",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Чыгарылыштардын негизги жайгашкан жери: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "khandaq.org сайтындагы Khandaq Messenger үчүн түз жүктөп алуу күзгүсү: Android APK файлы менен Windows, macOS жана Linux жыйнактары, ар биринин иштетүүдөн мурун текшерүүгө боло турган кол тамгасы бар.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Khandaq Messenger’ди khandaq.org сайтынан жүктөп алыңыз: Android APK файлы жана Windows, macOS, Linux жыйнактары, ар биринде текшерүүгө кол тамга бар.",
   "Page not found: Khandaq": "Барак табылган жок: Khandaq",
   "404: no path to this page": "404: бул баракка жол жок",
   "That page is not here": "Мындай барак бул жерде жок",

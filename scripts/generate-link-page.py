@@ -205,6 +205,8 @@ def render() -> str:
         for index, (en_link, ru_link) in enumerate(zip(en["links"], ru["links"])):
             where = f"the {platform} row, button {index + 1}"
             same = ("class", "href", "asset", "primary")
+            # The Russian home page links its own mirror page (19.12.2026); the files are the same ones.
+            ru_link = {**ru_link, "href": "/downloads/" if ru_link["href"] == "/ru/downloads/" else ru_link["href"]}
             if any(en_link[key] != ru_link[key] for key in same):
                 raise GenerateError(f"{where}: the English and Russian home pages disagree on it")
             href, what = resolve(en_link, tag, files, package, where, app_store)

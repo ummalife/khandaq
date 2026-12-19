@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>፦ Linux፣ .deb (<t2>ፊርማ</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>፦ የማረጋገጫ ድምሮች፣ ለሙሉነት ፍተሻ እንጂ እንደ የእምነት መሠረት አይደለም",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "ዋናው የልቀቶች ማስተናገጃ፦ <t1>GitHub Releases</t1>።",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "በkhandaq.org ላይ ያለ የKhandaq Messenger ቀጥታ ተለዋጭ ማውረጃ፦ የAndroid APK እና የWindows፣ macOS እና Linux ግንባታዎች፣ እያንዳንዳቸው ከማሄድዎ በፊት የሚያረጋግጡት ፊርማ ያላቸው።",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Khandaq Messengerን ከkhandaq.org ያውርዱ፦ የAndroid APK እና የWindows፣ macOS እና Linux ግንባታዎች፣ እያንዳንዳቸው ከማሄድዎ በፊት የሚያረጋግጡት ፊርማ ያላቸው።",
   "Page not found: Khandaq": "ገጹ አልተገኘም፦ Khandaq",
   "404: no path to this page": "404፦ ወደዚህ ገጽ የሚወስድ መንገድ የለም",
   "That page is not here": "ያ ገጽ እዚህ የለም",

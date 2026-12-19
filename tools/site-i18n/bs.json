@@ -307,7 +307,7 @@
   "<t1/>: Linux, .deb (<t2>signature</t2>)": "<t1/>: Linux, .deb (<t2>potpis</t2>)",
   "<t1/>: checksums, an integrity check rather than a trust anchor": "<t1/>: kontrolni zbirovi, provjera cjelovitosti, a ne osnova povjerenja",
   "Primary release hosting: <t1>GitHub Releases</t1>.": "Glavna lokacija izdanja: <t1>GitHub Releases</t1>.",
-  "Direct download mirror for Khandaq Messenger on khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Mirror za direktno preuzimanje aplikacije Khandaq Messenger na khandaq.org: APK za Android i verzije za Windows, macOS i Linux, svaki s potpisom koji treba provjeriti prije pokretanja.",
+  "Download Khandaq Messenger from khandaq.org: the Android APK and the Windows, macOS and Linux builds, each with a signature to check before you run it.": "Preuzmite Khandaq Messenger s khandaq.org: APK za Android i verzije za Windows, macOS i Linux, svaki s potpisom koji treba provjeriti prije pokretanja.",
   "Page not found: Khandaq": "Stranica nije pronađena: Khandaq",
   "404: no path to this page": "404: do ove stranice nema puta",
   "That page is not here": "Te stranice ovdje nema",

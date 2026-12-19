@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T18:46:06Z",
+  "generated_at": "2026-12-19T07:43:49Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,55 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.114",
+      "date": "2026-12-19",
+      "title": "Khandaq starts again on Android 8 to 12",
+      "summary": "Android and the desktop get 0.2.114. On Android 8 to 12 Khandaq opens again: since 0.2.102 its launch screen opened again and again there. Android also gets a smooth start, a gallery that pages through all of a chat's media, and fixes from the testers. The desktop changes one Russian line only. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Android: Khandaq starts again on Android 8 to 12",
+          "description": "Since 0.2.102, on Android 8 to 12 the launch screen opened again and again, every tenth of a second, and Khandaq did not open: the check of the app's language took the digits setting of the app's own language for a change of language. Khandaq starts on those versions again, checked on Android 9 and 11; Android 13 and later were not affected (#1874).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a smooth start",
+          "description": "The tile stands still from the launch screen to the chat list, and opening a profile shows the app's tile, not the profile's name and photo (#1858, #1862).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the gallery of a chat pages through all its media",
+          "description": "The viewer opened from a chat's gallery pages through every photo and video of the tab, and a tap on one that is not here yet downloads it in place (#1865).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: one Russian line",
+          "description": "The Russian toast about a sender who is offline no longer says \"он(а)\": it says when the sender is back online. Nothing else changes on the computer since 0.2.113 (#1865).",
+          "platforms": [
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: My QR code, notifications and buttons",
+          "description": "My QR code gets brighter only when you tap Brightness; a voice note in a notification says Voice message; buttons with two lines at large text are centred; the down button of a chat waits until you are half a screen from the end (#1868, #1870, #1873).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.113",
       "date": "2026-12-18",

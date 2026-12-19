@@ -262,6 +262,8 @@ extension ChatsTabCoordinator: ChatPrivateControllerDelegate {
         // KHANDAQ (redesign v2, MED-29): the gallery leaves out the rows of the tray, and names us in its viewer.
         attachments.trayIds = { [weak controller] in controller?.trayHeldIds ?? [] }
         attachments.ownName = NameDisplay.clean(submanagerUser.userName())
+        // A file of the person's that is not here starts coming from its item (docs/CHAT-GALLERY.md section 6, item 5).
+        attachments.submanagerFiles = submanagerFiles
         navigationController.pushViewController(attachments, animated: true)
     }
 

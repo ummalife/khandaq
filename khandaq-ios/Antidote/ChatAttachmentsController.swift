@@ -11,10 +11,11 @@ import QuickLook
  KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md): the gallery of a chat, Attachments with the chat's name under it, in
  three tabs: Photos and videos (a grid by day), Files and Voice messages (rows by day). It shows what this device holds
  for the chat as its log shows it, reads on a worker as the chat's files change, and never asks the network for
- anything. A tap opens an item that is here as its entry opens it (the viewer limited to its album, with Share only; a
- file in QuickLook; a voice note or an audio file plays in its row) and goes to its message otherwise; Show in chat, on a
- long press and among the screen reader's actions, goes to the message in the conversation. It closes when the lock
- asks for the PIN, and when the chat goes.
+ anything. A tap opens an item that is here as its entry opens it (the viewer paging through the tab's photos and videos
+ that are here, with Share only; a file in QuickLook; a voice note or an audio file plays in its row); on an item that
+ is not here it starts there what its entry offers (its download, or Show in Khandaq Community). Show in chat, on a long
+ press and among the screen reader's actions, goes to the message in the conversation. It closes when the lock asks for
+ the PIN, and when the chat goes.
 
  It replaced the folders Files, Audio and Voice of user request 17.08: an audio file stands in Files.
  */
@@ -37,6 +38,11 @@ final class ChatAttachmentsController: UIViewController {
     var isPreviewOnly: (OCTMessageAbstract) -> Bool = { _ in false }
     /// Opens the conversation of the chat where none stands under the gallery (the group dossier opened from the list).
     var onOpenChat: ((OCTChat) -> Void)?
+    /// What starts the download of a person's file and of a member's, as their entries start it (section 6, item 5),
+    /// set by the screen that opens the gallery; without the one of its chat, a tap on an item that is not here goes to
+    /// its message.
+    weak var submanagerFiles: OCTSubmanagerFiles?
+    weak var submanagerGroups: OCTSubmanagerGroups?
     /// Our name as others see it, over our own items in the viewer.
     var ownName = ""
     /// The clock the days are marked by; tests put their own.
@@ -61,7 +67,7 @@ final class ChatAttachmentsController: UIViewController {
     private var lastReadAt: Date?
     private var endTimer: Timer?
     /// The items of the viewer the gallery opened, while it shows.
-    private weak var viewer: MediaGalleryViewController?
+    private(set) weak var viewer: MediaGalleryViewController?
     private var viewerIds = Set<String>()
 
     private(set) var tabs: AirSegmentedControl!
@@ -407,8 +413,111 @@ extension ChatAttachmentsController {
             case .play:
                 play(entry)
             case .message:
-                showInChat(entry.messageId)
+                guard let action = ChatGallery.inPlace(entry.state) else {
+                    showInChat(entry.messageId)
+                    return
+                }
+                act(action, on: entry)
         }
+    }
+
+    /// Section 6, item 5 (version 2): an item that is not here: its download starts where it stands, a file of Khandaq
+    /// Community held here is shown, one on its way goes on; only Show in chat goes to its message.
+    private func act(_ action: ChatGallery.InPlace, on entry: ChatGalleryEntry) {
+        guard let message = submanagerObjects.object(withUniqueIdentifier: entry.messageId,
+                                                     for: .messageAbstract) as? OCTMessageAbstract,
+              !message.isInvalidated, !message.isOutgoing(), let file = message.messageFile else {
+            return
+        }
+        switch action {
+            case .wait:
+                return
+            case .show:
+                // As its entry's Show (ChatGroupController.takeCommunityFile): the store does not change, so read now.
+                KhandaqCommunity.take(message)
+                read()
+            case .download:
+                download(message, file: file, entry: entry)
+        }
+    }
+
+    /// The download its entry's Download or Download again starts, only with room for it here (docs/LARGE-FILES.md
+    /// section 2): a person's file is accepted (ChatPrivateController.acceptIncomingFile; it waits for the person while
+    /// they are away, and goes on by itself when they are back), a member's asked of its sender
+    /// (ChatGroupController.memberFileFetch), not while its sender is away: its sender alone can send it, and the gallery
+    /// says so. The item stands coming at once, its ring drawn, until the next read tells where it is.
+    private func download(_ message: OCTMessageAbstract, file: OCTMessageFile, entry: ChatGalleryEntry) {
+        if let words = AirFileLimits.noRoomText(name: file.fileName, sizeBytes: file.fileSize) {
+            say(words)
+            return
+        }
+        if isGroup {
+            guard let groups = submanagerGroups else {
+                showInChat(entry.messageId)
+                return
+            }
+            guard ChatAttachmentsController.senderOnline(of: file, in: chat, groups: groups) else {
+                say(LargeFileRules.stoppedText(.senderOffline,
+                                               sender: entry.author ?? String(localized: "air_group_author_unknown")))
+                return
+            }
+            ChatGroupController.memberFileFetch(message, groups: groups, community: KhandaqCommunity.isCommunity(chat))()
+            guard !message.isInvalidated, message.messageFile?.fileType == .loading else {
+                // Not asked for (the core refused it): the item stands as the store has it.
+                readSoon()
+                return
+            }
+        }
+        else {
+            guard let files = submanagerFiles else {
+                showInChat(entry.messageId)
+                return
+            }
+            files.acceptFileTransfer(message) { [weak self] error in
+                handleErrorWithType(.acceptIncomingFile, error: error as NSError)
+                self?.readSoon()
+            }
+            if !personOnline() {
+                say(String(localized: "air_file_waits_connection"))
+            }
+        }
+        showComing(entry.messageId)
+    }
+
+    /// Whether the member who sent `file` is online in the group now, as the entry's note reads it.
+    static func senderOnline(of file: OCTMessageFile, in chat: OCTChat, groups: OCTSubmanagerGroups) -> Bool {
+        guard let key = file.groupSenderPubkey, !key.isEmpty,
+              let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) else {
+            return false
+        }
+        return groups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+    }
+
+    /// Whether a message to the person would arrive now (ChatPrivateController.isFriendOnline).
+    private func personOnline() -> Bool {
+        guard let friend = chat.friends.lastObject() as? OCTFriend, !friend.isInvalidated else {
+            return false
+        }
+        return AirReach.friend(connection: friend.connectionStatus,
+                               lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
+                               now: Date().timeIntervalSince1970,
+                               selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
+                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+            .known(ownNode: AirSelfNetwork.state).isLive
+    }
+
+    /// The item of `messageId` drawn as coming from now, with what of it came, until the next read.
+    private func showComing(_ messageId: String) {
+        guard let index = entries.firstIndex(where: { $0.messageId == messageId }) else {
+            return
+        }
+        entries[index] = entries[index].coming()
+        arrange()
+    }
+
+    /// Words over the gallery, where the person is (a toast, as the conversation says them).
+    private func say(_ words: String) {
+        AirToast.show(words, in: view)
     }
 
     /// Section 6, item 7: the message in the conversation, brought up to the middle of the log and lit, as a hit of the
@@ -433,35 +542,58 @@ extension ChatAttachmentsController {
         }
     }
 
-    /// The items the viewer pages through from `entry`: its album's that are here, in the album's order, or it alone.
-    func viewerItems(from entry: ChatGalleryEntry) -> [ChatGalleryEntry] {
-        guard let key = entry.albumKey else {
-            return [entry]
+    /// What the viewer pages through (section 6, item 1): every photo and video of Photos and videos that is here, in
+    /// the gallery's order (the newest day first, an album's items together in the album's order), an album's copies
+    /// out.
+    func viewerItems() -> [ChatGalleryEntry] {
+        let media = shownTab == .media
+            ? shown : ChatGalleryReading.sections(entries, tab: .media, now: now(), calendar: Calendar.current)
+        var seen = Set<String>()
+        return media.flatMap { $0.items }.filter { item in
+            guard item.state == .here, item.path != nil, item.kind == .photo || item.kind == .video else {
+                return false
+            }
+            guard let key = item.albumKey else {
+                return true
+            }
+            return seen.insert("\(key)#\(item.albumIndex)").inserted
         }
-        var seen = Set<Int>()
-        return entries
-            .filter { $0.albumKey == key && $0.state == .here && $0.path != nil && ($0.kind == .photo || $0.kind == .video) }
-            .sorted { $0.albumIndex < $1.albumIndex }
-            .filter { seen.insert($0.albumIndex).inserted }
     }
 
     private func openViewer(at entry: ChatGalleryEntry) {
-        let album = viewerItems(from: entry)
-        guard let start = album.firstIndex(where: { $0.messageId == entry.messageId }) else {
+        let all = viewerItems()
+        // A copy of an album's item opens the item it copies.
+        guard let start = all.firstIndex(where: { $0.messageId == entry.messageId })
+                ?? all.firstIndex(where: { entry.albumKey != nil && $0.albumKey == entry.albumKey
+                                      && $0.albumIndex == entry.albumIndex }) else {
             return
         }
-        let caption = album.count > 1 ? albumCaption(of: entry.messageId) : nil
+        // "2 of 5" among the items of each album that are here, with the album's caption.
+        var albumCounts: [String: Int] = [:]
+        for item in all {
+            if let key = item.albumKey {
+                albumCounts[key, default: 0] += 1
+            }
+        }
+        let albums = albumCounts.values.contains { $0 > 1 } ? albumLog() : .empty
+        var albumPlaces: [String: Int] = [:]
         let friendName = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
-        let items = album.enumerated().compactMap { place, item -> GalleryItem? in
+        let items = all.compactMap { item -> GalleryItem? in
             guard let path = item.path else {
                 return nil
+            }
+            var place: GalleryAlbumPlace?
+            if let key = item.albumKey, let count = albumCounts[key], count > 1 {
+                let number = (albumPlaces[key] ?? 0) + 1
+                albumPlaces[key] = number
+                place = GalleryAlbumPlace(place: number, count: count,
+                                          caption: albums.album(containingRowWithId: item.messageId)?.captionText)
             }
             var shown = GalleryItem(url: URL(fileURLWithPath: path),
                                     isVideo: item.kind == .video,
                                     senderName: item.ours ? NameDisplay.clean(ownName) : (item.author ?? friendName),
                                     date: item.date,
-                                    album: album.count > 1
-                                        ? GalleryAlbumPlace(place: place + 1, count: album.count, caption: caption) : nil,
+                                    album: place,
                                     previewOnlyNote: item.previewOnly ? AirNewMemberHistory.previewOnly : nil)
             shown.messageId = item.messageId
             return shown
@@ -476,13 +608,12 @@ extension ChatAttachmentsController {
         present(viewer, animated: true, completion: nil)
     }
 
-    /// The caption of the album of `messageId`, as the log reads it (MediaAlbumLog).
-    private func albumCaption(of messageId: String) -> String? {
+    /// The albums of the chat as the log reads them (MediaAlbumLog), for their captions.
+    private func albumLog() -> MediaAlbumLog {
         let all = submanagerObjects.messages(predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
-        let albums = MediaAlbumLog.build(messages: all, isGroup: isGroup, nowMs: MediaAlbumMotion.shared.now(),
-                                         withheld: { _ in false })
-        return albums.album(containingRowWithId: messageId)?.captionText
+        return MediaAlbumLog.build(messages: all, isGroup: isGroup, nowMs: MediaAlbumMotion.shared.now(),
+                                   withheld: { _ in false })
     }
 
     /// Section 6, item 2: a file opens in QuickLook, as from the log; a file of the open second space as a copy made now
@@ -632,7 +763,8 @@ extension ChatPrivateController: ChatGalleryConversation {}
 extension ChatGroupController: ChatGalleryConversation {}
 
 /// KHANDAQ (MED-29): the title of the gallery at the bar's leading side, Attachments with the chat's name under it, in
-/// the look of the bar's title (AirBarTitle).
+/// the look of the bar's title (AirBarTitle). The group's Members has it too, with the line of the counts under it
+/// (AirGroupDossierController.membersOnly).
 final class ChatGalleryTitleView: UIView {
     let title = UILabel()
     let subtitle = UILabel()
@@ -660,15 +792,59 @@ final class ChatGalleryTitleView: UIView {
             $0.leading.centerY.equalToSuperview()
             $0.trailing.lessThanOrEqualToSuperview()
         }
+        // The bar's items come before the title: it gives way to them and takes the room left (AirBarTitle).
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // One header for VoiceOver, its two lines read together: "Members, 9 members, 4 online". The lines alone were
+        // not reached in a bar of iOS 26 (a UI test of the members' screen found neither).
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitHeader
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// All the width the bar can give between its items.
+    override var accessibilityLabel: String? {
+        get {
+            let lines = [title.text, subtitle.text].compactMap { $0 }.filter { !$0.isEmpty }
+            return lines.isEmpty ? nil : lines.joined(separator: ", ")
+        }
+        set {}
+    }
+
+    /// All the width the bar can give between its items: as wide as the bar it stands in, as AirBarTitle asks it (a
+    /// number of the bar's own size, not UILayoutFittingExpandedSize, whose millions of points went into the bar's
+    /// layout engine; the members' screen has items at the bar's end); out of a bar, as wide as its words.
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: UILayoutFittingExpandedSize.width, height: UIViewNoIntrinsicMetric)
+        let words = max(title.intrinsicContentSize.width, subtitle.intrinsicContentSize.width)
+        return CGSize(width: max(barWidth, ceil(words)), height: UIViewNoIntrinsicMetric)
+    }
+
+    /// The width of the bar the title stands in, 0 out of a bar.
+    private var barWidth: CGFloat = 0
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        followBarWidth()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        followBarWidth()
+    }
+
+    private func followBarWidth() {
+        var view = superview
+        while let current = view, !(current is UINavigationBar) {
+            view = current.superview
+        }
+        let width = window == nil ? 0 : ceil((view as? UINavigationBar)?.bounds.width ?? 0)
+        guard width != barWidth else {
+            return
+        }
+        barWidth = width
+        invalidateIntrinsicContentSize()
     }
 }
 

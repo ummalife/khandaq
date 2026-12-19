@@ -111,6 +111,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         if name.contains("Performance") {
             app.launchArguments.append("DEMO_LONG_THREAD")
         }
+        // A gallery with more photos than one screen of it shows (tester 19.12.2026).
+        if name.contains("ChatGallery") {
+            app.launchArguments.append("DEMO_GALLERY")
+        }
         if env["KHANDAQ_DEMO_RETURN"] == "1" || name.contains("ConversationWalk") || name.contains("SiteCaptures") {
             app.launchArguments.append("DEMO_RETURN")
         }
@@ -935,13 +939,16 @@ final class SwipeAndLanguageUITests: XCTestCase {
             scroll.swipeDown()
         }
 
-        // A member made moderator: the action, the question, the toast with Undo, then undone.
+        // A member made moderator, on the members' screen (redesign v2, C06 `members`): the action, the question, the
+        // toast with Undo, then undone.
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
+        auditShot("g-members")
         let member = app.descendants(matching: .any).matching(
                 NSPredicate(format: "identifier == 'air.group.member' AND label CONTAINS %@", texts.member)).element(boundBy: 0)
         for _ in 0..<4 where !(member.exists && member.isHittable) {
-            scroll.swipeUp()
+            app.scrollViews.element(boundBy: 0).swipeUp()
         }
-        XCTAssertTrue(member.exists && member.isHittable, "no member \(texts.member) in the dossier")
+        XCTAssertTrue(member.exists && member.isHittable, "no member \(texts.member) among the members")
         member.tap()
         // The item by its own identifier (AirGroupMemberSheet): the iOS 26 sheet shows the words of an action to the
         // tests twice (two buttons "Make moderator", 17.12), though the sheet adds it once (AirGroupModelTests).
@@ -959,12 +966,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         undo.tap()
         auditShot("g-role-undone")
 
-        // The invitation screen: who can be invited now, then one chosen.
-        let invite = app.buttons["air.group.dossier.invite"]
-        for _ in 0..<5 where !(invite.exists && invite.isHittable) {
-            scroll.swipeUp()
-        }
-        XCTAssertTrue(invite.exists && invite.isHittable, "no Invite in the dossier")
+        // The invitation screen, from the bar of the members' screen: who can be invited now, then one chosen.
+        let invite = app.buttons["air.group.members.invite"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 3) && invite.isHittable, "no Invite in the bar of the members")
         invite.tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.invite"].waitForExistence(timeout: 5), "Invite did not open")
         auditShot("g-invite")
@@ -991,11 +995,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.buttons["air.chat.title"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
         auditShot("g-observer-dossier")
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
         let search = app.descendants(matching: .any)["air.group.dossier.search"]
-        let scroll = app.scrollViews.element(boundBy: 0)
-        for _ in 0..<3 where !(search.exists && search.isHittable) {
-            scroll.swipeUp()
-        }
         XCTAssertTrue(search.exists, "a group of 24 offers a search")
         search.tap()
         app.typeText("7")
@@ -1601,14 +1602,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         back.tap()
         back.tap()
         // Every member row has this identifier: the query takes the first, which a lone subscript does
-        // not (eight matches are never "hittable").
+        // not (eight matches are never "hittable"). The members are on their own screen (C06 `members`).
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
         let member = app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch
-        let scroll = app.scrollViews.element(boundBy: 0)
-        // Back from the settings the dossier still shows its end, and the members are above it.
-        for _ in 0..<20 where !(member.exists && member.isHittable) {
-            scroll.swipeDown()
-        }
-        XCTAssertTrue(member.exists && member.isHittable, "no member in the dossier")
+        XCTAssertTrue(member.waitForExistence(timeout: 3) && member.isHittable, "no member among the members")
         member.tap()
         let writePrivately = memberSheetItem("write")
         XCTAssertTrue(writePrivately.waitForExistence(timeout: 3), "no Write privately")
@@ -3135,7 +3132,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// messages are on screen.
     private func openPrivateMessages(with name: String, _ lang: String) -> Bool {
         app.buttons["air.chat.title"].tap()
-        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5) else {
+        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), openGroupMembers() else {
             return false
         }
         let scroll = app.scrollViews.element(boundBy: 0)
@@ -3162,6 +3159,22 @@ final class SwipeAndLanguageUITests: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
+    /// KHANDAQ (redesign v2, C06 `members`): from the group's dossier, its row Members and the members' screen. True once
+    /// that screen is up.
+    @discardableResult
+    private func openGroupMembers() -> Bool {
+        let row = app.descendants(matching: .any)["air.group.dossier.members"]
+        let scroll = app.scrollViews.element(boundBy: 0)
+        for _ in 0..<6 where !(row.exists && row.isHittable) {
+            scroll.swipeUp()
+        }
+        guard row.exists && row.isHittable else {
+            return false
+        }
+        row.tap()
+        return app.descendants(matching: .any)["air.group.members"].waitForExistence(timeout: 5)
+    }
+
     /// An item of the sheet of a member's row (AirGroupMemberSheet), by the identifier the sheet gives its action
     /// ("air.group.member.item." and the item); the first of the elements the system shows for it.
     private func memberSheetItem(_ item: String) -> XCUIElement {
@@ -3172,7 +3185,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// where there is no such row or no sheet. The sheet and the dossier are left again.
     private func memberSheetOffersWritePrivately(_ name: String, _ lang: String) -> Bool? {
         app.buttons["air.chat.title"].tap()
-        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5) else {
+        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), openGroupMembers() else {
             return nil
         }
         let scroll = app.scrollViews.element(boundBy: 0)
@@ -3343,8 +3356,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         checkInAppLanguageReachesWholeInterface()
     }
 
-    /// The attachments screen exists and is reachable: open a chat, press the paperclip, and check the
-    /// three folders are there. Building is not the same as being reachable; that lesson cost a day.
+    /// The attachments screen exists and is reachable: open a chat, press the paperclip or the dossier's Attachments, and
+    /// find the gallery's three tabs (docs/CHAT-GALLERY.md section 3: Photos and videos, Files, Voice messages), each
+    /// chosen by a tap. Building is not the same as being reachable; that lesson cost a day. KHANDAQ (19.12.2026): it looked
+    /// for the folders' UISegmentedControl, which went with them when the gallery came (#1821), and failed since. The name
+    /// stays, which other runs list.
     func testAttachmentsScreenOpensWithThreeFolders() {
         openAir()
 
@@ -3371,19 +3387,150 @@ final class SwipeAndLanguageUITests: XCTestCase {
                           "no attachments button in the dossier. Screen was:\n\(app.debugDescription)")
         }
 
-        for folder in ["Files", "Файлы", "Audio", "Аудио", "Voice", "Голосовые"] where app.buttons[folder].exists {
-            XCTAssertTrue(app.buttons[folder].isHittable, "folder \(folder) is not tappable")
-        }
-
-        let segments = app.segmentedControls.element(boundBy: 0)
-        XCTAssertTrue(segments.waitForExistence(timeout: 10),
+        let tabs = app.descendants(matching: .any)["chat.gallery.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 10),
                       "the attachments screen did not open. Screen was:\n\(app.debugDescription)")
-        XCTAssertEqual(segments.buttons.count, 3, "expected three folders: files, audio, voice")
-
-        // Each folder must be selectable; an empty one shows its placeholder, which is fine.
-        for index in 0..<segments.buttons.count {
-            segments.buttons.element(boundBy: index).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chat.gallery.items"].exists, "the gallery has no list")
+        // Each tab is there and is chosen by a tap; the gallery opens on Photos and videos.
+        let ids = ["chat.gallery.tab.media", "chat.gallery.tab.files", "chat.gallery.tab.voice"]
+        XCTAssertTrue(app.descendants(matching: .any)[ids[0]].isSelected, "the gallery did not open on Photos and videos")
+        for id in ids.reversed() {
+            let tab = app.descendants(matching: .any)[id]
+            XCTAssertTrue(tab.exists && tab.isHittable, "no tab \(id)")
+            tab.tap()
+            XCTAssertTrue(waitFor(3) { tab.isSelected }, "the tab \(id) was not chosen by a tap")
         }
+    }
+
+    /// KHANDAQ (tester 19.12.2026, docs/CHAT-GALLERY.md section 6, item 1): the gallery of a chat with more photos than
+    /// a screen holds (DEMO_GALLERY: Bilal's) moves under the finger, and a photo opened from it pages on to the next
+    /// photo the gallery shows. The screens go to $KHANDAQ_UITEST_ARTIFACTS as gallery-*.png.
+    func testChatGalleryScrollsAndItsViewerPages() {
+        let grid = openBilalsGallery()
+        let firstTile = grid.cells.element(boundBy: 0)
+        XCTAssertTrue(firstTile.waitForExistence(timeout: 10), "the gallery shows no tile")
+        let first = grid.cells[firstTile.identifier]
+        let top = first.frame.minY
+        galleryShot("gallery-top")
+
+        // The grid follows the finger: the first tile goes up and out.
+        grid.swipeUp()
+        XCTAssertTrue(waitFor(5) { !first.exists || first.frame.minY < top - 200 },
+                      "the gallery did not scroll: its first tile stands at \(first.frame.minY), was \(top)")
+        galleryShot("gallery-scrolled")
+        for _ in 0..<4 where !(first.exists && first.isHittable) {
+            grid.swipeDown()
+        }
+        XCTAssertTrue(first.exists && first.isHittable, "the gallery did not scroll back to its first tile")
+
+        // The newest photo opens in the viewer, and a swipe brings the next one the gallery shows.
+        first.tap()
+        let close = app.buttons["media.gallery.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "the viewer did not open. Screen was:\n\(app.debugDescription)")
+        let date = app.staticTexts["media.gallery.date"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5), "the viewer says no date")
+        let opened = date.label
+        galleryShot("gallery-viewer-first")
+        app.swipeLeft()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label != opened },
+                      "the viewer did not page from the photo of \(opened)")
+        galleryShot("gallery-viewer-next")
+        app.swipeRight()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label == opened }, "the viewer did not page back")
+        close.tap()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "the viewer did not close onto the gallery")
+
+        // The second tile opens on its own photo, with the first one before it.
+        let second = grid.cells.element(boundBy: 1)
+        XCTAssertTrue(second.waitForExistence(timeout: 5) && second.isHittable, "no second tile")
+        second.tap()
+        XCTAssertTrue(date.waitForExistence(timeout: 10), "the viewer did not open on the second tile")
+        let secondDate = date.label
+        app.swipeRight()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label == opened },
+                      "the viewer opened on the second tile did not page back to the first: \(secondDate)")
+        close.tap()
+    }
+
+    /// KHANDAQ (tester 19.12.2026, docs/CHAT-GALLERY.md section 6, item 5): a photo that is not here (DEMO_GALLERY: three
+    /// Bilal offered) starts coming where it stands: the gallery stays open and its tile draws the progress.
+    func testChatGalleryDownloadsInPlace() {
+        let grid = openBilalsGallery()
+        let offered = grid.cells.matching(NSPredicate(format: "label CONTAINS %@", "Accept")).firstMatch
+        for _ in 0..<8 where !(offered.exists && offered.isHittable) {
+            grid.swipeUp()
+        }
+        XCTAssertTrue(offered.exists && offered.isHittable, "no photo waits in the gallery. Screen was:\n\(app.debugDescription)")
+        let tile = grid.cells[offered.identifier]
+        galleryShot("gallery-offered")
+        tile.tap()
+        XCTAssertTrue(waitFor(5) { tile.exists && tile.label.contains("%") },
+                      "the tile does not draw its progress: \(tile.exists ? tile.label : "gone")")
+        XCTAssertTrue(grid.exists && grid.isHittable, "the gallery closed. Screen was:\n\(app.debugDescription)")
+        galleryShot("gallery-downloading")
+    }
+
+    /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026): the dossier of the group you
+    /// founded lists no member; its row Members opens their screen, with the counts and Invite and Group settings in its
+    /// bar, the search, the members, and a member's actions from their row. The screens go to the run's artifacts as
+    /// members-*.png.
+    func testGroupMembersOpenOnAScreenOfTheirOwn() {
+        let founderGroup = demoString("demo_s2_group_founder", "en")
+        XCTAssertTrue(openGroup(named: founderGroup), "no group \(founderGroup)")
+        app.buttons["air.chat.title"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch.exists,
+                       "the dossier still lists the members")
+        galleryShot("members-dossier")
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
+        // The bar takes the screen's items as the push ends. Its title with the counts is the unit tests' (the bar of
+        // iOS 26 and 27 shows the tests none of the views of a title: AirGroupModelTests reads its words and VoiceOver's).
+        XCTAssertTrue(app.buttons["air.group.members.invite"].waitForExistence(timeout: 5), "no Invite in the bar")
+        XCTAssertTrue(app.buttons["air.group.members.settings"].exists, "no Group settings in the bar")
+        let member = app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 3), "no member on the members' screen")
+        galleryShot("members-screen")
+        let others = app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == 'air.group.member' AND label CONTAINS %@", demoString("demo_s2_bilal", "en")))
+            .element(boundBy: 0)
+        XCTAssertTrue(others.exists && others.isHittable, "no row of Bilal")
+        others.tap()
+        let writePrivately = memberSheetItem("write")
+        XCTAssertTrue(writePrivately.waitForExistence(timeout: 3), "the row of a member opens no actions")
+        galleryShot("members-actions")
+    }
+
+    /// Bilal's conversation, his dossier, its Attachments: the gallery's grid.
+    private func openBilalsGallery() -> XCUIElement {
+        let bilal = Self.demoPeople["en"]?.bilal ?? "Bilal"
+        XCTAssertTrue(openConversation(with: bilal), "no conversation with \(bilal). Screen was:\n\(app.debugDescription)")
+        openDossierFromTitle()
+        XCTAssertTrue(openDossierAttachments(), "no Attachments in the dossier. Screen was:\n\(app.debugDescription)")
+        let grid = app.collectionViews["chat.gallery.items"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), "the gallery did not open. Screen was:\n\(app.debugDescription)")
+        return grid
+    }
+
+    /// Whether `condition` holds within `seconds`, looked at every 0.2 s.
+    private func waitFor(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if condition() {
+                return true
+            }
+            usleep(200_000)
+        } while Date() < deadline
+        return condition()
+    }
+
+    /// The screen as it is, to the run's artifacts and to the test's report.
+    private func galleryShot(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: Self.artifactsDir + name + ".png"))
     }
 
     /// Regression for the 18 Aug report "reactions don't stick on media": sends a text and a photo to

@@ -347,7 +347,7 @@ final class GroupSettingsContractTests: XCTestCase {
     }
 
     /// Section 8, rule 2: the dossier of a group left with its history: Delete in place of Leave the group, and the
-    /// members' rows open nothing.
+    /// members' rows open nothing (on their screen, redesign v2, C06 `members`), which has nothing in its bar.
     func testTheDossierOfAGroupLeftOffersDelete() throws {
         let (dossier, groups, chat) = try groupDossier(privacy: .public)
         host(UINavigationController(rootViewController: dossier))
@@ -356,31 +356,42 @@ final class GroupSettingsContractTests: XCTestCase {
 
         try addMember(peerId: 3, key: String(repeating: "A1", count: 32), name: "Amina", to: chat, groups: groups)
         dossier.viewWillAppear(false)
-        XCTAssertTrue(views(in: dossier.view).compactMap { $0 as? AirGroupMemberRow }.contains { $0.opens })
+        let members = try self.members(of: dossier)
+        XCTAssertTrue(views(in: members.view).compactMap { $0 as? AirGroupMemberRow }.contains { $0.opens })
+        XCTAssertEqual(members.navigationItem.rightBarButtonItems?.count, 2, "no Invite and Group settings in the bar")
 
         try groups.leaveGroupKeepingHistory(in: chat)
         dossier.viewWillAppear(false)
         XCTAssertNil(view(in: dossier.view, "air.group.dossier.leave"))
         XCTAssertNotNil(view(in: dossier.view, "air.group.dossier.delete"))
         XCTAssertNil(view(in: dossier.view, "air.group.dossier.settings"))
-        let rows = views(in: dossier.view).compactMap { $0 as? AirGroupMemberRow }
+        XCTAssertNotNil(view(in: dossier.view, "air.group.dossier.members"), "no row Members in a group we left")
+        members.viewWillAppear(false)
+        members.view.layoutIfNeeded()
+        let rows = views(in: members.view).compactMap { $0 as? AirGroupMemberRow }
         XCTAssertFalse(rows.isEmpty, "the members this device saw last")
         XCTAssertFalse(rows.contains { $0.opens }, "a row of a group we left opens")
+        XCTAssertNil(view(in: members.view, "air.group.dossier.search"))
+        XCTAssertTrue(members.navigationItem.rightBarButtonItems?.isEmpty ?? true, "Invite in the bar of a group we left")
     }
 
-    /// Section 8, rule 2: a group left before this device saw any member shows no Members heading over nothing.
+    /// Section 8, rule 2: a group left before this device saw any member shows no note of the members over nothing on
+    /// their screen.
     func testTheDossierOfAGroupLeftWithNobodySeenShowsNoMembers() throws {
         let (dossier, groups, chat) = try groupDossier(privacy: .private)
         host(UINavigationController(rootViewController: dossier))
-        let heading = try XCTUnwrap(view(in: dossier.view, "air.group.dossier.membersHeading"))
+        let members = try self.members(of: dossier)
+        let heading = try XCTUnwrap(view(in: members.view, "air.group.dossier.membersHeading"))
         XCTAssertFalse(hidden(heading))
 
         try groups.leaveGroupKeepingHistory(in: chat)
         dossier.viewWillAppear(false)
         XCTAssertNotNil(view(in: dossier.view, "air.group.dossier.delete"))
-        let left = try XCTUnwrap(view(in: dossier.view, "air.group.dossier.membersHeading"))
+        members.viewWillAppear(false)
+        members.view.layoutIfNeeded()
+        let left = try XCTUnwrap(view(in: members.view, "air.group.dossier.membersHeading"))
         XCTAssertTrue(hidden(left), "a heading over nobody")
-        XCTAssertTrue(views(in: dossier.view).compactMap { $0 as? AirGroupMemberRow }.isEmpty)
+        XCTAssertTrue(views(in: members.view).compactMap { $0 as? AirGroupMemberRow }.isEmpty)
     }
 
     /// Section 8, rule 2: the chat of a group left says "You left this group." and nothing of connecting, as it joins
@@ -610,7 +621,7 @@ final class GroupSettingsContractTests: XCTestCase {
         return chat
     }
 
-    private func groupDossier(privacy: OCTToxGroupPrivacyState) throws
+    private func groupDossier(privacy: OCTToxGroupPrivacyState, membersOnly: Bool = false) throws
         -> (AirGroupDossierController, OCTSubmanagerGroupsMock, OCTChat) {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("group-contract-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -638,8 +649,22 @@ final class GroupSettingsContractTests: XCTestCase {
                                                 submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
                                                 submanagerChats: OCTSubmanagerChatsMock(realm: realm),
                                                 submanagerFiles: OCTSubmanagerFilesMock(),
-                                                submanagerFriends: OCTSubmanagerFriendsMock())
+                                                submanagerFriends: OCTSubmanagerFriendsMock(),
+                                                membersOnly: membersOnly)
         return (dossier, groups, chat)
+    }
+
+    /// The group's Members (redesign v2, C06 `members`), the screen the row Members of `dossier` opens.
+    private func members(of dossier: AirGroupDossierController) throws -> AirGroupDossierController {
+        let row = try XCTUnwrap(view(in: dossier.view, "air.group.dossier.members") as? UIControl, "no row Members")
+        row.sendActions(for: .touchUpInside)
+        let navigation = try XCTUnwrap(dossier.navigationController)
+        let members = try XCTUnwrap(navigation.topViewController as? AirGroupDossierController, "Members did not open")
+        XCTAssertTrue(members.membersOnly)
+        members.loadViewIfNeeded()
+        members.viewWillAppear(false)
+        members.view.layoutIfNeeded()
+        return members
     }
 
     private func open(_ settings: GroupInfoController) throws -> GroupInfoController {

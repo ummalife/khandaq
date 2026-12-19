@@ -130,6 +130,12 @@ member), then online first, then, offline, the most recently seen first (no date
 compared as each client compares them today: without regard to case, by the language of the app. The search covers both
 parts, and its threshold counts both.
 
+On both phones the list stands on a screen of its own, Members (redesign v2, C06 `members`): the dossier's row Members,
+with how many there are, opens it, under the bar's Members and the line of the counts, with Invite and Group settings
+in the bar; the search, the list and under it the note of who they are. Android since W4, iOS since 19.12.2026 (a
+tester of TestFlight 1.4.43: in Khandaq Community 267 rows stood between the dossier's head and its key, Attachments and
+settings). The desktop lists them in its dossier.
+
 ## Our own node off or connecting
 
 While our own node is not online (no network, connecting, or no connection through this internet), nothing of the

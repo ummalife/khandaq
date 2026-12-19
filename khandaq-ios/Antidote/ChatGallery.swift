@@ -51,6 +51,15 @@ enum ChatGallery {
         case message
     }
 
+    /// What a tap on an item that is not here does where it stands, the gallery staying open (section 6, item 5; version
+    /// 2): its download starts, as its entry's Download or Download again starts it; a file of Khandaq Community held
+    /// here is shown, as its entry's Show shows it; one on its way waits, its progress drawn.
+    enum InPlace: String {
+        case download
+        case show
+        case wait
+    }
+
     /// The mark the log puts over a day (section 4).
     enum DayMark: String {
         case today
@@ -230,5 +239,20 @@ enum ChatGallery {
             tap = .message
         }
         return (state, state == .here ? nil : state, tap)
+    }
+
+    /// Version 2 of section 6, item 5: what a tap on an item in `state` does in place; nil for one that is here, whose
+    /// tap is `state(kind:ours:transfer:unshown:).tap`.
+    static func inPlace(_ state: State) -> InPlace? {
+        switch state {
+            case .here:
+                return nil
+            case .waiting, .stopped:
+                return .download
+            case .unshown:
+                return .show
+            case .coming, .preparing:
+                return .wait
+        }
     }
 }

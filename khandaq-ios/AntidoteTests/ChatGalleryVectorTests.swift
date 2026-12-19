@@ -101,6 +101,9 @@ final class ChatGalleryVectorTests: XCTestCase {
             XCTAssertEqual(found.state.rawValue, expect["state"] as? String, name)
             XCTAssertEqual(found.mark?.rawValue, expect["mark"] as? String, name)
             XCTAssertEqual(found.tap.rawValue, expect["tap"] as? String, name)
+            // Version 2 of section 6, item 5: what the tap does in place on an item that is not here (null: here).
+            XCTAssertTrue(expect.keys.contains("inPlace"), name)
+            XCTAssertEqual(ChatGallery.inPlace(found.state)?.rawValue, expect["inPlace"] as? String, name)
         }
     }
 }

@@ -118,4 +118,20 @@ public class ChatGalleryInPlaceTest
         final String take = ChatPinsTest.body(screen, "privatevoidtake(@NullablefinalChatGalleryRead.Resultresult)");
         assertTrue(take.contains("||!comingNow.isEmpty();progressOf.clear();comingNow.clear();"));
     }
+
+    /**
+     * The words said in place for a member who is offline, in Russian without a gendered pronoun in brackets (main,
+     * 19.12.2026: the pronoun with its bracketed ending read badly as a toast): the sender, named once, then the word
+     * for the sender.
+     */
+    @Test
+    public void the_russian_words_of_a_sender_offline_name_no_gender()
+    {
+        final String ru = ChatPinsTest.read("src/main/res/values-ru/strings_air_files.xml");
+        final int at = ru.indexOf("<string name=\"air_file_stopped_sender_offline_format\">");
+        assertTrue(at >= 0);
+        final String line = ru.substring(at, ru.indexOf("</string>", at));
+        assertTrue(line, line.endsWith(">%1$s не в сети. Скачайте снова, когда отправитель вернётся в сеть."));
+        assertFalse(line.contains("(а)"));
+    }
 }

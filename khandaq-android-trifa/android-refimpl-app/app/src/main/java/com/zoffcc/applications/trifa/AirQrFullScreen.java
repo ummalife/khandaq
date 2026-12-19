@@ -19,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -27,10 +28,12 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.graphics.Insets;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
@@ -40,9 +43,11 @@ import org.khandaq.messenger.R;
 /**
  * KHANDAQ (task 20, D2, docs/DESIGN-my-profile.md 4.3): your QR code full screen over My profile, so another phone
  * reads it easily: the code black on white at the largest whole-module side up to qr-max inside space-24 margins, your
- * name and "Scan to add me"; Back closes it, as the arrow of its bar does. While it is shown the screen is at full
- * brightness: the brightness is an attribute of this dialog's own window, so the system gives the earlier one back
- * when the window goes, and the activity's window is never touched. Redesign v2, the kit's "My QR code": the bar with
+ * name and "Scan to add me"; Back closes it, as the arrow of its bar does. KHANDAQ (inbox #182, Khandaq Testers
+ * 06.12.2026: "at night it blinds"): the screen is no brighter by itself; Brightness under the code makes it full while
+ * it is on, and a second tap gives the earlier one back. The brightness is an attribute of this dialog's own window,
+ * so the system gives the earlier one back when the window goes, and the activity's window is never touched. Redesign
+ * v2, the kit's "My QR code": the bar with
  * the arrow and the title on the surface, the code, the name and the words under it on the page's ground; from My
  * profile also the whole ID on its card, Copy ID and Copy link side by side, and Share profile at the foot.
  */
@@ -111,6 +116,12 @@ final class AirQrFullScreen
             scanParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
             column.addView(scan, scanParams);
         }
+        // KHANDAQ (inbox #182): the brightness only by a tap, under the code and its words.
+        final LinearLayout.LayoutParams brightParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        brightParams.topMargin = gap;
+        brightParams.gravity = Gravity.CENTER_HORIZONTAL;
+        column.addView(brightness(activity, dialog), brightParams);
         if (ownId != null)
         {
             final LinearLayout.LayoutParams cardParams = AirScreenKit.matchWidth();
@@ -170,7 +181,6 @@ final class AirQrFullScreen
             window.setBackgroundDrawable(new ColorDrawable(AirUi.color(activity, R.color.kq_bg)));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             styleBars(window, activity);
-            raiseBrightness(window);
         }
         dialog.show();
         return dialog;
@@ -299,11 +309,47 @@ final class AirQrFullScreen
         }
     }
 
-    /** Full brightness for this window while it is shown; the system restores the earlier one when it goes. */
-    static void raiseBrightness(final Window window)
+    /**
+     * KHANDAQ (inbox #182): Brightness, a button that turns full brightness on and off for this page (setBrightness),
+     * a switch for TalkBack (on or off); off as the page opens.
+     */
+    private static View brightness(final Activity activity, final Dialog dialog)
+    {
+        final View button = AirScreenKit.softButton(activity, activity.getString(R.string.air_wallpaper_brightness),
+                                                    R.drawable.kq_ic_sun, false);
+        ViewCompat.setAccessibilityDelegate(button, new AccessibilityDelegateCompat()
+        {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(final View host, final AccessibilityNodeInfoCompat info)
+            {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setCheckable(true);
+                info.setChecked(host.isSelected());
+            }
+        });
+        button.setOnClickListener(v -> {
+            final Window window = dialog.getWindow();
+            if (window == null)
+            {
+                return;
+            }
+            final boolean full = !v.isSelected();
+            setBrightness(window, full);
+            v.setSelected(full);
+            v.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
+        });
+        return button;
+    }
+
+    /**
+     * Full brightness for this window while {@code full}, else the system's own again; the system restores the earlier
+     * one when the window goes.
+     */
+    static void setBrightness(final Window window, final boolean full)
     {
         final WindowManager.LayoutParams attributes = window.getAttributes();
-        attributes.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL;
+        attributes.screenBrightness = full ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
+                                           : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         window.setAttributes(attributes);
     }
 

@@ -754,6 +754,11 @@ def ios_image_sets(path=CATALOG):
     return result
 
 
+# KHANDAQ (main, 19.12.2026, the RTL audit): the clients mirror these right to left besides the kit's mirrorRTL, as
+# Material mirrors them: log out, the direction of a call and the speaker (catalog.json "mirror").
+MIRRORED_BEYOND_THE_KIT = {"log-out", "phone-incoming", "phone-outgoing", "phone-missed", "volume", "volume-2", "volume-x"}
+
+
 def check_kit(kit):
     """Problems between the sources here and an unpacked kit; an empty list when they agree."""
     kit = Path(kit)
@@ -787,8 +792,9 @@ def check_kit(kit):
     tokens = json.loads(tokens_path.read_text(encoding="utf-8"))
     icons = tokens["icons"]
     mirrored = {name for name, spec in catalog["icons"].items() if spec.get("mirror")}
-    if mirrored != set(icons["mirrorRTL"]):
-        problems.append(f"mirror flags differ from the kit's mirrorRTL: {sorted(mirrored ^ set(icons['mirrorRTL']))}")
+    if mirrored - MIRRORED_BEYOND_THE_KIT != set(icons["mirrorRTL"]) or not MIRRORED_BEYOND_THE_KIT <= mirrored:
+        expected = set(icons["mirrorRTL"]) | MIRRORED_BEYOND_THE_KIT
+        problems.append(f"mirror flags differ from the kit's mirrorRTL and the clients' own: {sorted(mirrored ^ expected)}")
     if catalog["source"]["version"] != icons["version"] or catalog["stroke"] != icons["strokeWidth"]:
         problems.append("the Lucide version or the stroke differs from the kit's tokens")
     if catalog["actions"] != icons["actions"]:

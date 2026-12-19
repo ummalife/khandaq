@@ -83,6 +83,44 @@ final class AirCallsPageTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (19.12.2026, the RTL audit): in Arabic the line of an answered call reads, from the right, the words, the
+    /// dot and the length: the label of the length runs right to left (AirCallsHistoryRows.lengthShown). With
+    /// KQ_RTL_SHOTS set the row is drawn into that folder as it is and as it was, its length without the mark.
+    func testARowInArabicReadsTheWordsTheDotAndTheLengthFromTheRight() throws {
+        AppLanguage.set("ar")
+        let row = AirCallRow(row: AirCallsPageRow(entry: entry("2", key: "BB22", at: start, outcome: .answered,
+                                                               duration: 725),
+                                                  person: person("BB22", "يوسف")),
+                             photo: nil, time: "١٨:٣٠")
+        XCTAssertEqual(row.lengthLabel.text, "\u{200F}" + ForwardHeaders.dot + "١٢:٠٥")
+        guard let folder = ProcessInfo.processInfo.environment["KQ_RTL_SHOTS"], !folder.isEmpty else {
+            return
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 120))
+        window.semanticContentAttribute = .forceRightToLeft
+        AppLanguage.applyDirection(to: window, language: "ar")
+        for (name, length) in [("after", row.lengthLabel.text ?? ""), ("before", ForwardHeaders.dot + "١٢:٠٥")] {
+            let shown = AirCallRow(row: AirCallsPageRow(entry: entry("2", key: "BB22", at: start, outcome: .answered,
+                                                                     duration: 725),
+                                                        person: person("BB22", "يوسف")),
+                                   photo: nil, time: "١٨:٣٠")
+            shown.lengthLabel.text = length
+            window.subviews.forEach { $0.removeFromSuperview() }
+            window.addSubview(shown)
+            findAll(UIView.self, in: shown).forEach { $0.semanticContentAttribute = .forceRightToLeft }
+            shown.semanticContentAttribute = .forceRightToLeft
+            shown.frame = CGRect(x: 0, y: 0, width: 390, height: 120)
+            shown.backgroundColor = .white
+            shown.setNeedsLayout()
+            shown.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: shown.bounds).image { _ in
+                shown.drawHierarchy(in: shown.bounds, afterScreenUpdates: true)
+            }
+            let data = try XCTUnwrap(UIImagePNGRepresentation(image))
+            try data.write(to: URL(fileURLWithPath: folder).appendingPathComponent("calls-row-ar-\(name).png"))
+        }
+    }
+
     /// The page reads the calls of a profile: the ones with a person, by day, each day a card under its mark; a group's
     /// call and one in Saved Messages are not there; a tap opens the person's conversation; with none it says so.
     func testThePageShowsTheCallsByDayAndOpensTheChat() throws {

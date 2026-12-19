@@ -47,7 +47,9 @@ The design kit v2 (16.12.2026) draws every client with one set: Lucide 1.93.0, a
 caps and joins. Its sources live in `design/system/icons/`: `lucide/*.svg` (183 files, byte-for-byte
 copies of the kit, licence in `lucide/LICENSE.txt`), `extensions/*.svg` (the kit's own marks; a mark ships
 only when `catalog.json` sets `release`), and `catalog.json` (group, role and right-to-left mirroring of
-each icon, the kit's semantic and action icons, the Android names).
+each icon, the kit's semantic and action icons, the Android names). Right to left the clients mirror what the
+kit's `mirrorRTL` mirrors and, as Material does, log out, the direction of a call and the speaker (main,
+19.12.2026); `check-kit` knows them as the clients' own (`MIRRORED_BEYOND_THE_KIT`).
 
 - `kit_icons.py` converts them, standard library only: `android` writes VectorDrawables, `svg` writes a
   normalised SVG (every shape a path, every attribute spelled out) for an iOS asset catalog or a Qt

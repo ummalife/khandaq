@@ -287,4 +287,30 @@ public class AirCallsPageTest
         }
         assertTrue(read(RES + "values-ar/air_type.xml").contains("@font/ibm_plex_sans_arabic_medium"));
     }
+
+    /**
+     * KHANDAQ (main, 19.12.2026, the RTL audit; design/system/icons/catalog.json; iOS AirKitRedesignTests): right to
+     * left the glyphs mirror as Material mirrors them: the direction of a call (this page), the speaker (the call, the
+     * Sounds row) and log out (My profile) besides the kit's arrows and chevrons; the handset, play and pause, the
+     * clock, the checks, the camera and the microphone stand.
+     */
+    @Test
+    public void the_glyphs_of_a_direction_mirror_as_material_mirrors_them() throws IOException
+    {
+        for (final String name : new String[]{"kq_ic_phone_incoming", "kq_ic_phone_outgoing", "kq_ic_phone_missed",
+                                              "kq_ic_volume", "kq_ic_volume_2", "kq_ic_volume_x", "air_call_ic_speaker",
+                                              "kq_ic_log_out", "kq_ic_chevron_left", "kq_ic_reply"})
+        {
+            assertTrue(name, read(RES + "drawable/" + name + ".xml").contains("android:autoMirrored=\"true\""));
+        }
+        for (final String name : new String[]{"kq_ic_phone", "kq_ic_play", "kq_ic_pause", "kq_ic_clock", "kq_ic_check",
+                                              "kq_ic_camera", "kq_ic_mic"})
+        {
+            assertFalse(name, read(RES + "drawable/" + name + ".xml").contains("autoMirrored=\"true\""));
+        }
+        // This page draws the direction of a call with them.
+        final String page = read(JAVA + "AirCallsPage.java");
+        assertTrue(page.contains("return R.drawable.kq_ic_phone_incoming;"));
+        assertTrue(page.contains("return R.drawable.kq_ic_phone_outgoing;"));
+    }
 }

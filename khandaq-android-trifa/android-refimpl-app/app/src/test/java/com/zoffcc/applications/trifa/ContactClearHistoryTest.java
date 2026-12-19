@@ -38,7 +38,9 @@ public class ContactClearHistoryTest
     public void the_row_asks_then_clears_this_device_only_and_reads_the_log_again()
     {
         final String ask = body(java("AirChatPanel.java"), "public void onDossierClearHistory()");
-        assertTrue(ask, ask.contains("activity.getString(R.string.air_dossier_clear_history), true, () ->"));
+        assertTrue(ask, ask.contains("activity.getString(R.string.air_dossier_clear_history), R.drawable.kq_ic_trash,"
+                                     + " true,"));
+        assertTrue(ask, ask.contains("() -> {"));
         assertTrue(ask, ask.contains("FriendHistory.clearHere(key);"));
         assertTrue(ask, ask.contains("reloadLog();"));
 

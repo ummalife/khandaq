@@ -31,13 +31,17 @@ public class GroupPasswordSheetTest
         final int start = s.indexOf("staticAirSheetask(");
         assertTrue(start > 0);
         final String ask = s.substring(start, s.indexOf("staticvoidenterPassword(", start));
-        assertTrue(ask.contains("AirSheet.create(activity,activity.getString(title),message);"));
+        // Registry C08 (19.12.2026): the kit's card, the tile of a secret over the title.
+        assertTrue(ask.contains("AirSheet.card(activity,AirScreenKit.heroDisc(activity,R.drawable.kq_ic_lock_keyhole),"
+                                + "activity.getString(title),message);"));
         assertTrue(ask.contains("newAirStepKit.LineField(sheet.context,placeholder,true);"));
         assertTrue(ask.contains("sheet.add(line,R.dimen.kq_space_16);"));
         assertTrue(ask.contains("finalStringtyped=line.text();sheet.dismissThen(()->onJoin.accept(typed));"));
         assertTrue(ask.contains("join.setEnabled(canJoin(\"\",enter));"));
         assertTrue(ask.contains("join.setEnabled(canJoin(s,enter));"));
-        assertTrue(ask.contains("sheet.cancel(null);"));
+        assertTrue(ask.contains("sheet.fillVerb(activity.getString(R.string.air_invite_join),R.drawable.kq_ic_check,"
+                                + "false,v->{"));
+        assertTrue(ask.contains("sheet.cancelLink();sheet.withKeyboard().show();AirStepKit.showKeyboard(line.edit);"));
         assertTrue(ask.contains("newInputFilter[]{newLimitFilter()}"));
         assertFalse("no system dialog", s.contains("AlertDialog"));
     }

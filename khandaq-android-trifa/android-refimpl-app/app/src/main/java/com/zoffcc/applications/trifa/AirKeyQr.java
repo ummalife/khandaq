@@ -2,15 +2,10 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.GradientDrawable;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -24,40 +19,21 @@ import org.khandaq.messenger.R;
  */
 final class AirKeyQr
 {
-    private static final String TAG = "trifa.AirKeyQr";
-
     private AirKeyQr()
     {
     }
 
     /**
-     * Draws the code of {@code payload} off the main thread, then shows it over {@code activity} with
-     * {@code key} under it. A group's payload is its link, "khandaq:group:" and the key, as on iOS, so
-     * a camera that reads it knows a group from a person.
+     * Shows the code of {@code payload} over {@code activity} with {@code key} under it. A group's payload is its link,
+     * "khandaq:group:" and the key, as on iOS, so a camera that reads it knows a group from a person.
+     * <p>
+     * KHANDAQ (redesign v2, registry C08, 19.12.2026): no mockup, so the code as the My QR code card draws it
+     * (AirQrView): black modules of one whole number of pixels on a white card with its quiet zone, in both themes, at
+     * most the kit's qr-page across. It was a picture scaled into 240dp, whose modules came out uneven. The code is
+     * made here, as My QR code makes its own; zxing is readied at the start (AirQrView.warmUp).
      */
     static void show(final Activity activity, final String payload, final String key, final String heading,
                      final String subtitle)
-    {
-        new Thread(() -> {
-            Bitmap bitmap = null;
-            try
-            {
-                bitmap = ProfileContentFragment.encodeAsBitmap(payload);
-            }
-            catch (Exception e)
-            {
-                Log.i(TAG, "qr:EE:" + e.getMessage());
-            }
-            final Bitmap qr = bitmap;
-            if (qr != null)
-            {
-                activity.runOnUiThread(() -> showBitmap(activity, qr, heading, subtitle, key));
-            }
-        }, "air-key-qr").start();
-    }
-
-    static void showBitmap(final Activity activity, final Bitmap qr, final String heading, final String subtitle,
-                           final String key)
     {
         if (activity.isFinishing() || activity.isDestroyed())
         {
@@ -68,24 +44,16 @@ final class AirKeyQr
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
         content.addView(text(activity, subtitle, R.style.TextAppearance_KQ_Caption));
-        // Square modules: the code is drawn without smoothing, on white, so a camera reads it in both themes.
-        final BitmapDrawable drawable = new BitmapDrawable(res, qr);
-        drawable.setFilterBitmap(false);
-        drawable.setAntiAlias(false);
-        final ImageView image = new ImageView(activity);
-        image.setImageDrawable(drawable);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        final GradientDrawable plate = new GradientDrawable();
-        plate.setColor(AirUi.color(activity, R.color.kq_fixed_white));
-        plate.setCornerRadius(res.getDimension(R.dimen.kq_radius_control));
-        image.setBackground(plate);
-        final int pad = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        image.setPadding(pad, pad, pad, pad);
-        image.setContentDescription(heading);
-        final int side = Math.round(240f * res.getDisplayMetrics().density);
-        final LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(side, side);
-        imageParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        content.addView(image, imageParams);
+        final AirQrView code = new AirQrView(activity);
+        code.setText(payload);
+        code.setContentDescription(heading);
+        // The room the dialog leaves: the screen less the dialog's insets and the box's sides, 2 x (16 + 24)dp.
+        final int room = res.getDisplayMetrics().widthPixels - 4 * res.getDimensionPixelSize(R.dimen.kq_space_20);
+        code.setSide(Math.min(res.getDimensionPixelSize(R.dimen.kq_size_qr_page), room));
+        final LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                                   ViewGroup.LayoutParams.WRAP_CONTENT);
+        codeParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        content.addView(code, codeParams);
         final TextView keyText = text(activity, AirConversationModel.keyLines(key, 4), R.style.TextAppearance_KQ_Mono);
         keyText.setTextDirection(View.TEXT_DIRECTION_LTR);
         // Under the code, centred with it (the text alignment, not the gravity, decides here).

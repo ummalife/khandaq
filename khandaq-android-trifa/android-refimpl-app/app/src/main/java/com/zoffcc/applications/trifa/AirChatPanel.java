@@ -9,7 +9,6 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.Bitmap;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -3017,34 +3016,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        final String heading = activity.getString(R.string.air_qr_key_heading_format,
-                                                  AirConversationModel.shortName(s.name));
-        worker().post(() -> {
-            Bitmap bitmap = null;
-            try
-            {
-                bitmap = ProfileContentFragment.encodeAsBitmap(key);
-            }
-            catch (Exception e)
-            {
-                Log.i(TAG, "qr:EE:" + e.getMessage());
-            }
-            final Bitmap qr = bitmap;
-            if (qr != null)
-            {
-                MAIN.post(() -> showQr(qr, heading, key));
-            }
-        });
-    }
-
-    private void showQr(final Bitmap qr, final String heading, final String key)
-    {
         if (destroyed || activity.isFinishing())
         {
             return;
         }
-        AirKeyQr.showBitmap(activity, qr, heading, AirUi.localDigits(activity, activity.getString(R.string.air_qr_key_subtitle)),
-                            key);
+        final String heading = activity.getString(R.string.air_qr_key_heading_format,
+                                                  AirConversationModel.shortName(s.name));
+        AirKeyQr.show(activity, key, key, heading,
+                      AirUi.localDigits(activity, activity.getString(R.string.air_qr_key_subtitle)));
     }
 
     @Override
@@ -3091,65 +3070,66 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         });
     }
 
-    /** The nickname dialog of a contact, for its dossier and for the menu of its row. */
+    /**
+     * The nickname of a contact, for its dossier and for the menu of its row. KHANDAQ (redesign v2, registry C08,
+     * 19.12.2026): no mockup, so the kit's card from below as the block question has it: their tile over the title, the
+     * field with the error under it, Save filled in the action colour and Cancel as a link.
+     */
     private static void showRenameDialog(final Activity activity, final String key, final Snapshot s)
     {
-        final EditText input = dialogField(activity, s.alias, false);
+        final AirSheet sheet = AirSheet.card(activity, personHero(activity, key, s),
+                                             activity.getString(R.string.air_dossier_rename_title), null);
+        if (sheet == null)
+        {
+            return;
+        }
+        final AirStepKit.LineField line = new AirStepKit.LineField(sheet.context, null, false);
+        final EditText input = line.edit;
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setText(s.alias);
+        input.setSelection(input.length());
         // The name an empty field brings back: theirs, under the nickname or in its place.
         input.setHint(s.alias.isEmpty() ? s.name : s.ownName);
+        input.setContentDescription(activity.getString(R.string.air_dossier_rename_title));
+        sheet.add(line, R.dimen.kq_space_16);
         // KHANDAQ (docs/NAMES.md §3.3): a nickname follows the rules of an own name; its error stands under the field.
-        final TextView error = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        final TextView error = sheet.add(AirScreenKit.text(sheet.context, R.style.TextAppearance_KQ_Caption,
+                                                           R.color.kq_ink_2), R.dimen.kq_space_6);
         error.setVisibility(View.GONE);
-        final LinearLayout fieldAndError = new LinearLayout(activity);
-        fieldAndError.setOrientation(LinearLayout.VERTICAL);
-        fieldAndError.addView(input, AirScreenKit.matchWidth());
-        final LinearLayout.LayoutParams errorParams = AirScreenKit.matchWidth();
-        errorParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
-        fieldAndError.addView(error, errorParams);
-        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(activity)
-                .setTitle(R.string.air_dossier_rename_title)
-                .setView(dialogBox(activity, fieldAndError))
-                .setNegativeButton(R.string.cancel, (d, which) -> hideKeyboardFrom(activity, input))
-                .setPositiveButton(R.string.air_tray_save, (d, which) -> {
-                    hideKeyboardFrom(activity, input);
-                    // An empty nickname brings their own name back; any other is kept only when valid, normalized.
-                    final String alias = OwnNameField.nameToKeep(String.valueOf(input.getText()), true);
-                    if (alias == null)
+        final OwnNameField[] watching = new OwnNameField[1];
+        final TextView save = sheet.fillVerb(activity.getString(R.string.air_tray_save), R.drawable.kq_ic_check, false,
+                                             v -> {
+            // An empty nickname brings their own name back; any other is kept only when valid, normalized.
+            final String alias = OwnNameField.nameToKeep(String.valueOf(input.getText()), true);
+            if (alias == null)
+            {
+                return;
+            }
+            sheet.dismissThen(() -> worker().post(() -> {
+                try
+                {
+                    TrifaToxService.orma.updateFriendList().tox_public_key_stringEq(key).alias_name(alias).execute();
+                    final FriendListFragment list = MainActivity.friend_list_fragment;
+                    if (list != null)
                     {
-                        return;
+                        list.add_all_friends_clear(0);
                     }
-                    worker().post(() -> {
-                        try
-                        {
-                            TrifaToxService.orma.updateFriendList().tox_public_key_stringEq(key).alias_name(alias)
-                                    .execute();
-                            final FriendListFragment list = MainActivity.friend_list_fragment;
-                            if (list != null)
-                            {
-                                list.add_all_friends_clear(0);
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            Log.i(TAG, "rename:EE:" + e.getMessage());
-                        }
-                        AirRepository.requestRefresh();
-                    });
-                })
-                .create();
-        showKeyboardWith(dialog);
-        AirUi.showDialog(activity, dialog, false);
-        final OwnNameField check = OwnNameField.watchAlias(input, new OwnNameField.Listener()
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "rename:EE:" + e.getMessage());
+                }
+                AirRepository.requestRefresh();
+            }));
+        });
+        sheet.cancelLink();
+        watching[0] = OwnNameField.watchAlias(input, new OwnNameField.Listener()
         {
             @Override
             public void onValid(final boolean valid)
             {
-                final Button save = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
-                if (save != null)
-                {
-                    save.setEnabled(valid);
-                    save.setAlpha(valid ? 1f : DISABLED_ALPHA);
-                }
+                // The filled verb has its own look while it waits (sunken, the quiet ink).
+                save.setEnabled(valid);
             }
 
             @Override
@@ -3159,8 +3139,33 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 error.setVisibility(text == null ? View.GONE : View.VISIBLE);
             }
         });
-        dialog.setOnDismissListener(d -> check.stop());
-        input.requestFocus();
+        // Save, Cancel, Back, a tap outside and a swipe down all end the watch: Save's close runs after this one.
+        sheet.dialog.setOnDismissListener(d -> watching[0].stop());
+        if (!sheet.withKeyboard().show())
+        {
+            watching[0].stop();
+            return;
+        }
+        AirStepKit.showKeyboard(input);
+    }
+
+    /**
+     * The kit's hero of a question about a person (Block, Remove, Rename): their tile with the initials at the display
+     * size, or their photo, a picture only (the question names them).
+     */
+    private static View personHero(final Activity activity, final String key, final Snapshot s)
+    {
+        final AirTileView hero = new AirTileView(activity);
+        hero.setLargeInitials(activity.getResources().getDimension(R.dimen.kq_text_display));
+        hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));
+        if (s.photo != null && s.photo.loadable)
+        {
+            hero.showPhoto(true);
+            ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView());
+        }
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = activity.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        return AirScreenKit.centred(hero, side, side);
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): a Save that waits for a valid name, as the system draws a disabled button. */
@@ -3220,10 +3225,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_remove_title_format, NameRules.isolate(s.name)),
-                        activity.getString(R.string.air_dossier_remove_message),
-                        activity.getString(R.string.air_dossier_remove), true, () -> removeContact(key));
+        // E21: asked from below, the verb in the danger colour. Redesign v2 (registry C08, 19.12.2026): the block's
+        // card, their tile over the question, the verb filled with the bin of the dossier's row; the same words and
+        // answer.
+        AirQuestion.confirm(activity, personHero(activity, key, s),
+                            activity.getString(R.string.air_dossier_remove_title_format, NameRules.isolate(s.name)),
+                            activity.getString(R.string.air_dossier_remove_message),
+                            activity.getString(R.string.air_dossier_remove), R.drawable.kq_ic_trash_2, true,
+                            () -> removeContact(key));
     }
 
     /**
@@ -3239,9 +3248,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_clear_history_title),
-                        activity.getString(R.string.air_dossier_clear_history_message),
-                        activity.getString(R.string.air_dossier_clear_history), true, () -> {
+        // Redesign v2 (registry C08, 19.12.2026): the kit's question card, the bin of the dossier's row over the
+        // question in the danger colour and on the filled verb; the same words and answer.
+        AirQuestion.confirm(activity, AirScreenKit.heroDisc(activity, R.drawable.kq_ic_trash, R.color.kq_sunken,
+                                                            R.color.kq_danger, R.dimen.air_hero_disc_glyph),
+                            activity.getString(R.string.air_dossier_clear_history_title),
+                            activity.getString(R.string.air_dossier_clear_history_message),
+                            activity.getString(R.string.air_dossier_clear_history), R.drawable.kq_ic_trash, true,
+                            () -> {
                     closeDossier(true);
                     new Thread(() -> {
                         FriendHistory.clearHere(key);
@@ -3266,17 +3280,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         // E21: asked from below, the verb on the button in the danger colour. Redesign v2 (the kit's block, C08): the
         // card with their tile over the question, the verb with the ban glyph; the same words and the same answer.
-        final AirTileView hero = new AirTileView(activity);
-        hero.setLargeInitials(activity.getResources().getDimension(R.dimen.kq_text_display));
-        hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));
-        if (s.photo != null && s.photo.loadable)
-        {
-            hero.showPhoto(true);
-            ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView());
-        }
-        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        final int side = activity.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
-        AirQuestion.confirm(activity, AirScreenKit.centred(hero, side, side),
+        AirQuestion.confirm(activity, personHero(activity, key, s),
                             activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
                             activity.getString(R.string.air_dossier_block_message),
                             activity.getString(R.string.air_dossier_block), R.drawable.kq_ic_ban, true, () -> {

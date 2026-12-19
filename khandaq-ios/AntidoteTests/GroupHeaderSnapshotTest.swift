@@ -82,6 +82,9 @@ final class GroupHeaderSnapshotTest: SnapshotBaseTest {
         }
         let title = screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first
         XCTAssertNotNil(title?.presenceLivePart, "nothing of \(title?.presence ?? "") is live", file: file, line: line)
+        // The window takes the direction of the language as the app's windows do (HeaderBarSnapshotTest).
+        AppLanguage.applyDirection(to: screens.window)
+        bar.layoutIfNeeded()
         FBSnapshotVerifyView(bar, identifier: identifier, file: file, line: line)
     }
 }

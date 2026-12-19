@@ -9,8 +9,8 @@ direction, its addresses and its links. Russian stays written by hand in web/ru/
 
 The script also writes, in every page of every language, the two regions between its markers: the
 hreflang alternates (plus, on the English pages, the one inline script that sends a visitor to the
-language they chose or their browser asks for) and the language picker; and web/sitemap.xml; and,
-per generated language, the words of the invitation page (web/<code>/link.json, which web/assets/link.js
+language they chose or their browser asks for) and the language picker; and web/sitemap.xml; and the
+region of web/style.css that paints the picker's flags; and, per generated language, the words of the invitation page (web/<code>/link.json, which web/assets/link.js
 fetches) and of the scripts (a JSON block in the page, which site.js and visit-stats.js read).
 
 Inline markup in a run is written as numbered placeholders, <t1>...</t1> for an element that wraps
@@ -732,6 +732,8 @@ GLOBE = ('<svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle
 
 FLAGS = WEB / "assets" / "flags"
 FLAG_WIDTH = 24
+FLAGS_CSS_BEGIN = "/* KHANDAQ-FLAGS-BEGIN: written by scripts/build-site-languages.py, do not edit */"
+FLAGS_CSS_END = "/* KHANDAQ-FLAGS-END */"
 # Regional indicator letters: what an emoji flag is made of, and what Windows draws as two letters.
 EMOJI_FLAG = re.compile("[\U0001F1E6-\U0001F1FF]")
 
@@ -743,20 +745,54 @@ NO_FLAG = ('<svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24"
            'c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg>')
 
 
-def flag_image(country: str | None) -> str:
-    """A flag of the picker as an image (web/assets/flags, MIT): Windows has no flag emoji. Its width and
-    height are set from the file, so nothing moves when it arrives; alt is empty, the name is the label.
-    A language with no flag gets the neutral mark."""
-    if country is None:
-        return NO_FLAG
+def flag_size(country: str) -> tuple[int, int]:
+    """The width and height of a flag's file in web/assets/flags."""
     path = FLAGS / f"{country}.png"
     data = path.read_bytes() if path.is_file() else b""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise SystemExit(f"ERROR: no flag image web/assets/flags/{country}.png")
     width, height = struct.unpack(">II", data[16:24])
-    shown = max(1, round(FLAG_WIDTH * height / width))
-    return (f'<img class="lang-flag" src="/assets/flags/{country}.png" width="{FLAG_WIDTH}" height="{shown}" '
-            f'alt="" decoding="async" loading="lazy">')
+    return width, height
+
+
+def flag_mark(country: str | None) -> str:
+    """A flag of the picker (web/assets/flags, MIT; Windows has no flag emoji): a box that style.css paints with
+    the flag (flags_css), hidden from a screen reader, which reads the language's name beside it once. Not an
+    <img>: it says nothing the name does not, and an image with an empty alt was the audits' "alt text missing"
+    on every page (19.12.2026). A language with no flag gets the neutral mark."""
+    if country is None:
+        return NO_FLAG
+    flag_size(country)
+    return f'<span class="lang-flag lang-flag--{country}" aria-hidden="true"></span>'
+
+
+def flags_css(indent: str) -> str:
+    """The region of style.css that paints each flag of languages.json on its box, 24 px wide in the proportions
+    of its file, as the images were drawn: nothing in the list moves."""
+    lines = [FLAGS_CSS_BEGIN]
+    for country in sorted({lang["flag"] for lang in LANGS if lang["flag"]}):
+        width, height = flag_size(country)
+        # As every url() of style.css: relative to /style.css, which is what check-site-csp-assets.py reads.
+        lines += ["", f".lang-flag--{country} {{", f'  background-image: url("assets/flags/{country}.png");',
+                  f"  aspect-ratio: {width} / {height};", "}"]
+    lines += ["", FLAGS_CSS_END]
+    return ("\n" + indent).join(lines)
+
+
+IMG = re.compile(r"<img\b[^>]*>")
+
+
+def image_problems(pages: dict[Path, str]) -> list[str]:
+    """A problem for each <img> of a page whose alt has no words: an image either says what it shows, in the
+    page's language, or is a picture with nothing to say and belongs to CSS (the flags, 19.12.2026)."""
+    problems = []
+    for path, text in pages.items():
+        rel = path.relative_to(WEB).as_posix()
+        for tag in IMG.findall(text):
+            alt = re.search(r'\salt="([^"]*)"', tag)
+            if not alt or not html.unescape(alt.group(1)).strip():
+                problems.append(f"{page_code(rel)}: an <img> without words in its alt on {rel}: {tag[:90]}")
+    return problems
 
 
 def pick_region(group: str, code: str, indent: str, words_of, buttons: bool = False) -> str:
@@ -780,7 +816,7 @@ def pick_region(group: str, code: str, indent: str, words_of, buttons: bool = Fa
         mark = ' aria-current="true"' if lang["code"] == code else ""
         english = "" if lang["english"] == lang["native"] else (
             f' <span class="lang-native">(<bdi lang="{lang["hreflang"]}">{escape_text(lang["native"])}</bdi>)</span>')
-        inner = (flag_image(lang["flag"]) +
+        inner = (flag_mark(lang["flag"]) +
                  f'<span class="lang-name"><span lang="en">{escape_text(lang["english"])}</span>{english}</span>')
         if buttons:
             lines.append(f'      <li><button type="button" data-lang="{lang["code"]}" data-names="{escape_attr(names)}"{mark}>{inner}</button></li>')
@@ -1112,12 +1148,19 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
     problems += [f"ru: missing: {m}" for m in sorted(set(ru.missing))]
     problems += [f"ru: broken: {b}" for b in sorted(set(ru.broken))]
     files[WEB / "sitemap.xml"] = sitemap()
+    # The flags of the picker are painted by style.css (flags_css).
+    style = (WEB / "style.css").read_text(encoding="utf-8")
+    files[WEB / "style.css"] = replace_region(style, FLAGS_CSS_BEGIN, FLAGS_CSS_END, flags_css, "style.css")
     # Not one emoji flag in any page written here: they are images now.
     for path, text in files.items():
         if path.suffix == ".html" and EMOJI_FLAG.search(text):
             problems.append(f"{path.relative_to(ROOT)}: an emoji flag; the picker shows the images of web/assets/flags")
     problems += shared_name_problems(files)
     problems += title_problems(files)
+    # Every page of web/, those written here as they are now: no <img> without words in its alt.
+    pages = {path: path.read_text(encoding="utf-8") for path in WEB.rglob("*.html")}
+    pages.update({path: text for path, text in files.items() if path.suffix == ".html"})
+    problems += image_problems(pages)
     if allow_missing:
         problems = [p for p in problems if ": missing: " not in p and "no catalog" not in p]
     return files, problems, list(source.values())

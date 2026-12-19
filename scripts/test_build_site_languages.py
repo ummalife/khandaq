@@ -223,14 +223,22 @@ class Translations(unittest.TestCase):
 
 
 class Flags(unittest.TestCase):
-    def test_the_picker_shows_flag_images_with_their_size_and_no_emoji(self):
+    def test_the_picker_paints_its_flags_by_css_hidden_from_a_screen_reader_and_no_emoji(self):
         region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
-        images = re.findall(r'<img class="lang-flag" src="/assets/flags/([a-z]{2})\.png" width="24" '
-                            r'height="(\d+)" alt="" decoding="async" loading="lazy">', region)
-        self.assertEqual([country for country, _ in images], [lang["flag"] for lang in bs.LANGS if lang["flag"]])
-        self.assertEqual(dict(images)["gb"], "12")  # 100 x 50
-        self.assertEqual(dict(images)["al"], "17")  # 100 x 71
+        flags = re.findall(r'<span class="lang-flag lang-flag--([a-z]{2})" aria-hidden="true"></span>', region)
+        self.assertEqual(flags, [lang["flag"] for lang in bs.LANGS if lang["flag"]])
+        self.assertNotIn("<img", region)
         self.assertIsNone(bs.EMOJI_FLAG.search(region))
+
+    def test_each_flag_has_its_rule_in_the_proportions_of_its_file(self):
+        css = bs.flags_css("")
+        rules = dict(re.findall(r'\.lang-flag--([a-z]{2}) \{\n  background-image: url\("assets/flags/\1\.png"\);\n'
+                                r'  aspect-ratio: (\d+ / \d+);\n\}', css))
+        self.assertEqual(sorted(rules), sorted({lang["flag"] for lang in bs.LANGS if lang["flag"]}))
+        self.assertEqual(rules["ru"], "100 / 67")
+        self.assertEqual(rules["gb"], "100 / 50")
+        self.assertEqual(rules["al"], "100 / 71")
+        self.assertIn(css, (bs.WEB / "style.css").read_text(encoding="utf-8"))
 
     def test_the_summary_holds_the_name_for_a_wide_screen_and_the_code_for_a_phone(self):
         region = bs.pick_region("home", "pnb", "", lambda key: bs.words_in(None, key))
@@ -242,7 +250,7 @@ class Flags(unittest.TestCase):
 
     def test_a_language_without_a_flag_has_the_neutral_mark_in_its_place(self):
         region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
-        items = re.findall(r'<li><a [^>]*data-lang="([a-z]+)"[^>]*>(<img class="lang-flag" |<svg class="lang-flag '
+        items = re.findall(r'<li><a [^>]*data-lang="([a-z]+)"[^>]*>(<span class="lang-flag |<svg class="lang-flag '
                            r'lang-flag-none" )', region)
         self.assertEqual([(code, start.startswith("<svg")) for code, start in items],
                          [(lang["code"], lang["flag"] is None) for lang in bs.LANGS])
@@ -255,6 +263,23 @@ class Flags(unittest.TestCase):
                 continue
             self.assertEqual((bs.FLAGS / f"{lang['flag']}.png").read_bytes()[:4], b"\x89PNG", lang["code"])
         self.assertIn("MIT License", (bs.FLAGS / "LICENSE.txt").read_text(encoding="utf-8"))
+
+
+class Images(unittest.TestCase):
+    def test_an_image_without_words_in_its_alt_is_named(self):
+        pages = {
+            bs.WEB / "de" / "index.html": '<img src="/a.png" alt=""><img src="/b.png" alt="Ein Bild">',
+            bs.WEB / "index.html": '<p><img class="x" src="/c.png" width="2"></p>',
+            bs.WEB / "fr" / "index.html": '<img src="/d.png" alt="  ">',
+        }
+        self.assertEqual(bs.image_problems(pages), [
+            'de: an <img> without words in its alt on de/index.html: <img src="/a.png" alt="">',
+            'en: an <img> without words in its alt on index.html: <img class="x" src="/c.png" width="2">',
+            'fr: an <img> without words in its alt on fr/index.html: <img src="/d.png" alt="  ">',
+        ])
+
+    def test_data_alt_is_not_alt(self):
+        self.assertEqual(len(bs.image_problems({bs.WEB / "index.html": '<img src="/a.png" data-alt="Words">'})), 1)
 
 
 class Redirect(unittest.TestCase):

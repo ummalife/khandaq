@@ -8,11 +8,12 @@
 //
 // The pages come from this checkout through a server of its own on 127.0.0.1, at nginx's addresses
 // (/changelog, /<code>/, /downloads/). Every other request fails in the browser: nothing leaves the
-// machine. Needs Chrome, or Edge, and a Node with WebSocket (22, or 20 and 21 with
-// --experimental-websocket).
+// machine. It runs on the Windows machine with its Edge, as a step of the site's deploy
+// (scripts/deploy-site.sh) and by hand, about 15 s; never on the Mac, whose only Chrome is the owner's
+// browser. Node with WebSocket: 22, or 20 and 21 with --experimental-websocket.
 //
-// Usage: node scripts/check-site-overflow.mjs [--chrome PATH] [--width 360] [--theme light|dark] [--tabs 6] [--optional]
-// --optional: without Chrome, say so and pass (design/check.sh runs it so on a machine that has none).
+// Usage: node --experimental-websocket scripts/check-site-overflow.mjs [--width 360] [--theme light|dark] [--tabs 6]
+//        [--chrome PATH]   (another browser than Edge, one that is nobody's own)
 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
@@ -23,35 +24,23 @@ import { Cdp, Page, launchChrome, sleep } from "../design/system/cdp.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WEB = path.join(ROOT, "web");
 const LANGS = JSON.parse(readFileSync(path.join(ROOT, "tools", "site-i18n", "languages.json"), "utf8")).languages;
-const CHROMES = [
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-];
+const EDGE = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "application/javascript", ".json": "application/json",
   ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2",
   ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
 };
 
-const USAGE = "usage: node scripts/check-site-overflow.mjs [--chrome PATH] [--width 360] [--theme light|dark] [--tabs 6] [--optional]";
+const USAGE = "usage: node --experimental-websocket scripts/check-site-overflow.mjs [--width 360] [--theme light|dark] [--tabs 6] [--chrome PATH]";
 
 function parseArgs(argv) {
-  const args = { chrome: process.env.CHROME || CHROMES.find((file) => existsSync(file)), width: "360", theme: "light", tabs: "6",
-                 optional: false };
-  for (let i = 0; i < argv.length; i += 1) {
+  const args = { chrome: EDGE, width: "360", theme: "light", tabs: "6" };
+  for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i];
-    if (key === "--optional") {
-      args.optional = true;
-      continue;
-    }
     if (!["--chrome", "--width", "--theme", "--tabs"].includes(key) || argv[i + 1] === undefined) {
       throw new Error(USAGE);
     }
     args[key.slice(2)] = argv[i + 1];
-    i += 1;
   }
   if (!/^[1-9]\d*$/.test(args.width) || !/^[1-9]\d*$/.test(args.tabs) || !["light", "dark"].includes(args.theme)) {
     throw new Error(USAGE);
@@ -137,12 +126,9 @@ async function check(page, origin, address) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!args.chrome || !existsSync(args.chrome)) {
-    if (args.optional) {
-      console.log(`site at ${args.width} px: no Chrome found, skipped (pass --chrome PATH or set CHROME)`);
-      return;
-    }
-    throw new Error("no Chrome found: pass --chrome PATH or set CHROME");
+  if (!existsSync(args.chrome)) {
+    throw new Error(`no browser at ${args.chrome}. This check runs on the Windows machine with Edge: ` +
+                    "node --experimental-websocket scripts/check-site-overflow.mjs (never on the Mac: its Chrome is the owner's)");
   }
   const width = Number(args.width);
   const server = await serve();

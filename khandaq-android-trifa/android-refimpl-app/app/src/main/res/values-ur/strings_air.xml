@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">کشادہ</string>
     <string name="air_settings_text_default">ڈیفالٹ</string>
     <string name="air_settings_text_preview">پری ویو</string>
+    <string name="air_settings_text_preview_reply">ٹھیک ہے، شکریہ!</string>
+    <string name="air_settings_text_preview_ask">اور یاد دلا دینا کہ کتنا پانی لینا ہے</string>
     <string name="air_settings_notifications">نوٹیفکیشنز</string>
     <string name="air_settings_transfer">پروفائل کی منتقلی</string>
     <string name="air_settings_network">نیٹ ورک</string>

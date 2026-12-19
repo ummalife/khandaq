@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">کھلا</string>
     <string name="air_settings_text_default">اصل</string>
     <string name="air_settings_text_preview">جھلک</string>
+    <string name="air_settings_text_preview_reply">ٹھیک اے، شکریہ!</string>
+    <string name="air_settings_text_preview_ask">تے مینوں یاد کرا دیݨا کہ کِنا پاݨی لے کے جاݨا اے</string>
     <string name="air_settings_notifications">اطلاعاں</string>
     <string name="air_settings_transfer">پروفائل دی منتقلی</string>
     <string name="air_settings_network">نیٹ ورک</string>

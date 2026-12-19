@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Weit</string>
     <string name="air_settings_text_default">Standard</string>
     <string name="air_settings_text_preview">Vorschau</string>
+    <string name="air_settings_text_preview_reply">Prima, danke!</string>
+    <string name="air_settings_text_preview_ask">Und erinnere mich, wie viel Wasser ich mitnehmen soll</string>
     <string name="air_settings_notifications">Benachrichtigungen</string>
     <string name="air_settings_transfer">Profilübertragung</string>
     <string name="air_settings_network">Netzwerk</string>

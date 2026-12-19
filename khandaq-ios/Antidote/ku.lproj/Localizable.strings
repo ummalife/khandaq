@@ -1100,6 +1100,11 @@
 
 "settings_text_preview" = "Pêşdîtin";
 
+/* KHANDAQ (19.12.2026): the words of the preview of the text settings (AirTypePreview, as AirTextPreview on Android), after Amina's line in Arabic: our answer quoting it and our next message, as in the site's chat scene. */
+"settings_text_preview_reply" = "Baş e, spas!";
+
+"settings_text_preview_ask" = "Û bîne bîra min ka ez çiqas av bibim";
+
 "settings_theme_system" = "Wek pergalê";
 
 "settings_theme_light" = "Ronî";

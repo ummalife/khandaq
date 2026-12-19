@@ -671,6 +671,8 @@
 "settings_chat_list_regular" = "Обычный";
 "settings_chat_list_compact" = "Компактный";
 "settings_text_preview" = "Как это выглядит";
+"settings_text_preview_reply" = "Хорошо, спасибо!";
+"settings_text_preview_ask" = "И напомни, сколько брать воды";
 "settings_theme_system" = "Как в системе";
 "settings_theme_light" = "Светлая";
 "settings_theme_dark" = "Тёмная";

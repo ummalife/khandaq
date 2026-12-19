@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
 import com.zoffcc.applications.sorm.Message;
@@ -21,10 +22,13 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
 
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Font settings"): a short conversation in the person's text settings,
- * drawn by the entries of a conversation themselves (air_entry_text, AirTranscript), as AirTypePreview on iOS: Arabic
- * with its marks and English from the other side, a reply in Russian with a quote, our mark, and English with Russian.
- * It draws itself again when a choice of the text settings or the faces comes in (ProfileAppearance.generation),
- * checked before a frame, so it does no work at rest. TalkBack hears it as one element, "Preview".
+ * drawn by the entries of a conversation themselves (air_entry_text, AirTranscript), as AirTypePreview on iOS: Amina's
+ * line in Arabic with its marks, the sample of that script and of its face whatever the interface's language, then our
+ * answer with its quote and our next message in the interface's language, with our mark (19.12.2026: the words of the
+ * site's chat scene, everyday and in every language of the apps; before, a greeting with an English tail and lines
+ * that mixed English and Russian). It draws itself again when a choice of the text settings or the faces comes in
+ * (ProfileAppearance.generation), checked before a frame, so it does no work at rest. TalkBack hears it as one
+ * element, "Preview".
  */
 @SuppressLint("ViewConstructor")
 final class AirTextPreview extends LinearLayout
@@ -32,16 +36,20 @@ final class AirTextPreview extends LinearLayout
     /** The person of the preview; never a key of anyone the app knows (all zeros). */
     static final String PERSON = "0000000000000000000000000000000000000000000000000000000000000000";
 
-    /** One message of the preview: ours or theirs, its words, its time (hour, minute), and whether it quotes. */
+    /**
+     * One message of the preview: ours or theirs, its words (a string of the interface, or 0 for the Arabic sample),
+     * its time (hour, minute), and whether it quotes the first.
+     */
     static final class Line
     {
         final boolean ours;
-        final String words;
+        @StringRes
+        final int words;
         final int hour;
         final int minute;
         final boolean quotes;
 
-        Line(final boolean ours, final String words, final int hour, final int minute, final boolean quotes)
+        Line(final boolean ours, @StringRes final int words, final int hour, final int minute, final boolean quotes)
         {
             this.ours = ours;
             this.words = words;
@@ -51,11 +59,17 @@ final class AirTextPreview extends LinearLayout
         }
     }
 
-    /** The words of iOS's preview; the Arabic comma keeps the Latin after it on its side (a period would not). */
+    /**
+     * Amina's line, "I will send the packing list tonight" in Arabic with its marks, as the site's chat scene has it in
+     * Arabic: the sample of the Arabic script and of its face (Font per script) in every language of the interface,
+     * alone in its bubble. iOS's AirTypePreview has the same words.
+     */
+    static final String ARABIC = "سَأُرْسِلُ قَائِمَةَ الأَغْرَاضِ مَسَاءً";
+    /** The lines of iOS's preview: Amina's Arabic, our answer quoting it, our next message. */
     static final Line[] LINES = {
-            new Line(false, "السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللهِ، peace be upon you", 10, 2, false),
-            new Line(true, "Ва алейкум ас-салям! Как дела?", 10, 3, true),
-            new Line(false, "Alhamdulillah, all is well. Увидимся в пятницу?", 10, 4, false)};
+            new Line(false, 0, 10, 2, false),
+            new Line(true, R.string.air_settings_text_preview_reply, 10, 3, true),
+            new Line(true, R.string.air_settings_text_preview_ask, 10, 4, false)};
     /** The name over the quote. */
     static final String QUOTED = "Amina";
 
@@ -130,8 +144,9 @@ final class AirTextPreview extends LinearLayout
             {
                 continue;
             }
-            final Message m = message(i, LINES[i]);
-            final MessageReplyHelper.ParsedMessage parsed = parsed(LINES[i]);
+            final String words = words(getContext(), LINES[i]);
+            final Message m = message(i, LINES[i], words);
+            final MessageReplyHelper.ParsedMessage parsed = parsed(LINES[i], words);
             AirTranscript.beforeText(text, m, parsed);
             text.setAutoLinkText(parsed.bodyText);
             AirTranscript.bindText(entry, m, parsed, false);
@@ -141,9 +156,16 @@ final class AirTextPreview extends LinearLayout
         }
     }
 
-    /** A message of the preview: never stored, with an id no message has, delivered when it is ours. */
+    /** The words of a line in the interface's language; the Arabic sample is Arabic in every one. */
     @NonNull
-    static Message message(final int index, @NonNull final Line line)
+    static String words(@NonNull final Context context, @NonNull final Line line)
+    {
+        return line.words == 0 ? ARABIC : context.getString(line.words);
+    }
+
+    /** A message of the preview with its words: never stored, with an id no message has, delivered when it is ours. */
+    @NonNull
+    static Message message(final int index, @NonNull final Line line, @NonNull final String words)
     {
         final Message m = new Message();
         m.id = -1000L - index;
@@ -151,7 +173,7 @@ final class AirTextPreview extends LinearLayout
         m.tox_friendpubkey = PERSON;
         m.direction = line.ours ? 1 : 0;
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_TYPE_TEXT.value;
-        m.text = line.words;
+        m.text = words;
         m.read = line.ours;
         final Calendar at = Calendar.getInstance();
         at.set(Calendar.HOUR_OF_DAY, line.hour);
@@ -163,18 +185,18 @@ final class AirTextPreview extends LinearLayout
         return m;
     }
 
-    /** Its words, and the quote of the first message over the one that answers it. */
+    /** Its words, and the quote of the first message, Amina's Arabic, over the one that answers it. */
     @NonNull
-    static MessageReplyHelper.ParsedMessage parsed(@NonNull final Line line)
+    static MessageReplyHelper.ParsedMessage parsed(@NonNull final Line line, @NonNull final String words)
     {
         final MessageReplyHelper.ParsedMessage parsed = new MessageReplyHelper.ParsedMessage();
-        parsed.bodyText = line.words;
+        parsed.bodyText = words;
         if (line.quotes)
         {
             final MessageReplyHelper.ReplyMeta quote = new MessageReplyHelper.ReplyMeta();
             quote.senderName = QUOTED;
             quote.shownName = QUOTED;
-            quote.previewText = LINES[0].words;
+            quote.previewText = ARABIC;
             quote.localMessageId = -1000L;
             parsed.reply = quote;
         }

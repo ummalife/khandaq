@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">E lirshme</string>
     <string name="air_settings_text_default">Parazgjedhja</string>
     <string name="air_settings_text_preview">Pamje paraprake</string>
+    <string name="air_settings_text_preview_reply">Mirë, faleminderit!</string>
+    <string name="air_settings_text_preview_ask">Dhe më kujto sa ujë të marr</string>
     <string name="air_settings_notifications">Njoftimet</string>
     <string name="air_settings_transfer">Transferimi i profilit</string>
     <string name="air_settings_network">Rrjeti</string>

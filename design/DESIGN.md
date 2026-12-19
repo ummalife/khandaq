@@ -3629,7 +3629,13 @@ direction of a paragraph by its first strong letter (as now); the digits of the 
 | Chat list | Regular or Compact | Compact for a new profile; what it shows today for one that exists |
 
 A live preview on the same screen: a short conversation with Arabic with marks, Russian and English, a quote, a
-time and the statuses, drawn by the real bubble component. "Default" puts the section back. These rows stand in
+time and the statuses, drawn by the real bubble component. Since 19.12.2026 every line but one is in the language of
+the interface, everyday words with no greeting of a faith: Amina's line alone is Arabic with its marks in every
+language, the sample of that script and of its face, and nothing of another script follows it in its bubble; our
+answer quoting it and our next message are the words of the site's chat scene ("Fine, thanks!", "And remind me how
+much water to take"), in each of the 37 languages from the translation memory, the same on iOS and Android. Before,
+a greeting with an English tail and lines that mixed English and Russian stood there in every language.
+"Default" puts the section back. These rows stand in
 Appearance, beside the theme and the background that share the preview; text formatting and smileys stand in
 Chats (03.12.2026).
 
@@ -3731,8 +3737,9 @@ Chats (03.12.2026).
   new theme, never during a call; a profile that opens under an activity made at M makes it again before anything
   starts (`ProfileStore.applyRecreates`); the sign-in and the first launch, before a profile opens, are at M. Default
   puts the interface size back too. Over the message size stands the preview of iOS, its words, times and quote:
-  Arabic with its marks and English from the other side, a reply in Russian with its quote and our mark, English with
-  Russian, drawn by the entries of a conversation themselves (`AirTextPreview`, `air_entry_text`, `AirTranscript`) and
+  Amina's Arabic with its marks from the other side, our answer quoting it and our next message in the interface's
+  language with our mark (19.12.2026; before, English and Russian mixed with the Arabic), drawn by the entries of a
+  conversation themselves (`AirTextPreview`, `air_entry_text`, `AirTranscript`) and
   drawn again when a choice of the size, Heavier, the spacing or the faces comes in; TalkBack hears it as one element,
   "Preview".
 - **Migration.** Android's seven steps (11, 14, 17, 21, 26, 32, 48 sp) become 80 %, XS, M, XL, 155 %, 190 % and

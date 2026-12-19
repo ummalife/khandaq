@@ -7524,8 +7524,9 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
 /**
  KHANDAQ (task 25, docs/APP-LANGUAGES.md 6, "How a batch is verified"): pictures for the eyes of the languages of the app,
  only with TEST_RUNNER_KQ_LANG_SHOTS set to a folder and TEST_RUNNER_KQ_LANG_SHOTS_LANGS to languages the build offers
- ("fa,hi,ar"): a conversation of a group with a reply and a file (times and a size in view), the chat list, and Settings
- > Language, in the light theme. A profile of the test's own; nothing is checked but that each screen
+ ("fa,hi,ar"): a conversation of a group with a reply and a file (times and a size in view), the chat list, Settings
+ > Language, and since 19.12.2026 Settings > Appearance with the preview of the text settings (Amina's Arabic, our two
+ messages in the language), in the light theme. A profile of the test's own; nothing is checked but that each screen
  opened in its language.
  */
 final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
@@ -7566,6 +7567,7 @@ final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
             try shootList(into: folder.appendingPathComponent("list-\(language).png"))
             closeGroupScreen()
             try shootSettings(into: folder.appendingPathComponent("settings-\(language).png"))
+            try shootAppearance(into: folder.appendingPathComponent("appearance-\(language).png"))
         }
     }
 
@@ -7613,12 +7615,20 @@ final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
         try shoot(into: file)
     }
 
+    /// Settings > Appearance whole, tall enough for the preview of the text settings under the message size.
+    private func shootAppearance(into file: URL) throws {
+        let appearance = AirAppearanceController()
+        try show(UINavigationController(rootViewController: appearance), height: 1820)
+        XCTAssertEqual(appearance.title, String(localized: "air_settings_appearance"))
+        try shoot(into: file)
+    }
+
     /// `controller` alone in a window of the app's scene, light, laid out in the direction of the language.
-    private func show(_ controller: UIViewController) throws {
+    private func show(_ controller: UIViewController, height: CGFloat = 844) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
                                   "the app has no scene")
         let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: height)
         window.rootViewController = controller
         window.isHidden = false
         window.layoutIfNeeded()

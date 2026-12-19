@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Keng</string>
     <string name="air_settings_text_default">Odatiy</string>
     <string name="air_settings_text_preview">Namuna</string>
+    <string name="air_settings_text_preview_reply">Yaxshi, rahmat!</string>
+    <string name="air_settings_text_preview_ask">Yana qancha suv olish kerakligini eslatib qo‘ying</string>
     <string name="air_settings_notifications">Bildirishnomalar</string>
     <string name="air_settings_transfer">Profilni ko‘chirish</string>
     <string name="air_settings_network">Tarmoq</string>

@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">ሰፊ</string>
     <string name="air_settings_text_default">ነባሪ</string>
     <string name="air_settings_text_preview">ቅድመ-እይታ</string>
+    <string name="air_settings_text_preview_reply">እሺ፣ አመሰግናለሁ!</string>
+    <string name="air_settings_text_preview_ask">ምን ያህል ውሃ መያዝ እንዳለብኝም አስታውሺኝ</string>
     <string name="air_settings_notifications">ማሳወቂያዎች</string>
     <string name="air_settings_transfer">የመገለጫ ዝውውር</string>
     <string name="air_settings_network">አውታረ መረብ</string>

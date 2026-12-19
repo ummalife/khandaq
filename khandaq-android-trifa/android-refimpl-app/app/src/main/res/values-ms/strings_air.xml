@@ -303,6 +303,8 @@
     <string name="air_line_relaxed">Lapang</string>
     <string name="air_settings_text_default">Lalai</string>
     <string name="air_settings_text_preview">Pratonton</string>
+    <string name="air_settings_text_preview_reply">Baik, terima kasih!</string>
+    <string name="air_settings_text_preview_ask">Dan ingatkan saya berapa banyak air perlu dibawa</string>
     <string name="air_settings_notifications">Pemberitahuan</string>
     <string name="air_settings_transfer">Pemindahan profil</string>
     <string name="air_settings_network">Rangkaian</string>

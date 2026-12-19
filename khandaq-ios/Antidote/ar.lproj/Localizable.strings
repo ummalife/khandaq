@@ -655,6 +655,8 @@
 "settings_chat_list_regular" = "عادية";
 "settings_chat_list_compact" = "مضغوطة";
 "settings_text_preview" = "معاينة";
+"settings_text_preview_reply" = "حسنًا، شكرًا!";
+"settings_text_preview_ask" = "وذكّرني كم ماءً نأخذ";
 "settings_theme_system" = "حسب النظام";
 "settings_theme_light" = "فاتح";
 "settings_theme_dark" = "داكن";

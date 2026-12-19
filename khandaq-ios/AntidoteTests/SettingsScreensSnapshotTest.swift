@@ -459,9 +459,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(preview, identifier: "largest")
     }
 
-    /// KHANDAQ (task 16, stage 4): the preview in the system's face for Latin and Cyrillic and Naskh for Arabic: the
-    /// English and the Russian in the system's face, the Arabic with its marks in Naskh, our own words (the name in
-    /// the quote, the times) still Plex.
+    /// KHANDAQ (task 16, stage 4): the preview in the system's face for Latin and Cyrillic and Naskh for Arabic: our
+    /// words in the test's English in the system's face, Amina's Arabic with its marks in Naskh, our own words of the
+    /// app (the name in the quote, the times) still Plex.
     func testTheTextPreviewInTheSystemsLatinAndNaskh() {
         ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
         defer { ThemeAppearance.closeProfile() }

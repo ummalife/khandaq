@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Pana</string>
     <string name="air_settings_text_default">Chaguomsingi</string>
     <string name="air_settings_text_preview">Jinsi inavyoonekana</string>
+    <string name="air_settings_text_preview_reply">Sawa, asante!</string>
+    <string name="air_settings_text_preview_ask">Na unikumbushe tubebe maji kiasi gani</string>
     <string name="air_settings_notifications">Arifa</string>
     <string name="air_settings_transfer">Uhamishaji wa wasifu</string>
     <string name="air_settings_network">Mtandao</string>

@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Geniş</string>
     <string name="air_settings_text_default">Varsayılan</string>
     <string name="air_settings_text_preview">Önizleme</string>
+    <string name="air_settings_text_preview_reply">Tamam, sağ ol!</string>
+    <string name="air_settings_text_preview_ask">Ne kadar su alacağımı da hatırlat</string>
     <string name="air_settings_notifications">Bildirimler</string>
     <string name="air_settings_transfer">Profil aktarımı</string>
     <string name="air_settings_network">Ağ</string>

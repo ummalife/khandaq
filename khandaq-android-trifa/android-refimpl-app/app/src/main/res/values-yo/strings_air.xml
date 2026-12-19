@@ -303,6 +303,8 @@
     <string name="air_line_relaxed">Fífẹ̀</string>
     <string name="air_settings_text_default">Ti àtilẹ̀wá</string>
     <string name="air_settings_text_preview">Àwòtẹ́lẹ̀</string>
+    <string name="air_settings_text_preview_reply">Ó dáa, ẹ ṣeun!</string>
+    <string name="air_settings_text_preview_ask">Ẹ sì rán mi létí iye omi tí màá gbé dání</string>
     <string name="air_settings_notifications">Ìfitónilétí</string>
     <string name="air_settings_transfer">Gbígbé profáìlì</string>
     <string name="air_settings_network">Nẹ́tíwọ́ọ̀kì</string>

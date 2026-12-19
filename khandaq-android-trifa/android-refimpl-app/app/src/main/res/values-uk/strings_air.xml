@@ -333,6 +333,8 @@
     <string name="air_line_relaxed">Вільний</string>
     <string name="air_settings_text_default">Типово</string>
     <string name="air_settings_text_preview">Попередній перегляд</string>
+    <string name="air_settings_text_preview_reply">Добре, дякую!</string>
+    <string name="air_settings_text_preview_ask">І нагадай, скільки брати води</string>
     <string name="air_settings_notifications">Сповіщення</string>
     <string name="air_settings_transfer">Перенесення профілю</string>
     <string name="air_settings_network">Мережа</string>

@@ -323,6 +323,8 @@
     <string name="air_line_relaxed">Espaçado</string>
     <string name="air_settings_text_default">Padrão</string>
     <string name="air_settings_text_preview">Prévia</string>
+    <string name="air_settings_text_preview_reply">Combinado, valeu!</string>
+    <string name="air_settings_text_preview_ask">E me lembra quanta água levar</string>
     <string name="air_settings_notifications">Notificações</string>
     <string name="air_settings_transfer">Transferência de perfil</string>
     <string name="air_settings_network">Rede</string>

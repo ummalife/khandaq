@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">کليل</string>
     <string name="air_settings_text_default">شروعاتي</string>
     <string name="air_settings_text_preview">جھلڪ</string>
+    <string name="air_settings_text_preview_reply">ٺيڪ، مهرباني!</string>
+    <string name="air_settings_text_preview_ask">۽ مون کي ياد ڏيارجو ته ڪيترو پاڻي کڻڻو آهي</string>
     <string name="air_settings_notifications">نوٽيفڪيشن</string>
     <string name="air_settings_transfer">پروفائل جي منتقلي</string>
     <string name="air_settings_network">نيٽ ورڪ</string>

@@ -313,6 +313,8 @@
     <string name="air_line_relaxed">Кең</string>
     <string name="air_settings_text_default">Әдепкі</string>
     <string name="air_settings_text_preview">Алдын ала көру</string>
+    <string name="air_settings_text_preview_reply">Жарайды, рақмет!</string>
+    <string name="air_settings_text_preview_ask">Қанша су алу керек екенін де еске салшы</string>
     <string name="air_settings_notifications">Хабарландырулар</string>
     <string name="air_settings_transfer">Профильді тасымалдау</string>
     <string name="air_settings_network">Желі</string>

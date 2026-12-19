@@ -600,6 +600,27 @@ public class YourColoursTest
         return found;
     }
 
+    /**
+     * The words of a line of the text preview in a language (strings_air.xml of its folder), found by the name of its
+     * string in R, as the app's resources are not loaded here; Amina's Arabic is the same in every language.
+     */
+    private static String previewWords(final AirTextPreview.Line line, final Map<String, String> words)
+            throws IllegalAccessException
+    {
+        if (line.words == 0)
+        {
+            return AirTextPreview.ARABIC;
+        }
+        for (final java.lang.reflect.Field field : org.khandaq.messenger.R.string.class.getFields())
+        {
+            if (field.getType() == int.class && field.getInt(null) == line.words)
+            {
+                return words.get(field.getName());
+            }
+        }
+        throw new AssertionError("no string " + line.words);
+    }
+
     private static final String[] WORDS = {
             "air_colours_title", "air_colours_on", "air_colours_side_light", "air_colours_side_dark",
             "air_colours_accent", "air_colours_own", "air_colours_other", "air_colours_ground", "air_colours_themes",
@@ -774,14 +795,14 @@ public class YourColoursTest
         float height = 12 * dp;
         for (final AirTextPreview.Line line : AirTextPreview.LINES)
         {
+            final String said = previewWords(line, words);
             final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            paint.setTypeface(line.words.matches(".*[\\u0600-\\u06FF].*")
+            paint.setTypeface(said.matches(".*[\\u0600-\\u06FF].*")
                               ? Typeface.createFromFile(new File(fonts(), "ibm_plex_sans_arabic_regular.ttf")) : d.latin);
             paint.setTextSize(13 * dp);
             paint.setColor(p[KqDerive.index((line.ours ? "bubble-own" : "bubble-other") + "-ink")]);
-            final int width = (int) Math.min(236 * dp, Math.ceil(paint.measureText(line.words)));
-            final StaticLayout layout = StaticLayout.Builder.obtain(line.words, 0, line.words.length(), paint, width)
-                                                            .build();
+            final int width = (int) Math.min(236 * dp, Math.ceil(paint.measureText(said)));
+            final StaticLayout layout = StaticLayout.Builder.obtain(said, 0, said.length(), paint, width).build();
             layouts.add(layout);
             height += layout.getHeight() + 30 * dp + 10 * dp;
         }

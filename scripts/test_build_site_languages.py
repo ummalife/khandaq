@@ -107,6 +107,8 @@ class RoundTrip(unittest.TestCase):
             made = made.replace("khandaq.org/changelog.html", "khandaq.org/changelog")
             # The screens of the language (class Shots).
             made = re.sub(r"(/assets/shots/[a-z0-9-]+?)-tr-(\d+\.webp)", r"\1-en-\2", made)
+            # and each with the stamp of its own file.
+            made, english = (re.sub(r"(/assets/shots/[a-z0-9.-]+)\?v=[0-9a-f]+", r"\1", text) for text in (made, english))
             # Entities and the characters they stand for are the same text.
             lines = lambda text: [line for line in html.unescape(text).splitlines() if line.strip()]  # noqa: E731
             self.assertEqual(lines(made), lines(english), rel)
@@ -129,8 +131,10 @@ class RoundTrip(unittest.TestCase):
 class Shots(unittest.TestCase):
     """The screens of a generated page are those of its language (site shots, 09.12.2026)."""
 
-    PAGE = ('<picture><source type="image/webp" srcset="/assets/shots/lock-en-400.webp 400w, '
-            '/assets/shots/ipad-en-800.webp 800w"><img src="/assets/shots/lock-en-400.jpg" alt=""></picture>')
+    # Each address with the stamp of its file (scripts/version-site-assets.py).
+    PAGE = ('<picture><source type="image/webp" srcset="/assets/shots/lock-en-400.webp?v=1111111111 400w, '
+            '/assets/shots/ipad-en-800.webp?v=2222222222 800w">'
+            '<img src="/assets/shots/lock-en-400.jpg?v=3333333333" alt=""></picture>')
 
     def setUp(self):
         import tempfile
@@ -153,17 +157,19 @@ class Shots(unittest.TestCase):
 
     def test_a_language_takes_its_own_screens_and_the_english_jpeg(self):
         made = self.write("de")
-        self.assertIn("/assets/shots/lock-de-400.webp 400w", made)
-        self.assertIn('src="/assets/shots/lock-en-400.jpg"', made)
+        # Its own screen with the stamp of its own file, here an empty one, in place of the English one and its stamp.
+        self.assertIn('srcset="/assets/shots/lock-de-400.webp?v=e3b0c44298 400w, ', made)
+        self.assertNotIn("1111111111", made)
+        self.assertIn('src="/assets/shots/lock-en-400.jpg?v=3333333333"', made)
         self.assertEqual(bs.MISSING_SHOTS, [])
 
     def test_the_ipad_falls_back_to_english_where_the_language_has_none(self):
-        self.assertIn("/assets/shots/ipad-en-800.webp 800w", self.write("de"))
+        self.assertIn("/assets/shots/ipad-en-800.webp?v=2222222222 800w", self.write("de"))
         self.assertEqual(bs.MISSING_SHOTS, [])
 
     def test_a_screen_every_language_needs_is_named_when_missing(self):
         made = self.write("fr")
-        self.assertIn("/assets/shots/lock-en-400.webp", made)
+        self.assertIn("/assets/shots/lock-en-400.webp?v=1111111111 400w", made)
         self.assertEqual(bs.MISSING_SHOTS, ["fr: no web/assets/shots/lock-fr-400.webp"])
 
 

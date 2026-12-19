@@ -55,6 +55,14 @@ VERSIONED = {
 # src="..." and href="..." in either quote style. The leading whitespace keeps data-src and
 # srcset out.
 ATTRIBUTE = re.compile(r"(\s(?:src|href)=)([\"'])(.*?)\2", re.S)
+# KHANDAQ (19.12.2026): the screens of the home page (web/assets/shots) are cached for a week like the rest of
+# /assets/, and they change with the apps, so their addresses carry a stamp too, in src and in srcset: the hash of
+# the file, which the server sends as it is (deploy-site.sh copies assets/; a picture is not minified). A page
+# that names a screen without its current stamp, or a screen that is not there, fails the check.
+SHOTS_PREFIX = "/assets/shots/"
+SRCSET = re.compile(r"(\ssrcset=)([\"'])(.*?)\2", re.S)
+# A candidate of a srcset: the address starts the value or follows a comma or a space.
+SHOT_IN_SRCSET = re.compile(r"(?<![^\s,])(/assets/shots/[A-Za-z0-9._-]+)(?:\?([^\s,]*))?")
 
 
 def page_address(page: Path) -> str:
@@ -110,6 +118,16 @@ def main() -> int:
     problems: list[str] = []
     unlisted: list[str] = []
     links = {address: 0 for address in VERSIONED}
+    absent: list[str] = []
+    shot_stamps: dict[str, str] = {}
+    shot_links = 0
+
+    def shot_stamp(address: str) -> str:
+        """The stamp of a screen, or "" when the file is not there."""
+        if address not in shot_stamps:
+            path = WEB / address.lstrip("/")
+            shot_stamps[address] = stamp_of(path.read_bytes()) if path.is_file() else ""
+        return shot_stamps[address]
     pages = sorted(WEB.rglob("*.html"))
     rewritten: list[str] = []
     for page in pages:
@@ -117,12 +135,39 @@ def main() -> int:
         name = page.relative_to(ROOT).as_posix()
         base = page_address(page)
 
+        def shot(written: str, address: str, query: str, source: str, at: int) -> str:
+            """A link to a screen as written, with the stamp of the file; a stamp that was not that is a problem.
+
+            source and at place the link for the report: the string being rewritten and where in it."""
+            nonlocal shot_links
+            shot_links += 1
+            stamp = shot_stamp(address)
+            line = source.count("\n", 0, at) + 1
+            if not stamp:
+                absent.append(f"{name}:{line}: {written}")
+                return written + (f"?{query}" if query else "")
+            want = f"v={stamp}"
+            if query != want:
+                found = f"carries ?{query}" if query else "carries no version"
+                problems.append(f"{name}:{line}: {written} {found}; the file is now ?{want}")
+            return f"{written}?{want}"
+
+        def restamp_srcset(m: re.Match[str]) -> str:
+            value = SHOT_IN_SRCSET.sub(
+                lambda c: shot(c.group(1), c.group(1), c.group(2) or "", m.string, m.start()), m.group(3))
+            return m.group(1) + m.group(2) + value + m.group(2)
+
         def restamp(m: re.Match[str]) -> str:
             value = m.group(3)
             parts = urlsplit(value)
             if parts.scheme not in ("", "http", "https") or parts.netloc not in ("", SITE_HOST):
                 return m.group(0)
             address = urlsplit(urljoin(base, parts.path)).path if not parts.netloc else parts.path
+            if address.startswith(SHOTS_PREFIX):
+                fixed = shot(value.split("?", 1)[0].split("#", 1)[0], address, parts.query, m.string, m.start())
+                if parts.fragment:
+                    fixed += "#" + parts.fragment
+                return m.group(1) + m.group(2) + fixed + m.group(2)
             if address not in VERSIONED:
                 if address.endswith((".css", ".js")):
                     line = text.count("\n", 0, m.start()) + 1
@@ -141,12 +186,17 @@ def main() -> int:
                 fixed += "#" + parts.fragment
             return m.group(1) + m.group(2) + fixed + m.group(2)
 
-        new_text = ATTRIBUTE.sub(restamp, text)
+        new_text = SRCSET.sub(restamp_srcset, ATTRIBUTE.sub(restamp, text))
         if new_text != text:
             rewritten.append(name)
             if not checking:
                 page.write_text(new_text, encoding="utf-8")
 
+    if absent:
+        print("FAIL: pages name screens that are not in web/assets/shots:", file=sys.stderr)
+        for line in absent:
+            print(f"  - {line}", file=sys.stderr)
+        return 1
     if unlisted:
         print("FAIL: pages link site stylesheets or scripts that are not versioned:", file=sys.stderr)
         for line in unlisted:
@@ -159,8 +209,11 @@ def main() -> int:
     for address, count in links.items():
         if count == 0:
             problems.append(f"no page under web/ links {address}: the check would pass vacuously")
+    if shot_links == 0:
+        problems.append(f"no page under web/ links a screen of {SHOTS_PREFIX}: the check would pass vacuously")
 
     summary = ", ".join(f"{address}?v={stamps[address]}" for address in VERSIONED)
+    summary += f"; {shot_links} links to {len(shot_stamps)} screens of {SHOTS_PREFIX}"
     total = sum(links.values())
     if checking:
         # What pr-cy reported, held as a gate: Lighthouse's rule applied to the published bytes.

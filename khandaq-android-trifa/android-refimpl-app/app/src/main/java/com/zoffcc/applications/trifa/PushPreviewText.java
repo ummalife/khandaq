@@ -227,10 +227,22 @@ final class PushPreviewText
                 }
                 break;
             case PushPreviewPayload.KIND_FILE:
-                // KHANDAQ (docs/NAMES.md §8): the file's name display-safe (one line too).
-                body = !NameRules.sanitizeDisplayText(p.body).isEmpty()
-                       ? labels.fileNamed(NameRules.sanitizeDisplayText(p.body)) : labels.file();
+            {
+                // KHANDAQ (docs/NAMES.md §8): the file's name display-safe (one line too). KHANDAQ (inbox #141, complaint
+                // 2, 19.12.2026): as a file that came over Tox is told (HelperMsgNotification.media_label_for_filename), a
+                // voice note by the rule of its name says Voice message, and a name that says nothing (a hash of 32 hex
+                // digits and more, a voice note's own name) the word File: it said "File: cff1995f235303b88c4ef...".
+                final String name = NameRules.sanitizeDisplayText(p.body);
+                if (AutoDownloadPreference.isVoiceNoteName(name))
+                {
+                    body = labels.voice();
+                }
+                else
+                {
+                    body = NameRules.isInternalFileName(name) ? labels.file() : labels.fileNamed(name);
+                }
                 break;
+            }
             default:
                 body = reactionBody(p, labels);
                 break;

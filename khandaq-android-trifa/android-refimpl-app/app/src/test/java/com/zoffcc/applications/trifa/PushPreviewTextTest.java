@@ -164,6 +164,28 @@ public class PushPreviewTextTest
         assertEquals("\uD83D\uDCCE a b", show(file(PushPreviewPayload.KIND_FILE, "a\nb")).body);
     }
 
+    /**
+     * KHANDAQ (inbox #141, complaint 2, 19.12.2026: on iOS a member's voice note was told as "Incoming file:
+     * cff1995f235303b88c4ef..."): a file said to be a file whose name is a voice note's says Voice message, and one whose
+     * name says nothing (a hash) says File, as a file that came over Tox is told (HelperMsgNotification).
+     */
+    @Test
+    public void a_voice_note_and_a_hash_are_not_told_by_their_names()
+    {
+        final String voice = EN.voice();
+        assertEquals(voice, show(file(PushPreviewPayload.KIND_FILE, "voice_7d41c2a9.file.m4a")).body);
+        assertEquals(voice, show(file(PushPreviewPayload.KIND_FILE,
+                                      "cff1995f235303b88c4ef0a9d2b7e61c.file.m4a")).body);
+        assertEquals(voice, show(file(PushPreviewPayload.KIND_VOICE, "cff1995f235303b88c4ef0a9d2b7e61c")).body);
+        assertEquals("\uD83D\uDCCE File", show(file(PushPreviewPayload.KIND_FILE,
+                                                      "cff1995f235303b88c4ef0a9d2b7e61c4a8f0e3d")).body);
+        assertEquals("\uD83D\uDCCE File", show(file(PushPreviewPayload.KIND_FILE, "1234 bytes")).body);
+        // A name of a person's choosing stays, hex digits in it too.
+        assertEquals("\uD83D\uDCCE cff1995f.pdf", show(file(PushPreviewPayload.KIND_FILE, "cff1995f.pdf")).body);
+        assertTrue(NameRules.isInternalFileName("CFF1995F235303B88C4EF0A9D2B7E61C"));
+        assertFalse(NameRules.isInternalFileName("report.pdf"));
+    }
+
     @Test
     public void a_reaction_says_what_it_was_to()
     {

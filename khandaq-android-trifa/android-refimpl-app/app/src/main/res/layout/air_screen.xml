@@ -24,11 +24,16 @@
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
 
+    <!-- Out of touch mode (a hardware keyboard) the focus falls to the scroll when the view that held it goes, as
+         the keys of a PIN do when its recovery key comes, and Android drew its focus highlight over the whole
+         page: a grey veil, as if a sheet were over it. The scroll has none, as the columns of AirYouScreen and
+         AirFirstLaunchActivity. -->
     <ScrollView
         android:id="@+id/air_screen_scroll"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:defaultFocusHighlightEnabled="false"
         android:fillViewport="true">
 
         <LinearLayout

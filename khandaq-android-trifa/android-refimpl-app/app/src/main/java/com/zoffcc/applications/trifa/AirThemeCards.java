@@ -39,6 +39,18 @@ final class AirThemeCards
     /** The words of both bubbles: a sample of type, not translated. */
     static final String SAMPLE = "Aa";
 
+    /**
+     * KHANDAQ (19.12.2026, the RTL audit; iOS AirThemeCardArt.sample): the sample as the card of a right-to-left
+     * interface runs it, a right-to-left mark before it, so its paragraph runs as the interface does and the card is the
+     * mirror of a left-to-right one. A Latin "Aa" alone ran against the interface, and its meta takes a line of its own
+     * then (AirEntryMetaLayout.fitsOnLastLine): our bubble grew a line and the card cut it, the mark under the words.
+     */
+    @NonNull
+    static String sample(final boolean rightToLeft)
+    {
+        return rightToLeft ? "\u200F" + SAMPLE : SAMPLE;
+    }
+
     /** A tap on the card of a theme. */
     interface Listener
     {
@@ -333,10 +345,14 @@ final class AirThemeCards
             return entry;
         }
         AirTranscript.prepare(entry, text);
-        // The words are the card's sample, given here: the line holds no string of the interface.
+        // The words are the card's sample, given here: the line holds no string of the interface; they run the way the
+        // interface does.
+        final boolean rightToLeft = inflater.getContext().getResources().getConfiguration().getLayoutDirection()
+                                    == View.LAYOUT_DIRECTION_RTL;
+        final String words = sample(rightToLeft);
         final AirTextPreview.Line line = new AirTextPreview.Line(ours, 0, 10, 0, false);
-        final Message m = AirTextPreview.message(ours ? 1 : 0, line, SAMPLE);
-        final MessageReplyHelper.ParsedMessage parsed = AirTextPreview.parsed(line, SAMPLE);
+        final Message m = AirTextPreview.message(ours ? 1 : 0, line, words);
+        final MessageReplyHelper.ParsedMessage parsed = AirTextPreview.parsed(line, words);
         AirTranscript.beforeText(text, m, parsed);
         text.setAutoLinkText(parsed.bodyText);
         AirTranscript.bindText(entry, m, parsed, false);

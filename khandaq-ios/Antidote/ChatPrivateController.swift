@@ -350,7 +350,13 @@ class ChatPrivateController: PortraitChatController {
 
     /// KHANDAQ (task 31, the audit of MSG-34, 2l): what goes with a message of this chat at its end (section 7 rule 6).
     @objc fileprivate func autoDeleteRemovedMessages(_ note: Notification) {
-        let gone = note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? []
+        messagesLeft(note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [])
+    }
+
+    /// KHANDAQ (task 31; 19.12.2026, the tray's Cancel sending): what goes with messages that left this chat, at their
+    /// end or called off from the tray: a reply to one, the edit of one, which ends at once with the field keeping its
+    /// words, and the choice of one.
+    fileprivate func messagesLeft(_ gone: [String]) {
         guard !gone.isEmpty else {
             return
         }
@@ -5221,6 +5227,8 @@ extension ChatPrivateController {
                 // KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the whole message, as it went: every file
                 // of an album or of a picture, and its caption.
                 var failure: NSError?
+                // The texts it takes away, named before they go (their rows are then invalid).
+                var gone: [String] = []
                 for row in trayRows(id: id) {
                     if row.messageFile != nil {
                         // A file never left: the transfer is called off and the entry says "Not sent" with
@@ -5234,11 +5242,17 @@ extension ChatPrivateController {
                         continue
                     }
                     // Gone here, and retracted on the person's device if a copy ever reached it.
+                    if let identifier = row.uniqueIdentifier {
+                        gone.append(identifier)
+                    }
                     submanagerChats?.deleteMessage(forBoth: row)
                 }
                 if let failure = failure {
                     handleErrorWithType(.cancelFileTransfer, error: failure)
                 }
+                // KHANDAQ (19.12.2026): the edit of a text called off here ends at once and the field keeps its words;
+                // before, the plate of the edit stood until Save said the message was gone.
+                messagesLeft(gone)
         }
     }
 

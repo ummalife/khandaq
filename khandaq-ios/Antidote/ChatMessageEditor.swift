@@ -301,7 +301,10 @@ final class ChatMessageEditor {
                 onRefused?(String(localized: "air_tray_edit_unavailable"))
                 return .notNow
             }
-            if text.utf8.count > Int(kOCTToxMaxMessageLength) {
+            // KHANDAQ (19.12.2026, MSG-03; docs/MESSAGE-TIME-AND-EDITS.md 3.1 rule 3): by the room of a new message, 1334
+            // bytes of text (AirComposeLimit.bytes: toxcore keeps 38 of its 1372 for the id and the time of msgV3), as
+            // Android counts it; 1372 let a text through that could not go whole as one message.
+            if text.utf8.count > AirComposeLimit.bytes {
                 onRefused?(String(localized: "chat_edit_too_long"))
                 return .tooLong
             }

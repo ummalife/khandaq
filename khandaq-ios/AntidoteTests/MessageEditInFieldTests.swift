@@ -750,16 +750,29 @@ final class ChatMessageEditorTests: XCTestCase {
         XCTAssertEqual(refusals, [String(localized: "air_tray_edit_unavailable")])
     }
 
-    /// A text changed in place goes later as a message: by the limit of one, not the 1300 bytes of an edit.
+    /// A text changed in place goes later as a message: by the limit of one, not the 1300 bytes of an edit. KHANDAQ
+    /// (19.12.2026, MSG-03): the room of a new message, 1334 bytes of text (AirComposeLimit.bytes), as Android counts it,
+    /// not the 1372 of toxcore, 38 of which go to the id and the time of msgV3.
     func testATextChangedInPlaceKeepsTheLimitOfAMessage() throws {
         _ = try begin("See you", messageId: -1, delivered: false)
         input.text = String(repeating: "a", count: Int(kOCTMaxEditTextBytes) + 20)
         XCTAssertEqual(editor.submit(), .changingInPlace, "a text of a message's length was refused")
 
         _ = try begin("See you", messageId: -1, delivered: false)
-        input.text = String(repeating: "a", count: Int(kOCTToxMaxMessageLength) + 1)
-        XCTAssertEqual(editor.submit(), .tooLong)
-        XCTAssertTrue(editor.isEditing)
+        input.text = String(repeating: "a", count: AirComposeLimit.bytes)
+        XCTAssertEqual(editor.submit(), .changingInPlace, "a text that fills a new message was refused")
+        XCTAssertEqual(changedInPlace.last?.text.utf8.count, 1334)
+
+        for bytes in [AirComposeLimit.bytes + 1, Int(kOCTToxMaxMessageLength)] {
+            _ = try begin("See you", messageId: -1, delivered: false)
+            input.text = String(repeating: "a", count: bytes)
+            XCTAssertEqual(editor.submit(), .tooLong, "\(bytes) bytes changed in place")
+            XCTAssertTrue(editor.isEditing)
+            XCTAssertEqual(input.text.utf8.count, bytes, "the words of the edit were lost")
+            editor.cancel()
+        }
+        XCTAssertEqual(changedInPlace.count, 2, "a text over the room of a message was changed in place")
+        XCTAssertEqual(AirComposeLimit.bytes, 1334)
     }
 
     /// A text that left without its receipt is refused at Save, and never a packet; one with no queue to change it in

@@ -16,6 +16,14 @@ enum AirThemeCardArt {
     /// The sample of type in each bubble; not a word, so not translated.
     static let sample = "Aa"
 
+    /// KHANDAQ (19.12.2026, main): the sample as the card of a right-to-left interface runs it: a right-to-left mark
+    /// before it, so its paragraph runs as the interface does and the card is the mirror of a left-to-right one. A
+    /// Latin "Aa" alone ran against the interface, and a bubble gives the meta of such a paragraph a line of its own
+    /// (BubbleView.appendRoom): our bubble grew a line and the card cut it, the mark under the words.
+    static func sample(rightToLeft: Bool) -> String {
+        return rightToLeft ? "\u{200F}" + sample : sample
+    }
+
     /// The conversation of `theme` on its light side, its dark side, or the black one when `black`, `rightToLeft` or
     /// not, `KQSize.themeCard` by `KQSize.themeCardHeight`, cut by the `card` radius.
     static func image(theme: String, black: Bool, dark: Bool, rightToLeft: Bool) -> UIImage {
@@ -26,6 +34,23 @@ enum AirThemeCardArt {
         defer {
             KQPalette.current = saved
         }
+        let card = CGSize(width: KQSize.themeCard, height: KQSize.themeCardHeight)
+        let stage = conversation(dark: dark, rightToLeft: rightToLeft).stage
+
+        // The words of the bubbles drawn as the copy a menu lifts draws them (TextKit 1 in the traits of the stage).
+        let drawn = ChatReactionPopup.drawing(of: stage, rect: stage.bounds)
+        let format = UIGraphicsImageRendererFormat.preferred()
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: card, format: format).image { _ in
+            let rect = CGRect(origin: .zero, size: card)
+            UIBezierPath(roundedRect: rect, cornerRadius: KQRadius.card).addClip()
+            drawn.draw(in: rect)
+        }
+    }
+
+    /// The conversation of a card laid out at its full size, the size of the card over `scale`, in the colours of
+    /// the palette in force: theirs at the top at the start, ours under it at the end with the seen mark.
+    static func conversation(dark: Bool, rightToLeft: Bool) -> (stage: UIView, theirs: BubbleView, ours: BubbleView) {
         let style: UIUserInterfaceStyle = dark ? .dark : .light
         let direction: UISemanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
         let card = CGSize(width: KQSize.themeCard, height: KQSize.themeCardHeight)
@@ -34,8 +59,9 @@ enum AirThemeCardArt {
         stage.semanticContentAttribute = direction
         stage.backgroundColor = KQColor.chatGround
 
-        let theirs = bubble(side: .other, style: style, direction: direction)
-        let ours = bubble(side: .own, style: style, direction: direction)
+        let words = sample(rightToLeft: rightToLeft)
+        let theirs = bubble(side: .other, words: words, style: style, direction: direction)
+        let ours = bubble(side: .own, words: words, style: style, direction: direction)
         stage.addSubview(theirs)
         stage.addSubview(ours)
         let meta = AirEntryMeta()
@@ -59,19 +85,10 @@ enum AirThemeCardArt {
         }
         stage.setNeedsLayout()
         stage.layoutIfNeeded()
-
-        // The words of the bubbles drawn as the copy a menu lifts draws them (TextKit 1 in the traits of the stage).
-        let drawn = ChatReactionPopup.drawing(of: stage, rect: stage.bounds)
-        let format = UIGraphicsImageRendererFormat.preferred()
-        format.opaque = false
-        return UIGraphicsImageRenderer(size: card, format: format).image { _ in
-            let rect = CGRect(origin: .zero, size: card)
-            UIBezierPath(roundedRect: rect, cornerRadius: KQRadius.card).addClip()
-            drawn.draw(in: rect)
-        }
+        return (stage, theirs, ours)
     }
 
-    private static func bubble(side: AirBubbleSide, style: UIUserInterfaceStyle,
+    private static func bubble(side: AirBubbleSide, words: String, style: UIUserInterfaceStyle,
                                direction: UISemanticContentAttribute) -> BubbleView {
         let bubble = BubbleView()
         bubble.overrideUserInterfaceStyle = style
@@ -79,7 +96,7 @@ enum AirThemeCardArt {
         bubble.drawsAtDefaultText = true
         bubble.isUserInteractionEnabled = false
         bubble.show(side: side, runPlace: .alone, fill: side == .own ? .own : .other)
-        bubble.showText(sample)
+        bubble.showText(words)
         return bubble
     }
 }

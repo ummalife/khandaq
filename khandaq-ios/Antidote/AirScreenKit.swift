@@ -172,9 +172,15 @@ final class AirRowHairline: UIView {
 /// asks the bar for all the room between its items and holds the words at its own leading edge, so they stand next to
 /// the back chevron, left to right and right to left alike. The words take the bar's own title look (font and colour
 /// of ThemeChrome's appearance), one line, cut at the end; VoiceOver hears them as the screen's header.
+///
+/// KHANDAQ (iOS 26 and 27, 19.12.2026, redesign registry ios-C06): the title is as tall as its line (BarTitleHeight). A
+/// title view with no height of its own stood in the bar 0 points tall, its words drawn outside it: VoiceOver and the
+/// tree of the UI tests skipped it and all it holds, and heard the bar's buttons alone. A plain label, which has a
+/// height, was heard; a view of the same width with a height was heard too (a probe of twelve kinds of title, 26.5 and
+/// 27.2).
 final class AirBarTitle: UIView {
     static let identifier = "air.bar.title"
-    let label = UILabel()
+    let label: UILabel = BarTitleLabel()
 
     var text: String? {
         get {
@@ -188,11 +194,13 @@ final class AirBarTitle: UIView {
 
     /// The width of the bar the title stands in, 0 out of a bar.
     private var barWidth: CGFloat = 0
+    /// The height of its line in the bar's title font (BarTitleHeight), reckoned once, so that its size never changes
+    /// while the title comes into the bar's layout: only its width follows the bar (followBarWidth).
+    private let lineHeight = BarTitleHeight.of(fonts: [KQFont.unscaled(.title)])
 
     init() {
         super.init(frame: .zero)
         label.accessibilityIdentifier = AirBarTitle.identifier
-        label.accessibilityTraits = UIAccessibilityTraitHeader
         label.textAlignment = .natural
         label.numberOfLines = 1
         label.lineBreakMode = .byTruncatingTail
@@ -218,7 +226,7 @@ final class AirBarTitle: UIView {
     /// UILayoutFittingExpandedSize, which put a width of millions of points into the bar's layout engine next to the
     /// bar's own few hundred; the bar's width takes the same room with a number of the bar's own size.
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: max(barWidth, ceil(label.intrinsicContentSize.width)), height: UIViewNoIntrinsicMetric)
+        return CGSize(width: max(barWidth, ceil(label.intrinsicContentSize.width)), height: lineHeight)
     }
 
     override func didMoveToWindow() {
@@ -254,6 +262,36 @@ final class AirBarTitle: UIView {
         let attributes = bar?.standardAppearance.titleTextAttributes ?? [:]
         label.font = attributes[.font] as? UIFont ?? KQFont.unscaled(.title)
         label.textColor = attributes[.foregroundColor] as? UIColor ?? KQColor.ink
+    }
+}
+
+/// The words of a bar's title: one element for VoiceOver, a header, as the system's title is, whatever is set on them
+/// after; the element and the trait are part of the label, not values a later setting may take back (a label is an
+/// element only once the system's accessibility has loaded: ThemeChromeTest found it none when run alone).
+private final class BarTitleLabel: UILabel {
+    override var isAccessibilityElement: Bool {
+        get {
+            return true
+        }
+        set {}
+    }
+
+    override var accessibilityTraits: UIAccessibilityTraits {
+        get {
+            return super.accessibilityTraits | UIAccessibilityTraitHeader
+        }
+        set {
+            super.accessibilityTraits = newValue
+        }
+    }
+}
+
+/// KHANDAQ (iOS 26 and 27, 19.12.2026): the height a title view of the bar asks for: its lines, one each, by their fonts,
+/// whatever words they hold (an empty line keeps its place). With none the bar gave the view 0 points, and VoiceOver
+/// skipped the view and its words (AirBarTitle).
+enum BarTitleHeight {
+    static func of(fonts: [UIFont]) -> CGFloat {
+        return ceil(fonts.reduce(0) { $0 + $1.lineHeight })
     }
 }
 

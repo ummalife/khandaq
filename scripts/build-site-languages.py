@@ -91,11 +91,9 @@ INDEXED = ("home", "changelog", "privacy", "downloads")
 LINK_PAGE = "link.html"
 
 # KHANDAQ (SEO, 19.12.2026): the meta description of an indexed page is what a search result shows under
-# the title, and the audits (SE Ranking, Ahrefs) call one over 160 too long. In characters, Chinese and
-# Japanese take about twice the width of a Latin letter, so they have their own bounds.
-DESCRIPTION_CHARS = (120, 155)
-DESCRIPTION_CHARS_WIDE = (70, 120)
-WIDE_SCRIPT = ("zh", "ja")
+# the title. Both audits, SE Ranking and Ahrefs, are clean with 110 to 155 characters, which they count as
+# characters in every script, Chinese and Japanese too (NFC: a letter with its marks is one).
+DESCRIPTION_CHARS = (110, 155)
 META_DESCRIPTION = re.compile(r'<meta name="description" content="([^"]*)"')
 
 
@@ -104,19 +102,19 @@ def description_problems(code: str, rel: str, text: str) -> list[str]:
     found = META_DESCRIPTION.search(text)
     if not found:
         return [f'{code}: {rel} has no <meta name="description">']
-    words = html.unescape(found.group(1))
-    low, high = DESCRIPTION_CHARS_WIDE if code in WIDE_SCRIPT else DESCRIPTION_CHARS
+    words = unicodedata.normalize("NFC", html.unescape(found.group(1)))
+    low, high = DESCRIPTION_CHARS
     if low <= len(words) <= high:
         return []
     return [f"{code}: the description of {rel} has {len(words)} characters, not {low} to {high}: {words[:70]}"]
 
 
 # KHANDAQ (SEO, 19.12.2026): the title and the h1 name one page, so no two pages of the site may share
-# them; pr-cy and the audits flag a pair (the Urdu and Punjabi pages had the same words). A search result
-# cuts a title at about 60 characters and Ahrefs calls one over 70 too long, so a title has at most
-# TITLE_CHARS; Chinese and Japanese, whose characters are twice as wide, are not counted so.
+# them; pr-cy and the audits flag a pair (the Urdu and Punjabi pages had the same words). The title of an
+# indexed page has TITLE_CHARS: both audits are clean with 30 to 60 characters, counted alike in every
+# script. The 404 page and the invitation page are not indexed.
 PAGE_NAMES = {"title": re.compile(r"<title>(.*?)</title>", re.S), "h1": re.compile(r"<h1\b[^>]*>(.*?)</h1>", re.S)}
-TITLE_CHARS = 65
+TITLE_CHARS = (30, 60)
 
 
 def reader_words(fragment: str) -> str:
@@ -128,6 +126,14 @@ def page_code(rel: str) -> str:
     """The language of a page of web/, by its folder."""
     folder = rel.split("/")[0]
     return folder if folder in BY_CODE else "en"
+
+
+def page_group(rel: str) -> str | None:
+    """The page group (TEMPLATES) of a page of web/, or None for a page of none (the invitation page)."""
+    parts = rel.split("/")
+    if len(parts) > 1 and parts[0] in BY_CODE:
+        rel = "/".join(parts[1:])
+    return next((group for group, template in TEMPLATES.items() if template == rel), None)
 
 
 def shared_name_problems(files: dict[Path, str]) -> list[str]:
@@ -150,17 +156,18 @@ def shared_name_problems(files: dict[Path, str]) -> list[str]:
 
 
 def title_problems(files: dict[Path, str]) -> list[str]:
-    """A problem for each page, but in Chinese and Japanese, whose title is longer than TITLE_CHARS."""
+    """A problem for each indexed page whose title has fewer or more characters than TITLE_CHARS."""
     problems = []
+    low, high = TITLE_CHARS
     for path, text in files.items():
         rel = path.relative_to(WEB).as_posix()
-        if path.suffix != ".html" or page_code(rel) in WIDE_SCRIPT:
+        if path.suffix != ".html" or page_group(rel) not in INDEXED:
             continue
         for found in PAGE_NAMES["title"].findall(text):
-            words = reader_words(found)
-            if len(words) > TITLE_CHARS:
+            words = unicodedata.normalize("NFC", reader_words(found))
+            if not low <= len(words) <= high:
                 problems.append(f"{page_code(rel)}: the title of {rel} has {len(words)} characters, "
-                                f"more than {TITLE_CHARS}: {words}")
+                                f"not {low} to {high}: {words}")
     return problems
 
 

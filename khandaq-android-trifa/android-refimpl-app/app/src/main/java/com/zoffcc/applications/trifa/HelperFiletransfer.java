@@ -3926,23 +3926,8 @@ public class HelperFiletransfer
 
     static boolean looksLikeInternalFtName(String name)
     {
-        if ((name == null) || name.isEmpty())
-        {
-            return true;
-        }
-        if (name.contains(" bytes"))
-        {
-            return true;
-        }
-        if (isVoiceMessagePath(name))
-        {
-            return true;
-        }
-        if (name.length() >= 32 && name.matches("(?i)[0-9A-F]+"))
-        {
-            return true;
-        }
-        return (name.length() > 48) && name.contains("_");
+        // KHANDAQ (19.12.2026): the rule lives in NameRules, where a push preview reads it too.
+        return NameRules.isInternalFileName(name);
     }
 
     static String basenameFromPath(String path)

@@ -1307,6 +1307,32 @@ final class NameRules
     }
 
     /**
+     * A name a file carries that says nothing to a person (HelperFiletransfer.looksLikeInternalFtName): none, a size
+     * ("1234 bytes"), a voice note's own name (voice_ and its digits, .file.m4a; or a path to it), a hash or an id of
+     * 32 hex digits or more, or a long name of ids joined by "_". Where it would stand, the kind of the file is said.
+     */
+    static boolean isInternalFileName(@Nullable final String name)
+    {
+        if ((name == null) || name.isEmpty())
+        {
+            return true;
+        }
+        if (name.contains(" bytes"))
+        {
+            return true;
+        }
+        if (AutoDownloadPreference.isVoiceNoteName(name.substring(name.lastIndexOf('/') + 1)))
+        {
+            return true;
+        }
+        if (name.length() >= 32 && name.matches("(?i)[0-9A-F]+"))
+        {
+            return true;
+        }
+        return (name.length() > 48) && name.contains("_");
+    }
+
+    /**
      * KHANDAQ (12.12.2026, docs/NAMES.md section 8): a file's name as its entry shows it and TalkBack says it, the
      * display-safe name, or "" when the file has none and the word File stands in its place: an empty name, or one with
      * nothing before its last dot but dots and spaces (".pdf", ".", "..."). ".tar.gz" and "a." are names. Vectors:

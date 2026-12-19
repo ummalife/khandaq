@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">روانہ ہونے تک آپ اس میں ترمیم کر سکتے ہیں یا اسے منسوخ کر سکتے ہیں</string>
     <string name="air_tray_edit">ترمیم کریں</string>
     <string name="air_tray_cancel">بھیجنا منسوخ کریں</string>
-    <string name="air_tray_edit_title">پیغام میں ترمیم کریں</string>
     <string name="air_tray_save">محفوظ کریں</string>
     <string name="air_tray_already_left">یہ روانہ ہو چکا ہے اور یہاں تبدیل نہیں ہو سکتا</string>
     <string name="air_failed_retry">نہیں بھیجا گیا۔ دوبارہ کوشش کریں</string>

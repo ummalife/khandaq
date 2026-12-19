@@ -2294,7 +2294,8 @@ public class MessageListActivity extends KqActivity
                     {
                         HelperMessageEdit.removeDirectCaption(this, caption);
                     }
-                    HelperGeneric.clear_chat_input_field(ml_new_message);
+                    // KHANDAQ (19.12.2026, as iOS): the draft the field held before the edit comes back.
+                    ChatReplyPreviewController.giveBackDraft(ml_new_message);
                 }
                 return;
             }
@@ -2306,9 +2307,9 @@ public class MessageListActivity extends KqActivity
             if ((edited != null) && (newText != null)
                 && HelperMessageEdit.isUnchangedBody(HelperMessageEdit.directEditBody(edited.text), newBody))
             {
-                // The same words: the edit closes as after a save, and nothing is saved or sent.
+                // The same words: the edit closes as after a save, and nothing is saved or sent; the draft the field
+                // held before the edit comes back (clear).
                 ChatReplyPreviewController.clear();
-                HelperGeneric.clear_chat_input_field(ml_new_message);
                 return;
             }
             // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again on the row as it is now and
@@ -2326,7 +2327,8 @@ public class MessageListActivity extends KqActivity
                 final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
                 if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
                 {
-                    HelperGeneric.clear_chat_input_field(ml_new_message);
+                    // KHANDAQ (19.12.2026, as iOS): the draft the field held before the edit comes back.
+                    ChatReplyPreviewController.giveBackDraft(ml_new_message);
                 }
                 else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
                 {

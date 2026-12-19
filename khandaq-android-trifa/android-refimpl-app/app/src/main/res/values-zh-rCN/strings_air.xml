@@ -158,7 +158,6 @@
     <string name="air_tray_item_hint">发出前可以编辑或取消</string>
     <string name="air_tray_edit">编辑</string>
     <string name="air_tray_cancel">取消发送</string>
-    <string name="air_tray_edit_title">编辑消息</string>
     <string name="air_tray_save">保存</string>
     <string name="air_tray_already_left">已经发出，无法在此修改</string>
     <string name="air_failed_retry">未发送。重试</string>

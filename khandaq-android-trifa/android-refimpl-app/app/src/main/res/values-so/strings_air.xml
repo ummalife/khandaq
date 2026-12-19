@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Waad wax ka beddeli kartaa ama joojin kartaa inta aanay bixin</string>
     <string name="air_tray_edit">Wax ka beddel</string>
     <string name="air_tray_cancel">Jooji dirista</string>
-    <string name="air_tray_edit_title">Wax ka beddel fariinta</string>
     <string name="air_tray_save">Keydi</string>
     <string name="air_tray_already_left">Horay ayay u baxday, halkanna lagama beddeli karo</string>
     <string name="air_failed_retry">Lama dirin. Isku day mar kale</string>

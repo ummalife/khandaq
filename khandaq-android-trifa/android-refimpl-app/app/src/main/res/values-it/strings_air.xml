@@ -172,7 +172,6 @@
     <string name="air_tray_item_hint">Puoi modificarlo o annullarlo finché non parte</string>
     <string name="air_tray_edit">Modifica</string>
     <string name="air_tray_cancel">Annulla invio</string>
-    <string name="air_tray_edit_title">Modifica messaggio</string>
     <string name="air_tray_save">Salva</string>
     <string name="air_tray_already_left">È già partito e qui non si può modificare</string>
     <string name="air_failed_retry">Non inviato. Riprova</string>

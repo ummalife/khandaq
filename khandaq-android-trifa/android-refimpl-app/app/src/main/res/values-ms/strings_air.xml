@@ -152,7 +152,6 @@
     <string name="air_tray_item_hint">Anda boleh menyunting atau membatalkannya sehingga ia dihantar</string>
     <string name="air_tray_edit">Sunting</string>
     <string name="air_tray_cancel">Batalkan penghantaran</string>
-    <string name="air_tray_edit_title">Sunting mesej</string>
     <string name="air_tray_save">Simpan</string>
     <string name="air_tray_already_left">Mesej sudah dihantar dan tidak boleh diubah di sini</string>
     <string name="air_failed_retry">Tidak dihantar. Cuba semula</string>

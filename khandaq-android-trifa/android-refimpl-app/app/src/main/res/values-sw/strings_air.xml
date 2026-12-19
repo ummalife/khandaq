@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Unaweza kuuhariri au kuughairi kabla haujaondoka</string>
     <string name="air_tray_edit">Hariri</string>
     <string name="air_tray_cancel">Ghairi kutuma</string>
-    <string name="air_tray_edit_title">Hariri ujumbe</string>
     <string name="air_tray_save">Hifadhi</string>
     <string name="air_tray_already_left">Tayari umeondoka na hauwezi kubadilishwa hapa</string>
     <string name="air_failed_retry">Haukutumwa. Jaribu tena</string>

@@ -182,7 +182,6 @@
     <string name="air_tray_item_hint">Поки повідомлення не вирушило, його можна змінити або скасувати</string>
     <string name="air_tray_edit">Змінити</string>
     <string name="air_tray_cancel">Скасувати надсилання</string>
-    <string name="air_tray_edit_title">Змінити повідомлення</string>
     <string name="air_tray_save">Зберегти</string>
     <string name="air_tray_already_left">Воно вже вирушило, і змінити його тут не можна</string>
     <string name="air_failed_retry">Не надіслано. Повторити</string>

@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Mund ta redaktoni ose ta anuloni derisa të niset</string>
     <string name="air_tray_edit">Redakto</string>
     <string name="air_tray_cancel">Anulo dërgimin</string>
-    <string name="air_tray_edit_title">Redakto mesazhin</string>
     <string name="air_tray_save">Ruaj</string>
     <string name="air_tray_already_left">Është nisur tashmë dhe nuk mund të ndryshohet këtu</string>
     <string name="air_failed_retry">Nuk u dërgua. Provo sërish</string>

@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Gitmänkä ony üýtgedip ýa-da ýatyryp bilersiňiz</string>
     <string name="air_tray_edit">Üýtget</string>
     <string name="air_tray_cancel">Ibermegi ýatyr</string>
-    <string name="air_tray_edit_title">Habary üýtget</string>
     <string name="air_tray_save">Ýatda sakla</string>
     <string name="air_tray_already_left">Habar eýýäm gitdi we ony bu ýerde üýtgedip bolmaýar</string>
     <string name="air_failed_retry">Iberilmedi. Gaýtala</string>

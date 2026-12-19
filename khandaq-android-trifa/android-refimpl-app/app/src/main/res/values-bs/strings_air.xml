@@ -172,7 +172,6 @@
     <string name="air_tray_item_hint">Možete je urediti ili otkazati dok ne ode</string>
     <string name="air_tray_edit">Uredi</string>
     <string name="air_tray_cancel">Otkaži slanje</string>
-    <string name="air_tray_edit_title">Uredi poruku</string>
     <string name="air_tray_save">Sačuvaj</string>
     <string name="air_tray_already_left">Već je otišla i ovdje se ne može mijenjati</string>
     <string name="air_failed_retry">Nije poslano. Pokušaj ponovo</string>

@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">ئۇ يولغا چىقمىغۇچە ئۇنى تەھرىرلىيەلەيسىز ياكى بىكار قىلالايسىز</string>
     <string name="air_tray_edit">تەھرىرلەش</string>
     <string name="air_tray_cancel">يوللاشنى بىكار قىلىش</string>
-    <string name="air_tray_edit_title">ئۇچۇرنى تەھرىرلەش</string>
     <string name="air_tray_save">ساقلاش</string>
     <string name="air_tray_already_left">ئۇ ئاللىقاچان يولغا چىقتى، بۇ يەردە ئۆزگەرتكىلى بولمايدۇ</string>
     <string name="air_failed_retry">يوللانمىدى. قايتا سىناش</string>

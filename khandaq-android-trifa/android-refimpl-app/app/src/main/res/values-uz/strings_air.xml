@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Jo‘nab ketmaguncha uni tahrirlash yoki bekor qilish mumkin</string>
     <string name="air_tray_edit">Tahrirlash</string>
     <string name="air_tray_cancel">Yuborishni bekor qilish</string>
-    <string name="air_tray_edit_title">Xabarni tahrirlash</string>
     <string name="air_tray_save">Saqlash</string>
     <string name="air_tray_already_left">Xabar allaqachon jo‘nab ketgan, uni bu yerda o‘zgartirib bo‘lmaydi</string>
     <string name="air_failed_retry">Yuborilmadi. Qayta urinish</string>

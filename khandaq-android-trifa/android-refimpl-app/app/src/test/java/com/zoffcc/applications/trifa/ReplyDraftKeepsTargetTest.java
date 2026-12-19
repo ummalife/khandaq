@@ -226,11 +226,12 @@ public class ReplyDraftKeepsTargetTest
                            .contains("save_friend_reply(friend_pubkey,null);"));
         assertTrue(bare(body(drafts, "static void clear_group_draft(final String group_identifier)"))
                            .contains("save_group_reply(group_identifier,null);"));
-        // A contact removed from its chat leaves no reply for onPause to keep.
+        // A contact removed from its chat leaves no reply for onPause to keep. KHANDAQ (19.12.2026): the bar first, as
+        // an edit it ends gives the field back its draft, then the field empties.
         final String removed = bare(body(AntispamOnRequestTest.code(source("AirChatPanel.java")),
                                          "private void removeContact(final String key)"));
-        assertTrue(removed.contains("HelperGeneric.clear_chat_input_field(field);"
-                                    + "ChatReplyPreviewController.clear();"
+        assertTrue(removed.contains("ChatReplyPreviewController.clear();"
+                                    + "HelperGeneric.clear_chat_input_field(field);"
                                     + "ChatDraftHelper.clear_friend_draft(key);"));
     }
 

@@ -162,7 +162,6 @@
     <string name="air_tray_item_hint">Je kunt het bewerken of annuleren tot het verstuurd wordt</string>
     <string name="air_tray_edit">Bewerken</string>
     <string name="air_tray_cancel">Versturen annuleren</string>
-    <string name="air_tray_edit_title">Bericht bewerken</string>
     <string name="air_tray_save">Opslaan</string>
     <string name="air_tray_already_left">Het is al verstuurd en kan hier niet meer worden gewijzigd</string>
     <string name="air_failed_retry">Niet verstuurd. Opnieuw proberen</string>

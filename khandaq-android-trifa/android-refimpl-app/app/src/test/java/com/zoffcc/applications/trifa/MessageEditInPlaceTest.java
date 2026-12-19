@@ -141,12 +141,14 @@ public class MessageEditInPlaceTest
                       "HelperMessageEdit.saveDirectEditLater(this,friend_pubkey,edited,newText,outcome->{",
                       "if(outcome==HelperMessageEdit.SaveOutcome.TOO_LONG){",
                       "ChatReplyPreviewController.consumeEditDirect();",
-                      "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){HelperGeneric.clear_chat_input_field(ml_new_message);}");
+                      // KHANDAQ (19.12.2026, as iOS): the draft of before the edit comes back after a Save.
+                      "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){"
+                      + "ChatReplyPreviewController.giveBackDraft(ml_new_message);}");
         final String group = bare(body(read(JAVA + "GroupMessageListActivity.java"),
                                        "synchronized public void send_message_onclick("));
         assertInOrder(group, "HelperMessageEdit.saveGroupEditLater(this,edited,newText,outcome->{",
                       "ChatReplyPreviewController.consumeEditGroup();",
-                      "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){HelperGeneric.clear_chat_input_field("
+                      "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){ChatReplyPreviewController.giveBackDraft("
                       + "ml_new_group_message);}");
         // The menu and the Select bar offer Edit exactly when the rule gives a way, in place too.
         assertTrue(HelperMessageEdit.menuOffersEdit(HelperMessageEdit.EditWay.IN_PLACE));

@@ -167,8 +167,10 @@ def load(root: Path) -> Lists:
         if not entry.get("native"):
             raise ListError("%s: %s has no native name" % (apps.LANGUAGES_JSON, code))
         tags = (code,) + system_tags(entry, "tags")
-        languages.append(Language(code, entry["native"], entry.get("dir") == "rtl", system, zeros[system], tags,
-                                  system_tags(entry, "not_tags")))
+        # KHANDAQ (19.12.2026): its name as the apps write its letters (check_app_languages.LANGUAGE_LETTERS): the
+        # Uzbek turned comma U+02BB as U+2018, which the bundled Plex Sans draws in proportion; the site keeps its own.
+        languages.append(Language(code, apps.written_letters(code, entry["native"]), entry.get("dir") == "rtl", system,
+                                  zeros[system], tags, system_tags(entry, "not_tags")))
     for one in languages:
         for other in languages:
             if one is not other and any(begins(a, b) or begins(b, a) for a in one.tags for b in other.tags):

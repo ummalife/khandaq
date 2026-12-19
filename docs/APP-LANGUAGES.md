@@ -167,7 +167,7 @@ desktop also DejaVu Sans. Measured with `fc-query` against the bundled files:
 
 | Script | Languages | Drawn by the bundled fonts | Otherwise |
 |---|---|---|---|
-| Latin | en, tr, id, ms, uz, az, tk, bs, sq, fr, de, es, pt, it, nl, sw, so | Plex Sans, every letter (uz `ʻ` U+02BB too) | |
+| Latin | en, tr, id, ms, uz, az, tk, bs, sq, fr, de, es, pt, it, nl, sw, so | Plex Sans, every letter | uz writes its turned comma `ʻ` U+02BB as `‘` U+2018 (19.12.2026, rule 6): Plex Sans has U+02BB at the width of Plex Mono, 600 of 1000 with the mark in its middle, so `Koʻrinish` read `Ko ʻ rinish`; U+2018 has 273 |
 | Latin with hooked letters | ha (`ɓ ɗ ƙ ƴ`) | not Plex; DejaVu on the desktop | the system's face on the phones: one word may mix two faces |
 | Cyrillic | ru, uk, kk, ky, tg | Plex Sans (`ә ғ қ ң ө ұ ү һ ӯ ҷ`) | |
 | Arabic script, right to left | ar, fa, ur, ps | Plex Sans Arabic and Noto Naskh (Pashto `ښ ۍ`, Urdu `ے ٹ`) | Urdu is drawn in a Naskh face, not Nastaliq |
@@ -281,7 +281,12 @@ A language is whole in a client when, for every key of that client's English sou
    same without it, listed in `brand_free`. "Air" is the name of the default theme and is translated like the other
    theme names (Воздух, هواء, 空气).
 6. **The house rule.** No em dash U+2014, no en dash U+2013 and no one-character ellipsis U+2026, in a translation and
-   in the English.
+   in the English. A language may write a letter with another code point of the same shape where the bundled faces
+   draw the first out of proportion (`LANGUAGE_LETTERS` of `check_app_languages.py`): Uzbek writes the turned comma of
+   `o‘` and `g‘` as U+2018, not U+02BB (section 2.3). `tm.py` saves the language's TM so and writes the clients from it,
+   `gen_language_lists.py` writes the language's name so (`O‘zbekcha`), the design system's theme and pattern names
+   come from the TM, and the checker finds the other as a glyph fault. The site keeps its own words. Words people type
+   with U+02BB still take Plex Sans' advance.
 7. **Direction.** In a right-to-left language the desktop's `LTR` message reads `RTL`; in the others it does not.
    `tm.py import` writes it from `dir`. No translation holds a direction control: where our words start with a Latin
    word in a right-to-left language, the clients put the right-to-left mark in front themselves (the desktop's

@@ -77,9 +77,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ta xabar allaqachon avtomatik oʻchirilgan edi.</string>
+			<string>%d ta xabar allaqachon avtomatik o‘chirilgan edi.</string>
 			<key>other</key>
-			<string>%d ta xabar allaqachon avtomatik oʻchirilgan edi.</string>
+			<string>%d ta xabar allaqachon avtomatik o‘chirilgan edi.</string>
 		</dict>
 	</dict>
 	<key>air_autodelete_weeks</key>
@@ -157,9 +157,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ta xabar boʻlib joʻnaydi</string>
+			<string>%d ta xabar bo‘lib jo‘naydi</string>
 			<key>other</key>
-			<string>%d ta xabar boʻlib joʻnaydi</string>
+			<string>%d ta xabar bo‘lib jo‘naydi</string>
 		</dict>
 	</dict>
 	<key>air_eta_hours_format</key>
@@ -221,9 +221,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ta taklif kontaktlar onlayn boʻlganda joʻnaydi</string>
+			<string>%d ta taklif kontaktlar onlayn bo‘lganda jo‘naydi</string>
 			<key>other</key>
-			<string>%d ta taklif kontaktlar onlayn boʻlganda joʻnaydi</string>
+			<string>%d ta taklif kontaktlar onlayn bo‘lganda jo‘naydi</string>
 		</dict>
 	</dict>
 	<key>air_invite_sent</key>
@@ -413,9 +413,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Yoʻlda: %d ta xabar</string>
+			<string>Yo‘lda: %d ta xabar</string>
 			<key>other</key>
-			<string>Yoʻlda: %d ta xabar</string>
+			<string>Yo‘lda: %d ta xabar</string>
 		</dict>
 	</dict>
 	<key>group_chat_list_private_unread_format</key>
@@ -429,9 +429,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ta oʻqilmagan shaxsiy xabar</string>
+			<string>%d ta o‘qilmagan shaxsiy xabar</string>
 			<key>other</key>
-			<string>%d ta oʻqilmagan shaxsiy xabar</string>
+			<string>%d ta o‘qilmagan shaxsiy xabar</string>
 		</dict>
 	</dict>
 	<key>group_danger_footer_with_system_format</key>
@@ -445,9 +445,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>ld</string>
 			<key>one</key>
-			<string>«Tarixni tozalash» xabarlarni faqat shu qurilmadan oʻchiradi. %ld ta tizim xabarini alohida oʻchirish mumkin.</string>
+			<string>«Tarixni tozalash» xabarlarni faqat shu qurilmadan o‘chiradi. %ld ta tizim xabarini alohida o‘chirish mumkin.</string>
 			<key>other</key>
-			<string>«Tarixni tozalash» xabarlarni faqat shu qurilmadan oʻchiradi. %ld ta tizim xabarini alohida oʻchirish mumkin.</string>
+			<string>«Tarixni tozalash» xabarlarni faqat shu qurilmadan o‘chiradi. %ld ta tizim xabarini alohida o‘chirish mumkin.</string>
 		</dict>
 	</dict>
 	<key>group_delete_system_msgs_count_format</key>
@@ -541,9 +541,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>%d ta oʻqilmagan shaxsiy xabar</string>
+			<string>%d ta o‘qilmagan shaxsiy xabar</string>
 			<key>other</key>
-			<string>%d ta oʻqilmagan shaxsiy xabar</string>
+			<string>%d ta o‘qilmagan shaxsiy xabar</string>
 		</dict>
 	</dict>
 	<key>push_album_photos</key>

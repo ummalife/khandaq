@@ -122,6 +122,19 @@ QT_NUMERUS_FORMS = {
 COUNT_OPTIONAL = ("zero", "one", "two")
 # The house rule: no long dashes and no one-character ellipsis in what the app says.
 BANNED_GLYPHS = {"\u2014": "em dash", "\u2013": "en dash", "\u2026": "ellipsis"}
+# KHANDAQ (19.12.2026): letters a language of the apps writes with another code point of the same shape, because the
+# bundled IBM Plex Sans draws them out of proportion (docs/APP-LANGUAGES.md, 2.3): its U+02BB, the turned comma of the
+# Uzbek oʻ and gʻ, has the advance of Plex Mono (600 of 1000, the mark in its middle), so "Koʻrinish" reads
+# "Ko ʻ rinish"; U+2018, the same turned comma as a quotation mark, has 273. tm.py writes the clients with it, and
+# the checker finds the first.
+LANGUAGE_LETTERS = {"uz": {"\u02bb": "\u2018"}}
+
+
+def written_letters(code: str, text: str) -> str:
+    """text as the apps write it in language code (LANGUAGE_LETTERS)."""
+    for letter, instead in LANGUAGE_LETTERS.get(code, {}).items():
+        text = text.replace(letter, instead)
+    return text
 # Arabic marks of vowels and doubling, left out when a translation is looked for a brand word's rendering.
 ARABIC_MARKS = re.compile("[\u064B-\u0652\u0670]")
 
@@ -641,6 +654,11 @@ def check_text(result: Result, rules: Rules, key: str, english: str, translated:
     for glyph, name in BANNED_GLYPHS.items():
         if glyph in translated:
             result.add("glyph", key, name)
+            break
+    for letter, instead in LANGUAGE_LETTERS.get(result.language, {}).items():
+        if letter in translated:
+            result.add("glyph", key, "U+%04X, written U+%04X in %s (LANGUAGE_LETTERS)" % (ord(letter), ord(instead),
+                                                                                         result.language))
             break
     if result.language != SOURCE and not rules.allowed(rules.brand_free, result.language, result.client,
                                                        key.split("[", 1)[0]):

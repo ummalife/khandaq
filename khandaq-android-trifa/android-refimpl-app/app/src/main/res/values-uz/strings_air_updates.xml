@@ -10,16 +10,16 @@
     <string name="air_update_more">Batafsil: khandaq.org</string>
     <string name="air_update_update">Yangilash</string>
     <string name="air_update_later">Keyinroq</string>
-    <string name="air_update_reason_security">Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz boʻlishi uchun yangilang.</string>
+    <string name="air_update_reason_security">Bu versiyada jiddiy xavfsizlik muammosi bor. Suhbatlaringiz xavfsiz bo‘lishi uchun yangilang.</string>
     <string name="air_update_reason_compatibility">Bu versiya Khandaq’ning hozirgi versiyalari bilan endi ishlamaydi. Aloqada qolish uchun yangilang.</string>
-    <string name="air_update_busy">Qoʻngʻiroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.</string>
-    <string name="air_update_store_failed">%1$s ochilmadi. Uni oʻzingiz oching va Khandaq’ni u yerda yangilang.</string>
+    <string name="air_update_busy">Qo‘ng‘iroq, ovoz yozish yoki fayl almashinuvi tugagach yangilashingiz mumkin.</string>
+    <string name="air_update_store_failed">%1$s ochilmadi. Uni o‘zingiz oching va Khandaq’ni u yerda yangilang.</string>
     <string name="air_update_continue">Hozircha davom etish</string>
     <string name="air_update_check">Yangilanishlarni tekshirish</string>
     <string name="air_update_auto">Yangilanishlarni avtomatik tekshirish</string>
     <string name="air_update_checking">Tekshirilmoqda</string>
-    <string name="air_update_latest">Sizda soʻnggi versiya</string>
-    <string name="air_update_failed">Tekshirib boʻlmadi. Keyinroq qayta urinib koʻring.</string>
-    <string name="air_update_offline">Tarmoq yoʻq. Onlayn boʻlganingizda qayta tekshiring.</string>
+    <string name="air_update_latest">Sizda so‘nggi versiya</string>
+    <string name="air_update_failed">Tekshirib bo‘lmadi. Keyinroq qayta urinib ko‘ring.</string>
+    <string name="air_update_offline">Tarmoq yo‘q. Onlayn bo‘lganingizda qayta tekshiring.</string>
     <string name="air_update_available">%1$s versiyasi mavjud</string>
 </resources>

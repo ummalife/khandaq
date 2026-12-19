@@ -20,11 +20,11 @@
     <string name="album_save_all">Hammasini saqlash</string>
     <string name="album_copy_caption">Izohni nusxalash</string>
     <string name="album_remove_item">Olib tashlash</string>
-    <string name="album_move_item">Tartibni oʻzgartirish uchun torting</string>
+    <string name="album_move_item">Tartibni o‘zgartirish uchun torting</string>
     <string name="album_saved">Saqlandi</string>
     <string name="album_chosen">Tanlandi: %1$d / %2$d</string>
     <string name="album_sending">Yuborilmoqda: %1$d / %2$d, %3$d%%</string>
     <string name="album_received">Qabul qilindi: %1$d / %2$d</string>
     <string name="album_not_sent">Yuborilmadi: %1$d</string>
-    <string name="album_save_gone">Endi bu telefonda yoʻq, saqlanmadi: %1$d</string>
+    <string name="album_save_gone">Endi bu telefonda yo‘q, saqlanmadi: %1$d</string>
 </resources>

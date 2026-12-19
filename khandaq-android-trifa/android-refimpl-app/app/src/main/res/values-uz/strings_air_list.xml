@@ -3,14 +3,14 @@
 <resources>
     <string name="air_chat_select">Tanlash</string>
     <string name="air_chats_selected_format">Tanlandi: %1$d</string>
-    <string name="air_chats_delete_title_format">Tanlangan chatlar (%1$d) oʻchirilsinmi?</string>
-    <string name="air_chats_delete_message">Suhbatlar shu qurilmadan oʻchiriladi va siz tanlangan guruhlarni tark etasiz.</string>
-    <string name="air_delete_chat_title">Chat oʻchirilsinmi?</string>
-    <string name="air_delete_chat_message">Suhbat shu qurilmadan oʻchiriladi; kontakt qoladi.</string>
+    <string name="air_chats_delete_title_format">Tanlangan chatlar (%1$d) o‘chirilsinmi?</string>
+    <string name="air_chats_delete_message">Suhbatlar shu qurilmadan o‘chiriladi va siz tanlangan guruhlarni tark etasiz.</string>
+    <string name="air_delete_chat_title">Chat o‘chirilsinmi?</string>
+    <string name="air_delete_chat_message">Suhbat shu qurilmadan o‘chiriladi; kontakt qoladi.</string>
     <string name="air_row_invite_to_group">Guruhga taklif qilish</string>
     <string name="air_row_invite_new_group">Yangi guruhga</string>
     <string name="air_row_invite_group_format">«%1$s» guruhiga taklif qilish</string>
     <string name="air_row_invite_member_format">%1$s (allaqachon guruhda)</string>
     <string name="air_row_copy_group_id">Guruh ID’sini nusxalash</string>
-    <string name="air_row_remove_contact">Kontaktni oʻchirish</string>
+    <string name="air_row_remove_contact">Kontaktni o‘chirish</string>
 </resources>

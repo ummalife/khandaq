@@ -19,7 +19,7 @@ final class AppLanguageList
     /** The name of each offered language in itself, in the order of OFFERED. */
     static final String[] OFFERED_NATIVE_NAMES = {
             "Русский", "English", "العربية", "Türkçe", "Bahasa Indonesia", "Bahasa Melayu", "اردو", "فارسی",
-            "हिन्दी", "বাংলা", "Oʻzbekcha", "Қазақша", "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe",
+            "हिन्दी", "বাংলা", "O‘zbekcha", "Қазақша", "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe",
             "Українська", "Bosanski", "Shqip", "Français", "Deutsch", "Español", "Português", "Italiano",
             "Nederlands", "Kiswahili", "አማርኛ", "Soomaali", "Hausa", "پښتو", "简体中文", "日本語", "Kurmancî", "پنجابی",
             "سنڌي", "ئۇيغۇرچە", "Yorùbá",
@@ -40,7 +40,7 @@ final class AppLanguageList
     /** The name of each language in itself (languages.json "native"). */
     static final String[] NATIVE_NAMES = {
             "Русский", "English", "العربية", "Türkçe", "Bahasa Indonesia", "Bahasa Melayu", "اردو", "فارسی",
-            "हिन्दी", "বাংলা", "Oʻzbekcha", "Қазақша", "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe",
+            "हिन्दी", "বাংলা", "O‘zbekcha", "Қазақша", "Кыргызча", "Тоҷикӣ", "Azərbaycanca", "Türkmençe",
             "Українська", "Bosanski", "Shqip", "Français", "Deutsch", "Español", "Português", "Italiano",
             "Nederlands", "Kiswahili", "አማርኛ", "Soomaali", "Hausa", "پښتو", "简体中文", "日本語", "Kurmancî", "پنجابی",
             "سنڌي", "ئۇيغۇرچە", "Yorùbá",

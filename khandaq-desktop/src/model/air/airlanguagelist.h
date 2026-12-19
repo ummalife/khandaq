@@ -35,7 +35,7 @@ constexpr Language LANGUAGES[] = {
     {"fa", u"فارسی", true, "arabext", u'\u06F0', "fa", ""},
     {"hi", u"हिन्दी", false, "latn", u'0', "hi", ""},
     {"bn", u"বাংলা", false, "latn", u'0', "bn", ""},
-    {"uz", u"Oʻzbekcha", false, "latn", u'0', "uz", ""},
+    {"uz", u"O‘zbekcha", false, "latn", u'0', "uz", ""},
     {"kk", u"Қазақша", false, "latn", u'0', "kk", ""},
     {"ky", u"Кыргызча", false, "latn", u'0', "ky", ""},
     {"tg", u"Тоҷикӣ", false, "latn", u'0', "tg", ""},

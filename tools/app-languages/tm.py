@@ -37,6 +37,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
@@ -350,7 +351,23 @@ def load_tm(root: Path, code: str) -> dict:
     return tm
 
 
+def with_letters(code: str, tm: dict) -> dict:
+    """KHANDAQ (19.12.2026): every text and key of the TM of language code as the apps write it
+    (check_app_languages.LANGUAGE_LETTERS: Uzbek's turned comma U+02BB as U+2018, which Plex Sans draws in
+    proportion), plural forms too; a TM is saved so and the clients are written from it, whatever a translator typed."""
+    if code not in apps.LANGUAGE_LETTERS:
+        return tm
+    for part in ("texts", "keys"):
+        for source, value in tm.get(part, {}).items():
+            if isinstance(value, dict):
+                tm[part][source] = {form: apps.written_letters(code, text) for form, text in value.items()}
+            elif isinstance(value, str):
+                tm[part][source] = apps.written_letters(code, value)
+    return tm
+
+
 def save_tm(root: Path, tm: dict) -> None:
+    with_letters(tm["language"], tm)
     tm["comment"] = (
         "Translation memory of the apps (docs/APP-LANGUAGES.md, section 6), written and read by %s. texts: unique "
         "English text, placeholders as {1} {2} ({n} the count of a Qt plural), to its translation: a text, or "
@@ -932,7 +949,7 @@ def command_import(root: Path, code: str, units: list[Unit], check_only: bool) -
         print("%s: its client files are the truth (source 'clients'); %s seed reads them" % (code, GENERATOR),
               file=sys.stderr)
         return 1
-    written = generate(root, code, tm, units)
+    written = generate(root, code, with_letters(code, tm), units)
     for uid, why in written.faults:
         print("left out %s: %s" % (uid, why))
     write(root, written)
@@ -1223,6 +1240,39 @@ class SelfTest(unittest.TestCase):
             strings = root / apps.IOS_DIR / "fa.lproj/Localizable.strings"
             strings.write_text(strings.read_text("utf-8").replace('"ارسال"', '"x"'), "utf-8")
             self.assertEqual(command_check(root, units), 1)
+
+    def test_letters_a_language_writes_otherwise_are_written_so(self):
+        """KHANDAQ (19.12.2026): Uzbek's turned comma U+02BB is written U+2018 (LANGUAGE_LETTERS), which Plex Sans
+        draws in proportion; here the rule is given to fa, a language of the made-up tree."""
+        self.assertEqual(apps.LANGUAGE_LETTERS["uz"], {"\u02bb": "\u2018"})
+        self.assertEqual(apps.written_letters("uz", "Ko\u02bbrinish"), "Ko\u2018rinish")
+        self.assertEqual(apps.written_letters("tr", "Ko\u02bbrinish"), "Ko\u02bbrinish")
+        root = self.tree()
+        units = collect_units(root)
+        with unittest.mock.patch.dict(apps.LANGUAGE_LETTERS, {"fa": {"\u02bb": "\u2018"}}):
+            tm = load_tm(root, "fa")
+            tm["texts"].update({"Send": "Ko\u02bbrinish", "{1} min left": {"one": "{1} da\u02bbqiqa",
+                                                                            "other": "{1} da\u02bbqiqa"}})
+            save_tm(root, tm)
+            kept = load_tm(root, "fa")["texts"]
+            self.assertEqual(kept["Send"], "Ko\u2018rinish")
+            self.assertEqual(kept["{1} min left"]["one"], "{1} da\u2018qiqa")
+            # A translator's U+02BB put in the TM by hand is written U+2018 to the clients all the same.
+            raw = tm_path(root, "fa").read_text("utf-8").replace("Ko\u2018rinish", "Ko\u02bbrinish")
+            tm_path(root, "fa").write_bytes(raw.encode("utf-8"))
+            with quiet():
+                command_import(root, "fa", units, check_only=False)
+            for path in root.rglob("*"):
+                if path.is_file() and path.suffix in (".strings", ".xml", ".ts", ".json"):
+                    with self.subTest(path=str(path.relative_to(root))):
+                        self.assertNotIn("\u02bb", path.read_text("utf-8"))
+            self.assertIn("Ko\u2018rinish", (root / apps.ANDROID_RES / "values-fa/strings.xml").read_text("utf-8"))
+            # A client file edited back to U+02BB is the checker's glyph fault.
+            android = root / apps.ANDROID_RES / "values-fa/strings.xml"
+            android.write_text(android.read_text("utf-8").replace("Ko\u2018rinish", "Ko\u02bbrinish"), "utf-8")
+            report = apps.run(root, ("android",), ["fa"], None)
+            self.assertTrue(any("U+02BB" in str(problem) for result in report.results
+                                for problem in result.problems.get("glyph", [])))
 
     def test_prune_removes_what_no_client_uses_and_check_only_warns(self):
         root = self.tree()

@@ -63,7 +63,11 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
     @Nullable
     private ViewTreeObserver observer = null;
 
-    /** The log's layout: while ours comes, what the log moves up from over its top edge is laid out too. */
+    /**
+     * The log's layout: while ours comes, what the log moves up from over its top edge is laid out too. KHANDAQ
+     * (19.12.2026): and half its height under its bottom edge, so the rows there are laid out and the down button knows
+     * exactly how far the end is while it is near (ReplyTargetJump.nearTheEnd), the rows that fold to no height too.
+     */
     static final class LogLayout extends LinearLayoutManager
     {
         private int roomAbove = 0;
@@ -79,6 +83,7 @@ final class AirArrival implements ViewTreeObserver.OnPreDrawListener, RecyclerVi
         {
             super.calculateExtraLayoutSpace(state, extraLayoutSpace);
             extraLayoutSpace[0] = Math.max(extraLayoutSpace[0], roomAbove);
+            extraLayoutSpace[1] = Math.max(extraLayoutSpace[1], getHeight() / 2);
         }
     }
 

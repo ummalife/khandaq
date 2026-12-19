@@ -26,6 +26,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -62,9 +63,15 @@ public class ReplyTargetJumpEndTest
     /** As above, its last {@code folded} rows folded into the one before them (an album's other rows): no height. */
     private void chat(final int rows, final int folded)
     {
+        chat(rows, folded, false);
+    }
+
+    /** As above, on the chats' own layout ({@code log}: AirArrival.LogLayout) or a plain one. */
+    private void chat(final int rows, final int folded, final boolean log)
+    {
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
         list = new RecyclerView(screen);
-        layout = new LinearLayoutManager(screen);
+        layout = log ? new AirArrival.LogLayout(screen) : new LinearLayoutManager(screen);
         layout.setStackFromEnd(true);
         list.setLayoutManager(layout);
         list.setAdapter(new Rows(screen, rows, folded));
@@ -204,6 +211,75 @@ public class ReplyTargetJumpEndTest
             final int end = code.indexOf("if (ReplyTargetJump.showsTheEnd(linearLayoutManager)) {", scrolled);
             assertTrue(fragment, end > scrolled);
             assertFalse(fragment, code.contains("pastVisibleItems + visibleItemCount >= totalItemCount"));
+        }
+    }
+
+    /**
+     * KHANDAQ (19.12.2026, main: in the site's chat, shot a little above its end, the down button covered the time of the
+     * last message): the button stays away while the end shows or less than half the list's height is left below it,
+     * whatever row stands last (a folded album's rows too); from half a screen on it comes.
+     */
+    @Test
+    public void the_down_button_waits_for_half_a_screen_from_the_end()
+    {
+        chat(ROWS);
+        assertTrue(ReplyTargetJump.nearTheEnd(list, layout));
+        assertEquals(0, ReplyTargetJump.restBelow(list, layout));
+        // the last message just off the screen: 150 below, near
+        list.scrollBy(0, -(ROW + ROW / 2));
+        frames(2);
+        assertFalse(ReplyTargetJump.showsTheEnd(layout));
+        assertEquals(ROW + ROW / 2, ReplyTargetJump.restBelow(list, layout));
+        assertTrue(ReplyTargetJump.nearTheEnd(list, layout));
+        // 350 below: still under half the list (400)
+        list.scrollBy(0, -2 * ROW);
+        frames(2);
+        assertEquals(3 * ROW + ROW / 2, ReplyTargetJump.restBelow(list, layout));
+        assertTrue(ReplyTargetJump.nearTheEnd(list, layout));
+        // 450 below: the button comes
+        list.scrollBy(0, -ROW);
+        frames(2);
+        assertTrue(ReplyTargetJump.restBelow(list, layout) >= HEIGHT / 2);
+        assertFalse(ReplyTargetJump.nearTheEnd(list, layout));
+        // a screen and more up: away
+        list.scrollBy(0, -2 * HEIGHT);
+        frames(2);
+        assertFalse(ReplyTargetJump.nearTheEnd(list, layout));
+
+        // an album sent last, its folded rows under the edge: on the chats' own layout (AirArrival.LogLayout), which
+        // lays out half a screen under its edge, near as the album's own row
+        chat(ROWS, 5, true);
+        list.scrollBy(0, -(ROW + ROW / 2));
+        frames(2);
+        assertFalse(ReplyTargetJump.showsTheEnd(layout));
+        assertNotNull("laid out under the edge", layout.findViewByPosition(ROWS - 1));
+        assertEquals(ROW + ROW / 2, ReplyTargetJump.restBelow(list, layout));
+        assertTrue(ReplyTargetJump.nearTheEnd(list, layout));
+        // and half a screen up from it, away
+        list.scrollBy(0, -3 * ROW);
+        frames(2);
+        assertFalse(ReplyTargetJump.nearTheEnd(list, layout));
+        // an empty chat has no end to be near
+        chat(0);
+        assertFalse(ReplyTargetJump.nearTheEnd(list, layout));
+    }
+
+    /** Both chats show the button by that rule, on a scroll, as a scroll stops and as the log is read again. */
+    @Test
+    public void both_chats_show_the_down_button_only_away_from_the_end()
+    {
+        for (final String fragment : new String[]{"MessageListFragment.java", "GroupMessageListFragment.java"})
+        {
+            final String code = AntispamOnRequestTest.code(source(fragment)).replaceAll("\\s+", "");
+            assertTrue(fragment, code.contains("returnfalse;}finalRecyclerView.LayoutManagermanager=list.getLayoutManager();"
+                                               + "return!(managerinstanceofLinearLayoutManager)"
+                                               + "||!ReplyTargetJump.nearTheEnd(list,(LinearLayoutManager)manager);"));
+            assertTrue(fragment, code.contains("elseif(newState==RecyclerView.SCROLL_STATE_IDLE){if(button_away())"));
+            assertTrue(fragment, code.contains("publicvoidonFastScrollStop(FastScrollerfastScroller){if(button_away())"));
+            assertTrue(fragment, code.contains("is_at_bottom=false;try{if(button_away()){do_fade_anim_on_fab("));
+            assertTrue(fragment, code.contains("elseif(faded_in&&!button_away()){"));
+            assertTrue(fragment, code.contains("finalbooleanaway=button_away();"
+                                               + "ChatResumeView.placeButton(unread_messages_notice_button,!away,hidden);"));
         }
     }
 

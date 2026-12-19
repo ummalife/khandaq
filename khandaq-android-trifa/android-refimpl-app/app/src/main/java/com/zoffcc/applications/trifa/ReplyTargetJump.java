@@ -81,6 +81,35 @@ final class ReplyTargetJump
         return (count > 0) && (last >= count - 1);
     }
 
+    /**
+     * KHANDAQ (19.12.2026, main: the site's chat, shot a little above its end for the photo and the tray, had the down
+     * button over the time of its last message): where the down button stays away: the end shows (showsTheEnd), or what
+     * is left below the list is less than half its height. It came at any distance from the end, a few pixels too.
+     */
+    static boolean nearTheEnd(@NonNull final RecyclerView list, @NonNull final LinearLayoutManager layout)
+    {
+        if (showsTheEnd(layout))
+        {
+            return true;
+        }
+        return (layout.getItemCount() > 0) && (restBelow(list, layout) < list.getHeight() / 2);
+    }
+
+    /**
+     * How far the end of the list is below its bottom edge, in pixels: the last row's when it is laid out, else as the
+     * list measures its scroll (the rows laid out stand for the others).
+     */
+    static int restBelow(@NonNull final RecyclerView list, @NonNull final LinearLayoutManager layout)
+    {
+        final View last = layout.findViewByPosition(layout.getItemCount() - 1);
+        if (last != null)
+        {
+            return Math.max(0, layout.getDecoratedBottom(last) - (list.getHeight() - list.getPaddingBottom()));
+        }
+        return Math.max(0, list.computeVerticalScrollRange() - list.computeVerticalScrollOffset()
+                           - list.computeVerticalScrollExtent());
+    }
+
     /** What the chat says when the quoted message is not in it (deleted here, or from before we joined). */
     static void notInChat(@Nullable final Context context)
     {

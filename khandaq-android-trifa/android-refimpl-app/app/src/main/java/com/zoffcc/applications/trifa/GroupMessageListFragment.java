@@ -324,7 +324,7 @@ public class GroupMessageListFragment extends Fragment
             @Override
             public void onFastScrollStop(FastScroller fastScroller)
             {
-                if (!is_at_bottom)
+                if (button_away())
                 {
                     if (!faded_in)
                     {
@@ -374,7 +374,7 @@ public class GroupMessageListFragment extends Fragment
                 }
                 else if (newState == RecyclerView.SCROLL_STATE_IDLE)
                 {
-                    if (!is_at_bottom)
+                    if (button_away())
                     {
                         if (!faded_in)
                         {
@@ -429,8 +429,22 @@ public class GroupMessageListFragment extends Fragment
                         is_at_bottom = false;
                         try
                         {
-                            do_fade_anim_on_fab(unread_messages_notice_button, true, this.getClass().getName());
-                            unread_messages_notice_button.setVisibility(View.VISIBLE);
+                            if (button_away())
+                            {
+                                do_fade_anim_on_fab(unread_messages_notice_button, true, this.getClass().getName());
+                                unread_messages_notice_button.setVisibility(View.VISIBLE);
+                            }
+                        }
+                        catch (Exception ignored)
+                        {
+                        }
+                    }
+                    else if (faded_in && !button_away())
+                    {
+                        // KHANDAQ (19.12.2026): back within half a screen of the end, the button goes.
+                        try
+                        {
+                            do_fade_anim_on_fab(unread_messages_notice_button, false, this.getClass().getName());
                         }
                         catch (Exception ignored)
                         {
@@ -1278,6 +1292,22 @@ public class GroupMessageListFragment extends Fragment
     }
 
     /**
+     * KHANDAQ (19.12.2026, main: in the site's chat the down button covered the time of the last message, its scene a
+     * little above the end): whether the down button stands: away from the end by half the list's height or more
+     * (ReplyTargetJump.nearTheEnd). It came on any scroll off the end, a few pixels too.
+     */
+    boolean button_away()
+    {
+        final RecyclerView list = listingsView;
+        if (is_at_bottom || (list == null))
+        {
+            return false;
+        }
+        final RecyclerView.LayoutManager manager = list.getLayoutManager();
+        return !(manager instanceof LinearLayoutManager) || !ReplyTargetJump.nearTheEnd(list, (LinearLayoutManager) manager);
+    }
+
+    /**
      * KHANDAQ (inbox #123): the down button hides while the log shows something else than the chat: Select, the files
      * alone (DESIGN-resume-position.md section 6). A search leaves the log the group (MSG-13).
      */
@@ -1329,9 +1359,11 @@ public class GroupMessageListFragment extends Fragment
         }
         // While the log shows something else than the chat, the button hides, its count with it.
         final boolean hidden = down_button_hidden();
-        ChatResumeView.placeButton(unread_messages_notice_button, is_at_bottom, hidden);
+        // KHANDAQ (19.12.2026): the button only half a screen or more from the end (button_away).
+        final boolean away = button_away();
+        ChatResumeView.placeButton(unread_messages_notice_button, !away, hidden);
         resume_view.show(unread_messages_notice_button, unread_messages_notice_count, reply_return.hasWayBack(),
-                         !is_at_bottom && !hidden);
+                         away && !hidden);
     }
 
     /** KHANDAQ (owner, 29.11): a message's key at a row (as the swipe to reply knows it); null for none. */

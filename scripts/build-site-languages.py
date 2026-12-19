@@ -179,9 +179,10 @@ def title_problems(files: dict[Path, str]) -> list[str]:
 # web/assets/shots/<scene>-<code>-<width>.webp; the English template names the English ones. A generated page takes
 # its language's in every srcset. A scene of SHOTS_IN_EVERY_LANGUAGE missing in a language is a problem; another
 # scene (the iPad: the App Store version speaks four languages) shows the English one where the language has none.
-# The JPEG of an <img> stays English: only a browser without WebP falls back to it.
+# The JPEG of an <img> stays English: only a browser without WebP falls back to it. Each screen's address carries the
+# stamp of its own file (?v=, scripts/version-site-assets.py), so a language's screen gets its own stamp here.
 SHOTS = WEB / "assets" / "shots"
-SHOT_IN_SRCSET = re.compile(r"/assets/shots/([a-z0-9-]+?)-en-(\d+)\.webp")
+SHOT_IN_SRCSET = re.compile(r"/assets/shots/([a-z0-9-]+?)-en-(\d+)\.webp(?:\?v=[0-9a-f]+)?")
 # Redesign v2 (19.12.2026): the phone scenes of the new design (tools/site-shots/build_assets.py); a scene joins this
 # list once every language of the site is captured, until then a language without it shows the English one.
 SHOTS_IN_EVERY_LANGUAGE: tuple[str, ...] = (
@@ -190,13 +191,19 @@ SHOTS_IN_EVERY_LANGUAGE: tuple[str, ...] = (
 MISSING_SHOTS: list[str] = []
 
 
+def shot_stamp(name: str) -> str:
+    """The version stamp of a screen as scripts/version-site-assets.py writes it: the first 10 hex digits of the
+    SHA-256 of the file, which the server sends as it is."""
+    return hashlib.sha256((SHOTS / name).read_bytes()).hexdigest()[:10]
+
+
 def shots_of(srcset: str, code: str) -> str:
     """A srcset of the English shots, with the shots of this language where it has them."""
     def one(m: re.Match) -> str:
         scene, width = m.group(1), m.group(2)
         name = f"{scene}-{code}-{width}.webp"
         if (SHOTS / name).is_file():
-            return f"/assets/shots/{name}"
+            return f"/assets/shots/{name}?v={shot_stamp(name)}"
         if scene in SHOTS_IN_EVERY_LANGUAGE:
             MISSING_SHOTS.append(f"{code}: no web/assets/shots/{name}")
         return m.group(0)

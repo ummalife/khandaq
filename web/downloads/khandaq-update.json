@@ -4,36 +4,36 @@
     "android": {
       "channels": {
         "direct": {
-          "build": 10960,
+          "build": 10970,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "أيقونة جديدة للتطبيق: أيقونة Pine، مع نسخة بألوان السمة في Android 13 وما بعده وأيقونة إشعارات جديدة. يفتح Khandaq بشاشة بداية تحمل بلاطته، وتظهر البلاطة نفسها في شاشة رمز PIN والشاشات الأولى. إصلاحات بعد مراجعة التصميم الجديد: صورة المجموعة في قائمة المحادثات، وصفوف وعدادات تكبر مع الخط الكبير، وملفك الشخصي بشكل أصغر، وصفحة مكالمات فارغة، وسؤال البطارية في بطاقة. لم تعد المكالمة الواردة تضع أيقونة ملونة في شريط الحالة.",
-            "en": "A new app icon: the Pine icon, with a themed version for Android 13 and later and a new notification icon. Khandaq opens on a launch screen with its tile, and the PIN and first screens show the same tile. Fixes after a review of the new design: a group's photo in the chat list, rows and counters that grow with large text, a compact My profile, an empty Calls page, and the battery question as a card. An incoming call no longer puts a coloured icon in the status bar.",
-            "ru": "Новая иконка приложения: иконка Pine, с тематическим вариантом для Android 13 и новее и новой иконкой уведомлений. Khandaq открывается заставкой с плиткой иконки, та же плитка на экране PIN и первых экранах. Исправления после проверки нового дизайна: фото группы в списке чатов, строки и счётчики растут вместе с крупным шрифтом, компактный «Мой профиль», пустая страница «Звонки» и вопрос про батарею карточкой. Входящий звонок больше не ставит цветную иконку в строку состояния.",
-            "zh-Hans": "全新应用图标：Pine 图标，在 Android 13 及更高版本上有主题色版本，并换上新的通知图标。Khandaq 打开时显示带有图标方块的启动画面，PIN 界面和初始界面也显示同样的方块。新设计复查后的修复：聊天列表中显示群组照片，大字体下行和计数随之变大，“我的资料”更紧凑，“通话”空白页，电池提示改为卡片。来电不再在状态栏放彩色图标。"
+            "ar": "يعمل Khandaq من جديد على Android من 8 إلى 12، وتم التحقق على Android 9 و11: منذ الإصدار 0.2.102 كانت شاشة البدء تُفتح مرة بعد مرة ولا يفتح التطبيق. البدء الآن سلس من شاشة البدء حتى قائمة المحادثات، وعند فتح الملف الشخصي تظهر بلاطة التطبيق. معرض المحادثة يتصفح كل الصور والفيديو وينزّل في مكانه. رمز QR الخاص بك يزداد سطوعًا فقط عند الضغط على زر السطوع. الرسالة الصوتية في الإشعار تُسمّى رسالة صوتية. زر النزول يظهر على بعد نصف شاشة من النهاية.",
+            "en": "Khandaq starts again on Android 8 to 12, checked on Android 9 and 11: since 0.2.102 its launch screen there opened again and again and the app did not open. The start is smooth, and opening a profile shows the app's tile. The gallery of a chat pages through every photo and video and downloads in place. My QR code gets brighter only when you tap Brightness. A voice note in a notification says Voice message. The down button waits until you are half a screen from the end.",
+            "ru": "Khandaq снова запускается на Android с 8 по 12, проверено на Android 9 и 11: с версии 0.2.102 экран запуска там открывался снова и снова, и приложение не открывалось. Запуск плавный, от заставки до списка чатов, а при открытии профиля видна плитка приложения. Галерея чата листает все фото и видео и скачивает на месте. «Мой QR-код» становится ярче только по кнопке «Яркость». Голосовое в уведомлении называется «Голосовое сообщение». Кнопка «вниз» появляется в полуэкране от конца.",
+            "zh-Hans": "Khandaq 在 Android 8 至 12 上重新可以启动（已在 Android 9 和 11 上验证）：从 0.2.102 起，那里的启动画面会反复重开，应用无法打开。现在从启动画面到聊天列表的启动很流畅，打开个人资料时显示应用方块。聊天图库可以翻看所有照片和视频，并就地下载。“我的二维码”只在点按“亮度”时才变亮。通知中的语音消息显示为“语音消息”。“向下”按钮在距末尾半屏时才出现。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "version": "0.2.113"
+          "version": "0.2.114"
         },
         "play": {
-          "build": 10960,
+          "build": 10970,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "أيقونة جديدة للتطبيق: أيقونة Pine، مع نسخة بألوان السمة في Android 13 وما بعده وأيقونة إشعارات جديدة. يفتح Khandaq بشاشة بداية تحمل بلاطته، وتظهر البلاطة نفسها في شاشة رمز PIN والشاشات الأولى. إصلاحات بعد مراجعة التصميم الجديد: صورة المجموعة في قائمة المحادثات، وصفوف وعدادات تكبر مع الخط الكبير، وملفك الشخصي بشكل أصغر، وصفحة مكالمات فارغة، وسؤال البطارية في بطاقة. لم تعد المكالمة الواردة تضع أيقونة ملونة في شريط الحالة.",
-            "en": "A new app icon: the Pine icon, with a themed version for Android 13 and later and a new notification icon. Khandaq opens on a launch screen with its tile, and the PIN and first screens show the same tile. Fixes after a review of the new design: a group's photo in the chat list, rows and counters that grow with large text, a compact My profile, an empty Calls page, and the battery question as a card. An incoming call no longer puts a coloured icon in the status bar.",
-            "ru": "Новая иконка приложения: иконка Pine, с тематическим вариантом для Android 13 и новее и новой иконкой уведомлений. Khandaq открывается заставкой с плиткой иконки, та же плитка на экране PIN и первых экранах. Исправления после проверки нового дизайна: фото группы в списке чатов, строки и счётчики растут вместе с крупным шрифтом, компактный «Мой профиль», пустая страница «Звонки» и вопрос про батарею карточкой. Входящий звонок больше не ставит цветную иконку в строку состояния.",
-            "zh-Hans": "全新应用图标：Pine 图标，在 Android 13 及更高版本上有主题色版本，并换上新的通知图标。Khandaq 打开时显示带有图标方块的启动画面，PIN 界面和初始界面也显示同样的方块。新设计复查后的修复：聊天列表中显示群组照片，大字体下行和计数随之变大，“我的资料”更紧凑，“通话”空白页，电池提示改为卡片。来电不再在状态栏放彩色图标。"
+            "ar": "يعمل Khandaq من جديد على Android من 8 إلى 12، وتم التحقق على Android 9 و11: منذ الإصدار 0.2.102 كانت شاشة البدء تُفتح مرة بعد مرة ولا يفتح التطبيق. البدء الآن سلس من شاشة البدء حتى قائمة المحادثات، وعند فتح الملف الشخصي تظهر بلاطة التطبيق. معرض المحادثة يتصفح كل الصور والفيديو وينزّل في مكانه. رمز QR الخاص بك يزداد سطوعًا فقط عند الضغط على زر السطوع. الرسالة الصوتية في الإشعار تُسمّى رسالة صوتية. زر النزول يظهر على بعد نصف شاشة من النهاية.",
+            "en": "Khandaq starts again on Android 8 to 12, checked on Android 9 and 11: since 0.2.102 its launch screen there opened again and again and the app did not open. The start is smooth, and opening a profile shows the app's tile. The gallery of a chat pages through every photo and video and downloads in place. My QR code gets brighter only when you tap Brightness. A voice note in a notification says Voice message. The down button waits until you are half a screen from the end.",
+            "ru": "Khandaq снова запускается на Android с 8 по 12, проверено на Android 9 и 11: с версии 0.2.102 экран запуска там открывался снова и снова, и приложение не открывалось. Запуск плавный, от заставки до списка чатов, а при открытии профиля видна плитка приложения. Галерея чата листает все фото и видео и скачивает на месте. «Мой QR-код» становится ярче только по кнопке «Яркость». Голосовое в уведомлении называется «Голосовое сообщение». Кнопка «вниз» появляется в полуэкране от конца.",
+            "zh-Hans": "Khandaq 在 Android 8 至 12 上重新可以启动（已在 Android 9 和 11 上验证）：从 0.2.102 起，那里的启动画面会反复重开，应用无法打开。现在从启动画面到聊天列表的启动很流畅，打开个人资料时显示应用方块。聊天图库可以翻看所有照片和视频，并就地下载。“我的二维码”只在点按“亮度”时才变亮。通知中的语音消息显示为“语音消息”。“向下”按钮在距末尾半屏时才出现。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.113"
+          "version": "0.2.114"
         }
       },
       "enabled": true
@@ -73,29 +73,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- A new app icon"
+            "en": "- Desktop: one Russian line"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "b5b2253fb5a1fb6b940b0f271b4efa516283cf9ef5cc29b80ac7816b16a7b2aa",
-          "size": 43282426,
-          "version": "0.2.113"
+          "sha256": "246e7d33ed417dd070ea874ac509e72c2bb8dc899e45d7efc9fdec538b53c66b",
+          "size": 43283274,
+          "version": "0.2.114"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- A new app icon"
+            "en": "- Desktop: one Russian line"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "487d228d3f05936d143de3bec965da87335d15662bb02dd7315bc89ab7a22445",
-          "size": 54709233,
-          "version": "0.2.113"
+          "sha256": "26f02d9f840fd416a768dbda89bb64e579b68c5001f25bb8011baec6105f04be",
+          "size": 54709340,
+          "version": "0.2.114"
         }
       },
       "enabled": true
@@ -106,15 +106,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- A new app icon"
+            "en": "- Desktop: one Russian line"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "71ebea0260c6b8f1363bddb1bdd89270bca9cd4e3aa4db0339723fb13f8d9d5a",
-          "size": 34179742,
-          "version": "0.2.113"
+          "sha256": "784e4d99c4286ff1ae9d7d87f50ccd89bb02801578c7c1acb1ef9269a7afa3c9",
+          "size": 34179635,
+          "version": "0.2.114"
         }
       },
       "enabled": true
@@ -125,34 +125,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- A new app icon"
+            "en": "- Desktop: one Russian line"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "9d9f69437e6d67f974087d02a6334cd184a629a822d5d221f70097febd4f7fd6",
-          "size": 21934068,
-          "version": "0.2.113"
+          "sha256": "22bbeecaab9a25902f724a142c021c934fdaabf2072b57c5e8989823c009efde",
+          "size": 21936436,
+          "version": "0.2.114"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- A new app icon"
+            "en": "- Desktop: one Russian line"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-18",
+          "released": "2026-12-19",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "579d77762d1c502024c26e33826744ac12151588baf843d3f36a7badae790f81",
-          "size": 30502096,
-          "version": "0.2.113"
+          "sha256": "f3b48a6e779226bc4dd7f0ca8ff30692350419473d4c708627b5d4059a7afe21",
+          "size": 30502147,
+          "version": "0.2.114"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797625043
+  "serial": 1797673162
 }

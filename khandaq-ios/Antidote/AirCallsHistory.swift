@@ -144,9 +144,11 @@ enum AirCallsHistoryRows {
     /// KHANDAQ (redesign v2, C07, W6; Android's AirCallsPage.lengthShown, d9edd7003): the length as the row shows it,
     /// after the words, as the kit writes a call ("Incoming call", the dot, "0:42"): the app's separator
     /// (ForwardHeaders.dot, Android's AirForward.DOT, the one of a forwarded name's group), its spaces the gap; nil
-    /// where there is no length.
-    static func lengthShown(_ entry: Entry) -> String? {
-        return length(entry).map { ForwardHeaders.dot + $0 }
+    /// where there is no length. KHANDAQ (19.12.2026, the RTL audit): a right-to-left mark first in a language written
+    /// right to left: the label of the length holds no letter, so it ran left to right, the dot at its far end and the
+    /// digits against the words; Android's TextView takes the direction of its layout.
+    static func lengthShown(_ entry: Entry, rightToLeft: Bool = AppLanguage.isRightToLeft) -> String? {
+        return length(entry).map { (rightToLeft ? "\u{200F}" : "") + ForwardHeaders.dot + $0 }
     }
 
     /// What VoiceOver says of a row, in reading order: the name isolated (docs/NAMES.md 6.2), the words, the length,

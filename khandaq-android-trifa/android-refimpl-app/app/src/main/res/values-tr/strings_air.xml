@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Gönder</string>
     <string name="air_compose_attach">Dosya ekle</string>
+    <string name="air_attach_show_recent">Son fotoğrafları göster</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Yolda: %1$d mesaj</item>
         <item quantity="other">Yolda: %1$d mesaj</item>

@@ -65,11 +65,14 @@ public class AttachSheetInReachTest
         assertEquals(3, AttachSheet.RECENT_ACROSS);
         assertEquals(100, AttachSheet.cellSide(306, 3));
         assertEquals(0, AttachSheet.cellSide(2, 3));
+        // KHANDAQ (19.12.2026): both chats fill it in one place, AttachSheet.fillRecent (RecentMediaAccessTest).
+        final String fill = method(read(JAVA + "AttachSheet.java"), "static void fillRecent(");
+        assertTrue(fill.contains("grid.setLayoutManager(recentRow(activity, grid));"));
+        assertTrue(fill.contains("chosen -> showChoice(content, chosen)"));
         for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             final String attach = method(read(JAVA + activity), "public void send_attatchment(View view)");
-            assertTrue(activity, attach.contains("grid.setLayoutManager(AttachSheet.recentRow(this, grid));"));
-            assertTrue(activity, attach.contains("AttachSheet.showChoice(content, selectedList);"));
+            assertTrue(activity, attach.contains("AttachSheet.offerRecent(this, sheet, content, this::sendPicked"));
         }
     }
 

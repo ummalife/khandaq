@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">পাঠান</string>
     <string name="air_compose_attach">ফাইল সংযুক্ত করুন</string>
+    <string name="air_attach_show_recent">সাম্প্রতিক ছবি দেখান</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">পথে: %1$dটি মেসেজ</item>
         <item quantity="other">পথে: %1$dটি মেসেজ</item>

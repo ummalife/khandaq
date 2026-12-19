@@ -1375,8 +1375,6 @@ public class HelperMessage
 
     static void save_selected_messages(Context c)
     {
-        ProgressDialog progressDialog2 = null;
-
         // KHANDAQ (user video 17.08): nothing selected, nothing to export. The buttons in a fading
         // ActionMode bar stay tappable for the whole ~200 ms animation, and by then
         // onDestroyActionMode has already cleared the selection — so a tap landing there used to
@@ -1387,7 +1385,14 @@ public class HelperMessage
             Log.i(TAG, "save_selected_messages: nothing selected, ignoring");
             return;
         }
+        // KHANDAQ (19.12.2026): on Android 8 and 9 the phone's storage is asked for first, at this tap
+        // (StoragePermission), and the export shows its progress once it runs.
+        StoragePermission.whenSaving(c, () -> save_selected_messages_now(c));
+    }
 
+    private static void save_selected_messages_now(Context c)
+    {
+        ProgressDialog progressDialog2 = null;
         try
         {
             try

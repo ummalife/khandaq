@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Dërgo</string>
     <string name="air_compose_attach">Bashkëngjit një skedar</string>
+    <string name="air_attach_show_recent">Shfaq fotot e fundit</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Në tranzit: %1$d mesazh</item>
         <item quantity="other">Në tranzit: %1$d mesazhe</item>

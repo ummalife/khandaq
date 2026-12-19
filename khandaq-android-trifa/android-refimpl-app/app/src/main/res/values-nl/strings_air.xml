@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Versturen</string>
     <string name="air_compose_attach">Bestand bijvoegen</string>
+    <string name="air_attach_show_recent">Recente foto\'s tonen</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Onderweg: %1$d bericht</item>
         <item quantity="other">Onderweg: %1$d berichten</item>

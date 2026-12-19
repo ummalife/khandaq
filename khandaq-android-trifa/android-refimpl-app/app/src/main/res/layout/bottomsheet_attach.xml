@@ -120,6 +120,63 @@
             android:indeterminate="true" />
     </FrameLayout>
 
+    <!-- KHANDAQ (19.12.2026): while the phone does not let the app read its photos, the row of recent media is one
+         tile at its start, "Show recent photos", which asks for them when tapped (RecentMediaAccess) and gives way to
+         the row once allowed; a cell of the row wide (one part of three) and at least as tall, taller where large text
+         needs it (AttachSheet.atLeastOneRowTall). -->
+    <LinearLayout
+        android:id="@+id/attach_recent_offer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/kq_space_16"
+        android:layout_marginEnd="@dimen/kq_space_16"
+        android:layout_marginBottom="@dimen/kq_space_12"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/attach_recent_allow"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/air_bg_recent_row"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="@dimen/kq_space_8">
+
+            <ImageView
+                android:id="@+id/attach_recent_allow_icon"
+                android:layout_width="@dimen/kq_size_icon"
+                android:layout_height="@dimen/kq_size_icon"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/kq_ic_images"
+                app:tint="?attr/kqAccent" />
+
+            <TextView
+                android:id="@+id/attach_recent_allow_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_6"
+                android:gravity="center"
+                android:ellipsize="end"
+                android:importantForAccessibility="no"
+                android:maxLines="3"
+                android:text="@string/air_attach_show_recent"
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqAccent" />
+        </LinearLayout>
+
+        <!-- The two cells of the row after it. -->
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2" />
+    </LinearLayout>
+
     <!-- KHANDAQ (redesign v2, C04; W2): the recent media as the kit's row: three square cells across, one row in sight
          and the others under it, the row's corners rounded (AttachSheet.recentRow); a tap sends one, the circle of a
          cell chooses it. -->

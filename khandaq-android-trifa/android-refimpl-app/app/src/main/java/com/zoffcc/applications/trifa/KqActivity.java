@@ -193,6 +193,17 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
         resumedOnce = true;
     }
 
+    /** KHANDAQ (19.12.2026): the answer to the question of storage a save asked (StoragePermission). */
+    @Override
+    public void onRequestPermissionsResult(final int requestCode, @NonNull final String[] permissions,
+                                           @NonNull final int[] grantResults)
+    {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        StoragePermission.onResult(this, requestCode);
+        // KHANDAQ (19.12.2026): and to the question of the tile "Show recent photos" (RecentMediaAccess).
+        RecentMediaAccess.onResult(this, requestCode);
+    }
+
     @Override
     protected void onSaveInstanceState(@NonNull final Bundle outState)
     {

@@ -2062,62 +2062,11 @@ public class MessageListActivity extends KqActivity
             share_current_location();
         });
 
-        // KHANDAQ (Figma attachments 2031:13703): in-app grid of recent device media above the chips.
-        // Tapping a thumbnail routes the content Uri into the existing send preview. If the media-read
-        // permission is missing the grid stays hidden and the Галерея chip (system picker) is the fallback.
-        final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
-        final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
-        // KHANDAQ (0.2.56): the recent media are read off the main thread, a spinner in their place meanwhile.
-        // On a phone with a large gallery the query held the sheet back before it opened.
-        if (MediaSendPreviewHelper.hasMediaReadPermission(this))
-        {
-            final View mediaLoading = content.findViewById(R.id.attach_media_loading);
-            // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
-            AttachSheet.oneRowTall(mediaLoading);
-            mediaLoading.setVisibility(View.VISIBLE);
-            final Context app = getApplicationContext();
-            new Thread(() ->
-            {
-                final java.util.ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(app, 60);
-                runOnUiThread(() ->
-                {
-                    mediaLoading.setVisibility(View.GONE);
-                    if (recentMedia.isEmpty() || isFinishing() || isDestroyed())
-                    {
-                        return;
-                    }
-                    grid.setLayoutManager(AttachSheet.recentRow(this, grid));
-                    grid.setAdapter(new MediaGridAdapter(recentMedia,
-                            uri ->
-                            {   // quick single send (no selection active)
-                                sheet.dismiss();
-                                sendPickedMediaToPreview(java.util.Collections.singletonList(uri));
-                            },
-                            selectedList ->
-                            {   // selection changed -> update the "Send (N)" button
-                                // KHANDAQ (task 14; redesign v2, W2): how many are chosen and their Send, in the title row.
-                                AttachSheet.showChoice(content, selectedList);
-                            }));
-                    sendSelected.setOnClickListener(v ->
-                    {
-                        final Object tag = sendSelected.getTag();
-                        if (tag instanceof java.util.List)
-                        {
-                            @SuppressWarnings("unchecked")
-                            final java.util.List<Uri> sel = (java.util.List<Uri>) tag;
-                            if (!sel.isEmpty())
-                            {
-                                sheet.dismiss();
-                                sendPickedMediaToPreview(sel);
-                            }
-                        }
-                    });
-                    grid.setVisibility(View.VISIBLE);
-                });
-            }, "attach-recent-media").start();
-        }
-        // KHANDAQ (redesign v2, C04, W1): nothing asks for the photos as the sheet opens; Gallery's own picker needs no
-        // permission, and the recent media show once the phone lets the app read them.
+        // KHANDAQ (Figma attachments 2031:13703; redesign v2, C04, W1 and W2): the row of recent device media above the
+        // options, read off the main thread; nothing asks for the photos as the sheet opens, Gallery's own picker
+        // needs no permission. KHANDAQ (19.12.2026): without the permission the tile "Show recent photos" stands at
+        // the start of the row and asks when tapped (AttachSheet.offerRecent, RecentMediaAccess).
+        AttachSheet.offerRecent(this, sheet, content, this::sendPickedMediaToPreview);
 
         sheet.setContentView(content);
         // KHANDAQ (tester 23.11): whole, not at the peek height, so nothing of it waits below the screen.

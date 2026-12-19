@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">موڪليو</string>
     <string name="air_compose_attach">فائل منسلڪ ڪريو</string>
+    <string name="air_attach_show_recent">تازا تصويرون ڏيکاريو</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">رستي ۾: %1$d پيغام</item>
         <item quantity="other">رستي ۾: %1$d پيغام</item>

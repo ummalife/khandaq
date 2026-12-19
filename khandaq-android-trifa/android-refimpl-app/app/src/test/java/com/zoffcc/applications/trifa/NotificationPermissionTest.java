@@ -21,11 +21,9 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowLog;
 
-import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -217,24 +215,28 @@ public class NotificationPermissionTest
     // ---- the wiring ----
 
     @Test
-    public void the_dispatcher_of_the_main_screen_no_longer_asks_for_notifications() throws Exception
+    public void the_start_of_the_main_screen_asks_only_for_notifications_on_android_13_and_later()
     {
-        // PermissionsDispatcher's generated list of the main screen's startup request.
-        final Class<?> dispatcher = Class.forName("com.zoffcc.applications.trifa.MainActivityPermissionsDispatcher");
-        final Field field = dispatcher.getDeclaredField("PERMISSION_DUMMYFORPERMISSIONS001");
-        field.setAccessible(true);
-        final List<String> asked = Arrays.asList((String[]) field.get(null));
-        assertFalse("the main screen's dispatcher asks for notifications on every creation: " + asked,
-                    asked.contains(POST));
-        assertArrayEquals(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                                       Manifest.permission.READ_EXTERNAL_STORAGE}, (String[]) field.get(null));
+        // KHANDAQ (19.12.2026): the PermissionsDispatcher of the main screen, which asked for storage at every start
+        // below 13, is gone; a save asks for storage when it needs it (StoragePermissionTest).
+        boolean dispatcher = true;
+        try
+        {
+            Class.forName("com.zoffcc.applications.trifa.MainActivityPermissionsDispatcher");
+        }
+        catch (ClassNotFoundException gone)
+        {
+            dispatcher = false;
+        }
+        assertFalse("the main screen's dispatcher of permissions is gone", dispatcher);
         final String main = BubbleTokens.read(JAVA + "MainActivity.java");
         final int start = main.indexOf("\"M:STARTUP:permissions\"");
         final String startup = main.substring(start, main.indexOf("setupBottomNavigation(savedInstanceState);", start));
         assertTrue(startup.contains("if (Build.VERSION.SDK_INT >= NotificationPermission.FROM_SDK)"));
-        assertTrue(startup.indexOf("NotificationPermission.askAtStart(this);")
-                   < startup.indexOf("MainActivityPermissionsDispatcher.dummyForPermissions001WithPermissionCheck"));
-        assertTrue("the storage dispatcher only below 13", startup.contains("else"));
+        assertTrue(startup.contains("NotificationPermission.askAtStart(this);"));
+        assertFalse("nothing else at the start", startup.contains("else"));
+        assertFalse(startup.contains("Dispatcher"));
+        assertFalse(main.contains(Manifest.permission.WRITE_EXTERNAL_STORAGE));
     }
 
     @Test

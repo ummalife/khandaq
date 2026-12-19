@@ -24,7 +24,6 @@ import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 
-import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Notification;
@@ -138,8 +137,6 @@ import info.guardianproject.iocipher.FileOutputStream;
 import info.guardianproject.iocipher.VirtualFileSystem;
 import info.guardianproject.netcipher.proxy.OrbotHelper;
 import info.guardianproject.netcipher.proxy.StatusCallback;
-import permissions.dispatcher.NeedsPermission;
-import permissions.dispatcher.RuntimePermissions;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.n_audio_in_buffer_max_count;
 import static com.zoffcc.applications.nativeaudio.NativeAudio.na_set_audio_play_volume_percent;
@@ -340,7 +337,6 @@ fn=1 res=1 msg=🍔👍😜👍😜 @%\4äö ubnc Ovid n JB von in BK ni ubvzv8 
 
 @SuppressWarnings({"UnusedReturnValue", "deprecation", "JniMissingFunction", "unused", "RedundantSuppression", "unchecked", "ConstantConditions", "RedundantCast", "Convert2Lambda", "EmptyCatchBlock", "PointlessBooleanExpression", "SimplifiableIfStatement", "ResultOfMethodCallIgnored"})
 @SuppressLint({"StaticFieldLeak", "SimpleDateFormat", "SetTextI18n"})
-@RuntimePermissions
 public class MainActivity extends KqActivity
 {
     private static final String TAG = "trifa.MainActivity";
@@ -1561,10 +1557,9 @@ public class MainActivity extends KqActivity
             // The storage permissions grant nothing from 33 on (the manifest bounds them at 28 and 32).
             NotificationPermission.askAtStart(this);
         }
-        else
-        {
-            MainActivityPermissionsDispatcher.dummyForPermissions001WithPermissionCheck(this);
-        }
+        // KHANDAQ (19.12.2026): below Android 13 the storage permissions are no longer asked for at the start (they
+        // were at every start, so a new profile met the question right after "Your ID is ready"): a save asks for
+        // them on Android 8 and 9 when the person saves (StoragePermission), the attachment sheet when it opens.
         // get permission ----------
         setupBottomNavigation(savedInstanceState);
         apply_main_header_icon_tint(toolbar);
@@ -3184,12 +3179,6 @@ public class MainActivity extends KqActivity
     // ------- for runtime permissions -------
     // ------- for runtime permissions -------
     // ------- for runtime permissions -------
-    // KHANDAQ (10.12.2026): below Android 13 only; the permission of notifications is NotificationPermission's.
-    @NeedsPermission({Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE})
-    void dummyForPermissions001()
-    {
-    }
-
     @SuppressLint("NeedOnRequestPermissionsResult")
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults)
@@ -3197,8 +3186,6 @@ public class MainActivity extends KqActivity
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         // KHANDAQ (10.12.2026): the dialog of notifications was answered; the return it brings asks nothing else.
         NotificationPermission.onResult(requestCode);
-        // NOTE: delegate the permission handling to generated method
-        MainActivityPermissionsDispatcher.onRequestPermissionsResult(this, requestCode, grantResults);
     }
     // ------- for runtime permissions -------
     // ------- for runtime permissions -------

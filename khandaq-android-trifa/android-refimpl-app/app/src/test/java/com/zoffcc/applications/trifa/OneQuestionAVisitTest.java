@@ -220,10 +220,11 @@ public class OneQuestionAVisitTest
                                         + " || notificationDialog");
         assertTrue(resume > 0 && linkCard > resume && hold > linkCard && battery > hold && update > battery);
         assertTrue(main.substring(update, main.indexOf(';', update)).contains("|| AirBatteryQuestion.showing()"));
-        // The answer reaches it before the return it brings (onRequestPermissionsResult comes before onResume).
+        // The answer reaches it before the return it brings (onRequestPermissionsResult comes before onResume). Since
+        // 19.12.2026 no dispatcher of the start asks for storage (StoragePermissionTest).
         final int result = main.indexOf("public void onRequestPermissionsResult(");
         final int ours = main.indexOf("NotificationPermission.onResult(requestCode);", result);
-        final int dispatcher = main.indexOf("MainActivityPermissionsDispatcher.onRequestPermissionsResult(", result);
-        assertTrue(result > 0 && ours > result && dispatcher > ours);
+        assertTrue(result > 0 && ours > result);
+        assertEquals(-1, main.indexOf("MainActivityPermissionsDispatcher"));
     }
 }

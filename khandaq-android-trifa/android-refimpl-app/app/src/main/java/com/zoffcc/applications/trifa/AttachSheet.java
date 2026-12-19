@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
@@ -15,7 +16,9 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -138,6 +141,24 @@ final class AttachSheet
     }
 
     /**
+     * KHANDAQ (19.12.2026): keeps {@code view} at least one cell tall for the width it is laid out in, and taller where
+     * its words need it: the tile "Show recent photos" is a square cell, and with large text it grows rather than
+     * cutting its words.
+     */
+    static void atLeastOneRowTall(final View view)
+    {
+        final int gap = view.getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap);
+        view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            final int side = cellSide(right - left - v.getPaddingLeft() - v.getPaddingRight(), gap);
+            if ((side > 0) && (v.getMinimumHeight() != side))
+            {
+                // Not within the layout that told it.
+                v.post(() -> v.setMinimumHeight(side));
+            }
+        });
+    }
+
+    /**
      * KHANDAQ (redesign v2, C04; W2): what the title row says while photos are chosen: how many of the most an album
      * takes ("Chosen: 7 of 20") in the title's place, and "Send (7)" before the close, which keeps the chosen in its
      * tag; with none chosen, the title again. In reach over the row, and the sheet keeps its height (tester 23.11).
@@ -168,6 +189,92 @@ final class AttachSheet
             send.setVisibility(View.GONE);
             send.setTag(null);
         }
+    }
+
+    /**
+     * KHANDAQ (19.12.2026): the row of recent media when the phone lets the app read its photos; else the tile "Show
+     * recent photos" at the start of that row, which asks for them when tapped (RecentMediaAccess) and, once allowed,
+     * gives way to the row at once. Nothing asks as the sheet opens; Gallery's own picker needs no permission.
+     * {@code send} takes the photos and videos picked from the row.
+     */
+    static void offerRecent(final Activity activity, final BottomSheetDialog sheet, final View content,
+                            final Consumer<List<Uri>> send)
+    {
+        final View offer = content.findViewById(R.id.attach_recent_offer);
+        if (RecentMediaAccess.readable(activity))
+        {
+            offer.setVisibility(View.GONE);
+            fillRecent(activity, sheet, content, send);
+            return;
+        }
+        atLeastOneRowTall(offer);
+        offer.setVisibility(View.VISIBLE);
+        // Once: the answer to the question and the return from the phone's settings may both bring it.
+        final Runnable reveal = () -> {
+            if (sheet.isShowing() && (offer.getVisibility() == View.VISIBLE))
+            {
+                offer.setVisibility(View.GONE);
+                fillRecent(activity, sheet, content, send);
+            }
+        };
+        final View allow = content.findViewById(R.id.attach_recent_allow);
+        allow.setContentDescription(activity.getString(R.string.air_attach_show_recent));
+        AirUi.markAsButton(allow);
+        allow.setOnClickListener(v -> RecentMediaAccess.tap(activity, reveal));
+        // Back on the sheet from the app's page of the phone's settings with the photos allowed: the row, no new tap.
+        offer.getViewTreeObserver().addOnWindowFocusChangeListener(hasFocus -> {
+            if (hasFocus && RecentMediaAccess.readable(activity))
+            {
+                reveal.run();
+            }
+        });
+    }
+
+    /**
+     * The recent media read off the main thread, a spinner in their place meanwhile (0.2.56: on a phone with a large
+     * gallery the query held the sheet back), then the row: a tap sends one, the circle of a cell chooses it, and the
+     * title row's Send sends the chosen.
+     */
+    static void fillRecent(final Activity activity, final BottomSheetDialog sheet, final View content,
+                           final Consumer<List<Uri>> send)
+    {
+        final RecyclerView grid = content.findViewById(R.id.attach_media_grid);
+        final View sendSelected = content.findViewById(R.id.attach_send_selected);
+        final View mediaLoading = content.findViewById(R.id.attach_media_loading);
+        // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
+        oneRowTall(mediaLoading);
+        mediaLoading.setVisibility(View.VISIBLE);
+        final Context app = activity.getApplicationContext();
+        new Thread(() -> {
+            final ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(app, 60);
+            activity.runOnUiThread(() -> {
+                mediaLoading.setVisibility(View.GONE);
+                if (recentMedia.isEmpty() || activity.isFinishing() || activity.isDestroyed())
+                {
+                    return;
+                }
+                grid.setLayoutManager(recentRow(activity, grid));
+                grid.setAdapter(new MediaGridAdapter(recentMedia, uri -> {
+                    // A quick send of one (no choice made).
+                    sheet.dismiss();
+                    send.accept(Collections.singletonList(uri));
+                }, chosen -> showChoice(content, chosen)));
+                sendSelected.setOnClickListener(v -> {
+                    final Object tag = sendSelected.getTag();
+                    if (tag instanceof List)
+                    {
+                        @SuppressWarnings("unchecked")
+                        final List<Uri> chosen = (List<Uri>) tag;
+                        if (!chosen.isEmpty())
+                        {
+                            sheet.dismiss();
+                            send.accept(chosen);
+                        }
+                    }
+                });
+                grid.setVisibility(View.VISIBLE);
+            });
+        }, "attach-recent-media").start();
     }
 
     static boolean hasCamera(final Context context)

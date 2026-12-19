@@ -146,6 +146,7 @@
     </plurals>
     <string name="air_compose_send">发送</string>
     <string name="air_compose_attach">附加文件</string>
+    <string name="air_attach_show_recent">显示最近的照片</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">传送中：%1$d 条消息</item>
     </plurals>

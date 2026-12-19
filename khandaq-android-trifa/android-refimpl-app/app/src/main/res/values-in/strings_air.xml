@@ -140,6 +140,7 @@
     </plurals>
     <string name="air_compose_send">Kirim</string>
     <string name="air_compose_attach">Lampirkan file</string>
+    <string name="air_attach_show_recent">Tampilkan foto terbaru</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">Dalam pengiriman: %1$d pesan</item>
     </plurals>

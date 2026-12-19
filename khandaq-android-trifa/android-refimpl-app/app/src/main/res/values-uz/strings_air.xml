@@ -149,6 +149,7 @@
     </plurals>
     <string name="air_compose_send">Yuborish</string>
     <string name="air_compose_attach">Fayl biriktirish</string>
+    <string name="air_attach_show_recent">Soʻnggi suratlarni koʻrsatish</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Yoʻlda: %1$d ta xabar</item>
         <item quantity="other">Yoʻlda: %1$d ta xabar</item>

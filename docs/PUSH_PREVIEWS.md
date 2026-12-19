@@ -193,7 +193,7 @@ body = "New message" / "New reaction".
 | voice | `n` | 🎤 Voice message | 🎤 Голосовое сообщение |
 | video | `n` | 🎬 Video | 🎬 Видео |
 | photo | `n` | 📷 Photo | 📷 Фото |
-| file | `n` | 📎 `b` (or 📎 File) | 📎 `b` (или 📎 Файл) |
+| file | `n` | 📎 `b` (or 📎 File); 🎤 Voice message where `b` is a voice note's name, 📎 File where it says nothing | 📎 `b` (или 📎 Файл); 🎤 Голосовое сообщение or 📎 Файл, as in English |
 | reaction on text | `n` | Reacted `e` to "`b`" | Реакция `e` на «`b`» |
 | reaction on voice/video/photo/file | `n` | Reacted `e` to your voice message / video / photo / file | Реакция `e` на ваше голосовое сообщение / видео / фото / ваш файл |
 | reaction, nothing known | `n` | Reacted `e` to your message | Реакция `e` на ваше сообщение |
@@ -201,6 +201,12 @@ body = "New message" / "New reaction".
 | group reaction | `g` | `n`: + the reaction body | `n`: + текст реакции |
 | call | `n` | Incoming call | Входящий звонок |
 | call, more than 90 s after its `ts` | `n` | Missed call | Пропущенный звонок |
+
+A `file` whose `b` is a voice note's name (the one rule of every client, "Kinds from a file") says Voice message, and
+one whose `b` says nothing to a person says File: none, a size ("1234 bytes"), a voice note's own name or a path to
+one, a hash or an id of 32 hex digits or more, a name longer than 48 characters with "_" in it (Android
+`NameRules.isInternalFileName`, iOS `PushPreviewText.isInternalFileName`; inbox #141, 19.12.2026: a member's voice
+note was told as "📎 cff1995f235303b88c4ef..."). Android since #1870, iOS since 19.12.2026.
 
 A missing `n` falls back to the contact's local name if the platform has it, else "Khandaq". Arabic
 and Chinese follow the same table in the app's wording for those languages.

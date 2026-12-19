@@ -927,12 +927,49 @@ enum PushPreviewText {
             case .photo:
                 return s.photo
             case .file:
-                return text.map { fill(s.namedFile, emoji: nil, text: $0) } ?? s.file
+                // KHANDAQ (inbox #141, complaint 2, 19.12.2026; as Android's PushPreviewText, #1870): a file whose name is
+                // a voice note's says Voice message, and one whose name says nothing (a hash of 32 hex digits and more,
+                // a size, a voice note's own name) the word File: a member's voice note said "File: cff1995f2353...".
+                guard let name = text else {
+                    return s.file
+                }
+                if isVoiceNoteName(name) {
+                    return s.voice
+                }
+                return isInternalFileName(name) ? s.file : fill(s.namedFile, emoji: nil, text: name)
             case .reaction:
                 return s.newReaction
             case .call:
                 return s.incomingCall
         }
+    }
+
+    /// A voice note's name by the one rule of every client (OCTPushPreview isVoiceNoteName:, which the extension does
+    /// not link; PushPreviewTests holds the two to the same answers): any characters, then .file.m4a, or Android's
+    /// .file.m4a, _, 30 to 43 letters and digits and .m4a; the Latin letters written out in both cases.
+    static func isVoiceNoteName(_ name: String) -> Bool {
+        let rule = "\\A[\\s\\S]+\\.[Ff][Ii][Ll][Ee]\\.[Mm]4[Aa](?:_[A-Za-z0-9]{30,43}\\.[Mm]4[Aa])?\\z"
+        return name.range(of: rule, options: .regularExpression) != nil
+    }
+
+    /// A name a file carries that says nothing to a person, by Android's rule (NameRules.isInternalFileName): none, a
+    /// size ("1234 bytes"), a voice note's own name (or a path to one), a hash or an id of 32 hex digits or more, or a
+    /// long name of ids joined by "_". Where it would stand, the kind of the file is said.
+    static func isInternalFileName(_ name: String?) -> Bool {
+        guard let name = name, !name.isEmpty else {
+            return true
+        }
+        if name.contains(" bytes") {
+            return true
+        }
+        if isVoiceNoteName(name.components(separatedBy: "/").last ?? name) {
+            return true
+        }
+        let length = name.utf16.count
+        if length >= 32 && name.range(of: "\\A[0-9A-Fa-f]+\\z", options: .regularExpression) != nil {
+            return true
+        }
+        return length > 48 && name.contains("_")
     }
 
     /// The line for a reaction `emoji` to a message of `reactedKind` (its text in `text`).

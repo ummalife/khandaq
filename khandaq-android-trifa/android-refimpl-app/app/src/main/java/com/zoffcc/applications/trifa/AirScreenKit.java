@@ -246,10 +246,12 @@ final class AirScreenKit
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
         button.addView(image, new LinearLayout.LayoutParams(size, size));
-        // Label words in ink, on two lines rather than cut (a long language, a large font).
-        final TextView text = new TextView(context, null, 0, R.style.Widget_KQ_Air_ButtonRowText);
+        // Label words in ink, on two lines rather than cut (a long language, a large font). KHANDAQ (19.12.2026, main):
+        // two lines stand in the middle with their glyph, as one does (HugText), each line centred.
+        final TextView text = new HugText(context, null, 0, R.style.Widget_KQ_Air_ButtonRowText);
         text.setEllipsize(null);
         text.setMaxLines(2);
+        text.setGravity(Gravity.CENTER);
         text.setText(label);
         text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -751,6 +753,55 @@ final class AirScreenKit
     }
 
     /** The row of buttonRow: it measures the labels first and stands them one under the other if needed. */
+    /**
+     * KHANDAQ (19.12.2026, main: at 200 % Copy link on two lines stood at the start, Copy ID on one in the middle): a
+     * label as wide as its widest line. A text that wraps takes all the width it is given, so its glyph
+     * and its words stood at the start of a button whose content is centred; measured again at its widest line, which
+     * keeps every break, the two stand in the middle as one line does.
+     */
+    @SuppressLint("ViewConstructor")
+    static class HugText extends TextView
+    {
+        HugText(final Context context)
+        {
+            super(context);
+        }
+
+        HugText(final Context context, @Nullable final android.util.AttributeSet attrs, final int defStyleAttr,
+                final int defStyleRes)
+        {
+            super(context, attrs, defStyleAttr, defStyleRes);
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            final android.text.Layout layout = getLayout();
+            if ((layout == null) || (layout.getLineCount() < 2)
+                || (MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY))
+            {
+                return;
+            }
+            final int hug = hugWidth(layout, getCompoundPaddingLeft() + getCompoundPaddingRight());
+            if (hug < getMeasuredWidth())
+            {
+                super.onMeasure(MeasureSpec.makeMeasureSpec(hug, MeasureSpec.EXACTLY), heightMeasureSpec);
+            }
+        }
+
+        /** The width of the widest line of {@code layout}, whole pixels, with {@code padding}. */
+        static int hugWidth(final android.text.Layout layout, final int padding)
+        {
+            float widest = 0f;
+            for (int i = 0; i < layout.getLineCount(); i++)
+            {
+                widest = Math.max(widest, layout.getLineWidth(i));
+            }
+            return (int) Math.ceil(widest) + padding;
+        }
+    }
+
     @SuppressLint("ViewConstructor")
     private static final class ButtonRow extends LinearLayout
     {

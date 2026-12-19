@@ -1005,7 +1005,9 @@ final class AirYouScreen
             glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             final int iconSide = res.getDimensionPixelSize(R.dimen.kq_size_icon);
             addView(glyph, new LayoutParams(iconSide, iconSide));
-            label = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelStrong, R.color.kq_ink);
+            // KHANDAQ (19.12.2026, main): as wide as its widest line, so one a row its glyph and words stand in the middle.
+            label = new AirScreenKit.HugText(context);
+            TextViewCompat.setTextAppearance(label, R.style.TextAppearance_KQ_Air_LabelStrong);
             label.setText(words);
             label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(label, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -1017,7 +1019,10 @@ final class AirYouScreen
             tint();
         }
 
-        /** One a row: the glyph at the start, the label beside it, as many lines as it takes. */
+        /**
+         * One a row: the glyph and the label beside it, as many lines as it takes, the two in the middle of the card
+         * (KHANDAQ, 19.12.2026, main: they stood at its start), as the button of My QR code's and the tiles two a row.
+         */
         void setWide(final boolean oneRow)
         {
             if (shaped && wide == oneRow)
@@ -1031,16 +1036,16 @@ final class AirYouScreen
             final int s8 = res.getDimensionPixelSize(R.dimen.kq_space_8);
             final int s12 = res.getDimensionPixelSize(R.dimen.kq_space_12);
             setOrientation(oneRow ? HORIZONTAL : VERTICAL);
-            setGravity(oneRow ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
+            setGravity(Gravity.CENTER);
             setPaddingRelative(oneRow ? s12 : s8, s12, oneRow ? s12 : s8, s12);
             final LayoutParams params = (LayoutParams) label.getLayoutParams();
-            params.width = oneRow ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
-            params.weight = oneRow ? 1f : 0f;
+            params.width = ViewGroup.LayoutParams.WRAP_CONTENT;
+            params.weight = 0f;
             params.topMargin = oneRow ? 0 : s6;
             params.setMarginStart(oneRow ? s12 : 0);
             label.setLayoutParams(params);
-            label.setGravity(oneRow ? Gravity.START | Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
-            label.setTextAlignment(oneRow ? View.TEXT_ALIGNMENT_VIEW_START : View.TEXT_ALIGNMENT_CENTER);
+            label.setGravity(Gravity.CENTER);
+            label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             label.setMaxLines(oneRow ? Integer.MAX_VALUE : TILE_LINES);
         }
 

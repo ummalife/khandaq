@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 
 import org.khandaq.messenger.R;
 
@@ -135,14 +136,23 @@ final class EntryRefresh implements Runnable
      * itself shown; its attach and its window's visibility tell the refresh it is back. The window's listener is held
      * only while the row is attached.
      */
-    private static final class ViewRow implements Row, View.OnAttachStateChangeListener,
-                                                  ViewTreeObserver.OnWindowVisibilityChangeListener
+    /**
+     * KHANDAQ (regression of 0.2.115, 19.12.2026): the row implements nothing of API 34. It implemented
+     * ViewTreeObserver.OnWindowVisibilityChangeListener, an interface Android has from 14 on: on Android 11 the class
+     * failed to load (NoClassDefFoundError: Failed resolution of EntryRefresh$ViewRow) at the first entry of a file
+     * under way on screen, a photo just sent included, and the app crashed each time the chat opened. The watch of the
+     * window is a class of its own ({@link WindowVisibility}), made from 14 on only.
+     */
+    private static final class ViewRow implements Row, View.OnAttachStateChangeListener
     {
         private final View itemRoot;
         @Nullable
         private EntryRefresh refresh;
         @Nullable
         private ViewTreeObserver watched;
+        /** The {@link WindowVisibility} it watches with, from Android 14 on; an Object, so nothing older loads it. */
+        @Nullable
+        private Object visibility;
 
         ViewRow(final View itemRoot)
         {
@@ -172,18 +182,20 @@ final class EntryRefresh implements Runnable
             final ViewTreeObserver observer = itemRoot.getViewTreeObserver();
             if (observer.isAlive())
             {
-                observer.addOnWindowVisibilityChangeListener(this);
+                visibility = WindowVisibility.watch(observer, this);
                 watched = observer;
             }
         }
 
         private void unwatchWindow()
         {
-            if ((watched != null) && watched.isAlive() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+            if ((watched != null) && watched.isAlive() && (visibility != null)
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
             {
-                watched.removeOnWindowVisibilityChangeListener(this);
+                WindowVisibility.unwatch(watched, visibility);
             }
             watched = null;
+            visibility = null;
         }
 
         @Override
@@ -202,10 +214,10 @@ final class EntryRefresh implements Runnable
             unwatchWindow();
         }
 
-        @Override
-        public void onWindowVisibilityChanged(final int visibility)
+        /** The window of the row was shown or hidden (Android 14 on, {@link WindowVisibility}). */
+        void windowVisibilityChanged(final int shown)
         {
-            if ((visibility == View.VISIBLE) && (refresh != null))
+            if ((shown == View.VISIBLE) && (refresh != null))
             {
                 refresh.backOnScreen();
             }
@@ -234,6 +246,39 @@ final class EntryRefresh implements Runnable
         public void remove(final Runnable task)
         {
             itemRoot.removeCallbacks(task);
+        }
+    }
+
+    /**
+     * The watch of the visibility of a row's window, from Android 14 on, where ViewTreeObserver has it: a class of its
+     * own, loaded only there, as its interface is not on older versions.
+     */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private static final class WindowVisibility implements ViewTreeObserver.OnWindowVisibilityChangeListener
+    {
+        private final ViewRow row;
+
+        private WindowVisibility(final ViewRow row)
+        {
+            this.row = row;
+        }
+
+        static Object watch(final ViewTreeObserver observer, final ViewRow row)
+        {
+            final WindowVisibility listener = new WindowVisibility(row);
+            observer.addOnWindowVisibilityChangeListener(listener);
+            return listener;
+        }
+
+        static void unwatch(final ViewTreeObserver observer, final Object listener)
+        {
+            observer.removeOnWindowVisibilityChangeListener((WindowVisibility) listener);
+        }
+
+        @Override
+        public void onWindowVisibilityChanged(final int visibility)
+        {
+            row.windowVisibilityChanged(visibility);
         }
     }
 }

@@ -55,6 +55,9 @@ python3 -I "$ROOT/tools/emoji/gen_emoji_tables.py" --check
 # with every translation present and whole.
 python3 "$ROOT/scripts/build-site-languages.py" --check
 python3 -W error "$ROOT/scripts/test_build_site_languages.py"
+# On a 360 px phone no page of any language is wider than the screen (19.12.2026). Headless Chrome, about
+# 15 s; a machine without Chrome says so and goes on.
+node --experimental-websocket "$ROOT/scripts/check-site-overflow.mjs" --optional
 # The changelog (task 21): every release and change has its Russian text, and the generator's tests.
 python3 "$ROOT/scripts/generate-changelog.py" --check
 python3 -W error "$ROOT/scripts/test_generate_changelog.py"

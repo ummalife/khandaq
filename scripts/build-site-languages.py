@@ -746,13 +746,15 @@ def flag_image(country: str | None) -> str:
 def pick_region(group: str, code: str, indent: str, words_of, buttons: bool = False) -> str:
     """The language picker: a summary with the current language and a panel with a search field and
     every language as "English name (native name)". It works without a script (details), the search
-    needs one. On the invitation page the items are buttons: the page has no address per language."""
+    needs one. On the invitation page the items are buttons: the page has no address per language.
+    The summary holds the language's native name and its code: a phone shows the code (style.css)."""
     current = BY_CODE[code]
     label = words_of("@pick.label")
     lines = [PICK_BEGIN,
              f'<details class="lang-pick" data-lang-pick{" hidden" if buttons else ""}>',
              f'  <summary class="nav-lang" aria-label="{escape_attr(label)}: {escape_attr(current["native"])}">'
-             f'{GLOBE}<span lang="{current["hreflang"]}" data-lang-current>{escape_text(current["native"])}</span></summary>',
+             f'{GLOBE}<span lang="{current["hreflang"]}" data-lang-current>{escape_text(current["native"])}</span>'
+             f'<span class="nav-lang-code" translate="no" data-lang-code>{escape_text(current["code"].upper())}</span></summary>',
              f'  <div class="lang-panel">',
              f'    <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" '
              f'aria-label="{escape_attr(words_of("@pick.search"))}" autocomplete="off" spellcheck="false" data-lang-search hidden>',

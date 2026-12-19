@@ -676,6 +676,22 @@ pre code {
   .head-tools {
     gap: var(--kq-space-8);
   }
+
+  /* The mirror's one link back takes a row of its own under the mark and the tools: beside them it
+     pushed the page sideways at 360 px in every language. */
+  .site-head > .wrap {
+    flex-wrap: wrap;
+  }
+
+  .nav.is-plain {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .nav.is-plain a {
+    white-space: normal;
+  }
 }
 
 /* ---- the language picker (task 25) ---------------------------------------------------------------- */
@@ -729,6 +745,23 @@ pre code {
   fill: none;
   stroke: currentColor;
   stroke-width: var(--kq-stroke-icon);
+}
+
+/* On a phone the summary shows the language's code (ID, AZ, UK) instead of its name: "Bahasa Indonesia"
+   or "Azərbaycanca" pushed the menu off a 360 px screen. The summary's label keeps the full name. */
+.nav-lang-code {
+  display: none;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 520px) {
+  .nav-lang > [data-lang-current] {
+    display: none;
+  }
+
+  .nav-lang-code {
+    display: inline;
+  }
 }
 
 .lang-panel {
@@ -3613,11 +3646,15 @@ pre code {
   font: var(--site-small);
 }
 
+/* A release note may hold a long unbroken token (a key's SHA256 fingerprint): "anywhere", unlike the
+   body's "break-word", also lets the grid tracks below size without it, so a phone never scrolls
+   sideways. */
 .cl-body {
   display: grid;
   gap: var(--kq-space-12);
   min-width: 0;
   max-width: var(--kq-size-text-measure);
+  overflow-wrap: anywhere;
 }
 
 .cl-title {

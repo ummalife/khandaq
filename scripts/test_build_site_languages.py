@@ -208,6 +208,14 @@ class Flags(unittest.TestCase):
         self.assertEqual(dict(images)["al"], "17")  # 100 x 71
         self.assertIsNone(bs.EMOJI_FLAG.search(region))
 
+    def test_the_summary_holds_the_name_for_a_wide_screen_and_the_code_for_a_phone(self):
+        region = bs.pick_region("home", "pnb", "", lambda key: bs.words_in(None, key))
+        summary = re.search(r"<summary .*?</summary>", region).group(0)
+        native = bs.BY_CODE["pnb"]["native"]
+        self.assertIn(f'aria-label="Language: {native}"', summary)
+        self.assertIn(f'<span lang="pa-Arab" data-lang-current>{native}</span>', summary)
+        self.assertTrue(summary.endswith('<span class="nav-lang-code" translate="no" data-lang-code>PNB</span></summary>'))
+
     def test_a_language_without_a_flag_has_the_neutral_mark_in_its_place(self):
         region = bs.pick_region("home", "en", "", lambda key: bs.words_in(None, key))
         items = re.findall(r'<li><a [^>]*data-lang="([a-z]+)"[^>]*>(<img class="lang-flag" |<svg class="lang-flag '

@@ -1247,6 +1247,10 @@
       });
       var shown = el.picker.querySelector('[data-lang-current]');
       var name = current && (current.querySelector('bdi') || current.querySelector('.lang-name span'));
+      var code = el.picker.querySelector('[data-lang-code]');
+      if (code) {
+        code.textContent = String(lang).toUpperCase();
+      }
       if (shown && name) {
         shown.textContent = name.textContent;
         shown.lang = root.lang;

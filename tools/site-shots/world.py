@@ -100,6 +100,10 @@ def load(code: str) -> dict[str, str]:
 
 
 def problems() -> list[str]:
+    # Letters a language writes otherwise, as the apps write them (19.12.2026: Uzbek ‘, not ʻ, which IBM
+    # Plex draws at a monospaced width).
+    sys.path.insert(0, str(ROOT / "tools" / "app-languages"))
+    from check_app_languages import LANGUAGE_LETTERS
     found = []
     english = load("en")
     for code in languages():
@@ -117,6 +121,9 @@ def problems() -> list[str]:
                 found.append(f"{code}: {key} is empty")
             if FORBIDDEN.search(text):
                 found.append(f"{code}: {key} holds a long dash or an ellipsis")
+            for letter, instead in LANGUAGE_LETTERS.get(code, {}).items():
+                if letter in text:
+                    found.append(f"{code}: {key} holds U+{ord(letter):04X}, written U+{ord(instead):04X} (LANGUAGE_LETTERS)")
             for placeholder in PLACEHOLDERS:
                 if key in english and text.count(placeholder) != english[key].count(placeholder):
                     found.append(f"{code}: {key} must hold {placeholder} as en.json does")

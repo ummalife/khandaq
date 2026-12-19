@@ -45,6 +45,20 @@ WEB = ROOT / "web"
 I18N = ROOT / "tools" / "site-i18n"
 SITE = "https://khandaq.org"
 FORBIDDEN = re.compile("[—–…]")
+# KHANDAQ (19.12.2026): letters a language writes otherwise, the table of the apps (LANGUAGE_LETTERS of
+# tools/app-languages/check_app_languages.py, kept equal by a test). IBM Plex Sans, the site's font as the
+# apps', draws the Uzbek letters' apostrophe ʻ (U+02BB) at Plex Mono's width with the mark in its middle,
+# so "Koʻrinish" reads "Ko ʻ rinish"; ‘ (U+2018) is a letter's width.
+LANGUAGE_LETTERS = {"uz": {"\u02bb": "\u2018"}}
+
+
+def letter_wrong(code: str, text: str) -> str | None:
+    """Why text cannot stand in language code by LANGUAGE_LETTERS, or None."""
+    for letter, instead in LANGUAGE_LETTERS.get(code, {}).items():
+        if letter in text:
+            return f"U+{ord(letter):04X}, written U+{ord(instead):04X} in {code} (LANGUAGE_LETTERS)"
+    return None
+
 
 LANGS = json.loads((I18N / "languages.json").read_text(encoding="utf-8"))["languages"]
 BY_CODE = {lang["code"]: lang for lang in LANGS}
@@ -554,6 +568,8 @@ class Catalog:
         named = sorted(re.findall(r"\{[a-z]+\}", reference))
         if not why and sorted(re.findall(r"\{[a-z]+\}", text)) != named:
             why = f"the placeholders {named} must each be there once"
+        if not why:
+            why = letter_wrong(self.code, text)
         if why:
             self.broken.append(f"{where}: {why}: {key[:70]}")
             return key
@@ -1031,6 +1047,12 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
                                             LINK_PAGE)
     for key in ("@pick.label", "@pick.search", "@pick.none"):
         ru.get(key, "picker")
+
+    # The name of each language, on every page in its picker.
+    for lang in LANGS:
+        why = letter_wrong(lang["code"], lang["native"])
+        if why:
+            problems.append(f"{lang['code']}: its name in tools/site-i18n/languages.json: {why}")
 
     # Generated languages.
     MISSING_SHOTS.clear()

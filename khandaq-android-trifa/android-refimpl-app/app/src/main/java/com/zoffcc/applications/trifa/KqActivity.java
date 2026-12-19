@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,11 +31,21 @@ import java.util.Arrays;
  */
 public class KqActivity extends AppCompatActivity implements KqPalette.Holder
 {
+    private static final String TAG = "trifa.KqActivity";
+    /** KHANDAQ (inbox 9639): the saved state's mark of an activity made by a recreate of the one before it. */
+    static final String STATE_REMADE = "kq_remade";
+
     /** The overlay this activity was made in. */
     private int overlay = 0;
     /** The person's colours it was made in, or null. */
     @Nullable
     private int[] custom = null;
+    /** Whether a recreate of the activity before it made this one. */
+    private boolean remade = false;
+    /** Whether this activity was in front once (onResume). */
+    private boolean resumedOnce = false;
+    /** Whether this activity asked for its own recreate: the next one is marked remade in the saved state. */
+    private boolean recreating = false;
 
     @Override
     protected void attachBaseContext(final Context newBase)
@@ -87,6 +98,7 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     @Override
     protected void onCreate(final Bundle savedInstanceState)
     {
+        remade = (savedInstanceState != null) && savedInstanceState.getBoolean(STATE_REMADE, false);
         if (profileLook())
         {
             overlay = KqPalette.apply(this);
@@ -145,5 +157,46 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
         {
             recreate();
         }
+    }
+
+    /**
+     * KHANDAQ (inbox 9639, 19.12.2026): an activity a recreate made is not made again before it was once in front. A
+     * remake for a change of look or of language comes from the person, on a screen in front; a second one asked for
+     * before the first remake was even in front is a loop. On Android 12 and earlier AppCompat made every screen again
+     * in its onStart, without end, because the languages of the screen's configuration never matched those it kept
+     * (AppLocaleHelper.setAppCompatLocales): the start screen flickered and took no touch. That cause is gone; this
+     * keeps any other such loop to one remake, on a slow phone too. AppCompat's own remake (ActivityCompat.recreate, on
+     * Android 9 and later) comes here as well.
+     */
+    @Override
+    public void recreate()
+    {
+        if (refusesRecreate(remade, resumedOnce))
+        {
+            Log.w(TAG, getClass().getSimpleName() + ": made by a recreate and not yet in front, another is refused");
+            return;
+        }
+        recreating = true;
+        super.recreate();
+    }
+
+    /** Whether an activity refuses a recreate: one a recreate made ({@code remade}) that was never in front yet. */
+    static boolean refusesRecreate(final boolean remade, final boolean resumedOnce)
+    {
+        return remade && !resumedOnce;
+    }
+
+    @Override
+    protected void onResume()
+    {
+        super.onResume();
+        resumedOnce = true;
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull final Bundle outState)
+    {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean(STATE_REMADE, recreating);
     }
 }

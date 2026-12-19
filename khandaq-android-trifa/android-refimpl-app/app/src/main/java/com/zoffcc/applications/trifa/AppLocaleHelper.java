@@ -382,13 +382,37 @@ public final class AppLocaleHelper
     {
         if (Lingver.getInstance().isFollowingSystemLocale())
         {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList());
+            setAppCompatLocales(LocaleListCompat.getEmptyLocaleList());
         }
         else
         {
             final Locale locale = Lingver.getInstance().getLocale();
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.create(locale));
+            setAppCompatLocales(LocaleListCompat.create(locale));
         }
+    }
+
+    /**
+     * KHANDAQ (inbox 9639, 19.12.2026): AppCompat's per-app language, told from Android 13 on only, where it is the
+     * system's own (LocaleManager, the language of Khandaq in the phone's settings). Below that AppCompat keeps the
+     * languages itself and, at every onStart, makes a screen again whose configuration names other languages than
+     * those it keeps. Lingver sets the language on each screen, and AppDigits puts the numbering of the language into
+     * the screen's first locale (en-US-u-nu-latn), so the two never matched: on Android 12 and earlier every screen
+     * was made again, without end, from the first start (the screen flickered and took no touch). Lingver alone sets
+     * the language there, as it did before these calls.
+     */
+    static void setAppCompatLocales(@NonNull final LocaleListCompat locales)
+    {
+        if (appCompatKeepsLocales(Build.VERSION.SDK_INT))
+        {
+            return;
+        }
+        AppCompatDelegate.setApplicationLocales(locales);
+    }
+
+    /** Whether AppCompat would keep the app's languages itself on this Android (12 and earlier), not the system. */
+    static boolean appCompatKeepsLocales(final int sdk)
+    {
+        return sdk < Build.VERSION_CODES.TIRAMISU;
     }
 
     /**
@@ -420,13 +444,13 @@ public final class AppLocaleHelper
 
     private static void applyFollowSystem(final Context context)
     {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList());
+        setAppCompatLocales(LocaleListCompat.getEmptyLocaleList());
         Lingver.getInstance().setFollowSystemLocale(context);
     }
 
     private static void applyFixedLocale(final Context context, final Locale locale, final String langCode)
     {
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(toLanguageTag(langCode)));
+        setAppCompatLocales(LocaleListCompat.forLanguageTags(toLanguageTag(langCode)));
         Lingver.getInstance().setLocale(context, locale);
     }
 

@@ -226,6 +226,9 @@ public class AirTranscriptCompactTest
         // Redesign v2: a file with nothing else names its size line for the meta to end.
         assertTrue(file.contains(bare("v.frame.setMetaAnchor(!pictured && !visible(v.player) && !visible(v.caption)"
                                       + " && visible(v.row) ? v.size : null);")));
+        // Its words go on through setAnchorWords, which lays the meta out again when they change (0.2.115 pass).
+        assertTrue(file.contains(bare("AirEntryMetaLayout.setAnchorWords(v.size, e.total > 0")));
+        assertFalse(file.contains(bare("v.size.setText(")));
         assertTrue(file.contains(bare("frame = root.findViewById(R.id.air_file_frame);")));
         // A picture with neither a caption nor a state under it has the meta over it, on the plate of the media.
         assertTrue(file.contains(bare("final boolean pictured = album || visible(v.preview);")));

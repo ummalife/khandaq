@@ -1224,8 +1224,11 @@ final class AirFileEntry
         }
         if (v.size != null)
         {
-            v.size.setText(e.total > 0 ? kindAndSize(e.voiceNote ? null : kindLabel(e.fileName),
-                                                     AirByteSize.text(context, e.total)) : null);
+            // The line the meta of a file may end (stand): new words lay the meta out again.
+            AirEntryMetaLayout.setAnchorWords(v.size, e.total > 0
+                                                      ? kindAndSize(e.voiceNote ? null : kindLabel(e.fileName),
+                                                                    AirByteSize.text(context, e.total))
+                                                      : null);
             v.size.setTextColor(meta);
             v.size.setVisibility(e.total > 0 ? View.VISIBLE : View.GONE);
         }

@@ -73,9 +73,9 @@
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -374,19 +374,19 @@
           <p class="lead">Agar biror qatorda boshqacha yozilmagan bo‘lsa, Android, iPhone va iPad hamda kompyuterlarda imkoniyatlar bir xil.</p>
         </div>
         <div class="gallery" data-gallery>
-          <div class="story-tabs" data-story-tabs hidden>
+          <div class="story-tabs" data-story-tabs>
             <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Chat</span></button>
             <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Guruhlar</span></button>
             <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Fayllar</span></button>
             <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Qo‘ng‘iroqlar</span></button>
             <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Mavzular</span></button>
           </div>
-          <div class="story-keys" data-story-keys hidden>
+          <div class="story-keys" data-story-keys>
             <button class="head-icon" type="button" data-step="-1" aria-label="Oldingi ekran"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
             <button class="head-icon" type="button" data-step="1" aria-label="Keyingi ekran"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
           </div>
           <div class="stories" data-stories>
-          <figure class="story" id="story-chat" data-story-panel="chat">
+          <figure class="story is-current" id="story-chat" data-story-panel="chat">
             <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-uz-400.webp 400w, /assets/shots/chat-light-uz-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’dagi chat: xabarlar «Yo‘lda» ro‘yxatida kutadi va suhbatdosh onlayn bo‘lishi bilan o‘zi ketadi."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-uz-400.webp 400w, /assets/shots/chat-dark-uz-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’dagi chat: xabarlar «Yo‘lda» ro‘yxatida kutadi va suhbatdosh onlayn bo‘lishi bilan o‘zi ketadi."></picture></div>
             <figcaption><b>Chat.</b> Hozir aloqa yo‘qmi? Xabarlar «Yo‘lda» ro‘yxatida kutadi, har birini ketgunicha tahrirlash yoki bekor qilish mumkin.</figcaption>
           </figure>

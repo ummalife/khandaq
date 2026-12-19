@@ -72,9 +72,9 @@
        preloaded on this page: on a slow phone they shared the line with the data and pushed LCP past
        2.5 s; style.css still loads them, and the swap moves nothing. -->
   <link rel="preload" href="/changelog.json" as="fetch" type="application/json" crossorigin>
-  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <script>try{var r=document.documentElement;r.classList.add('js');var t=localStorage.getItem('kq-theme');if(t)r.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=8982499e97">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
   <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
@@ -179,7 +179,7 @@
       <p class="visually-hidden" role="status" data-cl-status></p>
       <div class="cl-root" data-changelog>
         <noscript>
-          <p class="cl-status">Orodha hii hutengenezwa kutoka <a href="/changelog.json">changelog.json</a> na skripti, na skripti zimezimwa kwenye kivinjari hiki. Matoleo hayohayo yako kwenye <a href="https://github.com/ummalife/khandaq/releases">GitHub</a>.</p>
+          <p class="cl-status">Orodha hii hutengenezwa kutoka <a href="/changelog.json">changelog.json</a> na skripti, na skripti zimezimwa kwenye kivinjari hiki. Matoleo hayohayo yako kwenye <a href="https://github.com/ummalife/khandaq/releases/latest">GitHub</a>.</p>
         </noscript>
       </div>
     </div>

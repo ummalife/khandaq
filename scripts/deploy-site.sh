@@ -129,12 +129,15 @@ python3 "$ROOT/scripts/generate-link-page.py" --check
 # KHANDAQ (task 25): the site in 32 languages. The generated pages must be those of the English ones
 # as they are now, every translation present and whole, and nginx's list of languages the same.
 python3 "$ROOT/scripts/build-site-languages.py" --check
-# KHANDAQ (19.12.2026): on a 360 px phone no page of any language may be wider than the screen. The
-# check drives a headless Edge, so it runs on the Windows machine only (about 15 s); on the Mac the one
-# Chrome is the owner's browser, and elsewhere the deploy says how to run it and goes on.
+# KHANDAQ (19.12.2026): on a 360 px phone no page of any language may be wider than the screen, and the
+# home page may not shift as it loads (CLS under 0.1, as a lab run measures it). The checks drive a headless
+# Edge, so they run on the Windows machine only (about 15 s and a minute); on the Mac the one Chrome is the
+# owner's browser, and elsewhere the deploy says how to run them and goes on.
 case "$(uname -s)" in
-  MINGW*|MSYS*|CYGWIN*) node --experimental-websocket "$ROOT/scripts/check-site-overflow.mjs" ;;
-  *) echo "==> Narrow screens not checked here: on the Windows machine run node --experimental-websocket scripts/check-site-overflow.mjs" ;;
+  MINGW*|MSYS*|CYGWIN*)
+    node --experimental-websocket "$ROOT/scripts/check-site-overflow.mjs"
+    node --experimental-websocket "$ROOT/scripts/check-site-cls.mjs" ;;
+  *) echo "==> Narrow screens and layout shift not checked here: on the Windows machine run node --experimental-websocket scripts/check-site-overflow.mjs and scripts/check-site-cls.mjs" ;;
 esac
 python3 "$ROOT/scripts/check-link-page.py"
 python3 "$ROOT/scripts/generate-app-links.py" --check

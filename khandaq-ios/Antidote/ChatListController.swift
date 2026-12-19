@@ -656,7 +656,8 @@ private extension ChatListController {
                                                style: .done,
                                                target: self,
                                                action: #selector(deleteSelectedPressed))
-        deleteSelectedButton.tintColor = KQColor.danger
+        // KHANDAQ (redesign v2, C02 Select): Delete in danger; the bar's appearance wrote it in the action colour.
+        ThemeChrome.paintDanger(deleteSelectedButton, weight: 600)
 
         navigationItem.leftBarButtonItem = cancelEditButton
         navigationItem.rightBarButtonItem = deleteSelectedButton

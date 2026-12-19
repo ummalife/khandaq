@@ -1112,6 +1112,14 @@ what differs from iOS, or is particular to Android, is listed here.
   on the paper (`surface`) at `card-phone` 16, its rows 54, the icon (20) in `accent` before the words in `ink`,
   Delete both in `danger`, a hairline of `line` between each two rows and over the line of delivery; the full
   list of reactions takes the same card.
+  Select (no mockup; iOS since 19.12.2026, ios-C03): in a person's chat the bar of the messages picked takes the
+  place of the field and its look (`surface`, a hairline of `line` over it): Forward and Delete with the glyphs of
+  the menu, Forward in `ink` and Delete in `danger`, and between them the count of the picked in the words of the
+  list's Select (`label` 600, `ink`); a picked bubble has its selected fill and its row the check at the start edge
+  on `switch-on`, as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). Forward
+  and Delete wait for a message, and taking back the last one picked ends Select, as in the list (CNT-07) and in
+  Android's action mode, which counts them in its title. The list's Select (ios-C02) keeps the navigation bar with
+  Cancel, the count and Delete, Delete in `danger` 600 (the bar's other words stay in `accent`).
   It still opens beside the message (under it where there is room, the log never scrolled for it), and the
   items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
   which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.

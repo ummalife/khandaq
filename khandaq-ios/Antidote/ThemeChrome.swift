@@ -31,6 +31,17 @@ enum ThemeChrome {
     /// The tint of a navigation bar: its glyphs and the back chevron.
     static let barTint = KQColor.ink2
 
+    /// KHANDAQ (redesign v2, C02 Select): an item of a navigation bar whose words say a deletion, in danger. The bar's
+    /// appearance writes the words of its items in the action colour (barItemAppearance), over an item's tint: the
+    /// item's own attributes go before it.
+    static func paintDanger(_ item: UIBarButtonItem, weight: Int) {
+        let font = KQFont.unscaled(.body, weight: weight)
+        item.tintColor = KQColor.danger
+        item.setTitleTextAttributes([.foregroundColor: KQColor.danger, .font: font], for: .normal)
+        item.setTitleTextAttributes([.foregroundColor: KQColor.danger.withAlphaComponent(0.72), .font: font], for: .highlighted)
+        item.setTitleTextAttributes([.foregroundColor: KQColor.ink3, .font: font], for: .disabled)
+    }
+
     private static func barItemAppearance(style: UIBarButtonItemStyle, weight: Int) -> UIBarButtonItemAppearance {
         let item = UIBarButtonItemAppearance(style: style)
         let font = KQFont.unscaled(.body, weight: weight)
@@ -85,6 +96,9 @@ enum ThemeChrome {
         // their own they take their item's (the grey glyphs of a conversation's header, the colour of live media), or
         // the bar's, which is the link colour as well.
         UIButton.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = nil
+        // KHANDAQ (redesign v2, C03 Select): so do the buttons of the bar of the messages picked in a conversation,
+        // Forward in ink and Delete in danger; they stood in the link colour.
+        UIButton.appearance(whenContainedInInstancesOf: [ChatSelectBar.self]).tintColor = nil
         // The switch token keeps the white knob readable in both themes (the kit's action colour, darker in the dark
         // theme, where the light accent would swallow the knob).
         UISwitch.appearance().onTintColor = KQColor.switchOn

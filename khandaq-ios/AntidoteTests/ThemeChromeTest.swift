@@ -285,6 +285,29 @@ class ThemeChromeTest: XCTestCase {
         XCTAssertEqual(words?.resolvedColor(with: light), KQColor.accent.resolvedColor(with: light))
     }
 
+    /// KHANDAQ (redesign v2, C02 and C03 Select): Delete of the list's Select says its danger in its own words' colour,
+    /// over the bar's action colour, and the buttons of a conversation's Select bar keep their own tints, not the link
+    /// colour every other button takes.
+    func testADeletionInABarIsInDangerAndTheSelectBarKeepsItsTints() throws {
+        ThemeChrome.applyGlobalAppearance(theme)
+        let item = UIBarButtonItem(title: "Delete", style: .done, target: nil, action: nil)
+        ThemeChrome.paintDanger(item, weight: 600)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            for (state, expected) in [(UIControlState.normal, KQColor.danger), (.disabled, KQColor.ink3)] {
+                let words = item.titleTextAttributes(for: state)?[NSAttributedStringKey.foregroundColor.rawValue]
+                let color = try XCTUnwrap(words as? UIColor)
+                XCTAssertEqual(color.resolvedColor(with: traits), expected.resolvedColor(with: traits),
+                               "state \(state.rawValue), interface style \(style.rawValue)")
+            }
+        }
+        let type = item.titleTextAttributes(for: .normal)?[NSAttributedStringKey.font.rawValue]
+        let font = try XCTUnwrap(type as? UIFont)
+        XCTAssertEqual(font, KQFont.unscaled(.body, weight: 600))
+        XCTAssertNil(UIButton.appearance(whenContainedInInstancesOf: [ChatSelectBar.self]).tintColor)
+        XCTAssertNotNil(UIButton.appearance().tintColor)
+    }
+
     /// KHANDAQ (redesign v2, COORDINATION 13a): the bottom tabs on the system's tab bar: the chosen tab in the action
     /// colour, the others in ink-2, a count on the action colour with its own label colour, light and dark.
     func testTheTabBarTakesTheKitsLook() throws {

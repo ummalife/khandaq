@@ -464,6 +464,28 @@ final class ChatChoiceTests: XCTestCase {
         XCTAssertFalse(list.isEditing, "the last chat taken away did not end the choice")
     }
 
+    /// KHANDAQ (redesign v2, C02 Select, client only; Android's choice bar): the bar counts the chats chosen and offers
+    /// Delete in danger over the bar's action colour, and the check of a row chosen stands on the switch's colour,
+    /// whose white mark keeps its contrast in both themes (on ink it was lost in the dark one).
+    func testTheIphonesChoiceCountsInItsBarDeleteInDangerAndTheCheckReadsInBothThemes() throws {
+        let (_, list, table, source) = try iPhoneWithChats()
+        let book = try XCTUnwrap(indexPath(of: "book", in: source))
+        let row = try XCTUnwrap(source.tableView(table, cellForRowAt: book) as? AirRowCell)
+        XCTAssertEqual(row.tintColor, KQColor.switchOn, "the check of a row chosen is not on the switch's colour")
+        XCTAssertEqual(row.contentView.tintColor, KQColor.ink, "what the row draws left ink")
+        list.airList(source, didRequestSelectionStartingAt: book)
+        XCTAssertEqual(list.navigationItem.title, String(localized: "air_selected_format", 1))
+        let delete = try XCTUnwrap(list.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(delete.title, String(localized: "alert_delete"))
+        let attributes = delete.titleTextAttributes(for: .normal)
+        let words = try XCTUnwrap(attributes?[NSAttributedStringKey.foregroundColor.rawValue] as? UIColor)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            XCTAssertEqual(words.resolvedColor(with: traits), KQColor.danger.resolvedColor(with: traits))
+        }
+        list.setEditing(false, animated: false)
+    }
+
     /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md sections 1 and 7): the pills of the iPhone's list
     /// stand All, Online, In transit, Requests, Favorites from the start edge; Online says "Online" with no count; a
     /// tap on it shows it, and a tap on it while it shows goes back to All, through the pills' own actions.

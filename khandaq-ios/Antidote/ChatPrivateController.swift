@@ -151,7 +151,7 @@ class ChatPrivateController: PortraitChatController {
     // KHANDAQ (task 10, power P3): stops while the app is in the background.
     fileprivate var presenceRefreshTimer: ForegroundTimer?
     fileprivate var chatInputView: ChatInputView!
-    fileprivate var editMessagesToolbar: UIToolbar!
+    fileprivate(set) var editMessagesToolbar: ChatSelectBar!
 
     // KHANDAQ (redesign stage 2): the parts of the conversation in the "Air conversation" extension at
     // the end of this file. Under the header: the pinned strip; between the log and the field: the refused messages
@@ -440,6 +440,7 @@ class ChatPrivateController: PortraitChatController {
     private func createEncryptionBanner() {
         let card = AirKit.card()
         card.isAccessibilityElement = true
+        card.accessibilityIdentifier = "air.chat.encryption"
 
         let badgeLabel = UILabel()
         badgeLabel.text = String(localized: "chat_encryption_badge")
@@ -946,6 +947,11 @@ class ChatPrivateController: PortraitChatController {
                 view.keyboardLayoutGuide.keyboardDismissPadding = padding
             }
         }
+    }
+
+    /// KHANDAQ (redesign v2, C03 Select): the bar counts the messages picked.
+    override func pickedMessagesChanged() {
+        editMessagesToolbar?.setCount(pickedMessageIds.count)
     }
 }
 
@@ -2064,6 +2070,11 @@ extension ChatPrivateController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
         unpickRow(at: indexPath, of: tableView)
+        // KHANDAQ (redesign v2, C03 Select): taking back the last message picked ends Select, as in the list (CNT-07)
+        // and in Android's action mode.
+        if tableView.isEditing && pickedMessageIds.isEmpty {
+            toggleTableViewEditing(false, animated: true)
+        }
     }
 
     func tableView(_ tableView: UITableView, shouldShowMenuForRowAt indexPath: IndexPath) -> Bool {
@@ -2626,6 +2637,9 @@ private extension ChatPrivateController {
         // person's Chat background (Air's is `bg`). KHANDAQ (task 16, stage 3): the wallpaper under the log draws it
         // (ChatWallpaperView, installed below once the log is in the view), and the log itself is clear.
         tableView.allowsMultipleSelectionDuringEditing = true
+        // KHANDAQ (redesign v2, C03 Select): the check of a row in Select on the switch's action colour, as the list's
+        // (AirListDataSource); it was the system's blue.
+        tableView.tintColor = KQColor.switchOn
         tableView.separatorStyle = .none
         // KHANDAQ (#37): Telegram-style — drag the message list toward the keyboard to dismiss it
         // (works on the y-flipped table; the interactive dismiss tracks the finger in window coords).
@@ -3062,39 +3076,16 @@ private extension ChatPrivateController {
     }
 
     func createEditMessageToolbar() {
-        editMessagesToolbar = UIToolbar()
+        // KHANDAQ (#G3): Forward for the selected messages besides Delete. KHANDAQ (redesign v2, C03 Select): the kit's
+        // nearest, the count of the picked between them (ChatSelectBar).
+        editMessagesToolbar = ChatSelectBar(target: self,
+                                            forward: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)),
+                                            delete: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)))
         editMessagesToolbar.isHidden = true
         // It lies over the composer, edge to edge (installConstraints): it takes the composer's height and
         // never sets it. Hugging its 44 points at the default priority, it pressed the hint under the
         // field to the room it keeps (one line of three at AX5, two of three at AX3).
         editMessagesToolbar.setContentHuggingPriority(.defaultLow, for: .vertical)
-        // KHANDAQ (redesign stage 2): buttons are ink.
-        editMessagesToolbar.tintColor = KQColor.ink
-        // KHANDAQ (#G3): selection mode offered only Delete — add Forward for the selected messages.
-        let forwardItem: UIBarButtonItem
-        if #available(iOS 13.0, *) {
-            forwardItem = UIBarButtonItem(image: UIImage(systemName: "arrowshape.turn.up.right"),
-                                          style: .plain, target: self,
-                                          action: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)))
-        } else {
-            forwardItem = UIBarButtonItem(title: String(localized: "chat_forward_action"),
-                                          style: .plain, target: self,
-                                          action: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)))
-        }
-        // KHANDAQ (16.12.2026): named in our words, as in a group (installMessageToolsUI): the glyph alone gave
-        // VoiceOver nothing to read, and a walk of the app no button to find.
-        forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
-        forwardItem.accessibilityIdentifier = "chat.select.forward"
-        // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
-        // has no words).
-        let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,
-                                         action: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)))
-        deleteItem.accessibilityLabel = String(localized: "alert_delete")
-        editMessagesToolbar.items = [
-            forwardItem,
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            deleteItem
-        ]
         view.addSubview(editMessagesToolbar)
     }
 
@@ -4222,6 +4213,7 @@ private extension ChatPrivateController {
 
         tableViewTapGestureRecognizer.isEnabled = !editing
         editMessagesToolbar.isHidden = !editing
+        editMessagesToolbar.setCount(pickedMessageIds.count)
         // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
         if searchStepper.isOpen {
             placeSearchSteps(animated: animated)

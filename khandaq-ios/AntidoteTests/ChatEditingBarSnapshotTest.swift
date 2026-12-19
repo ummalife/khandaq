@@ -12,6 +12,8 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     private let reply = "[KQ|42|A1B2C3D4|1795867200000|Amina]\nWhere do we meet?\n[KQ/end]\nOn my way,\nat the gate in five minutes"
     /// The window of the composers while they are shown.
     private var shown: UIWindow?
+    /// What the buttons of the bars of Select call: nothing is pressed.
+    private let selectTarget = SelectBarTarget()
 
     override func tearDown() {
         shown?.isHidden = true
@@ -69,6 +71,31 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         }
         Bundle.setLanguageBundle(arabic)
         FBSnapshotVerifyView(plates(style: .light, rightToLeft: true), identifier: "arabic")
+    }
+
+    /// KHANDAQ (redesign v2, C03 Select, client only: no mockup): the bar of the messages picked in a person's chat in the
+    /// field's place, as the conversation lays it over the composer: Forward and Delete with the glyphs of the message
+    /// menu, Delete in danger, the count of the picked between them, on the surface with a hairline over it; two picked,
+    /// then many; light, dark and right to left.
+    func testTheSelectBar() {
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: false), identifier: "light")
+        FBSnapshotVerifyView(selectBars(style: .dark, rightToLeft: false), identifier: "dark")
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true), identifier: "right-to-left")
+    }
+
+    /// The same in Arabic: its words and its digits.
+    func testTheSelectBarInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        defer {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        }
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true), identifier: "arabic")
     }
 
     /// Each mode of the plate: what it names, what VoiceOver hears, Cancel sending only for an edit in transit, which
@@ -150,6 +177,52 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
             tray.setExpanded(open, animated: false)
             if rightToLeft {
                 tray.forceRightToLeft()
+            }
+        }
+        container.layoutIfNeeded()
+        container.frame.size.height = (container.subviews.last?.frame.maxY ?? 0) + KQSpace.x8
+        container.layoutIfNeeded()
+        return container
+    }
+
+    /// Two bars of Select one under the other in a window of a phone's width, each over a composer as the conversation
+    /// lays it (edge to edge with the field), on the log's ground: two messages picked, then 128. The bars stand in the
+    /// view of a screen, as in a conversation, whose margins keep their buttons off the edges.
+    private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
+        let width: CGFloat = 390
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 400))
+        window.overrideUserInterfaceStyle = style
+        let screen = UIViewController()
+        window.rootViewController = screen
+        let container: UIView = screen.view
+        container.frame = window.bounds
+        container.backgroundColor = KQColor.bg
+        window.isHidden = false
+        shown = window
+        var above: NSLayoutYAxisAnchor = container.topAnchor
+        for count in [2, 128] {
+            let input = ChatInputView(theme: theme)
+            input.useAirStyle()
+            input.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(input)
+            let bar = ChatSelectBar(target: selectTarget, forward: #selector(SelectBarTarget.forward),
+                                    delete: #selector(SelectBarTarget.delete))
+            bar.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(bar)
+            NSLayoutConstraint.activate([
+                input.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                input.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+                input.topAnchor.constraint(equalTo: above, constant: KQSpace.x8),
+                bar.leadingAnchor.constraint(equalTo: input.leadingAnchor),
+                bar.trailingAnchor.constraint(equalTo: input.trailingAnchor),
+                bar.topAnchor.constraint(equalTo: input.topAnchor),
+                bar.bottomAnchor.constraint(equalTo: input.bottomAnchor),
+            ])
+            above = input.bottomAnchor
+            bar.setCount(count)
+            if rightToLeft {
+                input.forceRightToLeft()
+                bar.forceRightToLeft()
             }
         }
         container.layoutIfNeeded()
@@ -287,5 +360,14 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
         return unsafeBitCast(cls, to: type)
+    }
+}
+
+/// The target of the buttons of a bar of Select drawn alone (ChatEditingBarSnapshotTest): nothing presses them.
+private final class SelectBarTarget: NSObject {
+    @objc func forward() {
+    }
+
+    @objc func delete() {
     }
 }

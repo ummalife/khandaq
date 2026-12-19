@@ -60,7 +60,18 @@ class PortraitChatController: KeyboardNotificationController {
 
     /// The messages picked in the log while it is in editing, by id, in the order they were picked. Delete, Copy and
     /// Forward act on those still here (pickedEntries()), at whatever rows they stand by then.
-    private(set) var pickedMessageIds: [String] = []
+    private(set) var pickedMessageIds: [String] = [] {
+        didSet {
+            if pickedMessageIds != oldValue {
+                pickedMessagesChanged()
+            }
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C03 Select): the messages picked changed; a screen whose bar counts them says so
+    /// (ChatPrivateController).
+    func pickedMessagesChanged() {
+    }
 
     /// The messages of the log, in which the messages of its rows are found again by id; each screen gives its own.
     var logMessages: Results<OCTMessageAbstract>? {

@@ -865,6 +865,40 @@ public class AirEntryMetaLayoutTest
     }
 
     @Test
+    public void new_words_on_a_file_s_line_lay_its_meta_out_again_and_the_same_words_do_not()
+    {
+        // The 0.2.115 regression pass (19.12.2026): a file whose size changed on the way had its time over its new
+        // size, as the meta kept the end the old, shorter words left it.
+        final TextView[] size = new TextView[1];
+        final LinearLayout head = fileHead("kq_ui.xml", "XML \u00b7 6 KB", size);
+        final Entry e = entry(head, false, false, true);
+        e.frame.setMetaAnchor(size[0]);
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnAnchor());
+
+        // The framework's own: a line as wide as its row takes new words of the same height in place, with no layout.
+        size[0].setText("XML \u00b7 16 KB");
+        assertFalse(e.frame.isLayoutRequested());
+
+        AirEntryMetaLayout.setAnchorWords(size[0], "XML \u00b7 1,016 KB");
+        assertTrue(e.frame.isLayoutRequested());
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnAnchor());
+        assertTrue(leftIn(e.frame, size[0]) + size[0].getLayout().getLineRight(0) + GAP_TO_TEXT <= e.time.getLeft());
+
+        // The same words again, as a file under way is drawn each second: no layout for them.
+        AirEntryMetaLayout.setAnchorWords(size[0], "XML \u00b7 1,016 KB");
+        assertFalse(e.frame.isLayoutRequested());
+        // None either: no words where there were none.
+        final TextView[] empty = new TextView[1];
+        final Entry quiet = entry(fileHead("a.pdf", "", empty), false, false, true);
+        AirEntryMetaLayout.setAnchorWords(empty[0], null);
+        layOut(quiet);
+        AirEntryMetaLayout.setAnchorWords(empty[0], "");
+        assertFalse(quiet.frame.isLayoutRequested());
+    }
+
+    @Test
     public void a_voice_note_takes_the_widest_bubble_up_to_240_and_leaves_the_meta_its_room()
     {
         final View player = new View(context);

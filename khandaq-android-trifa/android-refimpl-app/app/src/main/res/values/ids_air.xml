@@ -25,6 +25,8 @@
     <!-- The conversation: the mic tint a chat asks of ChatInputBarHelper, and the mark an entry shows. -->
     <item name="air_mic_tint" type="id" />
     <item name="air_entry_status" type="id" />
+    <!-- The words last put on the line an entry's meta may end (AirEntryMetaLayout.setAnchorWords). -->
+    <item name="air_entry_anchor_words" type="id" />
     <!-- The message an entry is rising in for, and the reply bar that takes the design-system colours. -->
     <item name="air_entry_arrival" type="id" />
     <item name="air_reply_style" type="id" />

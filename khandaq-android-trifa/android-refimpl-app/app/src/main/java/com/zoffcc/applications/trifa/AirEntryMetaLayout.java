@@ -360,6 +360,25 @@ public class AirEntryMetaLayout extends LinearLayout
     }
 
     /**
+     * KHANDAQ (0.2.115 regression pass, 19.12.2026): puts {@code words} on a line the meta may end
+     * ({@link #setMetaAnchor}), and asks for a layout when they are not the words it put there last. The line is as
+     * wide as its row: new words of the same height take its place with no layout of their own (TextView makes its
+     * text layout again in place), and the meta kept the end the old words left it, over longer ones (the size of a
+     * file that changed on the way). The same words ask for nothing, as a file under way is drawn each second; null
+     * is no words, as the empty text is.
+     */
+    static void setAnchorWords(final TextView line, @Nullable final CharSequence words)
+    {
+        final String now = (words == null) ? "" : words.toString();
+        line.setText(words);
+        if (!now.equals(line.getTag(R.id.air_entry_anchor_words)))
+        {
+            line.setTag(R.id.air_entry_anchor_words, now);
+            line.requestLayout();
+        }
+    }
+
+    /**
      * The picture the body starts with, from edge to edge, and the size it wants; null for none. A narrower bubble
      * takes it down in proportion; {@code height} of a picture that has its own for each width is not positive.
      */

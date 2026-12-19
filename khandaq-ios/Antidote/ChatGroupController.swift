@@ -100,7 +100,7 @@ class ChatGroupController: PortraitChatController {
         return formatter
     }()
 
-    var editMessagesToolbar: UIToolbar!
+    var editMessagesToolbar: ChatSelectBar!
     var messageSearchQuery = "" {
         didSet {
             // KHANDAQ (inbox #123): a search that filters the log hides the down button, and gives it back.
@@ -1507,6 +1507,11 @@ class ChatGroupController: PortraitChatController {
                             animated: animated,
                             pinLog: { pinLogBottom(readOnly: !readOnlyBar.isHidden) })
     }
+
+    /// KHANDAQ (redesign v2, C06-group Select): the bar counts the messages picked.
+    override func pickedMessagesChanged() {
+        editMessagesToolbar?.setCount(pickedMessageIds.count)
+    }
 }
 
 extension ChatGroupController {
@@ -2154,6 +2159,11 @@ extension ChatGroupController: UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didDeselectRowAt indexPath: IndexPath) {
         unpickRow(at: indexPath, of: tableView)
+        // KHANDAQ (redesign v2, C06-group Select): taking back the last message picked ends Select, as in a person's
+        // chat, the list (CNT-07) and Android's action mode.
+        if tableView.isEditing && pickedMessageIds.isEmpty {
+            toggleTableViewEditing(false, animated: true)
+        }
     }
 
     func tableView(_ tableView: UITableView, shouldShowMenuForRowAt indexPath: IndexPath) -> Bool {

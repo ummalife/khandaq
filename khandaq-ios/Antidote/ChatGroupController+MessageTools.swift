@@ -8,27 +8,22 @@ import SnapKit
 extension ChatGroupController {
     func installMessageToolsUI() {
         tableView.allowsMultipleSelectionDuringEditing = true
+        // KHANDAQ (redesign v2, C06-group Select): the check of a row in Select on the switch's action colour, as in a
+        // person's chat and the list; it was the system's blue.
+        tableView.tintColor = KQColor.switchOn
 
-        editMessagesToolbar = UIToolbar()
+        // KHANDAQ (inbox #122, G3): Forward for the messages chosen, as in a chat with a person. KHANDAQ (redesign v2,
+        // C06-group Select): the bar of a person's chat (ChatSelectBar), with Copy after Forward: the glyphs of the
+        // message menu, Delete in danger, the count of the picked in the middle. It was Delete, Forward and the word
+        // Copy in the link colour.
+        editMessagesToolbar = ChatSelectBar(target: self,
+                                            forward: #selector(ChatGroupController.editMessagesForwardButtonPressed),
+                                            delete: #selector(ChatGroupController.editMessagesDeleteButtonPressed),
+                                            copy: #selector(ChatGroupController.editMessagesCopyButtonPressed),
+                                            identifiers: "group.select")
         editMessagesToolbar.isHidden = true
-        editMessagesToolbar.tintColor = theme.colorForType(.LinkText)
-        // KHANDAQ (inbox #122, G3): Forward for the messages chosen, as in a chat with a person.
-        let forwardItem = UIBarButtonItem(image: UIImage(systemName: "arrowshape.turn.up.right"), style: .plain,
-                                          target: self, action: #selector(ChatGroupController.editMessagesForwardButtonPressed))
-        forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
-        forwardItem.accessibilityIdentifier = "group.select.forward"
-        // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
-        // has no words).
-        let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,
-                                         action: #selector(ChatGroupController.editMessagesDeleteButtonPressed))
-        deleteItem.accessibilityLabel = String(localized: "alert_delete")
-        editMessagesToolbar.items = [
-            deleteItem,
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            forwardItem,
-            UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            UIBarButtonItem(title: String(localized: "group_messages_copy_action"), style: .plain, target: self, action: #selector(ChatGroupController.editMessagesCopyButtonPressed)),
-        ]
+        // Over the composer, edge to edge: it takes the composer's height and never sets it (as in a person's chat).
+        editMessagesToolbar.setContentHuggingPriority(.defaultLow, for: .vertical)
         view.addSubview(editMessagesToolbar)
 
         // KHANDAQ (inbox #111): in the place of the field, as in a chat with a person. Over the field it covered the
@@ -339,6 +334,7 @@ extension ChatGroupController {
         // KHANDAQ (task 19 B): Select hides the jump buttons of the marks.
         badgeJumps?.refresh()
         editMessagesToolbar.isHidden = !editing
+        editMessagesToolbar.setCount(pickedMessageIds.count)
         // KHANDAQ (inbox #53, 29.11.2026): the bar of the picked messages takes the place of the steps of a search.
         if searchStepper.isOpen {
             placeSearchSteps(animated: animated)
@@ -346,6 +342,12 @@ extension ChatGroupController {
 
         if editing {
             _ = chatInputView.resignFirstResponder()
+            // KHANDAQ (redesign v2, C06-group Select): the title gives way, as in a person's chat, and the stack's back
+            // item stands alone before Cancel. Beside the name, Cancel found no room on iOS 27 (27.2, 19.12.2026): the
+            // bar put everything behind its "⋯" and showed neither the way back nor Cancel. The title comes back with
+            // the header's buttons (updateGroupInfoBarButton).
+            navigationItem.drawsOwnBack = false
+            navigationItem.leftBarButtonItems = []
             navigationItem.rightBarButtonItems = [UIBarButtonItem(
                     title: String(localized: "alert_cancel"),
                     style: .plain,

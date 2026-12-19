@@ -877,6 +877,45 @@ final class PushPreviewTests: XCTestCase {
         XCTAssertEqual(PushPreviewTests.groupsOfItems(service: PushPreviewStore.service, account: "show"), [shared])
     }
 
+    /// KHANDAQ (inbox #141, complaint 2, 19.12.2026; as Android's PushPreviewTextTest, #1870): a member's voice note was
+    /// told as "📎 cff1995f235303b88c4ef...": a file whose name is a voice note's says Voice message, and one whose name says
+    /// nothing (a hash, a size) says File, in the extension's own words; a name of a person's choosing stays, hex digits in
+    /// it too. The extension's rule of a voice note's name answers as objcTox's does.
+    func testAVoiceNoteAndAHashAreNotToldByTheirNames() {
+        let hash = "cff1995f235303b88c4ef0a9d2b7e61c4a8f0e3d"
+        for language in ["en", "ru"] {
+            let voice = PushPreviewText.messageBody(kind: .voice, text: nil, language: language)
+            let file = PushPreviewText.strings(language).file
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: "voice_7d41c2a9.file.m4a", language: language), voice)
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: "cff1995f235303b88c4ef0a9d2b7e61c.file.m4a",
+                                                       language: language), voice)
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: hash, language: language), file)
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: hash.uppercased(), language: language), file)
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: "1234 bytes", language: language), file)
+            XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: "cff1995f.pdf", language: language), "📎 cff1995f.pdf")
+        }
+        XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: hash, language: "ru"), "📎 Файл")
+        XCTAssertEqual(PushPreviewText.messageBody(kind: .file, text: "x.file.m4a", language: "ru"), "🎤 Голосовое сообщение")
+
+        // The wake as the extension shows it.
+        let wake: [String: Any] = ["k": "file", "b": hash, "n": "Amina", "ts": NSNumber(value: Int64(sentAt))]
+        XCTAssertEqual(shown(wake)?.body, "📎 File")
+        var voiceWake = wake
+        voiceWake["b"] = "voice_1763571600.file.m4a"
+        XCTAssertEqual(shown(voiceWake)?.body, "🎤 Voice message")
+
+        for name in ["voice_7d41c2a9.file.m4a", "1763571600.FILE.M4A", "x.file.m4a_" + String(repeating: "a1", count: 16) + ".m4a",
+                     ".file.m4a", "song.m4a", "report.pdf", "a.file.m4a.pdf", "x.file.m4a\n", "voice.file.m4a ", hash] {
+            XCTAssertEqual(PushPreviewText.isVoiceNoteName(name), OCTPushPreview.isVoiceNoteName(name), name)
+        }
+        XCTAssertTrue(PushPreviewText.isInternalFileName(nil))
+        XCTAssertTrue(PushPreviewText.isInternalFileName("CFF1995F235303B88C4EF0A9D2B7E61C"))
+        XCTAssertTrue(PushPreviewText.isInternalFileName("/a/b/voice_1.file.m4a"))
+        XCTAssertTrue(PushPreviewText.isInternalFileName(String(repeating: "id_", count: 17)))
+        XCTAssertFalse(PushPreviewText.isInternalFileName("report.pdf"))
+        XCTAssertFalse(PushPreviewText.isInternalFileName("CFF1995F235303B88C4EF0A9D2B7E61"), "31 hex digits")
+    }
+
     // MARK: A forwarded file (docs/PUSH_PREVIEWS.md, Test vectors, 15.12.2026)
 
     /// U+1D49C: one character of 4 bytes of UTF-8, as the vectors write it (A).

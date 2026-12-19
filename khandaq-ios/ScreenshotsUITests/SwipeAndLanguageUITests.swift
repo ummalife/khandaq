@@ -3470,6 +3470,37 @@ final class SwipeAndLanguageUITests: XCTestCase {
         galleryShot("gallery-downloading")
     }
 
+    /// KHANDAQ (inbox #182, 19.12.2026, "at night it blinds"; as Android #1868): My QR code full screen has Brightness
+    /// under the code, a switch in the tree VoiceOver reads: not selected as the code opens (the screen no brighter by
+    /// itself), selected after a tap, not after a second one, and not again as the code opens anew. The screens go to
+    /// the run's artifacts as qr-*.png.
+    func testMyQrCodeIsBrightOnlyByBrightness() {
+        openAir()
+        app.buttons["air.you"].tap()
+        let card = app.buttons["air.you.qrCard"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "My profile did not open")
+        card.tap()
+        let brightness = app.buttons["air.qr.brightness"]
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5), "no Brightness under the code. Screen was:\n\(app.debugDescription)")
+        XCTAssertEqual(brightness.label, appString("settings_wallpaper_brightness", "en"))
+        XCTAssertFalse(brightness.isSelected, "the code opened at full brightness by itself")
+        galleryShot("qr-opened")
+        brightness.tap()
+        XCTAssertTrue(waitFor(3) { brightness.isSelected }, "Brightness is not on after a tap")
+        galleryShot("qr-bright")
+        brightness.tap()
+        XCTAssertTrue(waitFor(3) { !brightness.isSelected }, "Brightness stays on after a second tap")
+        brightness.tap()
+        XCTAssertTrue(waitFor(3) { brightness.isSelected })
+        let done = app.navigationBars.buttons.matching(NSPredicate(format: "label == %@", appString("change_password_done", "en"))).firstMatch
+        XCTAssertTrue(done.waitForExistence(timeout: 3), "no Done on the code")
+        done.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5) && card.isHittable, "the code did not close")
+        card.tap()
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5))
+        XCTAssertFalse(brightness.isSelected, "Brightness stayed on for the next opening")
+    }
+
     /// KHANDAQ (iOS 26 and 27, 19.12.2026, redesign registry ios-C06): the titles of the bars are in the tree VoiceOver
     /// reads, one element each in the bar, as the system's title is: a page's title (the group's dossier, the contact
     /// profile), the two lines of Members and of Attachments read together, and a conversation's name. They stood 0

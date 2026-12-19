@@ -94,8 +94,22 @@ def description_problems(code: str, rel: str, text: str) -> list[str]:
 
 
 # KHANDAQ (SEO, 19.12.2026): the title and the h1 name one page, so no two pages of the site may share
-# them; pr-cy and the audits flag a pair (the Urdu and Punjabi pages had the same words).
+# them; pr-cy and the audits flag a pair (the Urdu and Punjabi pages had the same words). A search result
+# cuts a title at about 60 characters and Ahrefs calls one over 70 too long, so a title has at most
+# TITLE_CHARS; Chinese and Japanese, whose characters are twice as wide, are not counted so.
 PAGE_NAMES = {"title": re.compile(r"<title>(.*?)</title>", re.S), "h1": re.compile(r"<h1\b[^>]*>(.*?)</h1>", re.S)}
+TITLE_CHARS = 65
+
+
+def reader_words(fragment: str) -> str:
+    """A piece of a page as a reader sees it: no markup, entities decoded, spaces collapsed."""
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", fragment)).split())
+
+
+def page_code(rel: str) -> str:
+    """The language of a page of web/, by its folder."""
+    folder = rel.split("/")[0]
+    return folder if folder in BY_CODE else "en"
 
 
 def shared_name_problems(files: dict[Path, str]) -> list[str]:
@@ -107,15 +121,28 @@ def shared_name_problems(files: dict[Path, str]) -> list[str]:
             if path.suffix != ".html":
                 continue
             for found in pattern.findall(text):
-                words = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", found)).split())
-                pages.setdefault(words, []).append(path.relative_to(WEB).as_posix())
+                pages.setdefault(reader_words(found), []).append(path.relative_to(WEB).as_posix())
         for words, rels in pages.items():
             if len(rels) < 2:
                 continue
             for rel in rels:
-                code = rel.split("/")[0] if rel.split("/")[0] in BY_CODE else "en"
                 others = ", ".join(r for r in rels if r != rel)
-                problems.append(f"{code}: the <{tag}> of {rel} is also on {others}: {words}")
+                problems.append(f"{page_code(rel)}: the <{tag}> of {rel} is also on {others}: {words}")
+    return problems
+
+
+def title_problems(files: dict[Path, str]) -> list[str]:
+    """A problem for each page, but in Chinese and Japanese, whose title is longer than TITLE_CHARS."""
+    problems = []
+    for path, text in files.items():
+        rel = path.relative_to(WEB).as_posix()
+        if path.suffix != ".html" or page_code(rel) in WIDE_SCRIPT:
+            continue
+        for found in PAGE_NAMES["title"].findall(text):
+            words = reader_words(found)
+            if len(words) > TITLE_CHARS:
+                problems.append(f"{page_code(rel)}: the title of {rel} has {len(words)} characters, "
+                                f"more than {TITLE_CHARS}: {words}")
     return problems
 
 
@@ -1066,6 +1093,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         if path.suffix == ".html" and EMOJI_FLAG.search(text):
             problems.append(f"{path.relative_to(ROOT)}: an emoji flag; the picker shows the images of web/assets/flags")
     problems += shared_name_problems(files)
+    problems += title_problems(files)
     if allow_missing:
         problems = [p for p in problems if ": missing: " not in p and "no catalog" not in p]
     return files, problems, list(source.values())

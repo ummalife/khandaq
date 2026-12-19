@@ -362,6 +362,25 @@ class PageNames(unittest.TestCase):
         ])
 
 
+class Titles(unittest.TestCase):
+    def test_a_title_over_the_limit_is_named_but_not_in_chinese_or_japanese(self):
+        files = {
+            bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("a" * 66),
+            bs.WEB / "de" / "index.html": "<title>%s</title>" % ("a" * 65),
+            bs.WEB / "index.html": "<title>%s</title>" % ("a" * 70),
+            bs.WEB / "zh" / "index.html": "<title>%s</title>" % ("字" * 80),
+            bs.WEB / "ja" / "privacy.html": "<title>%s</title>" % ("字" * 80),
+        }
+        self.assertEqual(bs.title_problems(files), [
+            "fr: the title of fr/index.html has 66 characters, more than 65: " + "a" * 66,
+            "en: the title of index.html has 70 characters, more than 65: " + "a" * 70,
+        ])
+
+    def test_an_entity_in_a_title_counts_as_one_character(self):
+        files = {bs.WEB / "fr" / "index.html": "<title>%s</title>" % ("&amp;" * 65)}
+        self.assertEqual(bs.title_problems(files), [])
+
+
 class Repository(unittest.TestCase):
     def test_every_language_and_its_pages_are_complete_and_written(self):
         files, problems, _ = bs.build(False)

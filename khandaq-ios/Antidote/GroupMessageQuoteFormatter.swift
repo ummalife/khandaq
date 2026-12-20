@@ -76,15 +76,25 @@ enum MessageSearchHighlighter {
         return found
     }
 
-    static func highlightedText(_ text: String, query: String, textColor: UIColor) -> NSAttributedString {
-        let attributed = NSMutableAttributedString(
-                string: text,
-                attributes: [.foregroundColor: textColor])
-        for place in places(of: query, in: text) ?? [] {
-            attributed.addAttribute(.backgroundColor, value: UIColor.systemYellow.withAlphaComponent(0.45),
-                                    range: place)
+    /// KHANDAQ (MSG-13, section 3; Android's ChatSearchMarks.mark, W9): each place of `query` in `words`, the words as
+    /// they are drawn, in the kit's mark, as the list's search marks a message found (AirMessageCell.highlighted): in
+    /// `ink` on `selected`, a pair every theme keeps at 7:1 (KQDeriveTokens.rules) whatever the ink of the bubble, and
+    /// in the face `strong` gives for each face of the place (nil keeps them). It was the system's yellow at 45 % under
+    /// the bubble's ink, 3.4:1 for the light words of the dark theme, and the kit has no yellow. Returns the places.
+    @discardableResult
+    static func mark(_ words: NSMutableAttributedString, query: String, strong: ((UIFont) -> UIFont)? = nil) -> [NSRange] {
+        let found = places(of: query, in: words.string) ?? []
+        for place in found {
+            if let strong = strong {
+                words.enumerateAttribute(.font, in: place, options: []) { value, range, _ in
+                    if let font = value as? UIFont {
+                        words.addAttribute(.font, value: strong(font), range: range)
+                    }
+                }
+            }
+            words.addAttributes([.foregroundColor: KQColor.ink, .backgroundColor: KQColor.selected], range: place)
         }
-        return attributed
+        return found
     }
 
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 2): what a message is searched by: a text by its words, a

@@ -79,6 +79,9 @@ final class AirBubbleTableTests: CellSnapshotTest {
         reacted.dateSeparator = "Today"
         let waiting = fileEntry(ChatOutgoingFileCellModel(), state: .waitingConfirmation)
         waiting.personName = "Amina"
+        // A search found it by its name (MSG-13): the places of the query are marked in it.
+        let found = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "Route to the gate.pdf")
+        found.searchHighlight = "gate"
         return [
             photo(nil),
             photo("The old gate by the fountain, as we left it"),
@@ -86,6 +89,7 @@ final class AirBubbleTableTests: CellSnapshotTest {
             fileEntry(ChatOutgoingFileCellModel(), state: .done, name: AirBubbleTableTests.long + ".pdf"),
             waiting,
             voiceEntry(ChatOutgoingFileCellModel()),
+            found,
         ]
     }
 

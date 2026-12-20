@@ -294,13 +294,7 @@ class BubbleView: UIView {
                   hiddenNote: Bool = false, formatted: Bool = false) {
         locationCoordinates = nil
         wordsCarryLinks = false
-        let shown: NSMutableAttributedString
-        if let query = searched, !query.isEmpty {
-            shown = NSMutableAttributedString(attributedString: MessageSearchHighlighter.highlightedText(text, query: query, textColor: fill.ink))
-        }
-        else {
-            shown = NSMutableAttributedString(string: text)
-        }
+        let shown = NSMutableAttributedString(string: text)
         // KHANDAQ (task 16, stage 4): message text at the person's size, weight and line spacing (KQTypeScale).
         let settings = drawsAtDefaultText ? AppearanceText() : ThemeAppearance.text
         let textTraits = drawsAtDefaultText ? UITraitCollection(preferredContentSizeCategory: .large) : traitCollection
@@ -340,6 +334,14 @@ class BubbleView: UIView {
             }
             BubbleView.dropHidden(format, from: shown)
             wordsCarryLinks = true
+        }
+        // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md sections 2 and 3): what a search found, in the words as they are drawn
+        // (the marks a format hides are no longer among them), last, so that nothing set after it takes its ink. The
+        // line "Emoji hidden" is no word of the message: nothing in it is marked.
+        if let query = searched, !hiddenNote {
+            let bold = KQTypeScale.messageFont(settings, weight: 600, traits: textTraits)
+            let strong: ((UIFont) -> UIFont)? = largeEmoji ? nil : { BubbleView.strongFont($0, bold: bold) }
+            MessageSearchHighlighter.mark(shown, query: query, strong: strong)
         }
         isLargeEmoji = largeEmoji
         words = shown
@@ -724,6 +726,23 @@ class BubbleView: UIView {
             words.deleteCharacters(in: NSRange(location: start, length: end - start))
             end = start
         }
+    }
+
+    /// KHANDAQ (MSG-13): `font` at the weight of a message's strong words, for what a search found in them: code in
+    /// Plex Mono's medium, as bold code is; an italic in the italic of `bold` where the face has one (else its slant
+    /// stays, an attribute of its own); the rest in `bold`, which bold words and a mention already have.
+    static func strongFont(_ font: UIFont, bold: UIFont) -> UIFont {
+        if [400, 500].compactMap({ KQFont.postScriptName(family: "mono", weight: $0) }).contains(font.fontName) {
+            return monoFont(size: font.pointSize, medium: true) ?? font
+        }
+        if font.fontName.lowercased().contains("italic"),
+           let descriptor = bold.fontDescriptor.withSymbolicTraits(bold.fontDescriptor.symbolicTraits.union(.traitItalic)) {
+            let italic = UIFont(descriptor: descriptor, size: bold.pointSize)
+            if italic.fontName.lowercased().contains("italic") {
+                return italic
+            }
+        }
+        return bold
     }
 
     /// IBM Plex Mono at `size`, its medium for bold code, with Plex Sans Arabic after it for the script it lacks.

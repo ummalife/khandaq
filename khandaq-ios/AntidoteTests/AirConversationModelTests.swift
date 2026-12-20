@@ -9332,3 +9332,155 @@ final class ChatSearchVectorsTests: XCTestCase {
         }
     }
 }
+
+// MARK: - What a search found, in a bubble
+
+/// KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3; design/DESIGN.md, the light on a message): the places of a search's
+/// query in the words of a bubble (BubbleView.showText), in the kit's mark as the list's search marks a message found
+/// and Android's bubbles since W9: `ink` on `selected` at 600 in a bubble of either side, a pair both themes keep
+/// readable; formatted words in their own faces at that weight; on the words as they are drawn; nothing outside the
+/// places. It was the system's yellow at 45 % under the bubble's ink, 3.4:1 for the light words of the dark theme.
+final class ChatSearchMarkTests: XCTestCase {
+    private var suite: UserDefaults!
+    private var savedDefaults = UserDefaults.standard
+
+    override func setUp() {
+        super.setUp()
+        suite = UserDefaults(suiteName: "ChatSearchMarkTests")
+        suite.removePersistentDomain(forName: "ChatSearchMarkTests")
+        savedDefaults = ChatWordsLook.defaults
+        ChatWordsLook.defaults = suite
+    }
+
+    override func tearDown() {
+        ChatWordsLook.defaults = savedDefaults
+        suite.removePersistentDomain(forName: "ChatSearchMarkTests")
+        super.tearDown()
+    }
+
+    /// The words of a bubble of `fill` as a conversation shows them while its search is open at `searched`.
+    private func bubble(_ text: String, searched: String?, fill: AirBubbleFill = .other,
+                        mentions: [(range: NSRange, key: String)] = [], largeEmoji: Bool = false,
+                        hiddenNote: Bool = false) -> NSAttributedString {
+        let view = BubbleView()
+        view.show(side: fill == .own ? .own : .other, runPlace: .alone, fill: fill)
+        view.showText(text, mentions: mentions, searched: searched, largeEmoji: largeEmoji, hiddenNote: hiddenNote,
+                      formatted: true)
+        return view.attributedText ?? NSAttributedString()
+    }
+
+    /// The runs of `shown` on a ground of their own, with that ground.
+    private func grounds(_ shown: NSAttributedString) -> [(range: NSRange, color: UIColor)] {
+        var found: [(range: NSRange, color: UIColor)] = []
+        shown.enumerateAttribute(.backgroundColor, in: NSRange(location: 0, length: shown.length), options: []) { value, range, _ in
+            if let color = value as? UIColor {
+                found.append((range, color))
+            }
+        }
+        return found
+    }
+
+    private func color(_ key: NSAttributedString.Key, of shown: NSAttributedString, at index: Int) -> UIColor? {
+        return shown.attribute(key, at: index, effectiveRange: nil) as? UIColor
+    }
+
+    private func fontName(of shown: NSAttributedString, at index: Int) -> String? {
+        return (shown.attribute(.font, at: index, effectiveRange: nil) as? UIFont)?.fontName
+    }
+
+    /// The colour as it is drawn in `style`, #RRGGBBAA.
+    private func packed(_ color: UIColor, _ style: UIUserInterfaceStyle) -> UInt32 {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        color.resolvedColor(with: UITraitCollection(userInterfaceStyle: style)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return [red, green, blue, alpha].reduce(UInt32(0)) { $0 << 8 | UInt32(($1 * 255).rounded()) }
+    }
+
+    /// Every place, in any case and with white space around the query, in ink on the tint at 600 in a bubble of either
+    /// side, a mention of us and a private message among them; the rest of the words in the bubble's ink and weight.
+    func testEachPlaceIsInkOnTheTintAt600InABubbleOfEitherSide() {
+        let text = "Shall we have tea after maghrib? Tea, then."
+        let places = [(text as NSString).range(of: "tea"), (text as NSString).range(of: "Tea")]
+        let regular = KQTypeScale.messageFont(ThemeAppearance.text).fontName
+        let bold = KQTypeScale.messageFont(ThemeAppearance.text, weight: 600).fontName
+        XCTAssertNotEqual(regular, bold)
+        for fill in [AirBubbleFill.own, .other, .mention, .privateMessage] {
+            let shown = bubble(text, searched: " TEA\n", fill: fill)
+            XCTAssertEqual(shown.string, text)
+            XCTAssertEqual(grounds(shown).map { $0.range }, places, "\(fill): a ground under the places alone")
+            for place in places {
+                XCTAssertEqual(color(.backgroundColor, of: shown, at: place.location), KQColor.selected, "\(fill)")
+                for index in [place.location, NSMaxRange(place) - 1] {
+                    XCTAssertEqual(color(.foregroundColor, of: shown, at: index), KQColor.ink, "\(fill)")
+                    XCTAssertEqual(fontName(of: shown, at: index), bold, "\(fill)")
+                }
+            }
+            XCTAssertEqual(color(.foregroundColor, of: shown, at: 0), fill.ink, "\(fill)")
+            XCTAssertEqual(fontName(of: shown, at: 0), regular, "\(fill)")
+            XCTAssertEqual(color(.foregroundColor, of: shown, at: NSMaxRange(places[0])), fill.ink, "\(fill)")
+        }
+    }
+
+    /// The pair of the mark reads in both themes whatever the bubble's ink: ink on the tint at 7:1 at least, where the
+    /// yellow under the light words of the dark theme read at 3.4:1.
+    func testTheMarkReadsInBothThemes() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let ratio = KQDerive.contrast(packed(KQColor.ink, style), packed(KQColor.selected, style))
+            XCTAssertGreaterThanOrEqual(ratio, 7.0, "style \(style.rawValue)")
+        }
+    }
+
+    /// In formatted words a place keeps the kind of its face at 600: bold stays bold, code turns to Plex Mono's medium
+    /// on the tint in place of its plate, an italic keeps its slope, and a mention its tap.
+    func testFormattedWordsAndAMentionKeepTheirFacesUnderTheMark() throws {
+        ChatWordsLook.setTextFormatting(.keep)
+        let text = "tea *tea* `tea` /tea/ @teacher"
+        let mention = (text as NSString).range(of: "@teacher")
+        let shown = bubble(text, searched: "tea", mentions: [(mention, "teacher-key")])
+        let places = try XCTUnwrap(MessageSearchHighlighter.places(of: "tea", in: text))
+        XCTAssertEqual(places.map { $0.location }, [0, 5, 11, 17, 23])
+        for place in places {
+            XCTAssertEqual(color(.backgroundColor, of: shown, at: place.location), KQColor.selected, "\(place)")
+            XCTAssertEqual(color(.foregroundColor, of: shown, at: place.location), KQColor.ink, "\(place)")
+        }
+        let bold = KQTypeScale.messageFont(ThemeAppearance.text, weight: 600).fontName
+        XCTAssertEqual(fontName(of: shown, at: 0), bold)
+        XCTAssertEqual(fontName(of: shown, at: 5), bold)
+        XCTAssertEqual(fontName(of: shown, at: 11), KQFont.postScriptName(family: "mono", weight: 500))
+        XCTAssertEqual(fontName(of: shown, at: 14), KQFont.postScriptName(family: "mono", weight: 400), "the code after it")
+        XCTAssertEqual(color(.backgroundColor, of: shown, at: 14), AirBubbleFill.other.plate, "on its plate")
+        let italic = fontName(of: shown, at: 17) ?? ""
+        let slant = (shown.attribute(.obliqueness, at: 17, effectiveRange: nil) as? NSNumber)?.doubleValue ?? 0
+        XCTAssertTrue(italic.lowercased().contains("italic") || (italic == bold && slant > 0), "\(italic), slant \(slant)")
+        XCTAssertEqual(fontName(of: shown, at: 23), bold)
+        for index in [23, 26] {
+            XCTAssertEqual(shown.attribute(BubbleView.mentionKeyAttribute, at: index, effectiveRange: nil) as? String,
+                           "teacher-key")
+        }
+    }
+
+    /// With the marks of a format hidden the places are those of the words drawn, not of the words as typed.
+    func testThePlacesAreThoseOfTheWordsDrawnWhenTheMarksAreHidden() {
+        ChatWordsLook.setTextFormatting(.hide)
+        let shown = bubble("say *tea* and /more tea/", searched: "tea")
+        XCTAssertEqual(shown.string, "say tea and more tea")
+        XCTAssertEqual(grounds(shown).map { $0.range }, [NSRange(location: 4, length: 3), NSRange(location: 17, length: 3)])
+        XCTAssertTrue(grounds(shown).allSatisfy { $0.color == KQColor.selected })
+    }
+
+    /// Nothing is marked in the line that stands for hidden emoji, which is no word of the message, nor for a query of
+    /// white space, none, or one the words do not hold.
+    func testNothingIsMarkedWhereTheQueryIsNot() {
+        XCTAssertTrue(grounds(bubble("Emoji hidden", searched: "emoji", hiddenNote: true)).isEmpty)
+        XCTAssertTrue(grounds(bubble("Green tea", searched: " \u{00A0}\n")).isEmpty)
+        XCTAssertTrue(grounds(bubble("Green tea", searched: nil)).isEmpty)
+        XCTAssertTrue(grounds(bubble("Green tea", searched: "coffee")).isEmpty)
+    }
+
+    /// A large emoji keeps its size under the mark.
+    func testALargeEmojiKeepsItsSizeUnderTheMark() {
+        let shown = bubble("🎉👍", searched: "🎉", largeEmoji: true)
+        XCTAssertEqual(grounds(shown).map { $0.range }, [NSRange(location: 0, length: 2)])
+        XCTAssertEqual((shown.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)?.pointSize, BubbleView.emojiFont().pointSize)
+        XCTAssertEqual(color(.foregroundColor, of: shown, at: 0), KQColor.ink)
+    }
+}

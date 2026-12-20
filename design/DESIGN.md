@@ -800,6 +800,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   shape (a bubble that is all picture takes `scrim` over the picture, a large emoji its fill as in the menu),
   over the 1.2 s it has today, in and out; with reduced motion it stands still for that time. No translucent
   layer over the row.
+- **What a search found** in a conversation stands in the kit's mark, as a message found in the list's search:
+  each place of the query in `ink` on `selected` at 600, whatever the ink of the bubble (code in its mono's
+  medium, an italic still slanted), in a caption and in the name of a file found by it too. iOS since
+  20.12.2026, as Android since W9; it was the system's yellow under the bubble's ink, 3.4:1 for the light words
+  of the dark theme, and the kit has no yellow.
 
 #### Motion
 

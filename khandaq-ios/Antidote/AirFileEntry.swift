@@ -655,6 +655,8 @@ final class AirFileRowView: UIView {
     private var incoming = true
     private var fill = AirBubbleFill.other
     private var spokenNote: String?
+    /// The query of a search open in the conversation whose places the name shows (markName), nil for none.
+    private var nameQuery: String?
     private var sizeFontCategory = UIApplication.shared.preferredContentSizeCategory
 
     /// The narrowest bar under a preview, where its bubble has the room.
@@ -702,14 +704,19 @@ final class AirFileRowView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// `showsHead` is false under a preview, which already shows what the file is.
-    func configure(name: String, size: String, text: AirFileEntryText, incoming: Bool, showsHead: Bool) {
+    /// `showsHead` is false under a preview, which already shows what the file is. `searched` is the query of a search
+    /// open in the conversation, nil for none.
+    func configure(name: String, size: String, text: AirFileEntryText, incoming: Bool, showsHead: Bool,
+                   searched: String? = nil) {
         let category = UIApplication.shared.preferredContentSizeCategory
         if category != sizeFontCategory {
             sizeFontCategory = category
             sizeLabel.font = KQFont.tabular(KQFont.font(.caption))
         }
         nameLabel.text = AirFileEntryText.shownName(name)
+        // The word that stands for a file with no name of its own (File) is not what a search found it by.
+        nameQuery = KhandaqNames.shownFileName(name).isEmpty ? nil : searched
+        markName()
         typeLabel.text = AirFileEntryText.typeText(name)
         sizeLabel.text = size
         iconView.image = AirIcon.image(AirFileGlyph.icon(for: name))
@@ -832,10 +839,32 @@ final class AirFileRowView: UIView {
         onAction?(actions[index])
     }
 
+    /// KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3; Android's AirFileEntry): a file a search finds by its name shows
+    /// the places of the query in it, in the kit's mark as a bubble's words show them (MessageSearchHighlighter.mark);
+    /// the name is at 600 already. Again after a change of colours, which a label lays over all of its words.
+    private func markName() {
+        guard let query = nameQuery, let name = nameLabel.text else {
+            return
+        }
+        // The label's own font, ink and cut in the middle for the rest of the name.
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = nameLabel.lineBreakMode
+        paragraph.alignment = nameLabel.textAlignment
+        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: fill.ink, .paragraphStyle: paragraph]
+        if let font = nameLabel.font {
+            attributes[.font] = font
+        }
+        let words = NSMutableAttributedString(string: name, attributes: attributes)
+        if !MessageSearchHighlighter.mark(words, query: query).isEmpty {
+            nameLabel.attributedText = words
+        }
+    }
+
     private func applyColors() {
         iconPlate.backgroundColor = fill.plate
         iconView.tintColor = fill.link
         nameLabel.textColor = fill.ink
+        markName()
         typeLabel.textColor = fill.meta
         sizeLabel.textColor = fill.meta
         noteGlyph.tintColor = KQColor.danger

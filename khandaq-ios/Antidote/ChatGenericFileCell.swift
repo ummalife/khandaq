@@ -225,7 +225,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
                           size: fileModel.fileSize ?? "",
                           text: text,
                           incoming: isIncoming,
-                          showsHead: showsHead)
+                          showsHead: showsHead,
+                          searched: fileModel.searchHighlight)
 
         voiceMessageView.isHidden = !playsInline
         // An audio file: the line of its name over its player (MED-06).

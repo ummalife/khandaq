@@ -43,6 +43,15 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
         verifyFileCell(ChatIncomingFileCell(), model: model)
     }
 
+    /// KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): a file a search of the conversation found by its name, with its
+    /// caption: the places of the query in both, in the kit's mark, as the words of a bubble show them.
+    func testAFileFoundByItsNameShowsThePlacesOfTheQuery() {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "route-plan.pdf")
+        model.caption = "The plan for Friday"
+        model.searchHighlight = "plan"
+        verifyFileCell(ChatIncomingFileCell(), model: model)
+    }
+
     /// KHANDAQ (28.11.2026, groups-2811 SPEC item 2): a voice note sent as a reply has the quote of the message it
     /// answers over it, as a text reply has.
     func testVoiceNoteSentAsAReplyQuotesItsMessage() {

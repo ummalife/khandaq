@@ -48,8 +48,9 @@ import static org.junit.Assert.assertTrue;
  * <p>Now a return gives one pass on the next ticks, never on the main thread, by index_transit_on_Message: each text
  * goes once, oldest first, under its msgV3 hash and time, as the first attempt of a new budget of MAX_SEND_RETRIES;
  * the ticks do the rest, one attempt a tick. A return while a pass is not over keeps it; one within RETURN_PASS_MS of
- * the last return that began or kept a pass gives none. A mark changes only once its text went. The paths run as
- * they are, their database in memory; toxcore is {@link Tox}: Yusuf, and what it took.
+ * the last return that began or kept a pass gives none. A mark changes only once its text went. A text without a
+ * msgV3 hash, which goes anew, keeps the three resends of its life. A resend toxcore refused says "Not sent", as on
+ * iOS. The paths run as they are, their database in memory; toxcore is {@link Tox}: Yusuf, and what it took.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {ReturnResendTest.Tox.class})
@@ -513,6 +514,49 @@ public class ReturnResendTest
         assertEquals(HASH_A, Tox.hashes().get(1));
         assertTrue(row(id).message_id >= 100L);
         assertFalse(failed(id));
+    }
+
+    /**
+     * A text without a msgV3 hash, to a person whose client has none (another Tox client), goes anew at every attempt,
+     * under a new number, and that client cannot tell a copy: the three resends of its life, whatever returns come,
+     * as before the pass. Then "Not sent", for Retry by hand.
+     */
+    @Test
+    public void a_text_without_a_msgv3_hash_has_three_resends_for_its_whole_life() throws Exception
+    {
+        db.updateFriendList().tox_public_key_stringEq(YUSUF_KEY).msgv3_capability(0).capabilities(0).execute();
+        // Its three resends spent.
+        final long spent = keep("See you at six", "", now - 90_000L, 3, 4);
+        // One resend spent, and two attempts toxcore did not take: two resends left.
+        final long two = keep("On my way", "", now - 80_000L, 3, 2);
+        assertTrue(failed(spent));
+        assertTrue(failed(two));
+
+        leaves();
+        comesBack();
+        for (int i = 0; i < 4; i++)
+        {
+            tick();
+        }
+        // The pass sends the one with resends left, the next tick its last; the other goes no more.
+        assertEquals(List.of("On my way", "On my way"), Tox.texts());
+        assertTrue("anew, with no hash", Tox.hashes().isEmpty());
+        assertEquals(4, row(two).resend_count);
+        assertTrue(failed(two));
+        assertEquals(4, row(spent).resend_count);
+        assertTrue(failed(spent));
+
+        // A later return gives none.
+        leaves();
+        clock.addAndGet(MessageDeliveryWatchdog.RETURN_PASS_MS);
+        comesBack();
+        for (int i = 0; i < 4; i++)
+        {
+            tick();
+        }
+        assertEquals(2, Tox.texts().size());
+        assertTrue(failed(spent));
+        assertTrue(failed(two));
     }
 
     /**

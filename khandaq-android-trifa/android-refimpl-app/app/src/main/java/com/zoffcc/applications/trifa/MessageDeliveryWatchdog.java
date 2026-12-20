@@ -45,6 +45,7 @@ final class MessageDeliveryWatchdog
      * KHANDAQ (fix/android-refused-resend, 20.12.2026): a person who comes back gets one pass. Each text of ours to
      * them without a receipt goes once more, oldest first, under its msgV3 hash and time, and starts a new budget of
      * MAX_SEND_RETRIES attempts there, as on iOS (resendUndeliveredMessagesToFriend) and the desktop (resendWaiting).
+     * One without a hash keeps the attempts of its life (run_return_pass).
      * A pass ends this time after the person's last return at most, and a return within this time of the last return
      * that began or kept a pass gives none: a link that comes and goes every few seconds gets one pass, whose texts go
      * once, and the attempts of the ticks.
@@ -270,8 +271,9 @@ final class MessageDeliveryWatchdog
      * due, by index_transit_on_Message (schema 10256). Those that went: a number toxcore gave, or the error of a
      * resend toxcore refused, which the ticks no longer take; not -1, the texts that wait for their first send
      * (TrifaToxService.resend_unsent_text_messages and the chat's tray). One that toxcore takes goes as the first
-     * attempt of a new budget. One that does not go now (its chunks wait for the person's keepalive, toxcore refused
-     * it) keeps its marks and waits for the next tick of the pass. Gives the sends left.
+     * attempt of a new budget; one without a msgV3 hash as one of the attempts of its life. One that does not go now
+     * (its chunks wait for the person's keepalive, toxcore refused it) keeps its marks and waits for the next tick of
+     * the pass. Gives the sends left.
      */
     private static int run_return_pass(final String key, final ReturnPass pass, int left, final Set<Long> went_now)
     {
@@ -289,6 +291,14 @@ final class MessageDeliveryWatchdog
         for (final Message m : texts)
         {
             if ((m == null) || pass.went.contains(m.id) || !can_resend(m))
+            {
+                continue;
+            }
+            // KHANDAQ (fix/android-refused-resend, 20.12.2026): one without a msgV3 hash goes anew, under a new number,
+            // and the person's client (another Tox client, with no msgV3) cannot tell a copy of it: no return gives it
+            // attempts, it has the three resends of its life (MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION), as before.
+            final boolean hashed = has_msgv3_hash(m);
+            if (!hashed && (m.resend_count >= MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION))
             {
                 continue;
             }
@@ -315,9 +325,19 @@ final class MessageDeliveryWatchdog
                 all_went = false;
                 continue;
             }
-            // The first attempt of the budget this return gives (resend_count 1 is a text that went once).
-            m.send_retries = 1;
-            m.resend_count = 2;
+            if (hashed)
+            {
+                // The first attempt of the budget this return gives (resend_count 1 is a text that went once).
+                m.send_retries = 1;
+                m.resend_count = 2;
+            }
+            else
+            {
+                // One of the attempts of its life, which the send counted: the ticks have the rest, and it says "Not
+                // sent" once they are spent, as a text that never met a return.
+                m.send_retries = Math.max(0, MAX_SEND_RETRIES - (MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION
+                                                                 - m.resend_count));
+            }
             orma.updateMessage().idEq(m.id).send_retries(m.send_retries).resend_count(m.resend_count).execute();
             update_single_message(m, true);
             pass.went.add(m.id);
@@ -353,8 +373,13 @@ final class MessageDeliveryWatchdog
     /** Whether a text can go again as it went: under its msgV3 hash, else to a person without msgV3, anew. */
     private static boolean can_resend(final Message m)
     {
-        return ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH))
-               || (get_friend_msgv3_capability(m.tox_friendpubkey) != 1);
+        return has_msgv3_hash(m) || (get_friend_msgv3_capability(m.tox_friendpubkey) != 1);
+    }
+
+    /** Whether a text went under a msgV3 hash, which it goes under again: the person's client drops a copy it has. */
+    private static boolean has_msgv3_hash(final Message m)
+    {
+        return (m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH);
     }
 
     /**
@@ -364,7 +389,7 @@ final class MessageDeliveryWatchdog
      */
     private static boolean resend_direct(final Message m)
     {
-        if ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH))
+        if (has_msgv3_hash(m))
         {
             return tox_friend_resend_msgv3_wrapper(m);
         }

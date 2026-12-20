@@ -1,21 +1,21 @@
 {
   "version": "0.2.115",
   "date": "2026-12-20",
-  "title": "A chat with a file on its way opens again on Android 8 to 13",
-  "summary": "Android and the desktop get 0.2.115. On Android 8 to 13 a chat with a file still on its way, such as a photo sent while the contact is offline, opens again instead of closing Khandaq. Android also edits a message on its way in the message field, no longer asks for photos at start, and shows more pages in the new design. The desktop gets the Uzbek letters without gaps. The iPhone app is not part of this release.",
+  "title": "A chat where a file is sent or received no longer closes Khandaq on Android 8 to 13",
+  "summary": "Android and the desktop get 0.2.115. On Android 8 to 13 a chat where a file is being sent or received no longer closes Khandaq. Android also edits a message on its way in the message field, no longer asks for photos at start, and shows more pages in the new design. The desktop gets the Uzbek letters without gaps. The iPhone app is not part of this release.",
   "ru": {
-    "title": "Чат с файлом в пути снова открывается на Android с 8 по 13",
-    "summary": "Android и компьютер получают версию 0.2.115. На Android с 8 по 13 чат с файлом в пути, например с фото, отправленным, пока собеседник не в сети, снова открывается, а не закрывает Khandaq. Android также правит сообщение в пути прямо в поле ввода, больше не спрашивает про фото при запуске и показывает больше страниц в новом дизайне. Компьютер получает узбекские буквы без пробелов. Приложение для iPhone в этот выпуск не входит."
+    "title": "Чат, где файл отправляется или принимается, больше не закрывает Khandaq на Android с 8 по 13",
+    "summary": "Android и компьютер получают версию 0.2.115. На Android с 8 по 13 чат, где файл отправляется или принимается, больше не закрывает Khandaq. Android также правит сообщение в пути прямо в поле ввода, больше не спрашивает про фото при запуске и показывает больше страниц в новом дизайне. Компьютер получает узбекские буквы без пробелов. Приложение для iPhone в этот выпуск не входит."
   },
   "commits": [],
   "changes": [
     {
       "severity": "critical",
-      "title": "Android: a chat with a file on its way opens again on Android 8 to 13",
-      "description": "On Android 8 to 13, a chat that showed a file still on its way, for example a photo sent while the contact was offline, closed Khandaq with an error each time it was opened: a row of the chat leaned on a part of Android that only Android 14 has. The error came with #631 (3 December) and stayed until 0.2.114; Android 14 and later were not affected (#1903).",
+      "title": "Android: a chat where a file is sent or received no longer closes Khandaq on Android 8 to 13",
+      "description": "On Android 8 to 13, a chat where a file was being sent or received closed Khandaq with an error: a row of the chat leaned on a part of Android that only Android 14 has. The error came with #631 (3 December) and stayed until 0.2.114; Android 14 and later were not affected (#1903).",
       "ru": {
-        "title": "Android: чат с файлом в пути снова открывается на Android с 8 по 13",
-        "description": "На Android с 8 по 13 чат, в котором был виден файл в пути, например фото, отправленное, пока собеседник не в сети, при каждом открытии закрывал Khandaq с ошибкой: строка чата опиралась на часть Android, которая есть только в Android 14. Ошибка пришла с #631 (3 декабря) и оставалась до версии 0.2.114; Android 14 и новее это не затрагивало (#1903)."
+        "title": "Android: чат, где файл отправляется или принимается, больше не закрывает Khandaq на Android с 8 по 13",
+        "description": "На Android с 8 по 13 чат, где файл отправлялся или принимался, закрывал Khandaq с ошибкой: строка чата опиралась на часть Android, которая есть только в Android 14. Ошибка пришла с #631 (3 декабря) и оставалась до версии 0.2.114; Android 14 и новее это не затрагивало (#1903)."
       },
       "platforms": [
         "android"

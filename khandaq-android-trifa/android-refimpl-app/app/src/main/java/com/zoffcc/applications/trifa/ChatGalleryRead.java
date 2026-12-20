@@ -688,8 +688,12 @@ final class ChatGalleryRead
         return ((tap == ChatGallery.Tap.OPEN) && b.audioFile) ? ChatGallery.Tap.PLAY : tap;
     }
 
+    /**
+     * A file that is here, or ours, by the type of its name as its entry is drawn: a photo or a video, null for a file.
+     * Whoever sent it and however, as a photo or with File (inbox #176: ChatGalleryPhotoFilesTest).
+     */
     @Nullable
-    private static LargeFileRules.TheirFileKind pictureOf(@Nullable final String mime)
+    static LargeFileRules.TheirFileKind pictureOf(@Nullable final String mime)
     {
         if (mime == null)
         {

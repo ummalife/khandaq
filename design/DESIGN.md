@@ -1494,7 +1494,9 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
 - **Sizes** count in thousands, as the Files app does, in the language chosen in the app: whole bytes
   and KB, MB with one decimal, GB with two; an amount that rounds up to 1000 takes the next unit.
 - **Photos and videos** show inline in a box that takes its size before the image loads, so the row
-  sizes itself once; a caption sent with the photo stands under it in the same bubble.
+  sizes itself once; a caption sent with the photo stands under it in the same bubble. A picture the log draws stands
+  in the grid of Photos and videos of the chat's gallery however it was sent, as a file with File too; Files holds only
+  what the log draws as a file (inbox #176, 21.12.2026; docs/CHAT-GALLERY.md section 3).
 - **A video plays in the app** (MED-04), in the viewer a tap or a click on it opens, at once and with its sound. The
   rules of its bar are one on every client (Android `MediaSeek`, iOS `MediaSeek`, the desktop `Air::VoiceSeek` and
   `Air::VideoPlayback`): the arrows and a screen reader move it 5 s; a bar let go leaves a paused video paused there,

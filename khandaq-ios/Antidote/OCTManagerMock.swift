@@ -4,6 +4,7 @@
 
 import Foundation
 import MobileCoreServices
+import UIKit
 
 private enum Gender {
     case male
@@ -57,6 +58,10 @@ class OCTManagerMock: NSObject, OCTManager {
         }
         if ProcessInfo.processInfo.arguments.contains("DEMO_STORE") {
             thinForStoreFrames()
+        }
+        // KHANDAQ (20.12.2026, the promo films): the chats with nothing over them and Bilal's album (setUpPromoFilms).
+        if ProcessInfo.processInfo.arguments.contains("DEMO_PROMO") {
+            setUpPromoFilms()
         }
         // KHANDAQ (inbox #198): a walk of the one moment of a message asks for a text that came late.
         if ProcessInfo.processInfo.arguments.contains("DEMO_LATE") {
@@ -847,5 +852,162 @@ extension OCTManagerMock {
             realm.delete(call)
         }
         realm.delete(message)
+    }
+}
+
+// MARK: - The promo films
+
+/// KHANDAQ (20.12.2026, the owner's promo films, testPromoWalks): with the DEMO_PROMO launch argument the list shows
+/// the chats with nothing over them: no request, no invitation to a group, and not the message to Bilal the network
+/// refused. Bilal sent an album ten minutes ago: four landscapes drawn here, nobody's photo (as Android's demo world
+/// draws its photo), with the caption KHANDAQ_DEMO_ALBUM_CAPTION when the run gives one. Our reactions are kept then
+/// too (OCTSubmanagerChatsMock.toggleReaction).
+extension OCTManagerMock {
+    fileprivate func setUpPromoFilms() {
+        realm.beginWriteTransaction()
+        realm.deleteObjects(OCTFriendRequest.objects(in: realm, with: NSPredicate(value: true)))
+        try! realm.commitWriteTransaction()
+        AirGroupInvites.shared.removeAll(from: OCTManagerMock.demoAminaKey)
+        AirGroupInvites.shared.removeAll(from: OCTManagerMock.demoYusufKey)
+        guard let bilal = demoConversation(OCTManagerMock.demoBilalKey) else {
+            return
+        }
+        AirFailedSends.shared.removeAll(fromChat: bilal.chat.uniqueIdentifier)
+        addPromoAlbum(to: bilal)
+    }
+
+    /// The album: its photos written to the app's caches, then a row each, tagged as the items of one album
+    /// (DESIGN-media-albums.md 2.1), and the caption's text tagged as its caption.
+    private func addPromoAlbum(to bilal: (chat: OCTChat, friend: OCTFriend)) {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else {
+            return
+        }
+        var paths: [String] = []
+        for (index, look) in PromoLandscape.album.enumerated() {
+            let path = caches.appendingPathComponent("promo-album-\(index + 1).jpg").path
+            if let jpeg = look.jpeg(), FileManager.default.createFile(atPath: path, contents: jpeg) {
+                paths.append(path)
+            }
+        }
+        guard paths.count >= MediaAlbum.minCount else {
+            return
+        }
+        let caption = ProcessInfo.processInfo.environment["KHANDAQ_DEMO_ALBUM_CAPTION"] ?? ""
+        // The album's id: 16 lowercase hex, never all zero.
+        let album = "6b71616c62756d31"
+        let sent = Date().timeIntervalSince1970 - 10 * 60
+        realm.beginWriteTransaction()
+        for (index, path) in paths.enumerated() {
+            let message = addDemoFile(chat: bilal.chat, sender: bilal.friend, fileName: "IMG_\(2401 + index).jpg",
+                                      size: demoFileSize(at: path, fallback: 400_000), date: sent + Double(index) * 0.2,
+                                      type: .ready, uti: kUTTypeJPEG as String, path: path)
+            let tag = MediaAlbum.Tag(album: album, index: index, count: paths.count, videos: 0,
+                                     hasCaption: !caption.isEmpty)
+            message.messageFile?.fileIdHex = MediaAlbum.makeTag(tag)
+        }
+        if !caption.isEmpty {
+            let text = addDemoText(chat: bilal.chat, sender: bilal.friend, text: caption,
+                                   date: sent + Double(paths.count) * 0.2 + 1)
+            let tag = MediaAlbum.Tag(album: album, index: nil, count: paths.count, videos: 0, hasCaption: true)
+            text.messageText?.msgv3HashHex = MediaAlbum.makeTag(tag)
+        }
+        try! realm.commitWriteTransaction()
+    }
+}
+
+/// A made-up landscape for the promo album: a sky, a sun or a moon, and three ridges, each in colours of its own.
+private struct PromoLandscape {
+    /// A ridge: its points (x, y as parts of the picture, left to right) and the colours of its top and its foot.
+    struct Ridge {
+        let points: [CGFloat]
+        let top: UInt32
+        let foot: UInt32
+    }
+
+    let sky: [UInt32]
+    let sun: UInt32
+    /// The middle of the sun (x, y) and its radius, as parts of the picture's height.
+    let sunAt: (x: CGFloat, y: CGFloat, radius: CGFloat)
+    let ridges: [Ridge]
+
+    /// Dusk (the light of Android's demo photo), a morning in green hills, an evening in the desert, a moonlit night.
+    static let album: [PromoLandscape] = [
+        PromoLandscape(sky: [0x2B4C7E, 0x7290B6, 0xF2C48D], sun: 0xFFE6B8, sunAt: (0.70, 0.47, 0.06), ridges: [
+            Ridge(points: [0, 0.58, 0.12, 0.46, 0.22, 0.52, 0.36, 0.38, 0.48, 0.50,
+                           0.60, 0.44, 0.74, 0.55, 0.86, 0.42, 1, 0.52], top: 0x8597B4, foot: 0x5C6E8C),
+            Ridge(points: [0, 0.70, 0.18, 0.60, 0.30, 0.66, 0.46, 0.56, 0.62, 0.68, 0.80, 0.60, 1, 0.66],
+                  top: 0x46665A, foot: 0x2A4038),
+            Ridge(points: [0, 0.82, 0.35, 0.78, 0.70, 0.84, 1, 0.80], top: 0x7A9A56, foot: 0x3D5A2E),
+        ]),
+        PromoLandscape(sky: [0x7FB6E0, 0xBFDDF0, 0xF6EFD8], sun: 0xFFF6D5, sunAt: (0.24, 0.36, 0.07), ridges: [
+            Ridge(points: [0, 0.50, 0.15, 0.42, 0.32, 0.47, 0.50, 0.36, 0.66, 0.45, 0.82, 0.40, 1, 0.48],
+                  top: 0x9DB8CC, foot: 0x7E99B0),
+            Ridge(points: [0, 0.64, 0.25, 0.58, 0.45, 0.63, 0.65, 0.55, 0.85, 0.62, 1, 0.58],
+                  top: 0x5E9E6E, foot: 0x3E7A4E),
+            Ridge(points: [0, 0.80, 0.30, 0.75, 0.60, 0.81, 1, 0.76], top: 0x9CC46A, foot: 0x5E8A3A),
+        ]),
+        PromoLandscape(sky: [0xE2834A, 0xF2B36E, 0xFBE2B4], sun: 0xFFF1D6, sunAt: (0.52, 0.55, 0.09), ridges: [
+            Ridge(points: [0, 0.60, 0.20, 0.55, 0.40, 0.60, 0.58, 0.52, 0.78, 0.58, 1, 0.54],
+                  top: 0xC98A5A, foot: 0xA96B40),
+            Ridge(points: [0, 0.72, 0.28, 0.66, 0.52, 0.72, 0.76, 0.65, 1, 0.70], top: 0xB0703C, foot: 0x8A4F28),
+            Ridge(points: [0, 0.86, 0.40, 0.80, 0.75, 0.85, 1, 0.82], top: 0xE0B27A, foot: 0xC08A50),
+        ]),
+        PromoLandscape(sky: [0x0E1A33, 0x1F3359, 0x3F5A8A], sun: 0xF3F0DF, sunAt: (0.78, 0.24, 0.045), ridges: [
+            Ridge(points: [0, 0.55, 0.14, 0.47, 0.30, 0.53, 0.44, 0.42, 0.58, 0.52,
+                           0.72, 0.46, 0.88, 0.54, 1, 0.50], top: 0x34496E, foot: 0x22324F),
+            Ridge(points: [0, 0.68, 0.22, 0.62, 0.42, 0.67, 0.62, 0.60, 0.82, 0.66, 1, 0.62],
+                  top: 0x24375A, foot: 0x162540),
+            Ridge(points: [0, 0.82, 0.38, 0.77, 0.70, 0.83, 1, 0.79], top: 0x1C2C47, foot: 0x101B30),
+        ]),
+    ]
+
+    /// The landscape as a JPEG of 1600 by 1200.
+    func jpeg() -> Data? {
+        let size = CGSize(width: 1600, height: 1200)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let space = CGColorSpaceCreateDeviceRGB()
+        // The colours of a picture, not of the interface: none of them is the app's look (design/DESIGN.md, tokens).
+        func colour(_ rgb: UInt32) -> CGColor? {
+            let parts = [(rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF].map { CGFloat($0) / 255 }
+            return CGColor(colorSpace: space, components: parts + [1])
+        }
+        let picture = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let canvas = context.cgContext
+            let skyColours = sky.compactMap(colour)
+            if let fill = CGGradient(colorsSpace: space, colors: skyColours as CFArray, locations: [0, 0.55, 1]) {
+                canvas.drawLinearGradient(fill, start: .zero, end: CGPoint(x: 0, y: size.height * 0.62),
+                                          options: [.drawsAfterEndLocation])
+            }
+            let radius = size.height * sunAt.radius
+            if let light = colour(sun) {
+                canvas.setFillColor(light)
+                canvas.fillEllipse(in: CGRect(x: size.width * sunAt.x - radius, y: size.height * sunAt.y - radius,
+                                              width: 2 * radius, height: 2 * radius))
+            }
+            for ridge in ridges {
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: 0, y: size.height))
+                var highest: CGFloat = 1
+                for index in stride(from: 0, to: ridge.points.count - 1, by: 2) {
+                    let (x, y) = (ridge.points[index], ridge.points[index + 1])
+                    path.addLine(to: CGPoint(x: x * size.width, y: y * size.height))
+                    highest = min(highest, y)
+                }
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.closeSubpath()
+                canvas.saveGState()
+                canvas.addPath(path)
+                canvas.clip()
+                let ends = [ridge.top, ridge.foot].compactMap(colour)
+                if let fill = CGGradient(colorsSpace: space, colors: ends as CFArray, locations: [0, 1]) {
+                    canvas.drawLinearGradient(fill, start: CGPoint(x: 0, y: highest * size.height),
+                                              end: CGPoint(x: 0, y: size.height), options: [])
+                }
+                canvas.restoreGState()
+            }
+        }
+        return UIImageJPEGRepresentation(picture, 0.85)
     }
 }

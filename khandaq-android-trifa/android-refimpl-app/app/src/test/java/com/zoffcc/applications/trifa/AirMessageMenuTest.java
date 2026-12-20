@@ -68,6 +68,30 @@ public class AirMessageMenuTest
         assertFalse(AirMessageMenu.items(group).contains(REPORT));
     }
 
+    /**
+     * KHANDAQ (redesign v2, C03 Select, 20.12.2026): a service line, which nobody wrote, is never picked in Select, so
+     * its menu has no Select; the rest of its menu stays as it was (SelectServiceLineTest).
+     */
+    @Test
+    public void a_service_line_has_no_select_and_keeps_the_rest_of_its_menu()
+    {
+        // The auto-delete timer's with a person, as AirMessagePopup.openDirect tells it: no words to copy, no pin.
+        final AirMessageMenu.Facts timer = new AirMessageMenu.Facts();
+        timer.own = true;
+        timer.canReply = true;
+        timer.serviceLine = true;
+        assertEquals(Arrays.asList(REPLY, DELETE), AirMessageMenu.items(timer));
+        // A group's, as openGroup tells it: its words as the chat shows them.
+        final AirMessageMenu.Facts group = text(false, true);
+        group.serviceLine = true;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE),
+                     AirMessageMenu.items(group));
+        // A member's message keeps it.
+        group.serviceLine = false;
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
+                     AirMessageMenu.items(group));
+    }
+
     @Test
     public void without_a_translator_on_the_device_there_is_no_translate()
     {

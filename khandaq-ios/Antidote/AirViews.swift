@@ -1331,6 +1331,144 @@ enum AirBarItem {
     }
 }
 
+/// KHANDAQ (iOS 27, 19.12.2026, main): the actions at the end of a conversation's header (the call, "⋯", the live video
+/// of a group) drawn on the bar itself. The bar of iOS 27 stands its own items 16 from its edge and further apart than the
+/// kit's toolbar (its last action 6 from the edge, the actions side by side), and neither the bar nor an item has a
+/// setting that moves them; a custom item of the title runs no further than 372 points on 402 and takes no touch past
+/// its frame. So each action is a button of a 44 point target with the glyph of its item, the buttons side by side from
+/// the end, the last 6 from the edge (KhandaqNavigationBar places the view, mirrored right to left). The items stay the
+/// model: their glyph, tint, enabled state, words for VoiceOver and the Large Content Viewer, and their action or their
+/// menu (the menu of "⋯" opens as the bar's item opened it, as its first action) are the buttons', followed as they
+/// change. VoiceOver reads the buttons after the title, in the order they stand from the start of the bar.
+final class AirHeaderActions: UIView {
+    /// The items the buttons stand for, items[0] at the end of the bar (as rightBarButtonItems).
+    let items: [UIBarButtonItem]
+    /// The buttons, buttons[i] for items[i].
+    let buttons: [UIButton]
+    private var watches: [NSKeyValueObservation] = []
+
+    /// The width of the targets side by side.
+    var preferredWidth: CGFloat {
+        return CGFloat(items.count) * KQSize.targetIos
+    }
+
+    init(items: [UIBarButtonItem]) {
+        self.items = items
+        buttons = items.map { _ in UIButton(type: .system) }
+        super.init(frame: .zero)
+        accessibilityIdentifier = "air.header.actions"
+        for (item, button) in zip(items, buttons) {
+            button.addTarget(self, action: #selector(pressed(_:)), for: .primaryActionTriggered)
+            // UIKit makes a button an element only while an assistive technology runs (MenuAccessibilityTests).
+            button.isAccessibilityElement = true
+            addSubview(button)
+            follow(item, on: button)
+            let followed: (UIBarButtonItem) -> Void = { [weak self] item in
+                self?.follow(item)
+            }
+            watches += [
+                item.observe(\.isEnabled) { item, _ in followed(item) },
+                item.observe(\.image) { item, _ in followed(item) },
+                item.observe(\.title) { item, _ in followed(item) },
+                item.observe(\.tintColor) { item, _ in followed(item) },
+                item.observe(\.accessibilityLabel) { item, _ in followed(item) },
+                item.observe(\.accessibilityValue) { item, _ in followed(item) },
+                item.observe(\.menu) { item, _ in followed(item) },
+            ]
+        }
+        // From the start of the bar, as they stand and are read: the item at the end last.
+        accessibilityElements = Array(buttons.reversed())
+        // At the accessibility text sizes a long press shows the button under the finger large and a lift on it does
+        // what a tap does, as the bar's viewer does for its items. That viewer shows the views of the bar's items
+        // only: for these buttons, drawn on the bar beside them, it showed nothing and a lift on "⋯" opened no menu.
+        // With a viewer of their own they show their glyph and words, a lift on "⋯" opens its menu, and the bar's
+        // viewer still shows the title (iOS 27.2 at the largest text, window ihfc, 20.12.2026). AirLargeContent keeps
+        // views inside the bar's items without one.
+        addInteraction(UILargeContentViewerInteraction(delegate: self))
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The button of `item` as `item` is now.
+    private func follow(_ item: UIBarButtonItem) {
+        guard let index = items.firstIndex(where: { $0 === item }) else {
+            return
+        }
+        follow(item, on: buttons[index])
+    }
+
+    private func follow(_ item: UIBarButtonItem, on button: UIButton) {
+        button.setImage(item.image, for: .normal)
+        button.tintColor = item.tintColor ?? KQColor.ink2
+        button.isEnabled = item.isEnabled
+        let words = item.accessibilityLabel ?? item.title
+        button.accessibilityLabel = words
+        button.accessibilityValue = item.accessibilityValue
+        button.accessibilityIdentifier = item.accessibilityIdentifier
+        button.showsLargeContentViewer = true
+        button.largeContentTitle = item.title ?? words
+        button.largeContentImage = item.image
+        button.scalesLargeContentImage = true
+        button.menu = item.menu
+        button.showsMenuAsPrimaryAction = item.menu != nil
+        button.isPointerInteractionEnabled = true
+    }
+
+    /// A tap on a button sends the action of its item, as a tap on the bar's item did; a button with a menu opens it.
+    @objc private func pressed(_ button: UIButton) {
+        guard let index = buttons.firstIndex(of: button) else {
+            return
+        }
+        let item = items[index]
+        guard item.menu == nil, let action = item.action else {
+            return
+        }
+        UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
+    }
+
+    /// Right to left the buttons stand mirrored, as the view is given its direction (AppLanguage: as it comes into a
+    /// window); one given later lays them out again, as the bar only moves the view, which keeps its size.
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            if semanticContentAttribute != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let side = KQSize.targetIos
+        for (index, button) in buttons.enumerated() {
+            // items[0] at the end of the bar: at the right, at the left right to left.
+            let fromEnd = CGFloat(index + 1) * side
+            let x = rightToLeft ? CGFloat(index) * side : bounds.width - fromEnd
+            button.frame = CGRect(x: x, y: (bounds.height - side) / 2, width: side, height: side)
+        }
+    }
+}
+
+extension AirHeaderActions: UILargeContentViewerInteractionDelegate {
+    /// A lift on a button in the viewer does what a tap does: "⋯" opens its menu, another button sends its item's
+    /// action; a disabled one does nothing.
+    func largeContentViewerInteraction(_ interaction: UILargeContentViewerInteraction,
+                                       didEndOn item: UILargeContentViewerItem?, at point: CGPoint) {
+        guard let button = item as? UIButton, buttons.contains(button), button.isEnabled else {
+            return
+        }
+        if button.showsMenuAsPrimaryAction {
+            if #available(iOS 17.4, *) {
+                button.performPrimaryAction()
+            }
+            return
+        }
+        pressed(button)
+    }
+}
+
 /// KHANDAQ (0.2.56, owner request): kq-play, the round button of a voice note, as in Telegram and as
 /// AirPlayButton on the desktop: a disc with a play triangle, or two bars while the note plays. Its
 /// words (Listen, Pause) are not drawn: they are its accessibility label. The disc is 36 points in a 44

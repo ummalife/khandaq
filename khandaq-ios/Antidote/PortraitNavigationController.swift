@@ -30,7 +30,8 @@ final class KhandaqNavigationBar: UINavigationBar {
         NotificationCenter.default.addObserver(self, selector: #selector(wayBackChanged(_:)), name: StackBack.didChange, object: nil)
     }
 
-    /// A screen of this bar shows or hides its way back (hidesStackBack): the items are laid out again.
+    /// A screen of this bar shows or hides its way back (hidesStackBack), or its actions drawn on the bar change
+    /// (drawnTrailingActions): the items are laid out again.
     @objc private func wayBackChanged(_ note: Notification) {
         guard let item = note.object as? UINavigationItem, items?.contains(where: { $0 === item }) ?? false else {
             return
@@ -75,6 +76,181 @@ final class KhandaqNavigationBar: UINavigationBar {
             }
         }
         super.layoutSubviews()
+        keepDrawnActions()
+    }
+
+    // MARK: The actions drawn on the bar (iOS 27)
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the actions of the screen on top drawn on the bar (AirHeaderActions): the last
+    /// 6 from the bar's end edge within its safe area, on the row of the title, mirrored right to left. They come and go
+    /// with their screen, faded along its transition as the bar fades its own items (stackChanged).
+    private(set) weak var shownActions: AirHeaderActions?
+    /// While a transition of the stack runs its course, the actions follow its end, not the items of each frame.
+    private var actionsFollowTransition = false
+
+    /// The actions `item` stands on the bar: none while its search is open, whose field takes the bar.
+    private func drawnActions(of item: UINavigationItem?) -> AirHeaderActions? {
+        guard let item = item, item.searchController?.isActive != true else {
+            return nil
+        }
+        return item.drawnTrailingActions
+    }
+
+    /// The item of the screen on top of the stack, as the stack stands (a swipe back given up keeps the screen it
+    /// started from); a bar out of a stack has its own top item.
+    private var stackTopItem: UINavigationItem? {
+        if let stack = delegate as? UINavigationController {
+            return stack.topViewController?.navigationItem
+        }
+        return topItem
+    }
+
+    /// The stack changed, or the actions of its screen on top did (KhandaqNavigationController, layoutSubviews): the
+    /// actions of the screen that comes fade in along the transition and those of the screen that goes fade out, as the
+    /// bar fades its own items; when it ends they stand as the stack ended, a swipe back given up included.
+    func stackChanged(along coordinator: UIViewControllerTransitionCoordinator?) {
+        let outgoing = shownActions
+        let incoming = drawnActions(of: stackTopItem)
+        guard incoming !== outgoing || (incoming != nil && incoming?.superview !== self) else {
+            return
+        }
+        guard let coordinator = coordinator, coordinator.isAnimated, window != nil else {
+            settleDrawnActions()
+            return
+        }
+        if let incoming = incoming, incoming.superview !== self {
+            incoming.alpha = 0
+            addSubview(incoming)
+        }
+        if let incoming = incoming {
+            place(incoming)
+        }
+        shownActions = incoming
+        actionsFollowTransition = true
+        let ended: (UIViewControllerTransitionCoordinatorContext) -> Void = { [weak self] _ in
+            self?.actionsFollowTransition = false
+            self?.settleDrawnActions()
+        }
+        // Each in its own view, out of the transition's container: a swipe back drives the fade with the finger, as it
+        // drives the bar's own items, and gives it back when it is given up.
+        var alongside = false
+        if let incoming = incoming {
+            alongside = coordinator.animateAlongsideTransition(in: incoming, animation: { _ in
+                incoming.alpha = 1
+            }, completion: ended)
+        }
+        if let outgoing = outgoing, outgoing !== incoming {
+            let fades = coordinator.animateAlongsideTransition(in: outgoing, animation: { _ in
+                outgoing.alpha = 0
+            }, completion: alongside ? nil : ended)
+            alongside = alongside || fades
+        }
+        // A transition that takes no animation along (one already over) leaves the actions as the stack ends.
+        if !alongside {
+            actionsFollowTransition = false
+            settleDrawnActions()
+        }
+    }
+
+    private func keepDrawnActions() {
+        if !actionsFollowTransition {
+            let wanted = drawnActions(of: stackTopItem)
+            if wanted !== shownActions || (wanted != nil && wanted?.superview !== self) {
+                stackChanged(along: (delegate as? UINavigationController)?.transitionCoordinator)
+            }
+        }
+        for case let actions as AirHeaderActions in subviews {
+            place(actions)
+        }
+        if let shown = shownActions, shown.superview === self, subviews.last !== shown {
+            bringSubview(toFront: shown)
+        }
+    }
+
+    /// The actions of the screen on top stand whole; any others go.
+    private func settleDrawnActions() {
+        let wanted = drawnActions(of: stackTopItem)
+        for case let actions as AirHeaderActions in subviews where actions !== wanted {
+            actions.removeFromSuperview()
+            actions.alpha = 1
+        }
+        shownActions = wanted
+        guard let actions = wanted else {
+            return
+        }
+        if actions.superview !== self {
+            addSubview(actions)
+        }
+        actions.alpha = 1
+        place(actions)
+    }
+
+    private func place(_ actions: AirHeaderActions) {
+        let width = actions.preferredWidth
+        let side = KQSize.targetIos
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let x = rightToLeft ? safeAreaInsets.left + KQSpace.x6 : bounds.width - safeAreaInsets.right - KQSpace.x6 - width
+        let frame = CGRect(x: x, y: titleRowMidY(of: actions) - side / 2, width: width, height: side)
+        if actions.frame != frame {
+            actions.frame = frame
+        }
+    }
+
+    /// The middle of the row of the title on the bar: a bar that holds a search field under the row is taller. The bar
+    /// lays out its own views before they lay out theirs, so the view of the bar that holds the title is laid out
+    /// first: read before, a new title stood with its middle on the bar's top edge, and nothing laid the bar out again
+    /// (the actions of a person stood 22 above the row, iOS 27.2, 20.12.2026).
+    private func titleRowMidY(of actions: AirHeaderActions) -> CGFloat {
+        let owner = items?.first { $0.drawnTrailingActions === actions } ?? topItem
+        if let title = owner?.ownLeftItems.first?.customView, title.isDescendant(of: self) {
+            var holder: UIView = title
+            while let parent = holder.superview, parent !== self {
+                holder = parent
+            }
+            holder.layoutIfNeeded()
+            let middle = title.convert(title.bounds, to: self).midY
+            if title.bounds.height > 0, middle > 0, middle < bounds.height {
+                return middle
+            }
+        }
+        return min(bounds.height, KhandaqNavigationBar.rowHeight) / 2
+    }
+
+    /// The height of the row of the title: the bar of iOS 27.2 is 54 tall and its row the 44 at its top, the title's
+    /// middle 22 from the top as on iOS 26.5 (measured 20.12.2026).
+    static let rowHeight: CGFloat = 44
+
+    /// The actions stand at the bar's end edge in the direction the bar is given (AppLanguage: as it comes into a
+    /// window); one given later lays them out again.
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            if semanticContentAttribute != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    /// VoiceOver reads the drawn actions right after the row of the title (the way back and the name), before a search
+    /// field under the row, whatever the bar stands where.
+    override var accessibilityElements: [Any]? {
+        get {
+            guard let shown = shownActions, shown.superview === self, shown.alpha > 0 else {
+                return super.accessibilityElements
+            }
+            var elements: [Any] = subviews.filter { !($0 is AirHeaderActions) }
+            let title = stackTopItem?.ownLeftItems.first?.customView
+            let row = elements.firstIndex { element in
+                guard let title = title, let view = element as? UIView else {
+                    return false
+                }
+                return title.isDescendant(of: view)
+            }
+            elements.insert(shown, at: row.map { $0 + 1 } ?? elements.count)
+            return elements
+        }
+        set {
+            super.accessibilityElements = newValue
+        }
     }
 }
 
@@ -148,8 +324,10 @@ class KhandaqNavigationController: UINavigationController {
     }
 
     /// KHANDAQ (iOS 27, 18.12.2026): the kit's bar of the tabs (AirTabBar) comes or goes with the root of the stack.
+    /// KHANDAQ (iOS 27, 19.12.2026): so do the actions drawn on the bar (KhandaqNavigationBar.stackChanged).
     private func tellTabs() {
         (tabBarController as? AirTabsController)?.stackChanged(self)
+        (navigationBar as? KhandaqNavigationBar)?.stackChanged(along: transitionCoordinator)
     }
 
     // The property `viewControllers` sets the stack through this too.

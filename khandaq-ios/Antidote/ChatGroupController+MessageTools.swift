@@ -348,6 +348,8 @@ extension ChatGroupController {
             // the header's buttons (updateGroupInfoBarButton).
             navigationItem.drawsOwnBack = false
             navigationItem.leftBarButtonItems = []
+            // KHANDAQ (iOS 27, 19.12.2026): the actions drawn on the bar give way to Cancel too.
+            navigationItem.drawnTrailingActions = nil
             navigationItem.rightBarButtonItems = [UIBarButtonItem(
                     title: String(localized: "alert_cancel"),
                     style: .plain,

@@ -75,10 +75,19 @@ extension ChatGroupController {
         }
         let buttons = navigationItem.rightBarButtonItems ?? []
         // The header's tile (ChatPrivateTitleView, tileHeader 40 since the redesign v2), the gap and the insets, the way
-        // back in the title since 19.12.2026 (estimatedRoom); no chevron after the name since the kit's header.
-        let available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
-        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
-                          bar: navigationController?.navigationBar)
+        // back in the title since 19.12.2026 (estimatedRoom); no chevron after the name since the kit's header. KHANDAQ
+        // (iOS 27, 19.12.2026): beside the actions drawn on the bar, the room is what they leave.
+        let bar = navigationController?.navigationBar
+        let available: CGFloat
+        if let drawn = navigationItem.drawnTrailingActions {
+            let barWidth = (bar?.bounds.width ?? 0) > 0 ? (bar?.bounds.width ?? 0) : view.bounds.width
+            available = titleView.estimatedRoom(barWidth: barWidth, safeArea: bar?.safeAreaInsets ?? .zero,
+                                                drawnActions: drawn.preferredWidth)
+        }
+        else {
+            available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
+        }
+        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem, bar: bar)
     }
 
     @objc func groupTitleTapped() {

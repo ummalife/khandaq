@@ -27,7 +27,13 @@ claim about behaviour, so this tries it:
      0.2.111 deploy served the APK as application/octet-stream, and its verification failed on it (14.12.2026).
 
 Parts 2 and 3 need the Android SDK (build-tools with aapt2 and apksigner, a platform's android.jar) and keytool; without
-them they are skipped, and said so. Parts 1, 4 and 5 always run.
+them they are skipped, and said so. Parts 1, 4 and 5 always run (part 1 on Windows with Git for Windows, below).
+
+On Windows (20.12.2026) the scripts run on the bash of Git for Windows: the bash.exe of System32, which a plain "bash"
+finds first, starts WSL, where the paths of this side name nothing. They are handed paths with forward slashes, the
+stand-ins are written with LF line ends, the deploy's step finds python3 as the Python that runs this, and the tools
+are apksigner.bat and aapt2.exe (site_apk.tool). KHANDAQ_BASH names another bash; with none, parts 1 and 3 are skipped
+there, and said so.
 
     scripts/check-site-apk-guard.py
 """
@@ -60,6 +66,21 @@ def expect(condition: bool, what: str) -> None:
         failures.append(what)
 
 
+def find_bash() -> str | None:
+    """The bash that runs the scripts: KHANDAQ_BASH, else bash itself; on Windows the bash of Git for Windows, next to
+    its git, as the bash.exe of System32 starts WSL. None on Windows without Git for Windows."""
+    named = os.environ.get("KHANDAQ_BASH")
+    if named:
+        return named
+    if os.name != "nt":
+        return "bash"
+    git = shutil.which("git")
+    for folder in Path(git).resolve().parents if git else ():
+        if (folder / "bin" / "bash.exe").is_file() and (folder / "usr" / "bin").is_dir():
+            return str(folder / "bin" / "bash.exe")
+    return None
+
+
 # ---- 1. build-android-trifa.sh --------------------------------------------------------------------
 
 FAKE_GRADLEW = """#!/bin/bash
@@ -79,17 +100,18 @@ exit 0
 """
 
 
-def check_build_script(work: Path) -> None:
+def check_build_script(work: Path, bash: str) -> None:
     repo = work / "repo"
     (repo / "scripts").mkdir(parents=True)
     shutil.copy2(SCRIPTS / "build-android-trifa.sh", repo / "scripts" / "build-android-trifa.sh")
     app = repo / "khandaq-android-trifa" / "android-refimpl-app"
     app.mkdir(parents=True)
-    (app / "gradlew").write_text(FAKE_GRADLEW)
+    # LF line ends on every system: bash reads a CR as part of the line.
+    (app / "gradlew").write_bytes(FAKE_GRADLEW.encode())
     (app / "gradlew").chmod(0o755)
     tools = work / "sdk" / "build-tools" / "99.0.0"
     tools.mkdir(parents=True)
-    (tools / "apksigner").write_text(FAKE_APKSIGNER)
+    (tools / "apksigner").write_bytes(FAKE_APKSIGNER.encode())
     (tools / "apksigner").chmod(0o755)
     home = work / "home"
     (home / ".android").mkdir(parents=True)
@@ -101,19 +123,19 @@ def check_build_script(work: Path) -> None:
 
     def run(extra: dict[str, str]) -> subprocess.CompletedProcess:
         env = {key: value for key, value in os.environ.items() if not key.startswith("KHANDAQ_")}
-        env.update(HOME=str(home), ANDROID_HOME=str(work / "sdk"), ANDROID_DEBUG_KEYSTORE=str(home / ".android" /
-                                                                                           "debug.keystore"))
+        env.update(HOME=home.as_posix(), ANDROID_HOME=(work / "sdk").as_posix(),
+                   ANDROID_DEBUG_KEYSTORE=(home / ".android" / "debug.keystore").as_posix())
         env.update(extra)
         for name in ("khandaq-release.apk", "trifa-release.apk"):
             (dist / name).unlink(missing_ok=True)
         calls.unlink(missing_ok=True)
-        return subprocess.run(["bash", str(repo / "scripts" / "build-android-trifa.sh")], capture_output=True,
+        return subprocess.run([bash, (repo / "scripts" / "build-android-trifa.sh").as_posix()], capture_output=True,
                               text=True, env=env, timeout=120)
 
     for name, extra in (("no keystore set", {}),
-                        ("a keystore that is not there", {"KHANDAQ_ANDROID_KEYSTORE": str(work / "missing"),
+                        ("a keystore that is not there", {"KHANDAQ_ANDROID_KEYSTORE": (work / "missing").as_posix(),
                                                           "KHANDAQ_ANDROID_STORE_PASS": "secret"}),
-                        ("a keystore without its password", {"KHANDAQ_ANDROID_KEYSTORE": str(keystore)})):
+                        ("a keystore without its password", {"KHANDAQ_ANDROID_KEYSTORE": keystore.as_posix()})):
         done = run(extra)
         expect(done.returncode == 1 and "production keystore not found" in done.stderr,
                f"build-android-trifa.sh, {name}: exit {done.returncode}, {done.stderr.strip()[-200:]!r}")
@@ -122,9 +144,9 @@ def check_build_script(work: Path) -> None:
                f"build-android-trifa.sh, {name}: it left a release APK: {made}")
         expect(not calls.exists(), f"build-android-trifa.sh, {name}: apksigner was called: {calls.read_text()!r}"
                if calls.exists() else "")
-    done = run({"KHANDAQ_ANDROID_KEYSTORE": str(keystore), "KHANDAQ_ANDROID_STORE_PASS": "secret"})
+    done = run({"KHANDAQ_ANDROID_KEYSTORE": keystore.as_posix(), "KHANDAQ_ANDROID_STORE_PASS": "secret"})
     signed = (dist / "khandaq-release.apk").read_text() if (dist / "khandaq-release.apk").is_file() else ""
-    expect(done.returncode == 0 and signed == f"signed with {keystore}",
+    expect(done.returncode == 0 and signed == f"signed with {keystore.as_posix()}",
            f"build-android-trifa.sh with the production keystore: exit {done.returncode}, {signed!r}, "
            f"{done.stderr.strip()[-200:]!r}")
     source = (SCRIPTS / "build-android-trifa.sh").read_text(encoding="utf-8")
@@ -167,6 +189,8 @@ class Kit:
 
     def __init__(self, tools: Path, jar: Path, keytool: str, work: Path):
         self.tools, self.jar, self.keytool, self.work = tools, jar, keytool, work
+        self.aapt2 = site_apk.tool(tools, "aapt2") or tools / "aapt2"
+        self.apksigner = site_apk.tool(tools, "apksigner") or tools / "apksigner"
         self.env = dict(os.environ)
         java_home = self.env.get("JAVA_HOME")
         if java_home:
@@ -199,7 +223,7 @@ class Kit:
             activity=('    <activity android:name="com.pairip.licensecheck.LicenseActivity" android:exported="false"/>\n'
                       if pairip else "")))
         out = self.work / f"{name}-unsigned.apk"
-        self.run(str(self.tools / "aapt2"), "link", "-o", str(out), "-I", str(self.jar), "--manifest", str(manifest))
+        self.run(str(self.aapt2), "link", "-o", str(out), "-I", str(self.jar), "--manifest", str(manifest))
         return out
 
     def with_code(self, unsigned: Path, name: str, dex: dict[str, bytes]) -> Path:
@@ -213,7 +237,7 @@ class Kit:
 
     def sign(self, unsigned: Path, name: str, *keys: Path, schemes: tuple[str, ...] = ()) -> Path:
         out = self.work / f"{name}.apk"
-        command = [str(self.tools / "apksigner"), "sign"]
+        command = [str(self.apksigner), "sign"]
         for index, store in enumerate(keys):
             if index:
                 command.append("--next-signer")
@@ -315,7 +339,8 @@ sys.exit(site_apk.main())
 """
 
 
-def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apks: dict[str, Path]) -> None:
+def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apks: dict[str, Path],
+                      bash: str) -> None:
     root = fake_root(work / "checkout")
     (root / "scripts").mkdir()
     (root / "scripts" / "site_apk.py").write_text(WRAPPER.format(scripts=str(SCRIPTS), certificate=certificate))
@@ -326,6 +351,13 @@ def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apk
     program = ("set -euo pipefail\nROOT=\"$1\"\nDL=\"$2\"\nSITE_APK_STAGED=0\n" + function_of(script, "drop_stale_sig")
                + function_of(script, "stage_site_apk") + "stage_site_apk\necho \"STAGED=$SITE_APK_STAGED\"\n")
     old_signature = b"the signature published with the APK before"
+    # The step runs python3, which Windows may lack, or answer with the stand-in of its Store: there, this Python.
+    path = os.environ.get("PATH", "")
+    if os.name == "nt":
+        shim = work / "bin"
+        shim.mkdir()
+        (shim / "python3").write_bytes(f'#!/bin/bash\nexec "{Path(sys.executable).as_posix()}" "$@"\n'.encode())
+        path = str(shim) + os.pathsep + path
 
     def run(apk: Path | None, named: str | None = None) -> subprocess.CompletedProcess:
         (downloads / site_apk.NAME).unlink(missing_ok=True)
@@ -334,10 +366,11 @@ def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apk
         if apk is not None:
             shutil.copy2(apk, dist / site_apk.NAME)
         env = {key: value for key, value in os.environ.items() if key != "KHANDAQ_ANDROID_APK"}
+        env["PATH"] = path
         if named is not None:
             env["KHANDAQ_ANDROID_APK"] = named
-        return subprocess.run(["bash", "-c", program, "stage", str(root), str(downloads)], capture_output=True,
-                              text=True, env=env, timeout=300)
+        return subprocess.run([bash, "-c", program, "stage", root.as_posix(), downloads.as_posix()],
+                              capture_output=True, text=True, env=env, timeout=300)
 
     def unchanged() -> bool:
         return (not (downloads / site_apk.NAME).exists()
@@ -346,7 +379,7 @@ def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apk
     done = run(None)
     expect(done.returncode == 0 and "STAGED=0" in done.stdout and unchanged(),
            f"the deploy with no APK: {done.returncode}, {done.stdout!r}, {done.stderr.strip()[-200:]!r}")
-    done = run(None, str(work / "nowhere.apk"))
+    done = run(None, (work / "nowhere.apk").as_posix())
     expect(done.returncode != 0 and unchanged(), "the deploy went on with KHANDAQ_ANDROID_APK naming no file")
     for name in ("unsigned", "the debug key", "another key", "automatic protection", "the license check in the code",
                  "another versionCode"):
@@ -432,7 +465,11 @@ def main() -> int:
     script = (SCRIPTS / "deploy-site.sh").read_text(encoding="utf-8")
     with tempfile.TemporaryDirectory(prefix="khandaq-site-apk-guard-") as folder:
         work = Path(folder)
-        check_build_script(work / "build")
+        bash = find_bash()
+        if bash:
+            check_build_script(work / "build", bash)
+        else:
+            print("SKIP: parts 1 and 3 (the scripts): no bash of Git for Windows; KHANDAQ_BASH names one")
         check_deploy_script(script)
         check_verify()
         check_nginx()
@@ -451,7 +488,8 @@ def main() -> int:
             (work / "apks").mkdir()
             kit = Kit(tools, jar, keytool, work / "apks")
             good, certificate, apks = check_real_apks(kit, fake_root(work / "root"))
-            check_deploy_step(work / "deploy", script, good, certificate, apks)
+            if bash:
+                check_deploy_step(work / "deploy", script, good, certificate, apks, bash)
     for failure in failures:
         print(f"FAIL: {failure}", file=sys.stderr)
     return 1 if failures else 0

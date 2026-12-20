@@ -910,8 +910,7 @@ public class SettingsTabFragment extends Fragment
     private void addNetworkRows(final Context context)
     {
         shownConnectionState = null;
-        networkState = AirScreenKit.pageTitle(context, AirProfileCard.stateWords(context,
-                                                                                 AirNetworkActivity.stateNow()));
+        networkState = AirScreenKit.pageTitle(context, networkHeading(context, AirNetworkActivity.stateNow()));
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.heroDisc(context, R.drawable.kq_ic_network),
                                 networkState);
         connectionRow = navigationRow(context, R.string.air_settings_connection, () -> {
@@ -1052,6 +1051,18 @@ public class SettingsTabFragment extends Fragment
                ? context.getString(AirNetworkActivity.linkOf(state)) : AirProfileCard.stateWords(context, state);
     }
 
+    /**
+     * KHANDAQ (QA 20.12.2026): the heading of Network under the network's disc. Online, the word of the card of
+     * Settings ("Online"); else the Network screen's title of the state ("Connecting", "No network"), as iOS heads
+     * it. The card's line is lower case, and as the heading it read "no connection through this internet".
+     */
+    static String networkHeading(final Context context, final AirModel.NetworkState state)
+    {
+        return state == AirModel.NetworkState.DIRECT || state == AirModel.NetworkState.RELAY
+               ? context.getString(R.string.air_you_presence_online)
+               : context.getString(AirNetworkActivity.titleOf(state));
+    }
+
     private final Runnable connectionPoll = new Runnable()
     {
         @Override
@@ -1072,7 +1083,7 @@ public class SettingsTabFragment extends Fragment
                     connectionRow.setValue(connectionValue(context, state));
                     if (networkState != null)
                     {
-                        networkState.setText(AirProfileCard.stateWords(context, state));
+                        networkState.setText(networkHeading(context, state));
                     }
                 }
             }

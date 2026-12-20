@@ -1361,6 +1361,13 @@ shows.
   dossier has the row Members with how many there are; Members has the counts under its title, Invite
   and Group settings in its bar, the search from 20 (the kit's field always is kit-only), the rows, and
   who they are and who gets a message now in a note under them.
+  Since inbox #184 (21.12.2026) Attachments and the group settings stand above the members on the phones, as in
+  Telegram and WhatsApp, so a group of many members keeps them within reach: one plate right under Your role holds
+  Attachments (the files glyph), Group settings (the settings glyph, with its line) and Members (the users glyph,
+  with how many there are), in that order, before the key; History keeps the service messages and clearing it. The
+  rows a founder or a moderator alone sees keep their places and their order (on iOS the photo's, under the head),
+  and nothing else moves. Android since 21.12.2026 (`AirGroupDossierActivity.build`, GroupDossierOrderTest); iOS
+  next (`AirGroupDossier`); the desktop later, the phones first.
 - **Your role** (GRP-05, 2 December 2026): a member of a group where only the moderators and the founder write, or
   only the founder, reads there the words of the bar in place of the field ("Read only. Here only the moderators and
   the founder write."), not that they write in the group. The founder, a moderator and an observer keep their

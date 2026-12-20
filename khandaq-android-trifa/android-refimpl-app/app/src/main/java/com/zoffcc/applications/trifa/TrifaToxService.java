@@ -2524,6 +2524,10 @@ public class TrifaToxService extends Service
     static void resend_v3_messages(final String friend_pubkey)
     {
         // loop through "old msg version" msgV3 1-on-1 text messages that have "resend_count < MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION" --------------
+        // KHANDAQ (fix/android-refused-resend, 20.12.2026): only texts toxcore has not taken (message_id < 0). Those it
+        // took are the delivery watchdog's: it sends them again each tick once their receipt is due, and gives a
+        // person who comes back one pass with a new budget. This pass sent them too, every 30 s and from their
+        // first second, and spent one of their attempts between two ticks (two a tick in the logs of 20.12).
         try
         {
             int max_resend_count_per_iteration = 20;
@@ -2544,6 +2548,7 @@ public class TrifaToxService extends Service
                         tox_friendpubkeyEq(friend_pubkey).
                         TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                         resend_countLt(MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION).
+                        message_idLt(0L).
                         readEq(false).
                         orderBySent_timestampAsc().
                         toList();
@@ -2555,6 +2560,7 @@ public class TrifaToxService extends Service
                         msg_versionEq(0).
                         TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                         resend_countLt(MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION).
+                        message_idLt(0L).
                         readEq(false).
                         orderBySent_timestampAsc().
                         toList();
@@ -2598,6 +2604,7 @@ public class TrifaToxService extends Service
 
     static void resend_old_messages(final String friend_pubkey)
     {
+        // KHANDAQ (fix/android-refused-resend): as resend_v3_messages, only texts toxcore has not taken.
         try
         {
             int max_resend_count_per_iteration = 10;
@@ -2625,6 +2632,7 @@ public class TrifaToxService extends Service
                         tox_friendpubkeyEq(friend_pubkey).
                         readEq(false).
                         resend_countLt(2).
+                        message_idLt(0L).
                         orderBySent_timestampAsc().
                         sent_timestampLt(cutoff_sent_time).
                         toList();
@@ -2638,6 +2646,7 @@ public class TrifaToxService extends Service
                         msg_versionEq(0).
                         readEq(false).
                         resend_countLt(2).
+                        message_idLt(0L).
                         orderBySent_timestampAsc().
                         toList();
             }

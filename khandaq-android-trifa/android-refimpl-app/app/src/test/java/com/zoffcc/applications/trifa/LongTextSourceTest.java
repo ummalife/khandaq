@@ -146,7 +146,9 @@ public class LongTextSourceTest
         assertTrue(resend.contains(bare("MessageChunker.sendChunked(friendnum, m.text, hex_to_bytes(m.msg_idv3_hash),"
                                         + " (m.sent_timestamp / 1000))")));
         assertTrue(resend.contains(bare("hash_bytes, (m.sent_timestamp / 1000));")));
-        assertTrue(bare(method(read("MessageDeliveryWatchdog.java"), "private static void watch_undelivered_direct_messages()"))
+        // KHANDAQ (fix/android-refused-resend): the watchdog's retries and its passes for a return send by one method.
+        assertTrue(bare(method(read("MessageDeliveryWatchdog.java"),
+                               "private static boolean resend_direct(final Message m)"))
                            .contains(bare("tox_friend_send_message_wrapper( m.tox_friendpubkey, 0, m.text,"
                                           + " (m.sent_timestamp / 1000), true, null, m.id);")));
         assertTrue(bare(method(read("MessageDeliveryRetryHelper.java"), "static void retryDirectMessage("))

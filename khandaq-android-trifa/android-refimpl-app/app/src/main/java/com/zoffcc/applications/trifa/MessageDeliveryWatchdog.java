@@ -1,13 +1,17 @@
 package com.zoffcc.applications.trifa;
 
+import android.os.Looper;
 import android.util.Log;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static com.zoffcc.applications.trifa.HelperFriend.get_friend_msgv3_capability;
@@ -36,6 +40,44 @@ final class MessageDeliveryWatchdog
 
     private static final int MAX_DIRECT_RETRIES_PER_TICK = 12;
     private static final int MAX_GROUP_RESYNC_PER_TICK = 6;
+
+    /**
+     * KHANDAQ (fix/android-refused-resend, 20.12.2026): a person who comes back gets one pass. Each text of ours to
+     * them without a receipt goes once more, oldest first, under its msgV3 hash and time, and starts a new budget of
+     * MAX_SEND_RETRIES attempts there, as on iOS (resendUndeliveredMessagesToFriend) and the desktop (resendWaiting).
+     * A pass ends this time after the person's last return at most, and a return within this time of the last return
+     * that began or kept a pass gives none: a link that comes and goes every few seconds gets one pass, whose texts go
+     * once, and the attempts of the ticks.
+     */
+    static final long RETURN_PASS_MS = 30_000L;
+    /** The texts the passes send on one tick, of all who came back; the rest go on the next ticks. */
+    private static final int RETURN_PASS_PER_TICK = 20;
+    /**
+     * Resend counts from this one up mark our rows that never go by themselves: AutoDeleteFriend.LINE_RESEND_COUNT
+     * (97), HelperCall.LOCAL_CALL_LOG_RESEND_COUNT and AndroidBackupImport's NEVER_RESENT (99). No pass takes them.
+     */
+    static final int RESEND_MARKS_FROM = AutoDeleteFriend.LINE_RESEND_COUNT;
+
+    /** The wall clock of the returns (a test sets its own). */
+    static java.util.function.LongSupplier return_clock = System::currentTimeMillis;
+    /** The passes not over yet, by the person's key; guarded by itself. */
+    private static final Map<String, ReturnPass> return_passes = new HashMap<>();
+    /** The last return of each person that began or kept a pass, by key; guarded by return_passes. */
+    private static final Map<String, Long> return_pass_last = new HashMap<>();
+    /** One tick at a time runs the passes, whatever thread it is on. */
+    private static final Object RETURN_PASS_RUN = new Object();
+
+    /** One pass: the person's last return in it, and its texts that went (read by the retries of any tick). */
+    private static final class ReturnPass
+    {
+        volatile long since;
+        final Set<Long> went = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        ReturnPass(final long since)
+        {
+            this.since = since;
+        }
+    }
 
     /**
      * KHANDAQ (UX-1, NET-01): our own node was seen not online since the texts that waited for it last went
@@ -124,10 +166,231 @@ final class MessageDeliveryWatchdog
         }
     }
 
+    /**
+     * KHANDAQ (fix/android-refused-resend): the person came back, from none to online (MainActivity's connection
+     * callback, by HelperMessage.rearm_unacked_direct_messages_on_reconnect). Nothing is read here: the pass runs on
+     * the next ticks, off the main thread. A text keeps its marks until it goes in the pass: a "Not sent" one turns
+     * back only once toxcore took the text again, and stays as it is when the person leaves again before that.
+     */
+    static void friend_came_back(final String friend_pubkey)
+    {
+        if (friend_pubkey == null)
+        {
+            return;
+        }
+        final long now = return_clock.getAsLong();
+        synchronized (return_passes)
+        {
+            final ReturnPass pass = return_passes.get(friend_pubkey);
+            if (pass != null)
+            {
+                // Back before the pass could send all it has: it goes on, its texts that went do not go again.
+                pass.since = now;
+            }
+            else
+            {
+                final Long last = return_pass_last.get(friend_pubkey);
+                if ((last != null) && (now >= last) && (now - last < RETURN_PASS_MS))
+                {
+                    Log.i(TAG, "return_pass:again_after_ms=" + (now - last));
+                    return;
+                }
+                return_passes.put(friend_pubkey, new ReturnPass(now));
+            }
+            return_pass_last.put(friend_pubkey, now);
+        }
+        TrifaToxService.outbox_gate.wake();
+    }
+
+    /**
+     * The passes of those who came back, on a tick before its retries; never on the main thread (the chat's Retry may
+     * run a tick there), where a read waited for the database's lock (ANR, 16.12.2026). Gives the texts that went in
+     * them on this tick: the retries leave those for the next one.
+     */
+    private static Set<Long> run_return_passes()
+    {
+        final Set<Long> went_now = new HashSet<>();
+        if (Looper.myLooper() == Looper.getMainLooper())
+        {
+            return went_now;
+        }
+        final List<String> keys;
+        synchronized (return_passes)
+        {
+            if (return_passes.isEmpty())
+            {
+                return went_now;
+            }
+            keys = new ArrayList<>(return_passes.keySet());
+        }
+        synchronized (RETURN_PASS_RUN)
+        {
+            int left = RETURN_PASS_PER_TICK;
+            for (final String key : keys)
+            {
+                final long fn = tox_friend_by_public_key__wrapper(key);
+                final ReturnPass pass;
+                synchronized (return_passes)
+                {
+                    // Under the lock of the returns: a return now keeps the pass instead of losing it here.
+                    pass = return_passes.get(key);
+                    if (pass == null)
+                    {
+                        continue;
+                    }
+                    final long now = return_clock.getAsLong();
+                    if ((fn < 0) || (now < pass.since) || (now - pass.since >= RETURN_PASS_MS))
+                    {
+                        return_passes.remove(key);
+                        continue;
+                    }
+                }
+                // Away again: the pass waits for them, the marks of its texts as they are.
+                if ((is_friend_online_real(fn) == 0) || (left <= 0))
+                {
+                    continue;
+                }
+                try
+                {
+                    left = run_return_pass(key, pass, left, went_now);
+                }
+                catch (Exception e)
+                {
+                    // One pass that fails ends: the others and the retries of the tick go on.
+                    Log.i(TAG, "return_pass:EE:" + e.getMessage());
+                    end_return_pass(key, pass);
+                }
+            }
+        }
+        return went_now;
+    }
+
+    /**
+     * One person's pass, as far as {@code left} sends go on this tick: their texts without a receipt whose receipt is
+     * due, by index_transit_on_Message (schema 10256). Those that went: a number toxcore gave, or the error of a
+     * resend toxcore refused, which the ticks no longer take; not -1, the texts that wait for their first send
+     * (TrifaToxService.resend_unsent_text_messages and the chat's tray). One that toxcore takes goes as the first
+     * attempt of a new budget. One that does not go now (its chunks wait for the person's keepalive, toxcore refused
+     * it) keeps its marks and waits for the next tick of the pass. Gives the sends left.
+     */
+    private static int run_return_pass(final String key, final ReturnPass pass, int left, final Set<Long> went_now)
+    {
+        final List<Message> texts = orma.selectFromMessage().
+                directionInTransitEq(1).
+                TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
+                readEq(false).
+                tox_friendpubkeyEq(key).
+                message_idNotEq(-1L).
+                sent_timestampLt(System.currentTimeMillis() - DELIVERY_TIMEOUT_MS).
+                resend_countLt(RESEND_MARKS_FROM).
+                orderBySent_timestampAsc().
+                toList();
+        boolean all_went = true;
+        for (final Message m : texts)
+        {
+            if ((m == null) || pass.went.contains(m.id) || !can_resend(m))
+            {
+                continue;
+            }
+            if (left <= 0)
+            {
+                all_went = false;
+                break;
+            }
+            left--;
+            final long message_id = m.message_id;
+            final int resend_count = m.resend_count;
+            if (!resend_direct(m))
+            {
+                all_went = false;
+                continue;
+            }
+            if (!HelperFriend.is_dm_message_send_success(m.message_id))
+            {
+                // toxcore did not take it: the row as it was, for the next tick of the pass.
+                m.message_id = message_id;
+                m.resend_count = resend_count;
+                orma.updateMessage().idEq(m.id).message_id(message_id).resend_count(resend_count).execute();
+                update_single_message(m, true);
+                all_went = false;
+                continue;
+            }
+            // The first attempt of the budget this return gives (resend_count 1 is a text that went once).
+            m.send_retries = 1;
+            m.resend_count = 2;
+            orma.updateMessage().idEq(m.id).send_retries(m.send_retries).resend_count(m.resend_count).execute();
+            update_single_message(m, true);
+            pass.went.add(m.id);
+            went_now.add(m.id);
+            TrifaToxService.wakeup_tox_thread();
+            Log.i(TAG, "return_pass:id=" + m.id + " resend_count=" + m.resend_count);
+        }
+        if (all_went)
+        {
+            end_return_pass(key, pass);
+        }
+        return left;
+    }
+
+    private static void end_return_pass(final String key, final ReturnPass pass)
+    {
+        synchronized (return_passes)
+        {
+            return_passes.remove(key, pass);
+        }
+    }
+
+    /** Whether the pass of the person's return, not over yet, has still to send this text: the retries leave it. */
+    private static boolean waits_for_return_pass(final Message m)
+    {
+        synchronized (return_passes)
+        {
+            final ReturnPass pass = return_passes.get(m.tox_friendpubkey);
+            return (pass != null) && !pass.went.contains(m.id);
+        }
+    }
+
+    /** Whether a text can go again as it went: under its msgV3 hash, else to a person without msgV3, anew. */
+    private static boolean can_resend(final Message m)
+    {
+        return ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH))
+               || (get_friend_msgv3_capability(m.tox_friendpubkey) != 1);
+    }
+
+    /**
+     * Sends a text of ours again as it went: under its msgV3 hash and time (its chunks, its end of the timer first,
+     * nothing while our own node is not online: HelperGeneric.tox_friend_resend_msgv3_wrapper), else, to a person
+     * without msgV3, anew. True once it was handed to toxcore.
+     */
+    private static boolean resend_direct(final Message m)
+    {
+        if ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH))
+        {
+            return tox_friend_resend_msgv3_wrapper(m);
+        }
+        if (get_friend_msgv3_capability(m.tox_friendpubkey) != 1)
+        {
+            // KHANDAQ (task 31): with its row, whose end goes before it (the audit of MSG-34, 2f).
+            final MainActivity.send_message_result result = tox_friend_send_message_wrapper(
+                    m.tox_friendpubkey, 0, m.text, (m.sent_timestamp / 1000), true, null, m.id);
+            if (result != null && HelperFriend.is_dm_message_send_success(result.msg_num))
+            {
+                m.message_id = result.msg_num;
+                m.resend_count++;
+                update_message_in_db_messageid(m);
+                update_message_in_db_resend_count(m);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void watch_undelivered_direct_messages()
     {
         try
         {
+            // KHANDAQ (fix/android-refused-resend): the passes of those who came back go before the retries.
+            final Set<Long> went_in_pass = run_return_passes();
             final long deadline = System.currentTimeMillis() - DELIVERY_TIMEOUT_MS;
             // KHANDAQ (ANR, 16.12.2026): every tick (5 s) while our node is online, so by index_transit_on_Message
             // (schema 10256), not by the index of TRIFA_MESSAGE_TYPE, which holds nearly every row of Message.
@@ -157,6 +420,12 @@ final class MessageDeliveryWatchdog
                     continue;
                 }
 
+                // KHANDAQ (fix/android-refused-resend): one attempt a tick; a pass not over yet sends its own first.
+                if (went_in_pass.contains(m.id) || waits_for_return_pass(m))
+                {
+                    continue;
+                }
+
                 if (m.send_retries >= MAX_SEND_RETRIES)
                 {
                     Log.i(TAG, "direct_give_up:id=" + m.id + " retries=" + m.send_retries);
@@ -180,25 +449,7 @@ final class MessageDeliveryWatchdog
                 orma.updateMessage().idEq(m.id).send_retries(m.send_retries).execute();
                 update_single_message(m, true);
 
-                boolean did_retry = false;
-                if ((m.msg_idv3_hash != null) && (m.msg_idv3_hash.length() >= ToxVars.TOX_HASH_LENGTH))
-                {
-                    did_retry = tox_friend_resend_msgv3_wrapper(m);
-                }
-                else if (get_friend_msgv3_capability(m.tox_friendpubkey) != 1)
-                {
-                    // KHANDAQ (task 31): with its row, whose end goes before it (the audit of MSG-34, 2f).
-                    final MainActivity.send_message_result result = tox_friend_send_message_wrapper(
-                            m.tox_friendpubkey, 0, m.text, (m.sent_timestamp / 1000), true, null, m.id);
-                    if (result != null && HelperFriend.is_dm_message_send_success(result.msg_num))
-                    {
-                        m.message_id = result.msg_num;
-                        m.resend_count++;
-                        update_message_in_db_messageid(m);
-                        update_message_in_db_resend_count(m);
-                        did_retry = true;
-                    }
-                }
+                final boolean did_retry = resend_direct(m);
 
                 if (did_retry)
                 {

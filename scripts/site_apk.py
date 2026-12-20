@@ -26,8 +26,8 @@ it as it signs the desktop files, and generate-update-manifest.py offers it on t
 The certificates are read here from the APK Signing Block (the v2, v3 and v3.1 blocks), so no tool's wording is
 relied on; apksigner, of the newest build-tools under KHANDAQ_ANDROID_BUILD_TOOLS (the folder itself), ANDROID_HOME,
 ANDROID_SDK_ROOT or ~/Library/Android/sdk, checks the signatures themselves, and aapt2 of the same folder reads the
-manifest. apksigner runs on the java of JAVA_HOME or of the PATH. scripts/check-site-apk-guard.py runs the guard on
-real APKs made and signed for the test.
+manifest (on Windows apksigner.bat and aapt2.exe, as the SDK has them there). apksigner runs on the java of JAVA_HOME or
+of the PATH. scripts/check-site-apk-guard.py runs the guard on real APKs made and signed for the test.
 """
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ import json
 import mmap
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -255,20 +256,26 @@ def _version_key(name: str) -> tuple:
     return tuple(int(part) if part.isdigit() else -1 for part in re.split(r"[.-]", name))
 
 
+def tool(folder: Path, name: str) -> Path | None:
+    """The program called name in a build-tools folder, as this system runs it: apksigner and aapt2 on the Mac and
+    Linux, apksigner.bat and aapt2.exe on Windows (by PATHEXT); None when the folder has none."""
+    found = shutil.which(name, path=str(folder))
+    return Path(found) if found else None
+
+
 def build_tools() -> Path:
     """The build-tools folder with apksigner and aapt2: KHANDAQ_ANDROID_BUILD_TOOLS, else the newest of the SDK."""
     named = os.environ.get("KHANDAQ_ANDROID_BUILD_TOOLS")
     if named:
         folder = Path(named)
-        if not ((folder / "apksigner").is_file() and (folder / "aapt2").is_file()):
+        if not (tool(folder, "apksigner") and tool(folder, "aapt2")):
             raise GuardError(f"KHANDAQ_ANDROID_BUILD_TOOLS={named} has no apksigner and aapt2")
         return folder
     for sdk in (os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"),
                 str(Path.home() / "Library" / "Android" / "sdk")):
         if not sdk:
             continue
-        found = [d for d in (Path(sdk) / "build-tools").glob("*")
-                 if (d / "apksigner").is_file() and (d / "aapt2").is_file()]
+        found = [d for d in (Path(sdk) / "build-tools").glob("*") if tool(d, "apksigner") and tool(d, "aapt2")]
         if found:
             return max(found, key=lambda d: _version_key(d.name))
     raise GuardError("no Android build-tools with apksigner and aapt2: set ANDROID_HOME or KHANDAQ_ANDROID_BUILD_TOOLS")
@@ -294,18 +301,20 @@ def inspect(apk: Path, tools: Path | None = None) -> Facts:
     tools = tools or build_tools()
     facts = Facts()
     facts.schemes = schemes_of(signing_block(apk))
-    signed = _run([str(tools / "apksigner"), "verify", str(apk)])
+    apksigner = tool(tools, "apksigner") or tools / "apksigner"
+    aapt2 = tool(tools, "aapt2") or tools / "aapt2"
+    signed = _run([str(apksigner), "verify", str(apk)])
     facts.verified = signed.returncode == 0
     if not facts.verified:
         said = [line.strip() for line in (signed.stdout + signed.stderr).splitlines() if line.strip()]
         facts.verify_error = next((line for line in said if line.startswith("ERROR")),
                                   said[0] if said else f"apksigner exited {signed.returncode}")
-    badging = _run([str(tools / "aapt2"), "dump", "badging", str(apk)])
+    badging = _run([str(aapt2), "dump", "badging", str(apk)])
     if badging.returncode != 0:
         raise GuardError(f"aapt2 could not read {apk.name}: {(badging.stderr or badging.stdout).strip()[:300]}")
     for key, value in parse_badging(badging.stdout).items():
         setattr(facts, key, value)
-    tree = _run([str(tools / "aapt2"), "dump", "xmltree", "--file", "AndroidManifest.xml", str(apk)])
+    tree = _run([str(aapt2), "dump", "xmltree", "--file", "AndroidManifest.xml", str(apk)])
     if tree.returncode != 0:
         raise GuardError(f"aapt2 could not read the manifest of {apk.name}")
     try:

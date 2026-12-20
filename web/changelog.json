@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-19T07:43:49Z",
+  "generated_at": "2026-12-20T00:34:01Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,88 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.115",
+      "date": "2026-12-20",
+      "title": "A chat with a file on its way opens again on Android 8 to 13",
+      "summary": "Android and the desktop get 0.2.115. On Android 8 to 13 a chat with a file still on its way, such as a photo sent while the contact is offline, opens again instead of closing Khandaq. Android also edits a message on its way in the message field, no longer asks for photos at start, and shows more pages in the new design. The desktop gets the Uzbek letters without gaps. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Android: a chat with a file on its way opens again on Android 8 to 13",
+          "description": "On Android 8 to 13, a chat that showed a file still on its way, for example a photo sent while the contact was offline, closed Khandaq with an error each time it was opened: a row of the chat leaned on a part of Android that only Android 14 has. The error came with #631 (3 December) and stayed until 0.2.114; Android 14 and later were not affected (#1903).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a photo sent to a group no longer stands blank",
+          "description": "A photo sent to a group, while it waited for a member, stood as a blank tile until the chat was opened again; now it shows at once. The error came with 0.2.108 (#1905).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a message on its way is edited in the message field",
+          "description": "The pencil and Edit in the In transit tray put the words into the message field, with a plate above it and a red Cancel sending under it; the draft you had in the field comes back after the edit. As on the iPhone (#1894).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: no question about photos at start",
+          "description": "Khandaq no longer asks for photos and media right after your ID is ready. Saving to the phone asks only on Android 8 and 9, when you save. The recent photos of the attach sheet start with a Show recent photos tile that asks when you tap it (#1888).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the time no longer lies over a file's size",
+          "description": "When the size of a file changed while it was on its way, the time and the ticks stayed where the old size ended and lay over the new one; now they move with it (#1904).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: no grey veil over a page with a keyboard",
+          "description": "With a hardware keyboard, a page of the new design could turn grey all over when the focus moved onto the page itself; now it stays as it is. A touch screen is not affected (#1906).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: more pages in the new design",
+          "description": "The PIN and recovery key pages, the questions about a contact (nickname, clearing the history, removing), a contact's key QR, joining a group with a password, the status chooser, the name page, the photo menu, the header of Settings and My profile, the system bars and Startup follow the new design (#1878, #1880, #1883, #1891).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Appearance and Arabic",
+          "description": "The message size preview of Appearance is in the interface language, with one Arabic sample line. In Arabic, Reply, Forward, exit, the call arrows and the speaker are mirrored, and the theme cards keep their ticks on the card (#1892, #1897, #1898).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Uzbek letters without gaps",
+          "description": "In Uzbek the apostrophe of o‘ and g‘ is drawn without gaps, and the list of languages says O‘zbekcha (#1889).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.114",
       "date": "2026-12-19",

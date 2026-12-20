@@ -27,7 +27,7 @@ import java.lang.ref.WeakReference;
  * What each Android asks for: READ_EXTERNAL_STORAGE on 8 to 12; READ_MEDIA_IMAGES and READ_MEDIA_VIDEO from 13; from 14
  * also READ_MEDIA_VISUAL_USER_SELECTED, the access to the photos the person chose, which counts as access too. Granted,
  * the row fills at once; refused, the tile stays; refused for good (the system asks no more), the tile opens the app's
- * page of the phone's settings.
+ * page of the phone's settings. With the chosen photos alone, the row starts with "Select more" (20.12.2026).
  */
 final class RecentMediaAccess
 {
@@ -87,6 +87,43 @@ final class RecentMediaAccess
             }
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): whether Android {@code sdk} lets the app read only the photos and videos the person
+     * chose: READ_MEDIA_VISUAL_USER_SELECTED ({@code chosen}) without READ_MEDIA_IMAGES ({@code images}) or
+     * READ_MEDIA_VIDEO ({@code video}), from 14. The row then starts with "Select more", as iOS lets an app with a
+     * limited library offer more photos.
+     */
+    static boolean partial(final int sdk, final boolean images, final boolean video, final boolean chosen)
+    {
+        return (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) && chosen && !images && !video;
+    }
+
+    /** {@link #partial(int, boolean, boolean, boolean)} as the phone has it now; never stored, as it may change. */
+    static boolean partial(@Nullable final Context context)
+    {
+        return (context != null) && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+               && partial(Build.VERSION.SDK_INT, granted(context, Manifest.permission.READ_MEDIA_IMAGES),
+                          granted(context, Manifest.permission.READ_MEDIA_VIDEO),
+                          granted(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED));
+    }
+
+    private static boolean granted(@NonNull final Context context, @NonNull final String permission)
+    {
+        return context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): "Select more" was tapped: the same question again. While the app reads only the chosen
+     * photos, Android 14 shows it each time and lets the person choose more of them, or let all be read; {@code
+     * refill} reads the row again after the answer (KqActivity, {@link #onResult}), as the choice may have changed.
+     */
+    static void selectMore(@NonNull final Activity activity, @NonNull final Runnable refill)
+    {
+        pending = refill;
+        pendingIn = new WeakReference<>(activity);
+        ActivityCompat.requestPermissions(activity, readPermissions(Build.VERSION.SDK_INT), REQUEST_RECENT);
     }
 
     /**

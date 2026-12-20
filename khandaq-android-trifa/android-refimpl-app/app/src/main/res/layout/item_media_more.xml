@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (QA 20.12.2026): the first cell of the attach sheet's row of recent media while Android 14 lets the app
+     read only the photos the person chose: "Select more" asks again, and the system lets the person choose more or
+     let all be read (AttachSheet.SelectMore). As the tile "Show recent photos": the accent's glyph and words on the
+     sunken ground of the row; square as the other cells (AttachSheet.recentRow sets the side). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/media_grid_more"
+    android:layout_width="match_parent"
+    android:layout_height="112dp"
+    android:background="?attr/kqSunken"
+    android:clickable="true"
+    android:contentDescription="@string/air_attach_select_more"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/kq_space_8">
+
+    <ImageView
+        android:layout_width="@dimen/kq_size_icon"
+        android:layout_height="@dimen/kq_size_icon"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/kq_ic_image_plus"
+        app:tint="?attr/kqAccent" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/kq_space_6"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:importantForAccessibility="no"
+        android:maxLines="3"
+        android:text="@string/air_attach_select_more"
+        android:textAppearance="@style/TextAppearance.KQ.Caption"
+        android:textColor="?attr/kqAccent" />
+</LinearLayout>

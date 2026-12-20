@@ -157,6 +157,7 @@
     <string name="air_compose_send">Send</string>
     <string name="air_compose_attach">Attach a file</string>
     <string name="air_attach_show_recent">Show recent photos</string>
+    <string name="air_attach_select_more">Select more</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">In transit: %1$d message</item>
         <item quantity="other">In transit: %1$d messages</item>

@@ -141,6 +141,7 @@
     <string name="air_compose_send">送信</string>
     <string name="air_compose_attach">ファイルを添付</string>
     <string name="air_attach_show_recent">最近の写真を表示</string>
+    <string name="air_attach_select_more">さらに選択</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">送信待ち：メッセージ%1$d件</item>
     </plurals>

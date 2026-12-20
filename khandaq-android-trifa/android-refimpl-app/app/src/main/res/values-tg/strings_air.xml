@@ -141,6 +141,7 @@
     <string name="air_compose_send">Фиристодан</string>
     <string name="air_compose_attach">Замима кардани файл</string>
     <string name="air_attach_show_recent">Нишон додани аксҳои охирин</string>
+    <string name="air_attach_select_more">Боз интихоб кардан</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">Дар роҳ: %1$d паём</item>
     </plurals>

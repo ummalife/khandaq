@@ -5,13 +5,16 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.widget.ImageViewCompat;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -233,7 +236,9 @@ final class AttachSheet
     /**
      * The recent media read off the main thread, a spinner in their place meanwhile (0.2.56: on a phone with a large
      * gallery the query held the sheet back), then the row: a tap sends one, the circle of a cell chooses it, and the
-     * title row's Send sends the chosen.
+     * title row's Send sends the chosen. KHANDAQ (QA 20.12.2026): while Android 14 lets the app read only the photos
+     * the person chose, the row starts with "Select more" (SelectMore), also when they chose none, which left no row
+     * at all; after the answer the row is read again in its place, nothing chosen in it.
      */
     static void fillRecent(final Activity activity, final BottomSheetDialog sheet, final View content,
                            final Consumer<List<Uri>> send)
@@ -241,24 +246,54 @@ final class AttachSheet
         final RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final View sendSelected = content.findViewById(R.id.attach_send_selected);
         final View mediaLoading = content.findViewById(R.id.attach_media_loading);
-        // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
-        oneRowTall(mediaLoading);
-        mediaLoading.setVisibility(View.VISIBLE);
+        // The row read again after "Select more": the old one stays in sight until the new one replaces it.
+        final boolean again = grid.getLayoutManager() != null;
+        if (!again)
+        {
+            // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
+            oneRowTall(mediaLoading);
+            mediaLoading.setVisibility(View.VISIBLE);
+        }
         final Context app = activity.getApplicationContext();
         new Thread(() -> {
             final ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(app, 60);
             activity.runOnUiThread(() -> {
                 mediaLoading.setVisibility(View.GONE);
-                if (recentMedia.isEmpty() || activity.isFinishing() || activity.isDestroyed())
+                if (again)
                 {
+                    // A new row: nothing chosen in it.
+                    showChoice(content, Collections.emptyList());
+                }
+                final boolean more = RecentMediaAccess.partial(activity);
+                if ((recentMedia.isEmpty() && !more) || activity.isFinishing() || activity.isDestroyed())
+                {
+                    grid.setVisibility(View.GONE);
                     return;
                 }
-                grid.setLayoutManager(recentRow(activity, grid));
-                grid.setAdapter(new MediaGridAdapter(recentMedia, uri -> {
+                if (!again)
+                {
+                    grid.setLayoutManager(recentRow(activity, grid));
+                }
+                final MediaGridAdapter media = new MediaGridAdapter(recentMedia, uri -> {
                     // A quick send of one (no choice made).
                     sheet.dismiss();
                     send.accept(Collections.singletonList(uri));
-                }, chosen -> showChoice(content, chosen)));
+                }, chosen -> showChoice(content, chosen));
+                if (more)
+                {
+                    final Runnable refill = () -> {
+                        if (sheet.isShowing())
+                        {
+                            fillRecent(activity, sheet, content, send);
+                        }
+                    };
+                    final SelectMore tile = new SelectMore(() -> RecentMediaAccess.selectMore(activity, refill));
+                    grid.setAdapter(new ConcatAdapter(tile, media));
+                }
+                else
+                {
+                    grid.setAdapter(media);
+                }
                 sendSelected.setOnClickListener(v -> {
                     final Object tag = sendSelected.getTag();
                     if (tag instanceof List)
@@ -275,6 +310,45 @@ final class AttachSheet
                 grid.setVisibility(View.VISIBLE);
             });
         }, "attach-recent-media").start();
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): the first cell of the row while Android 14 lets the app read only the photos the person
+     * chose, "Select more" (item_media_more): a tap asks again (RecentMediaAccess.selectMore), and the system lets the
+     * person choose more photos or let all be read. A cell as the others, its side set by the row (recentRow).
+     */
+    static final class SelectMore extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+    {
+        private final Runnable tap;
+
+        SelectMore(final Runnable tap)
+        {
+            this.tap = tap;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType)
+        {
+            final View tile = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_media_more, parent, false);
+            AirUi.markAsButton(tile);
+            tile.setOnClickListener(v -> tap.run());
+            return new RecyclerView.ViewHolder(tile)
+            {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position)
+        {
+            // One cell that never changes.
+        }
+
+        @Override
+        public int getItemCount()
+        {
+            return 1;
+        }
     }
 
     static boolean hasCamera(final Context context)

@@ -192,6 +192,7 @@
     <string name="air_compose_send">إرسال</string>
     <string name="air_compose_attach">إرفاق ملف</string>
     <string name="air_attach_show_recent">عرض الصور الأخيرة</string>
+    <string name="air_attach_select_more">اختيار المزيد</string>
     <plurals name="air_tray_head_format">
         <item quantity="zero">في الطريق: %1$d رسالة</item>
         <item quantity="one">في الطريق: %1$d رسالة</item>

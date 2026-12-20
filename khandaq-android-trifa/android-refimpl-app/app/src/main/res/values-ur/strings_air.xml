@@ -150,6 +150,7 @@
     <string name="air_compose_send">بھیجیں</string>
     <string name="air_compose_attach">فائل منسلک کریں</string>
     <string name="air_attach_show_recent">حالیہ تصاویر دکھائیں</string>
+    <string name="air_attach_select_more">مزید منتخب کریں</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">راستے میں: %1$d پیغام</item>
         <item quantity="other">راستے میں: %1$d پیغامات</item>

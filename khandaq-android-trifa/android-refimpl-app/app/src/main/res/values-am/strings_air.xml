@@ -150,6 +150,7 @@
     <string name="air_compose_send">ላክ</string>
     <string name="air_compose_attach">ፋይል አያይዝ</string>
     <string name="air_attach_show_recent">የቅርብ ጊዜ ፎቶዎችን አሳይ</string>
+    <string name="air_attach_select_more">ተጨማሪ ምረጥ</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">በመንገድ ላይ፦ %1$d መልእክት</item>
         <item quantity="other">በመንገድ ላይ፦ %1$d መልእክቶች</item>

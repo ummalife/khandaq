@@ -333,24 +333,126 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertEqual(navigation.viewControllers.count, 1, "the back button did not go back")
     }
 
-    /// KHANDAQ (19.12.2026, the RTL audit): the chevron of the way back, the stack's item and the one in the title of a
-    /// conversation, is drawn as it runs left to right, pointing left, and marked to mirror, whatever the direction of
-    /// the moment it is made in; the view that shows it in a right-to-left bar turns it to point right, once. On a phone
-    /// in Arabic it was drawn already mirrored, then mirrored again: it pointed left on the right of every bar. Run in a
-    /// process started in Arabic too (xcodebuild -testLanguage ar), where the catalog gives its right-to-left look.
+    /// KHANDAQ (19.12.2026, the RTL audit): the kit's chevron drawn at a side of its own is drawn as it runs left to right,
+    /// pointing left, and marked to mirror, whatever the direction of the moment it is made in; the view that shows it
+    /// in a right-to-left layout turns it to point right, once. On a phone in Arabic it was drawn already mirrored, then
+    /// mirrored again: it pointed left on the right of every bar. KHANDAQ (20.12.2026): the ways back are drawn pointing
+    /// the way asked, mirrored once as they are drawn and marked to mirror no more (StackBack.glyph), whatever the
+    /// direction of the moment too. Run in a process started in Arabic too (xcodebuild -testLanguage ar), where the
+    /// catalog gives its right-to-left look.
     func testTheWayBackPointsToTheStartOfTheLanguage() throws {
         for direction in [UITraitEnvironmentLayoutDirection.leftToRight, .rightToLeft] {
             let moment = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: direction)])
             var made: UIImage?
+            var ways: [Bool: UIImage] = [:]
             moment.performAsCurrent {
                 made = AirIcon.image("chevron-left", side: StackBack.side)
+                for rightToLeft in [false, true] {
+                    ways[rightToLeft] = StackBack.glyph(rightToLeft: rightToLeft)
+                }
             }
             let chevron = try XCTUnwrap(made, "no chevron")
             XCTAssertTrue(chevron.flipsForRightToLeftLayoutDirection, "\(direction.rawValue): the chevron does not turn right to left")
             let (tip, ends) = try tipAndEnds(of: chevron)
             XCTAssertLessThan(tip, ends, "\(direction.rawValue): the chevron is drawn pointing right, so a right-to-left bar shows it pointing left")
+            for rightToLeft in [false, true] {
+                try assertWayBack(ways[rightToLeft], pointsRight: rightToLeft,
+                                  "\(direction.rawValue): asked right to left: \(rightToLeft)")
+            }
         }
-        XCTAssertTrue(StackBack.makeItem(target: nil, action: #selector(UIView.layoutIfNeeded)).image?.flipsForRightToLeftLayoutDirection ?? false)
+    }
+
+    /// KHANDAQ (20.12.2026): every way back is drawn pointing the way its bar lays it out, at the right pointing right in
+    /// Arabic picked in the app, at the left pointing left in English, and marked to mirror no more: the stack's back item
+    /// of a pushed screen, the one in the title of a conversation and the contact profile's. Marked to mirror in its view,
+    /// it pointed left at the right of every bar of a phone in English with Arabic picked in the app, and right at the
+    /// left with English picked on a phone in Arabic (windows ihmd and ihnc, 20.12.2026). And Forward on the bar of the
+    /// messages picked is drawn mirrored right to left, marked to mirror no more.
+    func testEveryWayBackPointsTheWayItsBarLaysItOut() throws {
+        for rightToLeft in [false, true] {
+            if rightToLeft {
+                speakArabic()
+            }
+            let context = "right to left: \(rightToLeft)"
+            let pushed = UIViewController()
+            try screens.show(pushed, over: "Settings")
+            if rightToLeft {
+                turnRightToLeft()
+            }
+            settle(0.3)
+            let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItems?.first(where: StackBack.isStackBack),
+                                     "no back item, \(context)")
+            try assertWayBack(back.image, pointsRight: rightToLeft, "the stack's back item, \(context)")
+            screens.close()
+
+            let chat = try screens.openPersonChat(over: "Chats")
+            if rightToLeft {
+                turnRightToLeft()
+            }
+            settle(0.4)
+            let title = try titleView(of: chat)
+            let titleBack = try XCTUnwrap(title.accessibilityElements?.first as? UIButton, "no way back in the title, \(context)")
+            try assertWayBack(titleBack.image(for: .normal), pointsRight: rightToLeft, "the way back in the title, \(context)")
+            title.sendActions(for: .touchUpInside)
+            settle(0.6)
+            let close = chat.navigationItem.leftBarButtonItems?.first { $0.accessibilityIdentifier == "air.chat.dossier.close" }
+            try assertWayBack(XCTUnwrap(close, "no way back on the contact profile, \(context)").image, pointsRight: rightToLeft,
+                              "the contact profile's way back, \(context)")
+            title.sendActions(for: .touchUpInside)
+            settle(0.6)
+            screens.close()
+        }
+        let ways = try [false, true].map { rightToLeft -> UIImage in
+            let bar = ChatSelectBar(target: self, forward: #selector(UIView.layoutIfNeeded),
+                                    delete: #selector(UIView.layoutIfNeeded))
+            bar.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            bar.setNeedsLayout()
+            bar.layoutIfNeeded()
+            let forward = try XCTUnwrap(bar.forwardItem.image, "no Forward, right to left: \(rightToLeft)")
+            XCTAssertFalse(forward.flipsForRightToLeftLayoutDirection,
+                           "Forward is marked to mirror, right to left: \(rightToLeft)")
+            return forward
+        }
+        let width = try XCTUnwrap(ways[0].cgImage).width
+        let leftToRight = try alphas(of: ways[0]), rightToLeft = try alphas(of: ways[1])
+        XCTAssertNotEqual(leftToRight, rightToLeft, "Forward is drawn the same both ways")
+        XCTAssertEqual(rightToLeft, mirrored(leftToRight, width: width),
+                       "Forward right to left is not Forward left to right mirrored")
+    }
+
+    /// `image`, a way back, is drawn pointing right (`pointsRight`) or left, and is not marked to mirror again.
+    private func assertWayBack(_ image: UIImage?, pointsRight: Bool, _ context: String, file: StaticString = #filePath,
+                               line: UInt = #line) throws {
+        let way = try XCTUnwrap(image, "no picture of the way back, \(context)", file: file, line: line)
+        XCTAssertFalse(way.flipsForRightToLeftLayoutDirection, "the way back is marked to mirror once more, \(context)",
+                       file: file, line: line)
+        let (tip, ends) = try tipAndEnds(of: way)
+        XCTAssertEqual(tip > ends, pointsRight, "the way back points \(tip > ends ? "right" : "left"), \(context)",
+                       file: file, line: line)
+    }
+
+    /// The opacity of each pixel of `image`, row by row.
+    private func alphas(of image: UIImage) throws -> [UInt8] {
+        let cgImage = try XCTUnwrap(image.cgImage, "no bitmap")
+        let width = cgImage.width, height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        return stride(from: 3, to: bytes.count, by: 4).map { bytes[$0] }
+    }
+
+    /// `alphas`, rows of `width`, each row mirrored.
+    private func mirrored(_ alphas: [UInt8], width: Int) -> [UInt8] {
+        return stride(from: 0, to: alphas.count, by: width).flatMap { alphas[$0..<($0 + width)].reversed() }
     }
 
     /// The x of the chevron's tip (the middle row) and of the ends of its arms (the row a quarter down), in pixels, from

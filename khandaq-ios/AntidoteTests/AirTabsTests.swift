@@ -181,8 +181,8 @@ final class AirTabsTests: XCTestCase {
     /// KHANDAQ (iOS 27, 19.12.2026): the way back of the app's stacks is the kit's back item (StackBack), never the
     /// system's back button, which iOS 27 stands in a round plate of glass: the first leading item of a pushed screen,
     /// beside a title of its own, gone while the screen is busy or has a leading item of its own instead; the swipe back
-    /// with it; the kit's chevron-left at 27, mirrored right to left, without a plate, named "Back", identified as the
-    /// system's back button is.
+    /// with it; the kit's chevron-left at 27, pointing the way its bar lays it out (StackBack.glyph, drawn mirrored right
+    /// to left and marked to mirror no more), without a plate, named "Back", identified as the system's back button is.
     func testAPushedScreenGoesBackByTheKitsBackItem() throws {
         let root = UIViewController()
         root.title = "Chats"
@@ -223,7 +223,7 @@ final class AirTabsTests: XCTestCase {
         XCTAssertEqual(back.title, String(localized: "air_back"))
         let glyph = try XCTUnwrap(back.image)
         XCTAssertEqual(glyph.size, CGSize(width: StackBack.side, height: StackBack.side), "not the kit's chevron at 27")
-        XCTAssertTrue(glyph.flipsForRightToLeftLayoutDirection, "the chevron does not mirror from the right")
+        XCTAssertFalse(glyph.flipsForRightToLeftLayoutDirection, "the chevron is marked to mirror once more")
         XCTAssertTrue(back.target === navigation)
         if #available(iOS 26.0, *) {
             XCTAssertTrue(back.hidesSharedBackground, "the back item stands on a glass plate")

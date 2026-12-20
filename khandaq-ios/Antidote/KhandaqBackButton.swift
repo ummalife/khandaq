@@ -7,6 +7,7 @@ import ObjectiveC
 
 private var stackBackKey: UInt8 = 0
 private var stackBackMarkKey: UInt8 = 0
+private var stackBackPointsKey: UInt8 = 0
 private var hidesStackBackKey: UInt8 = 0
 private var drawsOwnBackKey: UInt8 = 0
 private var drawnTrailingActionsKey: UInt8 = 0
@@ -37,14 +38,37 @@ enum StackBack {
     /// iOS screen, the arrow at 22 on Android); no token of the design system has it.
     static let side: CGFloat = 27
 
-    /// The kit's back item, which sends `action` to `target`.
+    /// KHANDAQ (20.12.2026): the kit's back chevron, pointing back in a layout `rightToLeft` or not: mirrored once as
+    /// it is drawn and by no view after (AirIcon.image(_:side:rightToLeft:)). The one drawing of the app's ways back:
+    /// the stack's back item, the contact profile's and the one in the title of a conversation (ChatPrivateTitleView),
+    /// each pointed by the view that lays it out (point(_:rightToLeft:), KhandaqNavigationBar). Marked to mirror in its
+    /// view, it pointed left at the right of every bar while Arabic was picked in the app on a phone in English, and
+    /// right at the left while English was picked on a phone in Arabic.
+    static func glyph(rightToLeft: Bool) -> UIImage? {
+        return AirIcon.image("chevron-left", side: side, rightToLeft: rightToLeft)
+    }
+
+    /// The kit's back item, which sends `action` to `target`: pointing the way the app's language reads until the bar
+    /// it stands on points it its own way (point(_:rightToLeft:)).
     static func makeItem(target: AnyObject?, action: Selector) -> UIBarButtonItem {
         let name = String(localized: "air_back")
-        let item = UIBarButtonItem(image: AirIcon.image("chevron-left", side: side), style: .plain, target: target, action: action)
+        let rightToLeft = AppLanguage.isRightToLeft(AppLanguage.inEffect)
+        let item = UIBarButtonItem(image: glyph(rightToLeft: rightToLeft), style: .plain, target: target, action: action)
         item.title = name
         item.accessibilityLabel = name
         item.accessibilityIdentifier = identifier
+        objc_setAssociatedObject(item, &stackBackPointsKey, rightToLeft, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return item
+    }
+
+    /// Points `item`, a back item of the kit (makeItem), back in a layout `rightToLeft` or not: drawn again only when
+    /// it pointed the other way. Any other item is left as it is.
+    static func point(_ item: UIBarButtonItem, rightToLeft: Bool) {
+        guard let points = objc_getAssociatedObject(item, &stackBackPointsKey) as? Bool, points != rightToLeft else {
+            return
+        }
+        objc_setAssociatedObject(item, &stackBackPointsKey, rightToLeft, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        item.image = glyph(rightToLeft: rightToLeft)
     }
 
     /// Whether `item` is the back item a stack gave a screen.
@@ -100,6 +124,13 @@ enum StackBack {
         }
         else if current.count != own.count {
             top.leftBarButtonItems = own.isEmpty ? nil : own
+        }
+        // Every way back of the kit on the bar points back the way the bar lays its items out (glyph(rightToLeft:)).
+        let rightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        for item in items {
+            for button in item.leftBarButtonItems ?? [] {
+                point(button, rightToLeft: rightToLeft)
+            }
         }
         if top.drawsOwnBack {
             let stack = goesBack(on: items) ? navigation : nil

@@ -80,7 +80,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
             || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
-        let uiLang = walkRightToLeft ? "ar" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
+        // Arabic picked in the app on a phone in English: the app turns itself, the system's direction stays (iOS 27).
+        let pickedArabic = name.contains("ArabicPickedInTheApp")
+        let uiLang = walkRightToLeft || pickedArabic ? "ar" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
         if walkRightToLeft {
             app.launchArguments += ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
         }
@@ -3555,8 +3557,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// VoiceOver reads the way back, the name, the call and "⋯", in that order; "⋯" opens Search and the video call; a
     /// swipe back given up leaves the buttons on the bar, one of each, and one to its end takes them with the
     /// conversation; the way in brings them back and the way back takes them. On iOS 27, where the app draws them on the
-    /// bar, they stand as the kit's: targets of 44 side by side, the last 6 from the edge. The screens go to the run's
-    /// artifacts as header-buttons[-rtl]/.
+    /// bar, they stand as the kit's: targets of 44 side by side, the last 6 from the edge. The ways back of the
+    /// conversation and of the contact profile opened by the name stand at the leading side, one on each bar, and point
+    /// the way back (checkWayBack); the profile's way back gives the conversation its bar again. The screens go to the
+    /// run's artifacts as header-buttons[-rtl]/.
     func testTheHeaderButtonsThroughTheWayBack() {
         walkHeaderButtons(rightToLeft: false)
     }
@@ -3564,6 +3568,29 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// The same in Arabic, the system's direction forced right to left (setUp): the swipe back from the right edge.
     func testTheHeaderButtonsRightToLeft() {
         walkHeaderButtons(rightToLeft: true)
+    }
+
+    /// KHANDAQ (iOS 27, 20.12.2026, main): Arabic picked in the app on a phone in English, the system's direction left
+    /// as it is (setUp). The app turns itself right to left (AppLanguage: the views and the direction of each window), and
+    /// the ways back of a conversation and of its contact profile stand at the right and point to the right, as on a
+    /// phone in Arabic. On iOS 27 the bar draws its items in plates of glass of its own: turned right to left the same
+    /// way, the profile's way back kept pointing to the left in ThemeChromeTest there (window ihib, 20.12.2026). Every
+    /// check runs whatever an earlier one found, so both screens go to the run's artifacts, as ways-back-picked-ar/.
+    func testTheWaysBackPointRightInArabicPickedInTheApp() {
+        continueAfterFailure = true
+        guard let people = Self.demoPeople["ar"] else {
+            XCTFail("no demo names for ar")
+            return
+        }
+        auditDir = Self.artifactsDir + "ways-back-picked-ar/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        openAir()
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 5), "no way back in the header")
+        auditShot("conversation")
+        checkWayBack(back, of: "the conversation", rightToLeft: true)
+        checkContactProfileWayBack(rightToLeft: true)
     }
 
     private func walkHeaderButtons(rightToLeft: Bool) {
@@ -3645,9 +3672,115 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("in-again")
         let back = app.buttons["BackButton"].firstMatch
         XCTAssertTrue(back.exists, "no way back in the header")
+        checkWayBack(back, of: "the conversation", rightToLeft: rightToLeft)
+        checkContactProfileWayBack(rightToLeft: rightToLeft)
+        XCTAssertTrue(back.waitForExistence(timeout: 3), "no way back in the header after the contact profile")
         back.tap()
         XCTAssertTrue(backOnAir(timeout: 5), "the way back did not leave the conversation")
         XCTAssertTrue(call.waitForNonExistence(timeout: 3), "the call stays over the list")
+    }
+
+    /// KHANDAQ (iOS 27, 20.12.2026, main): the contact profile over the open conversation, opened by the name. Its bar has
+    /// one way back, at the leading side and pointing the way back; the way back closes the profile and gives the
+    /// conversation its bar again, the call and "⋯" on it, one of each. The screen goes to the run's artifacts as
+    /// contact-profile.
+    private func checkContactProfileWayBack(rightToLeft: Bool) {
+        let title = app.buttons["air.chat.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "no name in the header")
+        title.tap()
+        let profile = app.otherElements["air.chat.dossier"]
+        XCTAssertTrue(profile.waitForExistence(timeout: 5), "the name did not open the contact profile")
+        let close = app.buttons["air.chat.dossier.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 3), "no way back on the contact profile")
+        auditShot("contact-profile")
+        let bar = app.navigationBars.firstMatch
+        let ways = bar.buttons.matching(NSPredicate(format: "identifier IN %@", ["BackButton", "air.chat.dossier.close"]))
+        XCTAssertEqual(ways.count, 1, "the bar of the contact profile has \(ways.count) ways back:\n\(bar.debugDescription)")
+        checkWayBack(close, of: "the contact profile", rightToLeft: rightToLeft)
+        close.tap()
+        XCTAssertTrue(profile.waitForNonExistence(timeout: 5), "the way back did not close the contact profile")
+        let call = app.buttons["air.chat.call"]
+        XCTAssertTrue(call.waitForExistence(timeout: 3) && app.buttons["air.chat.more"].exists,
+                      "the conversation did not get its call and \"⋯\" back")
+        XCTAssertEqual(app.buttons.matching(identifier: "air.chat.call").count, 1, "two calls stand on the bar")
+        XCTAssertEqual(app.buttons.matching(identifier: "air.chat.more").count, 1, "two \"⋯\" stand on the bar")
+    }
+
+    /// The way back `button` of `screen` stands at the leading side of the window, and the chevron in it points that way:
+    /// to the left, to the right right to left.
+    private func checkWayBack(_ button: XCUIElement, of screen: String, rightToLeft: Bool) {
+        let width = app.windows.firstMatch.frame.width
+        let middle = button.frame.midX
+        XCTAssertTrue(rightToLeft ? middle > width * 0.75 : middle < width * 0.25,
+                      "the way back of \(screen) stands at \(button.frame), not at the \(rightToLeft ? "right" : "left")")
+        let pointing = chevronDirection(in: button.screenshot().image)
+        let named = [-1: "to the left", 1: "to the right"][pointing] ?? "nowhere: no chevron stands out in it"
+        XCTAssertEqual(pointing, rightToLeft ? 1 : -1, "the way back of \(screen) points \(named)")
+    }
+
+    /// Which way the chevron drawn in `picture` points: -1 to the left, 1 to the right, 0 when none stands out. The marks
+    /// of the glyph are the pixels of the middle of the picture (clear of the rim of a plate of glass) a quarter of the
+    /// scale lighter or darker than its ground, the median there. A chevron's arms run back from its tip as they go up
+    /// and down, so the further a mark stands from the glyph's middle height, the further it stands from the tip: to
+    /// the right of it for "<", to the left for ">". The sign of that correlation is the direction.
+    private func chevronDirection(in picture: UIImage) -> Int {
+        guard let image = picture.cgImage else {
+            return 0
+        }
+        let width = image.width, height = image.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else {
+            return 0
+        }
+        func luma(_ x: Int, _ y: Int) -> Double {
+            let at = (y * width + x) * 4
+            return 0.2126 * Double(bytes[at]) + 0.7152 * Double(bytes[at + 1]) + 0.0722 * Double(bytes[at + 2])
+        }
+        let columns = (width * 15 / 100)..<(width * 85 / 100), rows = (height * 15 / 100)..<(height * 85 / 100)
+        var lumas: [Double] = []
+        for y in rows {
+            for x in columns {
+                lumas.append(luma(x, y))
+            }
+        }
+        guard !lumas.isEmpty else {
+            return 0
+        }
+        let ground = lumas.sorted()[lumas.count / 2]
+        var marks: [(x: Double, y: Double)] = []
+        for y in rows {
+            for x in columns where abs(luma(x, y) - ground) > 64 {
+                marks.append((Double(x), Double(y)))
+            }
+        }
+        guard marks.count >= 20 else {
+            return 0
+        }
+        let count = Double(marks.count)
+        let middleHeight = marks.reduce(0.0) { $0 + $1.y } / count
+        let away = marks.map { abs($0.y - middleHeight) }
+        let meanX = marks.reduce(0.0) { $0 + $1.x } / count
+        let meanAway = away.reduce(0.0, +) / count
+        var together = 0.0, spreadX = 0.0, spreadAway = 0.0
+        for (mark, distance) in zip(marks, away) {
+            together += (mark.x - meanX) * (distance - meanAway)
+            spreadX += (mark.x - meanX) * (mark.x - meanX)
+            spreadAway += (distance - meanAway) * (distance - meanAway)
+        }
+        guard spreadX > 0, spreadAway > 0 else {
+            return 0
+        }
+        let correlation = together / (spreadX * spreadAway).squareRoot()
+        return correlation > 0.5 ? -1 : correlation < -0.5 ? 1 : 0
     }
 
     /// The identifiers under `element` in the order VoiceOver reads them: depth first, the children of each container in

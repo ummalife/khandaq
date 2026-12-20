@@ -370,18 +370,25 @@ public class AirBubbleRowTest
     // ---- Select ----
 
     @Test
-    public void a_chosen_message_of_theirs_moves_aside_for_its_check_mark_and_ours_stays()
+    public void while_select_lasts_theirs_stand_past_the_round_mark_picked_or_not_and_ours_stays()
     {
+        // KHANDAQ (20.12.2026, C03 Select): the room is Select's, not a pick's (SelectRoundMarkTest): 20 and 12.
         final Row r = row(100, 1f, false);
         r.row.setSide(AirBubbleRow.Side.START);
         r.row.setChecked(true);
         layOut(r, LOG);
-        assertEquals(MARGIN + 20 + 8, r.row.bubbleBox().left);
+        assertEquals("a pick alone moves nothing", MARGIN, r.row.bubbleBox().left);
+        r.row.setChoosing(true);
+        layOut(r, LOG);
+        assertEquals(MARGIN + 20 + 12, r.row.bubbleBox().left);
+        r.row.setChecked(false);
+        layOut(r, LOG);
+        assertEquals(MARGIN + 20 + 12, r.row.bubbleBox().left);
         r.row.setSide(AirBubbleRow.Side.END);
         layOut(r, LOG);
         assertEquals(LOG - MARGIN, r.row.bubbleBox().right);
         r.row.setSide(AirBubbleRow.Side.START);
-        r.row.setChecked(false);
+        r.row.setChoosing(false);
         layOut(r, LOG);
         assertEquals(MARGIN, r.row.bubbleBox().left);
     }

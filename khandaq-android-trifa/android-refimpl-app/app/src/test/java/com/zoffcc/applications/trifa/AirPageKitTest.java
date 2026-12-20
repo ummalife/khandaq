@@ -266,18 +266,27 @@ public class AirPageKitTest
     public void a_chosen_chat_is_marked_in_the_action_colour()
     {
         final String ui = BubbleTokens.read(JAVA + "AirUi.java");
-        final int start = ui.indexOf("static void drawRoundCheck(");
-        final String method = ui.substring(start, ui.indexOf("\n    }\n", start));
+        final String method = method(ui, "static void drawRoundCheck(")
+                              + method(ui, "static GradientDrawable roundCheckGround(")
+                              + method(ui, "static ColorStateList roundCheckInk(");
         assertTrue(method.contains("round.setColor(color(context, R.color.kq_switch_on));"));
         assertTrue(method.contains("ColorStateList.valueOf(color(context, R.color.kq_fixed_white))"));
         assertFalse("not accent, which is light blue in the dark theme", method.contains("R.color.kq_accent"));
         assertFalse("no ink fill is left", method.contains("R.color.kq_ink)") || method.contains("kq_on_ink"));
         assertTrue("the ring while not chosen stays", method.contains("R.color.kq_line_strong"));
-        // The list's Select (CNT-07) and the forward picker draw it, so both take it.
+        assertTrue(method.contains("check.setBackground(roundCheckGround(context, marked));"));
+        assertTrue(method.contains("ImageViewCompat.setImageTintList(check, roundCheckInk(context));"));
+        // The list's Select (CNT-07) and the forward picker draw it, so both take it; a message in a conversation's
+        // Select draws the same ground and check itself (SelectRoundMarkTest).
         assertTrue(BubbleTokens.read(JAVA + "AirAdapter.java")
                                .contains("AirUi.drawRoundCheck(context, check, chosen);"));
         assertTrue(BubbleTokens.read(JAVA + "AirForwardPicker.java")
                               .contains("AirUi.drawRoundCheck(context, holder.check, marked);"));
+        final String row = BubbleTokens.read(JAVA + "AirBubbleRow.java");
+        assertTrue(row.contains("AirUi.roundCheckGround(getContext(), true)"));
+        assertTrue(row.contains("AirUi.roundCheckGround(getContext(), false)"));
+        assertTrue(row.contains("DrawableCompat.setTintList(tick, AirUi.roundCheckInk(getContext()));"));
+        assertFalse("no ink check is left in the row", row.contains("R.color.kq_ink"));
         // In the dark theme switch-on is not accent: the light blue under navy is gone from both.
         assertFalse(BubbleTokens.color("kq_switch_on", true) == BubbleTokens.color("kq_accent", true));
         assertTrue(CropBarInkTest.contrast(BubbleTokens.color("kq_fixed_white", true) & 0xFFFFFF,
@@ -304,6 +313,14 @@ public class AirPageKitTest
             sides++;
         }
         assertEquals("six palettes, light, dark and black", 18, sides);
+    }
+
+    /** The method of {@code source} that starts with {@code signature}, to its closing brace. */
+    private static String method(final String source, final String signature)
+    {
+        final int start = source.indexOf(signature);
+        assertTrue(signature, start >= 0);
+        return source.substring(start, source.indexOf("\n    }\n", start));
     }
 
     private static String item(final String style, final String name)

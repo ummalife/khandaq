@@ -372,7 +372,8 @@ final class AirBubbles
 
     /**
      * A chosen message, pressed at {@code view} of its row: its bubble takes the selected fill and its row the check
-     * mark. The row has no ground.
+     * mark. The row has no ground. KHANDAQ (20.12.2026, C03 Select): the row learns here, on each bind and each pick,
+     * whether Select lasts: while it does the row keeps the room of its round mark, picked or not (AirBubbleRow).
      */
     static void setChosen(@Nullable final View view, final boolean chosen)
     {
@@ -386,6 +387,7 @@ final class AirBubbles
             return;
         }
         final AirBubbleRow row = (AirBubbleRow) at;
+        row.setChoosing(choosing(row.getContext()));
         row.setChecked(chosen);
         final AirBubbleLayout bubble = row.bubble();
         if (bubble != null)

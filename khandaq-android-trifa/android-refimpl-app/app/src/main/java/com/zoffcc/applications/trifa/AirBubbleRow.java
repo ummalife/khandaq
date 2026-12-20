@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
@@ -10,12 +11,14 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.animation.AnimationUtils;
 import android.widget.LinearLayout;
 
 import org.khandaq.messenger.R;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 
 /**
@@ -25,10 +28,12 @@ import androidx.core.graphics.drawable.DrawableCompat;
  * theirs, in a column at most the text measure wide and centred past it, the author's tile before it in a group, level
  * with the bottom of the bubble, and the gap above it its run says. It has no ground.
  *
- * <p>In Select a tap anywhere in the row chooses its message, and a chosen one has its check mark at the start edge of
- * the row, theirs after it. Outside Select a press acts on the bubble alone; a swipe to reply, which the list takes, on
- * the whole row. It is the layout_message_container the holders hang their listeners and the spoken sentence on, so it
- * extends LinearLayout; it measures and places its two children, the tile and the body, itself.
+ * <p>In Select a tap anywhere in the row chooses its message. KHANDAQ (20.12.2026, C03 Select, as on iOS): while Select
+ * lasts every row but a service line has its round mark at the start edge of the row, a ring, filled once its message
+ * is picked, and theirs stand after it from the moment Select begins, so that a pick moves no bubble. Outside Select a
+ * press acts on the bubble alone; a swipe to reply, which the list takes, on the whole row. It is the
+ * layout_message_container the holders hang their listeners and the spoken sentence on, so it extends LinearLayout; it
+ * measures and places its two children, the tile and the body, itself.
  */
 public class AirBubbleRow extends LinearLayout
 {
@@ -53,9 +58,18 @@ public class AirBubbleRow extends LinearLayout
     private AirReactionsLayout reactions;
     private Side side = Side.START;
     private int gapAbove;
+    private boolean choosing;
     private boolean checked;
+    /** How far the round mark has come in: 0 none, 1 in its place with its room kept. */
+    private float markShown;
     @Nullable
-    private Drawable check;
+    private ValueAnimator markMotion;
+    @Nullable
+    private Drawable ring;
+    @Nullable
+    private Drawable disc;
+    @Nullable
+    private Drawable tick;
 
     private int column;
     private int margin;
@@ -224,13 +238,12 @@ public class AirBubbleRow extends LinearLayout
         }
     }
 
-    /** Chosen in Select: its check mark at the start edge of the row. */
+    /** Chosen in Select: its round mark is filled. It moves nothing: the room of the mark is Select's. */
     void setChecked(final boolean checked)
     {
         if (this.checked != checked)
         {
             this.checked = checked;
-            requestLayout();
             invalidate();
         }
     }
@@ -238,6 +251,58 @@ public class AirBubbleRow extends LinearLayout
     boolean isChecked()
     {
         return checked;
+    }
+
+    /**
+     * Select begins or ends. While it lasts every row but a service line keeps the room of the round mark at its start
+     * edge, picked or not: theirs stand after it, and ours is never so wide that it runs under it. The room comes and
+     * goes once, in the layout time, the bubble of theirs moving aside with it and the mark coming in from the edge; at
+     * once with reduced motion and in a row that is not on the screen.
+     */
+    void setChoosing(final boolean choosing)
+    {
+        if (this.choosing == choosing)
+        {
+            return;
+        }
+        this.choosing = choosing;
+        if (markMotion != null)
+        {
+            markMotion.cancel();
+            markMotion = null;
+        }
+        final float target = choosing ? 1f : 0f;
+        if (AirUi.reducedMotion() || !isAttachedToWindow() || !isLaidOut())
+        {
+            markShown = target;
+        }
+        else
+        {
+            final ValueAnimator motion = ValueAnimator.ofFloat(markShown, target);
+            motion.setDuration(getResources().getInteger(R.integer.kq_dur_layout));
+            motion.setInterpolator(AnimationUtils.loadInterpolator(getContext(), R.interpolator.kq_ease_standard));
+            motion.addUpdateListener(at -> {
+                markShown = (float) at.getAnimatedValue();
+                invalidate();
+            });
+            markMotion = motion;
+            motion.start();
+        }
+        requestLayout();
+        invalidate();
+    }
+
+    @Override
+    protected void onDetachedFromWindow()
+    {
+        // A row off the screen is where Select left it.
+        if (markMotion != null)
+        {
+            markMotion.cancel();
+            markMotion = null;
+        }
+        markShown = choosing ? 1f : 0f;
+        super.onDetachedFromWindow();
     }
 
     /**
@@ -302,15 +367,22 @@ public class AirBubbleRow extends LinearLayout
         setMeasuredDimension(log, resolveSize(height, heightMeasureSpec));
     }
 
+    /** The round mark is the list's (CNT-07): a badge wide. */
     private int checkSize()
     {
-        return getResources().getDimensionPixelSize(R.dimen.kq_size_icon);
+        return getResources().getDimensionPixelSize(R.dimen.kq_size_badge);
     }
 
-    /** The room the check mark takes before a bubble that stands at the start edge. */
+    /** The room the round mark keeps at the start edge while Select lasts, on every row but a service line. */
     private int checkRoom()
     {
-        return checked && side == Side.START ? checkSize() + getResources().getDimensionPixelSize(R.dimen.kq_space_8) : 0;
+        return choosing && side != Side.CENTER ? markRoom() : 0;
+    }
+
+    /** The mark and the gap after it, as the list moves its rows aside for its marks. */
+    private int markRoom()
+    {
+        return checkSize() + getResources().getDimensionPixelSize(R.dimen.kq_space_12);
     }
 
     // ---- placing ----
@@ -380,43 +452,115 @@ public class AirBubbleRow extends LinearLayout
         return bubbleBox;
     }
 
-    // ---- the check mark ----
+    // ---- the round mark ----
 
     @Override
     protected void dispatchDraw(final Canvas canvas)
     {
         super.dispatchDraw(canvas);
-        if (!checked)
-        {
-            return;
-        }
-        final Drawable mark = check();
-        if (mark == null)
+        if (markShown <= 0f || side == Side.CENTER || bubbleBox.isEmpty())
         {
             return;
         }
         final int size = checkSize();
         final int columnLeft = (getWidth() - column) / 2;
-        final int left = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? columnLeft + column - margin - size
-                                                                      : columnLeft + margin;
+        // It comes in from the start edge with its room, and goes out so.
+        final int away = Math.round((1f - markShown) * markRoom());
+        final int left = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? columnLeft + column - margin - size + away
+                                                                      : columnLeft + margin - away;
         final int top = bubbleBox.top + (bubbleBox.height() - size) / 2;
-        mark.setBounds(left, top, left + size, top + size);
-        mark.draw(canvas);
+        final int alpha = Math.round(255f * markShown);
+        drawMark(canvas, ground(), left, top, size, alpha);
+        if (checked)
+        {
+            drawMark(canvas, tick(), left, top, size, alpha);
+        }
+    }
+
+    private static void drawMark(final Canvas canvas, @Nullable final Drawable mark, final int left, final int top,
+                                 final int size, final int alpha)
+    {
+        if (mark != null)
+        {
+            mark.setBounds(left, top, left + size, top + size);
+            mark.setAlpha(alpha);
+            mark.draw(canvas);
+        }
+    }
+
+    /** The ground of the mark: the ring, or switch-on once picked, as the list's and the forward picker's are. */
+    private Drawable ground()
+    {
+        if (checked)
+        {
+            if (disc == null)
+            {
+                disc = AirUi.roundCheckGround(getContext(), true);
+            }
+            return disc;
+        }
+        if (ring == null)
+        {
+            ring = AirUi.roundCheckGround(getContext(), false);
+        }
+        return ring;
     }
 
     @Nullable
-    private Drawable check()
+    private Drawable tick()
     {
-        if (check == null)
+        if (tick == null)
         {
-            final Drawable icon = AppCompatResources.getDrawable(getContext(), R.drawable.kq_ic_check);
+            final Drawable icon = ContextCompat.getDrawable(getContext(), R.drawable.kq_ic_check);
             if (icon != null)
             {
-                check = DrawableCompat.wrap(icon.mutate());
-                DrawableCompat.setTint(check, AirUi.color(getContext(), R.color.kq_ink));
+                tick = DrawableCompat.wrap(icon.mutate());
+                DrawableCompat.setTintList(tick, AirUi.roundCheckInk(getContext()));
             }
         }
-        return check;
+        return tick;
+    }
+
+    /** While the room of the mark comes or goes, the bubble of theirs and its tile are drawn on their way to it. */
+    @Override
+    protected boolean drawChild(final Canvas canvas, final View child, final long drawingTime)
+    {
+        final float shift = shift();
+        if (shift == 0f)
+        {
+            return super.drawChild(canvas, child, drawingTime);
+        }
+        final int saved = canvas.save();
+        canvas.translate(shift, 0f);
+        final boolean more = super.drawChild(canvas, child, drawingTime);
+        canvas.restoreToCount(saved);
+        return more;
+    }
+
+    /** How far from their place the bubble of theirs and its tile are drawn: they stand there at once. */
+    private float shift()
+    {
+        if (side != Side.START)
+        {
+            return 0f;
+        }
+        final float away = (markShown - (choosing ? 1f : 0f)) * markRoom();
+        return getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -away : away;
+    }
+
+    // ---- what TalkBack hears ----
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(final AccessibilityNodeInfo info)
+    {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (choosing && side != Side.CENTER)
+        {
+            // As a chat chosen in the list (CNT-07): checkable, and checked once picked; the bar of Select says how
+            // many are picked ("Selected: 2"), a polite live region.
+            info.setCheckable(true);
+            info.setChecked(checked);
+        }
     }
 
     // ---- the press ----

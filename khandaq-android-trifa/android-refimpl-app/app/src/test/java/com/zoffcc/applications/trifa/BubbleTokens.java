@@ -5,7 +5,10 @@ import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
+
+import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
@@ -16,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.IntFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -118,6 +122,16 @@ final class BubbleTokens
     /** The app's light theme at a font scale; the platform's own resources stay as they are. */
     static Context context(final Context base, final float fontScale)
     {
+        return context(base, fontScale, null);
+    }
+
+    /**
+     * {@link #context(Context, float)} with stand-ins for drawables of the app, which the unit tests do not have
+     * either: {@code standIns} gives one by its id, or null for none.
+     */
+    static Context context(final Context base, final float fontScale,
+                           @Nullable final IntFunction<Drawable> standIns)
+    {
         final Resources real = base.getResources();
         final Configuration configuration = new Configuration(real.getConfiguration());
         configuration.fontScale = fontScale;
@@ -194,6 +208,13 @@ final class BubbleTokens
                 // One of the platform's curves stands for the app's.
                 return super.getAnimation(name(R.interpolator.class, id) == null
                                           ? id : android.R.interpolator.decelerate_cubic);
+            }
+
+            @Override
+            public Drawable getDrawable(final int id, @Nullable final Theme theme)
+            {
+                final Drawable standIn = standIns == null ? null : standIns.apply(id);
+                return standIn != null ? standIn : super.getDrawable(id, theme);
             }
 
             @Override

@@ -497,6 +497,7 @@
     <string name="air_network_title_offline">Nema mreže</string>
     <string name="air_network_title_restricted">Nema veze preko ovog interneta</string>
     <string name="air_no_network_note">Poruke i datoteke će čekati i same otići kad se ponovo povežete.</string>
+    <string name="air_no_network_note_saved">Bilješke ostaju samo na ovom uređaju i ne treba im mreža.</string>
     <string name="air_no_network_back">Ponovo na mreži</string>
     <string name="air_network_meaning_direct">Poruke idu odmah, pravo na drugi telefon.</string>
     <string name="air_network_meaning_relay">Poruke idu odmah preko releja: ova mreža zatvara direktni put, a isporuka zbog toga ne trpi.</string>

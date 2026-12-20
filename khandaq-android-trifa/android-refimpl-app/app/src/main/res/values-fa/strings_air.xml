@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">بدون شبکه</string>
     <string name="air_network_title_restricted">اتصالی از طریق این اینترنت نیست</string>
     <string name="air_no_network_note">پیام‌ها و فایل‌ها منتظر می‌مانند و وقتی دوباره آنلاین شوید، خودشان ارسال می‌شوند.</string>
+    <string name="air_no_network_note_saved">یادداشت‌ها فقط روی این دستگاه می‌مانند و به شبکه نیازی ندارند.</string>
     <string name="air_no_network_back">دوباره آنلاین</string>
     <string name="air_network_meaning_direct">پیام‌ها فوراً و مستقیم به گوشی طرف مقابل می‌روند.</string>
     <string name="air_network_meaning_relay">پیام‌ها فوراً از طریق رله می‌روند: این شبکه مسیر مستقیم را می‌بندد، و تحویل پیام آسیبی نمی‌بیند.</string>

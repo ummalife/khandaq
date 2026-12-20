@@ -469,6 +469,7 @@
     <string name="air_network_title_offline">Шабака нест</string>
     <string name="air_network_title_restricted">Тавассути ин интернет алоқа нест</string>
     <string name="air_no_network_note">Паёмҳо ва файлҳо интизор мешаванд ва вақте ки шумо ба шабака баргардед, худ ба худ мераванд.</string>
+    <string name="air_no_network_note_saved">Қайдҳо танҳо дар ҳамин дастгоҳ мемонанд ва ба шабака ниёз надоранд.</string>
     <string name="air_no_network_back">Боз дар шабака</string>
     <string name="air_network_meaning_direct">Паёмҳо фавран, рост ба телефони дигар мераванд.</string>
     <string name="air_network_meaning_relay">Паёмҳо фавран тавассути миёнарав мераванд: ин шабака роҳи бевоситаро мебандад ва расонидан аз ин зарар намебинад.</string>

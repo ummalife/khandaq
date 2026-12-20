@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">नेटवर्क नहीं</string>
     <string name="air_network_title_restricted">इस इंटरनेट से कोई कनेक्शन नहीं</string>
     <string name="air_no_network_note">मैसेज और फ़ाइलें इंतज़ार करेंगी और आपके दोबारा ऑनलाइन आते ही अपने-आप चली जाएँगी।</string>
+    <string name="air_no_network_note_saved">नोट सिर्फ़ इस डिवाइस पर रहते हैं, इन्हें नेटवर्क की ज़रूरत नहीं।</string>
     <string name="air_no_network_back">फिर से ऑनलाइन</string>
     <string name="air_network_meaning_direct">मैसेज तुरंत, सीधे सामने वाले के फ़ोन पर जाते हैं।</string>
     <string name="air_network_meaning_relay">मैसेज तुरंत रिले के ज़रिए जाते हैं: यह नेटवर्क सीधा रास्ता बंद रखता है, और डिलीवरी पर कोई असर नहीं पड़ता।</string>

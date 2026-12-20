@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Babu hanyar sadarwa</string>
     <string name="air_network_title_restricted">Babu haɗi ta wannan intanet</string>
     <string name="air_no_network_note">Saƙonni da fayiloli za su jira, kuma za su tafi da kansu da zarar kun dawo kan layi.</string>
+    <string name="air_no_network_note_saved">Bayanai suna zama a wannan naʼura kawai, ba sa buƙatar hanyar sadarwa.</string>
     <string name="air_no_network_back">An dawo kan layi</string>
     <string name="air_network_meaning_direct">Saƙonni suna tafiya nan take, kai tsaye zuwa ɗayan wayar.</string>
     <string name="air_network_meaning_relay">Saƙonni suna tafiya nan take ta mai isarwa: wannan hanyar sadarwa tana rufe hanya kai tsaye, kuma isarwa ba ta lalacewa.</string>

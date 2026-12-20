@@ -177,7 +177,7 @@ public class NoNetworkNoticeTest
         assertTrue(band.contains("announceForAccessibility(getContext().getString(titleOf(next)));"));
         // KHANDAQ (redesign v2, C02): the title strong in ink and what the messages do after it, in one text.
         assertTrue(band.contains("title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? "
-                                 + "R.string.air_no_network_note : 0));"));
+                                 + "noteOf(savedNotes) : 0));"));
         assertTrue(band.contains("words.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);"));
         assertTrue(layout.contains("android:paddingTop=\"@dimen/kq_space_10\""));
         assertTrue(band.contains("if (event && (before == HIDDEN) && coming)"));
@@ -228,6 +228,46 @@ public class NoNetworkNoticeTest
                 assertNotEquals(folder + " " + name, stringOf("values", name), translated);
             }
         }
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): in Saved Messages nothing waits for the network, so with no network the band says the
+     * notes stay on this device instead of what the messages do ("will wait and go on their own"); on both phones,
+     * in one text of the translation memory, in every language.
+     */
+    @Test
+    public void the_band_of_saved_messages_says_the_notes_need_no_network()
+    {
+        // The band's class holds the main thread's Handler, which a plain JVM test cannot make: read as the others.
+        assertTrue(bare(read(JAVA + "AirNoNetworkBand.java")).contains(
+                bare("static int noteOf(final boolean saved) { return saved ? R.string.air_no_network_note_saved"
+                     + " : R.string.air_no_network_note; }")));
+        final String english = "Notes stay only on this device and need no network.";
+        assertEquals(english, stringOf("values", "air_no_network_note_saved"));
+        for (final String folder : new String[]{"values-ru", "values-ar", "values-zh-rCN"})
+        {
+            final String translated = stringOf(folder, "air_no_network_note_saved");
+            assertFalse(folder, translated.trim().isEmpty());
+            assertNotEquals(folder, english, translated);
+            assertNotEquals(folder, stringOf(folder, "air_no_network_note"), translated);
+        }
+        assertEquals("Заметки хранятся только на этом устройстве, сеть им не нужна.",
+                     stringOf("values-ru", "air_no_network_note_saved"));
+        // The chat's screen tells its band; the words in sight change at once.
+        assertTrue(read(RES + "layout/air_no_network_band.xml").contains("android:id=\"@+id/air_no_network_band\""));
+        assertTrue(bare(read(JAVA + "AirChatPanel.java")).contains(
+                bare("final AirNoNetworkBand band = activity.findViewById(R.id.air_no_network_band);"
+                     + " if (band != null) { band.setSavedNotes(saved); }")));
+        assertTrue(bare(read(JAVA + "AirNoNetworkBand.java")).contains(
+                bare("savedNotes = saved; if ((words != HIDDEN) && (icon != null) && (title != null) && (note != null))"
+                     + " { bind(words); }")));
+        // iOS says the same, in the same English (one text of the TM), from ChatPrivateController.
+        assertTrue(read("../../../khandaq-ios/Antidote/en.lproj/Localizable.strings").contains(
+                "\"air_net_band_offline_line_saved\" = \"" + english + "\";"));
+        assertTrue(read("../../../khandaq-ios/Antidote/ChatPrivateController.swift").contains(
+                "networkBand.savedNotes = chat.isSavedMessages"));
+        assertTrue(bare(read("../../../khandaq-ios/Antidote/AirViews.swift")).contains(
+                bare("if savedNotes { line = String(localized: \"air_net_band_offline_line_saved\") }")));
     }
 
     private static void between(final String layout, final String above, final String below)

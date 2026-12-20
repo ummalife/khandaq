@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Ağ yok</string>
     <string name="air_network_title_restricted">Bu internet üzerinden bağlantı yok</string>
     <string name="air_no_network_note">Mesajlar ve dosyalar bekleyecek, yeniden çevrimiçi olduğunuzda kendiliğinden gönderilecek.</string>
+    <string name="air_no_network_note_saved">Notlar yalnızca bu cihazda kalır ve ağ gerektirmez.</string>
     <string name="air_no_network_back">Yeniden çevrimiçi</string>
     <string name="air_network_meaning_direct">Mesajlar hemen, doğrudan karşı telefona gider.</string>
     <string name="air_network_meaning_relay">Mesajlar hemen bir aktarıcı üzerinden gider: bu ağ doğrudan yolu kapatıyor, ancak iletim bundan etkilenmez.</string>

@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Àwọn ìfiránṣẹ́ àti fáìlì yóò dúró, wọn yóò sì lọ fúnra wọn ní kété tí ẹ bá padà sórí ayélujára.";
 
+"air_net_band_offline_line_saved" = "Àwọn àkọsílẹ̀ wà lórí ẹ̀rọ yìí nìkan, wọn kò nílò nẹ́tíwọ́ọ̀kì.";
+
 "air_net_band_connecting" = "Ó ń sopọ̀";
 
 "air_net_band_back" = "Ẹ ti padà sórí ayélujára";

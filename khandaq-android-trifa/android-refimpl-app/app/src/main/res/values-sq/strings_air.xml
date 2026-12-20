@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Pa rrjet</string>
     <string name="air_network_title_restricted">Pa lidhje përmes këtij interneti</string>
     <string name="air_no_network_note">Mesazhet dhe skedarët do të presin dhe do të nisen vetë sapo të jeni sërish në linjë.</string>
+    <string name="air_no_network_note_saved">Shënimet mbeten vetëm në këtë pajisje dhe nuk kanë nevojë për rrjet.</string>
     <string name="air_no_network_back">Sërish në linjë</string>
     <string name="air_network_meaning_direct">Mesazhet nisen menjëherë, drejt e te telefoni i personit tjetër.</string>
     <string name="air_network_meaning_relay">Mesazhet nisen menjëherë përmes një releje: ky rrjet e mbyll rrugën e drejtpërdrejtë, por dorëzimi nuk vuan.</string>

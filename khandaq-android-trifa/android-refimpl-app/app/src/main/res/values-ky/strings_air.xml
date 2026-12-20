@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Тармак жок</string>
     <string name="air_network_title_restricted">Бул интернет аркылуу байланыш жок</string>
     <string name="air_no_network_note">Билдирүүлөр жана файлдар күтүп турат жана сиз кайра онлайн болгондо өзү эле жөнөп кетет.</string>
+    <string name="air_no_network_note_saved">Жазмалар ушул түзмөктө гана калат, аларга тармак керек эмес.</string>
     <string name="air_no_network_back">Кайра онлайн</string>
     <string name="air_network_meaning_direct">Билдирүүлөр дароо, түз эле башка телефонго жөнөйт.</string>
     <string name="air_network_meaning_relay">Билдирүүлөр дароо ретранслятор аркылуу жөнөйт: бул тармак түз жолду жаап турат, бирок жеткирүүгө зыян жок.</string>

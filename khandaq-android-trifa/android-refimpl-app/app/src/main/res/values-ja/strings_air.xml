@@ -469,6 +469,7 @@
     <string name="air_network_title_offline">ネットワークなし</string>
     <string name="air_network_title_restricted">このインターネット回線では接続できません</string>
     <string name="air_no_network_note">メッセージとファイルは待機し、オンラインに戻ると自動で送信されます。</string>
+    <string name="air_no_network_note_saved">メモはこの端末にのみ保存され、ネットワークは不要です。</string>
     <string name="air_no_network_back">オンラインに戻りました</string>
     <string name="air_network_meaning_direct">メッセージは相手のスマートフォンへ直接、すぐに届きます。</string>
     <string name="air_network_meaning_relay">メッセージはリレーを経由してすぐに届きます。このネットワークでは直接の経路が閉じられていますが、配信に影響はありません。</string>

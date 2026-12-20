@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Желі жоқ</string>
     <string name="air_network_title_restricted">Бұл интернет арқылы байланыс жоқ</string>
     <string name="air_no_network_note">Хабарлар мен файлдар күтіп тұрады да, желіге қайта қосылғанда өздігінен жіберіледі.</string>
+    <string name="air_no_network_note_saved">Жазбалар тек осы құрылғыда қалады, оларға желі керек емес.</string>
     <string name="air_no_network_back">Желі қалпына келді</string>
     <string name="air_network_meaning_direct">Хабарлар бірден, тікелей басқа телефонға жіберіледі.</string>
     <string name="air_network_meaning_relay">Хабарлар бірден ретранслятор арқылы жіберіледі: бұл желі тікелей жолды жабады, бірақ жеткізуге әсер етпейді.</string>

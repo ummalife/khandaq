@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Tor ýok</string>
     <string name="air_network_title_restricted">Bu internet arkaly baglanyşyk ýok</string>
     <string name="air_no_network_note">Habarlar we faýllar garaşar we siz täzeden onlaýn bolanyňyzda özbaşdak gider.</string>
+    <string name="air_no_network_note_saved">Bellikler diňe bu enjamda galýar we olara tor gerek däl.</string>
     <string name="air_no_network_back">Täzeden onlaýn</string>
     <string name="air_network_meaning_direct">Habarlar derrew, göni beýleki telefona gidýär.</string>
     <string name="air_network_meaning_relay">Habarlar derrew aralykçy arkaly gidýär: bu tor göni ýoly ýapýar, ýöne gowşurmak munuň bilen zyýan çekmeýär.</string>

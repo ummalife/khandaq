@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Los mensajes y archivos esperarán y saldrán solos cuando vuelvas a estar en línea.";
 
+"air_net_band_offline_line_saved" = "Las notas se quedan solo en este dispositivo y no necesitan red.";
+
 "air_net_band_connecting" = "Conectando";
 
 "air_net_band_back" = "De nuevo en línea";

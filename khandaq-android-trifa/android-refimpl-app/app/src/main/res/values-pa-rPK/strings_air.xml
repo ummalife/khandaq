@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">نیٹ ورک نہیں</string>
     <string name="air_network_title_restricted">ایس انٹرنیٹ راہیں کوئی کنکشن نہیں</string>
     <string name="air_no_network_note">سنیہے تے فائلاں اڈیکݨ گے تے تہاڈے دوبارہ آن لائن ہوندیاں ای آپے ٹر جاݨ گے۔</string>
+    <string name="air_no_network_note_saved">نوٹ صرف ایس ڈیوائس اُتے رہندے نیں، اینہاں نوں نیٹ ورک دی لوڑ نہیں۔</string>
     <string name="air_no_network_back">فیر آن لائن</string>
     <string name="air_network_meaning_direct">سنیہے فوراً، سدھے دوجے فون تک جاندے نیں۔</string>
     <string name="air_network_meaning_relay">سنیہے فوراً ریلے راہیں جاندے نیں: ایہہ نیٹ ورک سدھا رستہ بند کردا اے، تے اپڑن وچ کوئی فرق نہیں پیندا۔</string>

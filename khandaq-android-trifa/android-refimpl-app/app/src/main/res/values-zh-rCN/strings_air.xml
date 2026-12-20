@@ -488,6 +488,7 @@
     <string name="air_network_title_offline">无网络</string>
     <string name="air_network_title_restricted">无法通过此网络连接</string>
     <string name="air_no_network_note">消息和文件会等待，恢复联网后自动发出。</string>
+    <string name="air_no_network_note_saved">笔记只保存在此设备上，无需网络。</string>
     <string name="air_no_network_back">已恢复联网</string>
     <string name="air_network_meaning_direct">消息立即发出，直接到达对方的手机。</string>
     <string name="air_network_meaning_relay">消息立即发出，经中继服务器转发：当前网络不允许直连，但不影响送达。</string>

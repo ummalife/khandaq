@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "メッセージとファイルは待機し、オンラインに戻ると自動で送信されます。";
 
+"air_net_band_offline_line_saved" = "メモはこの端末にのみ保存され、ネットワークは不要です。";
+
 "air_net_band_connecting" = "接続中";
 
 "air_net_band_back" = "オンラインに戻りました";

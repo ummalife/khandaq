@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Jumbe na faili zitasubiri na kuondoka zenyewe utakaporudi mtandaoni.";
 
+"air_net_band_offline_line_saved" = "Madokezo yanabaki kwenye kifaa hiki tu na hayahitaji mtandao.";
+
 "air_net_band_connecting" = "Inaunganisha";
 
 "air_net_band_back" = "Umerudi mtandaoni";

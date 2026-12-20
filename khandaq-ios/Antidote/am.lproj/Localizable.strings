@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "መልእክቶች እና ፋይሎች ይጠብቃሉ፤ እንደገና መስመር ላይ ሲገቡ በራሳቸው ይላካሉ።";
 
+"air_net_band_offline_line_saved" = "ማስታወሻዎች በዚህ መሣሪያ ላይ ብቻ ይቆያሉ፤ አውታረ መረብ አያስፈልጋቸውም።";
+
 "air_net_band_connecting" = "በመገናኘት ላይ";
 
 "air_net_band_back" = "እንደገና መስመር ላይ";

@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Shabakad ma jirto</string>
     <string name="air_network_title_restricted">Xiriir lagama helo internetkan</string>
     <string name="air_no_network_note">Fariimaha iyo faylasha way sugi doonaan, waxayna iskood u bixi doonaan marka aad khadka dib ugu soo laabato.</string>
+    <string name="air_no_network_note_saved">Qoraallada qalabkan oo keliya ayay ku jiraan, uma baahna shabakad.</string>
     <string name="air_no_network_back">Dib ugu soo laabtay khadka</string>
     <string name="air_network_meaning_direct">Fariimuhu isla markiiba way baxaan, toos ayayna ugu tagaan taleefanka kale.</string>
     <string name="air_network_meaning_relay">Fariimuhu isla markiiba way baxaan iyagoo gudbiye maraya: shabakaddani waxay xirtaa jidka tooska ah, gaarsiintuna waxba uma dhimanto.</string>

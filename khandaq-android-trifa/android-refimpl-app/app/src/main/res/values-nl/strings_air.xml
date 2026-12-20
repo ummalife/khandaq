@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Geen netwerk</string>
     <string name="air_network_title_restricted">Geen verbinding via dit internet</string>
     <string name="air_no_network_note">Berichten en bestanden wachten en worden vanzelf verstuurd zodra je weer online bent.</string>
+    <string name="air_no_network_note_saved">Notities blijven alleen op dit apparaat en hebben geen netwerk nodig.</string>
     <string name="air_no_network_back">Weer online</string>
     <string name="air_network_meaning_direct">Berichten worden meteen rechtstreeks naar de andere telefoon verstuurd.</string>
     <string name="air_network_meaning_relay">Berichten worden meteen via een relay verstuurd: dit netwerk sluit de directe route af, en de bezorging lijdt er niet onder.</string>

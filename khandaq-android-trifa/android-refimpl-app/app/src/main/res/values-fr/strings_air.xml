@@ -497,6 +497,7 @@
     <string name="air_network_title_offline">Pas de réseau</string>
     <string name="air_network_title_restricted">Pas de connexion via cet accès Internet</string>
     <string name="air_no_network_note">Les messages et les fichiers attendront et partiront tout seuls dès que vous serez de nouveau en ligne.</string>
+    <string name="air_no_network_note_saved">Les notes restent uniquement sur cet appareil et n’ont pas besoin du réseau.</string>
     <string name="air_no_network_back">De nouveau en ligne</string>
     <string name="air_network_meaning_direct">Les messages partent immédiatement, directement vers l’autre téléphone.</string>
     <string name="air_network_meaning_relay">Les messages partent immédiatement via un relais : ce réseau ferme le chemin direct, et la distribution n’en souffre pas.</string>

@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Hakuna mtandao</string>
     <string name="air_network_title_restricted">Hakuna muunganisho kupitia intaneti hii</string>
     <string name="air_no_network_note">Jumbe na faili zitasubiri na kuondoka zenyewe utakaporudi mtandaoni.</string>
+    <string name="air_no_network_note_saved">Madokezo yanabaki kwenye kifaa hiki tu na hayahitaji mtandao.</string>
     <string name="air_no_network_back">Umerudi mtandaoni</string>
     <string name="air_network_meaning_direct">Jumbe huondoka mara moja, moja kwa moja hadi kwenye simu ya mtu mwingine.</string>
     <string name="air_network_meaning_relay">Jumbe huondoka mara moja kupitia kituo cha kupitisha: mtandao huu unafunga njia ya moja kwa moja, na uwasilishaji hauathiriki.</string>

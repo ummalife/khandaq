@@ -1356,6 +1356,7 @@
   "Not usable": "ጥቅም ላይ ሊውል አይችልም",
   "Not yet": "ገና የለም",
   "Notes about joins, leaves and changes of the group are removed from this device.": "ስለ መቀላቀል፣ መውጣት እና የቡድኑ ለውጦች የሚገልጹ ማስታወሻዎች ከዚህ መሣሪያ ይወገዳሉ።",
+  "Notes stay only on this device and need no network.": "ማስታወሻዎች በዚህ መሣሪያ ላይ ብቻ ይቆያሉ፤ አውታረ መረብ አያስፈልጋቸውም።",
   "Nothing came from {1} for a minute.": "ለአንድ ደቂቃ ከ{1} ምንም አልመጣም።",
   "Nothing found": "ምንም አልተገኘም",
   "Nothing here yet": "እዚህ እስካሁን ምንም የለም",

@@ -1353,6 +1353,7 @@
   "Not usable": "使用できません",
   "Not yet": "まだありません",
   "Notes about joins, leaves and changes of the group are removed from this device.": "参加、退出、グループの変更に関するメッセージが、この端末から削除されます。",
+  "Notes stay only on this device and need no network.": "メモはこの端末にのみ保存され、ネットワークは不要です。",
   "Nothing came from {1} for a minute.": "{1}から1分間データが届きませんでした。",
   "Nothing found": "見つかりませんでした",
   "Nothing here yet": "まだ何もありません",

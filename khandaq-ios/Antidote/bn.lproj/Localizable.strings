@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "মেসেজ ও ফাইল অপেক্ষা করবে, আপনি আবার অনলাইনে এলে নিজে থেকেই চলে যাবে।";
 
+"air_net_band_offline_line_saved" = "নোটগুলো শুধু এই ডিভাইসেই থাকে, নেটওয়ার্ক লাগে না।";
+
 "air_net_band_connecting" = "সংযোগ হচ্ছে";
 
 "air_net_band_back" = "আবার অনলাইনে";

@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Kein Netzwerk</string>
     <string name="air_network_title_restricted">Keine Verbindung über diesen Internetzugang</string>
     <string name="air_no_network_note">Nachrichten und Dateien warten und werden von selbst gesendet, sobald Sie wieder online sind.</string>
+    <string name="air_no_network_note_saved">Notizen bleiben nur auf diesem Gerät und brauchen kein Netzwerk.</string>
     <string name="air_no_network_back">Wieder online</string>
     <string name="air_network_meaning_direct">Nachrichten gehen sofort direkt auf das andere Smartphone.</string>
     <string name="air_network_meaning_relay">Nachrichten gehen sofort über ein Relay: Dieses Netzwerk sperrt den direkten Weg, die Zustellung leidet darunter nicht.</string>

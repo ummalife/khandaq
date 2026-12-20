@@ -469,6 +469,7 @@
     <string name="air_network_title_offline">Kò sí nẹ́tíwọ́ọ̀kì</string>
     <string name="air_network_title_restricted">Kò sí ìsopọ̀ nípasẹ̀ íńtánẹ́ẹ̀tì yìí</string>
     <string name="air_no_network_note">Àwọn ìfiránṣẹ́ àti fáìlì yóò dúró, wọn yóò sì lọ fúnra wọn ní kété tí ẹ bá padà sórí ayélujára.</string>
+    <string name="air_no_network_note_saved">Àwọn àkọsílẹ̀ wà lórí ẹ̀rọ yìí nìkan, wọn kò nílò nẹ́tíwọ́ọ̀kì.</string>
     <string name="air_no_network_back">Ẹ ti padà sórí ayélujára</string>
     <string name="air_network_meaning_direct">Àwọn ìfiránṣẹ́ ń lọ lẹ́sẹ̀kẹsẹ̀, tààrà sí fóònù ẹni kejì.</string>
     <string name="air_network_meaning_relay">Àwọn ìfiránṣẹ́ ń lọ lẹ́sẹ̀kẹsẹ̀ nípasẹ̀ alárinà: nẹ́tíwọ́ọ̀kì yìí ti ọ̀nà tààrà pa, ìfijíṣẹ́ kò sì ní ìṣòro.</string>

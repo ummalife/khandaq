@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Peyam û pel dê li bendê bimînin û gava hûn dîsa serhêl bibin, dê bi serê xwe biçin.";
 
+"air_net_band_offline_line_saved" = "Têbînî tenê li ser vê amûrê dimînin û pêdiviya wan bi torê tune.";
+
 "air_net_band_connecting" = "Tê girêdan";
 
 "air_net_band_back" = "Dîsa serhêl";

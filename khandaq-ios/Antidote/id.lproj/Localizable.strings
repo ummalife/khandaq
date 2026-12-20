@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Pesan dan file akan menunggu dan terkirim dengan sendirinya begitu Anda online kembali.";
 
+"air_net_band_offline_line_saved" = "Catatan hanya tersimpan di perangkat ini dan tidak memerlukan jaringan.";
+
 "air_net_band_connecting" = "Menghubungkan";
 
 "air_net_band_back" = "Online kembali";

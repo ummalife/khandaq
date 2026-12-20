@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Poruke i datoteke će čekati i same otići kad se ponovo povežete.";
 
+"air_net_band_offline_line_saved" = "Bilješke ostaju samo na ovom uređaju i ne treba im mreža.";
+
 "air_net_band_connecting" = "Povezivanje";
 
 "air_net_band_back" = "Ponovo na mreži";

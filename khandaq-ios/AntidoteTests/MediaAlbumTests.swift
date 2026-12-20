@@ -1380,10 +1380,11 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(asked, [try XCTUnwrap(failedId)])
     }
 
-    /// KHANDAQ (20.12.2026, main): the viewer's Forward is the glyph of the message menu's Forward, marked to mirror,
-    /// so it points the way the app's language runs, as the menu's does (#1898): right in a layout left to right, left
-    /// in one right to left, as the screen draws it. The system's arrow it had pointed right in Arabic too. Each way
-    /// is given here as AppLanguage gives it, whatever the tests before left (TestViewDirection).
+    /// KHANDAQ (20.12.2026, main): the viewer's Forward is the glyph of the message menu's Forward and points the way
+    /// the button lays itself out, as the menu's points the way the app's language runs (#1898): right in a layout left
+    /// to right, left in one right to left, as the screen draws it, whatever the direction of its window's traits (the
+    /// language the app started in) and whatever the tests before left. The system's arrow it had pointed right in
+    /// Arabic too. Drawn mirrored, not marked to mirror (MediaViewerForwardButton).
     func testForwardOfTheViewerPointsTheWayTheLanguageRuns() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
         try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
@@ -1393,18 +1394,14 @@ final class MediaAlbumViewerTests: XCTestCase {
         let (gallery, window) = try shownGallery([item], at: 0)
         defer { window.isHidden = true }
         let forward = try XCTUnwrap(forwardButton(in: gallery.view), "the viewer has no Forward")
-        let glyph = try XCTUnwrap(forward.image(for: .normal), "Forward has no glyph")
-        XCTAssertTrue(glyph.flipsForRightToLeftLayoutDirection, "Forward of the viewer does not mirror right to left")
-        let menus = try XCTUnwrap(ChatReactionPopup.sharedGlyph(for: "arrowshape.turn.up.right"),
-                                  "the menu has no Forward")
-        XCTAssertEqual(try opacity(of: glyph), try opacity(of: menus), "Forward of the viewer is not the menu's")
 
-        // The button waits for its action (hidden), so it is shown here only to be drawn, each way: turned as
-        // AppLanguage turns every view, the button and the view of its glyph (semanticContentAttribute), and so in the
-        // tests' hand (TestViewDirection.views). KHANDAQ (20.12.2026, window ihrj): a view the hand gave a direction as
-        // it came into a window takes the hand's again in each window it comes into, and drawing with the screen's
-        // updates (drawHierarchy) brings the button's views into one. In the full run of 143048 a test before had left
-        // the hand left to right, and the glyph was turned back and drawn unmirrored right to left.
+        // The button waits for its action (hidden), so it is shown here only to be drawn. Each way is set here, not
+        // left to the run: the button and the views in it turned as AppLanguage turns every view
+        // (semanticContentAttribute), and so in the tests' hand (TestViewDirection.views), in a window whose traits
+        // run each way (traitOverrides, iOS 17 on). KHANDAQ (20.12.2026, window ihrj): a view the hand gave a direction
+        // as it came into a window takes the hand's again in each window it comes into, and drawing with the screen's
+        // updates (drawHierarchy) brings the button's views into one; in the full run of 143048 a test before had
+        // left the hand left to right.
         let hidden = forward.isHidden
         let hand = TestViewDirection.views
         forward.isHidden = false
@@ -1413,29 +1410,44 @@ final class MediaAlbumViewerTests: XCTestCase {
             turn(forward, .unspecified)
             TestViewDirection.views = hand
         }
+        let symbol = "arrowshape.turn.up.right"
+        let side = MediaGalleryViewController.forwardGlyphSide
         let ways: [(UISemanticContentAttribute, Bool)] = [(.forceLeftToRight, true), (.forceRightToLeft, false)]
-        for (attribute, pointsRight) in ways {
-            let way = pointsRight ? "left to right" : "right to left"
-            TestViewDirection.views = attribute
-            turn(forward, attribute)
-            forward.setNeedsLayout()
-            forward.layoutIfNeeded()
-            turn(forward, attribute)
-            let runs: UIUserInterfaceLayoutDirection = pointsRight ? .leftToRight : .rightToLeft
-            XCTAssertEqual(forward.imageView?.effectiveUserInterfaceLayoutDirection, runs,
-                           "the glyph of Forward does not run \(way)")
-            let picture = UIGraphicsImageRenderer(bounds: forward.bounds).image { _ in
-                _ = forward.drawHierarchy(in: forward.bounds, afterScreenUpdates: true)
+        for traits in [UITraitEnvironmentLayoutDirection.leftToRight, .rightToLeft] {
+            if #available(iOS 17.0, *) {
+                window.traitOverrides.layoutDirection = traits
             }
-            XCTAssertEqual(forward.imageView?.effectiveUserInterfaceLayoutDirection, runs,
-                           "the glyph of Forward was turned back while it was drawn, \(way)")
-            let (left, right) = try edgeSpans(ofTheGlyphIn: picture)
-            let says = "\(way): the ends of the glyph span \(left) at the left and \(right) at the right"
-            if pointsRight {
-                XCTAssertLessThanOrEqual(right * 2, left, "Forward does not point right, \(says)")
-            }
-            else {
-                XCTAssertLessThanOrEqual(left * 2, right, "Forward does not point left, \(says)")
+            for (attribute, pointsRight) in ways {
+                let way = (pointsRight ? "left to right" : "right to left")
+                    + (traits == .rightToLeft ? " in a window right to left" : " in a window left to right")
+                TestViewDirection.views = attribute
+                turn(forward, attribute)
+                forward.setNeedsLayout()
+                forward.layoutIfNeeded()
+                let runs: UIUserInterfaceLayoutDirection = pointsRight ? .leftToRight : .rightToLeft
+                XCTAssertEqual(forward.effectiveUserInterfaceLayoutDirection, runs, "Forward does not run \(way)")
+                let glyph = try XCTUnwrap(forward.image(for: .normal), "Forward has no glyph, \(way)")
+                XCTAssertFalse(glyph.flipsForRightToLeftLayoutDirection, "Forward is marked to mirror, \(way)")
+                // The menu's glyph drawn that way in the traits of the button, as the button draws its own.
+                var menus: UIImage?
+                forward.traitCollection.performAsCurrent {
+                    menus = ChatReactionPopup.sharedGlyph(for: symbol, side: side, rightToLeft: !pointsRight)
+                }
+                XCTAssertEqual(try opacity(of: glyph), try opacity(of: XCTUnwrap(menus, "the menu has no Forward")),
+                               "Forward of the viewer is not the menu's, \(way)")
+                let picture = UIGraphicsImageRenderer(bounds: forward.bounds).image { _ in
+                    _ = forward.drawHierarchy(in: forward.bounds, afterScreenUpdates: true)
+                }
+                XCTAssertEqual(forward.effectiveUserInterfaceLayoutDirection, runs,
+                               "Forward was turned back while it was drawn, \(way)")
+                let (left, right) = try edgeSpans(ofTheGlyphIn: picture)
+                let says = "\(way): the ends of the glyph span \(left) at the left and \(right) at the right"
+                if pointsRight {
+                    XCTAssertLessThanOrEqual(right * 2, left, "Forward does not point right, \(says)")
+                }
+                else {
+                    XCTAssertLessThanOrEqual(left * 2, right, "Forward does not point left, \(says)")
+                }
             }
         }
     }

@@ -6267,8 +6267,10 @@ extension SwipeAndLanguageUITests {
                          groupWords: "ты с нами?", albumCaption: "Вид с перевала"),
     ]
 
-    /// The way out of a question of the system, in the languages of the films: never Allow.
-    fileprivate static let promoDeclineTitles = ["Don't Allow", "Не разрешать", "Not Now", "Не сейчас"]
+    /// The way out of a question of the system, in the languages of the films: never Allow. iOS writes the English one
+    /// with the typographic apostrophe: with the straight one alone nothing matched, and XCTest's own handler of a
+    /// question nobody answers tapped Allow.
+    fileprivate static let promoDeclineTitles = ["Don’t Allow", "Don't Allow", "Не разрешать", "Not Now", "Не сейчас"]
 
     /// KHANDAQ (20.12.2026, the owner's promo films: _work/promo/SCRIPTS-ru.md and SCRIPTS-en.md, films 1 to 4): the
     /// walks the run films, each into a file of its own, at the pace of a person: a second or so a step, a name typed a

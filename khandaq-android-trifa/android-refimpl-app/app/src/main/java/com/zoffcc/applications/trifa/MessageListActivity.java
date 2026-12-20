@@ -3452,15 +3452,22 @@ public class MessageListActivity extends KqActivity
                 orma.updateFiletransfer().idEq(m.filetransfer_id).filesize(bytes).execute();
             }
             final File file = result.file;
+            String path = m.filename_fullpath;
+            String text = m.text;
             if ((file != null) && !file.getAbsolutePath().equals(m.filename_fullpath))
             {
                 // KHANDAQ (MED-25, docs/MEDIA-METADATA.md section 7): a photo or a video goes under a media item's
                 // name, not the one it was picked with.
+                path = file.getAbsolutePath();
+                text = HelperFiletransfer.buildOutgoingFileMessageText(app, file.getName(), bytes);
                 orma.updateFiletransfer().idEq(m.filetransfer_id).file_name(file.getName()).execute();
-                orma.updateMessage().idEq(m.id).filename_fullpath(file.getAbsolutePath())
-                    .text(HelperFiletransfer.buildOutgoingFileMessageText(app, file.getName(), bytes)).execute();
+                orma.updateMessage().idEq(m.id).filename_fullpath(path).text(text).execute();
             }
             orma.updateMessage().idEq(m.id).ft_outgoing_preparing(false).ft_outgoing_queued(true).execute();
+            // KHANDAQ (QA 20.12.2026, after #1905): before the list is told, so that a row read before (m, preparing at
+            // the reserved place) and handed to it late is put right (MessagelistAdapter).
+            OutgoingFilePreparation.SETTLED.put(
+                    m.id, new OutgoingFilePreparation.DirectSettled(m.filename_fullpath, path, text));
             job.markQueued();
             update_single_message_from_messge_id(m.id, true);
             return true;

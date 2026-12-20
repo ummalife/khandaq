@@ -4,8 +4,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
-import androidx.annotation.Nullable;
-
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
@@ -13,10 +11,7 @@ import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
@@ -45,33 +40,21 @@ final class GroupOutgoingCopy
     /** keyLike pattern of PREPARING_PREFIX: its "_" escaped, as LIKE reads it as any character. */
     private static final String PREPARING_LIKE = "kqngcprep\\_%";
 
-    /** How many rows {@link #SETTLED} keeps: a row read before its copy ended comes to the list within seconds. */
-    static final int SETTLED_KEPT = 32;
     /**
      * KHANDAQ (QA 20.12.2026, the 0.2.115 pass on Android 11, after #1905): the rows whose copy took another name or
-     * size ({@link #renamed}, {@link #complete}), by id, the latest last. A row read before that and handed to the list
-     * after complete() had drawn the row again still named the reserved place, where no file is: the photo stood blank.
-     * add_single_group_message_from_messge_id reads the row at once, then waits for the list while the preview is in
-     * front (the fragment is null until onResume), and a load of the log may read before the copy ends and show after
-     * it. The list puts such a row right as it takes it ({@link #settle}). Not private only so that a test can
-     * empty it.
+     * size ({@link #renamed}, {@link #complete}), as a person's (OutgoingFilePreparation.SettledRows): a row read
+     * before that and handed to the list after complete() had drawn the row again still named the reserved place,
+     * where no file is, and the photo stood blank. GroupMessagelistAdapter puts such a row right as it takes it.
      */
-    static final Map<Long, Settled> SETTLED = Collections.synchronizedMap(
-            new LinkedHashMap<Long, Settled>(16, 0.75f, false)
-            {
-                @Override
-                protected boolean removeEldestEntry(final Map.Entry<Long, Settled> eldest)
-                {
-                    return size() > SETTLED_KEPT;
-                }
-            });
+    static final OutgoingFilePreparation.SettledRows<GroupMessage, Settled> SETTLED =
+            new OutgoingFilePreparation.SettledRows<>(row -> row.id);
 
     private GroupOutgoingCopy()
     {
     }
 
     /** A row as a reader saw it before its copy ended (the reserved place, the size given at Send), and as it is. */
-    static final class Settled
+    static final class Settled implements OutgoingFilePreparation.SettledRow<GroupMessage>
     {
         final String readPath;
         final long readSize;
@@ -91,9 +74,20 @@ final class GroupOutgoingCopy
         }
 
         /** Whether {@code row} was read before the copy ended: it names the reserved place at the size of then. */
-        boolean readBefore(final GroupMessage row)
+        @Override
+        public boolean readBefore(final GroupMessage row)
         {
             return Objects.equals(row.filename_fullpath, readPath) && (row.filesize == readSize);
+        }
+
+        /** {@code row} takes its copy's name, line and size. */
+        @Override
+        public void putRight(final GroupMessage row)
+        {
+            row.file_name = fileName;
+            row.filename_fullpath = path;
+            row.text = text;
+            row.filesize = size;
         }
     }
 
@@ -410,40 +404,6 @@ final class GroupOutgoingCopy
             Log.i(TAG, "complete:read:EE:" + e.getMessage());
         }
         HelperGroup.refresh_group_file_row(m.group_identifier, m.msg_id_hash);
-    }
-
-    /**
-     * KHANDAQ (QA 20.12.2026): a row as the list takes it (GroupMessagelistAdapter: add_item, add_list_clear,
-     * update_item). One read before its copy ended, which names the reserved place at the size of then, takes its
-     * copy's name, line and size; any other row stays as it is. Main thread.
-     */
-    static void settle(@Nullable final GroupMessage row)
-    {
-        if ((row == null) || SETTLED.isEmpty())
-        {
-            return;
-        }
-        final Settled settled = SETTLED.get(row.id);
-        if ((settled != null) && settled.readBefore(row))
-        {
-            row.file_name = settled.fileName;
-            row.filename_fullpath = settled.path;
-            row.text = settled.text;
-            row.filesize = settled.size;
-        }
-    }
-
-    /** {@link #settle} for each row of a log the list takes. */
-    static void settleAll(@Nullable final List<GroupMessage> rows)
-    {
-        if ((rows == null) || SETTLED.isEmpty())
-        {
-            return;
-        }
-        for (final GroupMessage row : rows)
-        {
-            settle(row);
-        }
     }
 
     /**

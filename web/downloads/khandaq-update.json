@@ -4,36 +4,36 @@
     "android": {
       "channels": {
         "direct": {
-          "build": 10970,
+          "build": 10980,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "يعمل Khandaq من جديد على Android من 8 إلى 12، وتم التحقق على Android 9 و11: منذ الإصدار 0.2.102 كانت شاشة البدء تُفتح مرة بعد مرة ولا يفتح التطبيق. البدء الآن سلس من شاشة البدء حتى قائمة المحادثات، وعند فتح الملف الشخصي تظهر بلاطة التطبيق. معرض المحادثة يتصفح كل الصور والفيديو وينزّل في مكانه. رمز QR الخاص بك يزداد سطوعًا فقط عند الضغط على زر السطوع. الرسالة الصوتية في الإشعار تُسمّى رسالة صوتية. زر النزول يظهر على بعد نصف شاشة من النهاية.",
-            "en": "Khandaq starts again on Android 8 to 12, checked on Android 9 and 11: since 0.2.102 its launch screen there opened again and again and the app did not open. The start is smooth, and opening a profile shows the app's tile. The gallery of a chat pages through every photo and video and downloads in place. My QR code gets brighter only when you tap Brightness. A voice note in a notification says Voice message. The down button waits until you are half a screen from the end.",
-            "ru": "Khandaq снова запускается на Android с 8 по 12, проверено на Android 9 и 11: с версии 0.2.102 экран запуска там открывался снова и снова, и приложение не открывалось. Запуск плавный, от заставки до списка чатов, а при открытии профиля видна плитка приложения. Галерея чата листает все фото и видео и скачивает на месте. «Мой QR-код» становится ярче только по кнопке «Яркость». Голосовое в уведомлении называется «Голосовое сообщение». Кнопка «вниз» появляется в полуэкране от конца.",
-            "zh-Hans": "Khandaq 在 Android 8 至 12 上重新可以启动（已在 Android 9 和 11 上验证）：从 0.2.102 起，那里的启动画面会反复重开，应用无法打开。现在从启动画面到聊天列表的启动很流畅，打开个人资料时显示应用方块。聊天图库可以翻看所有照片和视频，并就地下载。“我的二维码”只在点按“亮度”时才变亮。通知中的语音消息显示为“语音消息”。“向下”按钮在距末尾半屏时才出现。"
+            "ar": "على Android من 8 إلى 13، لم تعد المحادثة التي يُرسَل فيها ملف أو يُستقبَل تُغلق Khandaq. تُعدَّل الرسالة التي ما زالت في الطريق مباشرة في حقل الكتابة. لم يعد Khandaq يطلب الوصول إلى الصور عند البدء: لوحة المرفقات تطلبه عند الضغط على «عرض الصور الأخيرة». مظهر جديد لصفحات رمز PIN ومفتاح الاسترداد وأسئلة جهة الاتصال واختيار الحالة ورأس الإعدادات وأشرطة النظام. أحرف الأوزبكية بلا فراغات.",
+            "en": "On Android 8 to 13, a chat where a file is being sent or received no longer closes Khandaq. A message still on its way is edited right in the message field. Khandaq no longer asks for photos at start: the attach sheet asks when you tap Show recent photos. New look for the PIN and recovery key pages, contact questions, the status chooser, the Settings header and the system bars. Uzbek letters without gaps.",
+            "ru": "На Android с 8 по 13 чат, где файл отправляется или принимается, больше не закрывает Khandaq. Сообщение в пути правится прямо в поле ввода. Khandaq больше не спрашивает про фото при запуске: панель вложений спросит по плитке «Показать недавние фото». Новый вид у страниц PIN и ключа восстановления, вопросов о контакте, выбора статуса, шапки настроек и системных панелей. Узбекские буквы без пробелов.",
+            "zh-Hans": "在 Android 8 至 13 上，正在发送或接收文件的聊天不再让 Khandaq 关闭。仍在传送中的消息现在直接在输入框中编辑。Khandaq 启动时不再请求照片权限：附件面板会在你点按“显示最近的照片”时再询问。PIN 和恢复密钥页面、联系人询问、状态选择、设置标题栏和系统栏换上新外观。乌兹别克语字母不再有空隙。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "version": "0.2.114"
+          "version": "0.2.115"
         },
         "play": {
-          "build": 10970,
+          "build": 10980,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "يعمل Khandaq من جديد على Android من 8 إلى 12، وتم التحقق على Android 9 و11: منذ الإصدار 0.2.102 كانت شاشة البدء تُفتح مرة بعد مرة ولا يفتح التطبيق. البدء الآن سلس من شاشة البدء حتى قائمة المحادثات، وعند فتح الملف الشخصي تظهر بلاطة التطبيق. معرض المحادثة يتصفح كل الصور والفيديو وينزّل في مكانه. رمز QR الخاص بك يزداد سطوعًا فقط عند الضغط على زر السطوع. الرسالة الصوتية في الإشعار تُسمّى رسالة صوتية. زر النزول يظهر على بعد نصف شاشة من النهاية.",
-            "en": "Khandaq starts again on Android 8 to 12, checked on Android 9 and 11: since 0.2.102 its launch screen there opened again and again and the app did not open. The start is smooth, and opening a profile shows the app's tile. The gallery of a chat pages through every photo and video and downloads in place. My QR code gets brighter only when you tap Brightness. A voice note in a notification says Voice message. The down button waits until you are half a screen from the end.",
-            "ru": "Khandaq снова запускается на Android с 8 по 12, проверено на Android 9 и 11: с версии 0.2.102 экран запуска там открывался снова и снова, и приложение не открывалось. Запуск плавный, от заставки до списка чатов, а при открытии профиля видна плитка приложения. Галерея чата листает все фото и видео и скачивает на месте. «Мой QR-код» становится ярче только по кнопке «Яркость». Голосовое в уведомлении называется «Голосовое сообщение». Кнопка «вниз» появляется в полуэкране от конца.",
-            "zh-Hans": "Khandaq 在 Android 8 至 12 上重新可以启动（已在 Android 9 和 11 上验证）：从 0.2.102 起，那里的启动画面会反复重开，应用无法打开。现在从启动画面到聊天列表的启动很流畅，打开个人资料时显示应用方块。聊天图库可以翻看所有照片和视频，并就地下载。“我的二维码”只在点按“亮度”时才变亮。通知中的语音消息显示为“语音消息”。“向下”按钮在距末尾半屏时才出现。"
+            "ar": "على Android من 8 إلى 13، لم تعد المحادثة التي يُرسَل فيها ملف أو يُستقبَل تُغلق Khandaq. تُعدَّل الرسالة التي ما زالت في الطريق مباشرة في حقل الكتابة. لم يعد Khandaq يطلب الوصول إلى الصور عند البدء: لوحة المرفقات تطلبه عند الضغط على «عرض الصور الأخيرة». مظهر جديد لصفحات رمز PIN ومفتاح الاسترداد وأسئلة جهة الاتصال واختيار الحالة ورأس الإعدادات وأشرطة النظام. أحرف الأوزبكية بلا فراغات.",
+            "en": "On Android 8 to 13, a chat where a file is being sent or received no longer closes Khandaq. A message still on its way is edited right in the message field. Khandaq no longer asks for photos at start: the attach sheet asks when you tap Show recent photos. New look for the PIN and recovery key pages, contact questions, the status chooser, the Settings header and the system bars. Uzbek letters without gaps.",
+            "ru": "На Android с 8 по 13 чат, где файл отправляется или принимается, больше не закрывает Khandaq. Сообщение в пути правится прямо в поле ввода. Khandaq больше не спрашивает про фото при запуске: панель вложений спросит по плитке «Показать недавние фото». Новый вид у страниц PIN и ключа восстановления, вопросов о контакте, выбора статуса, шапки настроек и системных панелей. Узбекские буквы без пробелов.",
+            "zh-Hans": "在 Android 8 至 13 上，正在发送或接收文件的聊天不再让 Khandaq 关闭。仍在传送中的消息现在直接在输入框中编辑。Khandaq 启动时不再请求照片权限：附件面板会在你点按“显示最近的照片”时再询问。PIN 和恢复密钥页面、联系人询问、状态选择、设置标题栏和系统栏换上新外观。乌兹别克语字母不再有空隙。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.114"
+          "version": "0.2.115"
         }
       },
       "enabled": true
@@ -73,29 +73,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: one Russian line"
+            "en": "- Uzbek letters without gaps"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "246e7d33ed417dd070ea874ac509e72c2bb8dc899e45d7efc9fdec538b53c66b",
-          "size": 43283274,
-          "version": "0.2.114"
+          "sha256": "a99f5afd93e400ed0e4dda2c16053b789ba0a6d4ee7e14a202c6463b16000ed3",
+          "size": 43283064,
+          "version": "0.2.115"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: one Russian line"
+            "en": "- Uzbek letters without gaps"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "26f02d9f840fd416a768dbda89bb64e579b68c5001f25bb8011baec6105f04be",
-          "size": 54709340,
-          "version": "0.2.114"
+          "sha256": "4d1e2e53f7c813c1067d3d649b7db75ee998e7f7e07d7808fd0bd2d0673b2098",
+          "size": 54709298,
+          "version": "0.2.115"
         }
       },
       "enabled": true
@@ -106,15 +106,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: one Russian line"
+            "en": "- Uzbek letters without gaps"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "784e4d99c4286ff1ae9d7d87f50ccd89bb02801578c7c1acb1ef9269a7afa3c9",
-          "size": 34179635,
-          "version": "0.2.114"
+          "sha256": "762ce524ad1649cb4be890c6317dc3ec196c81687336b1fd332291092f7ff78f",
+          "size": 34179572,
+          "version": "0.2.115"
         }
       },
       "enabled": true
@@ -125,34 +125,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: one Russian line"
+            "en": "- Uzbek letters without gaps"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "22bbeecaab9a25902f724a142c021c934fdaabf2072b57c5e8989823c009efde",
-          "size": 21936436,
-          "version": "0.2.114"
+          "sha256": "e02d931a8e3dd4bf17649ccc1c48e7f6b7210044aed4f288cb731a5d2d2fd9d7",
+          "size": 21933884,
+          "version": "0.2.115"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Desktop: one Russian line"
+            "en": "- Uzbek letters without gaps"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-19",
+          "released": "2026-12-20",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "f3b48a6e779226bc4dd7f0ca8ff30692350419473d4c708627b5d4059a7afe21",
-          "size": 30502147,
-          "version": "0.2.114"
+          "sha256": "db18dc138768fe43ab45ba7c938f80168a2698f540664524c6382ec68538930a",
+          "size": 30501718,
+          "version": "0.2.115"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797673162
+  "serial": 1797737748
 }

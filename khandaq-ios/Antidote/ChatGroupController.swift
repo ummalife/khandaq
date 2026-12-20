@@ -1569,6 +1569,12 @@ extension ChatGroupController: UITableViewDataSource {
     /// album drawn by its entry) takes no part in Select: it has no height, and the mark of the row stood out of it,
     /// half a circle under the photo. Its message is picked with the one that draws it.
     func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+        // KHANDAQ (20.12.2026, main): nor does a system line of the group (who came, who left, the timer of
+        // auto-delete), as a service line in a chat with a person: no menu, no Select, nothing to reply to. Android
+        // picks none either. It took the mark of Select, and a tap on it picked it with the messages.
+        if let entry = messageEntryIfPresent(atDisplayIndex: indexPath.row), entry.message.groupSystemMessage {
+            return false
+        }
         return !isFoldedRow(indexPath.row)
     }
 

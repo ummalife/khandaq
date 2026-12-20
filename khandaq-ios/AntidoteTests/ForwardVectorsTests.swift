@@ -591,9 +591,9 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Yusuf\nSalam"])
     }
 
-    /// KHANDAQ (17.12.2026, "nobody" of tools/forwards): a service line of a group, which Select may pick, names no
-    /// member and is not ours: it goes as of nobody, "Forwarded" to people and with the group into Saved Messages, never
-    /// under our name.
+    /// KHANDAQ (17.12.2026, "nobody" of tools/forwards): a service line of a group, which Select picked until
+    /// 20.12.2026, names no member and is not ours: should one go, it goes as of nobody, "Forwarded" to people and with
+    /// the group into Saved Messages, never under our name.
     func testAServiceLineOfAGroupGoesAsOfNobody() throws {
         let words = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
         words.text = "Amina joined the group"

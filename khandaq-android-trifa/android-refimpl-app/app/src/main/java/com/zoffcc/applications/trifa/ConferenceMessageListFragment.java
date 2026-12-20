@@ -245,7 +245,8 @@ public class ConferenceMessageListFragment extends Fragment
                 int totalItemCount = linearLayoutManager.getItemCount();
                 int pastVisibleItems = linearLayoutManager.findFirstVisibleItemPosition();
 
-                scrollDateHeader.setText(adapter.getDateHeaderText(pastVisibleItems));
+                // KHANDAQ (inbox #178): the day of the topmost message; a plate the move began without comes with it.
+                conversationDateHeader.setDay(adapter.getDateHeaderText(pastVisibleItems));
 
                 if (pastVisibleItems + visibleItemCount >= totalItemCount)
                 {

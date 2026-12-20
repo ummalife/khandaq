@@ -266,11 +266,14 @@ final class SelectFoldedRowsTests: XCTestCase {
         return try message(at: date, in: chat) { $0.messageText = text }
     }
 
-    /// The line of the timer we set, drawn from its payload (AutoDeleteWords) in a group as in a person's chat.
+    /// The line of the timer we set, drawn from its payload (AutoDeleteWords) in a group as in a person's chat;
+    /// delivered, as OCTRealmManager writes it (addAutoDeleteLineWithText:payload:inChat:): a person's chat holds a
+    /// text of ours that waits in its tray, out of the log (window ihr2, 20.12.2026).
     private func serviceLine(at date: TimeInterval, in chat: OCTChat) throws -> OCTMessageAbstract {
         let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
         text.text = Self.serviceLineWords
         text.groupSystemPayload = "{\"autoDelete\":\"ourSet\",\"period\":3600}"
+        text.isDelivered = true
         return try message(at: date, in: chat) {
             $0.groupSystemMessage = true
             $0.messageText = text

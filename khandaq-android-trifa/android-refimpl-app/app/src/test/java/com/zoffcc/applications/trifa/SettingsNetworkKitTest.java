@@ -50,6 +50,38 @@ public class SettingsNetworkKitTest
     }
 
     @Test
+    public void the_heading_says_the_state_as_a_title_not_the_lower_case_line()
+    {
+        // QA 20.12.2026 (API 30, ru): on a network that let nothing through, the heading read the card's lower-case
+        // line, "no connection through this internet".
+        for (final AirModel.NetworkState state : new AirModel.NetworkState[]{AirModel.NetworkState.DIRECT,
+                                                                            AirModel.NetworkState.RELAY})
+        {
+            assertEquals(state.name(), context.getString(R.string.air_you_presence_online),
+                         SettingsTabFragment.networkHeading(context, state));
+        }
+        final AirModel.NetworkState[] away = {AirModel.NetworkState.CONNECTING, AirModel.NetworkState.OFFLINE,
+                                              AirModel.NetworkState.RESTRICTED};
+        final String[] titles = {"air_network_title_connecting", "air_network_title_offline",
+                                 "air_network_title_restricted"};
+        for (int i = 0; i < away.length; i++)
+        {
+            final AirModel.NetworkState state = away[i];
+            final String heading = SettingsTabFragment.networkHeading(context, state);
+            assertEquals(state.name(), context.getString(AirNetworkActivity.titleOf(state)), heading);
+            assertEquals(state.name(), GroupRelayedHistoryTest.AppStrings.value(titles[i]), heading);
+            assertFalse(state.name(), heading.equals(AirUi.networkText(context, state)));
+            // The title starts as a heading in every language the parity tests read; a script without case passes.
+            for (final String folder : SettingsParitySource.LANGUAGES)
+            {
+                final String title = SettingsParitySource.string(folder, titles[i]);
+                assertTrue(folder + " " + titles[i], title != null && !title.isEmpty()
+                                                     && !Character.isLowerCase(title.codePointAt(0)));
+            }
+        }
+    }
+
+    @Test
     public void the_block_and_connection_stand_on_top()
     {
         final String tab = java("SettingsTabFragment.java");
@@ -59,13 +91,13 @@ public class SettingsNetworkKitTest
         final int connection = rows.indexOf("AirScreenKit.addSection(sectionTop, null, null, "
                                             + "AirScreenKit.plateOf(context, connectionRow));");
         assertTrue(block > 0 && connection > block);
-        assertTrue(rows.contains("networkState = AirScreenKit.pageTitle(context, AirProfileCard.stateWords(context, "
+        assertTrue(rows.contains("networkState = AirScreenKit.pageTitle(context, networkHeading(context, "
                                  + "AirNetworkActivity.stateNow()));"));
         assertTrue(rows.contains("}).icon(R.drawable.kq_ic_network);"));
         // The poll writes both when the state moves, and the screen's rows drop them.
         final String poll = body(tab, "private final Runnable connectionPoll = new Runnable()");
         assertTrue(poll.contains("connectionRow.setValue(connectionValue(context, state));"));
-        assertTrue(poll.contains("networkState.setText(AirProfileCard.stateWords(context, state));"));
+        assertTrue(poll.contains("networkState.setText(networkHeading(context, state));"));
         final String drop = body(tab, "private void dropSectionRows()");
         assertTrue(drop.contains("connectionRow = null; shownConnectionState = null; networkState = null;"));
         assertFalse(tab.contains("shownConnectionTitle"));

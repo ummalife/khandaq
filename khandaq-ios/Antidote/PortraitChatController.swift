@@ -140,12 +140,14 @@ class PortraitChatController: KeyboardNotificationController {
     }
 
     /// The row at `indexPath` was marked by a tap in editing: the message it draws is picked. A row that draws none
-    /// is not marked.
+    /// is not marked, nor one that takes no part in Select (canEditRowAt: a caption folded into its photo, a service
+    /// line), whatever UIKit lets a tap on it do (20.12.2026).
     func pickRow(at indexPath: IndexPath, of table: UITableView) {
         guard table.isEditing else {
             return
         }
-        guard let cell = table.cellForRow(at: indexPath), let messageId = drawnMessageId(of: cell) else {
+        guard table.dataSource?.tableView?(table, canEditRowAt: indexPath) != false,
+              let cell = table.cellForRow(at: indexPath), let messageId = drawnMessageId(of: cell) else {
             table.deselectRow(at: indexPath, animated: false)
             return
         }

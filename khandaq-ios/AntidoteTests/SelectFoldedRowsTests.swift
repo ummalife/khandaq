@@ -7,11 +7,14 @@ import XCTest
 
 /// KHANDAQ (inbox #111, videos of the testers): Select in a group and in a chat with a person. A caption folded into
 /// its photo has no row of its own, and the mark of its empty row stood out of it, half a circle under the photo; in a
-/// group the bar of the messages picked stood over the field, on the newest rows of the log and their marks.
+/// group the bar of the messages picked stood over the field, on the newest rows of the log and their marks. A service
+/// line of a group took the mark too (20.12.2026).
 final class SelectFoldedRowsTests: XCTestCase {
     private static let ownKey = String(repeating: "A1", count: 28) + "AAAA0001"
     private static let friendKey = String(repeating: "B2", count: 28) + "BBBB0002"
     private static let groupSelf = String(repeating: "F6", count: 28) + "FFFF0006"
+    /// The line of the chat's timer, which a group shows whether its notices are shown or not, as a person's chat does.
+    private static let serviceLineWords = "You set messages to auto-delete after 1 hour."
     private let start: TimeInterval = 1_800_000_000
 
     private var directories: [URL] = []
@@ -43,6 +46,16 @@ final class SelectFoldedRowsTests: XCTestCase {
         try checkTheBar(group: false)
     }
 
+    /// KHANDAQ (20.12.2026, main): a service line takes no part in Select, in a group as with a person: no mark, and a
+    /// tap on it picks nothing. In a group it had the mark, and a tap picked it with the messages; Android picks none.
+    func testAServiceLineTakesNoMarkAndATapPicksNothingInAGroup() throws {
+        try checkTheServiceLine(group: true)
+    }
+
+    func testAServiceLineTakesNoMarkAndATapPicksNothingWithAPerson() throws {
+        try checkTheServiceLine(group: false)
+    }
+
     private func checkTheMarks(group: Bool) throws {
         let says = group ? "a group" : "a chat with a person"
         let screen = try open(group: group)
@@ -62,6 +75,32 @@ final class SelectFoldedRowsTests: XCTestCase {
         }
         let photoCell = try XCTUnwrap(table.cellForRow(at: photo), "\(says): the photo is not on the screen")
         XCTAssertFalse(Self.marks(in: photoCell).isEmpty, "\(says): the photo shows no mark")
+    }
+
+    private func checkTheServiceLine(group: Bool) throws {
+        let says = group ? "a group" : "a chat with a person"
+        let screen = try open(group: group, withServiceLine: true)
+        let chatScreen = try XCTUnwrap(screen as? PortraitChatController, says)
+        let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view), says)
+        select(on: screen)
+        let source = try XCTUnwrap(table.dataSource, says)
+        let delegate = try XCTUnwrap(table.delegate, says)
+
+        let line = try XCTUnwrap(row(of: Self.serviceLineWords, in: table, of: screen),
+                                 "\(says): no row of the service line")
+        XCTAssertFalse(source.tableView?(table, canEditRowAt: line) ?? true,
+                       "\(says): the service line takes part in Select")
+        let cell = try XCTUnwrap(table.cellForRow(at: line), "\(says): the service line is not on the screen")
+        XCTAssertTrue(Self.marks(in: cell).isEmpty, "\(says): the service line shows a mark")
+
+        // A tap on the line, as UIKit passes one on in editing: its row marked, then the screen told.
+        let picked = chatScreen.pickedMessageIds
+        table.selectRow(at: line, animated: false, scrollPosition: .none)
+        delegate.tableView?(table, didSelectRowAt: line)
+        XCTAssertEqual(chatScreen.pickedMessageIds, picked, "\(says): a tap on the service line picked it")
+        XCTAssertFalse(table.indexPathsForSelectedRows?.contains(line) ?? false,
+                       "\(says): the service line stays marked")
+        XCTAssertTrue(table.isEditing, "\(says): a tap on the service line ended Select")
     }
 
     private func checkTheBar(group: Bool) throws {
@@ -136,8 +175,9 @@ final class SelectFoldedRowsTests: XCTestCase {
     // MARK: - The conversation
 
     /// A conversation of a profile of the test's own in a window of the size of a phone: some lines, a photo of ours
-    /// with a caption folded into it, and a line after it.
-    private func open(group: Bool) throws -> UIViewController {
+    /// with a caption folded into it, and a line after it; with `withServiceLine`, the line of the chat's timer between
+    /// them.
+    private func open(group: Bool, withServiceLine: Bool = false) throws -> UIViewController {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("select-folded-rows-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -173,6 +213,9 @@ final class SelectFoldedRowsTests: XCTestCase {
         let sent = start + 3_600
         realm.add(try photo("photo-1", at: sent, in: chat, directory: directory))
         realm.add(try text("3", at: sent + 1, in: chat))
+        if withServiceLine {
+            realm.add(try serviceLine(at: sent + 300, in: chat))
+        }
         realm.add(try text("After it", at: sent + 600, in: chat))
         try realm.commitWriteTransaction()
 
@@ -221,6 +264,17 @@ final class SelectFoldedRowsTests: XCTestCase {
         text.text = words
         text.isDelivered = true
         return try message(at: date, in: chat) { $0.messageText = text }
+    }
+
+    /// The line of the timer we set, drawn from its payload (AutoDeleteWords) in a group as in a person's chat.
+    private func serviceLine(at date: TimeInterval, in chat: OCTChat) throws -> OCTMessageAbstract {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = Self.serviceLineWords
+        text.groupSystemPayload = "{\"autoDelete\":\"ourSet\",\"period\":3600}"
+        return try message(at: date, in: chat) {
+            $0.groupSystemMessage = true
+            $0.messageText = text
+        }
     }
 
     /// A photo of ours, 600 by 900 pixels, in `directory`.

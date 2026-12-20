@@ -822,7 +822,8 @@ its rule in `tokens.json`):
   run under it. TalkBack hears a row as checkable, and checked once picked. Android since 20.12.2026 (C03
   Select), as iOS's table draws it; until then a bare check stood on the picked rows alone, and the bubble of
   theirs moved 28 at each pick. A service line, which nobody wrote, is never picked: a tap on it, or TalkBack's,
-  picks and counts nothing, and its menu has no Select (Android since 20.12.2026, as iOS in a person's chat).
+  picks and counts nothing, and its menu has no Select (Android since 20.12.2026, as iOS in a person's chat;
+  iOS in a group since 20.12.2026 too, where it had the mark and a tap picked it).
 - **The light** of a tapped quote, a pinned message and a message found is the selected fill in the bubble's
   shape (a bubble that is all picture takes `scrim` over the picture, a large emoji its fill as in the menu),
   over the 1.2 s it has today, in and out; with reduced motion it stands still for that time. No translucent

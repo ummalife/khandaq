@@ -294,7 +294,7 @@ hides the system's back button and gives the screen on top a bar item of ours wh
 (`StackBack`, kept by `KhandaqNavigationBar`): the kit's chevron-left at 27, centred in the bar, pointing the way the bar
 runs, mirrored right to left once as it is drawn (`StackBack.glyph`; marked for its view to mirror, it pointed the way of
 the language the app started in: left at the right of every bar with Arabic picked in the app on a phone in English,
-right at the left with English picked on a phone in Arabic, 20.12.2026; Forward of Select is drawn so too), without a
+right at the left with English picked on a phone in Arabic, 20.12.2026; Forward of Select and of the media viewer are drawn so too), without a
 plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items; the swipe back goes
 with it. A conversation (a person, a group, a member's private messages) draws the way back in its title, as on
 Android: the arrow, the photo and the name are one item (`DrawsStackBack`), the arrow in a target of 36 at its start, which

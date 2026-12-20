@@ -67,7 +67,7 @@ final class MediaGalleryViewController: UIViewController {
     /// KHANDAQ (tester 8263): the photo or the video shown, to another app, to Photos or to Files: the system
     /// share sheet, as QuickLook has it for the other files.
     private let shareButton = UIButton(type: .system)
-    private let forwardButton = UIButton(type: .system)
+    private let forwardButton = MediaViewerForwardButton.make()
     private let deleteButton = UIButton(type: .system)
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): Send again on an item of ours that failed, over the caption, or
     /// over the thumbnails when there is none.
@@ -289,9 +289,9 @@ final class MediaGalleryViewController: UIViewController {
 
         // Bottom controls: forward (left) + delete (right), thumbnails above
         // Icons, not text glyphs (redesign stage 3: no arrows or emoji typed into the interface).
-        // KHANDAQ (20.12.2026, main): Forward of the message menu (msg-action-forward), marked to mirror, so it points
-        // the way the app's language runs as the menu's does (#1898); the system's arrow pointed right in Arabic too.
-        forwardButton.setImage(MediaGalleryViewController.forwardGlyph(), for: .normal)
+        // KHANDAQ (20.12.2026, main): Forward of the message menu (msg-action-forward), pointing the way the app's
+        // language runs as the menu's does (#1898); the system's arrow pointed right in Arabic too. The button draws it
+        // the way it lays itself out (MediaViewerForwardButton).
         forwardButton.tintColor = .white
         forwardButton.accessibilityLabel = String(localized: "chat_forward_action")
         forwardButton.accessibilityIdentifier = "media.gallery.forward"
@@ -581,14 +581,50 @@ final class MediaGalleryViewController: UIViewController {
         return ["mp4", "mov", "m4v", "3gp", "3gpp", "mkv", "webm", "avi"].contains(ext)
     }
 
-    /// KHANDAQ (20.12.2026, main): the glyph of Forward, the message menu's (ChatReactionPopup.sharedGlyph), marked to
-    /// mirror: the button stands in the viewer's own view, which takes the app's direction, so it points left in
-    /// Arabic and right in English whatever the language of the phone. The system's arrow, should the catalog lack the
-    /// glyph, mirrors too.
-    static func forwardGlyph() -> UIImage? {
+    /// The side Forward's glyph is drawn at: the side of the menu's glyph in the catalog (msg-action-forward, 24).
+    static let forwardGlyphSide: CGFloat = 24
+
+    /// KHANDAQ (20.12.2026, main): the glyph of Forward, the message menu's (ChatReactionPopup.sharedGlyph), pointing
+    /// the way a layout `rightToLeft` or not reads: mirrored once as it is drawn and not marked to mirror, so no view
+    /// mirrors it again (AirIcon.catalogImage(_:side:rightToLeft:)), as Forward of Select (#1925). Marked to mirror, it
+    /// pointed left in a button laid out left to right in a process started right to left (a phone in Arabic; window
+    /// ihrk, 20.12.2026). The system's arrow, should the catalog lack the glyph, is mirrored so too.
+    static func forwardGlyph(rightToLeft: Bool) -> UIImage? {
         let symbol = "arrowshape.turn.up.right"
-        return ChatReactionPopup.sharedGlyph(for: symbol)
-            ?? UIImage(systemName: symbol)?.imageFlippedForRightToLeftLayoutDirection()
+        if let glyph = ChatReactionPopup.sharedGlyph(for: symbol, side: forwardGlyphSide, rightToLeft: rightToLeft) {
+            return glyph
+        }
+        let arrow = UIImage(systemName: symbol)
+        return rightToLeft ? arrow?.withHorizontallyFlippedOrientation() : arrow
+    }
+}
+
+/// KHANDAQ (20.12.2026, main): Forward of the viewer, which points the way it lays itself out
+/// (effectiveUserInterfaceLayoutDirection, the app's language through AppLanguage): its glyph drawn so as it is laid
+/// out (MediaGalleryViewController.forwardGlyph(rightToLeft:)), and drawn again only when its direction turned.
+final class MediaViewerForwardButton: UIButton {
+    /// Which way the glyph points (pointGlyph(rightToLeft:)): right to left or not; nil before it is drawn.
+    private var pointsRightToLeft: Bool?
+
+    /// A button of the system's kind, as the viewer's others, its glyph pointing the way the app's language reads
+    /// until the button is laid out.
+    static func make() -> MediaViewerForwardButton {
+        let button = MediaViewerForwardButton(type: .system)
+        button.pointGlyph(rightToLeft: AppLanguage.isRightToLeft(AppLanguage.inEffect))
+        return button
+    }
+
+    override func layoutSubviews() {
+        pointGlyph(rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        super.layoutSubviews()
+    }
+
+    private func pointGlyph(rightToLeft: Bool) {
+        guard pointsRightToLeft != rightToLeft else {
+            return
+        }
+        pointsRightToLeft = rightToLeft
+        setImage(MediaGalleryViewController.forwardGlyph(rightToLeft: rightToLeft), for: .normal)
     }
 }
 

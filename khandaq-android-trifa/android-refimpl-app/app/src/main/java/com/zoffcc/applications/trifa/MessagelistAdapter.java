@@ -622,6 +622,9 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
         try
         {
+            // KHANDAQ (QA 20.12.2026, after #1905): a row of the log read before its copy ended was still preparing at
+            // the reserved place; it takes what the end wrote (OutgoingFilePreparation.SettledRows).
+            OutgoingFilePreparation.SETTLED.settleAll(new_items);
             // KHANDAQ: skip the full rebuild when nothing visible changed — a blind
             // notifyDataSetChanged() blanks every media thumbnail (Glide reload) and makes the
             // whole chat blink on each onResume / delayed refresh.
@@ -911,6 +914,9 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
             {
                 return;
             }
+            // KHANDAQ (QA 20.12.2026, after #1905): a row read before its copy ended, handed over after it
+            // (add_single_message_from_messge_id), takes what the end wrote.
+            OutgoingFilePreparation.SETTLED.settle(new_item);
 
             this.messagelistitems.add(new_item);
             // KHANDAQ (inbox #67): a load reading the log now may not hold it (add_list_clear(List, long)).
@@ -1001,6 +1007,8 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
 
         try
         {
+            // KHANDAQ (QA 20.12.2026): as add_item, a row read before its copy ended.
+            OutgoingFilePreparation.SETTLED.settle(new_item);
             Iterator it = this.messagelistitems.iterator();
             while (it.hasNext())
             {

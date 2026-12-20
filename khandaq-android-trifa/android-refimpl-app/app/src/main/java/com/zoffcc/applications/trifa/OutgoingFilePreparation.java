@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import com.zoffcc.applications.sorm.Message;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -7,11 +9,16 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.ToLongFunction;
 
 /**
  * KHANDAQ (0.2.56): a file picked to send is copied into the outgoing folder before toxcore may offer it, and
@@ -27,6 +34,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * ({@link Batch});</li>
  * <li>KHANDAQ (MED-25, docs/MEDIA-METADATA.md): the whole part of a photo or a video sent as media is cleaned before
  * it takes its place, and takes a media item's name ({@link Finish}, OutgoingMedia.finish).</li>
+ * <li>KHANDAQ (QA 20.12.2026, after #1905): a row read before its copy ended and handed to the chat after it is put
+ * right as the list takes it ({@link SettledRows}).</li>
  * </ul>
  * Nothing here touches Android, so the JVM tests run it as the phone does.
  */
@@ -34,6 +43,12 @@ final class OutgoingFilePreparation
 {
     /** The copies running in this process. */
     static final Registry ACTIVE = new Registry();
+
+    /**
+     * KHANDAQ (QA 20.12.2026, after #1905): the rows of a person's files whose copy ended in this process
+     * (MessageListActivity.queue_prepared_outgoing_file), for MessagelistAdapter; a group's are GroupOutgoingCopy's.
+     */
+    static final SettledRows<Message, DirectSettled> SETTLED = new SettledRows<>(row -> row.id);
 
     /** Bytes read and written per step; a cancel is seen between two steps. */
     static final int CHUNK_BYTES = 256 * 1024;
@@ -429,6 +444,129 @@ final class OutgoingFilePreparation
             {
                 batch.fileAdded();
             }
+        }
+    }
+
+    /** A row as a reader saw it before its copy ended, and how the end left it. */
+    interface SettledRow<R>
+    {
+        /** Whether {@code row} was read before the copy ended. */
+        boolean readBefore(R row);
+
+        /** {@code row}, read before the copy ended, takes what the end wrote. */
+        void putRight(R row);
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026, the 0.2.115 pass on Android 11, after #1905): the rows whose copy's end changed them, by
+     * id, the latest last. A row read before the end and handed to the list after the end had drawn the row again
+     * named the reserved place, where no file is once the copy took a media item's name, and a person's was still
+     * preparing: the photo stood blank, a file kept the bar of its copy and its Cancel.
+     * add_single_message_from_messge_id and its group's twin read the row at once, then wait for the chat while the
+     * preview is in front (its fragment is null until onResume); a load of the log may read before the copy ends and
+     * show after it. The list puts such a row right as it takes it ({@link #settle}): add_item, add_list_clear,
+     * update_item.
+     */
+    static final class SettledRows<R, S extends SettledRow<R>>
+    {
+        /** How many rows are kept: a row read before its copy ended comes to the list within seconds. */
+        static final int KEPT = 32;
+
+        private final ToLongFunction<R> idOf;
+        private final Map<Long, S> rows = Collections.synchronizedMap(new LinkedHashMap<Long, S>(16, 0.75f, false)
+        {
+            @Override
+            protected boolean removeEldestEntry(final Map.Entry<Long, S> eldest)
+            {
+                return size() > KEPT;
+            }
+        });
+
+        SettledRows(final ToLongFunction<R> idOf)
+        {
+            this.idOf = idOf;
+        }
+
+        /** The row of this id as its copy's end left it; null when none is kept. */
+        S get(final long id)
+        {
+            return rows.get(id);
+        }
+
+        void put(final long id, final S settled)
+        {
+            rows.put(id, settled);
+        }
+
+        void remove(final long id)
+        {
+            rows.remove(id);
+        }
+
+        /** For a test: none kept. */
+        void clear()
+        {
+            rows.clear();
+        }
+
+        /** A row as the list takes it: one read before its copy ended is put right, any other stays as it is. */
+        void settle(final R row)
+        {
+            if ((row == null) || rows.isEmpty())
+            {
+                return;
+            }
+            final S settled = rows.get(idOf.applyAsLong(row));
+            if ((settled != null) && settled.readBefore(row))
+            {
+                settled.putRight(row);
+            }
+        }
+
+        /** {@link #settle} for each row of a log the list takes. */
+        void settleAll(final List<R> log)
+        {
+            if ((log == null) || rows.isEmpty())
+            {
+                return;
+            }
+            for (final R row : log)
+            {
+                settle(row);
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026, after #1905): a person's file whose copy ended. Read before, its row was preparing at the
+     * reserved place; the end queued it, under a media item's name and with its line when the copy took one.
+     */
+    static final class DirectSettled implements SettledRow<Message>
+    {
+        final String readPath;
+        final String path;
+        final String text;
+
+        DirectSettled(final String readPath, final String path, final String text)
+        {
+            this.readPath = readPath;
+            this.path = path;
+            this.text = text;
+        }
+
+        @Override
+        public boolean readBefore(final Message row)
+        {
+            return row.ft_outgoing_preparing && Objects.equals(row.filename_fullpath, readPath);
+        }
+
+        @Override
+        public void putRight(final Message row)
+        {
+            row.filename_fullpath = path;
+            row.text = text;
+            row.ft_outgoing_preparing = false;
+            row.ft_outgoing_queued = true;
         }
     }
 

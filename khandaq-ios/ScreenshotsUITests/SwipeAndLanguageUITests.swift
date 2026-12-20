@@ -17,6 +17,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
     private var useMockBackend = true
     /// When setUp launched the app: the demo contacts read "connecting" for the first minute.
     private var launchedAt = Date()
+    /// The films a promo run makes (testPromoWalks, KHANDAQ_PROMO_FILMS); nil for all of them.
+    private var promoChosen: Set<String>?
 
     /// Where screenshots and accessibility dumps go. Overridable so a CI box (or another machine)
     /// does not silently write into a path that only existed on the author's laptop.
@@ -6276,6 +6278,8 @@ extension SwipeAndLanguageUITests {
     /// is made without that. setUp launched nothing, so the first film starts on the home screen, before the first
     /// launch of a new install. The look goes last and nothing is put back: in the first window of 20.12 the put-back,
     /// three quick taps of which the first rebuilds the app, left the app never at rest, and the films after it unmade.
+    /// KHANDAQ_PROMO_FILMS, when given, names the films to make (01-signup,04g-language,...): the sign-up is walked
+    /// unfilmed when not named, since every film needs its profile; the other films not named are left out.
     func testPromoWalks() {
         let env = ProcessInfo.processInfo.environment
         let lang = env["KHANDAQ_UITEST_LANG"] ?? "en"
@@ -6299,27 +6303,77 @@ extension SwipeAndLanguageUITests {
             XCTFail("the run did not refuse the app the microphone: no film without that")
             return
         }
+        let named = (env["KHANDAQ_PROMO_FILMS"] ?? "").split(separator: ",").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }
+        promoChosen = named.isEmpty ? nil : Set(named)
+        answerNotificationsOffCamera()
         filmSignUp(reel, lang: lang, name: texts.ownName)
         enterAfterSignUp()
-        filmAddContact(reel, lang: lang, message: texts.requestMessage)
-        filmChats(reel)
-        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
-        filmReplyAndReaction(reel, lang: lang, words: demoString("demo_s2_amina_7", lang), reply: texts.reply)
-        XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
-        filmAlbum(reel, lang: lang)
-        XCTAssertTrue(openGroup(named: groups.founderGroup), "no group \(groups.founderGroup)")
-        filmMention(reel, member: people.bilal, words: texts.groupWords)
-        XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
-        filmCall(reel)
-        filmLanguage(reel, lang: lang)
-        filmLock(reel, lang: lang)
-        filmAppearance(reel, lang: lang)
+        if promoWants("02-add-contact") {
+            filmAddContact(reel, lang: lang, message: texts.requestMessage)
+        }
+        if promoWants("04a-chats") {
+            filmChats(reel)
+        }
+        if promoWants("04b-reply-reaction") {
+            XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+            filmReplyAndReaction(reel, lang: lang, words: demoString("demo_s2_amina_7", lang), reply: texts.reply)
+        }
+        if promoWants("04c-album") {
+            XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
+            filmAlbum(reel, lang: lang)
+        }
+        if promoWants("04d-mention") {
+            XCTAssertTrue(openGroup(named: groups.founderGroup), "no group \(groups.founderGroup)")
+            filmMention(reel, member: people.bilal, words: texts.groupWords)
+        }
+        if promoWants("03-call") {
+            XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
+            filmCall(reel)
+        }
+        if promoWants("04g-language") {
+            filmLanguage(reel, lang: lang)
+        }
+        if promoWants("04f-lock") {
+            filmLock(reel, lang: lang)
+        }
+        if promoWants("04e-appearance") {
+            filmAppearance(reel, lang: lang)
+        }
+    }
+
+    /// Whether the run makes the film `name` (KHANDAQ_PROMO_FILMS).
+    private func promoWants(_ name: String) -> Bool {
+        return promoChosen?.contains(name) ?? true
+    }
+
+    /// The system's question of notifications, answered before any film: iOS asks it only while it has no answer, at
+    /// the first start of an install, so the filmed start after it comes without it (in the first window of 20.12 it
+    /// stood over the first screen for four seconds). Declined, as every question of the system in these films.
+    private func answerNotificationsOffCamera() {
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let question = springboard.alerts.firstMatch
+        if question.waitForExistence(timeout: 15) {
+            for title in Self.promoDeclineTitles where question.buttons[title].exists {
+                question.buttons[title].tap()
+                break
+            }
+            XCTAssertTrue(question.waitForNonExistence(timeout: 5), "the question of notifications stayed")
+        }
+        app.terminate()
     }
 
     /// Films `body` into <name>.mp4: the run starts filming, the first screen stands a moment, `body` marks its moments
-    /// as it goes, the last screen stands a moment more, and the run saves the film.
+    /// as it goes, the last screen stands a moment more, and the run saves the film. A film the run does not make
+    /// (KHANDAQ_PROMO_FILMS) is walked as it is, unfilmed.
     private func shoot(_ name: String, _ reel: PromoReel, first: String, hold: TimeInterval = 1.2,
                        _ body: (_ mark: (String) -> Void) -> Void) {
+        guard promoWants(name) else {
+            body { _ in }
+            return
+        }
         XCTAssertTrue(reel.ask(name + ".start"), "the run did not start filming \(name)")
         reel.mark(name, first)
         promoPause(hold)

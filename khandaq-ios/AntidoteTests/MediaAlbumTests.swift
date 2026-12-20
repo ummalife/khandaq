@@ -1382,7 +1382,8 @@ final class MediaAlbumViewerTests: XCTestCase {
 
     /// KHANDAQ (20.12.2026, main): the viewer's Forward is the glyph of the message menu's Forward, marked to mirror,
     /// so it points the way the app's language runs, as the menu's does (#1898): right in a layout left to right, left
-    /// in one right to left, as the screen draws it. The system's arrow it had pointed right in Arabic too.
+    /// in one right to left, as the screen draws it. The system's arrow it had pointed right in Arabic too. Each way
+    /// is given here as AppLanguage gives it, whatever the tests before left (TestViewDirection).
     func testForwardOfTheViewerPointsTheWayTheLanguageRuns() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
         try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
@@ -1399,16 +1400,23 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(try opacity(of: glyph), try opacity(of: menus), "Forward of the viewer is not the menu's")
 
         // The button waits for its action (hidden), so it is shown here only to be drawn, each way: turned as
-        // AppLanguage's proxy turns every view (semanticContentAttribute), the button and the view of its glyph.
+        // AppLanguage turns every view, the button and the view of its glyph (semanticContentAttribute), and so in the
+        // tests' hand (TestViewDirection.views). KHANDAQ (20.12.2026, window ihrj): a view the hand gave a direction as
+        // it came into a window takes the hand's again in each window it comes into, and drawing with the screen's
+        // updates (drawHierarchy) brings the button's views into one. In the full run of 143048 a test before had left
+        // the hand left to right, and the glyph was turned back and drawn unmirrored right to left.
         let hidden = forward.isHidden
+        let hand = TestViewDirection.views
         forward.isHidden = false
         defer {
             forward.isHidden = hidden
             turn(forward, .unspecified)
+            TestViewDirection.views = hand
         }
         let ways: [(UISemanticContentAttribute, Bool)] = [(.forceLeftToRight, true), (.forceRightToLeft, false)]
         for (attribute, pointsRight) in ways {
             let way = pointsRight ? "left to right" : "right to left"
+            TestViewDirection.views = attribute
             turn(forward, attribute)
             forward.setNeedsLayout()
             forward.layoutIfNeeded()
@@ -1419,6 +1427,8 @@ final class MediaAlbumViewerTests: XCTestCase {
             let picture = UIGraphicsImageRenderer(bounds: forward.bounds).image { _ in
                 _ = forward.drawHierarchy(in: forward.bounds, afterScreenUpdates: true)
             }
+            XCTAssertEqual(forward.imageView?.effectiveUserInterfaceLayoutDirection, runs,
+                           "the glyph of Forward was turned back while it was drawn, \(way)")
             let (left, right) = try edgeSpans(ofTheGlyphIn: picture)
             let says = "\(way): the ends of the glyph span \(left) at the left and \(right) at the right"
             if pointsRight {

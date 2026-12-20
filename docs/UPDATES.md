@@ -778,8 +778,9 @@ and the deploy published whatever stood in `dist/android`.
   (v2, v3 and v3.1) and lets the APK through only when apksigner verifies it; it is signed with APK Signature Scheme v2
   or v3 by exactly one signer, whose certificate is the Play App Signing certificate (never `CN=Android Debug`, never
   another key); no trace of the automatic protection is in it (`com.pairip.*` and `CHECK_LICENSE` in its manifest, a
-  pairip library among its files); it is not debuggable; and it is `com.khandaq.messenger` at the versionCode and
-  versionName of `app/build.gradle`.
+  pairip library among its files, and from 20.12.2026 its classes in the code of any dex, `Lcom/pairip/...;` or
+  `com.pairip...`, which a clean manifest does not rule out); it is not debuggable; and it is `com.khandaq.messenger`
+  at the versionCode and versionName of `app/build.gradle`.
 - **The signatures.** Android checks the APK's own signature at every install. The release key signs it as it signs the
   desktop files (`khandaq-android.apk.sig`, namespace `khandaq-release`), and `SHA256SUMS.txt` lists both: the way to
   check the file on a computer before it goes to a phone.

@@ -13,8 +13,8 @@ guard that does not care how the file was made, only what it is:
     copy from here, each keeping the profile. Never the Android debug certificate (CN=Android Debug), whose key anyone
     can have, and no other key either;
   * Google Play's automatic protection is not in it (pairip: its Application, its LicenseActivity, the CHECK_LICENSE
-    permission, its native library): its license check stops the app on a phone without Google Play (inbox #63), the
-    very phones the APK is for. Nor is it debuggable;
+    permission, its native library, and from 20.12.2026 its classes in the code of any dex): its license check stops
+    the app on a phone without Google Play (inbox #63), the very phones the APK is for. Nor is it debuggable;
   * it is com.khandaq.messenger at the versionCode and versionName of app/build.gradle, the release it goes out with.
 
 deploy-site.sh stages it as web/downloads/khandaq-android.apk only once this has said yes; the release key then signs
@@ -41,6 +41,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import zlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
@@ -60,6 +61,11 @@ DEBUG_COMMON_NAME = "Android Debug"
 # What Google Play's automatic protection puts into an app (seen in every APK Play made of 0.2.100 to 0.2.110).
 PAIRIP_MANIFEST = ("com.pairip", "com.android.vending.CHECK_LICENSE")
 PAIRIP_FILE = re.compile(r"(?:^|/)lib[^/]*pairip[^/]*\.so$|(?:^|/)com/pairip/", re.I)
+# KHANDAQ (20.12.2026, main: Huawei refused an APK for this license wall): its classes in the code itself, as a dex
+# names a class (the type descriptor Lcom/pairip/licensecheck/LicenseClient;) or as a string does
+# (com.pairip.licensecheck.LicenseClient). The manifest and the file names can be clean while the code still checks
+# the license, so every dex of the APK is read. The same separator on both sides: com/pairipx/ is not it.
+PAIRIP_DEX = re.compile(rb"L?com([/.])pairip\1[A-Za-z0-9_$/.]*;?")
 # The blocks of the APK Signing Block that hold signers, by scheme.
 SCHEMES = {0x7109871A: "v2", 0xF05368C0: "v3", 0x1B93AD61: "v3.1"}
 BLOCK_MAGIC = b"APK Sig Block 42"
@@ -225,6 +231,24 @@ def pairip_marks(manifest_tree: str, entries: list[str]) -> list[str]:
     return marks
 
 
+def pairip_in_dex(name: str, code: bytes) -> str | None:
+    """`name (the first class of the automatic protection the dex names)`, or None when it names none."""
+    found = PAIRIP_DEX.search(code)
+    return f"{name} ({found.group(0).decode('ascii', 'replace')})" if found else None
+
+
+def pairip_in_code(archive: zipfile.ZipFile) -> list[str]:
+    """Each dex of the APK, wherever it lies in the archive, whose code names a class of the automatic protection; one
+    dex is read at a time."""
+    marks = []
+    for info in archive.infolist():
+        if info.filename.lower().endswith(".dex"):
+            mark = pairip_in_dex(info.filename, archive.read(info))
+            if mark:
+                marks.append(mark)
+    return marks
+
+
 # ---- the tools -----------------------------------------------------------------------------------
 
 def _version_key(name: str) -> tuple:
@@ -287,9 +311,10 @@ def inspect(apk: Path, tools: Path | None = None) -> Facts:
     try:
         with zipfile.ZipFile(apk) as archive:
             entries = archive.namelist()
-    except (OSError, zipfile.BadZipFile) as exc:
-        raise GuardError(f"{apk.name} is not a zip archive: {exc}") from exc
-    facts.pairip = pairip_marks(tree.stdout, entries)
+            in_code = pairip_in_code(archive)
+    except (OSError, zipfile.BadZipFile, EOFError, NotImplementedError, RuntimeError, zlib.error) as exc:
+        raise GuardError(f"{apk.name} cannot be read as a zip archive: {exc}") from exc
+    facts.pairip = pairip_marks(tree.stdout, entries) + in_code
     return facts
 
 
@@ -406,6 +431,23 @@ CLEAN_TREE = """    E: application (line=184)
         A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.zoffcc.applications.trifa.MainApplication" (Raw: "com.zoffcc.applications.trifa.MainApplication")
         A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.android.vending.CHECK_LICENSE_NOT" (Raw: "com.android.vending.CHECK_LICENSE_NOT")
 """
+# A class of the license check as the code of an APK Play made of 0.2.110 names it.
+LICENSE_CLASS = "Lcom/pairip/licensecheck/LicenseClient;"
+
+
+def fake_dex(*strings: str) -> bytes:
+    """A dex as far as the guard reads it: the magic and the rest of a header, then each string as a dex keeps it (its
+    length as uleb128, its bytes, a NUL)."""
+    body = b""
+    for text in strings:
+        size, length = len(text), b""
+        while True:
+            low, size = size & 0x7F, size >> 7
+            length += bytes([low | (0x80 if size else 0)])
+            if not size:
+                break
+        body += length + text.encode("utf-8") + b"\x00"
+    return b"dex\n035\x00" + bytes(104) + body
 
 
 def self_test() -> int:
@@ -436,6 +478,22 @@ def self_test() -> int:
             facts = Facts(**{**asdict(good), **changes})
             return facts
 
+        # The license check in the code alone: a clean manifest and clean names, one dex naming its class, another a
+        # string of it, and a dex that only looks like it (com/pairipx/, a bare word).
+        coded = Path(folder) / "coded.apk"
+        with zipfile.ZipFile(coded, "w") as archive:
+            archive.writestr("AndroidManifest.xml", b"\x00")
+            archive.writestr("classes.dex", fake_dex("Lcom/zoffcc/applications/trifa/MainActivity;",
+                                                     "Lcom/pairipx/Other;", "com.pairipx.Other", "com/pairip.x", "pairip"))
+            archive.writestr("classes2.dex", fake_dex("Ljava/lang/Object;", LICENSE_CLASS))
+            archive.writestr("assets/extra.dex", fake_dex("com.pairip.licensecheck.LicenseClient"))
+        with zipfile.ZipFile(coded) as archive:
+            in_code = pairip_in_code(archive)
+        if in_code != [f"classes2.dex ({LICENSE_CLASS})", "assets/extra.dex (com.pairip.licensecheck.LicenseClient)"]:
+            failures.append(f"the license check in the code read wrong: {in_code}")
+        if pairip_in_dex("classes.dex", fake_dex("Lcom/pairipx/Other;", "com.pairipx.Other", "com/pairip.x", "pairip")):
+            failures.append("a dex that only looks like the license check was taken for it")
+
         cases = [
             ("unsigned", but(verified=False, verify_error="ERROR: Missing META-INF/MANIFEST.MF",
                              schemes=schemes({})), "does not verify"),
@@ -453,6 +511,8 @@ def self_test() -> int:
             ("pairip in the manifest", but(pairip=pairip_marks(PAIRIP_TREE, [])), "automatic protection"),
             ("pairip's library", but(pairip=pairip_marks(CLEAN_TREE, ["lib/arm64-v8a/libpairipcore.so"])),
              "lib/arm64-v8a/libpairipcore.so"),
+            ("pairip in the code", but(pairip=pairip_marks(CLEAN_TREE, ["classes.dex", "classes2.dex"]) + in_code),
+             f"classes2.dex ({LICENSE_CLASS})"),
             ("debuggable", but(debuggable=parse_badging(BADGING + "application-debuggable\n")["debuggable"]),
              "debuggable"),
             ("another package", but(package=parse_badging(BADGING.replace(PACKAGE, "org.khandaq.messenger"))["package"]),
@@ -493,7 +553,7 @@ def self_test() -> int:
         print(f"FAIL: {failure}", file=sys.stderr)
     if failures:
         return 1
-    print(f"ok: site_apk.py self-test, {len(cases) + 8} cases")
+    print(f"ok: site_apk.py self-test, {len(cases) + 10} cases")
     return 0
 
 

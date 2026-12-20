@@ -3582,13 +3582,15 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// KHANDAQ (20.12.2026, main): Arabic picked in the app on a phone in English, the system's direction left as it is
     /// (setUp). The app turns itself right to left (AppLanguage: the views and the direction of each window), and the
     /// ways back stand at the right and point to the right, as on a phone in Arabic (walkWaysBack). Every way back of
-    /// the app pointed to the left there, on iOS 26.5 and 27.2 alike (windows ihlc and ihmd, 20.12.2026).
+    /// the app pointed to the left there, on iOS 26.5 and 27.2 alike, and Forward of Select to the right (windows ihlc,
+    /// ihmd and ihnc, 20.12.2026).
     func testTheWaysBackPointRightInArabicPickedInTheApp() {
         walkWaysBack(lang: "ar", rightToLeft: true, shots: "ways-back-picked-ar")
     }
 
     /// The other way round: English picked in the app on a phone in Arabic (setUp). The app turns itself left to right,
-    /// and the ways back stand at the left and point to the left (walkWaysBack).
+    /// and the ways back stand at the left and point to the left (walkWaysBack). They pointed to the right there, and
+    /// Forward of Select to the left (iOS 27.2, window ihnc, 20.12.2026).
     func testTheWaysBackPointLeftInEnglishPickedInTheApp() {
         walkWaysBack(lang: "en", rightToLeft: false, shots: "ways-back-picked-en")
     }

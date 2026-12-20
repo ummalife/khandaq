@@ -495,10 +495,23 @@ final class AirTranscript
         }
     }
 
-    /** The colours of a message of the conversation with one person. */
+    /**
+     * The colours of a message of the conversation with one person: a text of ours the network refused stands on the
+     * failure fill (KHANDAQ, redesign v2, C03 delivery, 20.12.2026), the rest by whose it is.
+     */
     static AirBubbleFill fillOf(final Message m)
     {
-        return AirBubbleFill.of(ours(m), false, false);
+        return refused(m) ? AirBubbleFill.REFUSED : AirBubbleFill.of(ours(m), false, false);
+    }
+
+    /**
+     * A text of ours to the person that the network refused: the one entry whose mark is red ({@link #statusOf}). The
+     * cheap test first, as every bind of a bubble asks.
+     */
+    static boolean refused(final Message m)
+    {
+        return m != null && m.direction == 1 && MessageDeliveryRetryHelper.isDirectFailed(m)
+               && statusOf(m) == AirConversationModel.EntryStatus.FAILED;
     }
 
     /** The colours of a message of a group: a private one and one that mentions you have their own. */
@@ -517,6 +530,16 @@ final class AirTranscript
     private static boolean isLargeEmoji(final MessageReplyHelper.ParsedMessage parsed)
     {
         return parsed != null && parsed.reply == null && isLargeEmoji(parsed.bodyText);
+    }
+
+    /**
+     * A message of the conversation with one person as a large emoji, without its bubble. Never a refused text of
+     * ours (KHANDAQ, C03 delivery, 20.12.2026): it stands in its refused bubble at the size of words, as iOS draws
+     * its refused messages.
+     */
+    static boolean isLargeEmoji(final Message m, final MessageReplyHelper.ParsedMessage parsed)
+    {
+        return m != null && !refused(m) && isLargeEmoji(parsed);
     }
 
     private static boolean isLargeEmoji(final GroupMentionHelper.ParsedGroupText parsed)
@@ -545,7 +568,7 @@ final class AirTranscript
                            final MessageReplyHelper.ParsedMessage parsed)
     {
         final boolean note = KhandaqEmojiShown.draw(text.getContext(), parsed);
-        bodySize(text, isLargeEmoji(parsed) ? parsed.bodyText : null);
+        bodySize(text, isLargeEmoji(m, parsed) ? parsed.bodyText : null);
         inkWords(text, fillOf(m));
         if (note)
         {
@@ -673,7 +696,7 @@ final class AirTranscript
         else
         {
             look(views, m.id, ours ? AirBubbleRow.Side.END : AirBubbleRow.Side.START,
-                 !callNote && !locationBound && isLargeEmoji(parsed) ? AirBubbleLayout.Kind.EMOJI
+                 !callNote && !locationBound && isLargeEmoji(m, parsed) ? AirBubbleLayout.Kind.EMOJI
                                                                     : AirBubbleLayout.Kind.BUBBLE, fill);
         }
         // KHANDAQ (redesign, E9): a call is an entry with the phone glyph before its words, on a plate as a file's is.
@@ -1642,8 +1665,10 @@ final class AirTranscript
         {
             return AirConversationModel.RunKey.line(ms);
         }
+        // A refused text keeps its bubble, one to three emoji too (isLargeEmoji), and so its place in a run.
         return new AirConversationModel.RunKey(runAuthor(m), ms,
-                                               !(isText(m.TRIFA_MESSAGE_TYPE) && isLargeEmoji(KhandaqEmojiShown.drawn(m.text))));
+                                               !(isText(m.TRIFA_MESSAGE_TYPE) && !refused(m)
+                                                 && isLargeEmoji(KhandaqEmojiShown.drawn(m.text))));
     }
 
     /**

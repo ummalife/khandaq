@@ -141,6 +141,12 @@ public class AirBubbleFillTest
             }
             for (final int id : Arrays.asList(fill.fill, fill.selected, fill.ink, fill.meta, fill.link, fill.plate))
             {
+                // The one exception: the time of a refused text, as iOS and the kit draw it (RefusedBubbleTest).
+                if (fill == AirBubbleFill.REFUSED && id == fill.meta)
+                {
+                    assertEquals("kq_ink_2", BubbleTokens.colorName(id));
+                    continue;
+                }
                 assertNotEquals("kq_ink_2", BubbleTokens.colorName(id));
                 assertNotEquals("kq_ink_3", BubbleTokens.colorName(id));
             }

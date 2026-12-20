@@ -565,8 +565,9 @@ or what a message can do.
 
 #### Colours
 
-A bubble holds two inks, its ink and its meta; `ink-2` and `ink-3` are not used inside one. Lowest contrast
-of each pair, light / dark, rounded down (`build.py` holds every pair to its rule in `tokens.json`):
+A bubble holds two inks, its ink and its meta; `ink-2` and `ink-3` are not used inside one, but as the meta of a
+refused text (below). Lowest contrast of each pair, light / dark, rounded down (`build.py` holds every pair to
+its rule in `tokens.json`):
 
 | Fill | Light, dark | Ink, link | Meta | Lowest tone | `danger` | `transit` | `mark-seen` | Stands on |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -590,7 +591,7 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **The other side:** white on the grey ground in the light theme, as every card; a step lighter than the
   ground in the dark one.
 - **A plate** is cut into its bubble, a step towards the ground: the quote, the file and call glyphs, Play,
-  the track of a transfer. It keeps its colour while the bubble is selected. On the two fills below it is
+  the track of a transfer. It keeps its colour while the bubble is selected. On the three fills below it is
   `bubble-other`.
 - **A link** is `bubble-own-link` or `bubble-other-link`, underlined: today the same value as the ink, as the
   clients draw it. A mention is the bubble's ink at weight 600 or more, not underlined.
@@ -600,6 +601,15 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   `private` as the first line (after the name; on Android since the redesign v2 the lock the kit's small glyph,
   16, 4 before the note), and the inks of the other side. A mention of you in it changes
   nothing: it is yours anyway.
+- **A refused text of ours** (the kit's refused bubble of the delivery mockup; iOS since 18.12.2026 above the
+  tray, Android since 20.12.2026 in the log) stands on the failure fill `danger-soft`, its words and links in
+  `ink`, its time and edited word in `ink-2`, the red mark and Retry in `danger`: `tokens.json` holds these
+  three to their rules on that fill. A plate in it is `bubble-other` and its selected fill (its menu, Select,
+  the light of a search) `bubble-other-selected`, where all three keep 4.5:1 in every palette, as on the other
+  fills of their own: `bubble-own-selected` would take `ink-2` under 4.5:1 in 4 palettes of 18 (Air black
+  4.44, Ink light 4.33, Rose light 4.22, Contrast light 4.36). iOS has no selected look to follow: its refused
+  messages stand apart from the log, a press dims them and a tap opens their actions, with no Select and no
+  search. One to three emoji alone stand in it too, at the size of words, as iOS draws them.
 - **Marks** at the end of ours, the same in every conversation: amber clock in transit (`transit`); faint
   clock while leaving (meta at the 0.45 it has today); one check when sent and two when delivered in
   `bubble-own-meta`; two checks in `mark-seen` when it was seen, where the client marks that; red when refused
@@ -1058,7 +1068,10 @@ what differs from iOS, or is particular to Android, is listed here.
 - **Refused messages** keep their place in the log with the red mark and "Not sent. Retry" inside
   the bubble, instead of a block above the tray: on Android a refused text is a stored history row (the
   delivery watchdog gave up on it), it may have reached the person already, and Retry resends it
-  through the same path as the field.
+  through the same path as the field. Since 20.12.2026 (C03 delivery) its bubble is the refused one of
+  "Colours" above, a quote and a forwarded line in it too, the words unchanged (`AirBubbleFill.REFUSED`,
+  `AirTranscript.fillOf`, `isLargeEmoji(Message, ParsedMessage)`, `directRunKey`; `RefusedBubbleTest`).
+  A group has no refused text.
 - **Composer:** the field and the plates beside it are `size-field` (40 dp) tall; each button is a
   `size-target-android` (48 dp) touch target around its plate. The send button is the ink plate and
   replaces the microphone while there is text. The voice bar no longer blinks.

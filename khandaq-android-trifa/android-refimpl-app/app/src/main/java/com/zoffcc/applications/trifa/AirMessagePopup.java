@@ -152,7 +152,10 @@ final class AirMessagePopup
         String chatKey;
         /** The words of the message (its caption for a photo); null when it has none. */
         String text;
-        /** KHANDAQ (owner task 1, copy link): a group's service line: words that show no link (NAMES.md 6.1). */
+        /**
+         * KHANDAQ (owner task 1, copy link): a group's service line: words that show no link (NAMES.md 6.1). KHANDAQ
+         * (C03 Select, 20.12.2026): the auto-delete timer's with a person is one too; neither has Select in its menu.
+         */
         boolean serviceLine;
         /** KHANDAQ (owner task 1, copy link): the link Copy link takes from the words; null when they have none. */
         String link;
@@ -207,6 +210,7 @@ final class AirMessagePopup
         held.row = row;
         held.atEnd = AirTranscript.ours(m);
         held.chatKey = MessagePins.directKey(m.tox_friendpubkey);
+        held.serviceLine = AutoDeleteFriend.isLine(m);
         if (isText)
         {
             held.text = GroupMentionHelper.cleanForClipboard(m.text);
@@ -328,6 +332,7 @@ final class AirMessagePopup
         facts.own = own;
         facts.group = group;
         facts.isText = isText;
+        facts.serviceLine = held.serviceLine;
         facts.hasText = held.text != null && !held.text.trim().isEmpty();
         // KHANDAQ (owner task 1, copy link): the link held down in the row, else the first of the words.
         held.link = held.serviceLine ? null : AirMessageLinks.linkToCopy(held.text, pressedLink(held.row));

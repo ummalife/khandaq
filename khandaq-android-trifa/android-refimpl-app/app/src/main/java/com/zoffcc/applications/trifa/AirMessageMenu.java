@@ -79,6 +79,11 @@ final class AirMessageMenu
         boolean hasText;
         /** It is a text, the kind of message a forward sends again. */
         boolean isText;
+        /**
+         * KHANDAQ (redesign v2, C03 Select, 20.12.2026): a service line, which nobody wrote (the auto-delete timer's
+         * with a person, the app's in a group). Select never picks it, so its menu has no Select.
+         */
+        boolean serviceLine;
         /** KHANDAQ (owner task 1, copy link): its words have a link (AirMessageLinks.linkToCopy). */
         boolean hasLink;
         boolean canReply;
@@ -128,7 +133,10 @@ final class AirMessageMenu
     {
     }
 
-    /** The items of the menu, top to bottom. Select is always there: it starts the selection of many. */
+    /**
+     * The items of the menu, top to bottom. Select starts the selection of many; every message has it but a service
+     * line ({@link Facts#serviceLine}).
+     */
     static List<Item> items(final Facts facts)
     {
         final List<Item> items = new ArrayList<>();
@@ -198,7 +206,10 @@ final class AirMessageMenu
         {
             items.add(Item.REPORT);
         }
-        items.add(Item.SELECT);
+        if (!facts.serviceLine)
+        {
+            items.add(Item.SELECT);
+        }
         return items;
     }
 

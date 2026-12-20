@@ -3119,11 +3119,27 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C03 Select, 20.12.2026): a row the log draws as a service line, a text of the app's own key
+     * (AirTranscript, entry.system), which nobody wrote. It takes no part in Select, as its row has no mark.
+     */
+    static boolean isServiceLine(@Nullable final GroupMessage m)
+    {
+        return m != null && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value
+               && TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(m.tox_group_peer_pubkey);
+    }
+
     static boolean onClick_message_helper(final View v, boolean is_selected, final GroupMessage message_)
     {
         // KHANDAQ (wave 1, 30.11.2026): whether the row is chosen is the selection's to say, not the row's: the menu of a
         // message (AirMessagePopup) lets its message go without the row being told.
         is_selected = selected_group_messages.contains(message_.id);
+        // KHANDAQ (redesign v2, C03 Select, 20.12.2026): as with a person, Select never picks a service line nor counts
+        // it (its row has no mark).
+        if (!is_selected && isServiceLine(message_))
+        {
+            return false;
+        }
         try
         {
             if (is_selected)
@@ -3280,7 +3296,17 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                         // menu the bar comes at once, as before.
                         if (!AirMessagePopup.openGroup(context, v, message_))
                         {
-                            start_selection(context);
+                            if (isServiceLine(message_))
+                            {
+                                // KHANDAQ (C03 Select, 20.12.2026): a service line has no Select: it lets go of the
+                                // choice it joined for its menu, and no bar comes.
+                                choiceLetsGo(message_.id);
+                                ret.is_selected = false;
+                            }
+                            else
+                            {
+                                start_selection(context);
+                            }
                         }
                         ret.ret_value = true;
                         return ret;

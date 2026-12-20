@@ -536,27 +536,52 @@ final class AirUi
     }
 
     /**
-     * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list): a ring while not
-     * chosen; filled with the action colour, with a check in on-accent (redesign v2, as the kit marks a choice).
+     * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list; a message in a
+     * conversation's Select draws the same, roundCheckGround and roundCheckInk): a ring while not chosen; filled with
+     * the action colour, with a check in on-accent (redesign v2, as the kit marks a choice).
+     * KHANDAQ (20.12.2026, C03 Select): the fill is switch-on under a white check, as iOS marks a choice and
+     * design/DESIGN.md names it: the action colour, darker than accent in the dark theme, where white keeps 4.5:1 on it
+     * in every palette. It was accent under on-accent, light blue under navy in the dark theme.
      */
     static void drawRoundCheck(final Context context, final ImageView check, final boolean marked)
+    {
+        if (marked)
+        {
+            check.setImageResource(R.drawable.kq_ic_check);
+            ImageViewCompat.setImageTintList(check, roundCheckInk(context));
+        }
+        else
+        {
+            check.setImageDrawable(null);
+        }
+        check.setBackground(roundCheckGround(context, marked));
+    }
+
+    /**
+     * The ground of the round check: switch-on once chosen, a ring of line-strong while not. KHANDAQ (20.12.2026, C03
+     * Select): also the round mark of a message in a conversation's Select, which its row draws itself (AirBubbleRow).
+     */
+    static GradientDrawable roundCheckGround(final Context context, final boolean marked)
     {
         final GradientDrawable round = new GradientDrawable();
         round.setShape(GradientDrawable.OVAL);
         if (marked)
         {
-            round.setColor(color(context, R.color.kq_accent));
-            check.setImageResource(R.drawable.kq_ic_check);
-            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_accent)));
+            round.setColor(color(context, R.color.kq_switch_on));
         }
         else
         {
             round.setColor(0);
             round.setStroke(Math.max(1, Math.round(1.5f * context.getResources().getDisplayMetrics().density)),
                             color(context, R.color.kq_line_strong));
-            check.setImageDrawable(null);
         }
-        check.setBackground(round);
+        return round;
+    }
+
+    /** The check on the ground of a chosen one: white, which keeps 4.5:1 on switch-on in every palette. */
+    static ColorStateList roundCheckInk(final Context context)
+    {
+        return ColorStateList.valueOf(color(context, R.color.kq_fixed_white));
     }
 
     /** KHANDAQ (0.2.60): whether a row of the list is Khandaq Community, whose tile is the app's icon. */

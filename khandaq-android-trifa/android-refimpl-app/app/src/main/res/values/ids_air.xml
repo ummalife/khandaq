@@ -11,6 +11,9 @@
     <item name="air_members_invite" type="id" />
     <item name="air_members_settings" type="id" />
     <item name="air_group_members_row" type="id" />
+    <!-- KHANDAQ (inbox #184): the rows above Members on the group's dossier, Attachments and Group settings. -->
+    <item name="air_group_files_row" type="id" />
+    <item name="air_group_settings_row" type="id" />
     <!-- KHANDAQ (redesign v2, C02): the rows of the create sheet (AirFragment.showCreateSheet). -->
     <item name="air_create_contact" type="id" />
     <!-- KHANDAQ (redesign v2, C02): Join a group, the third row of the create sheet, and its screen. -->

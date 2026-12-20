@@ -56,6 +56,10 @@ import org.khandaq.messenger.R;
  * row Members with how many there are, which opens this screen again with {@link #EXTRA_MEMBERS} (openMembers). There
  * it is the members alone, under the bar's title Members and the line of the counts, with Invite and Group settings in
  * the bar; who they are, their search, their actions and what an action could not do are the dossier's as before.
+ *
+ * <p>KHANDAQ (inbox #184, 21.12.2026): Attachments and the group settings stand above the members, as in Telegram and
+ * WhatsApp: one plate right under your role holds Attachments, Group settings and Members, in that order; the history
+ * keeps its service messages and clearing it. Nothing else moves.
  */
 public final class AirGroupDossierActivity extends AirScreenActivity
 {
@@ -700,6 +704,20 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         roleText = AirScreenKit.body(this, "");
         roleSection = AirScreenKit.addSection(column, getString(R.string.air_group_your_role), null, card(roleText));
 
+        // KHANDAQ (inbox #184, 21.12.2026): what a member opens most stands above the members, as in Telegram and
+        // WhatsApp, so a group of many keeps it within reach: Attachments, as the person's dossier says it (MED-29,
+        // docs/CHAT-GALLERY.md section 1: the conversation opens the gallery of the chat on ACTION_FILES); then
+        // everything else the group has: name, password, member limit, who may write (KHANDAQ, inbox #13, 27.11: the
+        // line under it calls the topic the group's name, as the settings do; Khandaq Community: its topic).
+        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files), true)
+                .icon(R.drawable.kq_ic_files);
+        files.setId(R.id.air_group_files_row);
+        files.setOnClickListener(v -> finishWith(ACTION_FILES));
+        final AirSettingRow settings = new AirSettingRow(this, getString(R.string.air_group_settings), true)
+                .icon(R.drawable.kq_ic_settings)
+                .detail(getString(AirGroupSettingsModel.topicWords(groupId).settingsDetail));
+        settings.setId(R.id.air_group_settings_row);
+        settings.setOnClickListener(v -> openSettings());
         // KHANDAQ (redesign v2, W4): the members on a screen of their own, as the kit's Members; here the row that
         // opens it, with how many there are.
         final AirSettingRow members = new AirSettingRow(this, getString(R.string.air_group_members), true)
@@ -707,7 +725,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         members.setId(R.id.air_group_members_row);
         members.setOnClickListener(v -> openMembers(this, groupId, false));
         membersRow = members;
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, members));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, files, settings, members));
 
         // The key, and who can join with it; show() hides the key of a group open by invitation only.
         final String key = s.group.groupId.toUpperCase(Locale.ROOT);
@@ -778,13 +796,6 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         historyPlate = AirScreenKit.plate(this);
         AirScreenKit.addSection(column, getString(R.string.air_group_history), getString(R.string.air_group_history_note),
                                 historyPlate);
-
-        // Everything else the group has: name, password, member limit, who may write. KHANDAQ (inbox #13, 27.11):
-        // the line under it calls the topic the group's name, as the settings do (Khandaq Community: its topic).
-        final AirSettingRow settings = new AirSettingRow(this, getString(R.string.air_group_settings), true)
-                .detail(getString(AirGroupSettingsModel.topicWords(groupId).settingsDetail));
-        settings.setOnClickListener(v -> openSettings());
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, settings));
 
         // Leaving, with what it means said before it is pressed.
         final TextView leave = AirScreenKit.button(this, getString(R.string.air_group_leave), false);
@@ -1150,7 +1161,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         return row;
     }
 
-    /** Files, then the service messages while there are any, then clearing the history from this device. */
+    /**
+     * The service messages while there are any, then clearing the history from this device. KHANDAQ (inbox #184,
+     * 21.12.2026): Attachments, its first row before, stands above the members.
+     */
     private void fillHistory(final int systemCount)
     {
         if (systemCount == historySystemCount)
@@ -1159,11 +1173,6 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         historySystemCount = systemCount;
         historyPlate.removeAllViews();
-        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 1): Attachments, as the person's dossier says it; the
-        // conversation opens the gallery of the chat on ACTION_FILES.
-        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files), true);
-        files.setOnClickListener(v -> finishWith(ACTION_FILES));
-        historyPlate.addView(files, AirScreenKit.matchWidth());
         if (systemCount > 0)
         {
             final AirSettingRow system = new AirSettingRow(this, AirUi.localDigits(this, getString(

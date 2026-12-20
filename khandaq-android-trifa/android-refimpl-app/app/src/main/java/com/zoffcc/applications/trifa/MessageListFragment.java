@@ -412,7 +412,8 @@ public class MessageListFragment extends Fragment
             {
                 int pastVisibleItems = linearLayoutManager.findFirstVisibleItemPosition();
 
-                scrollDateHeader.setText(adapter.getDateHeaderText(pastVisibleItems));
+                // KHANDAQ (inbox #178): the day of the topmost message; a plate the move began without comes with it.
+                conversationDateHeader.setDay(adapter.getDateHeaderText(pastVisibleItems));
 
                 // KHANDAQ (owner, 29.11): the end is where the last message shows, also after a glide to a message
                 // (ReplyTargetJump.showsTheEnd).

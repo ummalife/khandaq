@@ -82,7 +82,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
             || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
         // Arabic picked in the app on a phone in English: the app turns itself, the system's direction stays (iOS 27).
         let pickedArabic = name.contains("ArabicPickedInTheApp")
-        let uiLang = walkRightToLeft || pickedArabic ? "ar" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
+        // And English picked in the app on a phone in Arabic, the other way round (20.12.2026).
+        let pickedEnglishOnArabic = name.contains("EnglishPickedInTheApp")
+        let uiLang = walkRightToLeft || pickedArabic ? "ar"
+            : pickedEnglishOnArabic ? "en" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
         if walkRightToLeft {
             app.launchArguments += ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
         }
@@ -92,7 +95,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         if name.contains("ReplySwipe") || name.contains("ChooseInTheList") {
             app.launchArguments += ["-user-info/theme-preference", name.contains("Dark") ? "dark" : "light"]
         }
-        if env["KHANDAQ_UITEST_SYSTEM_LANG"] == "1" {
+        if pickedEnglishOnArabic {
+            app.launchArguments += ["-AppleLanguages", "(ar)", "-AppleLocale", "ar_SA"]
+            app.launchArguments += ["-khandaq_app_language", uiLang]
+        }
+        else if env["KHANDAQ_UITEST_SYSTEM_LANG"] == "1" {
             // The system speaks the run's language and the app follows it: an empty choice of its own
             // is no language, so the app takes the system's (stage 5, right to left set by the system).
             let locale = ["ar": "ar_SA", "ru": "ru_RU", "zh": "zh_CN"][uiLang] ?? "en_US"
@@ -3559,8 +3566,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// conversation; the way in brings them back and the way back takes them. On iOS 27, where the app draws them on the
     /// bar, they stand as the kit's: targets of 44 side by side, the last 6 from the edge. The ways back of the
     /// conversation and of the contact profile opened by the name stand at the leading side, one on each bar, and point
-    /// the way back (checkWayBack); the profile's way back gives the conversation its bar again. The screens go to the
-    /// run's artifacts as header-buttons[-rtl]/.
+    /// the way back (checkWayBack); the profile's way back gives the conversation its bar again. Forward on the bar of
+    /// the messages picked points the way a message goes on, and so does the way back of a page of Settings, the next
+    /// screen of a stack (checkSelectForward, checkSettingsPageWayBack). The screens go to the run's artifacts as
+    /// header-buttons[-rtl]/.
     func testTheHeaderButtonsThroughTheWayBack() {
         walkHeaderButtons(rightToLeft: false)
     }
@@ -3570,27 +3579,45 @@ final class SwipeAndLanguageUITests: XCTestCase {
         walkHeaderButtons(rightToLeft: true)
     }
 
-    /// KHANDAQ (iOS 27, 20.12.2026, main): Arabic picked in the app on a phone in English, the system's direction left
-    /// as it is (setUp). The app turns itself right to left (AppLanguage: the views and the direction of each window), and
-    /// the ways back of a conversation and of its contact profile stand at the right and point to the right, as on a
-    /// phone in Arabic. On iOS 27 the bar draws its items in plates of glass of its own: turned right to left the same
-    /// way, the profile's way back kept pointing to the left in ThemeChromeTest there (window ihib, 20.12.2026). Every
-    /// check runs whatever an earlier one found, so both screens go to the run's artifacts, as ways-back-picked-ar/.
+    /// KHANDAQ (20.12.2026, main): Arabic picked in the app on a phone in English, the system's direction left as it is
+    /// (setUp). The app turns itself right to left (AppLanguage: the views and the direction of each window), and the
+    /// ways back stand at the right and point to the right, as on a phone in Arabic (walkWaysBack). Every way back of
+    /// the app pointed to the left there, on iOS 26.5 and 27.2 alike (windows ihlc and ihmd, 20.12.2026).
     func testTheWaysBackPointRightInArabicPickedInTheApp() {
+        walkWaysBack(lang: "ar", rightToLeft: true, shots: "ways-back-picked-ar")
+    }
+
+    /// The other way round: English picked in the app on a phone in Arabic (setUp). The app turns itself left to right,
+    /// and the ways back stand at the left and point to the left (walkWaysBack).
+    func testTheWaysBackPointLeftInEnglishPickedInTheApp() {
+        walkWaysBack(lang: "en", rightToLeft: false, shots: "ways-back-picked-en")
+    }
+
+    /// In the app's language `lang`, picked in the app on a phone whose language runs the other way: the ways back of a
+    /// conversation, of its contact profile and of a page of Settings stand at the side the app's lines start from and
+    /// point to it, and Forward on the bar of the messages picked points the other way (checkWayBack,
+    /// checkSelectForward).
+    /// Every check runs whatever an earlier one found, so each screen goes to the run's artifacts, as `shots`/.
+    private func walkWaysBack(lang: String, rightToLeft: Bool, shots: String) {
         continueAfterFailure = true
-        guard let people = Self.demoPeople["ar"] else {
-            XCTFail("no demo names for ar")
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
             return
         }
-        auditDir = Self.artifactsDir + "ways-back-picked-ar/"
+        auditDir = Self.artifactsDir + shots + "/"
         try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
         openAir()
         XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
         let back = app.buttons["BackButton"].firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), "no way back in the header")
         auditShot("conversation")
-        checkWayBack(back, of: "the conversation", rightToLeft: true)
-        checkContactProfileWayBack(rightToLeft: true)
+        checkWayBack(back, of: "the conversation", rightToLeft: rightToLeft)
+        checkContactProfileWayBack(rightToLeft: rightToLeft)
+        checkSelectForward(lang, rightToLeft: rightToLeft)
+        XCTAssertTrue(back.waitForExistence(timeout: 3), "no way back in the header after Select")
+        back.tap()
+        XCTAssertTrue(backOnAir(timeout: 5), "the way back did not leave the conversation")
+        checkSettingsPageWayBack(rightToLeft: rightToLeft)
     }
 
     private func walkHeaderButtons(rightToLeft: Bool) {
@@ -3674,10 +3701,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(back.exists, "no way back in the header")
         checkWayBack(back, of: "the conversation", rightToLeft: rightToLeft)
         checkContactProfileWayBack(rightToLeft: rightToLeft)
-        XCTAssertTrue(back.waitForExistence(timeout: 3), "no way back in the header after the contact profile")
+        checkSelectForward(lang, rightToLeft: rightToLeft)
+        XCTAssertTrue(back.waitForExistence(timeout: 3),
+                      "no way back in the header after the contact profile and Select")
         back.tap()
         XCTAssertTrue(backOnAir(timeout: 5), "the way back did not leave the conversation")
         XCTAssertTrue(call.waitForNonExistence(timeout: 3), "the call stays over the list")
+        checkSettingsPageWayBack(rightToLeft: rightToLeft)
     }
 
     /// KHANDAQ (iOS 27, 20.12.2026, main): the contact profile over the open conversation, opened by the name. Its bar has
@@ -3713,17 +3743,57 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let middle = button.frame.midX
         XCTAssertTrue(rightToLeft ? middle > width * 0.75 : middle < width * 0.25,
                       "the way back of \(screen) stands at \(button.frame), not at the \(rightToLeft ? "right" : "left")")
-        let pointing = chevronDirection(in: button.screenshot().image)
-        let named = [-1: "to the left", 1: "to the right"][pointing] ?? "nowhere: no chevron stands out in it"
-        XCTAssertEqual(pointing, rightToLeft ? 1 : -1, "the way back of \(screen) points \(named)")
+        let way = pointing(in: button.screenshot().image)
+        XCTAssertEqual(way, rightToLeft ? 1 : -1, "the way back of \(screen) points \(named(way))")
     }
 
-    /// Which way the chevron drawn in `picture` points: -1 to the left, 1 to the right, 0 when none stands out. The marks
+    /// KHANDAQ (20.12.2026, main): Select in the menu of the open conversation's lowest message. Forward on the bar of
+    /// the messages picked points the way a message goes on, as in the message menu: to the right, to the left right to
+    /// left. Cancel ends Select. The screen goes to the run's artifacts as select-forward.
+    private func checkSelectForward(_ lang: String, rightToLeft: Bool) {
+        guard let lowest = lowestTranscriptEntry() else {
+            XCTFail("no message in the conversation")
+            return
+        }
+        lowest.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.75)).press(forDuration: 1.2)
+        let select = app.buttons[appString("chat_select_action", lang)].firstMatch
+        XCTAssertTrue(select.waitForExistence(timeout: 3), "the menu of a message offers no Select")
+        select.tap()
+        let forward = app.buttons["chat.select.forward"]
+        XCTAssertTrue(forward.waitForExistence(timeout: 3), "no Forward on the bar of Select")
+        auditShot("select-forward")
+        let way = pointing(in: forward.screenshot().image)
+        XCTAssertEqual(way, rightToLeft ? -1 : 1, "Forward on the bar of Select points \(named(way))")
+        app.navigationBars.buttons[appString("alert_cancel", lang)].firstMatch.tap()
+        XCTAssertTrue(forward.waitForNonExistence(timeout: 3), "Cancel did not end Select")
+    }
+
+    /// KHANDAQ (20.12.2026, main): Appearance, a page of Settings, the next screen of a stack: its way back, the stack's
+    /// own, stands at the leading side and points that way, and goes back to Settings. The screen goes to the run's
+    /// artifacts as settings-page.
+    private func checkSettingsPageWayBack(rightToLeft: Bool) {
+        openSettingsSection("settings.appearance")
+        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        auditShot("settings-page")
+        checkWayBack(back, of: "a page of Settings", rightToLeft: rightToLeft)
+        back.tap()
+        XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5),
+                      "the way back did not go to Settings")
+    }
+
+    /// The way `pointing(in:)` found, in words.
+    private func named(_ way: Int) -> String {
+        return [-1: "to the left", 1: "to the right"][way] ?? "nowhere: no glyph that points stands out in it"
+    }
+
+    /// Which way the glyph drawn in `picture` points: -1 to the left, 1 to the right, 0 when it cannot be told. The marks
     /// of the glyph are the pixels of the middle of the picture (clear of the rim of a plate of glass) a quarter of the
-    /// scale lighter or darker than its ground, the median there. A chevron's arms run back from its tip as they go up
-    /// and down, so the further a mark stands from the glyph's middle height, the further it stands from the tip: to
-    /// the right of it for "<", to the left for ">". The sign of that correlation is the direction.
-    private func chevronDirection(in picture: UIImage) -> Int {
+    /// scale lighter or darker than its ground, the median there. A glyph that points ends in a tip on that side, the
+    /// marks of its outermost columns there a few rows high, while on the other side stand the ends of a chevron's arms
+    /// or an arrow's tail, many rows apart: the side whose outermost marks span at most half the height of the other's
+    /// is the way it points. Measured on the ways back of windows ihlc (5 rows at the tip, 45 at the arms) and on the
+    /// message menu's Forward drawn at 20 points (5 and 17).
+    private func pointing(in picture: UIImage) -> Int {
         guard let image = picture.cgImage else {
             return 0
         }
@@ -3756,31 +3826,26 @@ final class SwipeAndLanguageUITests: XCTestCase {
             return 0
         }
         let ground = lumas.sorted()[lumas.count / 2]
-        var marks: [(x: Double, y: Double)] = []
+        var marks: [(x: Int, y: Int)] = []
         for y in rows {
             for x in columns where abs(luma(x, y) - ground) > 64 {
-                marks.append((Double(x), Double(y)))
+                marks.append((x, y))
             }
         }
-        guard marks.count >= 20 else {
+        guard marks.count >= 20, let left = marks.map({ $0.x }).min(), let right = marks.map({ $0.x }).max() else {
             return 0
         }
-        let count = Double(marks.count)
-        let middleHeight = marks.reduce(0.0) { $0 + $1.y } / count
-        let away = marks.map { abs($0.y - middleHeight) }
-        let meanX = marks.reduce(0.0) { $0 + $1.x } / count
-        let meanAway = away.reduce(0.0, +) / count
-        var together = 0.0, spreadX = 0.0, spreadAway = 0.0
-        for (mark, distance) in zip(marks, away) {
-            together += (mark.x - meanX) * (distance - meanAway)
-            spreadX += (mark.x - meanX) * (mark.x - meanX)
-            spreadAway += (distance - meanAway) * (distance - meanAway)
+        // The outermost columns: 6 in 100 of the glyph's width, 2 at least.
+        let band = Swift.max(2, (right - left) * 6 / 100)
+        func span(_ outermost: (Int) -> Bool) -> Int {
+            let heights = marks.filter { outermost($0.x) }.map { $0.y }
+            guard let top = heights.min(), let bottom = heights.max() else {
+                return 0
+            }
+            return bottom - top + 1
         }
-        guard spreadX > 0, spreadAway > 0 else {
-            return 0
-        }
-        let correlation = together / (spreadX * spreadAway).squareRoot()
-        return correlation > 0.5 ? -1 : correlation < -0.5 ? 1 : 0
+        let leftSpan = span { $0 < left + band }, rightSpan = span { $0 > right - band }
+        return leftSpan * 2 <= rightSpan ? -1 : rightSpan * 2 <= leftSpan ? 1 : 0
     }
 
     /// The identifiers under `element` in the order VoiceOver reads them: depth first, the children of each container in

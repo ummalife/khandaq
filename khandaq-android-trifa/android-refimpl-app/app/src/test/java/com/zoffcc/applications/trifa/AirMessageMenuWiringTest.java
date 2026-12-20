@@ -90,6 +90,49 @@ public class AirMessageMenuWiringTest
                            .contains("AirMessagePopup.dismissShown();"));
     }
 
+    /**
+     * KHANDAQ (QA 20.12.2026): a message held down with the keyboard up: the keyboard goes first, then the menu comes
+     * in by its message where the screen without the keyboard put it. On Android 11 the keyboard stayed and the menu
+     * was squeezed into the room above it. The menu waits unseen (a tap closes it) for the first layout without the
+     * keyboard, 600 ms at most, and a menu that goes meanwhile takes its wait with it.
+     */
+    @Test
+    public void with_the_keyboard_up_the_keyboard_goes_before_the_menu_comes_in()
+    {
+        final String source = read(JAVA + "AirMessagePopup.java");
+        // Asked to go before the menu's window takes the focus; the menu comes in after it went.
+        assertInOrder(bare(body(source, "private void show()")), "keyboardWait=keyboardUp(decor);",
+                      "if(keyboardWait){hideKeyboard();}", "window.showAtLocation(decor,", "light();",
+                      "if(keyboardWait){waitForKeyboard();}else{root.post(this::placeAndEnter);}");
+        assertEquals("{finalWindowInsetsCompatinsets=ViewCompat.getRootWindowInsets(decor);"
+                     + "return(insets!=null)&&insets.isVisible(WindowInsetsCompat.Type.ime());}",
+                     bare(body(source, "private static boolean keyboardUp(final View decor)")));
+        assertTrue(bare(body(source, "private void hideKeyboard()")).contains(
+                "input.hideSoftInputFromWindow(decor.getWindowToken(),0);"));
+        assertTrue(source.contains("private static final long KEYBOARD_WAIT_MS = 600L;"));
+        assertEquals("{decor.getViewTreeObserver().addOnGlobalLayoutListener(keyboardGone);"
+                     + "root.postDelayed(afterKeyboard,KEYBOARD_WAIT_MS);}",
+                     bare(body(source, "private void waitForKeyboard()")));
+        // The first layout without the keyboard places the menu, after its pass, once.
+        assertEquals("{if(keyboardWait&&!keyboardUp(decor)){root.removeCallbacks(afterKeyboard);"
+                     + "root.post(afterKeyboard);}}", bare(body(source, "private void screenLaidOut()")));
+        assertInOrder(bare(body(source, "private void placeWithoutKeyboard()")),
+                      "if(!keyboardWait){return;}endKeyboardWait();", "lit.rowOf(list,held.id);",
+                      "if(row!=null){held.row=row;}", "placeAndEnter();");
+        assertInOrder(bare(body(source, "private void endKeyboardWait()")),
+                      "keyboardWait=false;root.removeCallbacks(afterKeyboard);",
+                      "observer.removeOnGlobalLayoutListener(keyboardGone);");
+        // Unseen while it waits: a tap reaches the scrim, which closes the menu; however it goes, the wait goes too.
+        assertInOrder(bare(source), "root.setAlpha(0f);", "column.setVisibility(View.INVISIBLE);");
+        assertTrue(bare(body(source, "private void onDismissed()")).startsWith("{endKeyboardWait();"));
+        assertTrue(bare(body(source, "private void placeAndEnter()")).startsWith(
+                "{if(closing||!window.isShowing()){return;}"));
+        // The row of the message as the log shows it now: one that changed meanwhile binds its rows anew.
+        assertEquals("{finalintat=MediaAlbumUi.positionOf(list,id);finalRecyclerView.ViewHolderholder=(at<0)?null"
+                     + ":view.findViewHolderForAdapterPosition(at);return(holder==null)?null:holder.itemView;}",
+                     bare(body(read(JAVA + "AirMenuHighlightUi.java"), "View rowOf(final RecyclerView view")));
+    }
+
     @Test
     public void reply_edit_and_delete_of_the_menu_are_the_selection_bars_own()
     {

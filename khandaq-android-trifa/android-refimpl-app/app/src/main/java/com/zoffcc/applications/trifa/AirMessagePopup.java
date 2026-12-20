@@ -27,6 +27,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -40,6 +41,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -77,6 +79,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
 final class AirMessagePopup
 {
     private static final String TAG = "trifa.AirMessagePopup";
+    /** KHANDAQ (QA 20.12.2026): the longest the menu waits for the keyboard to go (waitForKeyboard). */
+    private static final long KEYBOARD_WAIT_MS = 600L;
 
     /** The menu up, if any: one at a time. Main thread only. */
     @Nullable
@@ -102,6 +106,10 @@ final class AirMessagePopup
         cutScrim();
         return true;
     };
+    /** KHANDAQ (QA 20.12.2026): the menu waits for the keyboard to go before it comes in (waitForKeyboard). */
+    private boolean keyboardWait = false;
+    private final ViewTreeObserver.OnGlobalLayoutListener keyboardGone = this::screenLaidOut;
+    private final Runnable afterKeyboard = this::placeWithoutKeyboard;
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
     {
         @Override
@@ -510,11 +518,91 @@ final class AirMessagePopup
     private void show()
     {
         decor.addOnAttachStateChangeListener(decorGone);
+        // KHANDAQ (QA 20.12.2026): with the keyboard up, it goes first (waitForKeyboard).
+        keyboardWait = keyboardUp(decor);
+        if (keyboardWait)
+        {
+            hideKeyboard();
+        }
         window.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
         // KHANDAQ (task 18, A12b): Block screenshots covers the menu as the screen under it.
         ScreenshotGuard.mark(window);
         light();
-        root.post(this::placeAndEnter);
+        if (keyboardWait)
+        {
+            waitForKeyboard();
+        }
+        else
+        {
+            root.post(this::placeAndEnter);
+        }
+    }
+
+    /** Whether the keyboard is up over the window of {@code decor}. */
+    private static boolean keyboardUp(final View decor)
+    {
+        final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+        return (insets != null) && insets.isVisible(WindowInsetsCompat.Type.ime());
+    }
+
+    private void hideKeyboard()
+    {
+        final InputMethodManager input = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if ((input != null) && (decor.getWindowToken() != null))
+        {
+            input.hideSoftInputFromWindow(decor.getWindowToken(), 0);
+        }
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): a message held down with the keyboard up: the keyboard goes first, then the menu comes
+     * in. On Android 11 the keyboard stayed under the menu, which was squeezed into the room above it; on Android 16
+     * the keyboard went as the menu came in, but the menu stood where the room above the keyboard had put it. The
+     * menu, unseen until it comes in (a tap still closes it), is placed after the first layout of the screen without
+     * the keyboard, by its message where that layout put it, or after KEYBOARD_WAIT_MS at most.
+     */
+    private void waitForKeyboard()
+    {
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(keyboardGone);
+        root.postDelayed(afterKeyboard, KEYBOARD_WAIT_MS);
+    }
+
+    /** The screen was laid out: once the keyboard is gone, the menu is placed after this pass. */
+    private void screenLaidOut()
+    {
+        if (keyboardWait && !keyboardUp(decor))
+        {
+            root.removeCallbacks(afterKeyboard);
+            root.post(afterKeyboard);
+        }
+    }
+
+    /** The keyboard went, or the wait is over: the menu by its message as the log shows it now, then in. */
+    private void placeWithoutKeyboard()
+    {
+        if (!keyboardWait)
+        {
+            return;
+        }
+        endKeyboardWait();
+        // A log that changed meanwhile binds its rows anew: the row held down may stand for another message by now.
+        final View row = ((lit == null) || (list == null)) ? null : lit.rowOf(list, held.id);
+        if (row != null)
+        {
+            held.row = row;
+        }
+        placeAndEnter();
+    }
+
+    private void endKeyboardWait()
+    {
+        keyboardWait = false;
+        root.removeCallbacks(afterKeyboard);
+        final ViewTreeObserver observer = decor.getViewTreeObserver();
+        if (observer.isAlive())
+        {
+            observer.removeOnGlobalLayoutListener(keyboardGone);
+        }
     }
 
     /**
@@ -669,6 +757,7 @@ final class AirMessagePopup
 
     private void onDismissed()
     {
+        endKeyboardWait();
         decor.removeOnAttachStateChangeListener(decorGone);
         if (shown == this)
         {

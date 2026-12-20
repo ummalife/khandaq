@@ -50,6 +50,8 @@ private slots:
     void testOutgoingMessage();
     void testOutgoingReplyKeepsItsHeadInTheFirstPart();
     void testIncomingMessage();
+    void testEntryStampsGiveEachEntryAMillisecondOfItsOwn();
+    void testTwoTextsAreNeverDatedWithinOneMillisecond();
 };
 
 
@@ -318,6 +320,80 @@ void TestMessageProcessor::testIncomingMessage()
     // what came while the window was away counts as unread by it (Air::absenceLineOf, case q).
     QVERIFY(message.timestamp >= before);
     QVERIFY(message.timestamp <= QDateTime::currentDateTime());
+}
+
+/**
+ * KHANDAQ (20.12.2026, the Linux check of 0.2.115): the stamps of one chat give every entry a
+ * millisecond of its own: the clock's, or the one after the last while the clock has not passed it;
+ * a clock set back a second or more is followed at once.
+ */
+void TestMessageProcessor::testEntryStampsGiveEachEntryAMillisecondOfItsOwn()
+{
+    Air::EntryStamps stamps;
+    const qint64 now = 1700000000000;
+    QCOMPARE(stamps.next(now), now);
+    // Two more within the same millisecond: each the one after the last.
+    QCOMPARE(stamps.next(now), now + 1);
+    QCOMPARE(stamps.next(now), now + 2);
+    // The clock reached the last stamp but did not pass it.
+    QCOMPARE(stamps.next(now + 2), now + 3);
+    // The clock passed it: the clock's.
+    QCOMPARE(stamps.next(now + 10), now + 10);
+    // A clock set back less than a second still goes after the last.
+    QCOMPARE(stamps.next(now + 10 - 999), now + 11);
+    // One set back a second or more is let go.
+    QCOMPARE(stamps.next(now + 11 - 1000), now + 11 - 1000);
+
+    // nextNow reads the clock it was given, else the system's.
+    stamps.setClock([now] { return now + 5000; });
+    QCOMPARE(stamps.nextNow(), QDateTime::fromMSecsSinceEpoch(now + 5000));
+    QCOMPARE(stamps.nextNow(), QDateTime::fromMSecsSinceEpoch(now + 5001));
+    stamps.setClock(nullptr);
+    const QDateTime before = QDateTime::currentDateTime();
+    const QDateTime system = stamps.nextNow();
+    QVERIFY(system >= before);
+    QVERIFY(system <= QDateTime::currentDateTime());
+}
+
+/**
+ * KHANDAQ (20.12.2026, the Linux check of 0.2.115): ChatWidget::replyLocalId names a text by its
+ * sender and its time, so no two texts of one chat, ours or those that came, are dated within one
+ * millisecond, however fast they follow each other. The parts of one long text keep one date.
+ */
+void TestMessageProcessor::testTwoTextsAreNeverDatedWithinOneMillisecond()
+{
+    auto sharedParams = MessageProcessor::SharedParams(tox_max_message_length(), 10 * 1024 * 1024);
+    auto messageProcessor = MessageProcessor(sharedParams);
+    constexpr int rounds = 50;
+    qint64 last = 0;
+    for (int i = 0; i < rounds; ++i) {
+        const std::vector<Message> ours =
+            messageProcessor.processOutgoingMessage(false, QStringLiteral("ours"), ExtensionSet());
+        QCOMPARE(ours.size(), size_t{1});
+        const qint64 sent = ours.front().timestamp.toMSecsSinceEpoch();
+        const Message theirs =
+            messageProcessor.processIncomingCoreMessage(false, QStringLiteral("theirs"));
+        const qint64 came = theirs.timestamp.toMSecsSinceEpoch();
+        const Message theirsExt =
+            messageProcessor.processIncomingExtMessage(QStringLiteral("long"));
+        const qint64 cameExt = theirsExt.timestamp.toMSecsSinceEpoch();
+        QVERIFY(sent > last);
+        QVERIFY(came > sent);
+        QVERIFY(cameExt > came);
+        last = cameExt;
+    }
+    // Never further ahead of the clock than one millisecond for each text.
+    QVERIFY(last <= QDateTime::currentMSecsSinceEpoch() + 3 * rounds);
+
+    QString longText;
+    for (size_t i = 0; i < tox_max_message_length() + 50; ++i) {
+        longText += QLatin1Char('a');
+    }
+    const std::vector<Message> parts =
+        messageProcessor.processOutgoingMessage(false, longText, ExtensionSet());
+    QCOMPARE(parts.size(), size_t{2});
+    QCOMPARE(parts[0].timestamp, parts[1].timestamp);
+    QVERIFY(parts[0].timestamp.toMSecsSinceEpoch() > last);
 }
 
 QTEST_GUILESS_MAIN(TestMessageProcessor)

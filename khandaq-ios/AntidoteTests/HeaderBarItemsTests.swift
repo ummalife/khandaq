@@ -284,11 +284,19 @@ final class HeaderBarItemsTests: XCTestCase {
             let back = try XCTUnwrap(elements.first as? UIButton, kind)
             XCTAssertEqual(back.accessibilityLabel, String(localized: "air_back"), kind)
             XCTAssertEqual(back.accessibilityIdentifier, "BackButton", kind)
-            XCTAssertEqual(back.convert(back.bounds, to: title).minX, 0, accuracy: 0.5, "\(kind): the arrow is not at the start")
+            // KHANDAQ (20.12.2026, p.7 of main): the start is the left left to right and the right right to left, and
+            // the name follows the arrow (a process started in Arabic; window ihr2, 20.12.2026).
+            let leftToRight = title.effectiveUserInterfaceLayoutDirection == .leftToRight
+            func fromStart(_ frame: CGRect) -> CGFloat {
+                return leftToRight ? frame.minX : title.bounds.width - frame.maxX
+            }
+            XCTAssertEqual(fromStart(back.convert(back.bounds, to: title)), 0, accuracy: 0.5,
+                           "\(kind): the arrow is not at the start")
             let name = try XCTUnwrap(elements.last as? UIAccessibilityElement, kind)
             XCTAssertEqual(name.accessibilityLabel, title.name, kind)
             XCTAssertEqual(name.accessibilityIdentifier, "air.chat.title", kind)
-            XCTAssertEqual(name.accessibilityFrameInContainerSpace.minX, ChatPrivateTitleView.backWidth, accuracy: 0.5, kind)
+            XCTAssertEqual(fromStart(name.accessibilityFrameInContainerSpace), ChatPrivateTitleView.backWidth,
+                           accuracy: 0.5, kind)
             if let swipe = navigation.interactivePopGestureRecognizer {
                 XCTAssertEqual(swipe.delegate?.gestureRecognizerShouldBegin?(swipe), true, "\(kind): no swipe back")
             }

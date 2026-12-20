@@ -326,6 +326,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the group, its steps on the bar where the field of the message stands. */
     ChatSearchSession<GroupMessage> chatSearch = null;
+    /** KHANDAQ (MSG-13): Back closes the search while it is open (ChatSearchBack). */
+    androidx.activity.OnBackPressedCallback searchBack = null;
     /** KHANDAQ (MSG-13, C03 Select): what holds the place of the field: a search's steps, Select's bar, neither. */
     @Nullable
     private AirFieldHold fieldHold = null;
@@ -428,6 +430,9 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
 
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        // KHANDAQ (MSG-13): Back closes an open search, after the screen of a group call that stands over it, whose
+        // callback comes later (ChatSearchBack).
+        searchBack = ChatSearchBack.attach(this, this::closeSearchForTheField);
         // KHANDAQ (redesign, E13): before the reply bar and the microphone are bound, both take the design's
         // colours from it.
         airPanel = new AirGroupPanel(this);
@@ -3530,10 +3535,19 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         {
             chatSearch.open();
         }
+        // KHANDAQ (MSG-13): from now Back closes it (ChatSearchBack).
+        if (searchBack != null)
+        {
+            searchBack.setEnabled(true);
+        }
     }
 
     private void exitGroupSearchMode()
     {
+        if (searchBack != null)
+        {
+            searchBack.setEnabled(false);
+        }
         if (chatSearch != null)
         {
             chatSearch.close();

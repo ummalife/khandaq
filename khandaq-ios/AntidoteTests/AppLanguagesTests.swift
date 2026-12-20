@@ -17,8 +17,12 @@ final class AppLanguagesTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
-        savedAppleLanguages = UserDefaults.standard.object(forKey: AppLanguage.systemLanguagesKey)
+        // KHANDAQ (20.12.2026): the app's own values, from its own domain. The list the process was started with
+        // (-AppleLanguages, -testLanguage of xcodebuild) stands over the app's in the argument domain; put back as the
+        // app's own, it made a process in Arabic leave Arabic as the app's list (window ihrh).
+        let own = Bundle.main.bundleIdentifier.flatMap { UserDefaults.standard.persistentDomain(forName: $0) } ?? [:]
+        savedLanguage = own[AppLanguage.storageKey]
+        savedAppleLanguages = own[AppLanguage.systemLanguagesKey]
     }
 
     override func tearDown() {
@@ -63,12 +67,25 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertEqual(AppLanguage.systemPreferred(["pt-BR"], offered: more), "pt")
         XCTAssertEqual(AppLanguage.systemPreferred(["pt-PT"], offered: more), "pt")
         XCTAssertEqual(AppLanguage.systemPreferred(["id-ID"], offered: more), "id")
-        // The phone's list as the app keeps it, in a language not offered: the app speaks English.
-        UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
-        UserDefaults.standard.set(["xx-XX"], forKey: AppLanguage.systemLanguagesKey)
+        // The phone's list as the app keeps it, in a language not offered: the app speaks English. KHANDAQ
+        // (20.12.2026): the list the process was started with (-AppleLanguages, -testLanguage of xcodebuild) stands
+        // over the app's own in the argument domain and answered instead, Arabic in a process in Arabic (window
+        // ihrh): it is out of the argument domain for the check and back after it.
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var withoutTheList = arguments
+        withoutTheList.removeValue(forKey: AppLanguage.systemLanguagesKey)
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(withoutTheList, forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        defaults.removeObject(forKey: AppLanguage.storageKey)
+        defaults.set(["xx-XX"], forKey: AppLanguage.systemLanguagesKey)
         XCTAssertEqual(AppLanguage.current, "en")
         AppLanguage.set("xx")
-        XCTAssertNil(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "a language not offered is not kept")
+        XCTAssertNil(defaults.string(forKey: AppLanguage.storageKey), "a language not offered is not kept")
     }
 
     /// KHANDAQ (09.12.2026, docs/APP-LANGUAGES.md 2.1): the phone's language is the first of its tags that names an
@@ -171,7 +188,9 @@ final class AppLanguagesTests: XCTestCase {
     /// KHANDAQ (18.12.2026): AppLanguage's hand for the views' direction is empty in the app, as it started as the host
     /// of these tests, and the tests' own (TestViewDirection): an Arabic pick in this English process goes to it, not
     /// to UIKit's appearance proxy; with it a view takes the direction as it comes into a window, a direction set on
-    /// the view stays, one it took follows a later one, and a table takes that of the tables.
+    /// the view stays, one it took follows a later one, and a table takes that of the tables. KHANDAQ (20.12.2026):
+    /// where the app came up in a language an earlier run left stored and gave the proxy its direction, the proxy
+    /// gives what the hand gives (TestViewDirection.proxyFollowsTheHand).
     func testTheViewsTakeTheDirectionFromTheTestsHandAsFromTheProxy() throws {
         XCTAssertTrue(TestViewDirection.appLeftTheHandEmpty, "the app put a hand of its own in AppLanguage")
         // Where a later iOS has no place for the hand, the tests go back to UIKit's proxy, which this check cannot
@@ -191,6 +210,11 @@ final class AppLanguagesTests: XCTestCase {
         AppLanguage.set("ar")
         XCTAssertEqual(TestViewDirection.views, .forceRightToLeft, "an Arabic pick did not reach the tests' hand")
         XCTAssertEqual(TestViewDirection.bars, .forceRightToLeft)
+        if TestViewDirection.proxyFollowsTheHand {
+            XCTAssertEqual(UIView.appearance().semanticContentAttribute, .forceRightToLeft,
+                           "the proxy kept the direction the app came up in")
+            XCTAssertEqual(UINavigationBar.appearance().semanticContentAttribute, .forceRightToLeft)
+        }
 
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
         let holder = UIView()

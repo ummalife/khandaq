@@ -289,9 +289,12 @@ final class MediaGalleryViewController: UIViewController {
 
         // Bottom controls: forward (left) + delete (right), thumbnails above
         // Icons, not text glyphs (redesign stage 3: no arrows or emoji typed into the interface).
-        forwardButton.setImage(UIImage(systemName: "arrowshape.turn.up.right"), for: .normal)
+        // KHANDAQ (20.12.2026, main): Forward of the message menu (msg-action-forward), marked to mirror, so it points
+        // the way the app's language runs as the menu's does (#1898); the system's arrow pointed right in Arabic too.
+        forwardButton.setImage(MediaGalleryViewController.forwardGlyph(), for: .normal)
         forwardButton.tintColor = .white
         forwardButton.accessibilityLabel = String(localized: "chat_forward_action")
+        forwardButton.accessibilityIdentifier = "media.gallery.forward"
         forwardButton.backgroundColor = UIColor.black.withAlphaComponent(0.35)
         forwardButton.layer.cornerRadius = 22
         forwardButton.addTarget(self, action: #selector(forwardTapped), for: .touchUpInside)
@@ -576,6 +579,16 @@ final class MediaGalleryViewController: UIViewController {
     static func isVideoFile(_ name: String) -> Bool {
         let ext = (name as NSString).pathExtension.lowercased()
         return ["mp4", "mov", "m4v", "3gp", "3gpp", "mkv", "webm", "avi"].contains(ext)
+    }
+
+    /// KHANDAQ (20.12.2026, main): the glyph of Forward, the message menu's (ChatReactionPopup.sharedGlyph), marked to
+    /// mirror: the button stands in the viewer's own view, which takes the app's direction, so it points left in
+    /// Arabic and right in English whatever the language of the phone. The system's arrow, should the catalog lack the
+    /// glyph, mirrors too.
+    static func forwardGlyph() -> UIImage? {
+        let symbol = "arrowshape.turn.up.right"
+        return ChatReactionPopup.sharedGlyph(for: symbol)
+            ?? UIImage(systemName: symbol)?.imageFlippedForRightToLeftLayoutDirection()
     }
 }
 

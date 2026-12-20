@@ -1380,6 +1380,56 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertEqual(asked, [try XCTUnwrap(failedId)])
     }
 
+    /// KHANDAQ (20.12.2026, main): the viewer's Forward is the glyph of the message menu's Forward, marked to mirror,
+    /// so it points the way the app's language runs, as the menu's does (#1898): right in a layout left to right, left
+    /// in one right to left, as the screen draws it. The system's arrow it had pointed right in Arabic too.
+    func testForwardOfTheViewerPointsTheWayTheLanguageRuns() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("album-\(UUID().uuidString).png")
+        try XCTUnwrap(UIImagePNGRepresentation(photo())).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let item = GalleryItem(url: url, isVideo: false, senderName: "Amina",
+                               date: Date(timeIntervalSince1970: 1_790_000_000))
+        let (gallery, window) = try shownGallery([item], at: 0)
+        defer { window.isHidden = true }
+        let forward = try XCTUnwrap(forwardButton(in: gallery.view), "the viewer has no Forward")
+        let glyph = try XCTUnwrap(forward.image(for: .normal), "Forward has no glyph")
+        XCTAssertTrue(glyph.flipsForRightToLeftLayoutDirection, "Forward of the viewer does not mirror right to left")
+        let menus = try XCTUnwrap(ChatReactionPopup.sharedGlyph(for: "arrowshape.turn.up.right"),
+                                  "the menu has no Forward")
+        XCTAssertEqual(try opacity(of: glyph), try opacity(of: menus), "Forward of the viewer is not the menu's")
+
+        // The button waits for its action (hidden), so it is shown here only to be drawn, each way: turned as
+        // AppLanguage's proxy turns every view (semanticContentAttribute), the button and the view of its glyph.
+        let hidden = forward.isHidden
+        forward.isHidden = false
+        defer {
+            forward.isHidden = hidden
+            turn(forward, .unspecified)
+        }
+        let ways: [(UISemanticContentAttribute, Bool)] = [(.forceLeftToRight, true), (.forceRightToLeft, false)]
+        for (attribute, pointsRight) in ways {
+            let way = pointsRight ? "left to right" : "right to left"
+            turn(forward, attribute)
+            forward.setNeedsLayout()
+            forward.layoutIfNeeded()
+            turn(forward, attribute)
+            let runs: UIUserInterfaceLayoutDirection = pointsRight ? .leftToRight : .rightToLeft
+            XCTAssertEqual(forward.imageView?.effectiveUserInterfaceLayoutDirection, runs,
+                           "the glyph of Forward does not run \(way)")
+            let picture = UIGraphicsImageRenderer(bounds: forward.bounds).image { _ in
+                _ = forward.drawHierarchy(in: forward.bounds, afterScreenUpdates: true)
+            }
+            let (left, right) = try edgeSpans(ofTheGlyphIn: picture)
+            let says = "\(way): the ends of the glyph span \(left) at the left and \(right) at the right"
+            if pointsRight {
+                XCTAssertLessThanOrEqual(right * 2, left, "Forward does not point right, \(says)")
+            }
+            else {
+                XCTAssertLessThanOrEqual(left * 2, right, "Forward does not point left, \(says)")
+            }
+        }
+    }
+
     private func shownGallery(_ items: [GalleryItem], at index: Int) throws -> (MediaGalleryViewController, UIWindow) {
         let gallery = MediaGalleryViewController(items: items, startIndex: index)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
@@ -1397,6 +1447,74 @@ final class MediaAlbumViewerTests: XCTestCase {
             return button
         }
         return view.subviews.lazy.compactMap { self.sendAgainButton(in: $0) }.first
+    }
+
+    private func forwardButton(in view: UIView) -> UIButton? {
+        if let button = view as? UIButton, button.accessibilityIdentifier == "media.gallery.forward" {
+            return button
+        }
+        return view.subviews.lazy.compactMap { self.forwardButton(in: $0) }.first
+    }
+
+    /// The opacity of each pixel of `image` as it draws itself, row by row.
+    private func opacity(of image: UIImage) throws -> [UInt8] {
+        let drawn = UIGraphicsImageRenderer(size: image.size).image { _ in
+            image.draw(at: .zero)
+        }
+        let (bytes, _, _) = try bitmap(of: drawn)
+        return stride(from: 3, to: bytes.count, by: 4).map { bytes[$0] }
+    }
+
+    /// `view` and every view in it turned `attribute`, as UIKit's appearance proxy of AppLanguage turns them.
+    private func turn(_ view: UIView, _ attribute: UISemanticContentAttribute) {
+        view.semanticContentAttribute = attribute
+        view.subviews.forEach { turn($0, attribute) }
+    }
+
+    /// How far the glyph of `picture`, a button with an opaque glyph on its see-through plate (0.35), reaches up and
+    /// down in the few columns at each end of it: the tip of an arrow spans little, its other end much (as the UI walks
+    /// measure the ways back).
+    private func edgeSpans(ofTheGlyphIn picture: UIImage) throws -> (left: Int, right: Int) {
+        let (bytes, width, height) = try bitmap(of: picture)
+        var columns: [Int: (top: Int, bottom: Int)] = [:]
+        for y in 0..<height {
+            for x in 0..<width where bytes[(y * width + x) * 4 + 3] > 200 {
+                let seen = columns[x]
+                columns[x] = (min(seen?.top ?? y, y), max(seen?.bottom ?? y, y))
+            }
+        }
+        let xs = columns.keys.sorted()
+        let first = try XCTUnwrap(xs.first, "no glyph in the picture")
+        let last = try XCTUnwrap(xs.last, "no glyph in the picture")
+        let band = max(2, (last - first) * 6 / 100)
+        func span(_ range: ClosedRange<Int>) -> Int {
+            let ends = range.compactMap { columns[$0] }
+            guard let top = ends.map({ $0.top }).min(), let bottom = ends.map({ $0.bottom }).max() else {
+                return 0
+            }
+            return bottom - top + 1
+        }
+        return (span(first...(first + band)), span((last - band)...last))
+    }
+
+    /// The bytes of `image`, red, green, blue and opacity (premultiplied) of each pixel, row by row, with its size.
+    private func bitmap(of image: UIImage) throws -> (bytes: [UInt8], width: Int, height: Int) {
+        let cgImage = try XCTUnwrap(image.cgImage, "no bitmap")
+        let width = cgImage.width
+        let height = cgImage.height
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        XCTAssertTrue(drawn, "the bitmap was not drawn")
+        return (bytes, width, height)
     }
 
     private func label(_ identifier: String, in view: UIView) -> UILabel? {

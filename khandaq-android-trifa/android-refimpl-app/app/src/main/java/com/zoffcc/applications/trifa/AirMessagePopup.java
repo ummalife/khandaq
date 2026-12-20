@@ -106,10 +106,9 @@ final class AirMessagePopup
         cutScrim();
         return true;
     };
-    /** KHANDAQ (QA 20.12.2026): the menu waits for the keyboard to go before it comes in (waitForKeyboard). */
-    private boolean keyboardWait = false;
-    private final ViewTreeObserver.OnGlobalLayoutListener keyboardGone = this::screenLaidOut;
-    private final Runnable afterKeyboard = this::placeWithoutKeyboard;
+    /** KHANDAQ (QA 20.12.2026): the wait of the menu for the keyboard to go, while it lasts (waitForKeyboard). */
+    @Nullable
+    private AirMenuAfterKeyboard keyboardWait = null;
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
     {
         @Override
@@ -519,18 +518,18 @@ final class AirMessagePopup
     {
         decor.addOnAttachStateChangeListener(decorGone);
         // KHANDAQ (QA 20.12.2026): with the keyboard up, it goes first (waitForKeyboard).
-        keyboardWait = keyboardUp(decor);
-        if (keyboardWait)
+        if (keyboardUp(decor))
         {
+            keyboardWait = waitForKeyboard();
             hideKeyboard();
         }
         window.showAtLocation(decor, Gravity.NO_GRAVITY, 0, 0);
         // KHANDAQ (task 18, A12b): Block screenshots covers the menu as the screen under it.
         ScreenshotGuard.mark(window);
         light();
-        if (keyboardWait)
+        if (keyboardWait != null)
         {
-            waitForKeyboard();
+            keyboardWait.start(KEYBOARD_WAIT_MS);
         }
         else
         {
@@ -558,35 +557,29 @@ final class AirMessagePopup
      * KHANDAQ (QA 20.12.2026): a message held down with the keyboard up: the keyboard goes first, then the menu comes
      * in. On Android 11 the keyboard stayed under the menu, which was squeezed into the room above it; on Android 16
      * the keyboard went as the menu came in, but the menu stood where the room above the keyboard had put it. The
-     * menu, unseen until it comes in (a tap still closes it), is placed after the first layout of the screen without
-     * the keyboard, by its message where that layout put it, or after KEYBOARD_WAIT_MS at most.
+     * menu, unseen until it comes in (a tap still closes it), is placed by its message once the keyboard is gone and
+     * the log stands in the room it left (AirMenuAfterKeyboard), or after KEYBOARD_WAIT_MS at most. Made while the
+     * keyboard is still up: the wait keeps the log's height and the window's room with it.
+     * <p>
+     * w36 (QA 20.12): placed at the first layout without the keyboard, it still stood by its message where the keyboard
+     * had left it. The log had its new height, but it was moving its rows there: the message is lit in that layout.
      */
-    private void waitForKeyboard()
+    private AirMenuAfterKeyboard waitForKeyboard()
     {
-        decor.getViewTreeObserver().addOnGlobalLayoutListener(keyboardGone);
-        root.postDelayed(afterKeyboard, KEYBOARD_WAIT_MS);
+        return new AirMenuAfterKeyboard(decor, list, this::heldRowNow, AirMenuAfterKeyboard.keyboard(
+                Build.VERSION.SDK_INT, () -> keyboardUp(decor), () -> AirMenuAfterKeyboard.roomBottom(decor)),
+                                        this::placeWithoutKeyboard);
     }
 
-    /** The screen was laid out: once the keyboard is gone, the menu is placed after this pass. */
-    private void screenLaidOut()
-    {
-        if (keyboardWait && !keyboardUp(decor))
-        {
-            root.removeCallbacks(afterKeyboard);
-            root.post(afterKeyboard);
-        }
-    }
-
-    /** The keyboard went, or the wait is over: the menu by its message as the log shows it now, then in. */
+    /** The keyboard went and the log is at rest, or the wait is over: the menu by its message as it stands, then in. */
     private void placeWithoutKeyboard()
     {
-        if (!keyboardWait)
+        if (keyboardWait == null)
         {
             return;
         }
         endKeyboardWait();
-        // A log that changed meanwhile binds its rows anew: the row held down may stand for another message by now.
-        final View row = ((lit == null) || (list == null)) ? null : lit.rowOf(list, held.id);
+        final View row = heldRowNow();
         if (row != null)
         {
             held.row = row;
@@ -594,14 +587,23 @@ final class AirMessagePopup
         placeAndEnter();
     }
 
+    /**
+     * The row of the message held down as the log shows it now, or null. A log that changed meanwhile binds its rows
+     * anew: the row held down may stand for another message by now.
+     */
+    @Nullable
+    private View heldRowNow()
+    {
+        return ((lit == null) || (list == null)) ? null : lit.rowOf(list, held.id);
+    }
+
     private void endKeyboardWait()
     {
-        keyboardWait = false;
-        root.removeCallbacks(afterKeyboard);
-        final ViewTreeObserver observer = decor.getViewTreeObserver();
-        if (observer.isAlive())
+        final AirMenuAfterKeyboard wait = keyboardWait;
+        keyboardWait = null;
+        if (wait != null)
         {
-            observer.removeOnGlobalLayoutListener(keyboardGone);
+            wait.cancel();
         }
     }
 

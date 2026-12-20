@@ -317,9 +317,12 @@ public class TransitIndexTest
         {
             if (query.getKey().contains("direction + 0"))
             {
-                assertTrue(query.getValue() + ": " + with.get(query.getKey()),
-                           with.get(query.getKey()).contains("USING INDEX " + INDEX + " (<expr>=? AND "
-                                                             + "TRIFA_MESSAGE_TYPE=? AND read=?)"));
+                // KHANDAQ (fix/android-refused-resend): one person's (the watchdog's pass for a return) takes the key.
+                final String plan = with.get(query.getKey());
+                assertTrue(query.getValue() + ": " + plan,
+                           plan.contains("USING INDEX " + INDEX + " (<expr>=? AND TRIFA_MESSAGE_TYPE=? AND read=?)")
+                           || plan.contains("USING INDEX " + INDEX + " (<expr>=? AND TRIFA_MESSAGE_TYPE=? AND read=?"
+                                            + " AND tox_friendpubkey=?)"));
                 for (final String at : query.getValue().split(", "))
                 {
                     inTransit.add(at.replaceFirst(":\\d+$", ""));

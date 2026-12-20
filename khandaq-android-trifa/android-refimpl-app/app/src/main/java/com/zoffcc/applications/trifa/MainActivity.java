@@ -323,8 +323,6 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STA
 import static com.zoffcc.applications.trifa.TrifaToxService.TOX_SERVICE_STARTED;
 import static com.zoffcc.applications.trifa.TrifaToxService.is_tox_started;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
-import static com.zoffcc.applications.trifa.TrifaToxService.resend_old_messages;
-import static com.zoffcc.applications.trifa.TrifaToxService.resend_v3_messages;
 import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 
 /*
@@ -6857,19 +6855,12 @@ public class MainActivity extends KqActivity
                 if (f.TOX_CONNECTION_real == TOX_CONNECTION_NONE.value)
                 {
                     // ******** friend just came online ********
-                    // resend latest msgV3 message that was not "read"
+                    // KHANDAQ (fix/android-refused-resend, 20.12.2026): our texts without a receipt go again in the
+                    // one pass of the delivery watchdog this return gives (rearm_unacked_direct_messages_on_reconnect
+                    // below), oldest first, with a new budget. resend_v3_messages and resend_old_messages sent them
+                    // here as well, a second pass on this thread, and spent their attempts.
                     try
                     {
-                        if (get_friend_msgv3_capability(friend_number) == 1)
-                        {
-                            resend_v3_messages(f.tox_public_key_string);
-                        }
-                        else
-                        {
-                            // HelperGeneric.logI(TAG, "friend_connection_status:resend_old_messages" +
-                            //            get_friend_name_from_pubkey(f.tox_public_key_string));
-                            resend_old_messages(f.tox_public_key_string);
-                        }
                         HelperFiletransfer.retry_pending_incoming_files_for_friend(f.tox_public_key_string);
                     }
                     catch (Exception e)
@@ -6951,7 +6942,11 @@ public class MainActivity extends KqActivity
                     HelperFiletransfer.on_friend_connection_available(f.tox_public_key_string, came_back);
                     // KHANDAQ: friend just came online — re-arm unacked outgoing messages so they are
                     // resent and re-acknowledged (re-syncs delivery status, clears stale "failed").
-                    HelperMessage.rearm_unacked_direct_messages_on_reconnect(f.tox_public_key_string);
+                    // KHANDAQ (fix/android-refused-resend): on a return only, not on a change between TCP and UDP.
+                    if (came_back)
+                    {
+                        HelperMessage.rearm_unacked_direct_messages_on_reconnect(f.tox_public_key_string);
+                    }
                     // KHANDAQ (#pending-delivery): flush NEVER-SENT messages (message_id == -1) that were
                     // typed while this contact had not accepted the friend request yet. Tox can't deliver a
                     // message before the friend connection exists, so they sit on a clock forever; the three

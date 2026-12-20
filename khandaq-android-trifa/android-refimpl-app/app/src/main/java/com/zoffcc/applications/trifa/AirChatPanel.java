@@ -2472,6 +2472,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 TrifaToxService.orma.updateMessage().idEq(id).send_retries(0).resend_count(1).execute();
                 m.send_retries = 0;
                 m.resend_count = 1;
+                if (m.message_id < -1L)
+                {
+                    // KHANDAQ (fix/android-refused-resend, 20.12.2026): toxcore refused its last send (its number the
+                    // error), and that mark goes too: 0 is no number toxcore gives, nor the -1 of a text that waits for
+                    // its first send (resend_unsent_text_messages sends that anew, under a new hash). Its hash stays:
+                    // the pass of the person's return sends it again under it (MessageDeliveryWatchdog).
+                    TrifaToxService.orma.updateMessage().idEq(id).message_idLt(-1L).message_id(0L).execute();
+                    m.message_id = 0L;
+                }
                 if (!HelperFriend.is_self_tox_connected_to_dht())
                 {
                     TrifaToxService.requestManualReconnect();

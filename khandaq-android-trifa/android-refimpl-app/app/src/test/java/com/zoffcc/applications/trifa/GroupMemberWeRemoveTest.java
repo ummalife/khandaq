@@ -404,10 +404,20 @@ public class GroupMemberWeRemoveTest
         final Field f = HelperGroup.class.getDeclaredField("saved_peer_roster_cache_ts");
         f.setAccessible(true);
         final Map<String, Long> readAt = (Map<String, Long>) f.get(null);
+        final Field g = HelperGroup.class.getDeclaredField("saved_peer_roster_inflight");
+        g.setAccessible(true);
+        final Set<String> reading = (Set<String>) g.get(null);
         final String id = group.toLowerCase(Locale.ENGLISH);
+        final long until = System.currentTimeMillis() + 5_000L;
+        // A read an earlier look at the members started may still be on its way: once it has noted its time and
+        // before it ends, a look starts no read of its own, and the time removed below would never come back.
+        while (reading.contains(id) && System.currentTimeMillis() < until)
+        {
+            Thread.sleep(10L);
+        }
+        assertFalse("an earlier read of the saved peers ended", reading.contains(id));
         readAt.remove(id);
         members();
-        final long until = System.currentTimeMillis() + 5_000L;
         while (!readAt.containsKey(id) && System.currentTimeMillis() < until)
         {
             Thread.sleep(10L);

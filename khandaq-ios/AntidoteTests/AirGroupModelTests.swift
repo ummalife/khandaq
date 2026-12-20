@@ -146,6 +146,64 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(mark?.isOn, true)
     }
 
+    /// KHANDAQ (20.12.2026, main): the round mark on (a chat marked in the forward picker, a group a file goes to, a
+    /// contact to invite) is the check of a choice of the list and of Select: a disc of switch-on under a white check
+    /// (fixed-white, 4.5:1 on switch-on in every palette), in the light theme and the dark one. In the dark one it was
+    /// the accent, pale, under its dark label colour (on-accent).
+    func testTheRoundMarkOnIsSwitchOnUnderAWhiteCheck() throws {
+        /// The colour, 8 bits a channel in sRGB.
+        func channels(_ color: UIColor) -> [Int] {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            color.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue, alpha].map { Int(($0 * 255).rounded()) }
+        }
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let side = KQSize.icon
+            let mark = AirRoundMark(frame: CGRect(x: 0, y: 0, width: side, height: side))
+            mark.isOn = true
+            mark.layoutIfNeeded()
+            let check = try XCTUnwrap(subviews(of: mark).compactMap { $0 as? UIImageView }.first,
+                                      "the mark has no check")
+            XCTAssertFalse(check.isHidden, "style \(style.rawValue): the mark on shows no check")
+            XCTAssertEqual(channels(check.tintColor.resolvedColor(with: traits)),
+                           channels(KQColor.fixedWhite.resolvedColor(with: traits)),
+                           "style \(style.rawValue): the check is not white")
+
+            // The disc as the mark draws it in these traits (its check, a view of its own, is not in it), read in the
+            // middle: one pixel drawn at one pixel a point.
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.preferredRange = .standard
+            let drawn = UIGraphicsImageRenderer(bounds: mark.bounds, format: format).image { _ in
+                traits.performAsCurrent {
+                    mark.draw(mark.bounds)
+                }
+            }
+            let picture = try XCTUnwrap(drawn.cgImage, "the disc was not drawn")
+            var pixel = [UInt8](repeating: 0, count: 4)
+            let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+            let read = pixel.withUnsafeMutableBytes { buffer -> Bool in
+                guard let context = CGContext(data: buffer.baseAddress, width: 1, height: 1, bitsPerComponent: 8,
+                                              bytesPerRow: 4, space: space,
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                    return false
+                }
+                let middle = CGFloat(picture.width / 2)
+                context.draw(picture, in: CGRect(x: -middle, y: -CGFloat(picture.height / 2),
+                                                 width: CGFloat(picture.width), height: CGFloat(picture.height)))
+                return true
+            }
+            XCTAssertTrue(read, "the disc was not read")
+            let wanted = channels(KQColor.switchOn.resolvedColor(with: traits))
+            let found = pixel.map { Int($0) }
+            for (index, (got, want)) in zip(found, wanted).enumerated() {
+                XCTAssertEqual(Double(got), Double(want), accuracy: 1,
+                               "style \(style.rawValue): the disc is \(pixel), not \(wanted), channel \(index)")
+            }
+        }
+    }
+
     /// The sheet of a member's row in the dossier offers each item of rule 2 once, then Cancel; the UI walks found two
     /// "Write privately" and two "Make moderator" in it (17.12), the words of one action the system showed twice: the
     /// sheet adds every action once, by its own identifier. An observer gets no Write privately (toxcore refuses an

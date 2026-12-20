@@ -934,7 +934,8 @@ final class HeaderBarItemsTests: XCTestCase {
 
     /// KHANDAQ (iOS 27, 19.12.2026, main): at the largest text sizes the targets and glyphs keep their size and place and
     /// the name its room before them, on the phones of 320 to 440 points and on a wide window of an iPad turned either
-    /// way (the phone's stack on a regular width); a safe area at the sides keeps the 6 points from its edge.
+    /// way (the phone's stack on a regular width); a safe area at the sides keeps the 6 points from its edge. KHANDAQ
+    /// (20.12.2026): the end edge of the bar, the left one right to left, in a process in Arabic (window ihrh).
     func testAtTheLargestTextAndOnWideWindowsTheActionsKeepTheirPlace() throws {
         guard #available(iOS 27.0, *) else {
             throw XCTSkip("the actions are the bar's own items before iOS 27")
@@ -965,8 +966,11 @@ final class HeaderBarItemsTests: XCTestCase {
                 let title = try titleView(of: screen)
                 let titleFrame = title.convert(title.bounds, to: bar)
                 let frames = actions.buttons.map { $0.convert($0.bounds, to: bar) }
-                XCTAssertEqual(bar.bounds.width - bar.safeAreaInsets.right - frames[0].maxX, KQSpace.x6, accuracy: 0.5,
-                               "\(context): the last action is not 6 from the edge")
+                let rightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                let fromEdge = rightToLeft ? frames[0].minX - bar.safeAreaInsets.left
+                                           : bar.bounds.width - bar.safeAreaInsets.right - frames[0].maxX
+                XCTAssertEqual(fromEdge, KQSpace.x6, accuracy: 0.5,
+                               "\(context)\(rightToLeft ? ", right to left" : ""): the last action is not 6 from the edge")
                 for (button, frame) in zip(actions.buttons, frames) {
                     let name = "\(context): \(button.accessibilityIdentifier ?? "?")"
                     XCTAssertEqual(frame.size.width, KQSize.targetIos, accuracy: 0.5, name)

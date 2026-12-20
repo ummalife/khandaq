@@ -84,7 +84,8 @@ final class AirConversationModel
 
         /**
          * A text row of the Android history. It also knows that the delivery watchdog gave up on a
-         * message (sent, never confirmed, retries spent), which iOS learns from a refused send instead.
+         * message (sent, never confirmed, retries spent), which iOS learns from a refused send instead,
+         * and that toxcore refused a resend of it (its id below -1, MessageDeliveryRetryHelper.isDirectFailed).
          * A copy held by a relay is not delivered: the person has not received it yet.
          */
         static EntryStatus ofDirectText(final boolean isSaved, final boolean isDelivered, final boolean gaveUp,

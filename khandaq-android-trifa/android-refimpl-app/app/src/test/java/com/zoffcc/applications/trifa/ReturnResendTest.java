@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.os.Handler;
+
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
@@ -24,6 +26,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -439,6 +442,80 @@ public class ReturnResendTest
     }
 
     /**
+     * A text whose resend toxcore refused says "Not sent", as iOS shows a send toxcore refused: it stood as a text on
+     * its way, though nothing had gone. It still goes by itself.
+     */
+    @Test
+    public void a_text_whose_resend_toxcore_refused_says_not_sent_as_on_ios_and_still_goes_by_itself()
+    {
+        // Its second attempt went as his link dropped: toxcore refused it, and its number is the error.
+        final long refused = refusedResend("See you at six", HASH_A);
+        // Typed while he was away: it waits for its first send, in the tray.
+        final Message typed = message("On my way", "", now - 30_000L, -1L);
+        typed.resend_count = 0;
+        final long waiting = db.insertIntoMessage(typed);
+
+        assertTrue(failed(refused));
+        assertEquals(AirConversationModel.EntryStatus.FAILED, AirTranscript.statusOf(row(refused)));
+        assertTrue(AirTranscript.refused(row(refused)));
+        assertFalse(AirRepository.isWaitingDirectText(row(refused)));
+        assertFalse(failed(waiting));
+        assertTrue(AirRepository.isWaitingDirectText(row(waiting)));
+        // Its receipt came after all: no failure.
+        db.updateMessage().idEq(refused).read(true).execute();
+        assertFalse(failed(refused));
+        db.updateMessage().idEq(refused).read(false).execute();
+
+        // He is online: the 30 s pass of resend_v3_messages sends it again under its hash, and toxcore takes it.
+        TrifaToxService.resend_v3_messages(null);
+        assertEquals(Collections.singletonList("See you at six"), Tox.texts());
+        assertEquals(HASH_A, Tox.hashes().get(0));
+        assertTrue(row(refused).message_id >= 100L);
+        assertFalse(failed(refused));
+    }
+
+    /**
+     * Retry on it: with him away it waits in the tray again, its hash kept, and goes under it when he comes back; with
+     * him online it goes at once, and a refusal of toxcore says "Not sent" again.
+     */
+    @Test
+    public void retry_puts_a_text_whose_resend_toxcore_refused_back_on_its_way_under_its_hash() throws Exception
+    {
+        final long id = refusedResend("See you at six", HASH_A);
+        leaves();
+        assertTrue(failed(id));
+
+        retryInTheChat(id);
+        assertFalse(failed(id));
+        assertTrue(AirRepository.isWaitingDirectText(row(id)));
+        assertEquals("no number of toxcore's, and none of a text that waits for its first send", 0L,
+                     row(id).message_id);
+        assertEquals(HASH_A, row(id).msg_idv3_hash);
+        assertTrue(Tox.texts().isEmpty());
+
+        comesBack();
+        tick();
+        assertEquals(Collections.singletonList("See you at six"), Tox.texts());
+        assertEquals(HASH_A, Tox.hashes().get(0));
+        assertTrue(row(id).message_id >= 100L);
+        assertFalse(failed(id));
+
+        // Refused again, while he is online: Retry sends it at once, and toxcore refuses it once more.
+        db.updateMessage().idEq(id).message_id(-4L).execute();
+        Tox.refuse(-4L);
+        retryInTheChat(id);
+        assertEquals(1, Tox.texts().size());
+        assertEquals(-4L, row(id).message_id);
+        assertTrue(failed(id));
+        Tox.refuse(0L);
+        retryInTheChat(id);
+        assertEquals(List.of("See you at six", "See you at six"), Tox.texts());
+        assertEquals(HASH_A, Tox.hashes().get(1));
+        assertTrue(row(id).message_id >= 100L);
+        assertFalse(failed(id));
+    }
+
+    /**
      * What the paths above do not run: the connection callback gives the pass on a return only, after the link it
      * keeps is set, and sends nothing itself; the 30 s passes leave what toxcore took to the watchdog.
      */
@@ -529,6 +606,25 @@ public class ReturnResendTest
         return db.insertIntoMessage(m);
     }
 
+    /** Our text to Yusuf whose second attempt toxcore refused: its number is the error (NOT_CONNECTED). */
+    private long refusedResend(final String text, final String hash)
+    {
+        final Message m = message(text, hash, now - 60_000L, -3L);
+        m.send_retries = 1;
+        m.resend_count = 3;
+        return db.insertIntoMessage(m);
+    }
+
+    /** Retry under the text's "Not sent" in the chat (AirTranscript), and the chat's worker done with it. */
+    private void retryInTheChat(final long id) throws InterruptedException
+    {
+        AirChatPanel.retryEntry(RuntimeEnvironment.getApplication(), row(id));
+        final Handler worker = ReflectionHelpers.callStaticMethod(AirChatPanel.class, "worker");
+        final CountDownLatch done = new CountDownLatch(1);
+        worker.post(done::countDown);
+        assertTrue("the chat's worker", done.await(30, TimeUnit.SECONDS));
+    }
+
     private static Message message(final String text, final String hash, final long sentMs, final long messageId)
     {
         final Message m = new Message();
@@ -614,9 +710,12 @@ public class ReturnResendTest
         private static final List<Long> STAMPS = new CopyOnWriteArrayList<>();
         private static final AtomicInteger CHUNKS = new AtomicInteger();
         private static final AtomicLong NEXT_MESSAGE_ID = new AtomicLong(100L);
+        /** Below 0: toxcore refuses every text with this error, and takes none. */
+        private static volatile long refusal = 0L;
 
         static void reset()
         {
+            refusal = 0L;
             TEXTS.clear();
             HASHES.clear();
             STAMPS.clear();
@@ -642,6 +741,11 @@ public class ReturnResendTest
         static int chunks()
         {
             return CHUNKS.get();
+        }
+
+        static void refuse(final long error)
+        {
+            refusal = error;
         }
 
         @Implementation
@@ -671,6 +775,10 @@ public class ReturnResendTest
             {
                 return -1L;
             }
+            if (refusal < 0L)
+            {
+                return refusal;
+            }
             final StringBuilder hex = new StringBuilder();
             for (int i = 0; i < mag_hash.capacity(); i++)
             {
@@ -689,6 +797,10 @@ public class ReturnResendTest
             if (friendnum != YUSUF)
             {
                 return -1L;
+            }
+            if (refusal < 0L)
+            {
+                return refusal;
             }
             TEXTS.add(message);
             return NEXT_MESSAGE_ID.getAndIncrement();

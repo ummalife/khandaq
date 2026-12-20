@@ -110,6 +110,8 @@ final class ChatPrivateTitleView: UIControl {
     private let backButton = UIButton(type: .custom)
     /// The stack the way back goes back in, while the title shows it.
     private weak var backStack: KhandaqNavigationController?
+    /// Which way the way back's chevron points (pointBack): right to left or not; nil before it is drawn.
+    private var backPointsRightToLeft: Bool?
     /// The name, the line under it and the dossier for VoiceOver while the way back stands beside them: the title is then
     /// two elements, "Back" and the name.
     private lazy var nameElement = TitleNameElement(title: self)
@@ -178,7 +180,7 @@ final class ChatPrivateTitleView: UIControl {
             stackLeading = $0.leading.equalToSuperview().offset(KQSpace.x4).constraint
             $0.trailing.equalToSuperview().offset(-KQSpace.x4)
         }
-        backButton.setImage(AirIcon.image("chevron-left", side: StackBack.side), for: .normal)
+        pointBack()
         // At the start of its target, where the stack's back item draws the chevron on the other screens.
         backButton.contentHorizontalAlignment = .leading
         backButton.tintColor = ThemeChrome.barTint
@@ -345,7 +347,19 @@ final class ChatPrivateTitleView: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        pointBack()
         nameElement.follow()
+    }
+
+    /// KHANDAQ (20.12.2026): the way back's chevron points back the way this title lays the way back, the photo and the
+    /// name out (StackBack.glyph): drawn again only when it pointed the other way.
+    private func pointBack() {
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        guard backPointsRightToLeft != rightToLeft else {
+            return
+        }
+        backPointsRightToLeft = rightToLeft
+        backButton.setImage(StackBack.glyph(rightToLeft: rightToLeft), for: .normal)
     }
 
     /// The tap on the title, for the menu representation and for the tests.

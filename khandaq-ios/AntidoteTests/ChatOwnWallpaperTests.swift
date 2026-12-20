@@ -523,6 +523,9 @@ final class ChatOwnWallpaperTests: XCTestCase {
         try ChatWallpaperPhotos.write(data, id: id, in: wallpapers)
         for dark in [false, true] {
             var layers: [UIImage] = []
+            // The rows of each layer the wallpaper covers whole (a layer is drawn at a pixel a point): its picture has one
+            // more where the wallpaper ends a fraction of a point into it, drawn there in part.
+            var fullRows: [Int] = []
             for code in ["en", "ar"] {
                 language(code)
                 let message = "\(dark ? "dark" : "light") \(code)"
@@ -584,6 +587,7 @@ final class ChatOwnWallpaperTests: XCTestCase {
                             let sun = ChatOwnWallpaperTests.sunniest(wallpaper)
                             XCTAssertGreaterThan(sun.left, sun.right + 60, "\(message): the sun at the top left, never mirrored")
                             layers.append(ChatOwnWallpaperTests.layer(of: wallpaper))
+                            fullRows.append(Int(wallpaper.bounds.height.rounded(.down)))
                         }
                         else {
                             XCTAssertEqual(wallpaper.background, KQBackground.none, "\(message): its photo's file is gone")
@@ -600,18 +604,22 @@ final class ChatOwnWallpaperTests: XCTestCase {
                 ThemeAppearance.closeProfile()
             }
             XCTAssertEqual(layers.count, 2)
-            // The same picture in both directions: over the rows both logs have (the composer is not as tall in
+            // The same picture in both directions: over the rows both logs have whole (the composer is not as tall in
             // every language), every pixel within a few levels (the picture is decoded at the size of the first layout).
-            if layers.count == 2, let en = layers[0].cgImage, let ar = layers[1].cgImage {
+            // The last row of a layer whose wallpaper ends within it is the wallpaper's edge, not its picture: on iOS 27.2
+            // the layers were 638 and 637 rows, the rows 0 to 635 within 1 level, and row 636, the last of the shorter,
+            // off by 30 and 88 (window ihib, 20.12.2026).
+            if layers.count == 2, fullRows.count == 2, let en = layers[0].cgImage, let ar = layers[1].cgImage {
                 XCTAssertEqual(en.width, ar.width, "\(dark ? "dark" : "light"): the wallpaper's width")
                 let a = ChatWallpaperPhotos.pixels(en), b = ChatWallpaperPhotos.pixels(ar)
-                let rows = Swift.min(en.height, ar.height)
+                let rows = Swift.min(en.height, ar.height, fullRows[0], fullRows[1])
                 var worst = 0
                 for index in 0..<Swift.min(rows * en.width, a.count, b.count) where a[index] != b[index] {
                     let x = KQDerive.channels(a[index]), y = KQDerive.channels(b[index])
                     worst = Swift.max(worst, abs(x.red - y.red) + abs(x.green - y.green) + abs(x.blue - y.blue))
                 }
-                XCTAssertLessThanOrEqual(worst, 8, "\(dark ? "dark" : "light"): the wallpaper the same right to left")
+                XCTAssertLessThanOrEqual(worst, 8, "\(dark ? "dark" : "light"): the wallpaper the same right to left "
+                                             + "(\(rows) rows of \(en.height) and \(ar.height), whole \(fullRows))")
             }
         }
         XCTAssertEqual(ChatWallpaperPhotos.names(in: wallpapers), ["\(id).jpg"])

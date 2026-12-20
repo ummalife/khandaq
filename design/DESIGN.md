@@ -286,9 +286,12 @@ the title of the screen under it or by our "Back"; every navigation stack of the
 which does this for every push. Since 19.12.2026 that chevron is not the system's back button at all: iOS 27 stands it
 in a round plate of glass whatever its item asks, which took about 40 points from a conversation's title. The stack
 hides the system's back button and gives the screen on top a bar item of ours wherever the system's would stand
-(`StackBack`, kept by `KhandaqNavigationBar`): the kit's chevron-left at 27, centred in the bar, mirrored right to left,
-without a plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items; the swipe
-back goes with it. A conversation (a person, a group, a member's private messages) draws the way back in its title, as on
+(`StackBack`, kept by `KhandaqNavigationBar`): the kit's chevron-left at 27, centred in the bar, pointing the way the bar
+runs, mirrored right to left once as it is drawn (`StackBack.glyph`; marked for its view to mirror, it pointed the way of
+the language the app started in: left at the right of every bar with Arabic picked in the app on a phone in English,
+right at the left with English picked on a phone in Arabic, 20.12.2026; Forward of Select is drawn so too), without a
+plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items; the swipe back goes
+with it. A conversation (a person, a group, a member's private messages) draws the way back in its title, as on
 Android: the arrow, the photo and the name are one item (`DrawsStackBack`), the arrow in a target of 36 at its start, which
 leaves the name about 20 points more than a separate item on iOS 27; VoiceOver hears two elements, "Back" and the name. The title of
 a page's bar (`AirBarTitle`, and the two lines of Members and Attachments, `ChatGalleryTitleView`, read as one) is one

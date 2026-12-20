@@ -331,7 +331,9 @@ class ThemeChromeTest: XCTestCase {
     /// KHANDAQ (redesign v2): a page of sections pushed over another stands its title at the leading side of the bar,
     /// next to the back chevron, left to right and right to left (the in-app language turns the views with
     /// semanticContentAttribute and, from iOS 17, the window's direction); a page with its own leading item (Cancel)
-    /// keeps the system's centred title.
+    /// keeps the system's centred title. KHANDAQ (iOS 27, 20.12.2026, main): in a stack of the app's, its way back the
+    /// kit's back item (StackBack), and measured from that item: the bar of iOS 27 stands it on a plate of 44 from 16,
+    /// so words that started within 72 of the edge on iOS 26 start at 72 there, by the chevron all the same.
     func testAPageOfSectionsTitlesItsBarAtTheLeadingSide() throws {
         for rightToLeft in [false, true] {
             let (window, navigation, page) = pushedPage(title: "Notifications", rightToLeft: rightToLeft)
@@ -339,15 +341,12 @@ class ThemeChromeTest: XCTestCase {
             let label = try XCTUnwrap(allViews(in: bar).first { $0.accessibilityIdentifier == AirBarTitle.identifier }
                                       as? UILabel, "right to left: \(rightToLeft)")
             let words = label.convert(label.bounds, to: bar)
-            let room = KQSpace.x64 + KQSpace.x8
             XCTAssertEqual(label.text, "Notifications")
             XCTAssertGreaterThan(words.width, KQSpace.x48, "right to left: \(rightToLeft)")
-            if rightToLeft {
-                XCTAssertGreaterThan(words.maxX, bar.bounds.maxX - room, "the words start at the right, by the chevron")
-            }
-            else {
-                XCTAssertLessThan(words.minX, bar.bounds.minX + room, "the words start at the left, by the chevron")
-            }
+            let back = try XCTUnwrap(page.navigationItem.leftBarButtonItems?.first(where: StackBack.isStackBack),
+                                     "no way back on the page, right to left: \(rightToLeft)")
+            try assertWordsStartByTheWayBack(words, back: back, on: bar, rightToLeft: rightToLeft,
+                                             "right to left: \(rightToLeft)")
             XCTAssertGreaterThan(abs(words.midX - bar.bounds.midX), KQSpace.x24, "the words are not centred")
             XCTAssertTrue(page.navigationItem.titleView === page.barTitle)
             withExtendedLifetime(window) {}
@@ -397,6 +396,38 @@ class ThemeChromeTest: XCTestCase {
         withExtendedLifetime(twoWindow) {}
     }
 
+    /// The words of a bar's title start by its way back `back`, at the leading side of the bar: no further from the
+    /// item's target than the gap the bar keeps after a leading item (AirTitleRoom.barGap), and not under it. The target
+    /// is the item's frame, 44 wide at least: the bar of iOS 27 stands the item's button of 36 on a plate of 44.
+    private func assertWordsStartByTheWayBack(_ words: CGRect, back: UIBarButtonItem, on bar: UINavigationBar,
+                                              rightToLeft: Bool, _ context: String, file: StaticString = #filePath,
+                                              line: UInt = #line) throws {
+        guard #available(iOS 17.0, *) else {
+            return
+        }
+        let item = try XCTUnwrap(back.frame(in: bar), "the way back is not on the bar, \(context)", file: file, line: line)
+        let chevron = item.insetBy(dx: Swift.min(0, (item.width - KQSize.targetIos) / 2), dy: 0)
+        let said = "\(context), the words \(words)"
+        if rightToLeft {
+            XCTAssertGreaterThan(chevron.maxX, bar.bounds.maxX - KQSpace.x64, "the way back is not at the right, \(said)",
+                                 file: file, line: line)
+            XCTAssertGreaterThanOrEqual(words.maxX, chevron.minX - AirTitleRoom.barGap - 0.5,
+                                        "the words start away from the chevron \(chevron), \(said)", file: file, line: line)
+            XCTAssertLessThanOrEqual(words.maxX, chevron.minX + 0.5, "the words stand under the chevron \(chevron), \(said)",
+                                     file: file, line: line)
+        }
+        else {
+            XCTAssertLessThan(chevron.minX, bar.bounds.minX + KQSpace.x64, "the way back is not at the left, \(said)",
+                              file: file, line: line)
+            XCTAssertLessThanOrEqual(words.minX, chevron.maxX + AirTitleRoom.barGap + 0.5,
+                                     "the words start away from the chevron \(chevron), \(said)", file: file, line: line)
+            XCTAssertGreaterThanOrEqual(words.minX, chevron.maxX - 0.5, "the words stand under the chevron \(chevron), \(said)",
+                                        file: file, line: line)
+        }
+    }
+
+    /// `page` pushed over a page "Settings" in a stack of the app's (KhandaqNavigationController: the kit's bar and its
+    /// back item), in a window of its own turned as `rightToLeft` says.
     private func pushedPage(title: String, rightToLeft: Bool, prepare: (AirScrollController) -> Void = { _ in })
         -> (UIWindow, UINavigationController, AirScrollController) {
         let window = makeWindow()
@@ -405,7 +436,7 @@ class ThemeChromeTest: XCTestCase {
         }
         let root = UIViewController()
         root.title = "Settings"
-        let navigation = UINavigationController(rootViewController: root)
+        let navigation = KhandaqNavigationController(rootViewController: root)
         ThemeChrome.apply(to: navigation, theme: theme)
         window.rootViewController = navigation
         window.isHidden = false
@@ -432,6 +463,10 @@ class ThemeChromeTest: XCTestCase {
     /// leaves the buttons their width, and the bar's layout settles: UIKit breaks constraints inside the bar's buttons
     /// on the first layout pass after the bar's items change (32 on opening, 4 to 16 on closing, in the window of
     /// 18.12.2026 04:21), none on the passes after it, and no more from one opening to the next: no layout loop.
+    /// KHANDAQ (iOS 27, 20.12.2026, main): in a stack of the app's, as the app shows a conversation: the system's back
+    /// button hidden (KhandaqNavigationBar), the conversation's title drawing its way back, and the profile's own way
+    /// back the only one on its bar, its title's words by it. A plain stack kept the system's back button beside the
+    /// profile's on iOS 27, two plates of glass, and the words stood in the middle of the bar (window ihib, 20.12.2026).
     func testTheContactProfileOpensAndClosesOverAConversationBreakingNoConstraint() throws {
         try BrokenConstraintsLog.assertItSeesAConstraintBrokenOnPurpose()
         let start = Date()
@@ -450,19 +485,19 @@ class ThemeChromeTest: XCTestCase {
             }
             let root = UIViewController()
             root.title = "Chats"
-            let navigation = UINavigationController(rootViewController: root)
+            let navigation = KhandaqNavigationController(rootViewController: root)
             ThemeChrome.apply(to: navigation, theme: theme)
             window.rootViewController = navigation
             window.isHidden = false
-            // A conversation's bar as ChatPrivateController.installTitleLeftItem makes it: its title a view at the
-            // leading side next to the back button, its own item at the trailing one.
+            // A conversation's bar as ChatPrivateController.installTitleLeftItem makes it: its title at the leading
+            // side, drawing the way back itself (DrawsStackBack), its own item at the trailing one.
             let conversation = UIViewController()
-            let chatTitleView = UILabel()
-            chatTitleView.text = "QA Contact"
-            chatTitleView.sizeToFit()
-            let chatTitle = UIBarButtonItem(customView: chatTitleView)
+            let chatTitleView = ChatPrivateTitleView()
+            chatTitleView.configure(name: "QA Contact", style: .person(initials: initials, tone: 0), photo: nil)
+            let chatTitle = chatTitleView.makeBarItem()
             let search = UIBarButtonItem(barButtonSystemItem: .search, target: nil, action: nil)
             conversation.navigationItem.leftItemsSupplementBackButton = true
+            conversation.navigationItem.drawsOwnBack = true
             conversation.navigationItem.leftBarButtonItems = [chatTitle]
             conversation.navigationItem.rightBarButtonItems = [search]
             navigation.pushViewController(conversation, animated: false)
@@ -500,6 +535,13 @@ class ThemeChromeTest: XCTestCase {
                 XCTAssertGreaterThan(words.width, KQSpace.x48, "the words have no room, \(context)")
                 XCTAssertGreaterThan(abs(words.midX - bar.bounds.midX), KQSpace.x24,
                                      "the words are centred, \(context)")
+                let leading = conversation.navigationItem.leftBarButtonItems ?? []
+                XCTAssertEqual(leading.map { $0.accessibilityIdentifier ?? "" }, ["air.chat.dossier.close"],
+                               "the profile's way back is not the only leading item, \(context)")
+                XCTAssertTrue(conversation.navigationItem.hidesBackButton, "the system's back button stands beside it, \(context)")
+                if let back = leading.first {
+                    try assertWordsStartByTheWayBack(words, back: back, on: bar, rightToLeft: rightToLeft, context)
+                }
                 assertItemsKeepTheirWidth(in: bar, context)
 
                 let beforeClosing = try BrokenConstraintsLog.count(since: start)

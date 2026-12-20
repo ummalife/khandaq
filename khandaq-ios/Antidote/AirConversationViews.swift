@@ -2099,13 +2099,17 @@ final class ChatSelectBar: UIToolbar {
     let balanceItem: UIBarButtonItem?
     let countLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 1)
     private let countItem: UIBarButtonItem
+    /// Which way Forward points (pointForward): right to left or not.
+    private var forwardPointsRightToLeft: Bool
 
     /// `identifiers` begins the identifiers of the bar's parts: "chat.select" in a person's chat, "group.select" in a
     /// group, as before.
     init(target: AnyObject, forward: Selector, delete: Selector, copy: Selector? = nil,
          identifiers: String = "chat.select") {
-        forwardItem = UIBarButtonItem(image: ChatSelectBar.glyph("arrowshape.turn.up.right"), style: .plain, target: target,
-                                      action: forward)
+        // Pointing the way the app's language reads until the bar points it its own way (pointForward).
+        forwardPointsRightToLeft = AppLanguage.isRightToLeft(AppLanguage.inEffect)
+        forwardItem = UIBarButtonItem(image: ChatSelectBar.forwardGlyph(rightToLeft: forwardPointsRightToLeft),
+                                      style: .plain, target: target, action: forward)
         deleteItem = UIBarButtonItem(image: ChatSelectBar.glyph("trash"), style: .plain, target: target, action: delete)
         copyButton = copy.map { action in
             let button = UIButton(type: .system)
@@ -2197,9 +2201,33 @@ final class ChatSelectBar: UIToolbar {
         return view
     }
 
-    /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item; Forward
-    /// mirrored right to left as in the menu (19.12.2026, the RTL audit).
+    /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item.
     private static func glyph(_ symbol: String) -> UIImage? {
         return ChatReactionPopup.sharedGlyph(for: symbol, side: KQSize.icon) ?? UIImage(systemName: symbol)
+    }
+
+    /// Forward, the glyph of the message menu's, pointing the way a message goes on in a layout `rightToLeft` or not,
+    /// as in the menu (19.12.2026, the RTL audit). KHANDAQ (20.12.2026): mirrored as it is drawn
+    /// (AirIcon.image(_:side:rightToLeft:)): marked to mirror in its view, it pointed the way of the language the app
+    /// started in, as the ways back of the navigation bars did (StackBack.glyph).
+    private static func forwardGlyph(rightToLeft: Bool) -> UIImage? {
+        let symbol = "arrowshape.turn.up.right"
+        return ChatReactionPopup.sharedGlyph(for: symbol, side: KQSize.icon, rightToLeft: rightToLeft)
+            ?? UIImage(systemName: symbol)
+    }
+
+    override func layoutSubviews() {
+        pointForward()
+        super.layoutSubviews()
+    }
+
+    /// Forward points the way this bar lays its items out: drawn again only when it pointed the other way.
+    private func pointForward() {
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        guard forwardPointsRightToLeft != rightToLeft else {
+            return
+        }
+        forwardPointsRightToLeft = rightToLeft
+        forwardItem.image = ChatSelectBar.forwardGlyph(rightToLeft: rightToLeft)
     }
 }

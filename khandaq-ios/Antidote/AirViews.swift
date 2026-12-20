@@ -26,7 +26,7 @@ enum AirIcon {
     /// sprite is vector, so the glyph stays sharp at any side; a directional one still mirrors in a right-to-left
     /// layout (a drawn copy loses the catalog's setting, so it is given back).
     static func image(_ name: String, side: CGFloat) -> UIImage? {
-        return drawn("kq-" + name, side: side)
+        return catalogImage("kq-" + name, side: side)
     }
 
     /// KHANDAQ (19.12.2026, the RTL audit): a glyph of the catalog by its whole name (the menu's msg-action-*), as
@@ -40,26 +40,55 @@ enum AirIcon {
 
     /// The glyph of the catalog named `assetName` drawn at `side`, as image(_:side:) draws the kit's.
     static func catalogImage(_ assetName: String, side: CGFloat) -> UIImage? {
-        return drawn(assetName, side: side)
-    }
-
-    private static func drawn(_ assetName: String, side: CGFloat) -> UIImage? {
         guard let icon = catalogImage(assetName) else {
             return nil
         }
-        // KHANDAQ (19.12.2026, the RTL audit): the copy is drawn as the glyph runs left to right, and only the view that
-        // shows it mirrors it. A process started right to left (a phone in Arabic) loads the catalog's right-to-left
-        // look, which draws mirrored in the traits of the moment; the copy, marked to mirror once more, then pointed
-        // the way back of every screen to the left there (an Arabic picked in the app on an English phone did not).
+        return keepingDirection(of: icon, leftToRight(icon, named: assetName, side: side))
+    }
+
+    /// KHANDAQ (20.12.2026): the icon drawn at `side` pointing the way a layout `rightToLeft` or not reads: a
+    /// directional glyph mirrored here, once, and marked to mirror no more, so no view mirrors it again; any other as
+    /// it is. For a glyph in an item of a bar, which the bar draws: a bar mirrored a glyph marked to mirror by the
+    /// direction of the language the app started in, not by the app's own. With Arabic picked in the app on a phone in
+    /// English the way back of every screen stood at the right pointing left and Forward of Select pointed right, and
+    /// with English picked on a phone in Arabic the other way round (iOS 27.2, window ihnc; the ways back in Arabic on
+    /// iOS 26.5 too, window ihmd; 20.12.2026). The view that lays the item out says which way (StackBack.glyph).
+    static func image(_ name: String, side: CGFloat, rightToLeft: Bool) -> UIImage? {
+        return catalogImage("kq-" + name, side: side, rightToLeft: rightToLeft)
+    }
+
+    /// The glyph of the catalog named `assetName` drawn at `side` pointing the way `rightToLeft` says, as
+    /// image(_:side:rightToLeft:) draws the kit's.
+    static func catalogImage(_ assetName: String, side: CGFloat, rightToLeft: Bool) -> UIImage? {
+        guard let icon = catalogImage(assetName) else {
+            return nil
+        }
+        let drawn = leftToRight(icon, named: assetName, side: side)
+        guard rightToLeft, isDirectional(icon) else {
+            return drawn
+        }
+        // The drawn picture copied mirrored, pixel for pixel, as a view that mirrors it shows it.
+        return UIGraphicsImageRenderer(size: drawn.size, format: drawn.imageRendererFormat).image { context in
+            context.cgContext.translateBy(x: drawn.size.width, y: 0)
+            context.cgContext.scaleBy(x: -1, y: 1)
+            drawn.draw(at: .zero)
+        }.withRenderingMode(.alwaysTemplate)
+    }
+
+    /// `icon`, the glyph of the catalog named `assetName`, drawn at `side` as it runs left to right, to be tinted by
+    /// the view that shows it. KHANDAQ (19.12.2026, the RTL audit): a process started right to left (a phone in Arabic)
+    /// loads the catalog's right-to-left look, which draws mirrored in the traits of the moment; a copy of it marked to
+    /// mirror once more pointed the way back of every screen to the left there, so the copy is drawn from the glyph's
+    /// left-to-right look whatever the process.
+    private static func leftToRight(_ icon: UIImage, named assetName: String, side: CGFloat) -> UIImage {
         let leftToRight = UITraitCollection(traitsFrom: [UITraitCollection.current, UITraitCollection(layoutDirection: .leftToRight)])
         let glyph = UIImage(named: assetName, in: nil, compatibleWith: leftToRight) ?? icon
         let size = CGSize(width: side, height: side)
-        let drawn = UIGraphicsImageRenderer(size: size).image { _ in
+        return UIGraphicsImageRenderer(size: size).image { _ in
             leftToRight.performAsCurrent {
                 glyph.draw(in: CGRect(origin: .zero, size: size))
             }
         }.withRenderingMode(.alwaysTemplate)
-        return keepingDirection(of: icon, drawn)
     }
 
     /// The catalog marks a directional glyph on its right-to-left look only: `UIImage(named:)` resolves the glyph for

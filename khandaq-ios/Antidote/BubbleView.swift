@@ -1962,6 +1962,15 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         return AirIcon.catalogImage(assetName, side: side)
     }
 
+    /// KHANDAQ (20.12.2026): the shared glyph of `systemImageName` drawn at `side` for an item of a bar, pointing the
+    /// way a layout `rightToLeft` or not reads (AirIcon.catalogImage(_:side:rightToLeft:)).
+    static func sharedGlyph(for systemImageName: String, side: CGFloat, rightToLeft: Bool) -> UIImage? {
+        guard let assetName = sharedGlyphNames[systemImageName] else {
+            return nil
+        }
+        return AirIcon.catalogImage(assetName, side: side, rightToLeft: rightToLeft)
+    }
+
     /// KHANDAQ (wave 1, 30.11.2026): as Telegram draws it: the icon before the words, the card at the sheet radius of
     /// the tokens with the lift of the tokens under it, Delete in the danger colour, and under the rows, past a rule,
     /// the footer of your own message (ChatMessageMenuFooter). KHANDAQ (redesign v2, C03 menu; mockups menu-light and

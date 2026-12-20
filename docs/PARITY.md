@@ -684,9 +684,12 @@ release. Nothing is listed as tested without a run.
   found; a message that comes in under the search; an edit begun before it; Cyrillic and ß typed; dark; TalkBack
   on the counter; a phone.
 - MSG-13 Back on Android (20.12.2026): Back closes an open search as its X with no words does, in unit tests on the
-  JVM only (ChatSearchBackTest: Back's callback on only while the search is open, after what stands over it, and
-  the wiring of both chats). By hand first: an emulator window in a person's chat and in a group, the keyboard up and
-  down, Select over the search, the dossier and a group call's screen over it.
+  JVM (ChatSearchBackTest: Back's callback on only while the search is open, after what stands over it, and the
+  wiring of both chats), and by hand on an emulator with Android 16, offline, in Saved Messages and in a group of
+  one: with the keyboard up Back takes only the keyboard down, the second Back closes the search and the
+  conversation stays, the third leaves it; with Select over the search Back ends Select and the steps come back,
+  and the next closes the search. By hand first: a person's chat, the dossier and a group call's screen over the
+  search, the X of the kit's field.
 - MSG-09 on Android (20.12.2026, C03 Select): the bar of the messages picked in the place of the field, in unit
   tests on the JVM: the field, its line, the plate of a reply and of an edit in transit with Cancel sending,
   and the words in the field gone with Select and back as they were, the keyboard down; the bar's count in every

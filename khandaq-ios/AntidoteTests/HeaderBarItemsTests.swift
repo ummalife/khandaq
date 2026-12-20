@@ -40,16 +40,19 @@ final class HeaderBarItemsTests: XCTestCase {
         super.tearDown()
     }
 
-    /// Right to left as a pick of Arabic turns the app, before the screen is made: the views take the direction as
-    /// they come into the window (the bar's own items and the actions drawn on it follow it), the window after the
-    /// screen (turnRightToLeft). The window's direction alone does not lay the views out (AppLanguage.apply).
-    private func speakArabic() {
+    /// The language of a side picked as a pick turns the app, before the screen is made: Arabic right to left,
+    /// English left to right. The views take the direction as they come into the window (the bar's own items and the
+    /// actions drawn on it follow it), the window after the screen (turnAsTheLanguage). The window's direction alone
+    /// does not lay the views out (AppLanguage.apply). KHANDAQ (20.12.2026, p.7 of main): left to right was the
+    /// language of the moment, and in a process started in Arabic (xcodebuild -testLanguage ar) the screens of "left to
+    /// right" were Arabic (window ihqa, 20.12.2026).
+    private func speak(rightToLeft: Bool) {
         changedLanguage = true
-        AppLanguage.set("ar")
+        AppLanguage.set(rightToLeft ? "ar" : "en")
     }
 
-    /// The window of the screen made after speakArabic takes the direction of the language.
-    private func turnRightToLeft() {
+    /// The window of the screen made after speak(rightToLeft:) takes the direction of the language.
+    private func turnAsTheLanguage() {
         AppLanguage.applyDirection(to: screens.window)
     }
 
@@ -114,12 +117,15 @@ final class HeaderBarItemsTests: XCTestCase {
         let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
         let items = screen.navigationItem.headerActions
         let title = try titleView(of: screen)
+        // KHANDAQ (20.12.2026, p.7 of main): the buttons stand in the trailing half of the bar, its right half left to
+        // right and its left half right to left (a process started in Arabic; window ihpa, 20.12.2026).
+        let trailingIsRight = bar.effectiveUserInterfaceLayoutDirection == .leftToRight
         func glyphs() -> [UIImageView] {
             var found: [UIImageView] = []
             func walk(_ view: UIView) {
                 // The buttons' glyphs, not the glyphs of the title (its tile, the timer of auto-delete).
                 if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate, !glyph.isDescendant(of: title),
-                   glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX {
+                   (glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX) == trailingIsRight {
                     found.append(glyph)
                 }
                 view.subviews.forEach(walk)
@@ -229,9 +235,16 @@ final class HeaderBarItemsTests: XCTestCase {
             XCTAssertTrue(title.opensDossier, kind)
             let column = try XCTUnwrap(label(in: title, text: title.name)?.superview, "\(kind): no name")
             let frame = column.convert(column.bounds, to: title)
-            XCTAssertEqual(title.bounds.width - frame.maxX, KQSpace.x4, accuracy: 0.5, "\(kind): something stands after the name")
-            let glyphs = imageViews(in: title).filter { !$0.isHidden && $0.alpha > 0 && $0.window != nil &&
-                $0.convert($0.bounds, to: title).minX >= frame.minX }
+            // KHANDAQ (20.12.2026, p.7 of main): after the name is at its right left to right and at its left right to
+            // left (a process started in Arabic; window ihpa, 20.12.2026).
+            let leftToRight = title.effectiveUserInterfaceLayoutDirection == .leftToRight
+            let room = leftToRight ? title.bounds.width - frame.maxX : frame.minX
+            XCTAssertEqual(room, KQSpace.x4, accuracy: 0.5, "\(kind): something stands after the name")
+            let glyphs = imageViews(in: title).filter {
+                let place = $0.convert($0.bounds, to: title)
+                return !$0.isHidden && $0.alpha > 0 && $0.window != nil
+                    && (leftToRight ? place.minX >= frame.minX : place.maxX <= frame.maxX)
+            }
             XCTAssertTrue(glyphs.isEmpty, "\(kind): a glyph next to the name")
             title.sendActions(for: .touchUpInside)
             settle(0.6)
@@ -271,11 +284,19 @@ final class HeaderBarItemsTests: XCTestCase {
             let back = try XCTUnwrap(elements.first as? UIButton, kind)
             XCTAssertEqual(back.accessibilityLabel, String(localized: "air_back"), kind)
             XCTAssertEqual(back.accessibilityIdentifier, "BackButton", kind)
-            XCTAssertEqual(back.convert(back.bounds, to: title).minX, 0, accuracy: 0.5, "\(kind): the arrow is not at the start")
+            // KHANDAQ (20.12.2026, p.7 of main): the start is the left left to right and the right right to left, and
+            // the name follows the arrow (a process started in Arabic; window ihr2, 20.12.2026).
+            let leftToRight = title.effectiveUserInterfaceLayoutDirection == .leftToRight
+            func fromStart(_ frame: CGRect) -> CGFloat {
+                return leftToRight ? frame.minX : title.bounds.width - frame.maxX
+            }
+            XCTAssertEqual(fromStart(back.convert(back.bounds, to: title)), 0, accuracy: 0.5,
+                           "\(kind): the arrow is not at the start")
             let name = try XCTUnwrap(elements.last as? UIAccessibilityElement, kind)
             XCTAssertEqual(name.accessibilityLabel, title.name, kind)
             XCTAssertEqual(name.accessibilityIdentifier, "air.chat.title", kind)
-            XCTAssertEqual(name.accessibilityFrameInContainerSpace.minX, ChatPrivateTitleView.backWidth, accuracy: 0.5, kind)
+            XCTAssertEqual(fromStart(name.accessibilityFrameInContainerSpace), ChatPrivateTitleView.backWidth,
+                           accuracy: 0.5, kind)
             if let swipe = navigation.interactivePopGestureRecognizer {
                 XCTAssertEqual(swipe.delegate?.gestureRecognizerShouldBegin?(swipe), true, "\(kind): no swipe back")
             }
@@ -370,15 +391,11 @@ final class HeaderBarItemsTests: XCTestCase {
     /// messages picked is drawn mirrored right to left, marked to mirror no more.
     func testEveryWayBackPointsTheWayItsBarLaysItOut() throws {
         for rightToLeft in [false, true] {
-            if rightToLeft {
-                speakArabic()
-            }
+            speak(rightToLeft: rightToLeft)
             let context = "right to left: \(rightToLeft)"
             let pushed = UIViewController()
             try screens.show(pushed, over: "Settings")
-            if rightToLeft {
-                turnRightToLeft()
-            }
+            turnAsTheLanguage()
             settle(0.3)
             let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItems?.first(where: StackBack.isStackBack),
                                      "no back item, \(context)")
@@ -386,9 +403,7 @@ final class HeaderBarItemsTests: XCTestCase {
             screens.close()
 
             let chat = try screens.openPersonChat(over: "Chats")
-            if rightToLeft {
-                turnRightToLeft()
-            }
+            turnAsTheLanguage()
             settle(0.4)
             let title = try titleView(of: chat)
             let titleBack = try XCTUnwrap(title.accessibilityElements?.first as? UIButton, "no way back in the title, \(context)")
@@ -593,9 +608,7 @@ final class HeaderBarItemsTests: XCTestCase {
     func testTheActionsOfAHeaderStandAtTheKitsPlace() throws {
         for rightToLeft in [false, true] {
             for kind in ["person", "group", "member"] {
-                if rightToLeft {
-                    speakArabic()
-                }
+                speak(rightToLeft: rightToLeft)
                 let screen: UIViewController
                 switch kind {
                 case "person":
@@ -605,9 +618,7 @@ final class HeaderBarItemsTests: XCTestCase {
                 default:
                     screen = try screens.openMemberPrivate(over: "Book club")
                 }
-                if rightToLeft {
-                    turnRightToLeft()
-                }
+                turnAsTheLanguage()
                 settle(0.5)
                 let context = "a \(kind)'s header\(rightToLeft ? " right to left" : "")"
                 let bar = try XCTUnwrap(screen.navigationController?.navigationBar as? KhandaqNavigationBar, context)
@@ -666,14 +677,10 @@ final class HeaderBarItemsTests: XCTestCase {
         }
         for rightToLeft in [false, true] {
             for kind in ["person", "group"] {
-                if rightToLeft {
-                    speakArabic()
-                }
+                speak(rightToLeft: rightToLeft)
                 let screen: UIViewController = kind == "person" ? try screens.openPersonChat(over: "Chats")
                                                                 : try screens.openGroup(over: "Chats")
-                if rightToLeft {
-                    turnRightToLeft()
-                }
+                turnAsTheLanguage()
                 settle(0.5)
                 let context = "a \(kind)'s header\(rightToLeft ? " right to left" : "")"
                 let bar = try XCTUnwrap(screen.navigationController?.navigationBar, context)
@@ -990,13 +997,9 @@ final class HeaderBarItemsTests: XCTestCase {
             throw XCTSkip("a phone stays upright")
         }
         for rightToLeft in [false, true] {
-            if rightToLeft {
-                speakArabic()
-            }
+            speak(rightToLeft: rightToLeft)
             let screen = try screens.openPersonChat(over: "Chats")
-            if rightToLeft {
-                turnRightToLeft()
-            }
+            turnAsTheLanguage()
             let window = try XCTUnwrap(screens.window)
             let upright = window.bounds.size
             let turned = CGSize(width: max(upright.width, upright.height), height: min(upright.width, upright.height))

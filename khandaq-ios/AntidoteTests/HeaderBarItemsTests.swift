@@ -20,10 +20,37 @@ import XCTest
  */
 final class HeaderBarItemsTests: XCTestCase {
     private let screens = HeaderScreens()
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+    private var changedLanguage = false
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+    }
 
     override func tearDown() {
         screens.close()
+        if changedLanguage {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+            UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+            AppLanguage.applyAtLaunch()
+        }
         super.tearDown()
+    }
+
+    /// Right to left as a pick of Arabic turns the app, before the screen is made: the views take the direction as
+    /// they come into the window (the bar's own items and the actions drawn on it follow it), the window after the
+    /// screen (turnRightToLeft). The window's direction alone does not lay the views out (AppLanguage.apply).
+    private func speakArabic() {
+        changedLanguage = true
+        AppLanguage.set("ar")
+    }
+
+    /// The window of the screen made after speakArabic takes the direction of the language.
+    private func turnRightToLeft() {
+        AppLanguage.applyDirection(to: screens.window)
     }
 
     // MARK: - A person's chat
@@ -33,7 +60,7 @@ final class HeaderBarItemsTests: XCTestCase {
     func testEveryItemOfTheHeaderOfAPersonStandsInTheMenuOfTheBar() throws {
         let screen = try screens.openPersonChat()
         settle(0.3)
-        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
+        let items = screen.navigationItem.headerActions
         XCTAssertEqual(items.map { $0.accessibilityIdentifier ?? "?" }, ["air.chat.more", "air.chat.call"],
                        "\"⋯\" at the trailing edge, the call next to it")
         for item in items {
@@ -75,7 +102,7 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertEqual(title.accessibilityValue, String(localized: "air_hint_saved"))
         XCTAssertFalse(title.opensDossier, "Saved Messages have a dossier")
         XCTAssertNotNil(label(in: title, text: String(localized: "air_hint_saved")), "the line is not drawn")
-        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems).compactMap { $0.accessibilityIdentifier }
+        let items = screen.navigationItem.headerActions.compactMap { $0.accessibilityIdentifier }
         XCTAssertEqual(items, ["air.chat.files", "air.chat.search"])
     }
 
@@ -85,7 +112,7 @@ final class HeaderBarItemsTests: XCTestCase {
         let screen = try screens.openPersonChat(over: "Chats", style: .dark)
         settle(0.3)
         let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
-        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems)
+        let items = screen.navigationItem.headerActions
         let title = try titleView(of: screen)
         func glyphs() -> [UIImageView] {
             var found: [UIImageView] = []
@@ -122,7 +149,7 @@ final class HeaderBarItemsTests: XCTestCase {
         let delegate = GroupScreenRecorder()
         let screen = try screens.openGroup(delegate: delegate)
         settle(0.3)
-        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
+        let items = screen.navigationItem.headerActions
         XCTAssertEqual(items.map { $0.accessibilityIdentifier ?? "?" }, ["air.group.more", "air.group.liveVideo"],
                        "\"⋯\" at the trailing edge, the live video next to it")
         for item in items {
@@ -151,7 +178,7 @@ final class HeaderBarItemsTests: XCTestCase {
         let groups = OCTSubmanagerGroupsMock()
         let screen = try screens.openGroup(delegate: GroupScreenRecorder(), groups: groups)
         settle(0.3)
-        let video = try XCTUnwrap(screen.navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "air.group.liveVideo" })
+        let video = try XCTUnwrap(screen.navigationItem.headerActions.first { $0.accessibilityIdentifier == "air.group.liveVideo" })
         XCTAssertEqual(video.title, String(localized: "group_live_video_toggle"))
         XCTAssertEqual(video.accessibilityLabel, video.title)
     }
@@ -422,14 +449,14 @@ final class HeaderBarItemsTests: XCTestCase {
                 settle(0.8)
                 let context = "a \(kind)'s header at \(Int(width)) points"
                 let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
-                let items = screen.navigationItem.rightBarButtonItems ?? []
+                let items = screen.navigationItem.headerActions
                 XCTAssertEqual(items.count, 2, context)
                 XCTAssertNil(screen.navigationItem.overflowPresentationSource, "\(context): buttons in the menu behind \"⋯\"")
                 let title = try titleView(of: screen)
                 let titleFrame = title.convert(title.bounds, to: bar)
                 for item in items {
                     let button = item.accessibilityLabel ?? "?"
-                    guard let frame = item.frame(in: bar), !frame.isNull, !frame.isEmpty else {
+                    guard let frame = actionFrame(of: item, in: screen, bar: bar), !frame.isNull, !frame.isEmpty else {
                         XCTFail("\(context): \(button) is not on the bar")
                         continue
                     }
@@ -451,6 +478,447 @@ final class HeaderBarItemsTests: XCTestCase {
                 }
                 screens.close()
             }
+        }
+    }
+
+    // MARK: - iOS 27: the actions drawn on the bar
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the bar of iOS 27 stands its own items 16 from its edge and further apart, so a
+    /// conversation's actions are drawn on the bar at the kit's place: targets of 44 side by side, the last 6 from the
+    /// end edge, on the row of the title and clear of it, glyphs in the middle of their targets, a touch anywhere in a
+    /// target reaching its button; mirrored right to left. The private messages of a member have none; iOS 26 keeps the
+    /// bar's own items.
+    func testTheActionsOfAHeaderStandAtTheKitsPlace() throws {
+        for rightToLeft in [false, true] {
+            for kind in ["person", "group", "member"] {
+                if rightToLeft {
+                    speakArabic()
+                }
+                let screen: UIViewController
+                switch kind {
+                case "person":
+                    screen = try screens.openPersonChat(over: "Chats")
+                case "group":
+                    screen = try screens.openGroup(over: "Chats")
+                default:
+                    screen = try screens.openMemberPrivate(over: "Book club")
+                }
+                if rightToLeft {
+                    turnRightToLeft()
+                }
+                settle(0.5)
+                let context = "a \(kind)'s header\(rightToLeft ? " right to left" : "")"
+                let bar = try XCTUnwrap(screen.navigationController?.navigationBar as? KhandaqNavigationBar, context)
+                let item = screen.navigationItem
+                let drawn = bar.subviews.compactMap { $0 as? AirHeaderActions }
+                guard #available(iOS 27.0, *), kind != "member" else {
+                    XCTAssertNil(item.drawnTrailingActions, "\(context): actions drawn")
+                    XCTAssertTrue(drawn.isEmpty, "\(context): actions drawn on the bar")
+                    screens.close()
+                    continue
+                }
+                XCTAssertTrue(item.rightBarButtonItems?.isEmpty ?? true, "\(context): the bar's own items stand too")
+                let actions = try XCTUnwrap(item.drawnTrailingActions, "\(context): no actions drawn")
+                XCTAssertTrue(drawn.count == 1 && drawn.first === actions && bar.shownActions === actions,
+                              "\(context): the bar does not stand the actions of its screen alone")
+                XCTAssertEqual(actions.alpha, 1, context)
+                XCTAssertTrue(bar.subviews.last === actions, "\(context): the actions stand under a view of the bar")
+                let title = try titleView(of: screen)
+                let titleFrame = title.convert(title.bounds, to: bar)
+                let frames = actions.buttons.map { $0.convert($0.bounds, to: bar) }
+                for (button, frame) in zip(actions.buttons, frames) {
+                    let name = "\(context): \(button.accessibilityIdentifier ?? "?")"
+                    XCTAssertEqual(frame.width, KQSize.targetIos, accuracy: 0.5, name)
+                    XCTAssertEqual(frame.height, KQSize.targetIos, accuracy: 0.5, name)
+                    XCTAssertEqual(frame.midY, titleFrame.midY, accuracy: 0.5, "\(name) is not on the row of the title")
+                    XCTAssertFalse(frame.intersects(titleFrame), "\(name) is under the title")
+                    XCTAssertTrue(bar.bounds.contains(frame), "\(name) is off the bar")
+                    let glyph = try XCTUnwrap(button.imageView, name)
+                    let middle = glyph.convert(CGPoint(x: glyph.bounds.midX, y: glyph.bounds.midY), to: button)
+                    XCTAssertEqual(middle.x, KQSize.targetIos / 2, accuracy: 0.5, "\(name): the glyph is off the middle")
+                    XCTAssertEqual(middle.y, KQSize.targetIos / 2, accuracy: 0.5, "\(name): the glyph is off the middle")
+                    let inset: CGFloat = 1
+                    for point in [CGPoint(x: frame.minX + inset, y: frame.midY), CGPoint(x: frame.maxX - inset, y: frame.midY),
+                                  CGPoint(x: frame.midX, y: frame.minY + inset), CGPoint(x: frame.midX, y: frame.maxY - inset)] {
+                        XCTAssertTrue(bar.hitTest(point, with: nil) === button, "\(name): a touch at \(point) misses it")
+                    }
+                }
+                // items[0] ("⋯") at the end edge, the next before it, side by side.
+                let fromEdge = rightToLeft ? frames[0].minX : bar.bounds.width - frames[0].maxX
+                XCTAssertEqual(fromEdge, KQSpace.x6, accuracy: 0.5, "\(context): the last action is not 6 from the edge")
+                for index in frames.indices.dropFirst() {
+                    let gap = rightToLeft ? frames[index].minX - frames[index - 1].maxX : frames[index - 1].minX - frames[index].maxX
+                    XCTAssertEqual(gap, 0, accuracy: 0.5, "\(context): the actions do not stand side by side")
+                }
+                screens.close()
+            }
+        }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): VoiceOver reads the way back, the name, then the actions as they stand from the
+    /// start of the bar, "⋯" last, each a button with its words and its picture in the Large Content Viewer of the actions'
+    /// own (the bar's viewer shows the views of its items only, and showed nothing for them: window ihfc, 20.12.2026).
+    func testVoiceOverReadsTheWayBackTheNameAndThenTheActions() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        for rightToLeft in [false, true] {
+            for kind in ["person", "group"] {
+                if rightToLeft {
+                    speakArabic()
+                }
+                let screen: UIViewController = kind == "person" ? try screens.openPersonChat(over: "Chats")
+                                                                : try screens.openGroup(over: "Chats")
+                if rightToLeft {
+                    turnRightToLeft()
+                }
+                settle(0.5)
+                let context = "a \(kind)'s header\(rightToLeft ? " right to left" : "")"
+                let bar = try XCTUnwrap(screen.navigationController?.navigationBar, context)
+                let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions, context)
+                let expected = kind == "person" ? [StackBack.identifier, ChatPrivateTitleView.identifier, "air.chat.call", "air.chat.more"]
+                                                : [StackBack.identifier, ChatPrivateTitleView.identifier, "air.group.liveVideo", "air.group.more"]
+                let read = spokenElements(in: bar).compactMap { identifier(of: $0) }
+                let places = expected.map { read.firstIndex(of: $0) }
+                XCTAssertFalse(places.contains(nil), "\(context): VoiceOver does not read \(expected) in \(read)")
+                let found = places.compactMap { $0 }
+                XCTAssertEqual(found, found.sorted(), "\(context): VoiceOver reads \(read)")
+                for identifier in expected.suffix(2) {
+                    XCTAssertEqual(read.filter { $0 == identifier }.count, 1, "\(context): \(identifier) is read more than once")
+                }
+                for (item, button) in zip(actions.items, actions.buttons) {
+                    let name = "\(context): \(item.accessibilityIdentifier ?? "?")"
+                    XCTAssertTrue(button.isAccessibilityElement, name)
+                    XCTAssertTrue(button.accessibilityTraits & UIAccessibilityTraitButton != 0, "\(name) is not a button to VoiceOver")
+                    XCTAssertEqual(button.accessibilityLabel, item.accessibilityLabel, name)
+                    XCTAssertFalse((button.accessibilityLabel ?? "").isEmpty, "\(name) has no name for VoiceOver")
+                    XCTAssertTrue(button.showsLargeContentViewer, "\(name) does not show in the Large Content Viewer")
+                    XCTAssertEqual(button.largeContentTitle, item.title, "\(name) has another name in the viewer")
+                    XCTAssertNotNil(button.largeContentImage, "\(name) has no glyph in the viewer")
+                    XCTAssertTrue(button.scalesLargeContentImage, "\(name) shows its glyph small in the viewer")
+                    XCTAssertFalse(button.interactions.contains { $0 is UILargeContentViewerInteraction }, name)
+                }
+                XCTAssertEqual(actions.interactions.filter { $0 is UILargeContentViewerInteraction }.count, 1,
+                               "\(context): the actions have no viewer of their own")
+                screens.close()
+            }
+        }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): "⋯" opens the menu of its item as its first action, the menu that lists Search
+    /// and the video call; another button sends the action of its item, the item as the sender, as the bar sent it.
+    func testTheDrawnActionsOpenTheMenuAndSendTheActionsOfTheirItems() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let screen = try screens.openPersonChat(over: "Chats")
+        settle(0.4)
+        let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions)
+        let more = try XCTUnwrap(actions.buttons.first { $0.accessibilityIdentifier == "air.chat.more" })
+        let moreItem = try XCTUnwrap(actions.items.first { $0.accessibilityIdentifier == "air.chat.more" })
+        // The button's menu is another object than its item's (iOS 27.2): the same title and entries, the list of
+        // Search and the video call made as the menu opens (the UI walk opens it).
+        let menu = try XCTUnwrap(more.menu, "\"⋯\" has no menu")
+        let itemMenu = try XCTUnwrap(moreItem.menu)
+        XCTAssertEqual(menu.title, itemMenu.title)
+        XCTAssertEqual(menu.children.count, itemMenu.children.count, "\"⋯\" opens another menu than its item's")
+        for (shown, own) in zip(menu.children, itemMenu.children) {
+            XCTAssertTrue(shown === own || type(of: shown) == type(of: own), "\"⋯\" opens another menu than its item's")
+        }
+        XCTAssertTrue(more.showsMenuAsPrimaryAction, "\"⋯\" does not open its menu with a tap")
+        let call = try XCTUnwrap(actions.buttons.first { $0.accessibilityIdentifier == "air.chat.call" })
+        XCTAssertNil(call.menu)
+        XCTAssertFalse(call.showsMenuAsPrimaryAction)
+
+        let recorder = PressRecorder()
+        let item = UIBarButtonItem(image: AirIcon.image("phone", side: KQSize.icon), style: .plain, target: recorder,
+                                   action: #selector(PressRecorder.pressed))
+        item.title = "Call"
+        let standalone = AirHeaderActions(items: [item])
+        standalone.buttons[0].sendActions(for: .primaryActionTriggered)
+        XCTAssertEqual(recorder.presses, 1, "a press of a drawn button does not send its item's action")
+
+        // At the accessibility text sizes a lift on the button in the viewer does what a tap does; a lift off the
+        // buttons or on a disabled one does nothing ("⋯" opened its menu on a lift in the UI walk, window ihfc).
+        let viewer = try XCTUnwrap(standalone.interactions.compactMap { $0 as? UILargeContentViewerInteraction }.first,
+                                   "the actions have no viewer of their own")
+        XCTAssertTrue(viewer.delegate === standalone, "a lift in the viewer is nobody's")
+        standalone.largeContentViewerInteraction(viewer, didEndOn: standalone.buttons[0], at: .zero)
+        XCTAssertEqual(recorder.presses, 2, "a lift in the viewer does not send the item's action")
+        standalone.largeContentViewerInteraction(viewer, didEndOn: nil, at: .zero)
+        item.isEnabled = false
+        standalone.largeContentViewerInteraction(viewer, didEndOn: standalone.buttons[0], at: .zero)
+        XCTAssertEqual(recorder.presses, 2, "a lift off the buttons or on a disabled one sends an action")
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): a button follows its item at once: the call disabled, the colour of a state,
+    /// the words of the live video of a group as its state changes.
+    func testTheDrawnActionsFollowTheirItemsAtOnce() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let screen = try screens.openPersonChat(over: "Chats")
+        settle(0.4)
+        let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions)
+        let index = try XCTUnwrap(actions.items.firstIndex { $0.accessibilityIdentifier == "air.chat.call" })
+        let item = actions.items[index]
+        let button = actions.buttons[index]
+        XCTAssertTrue(button.isEnabled)
+        item.isEnabled = false
+        XCTAssertFalse(button.isEnabled, "the call stays enabled while its item is not")
+        item.isEnabled = true
+        XCTAssertTrue(button.isEnabled)
+        item.tintColor = KQColor.live
+        XCTAssertEqual(button.tintColor, KQColor.live, "the button does not take the colour of its item")
+        item.accessibilityValue = "busy"
+        XCTAssertEqual(button.accessibilityValue, "busy")
+        screens.close()
+
+        let group = try screens.openGroup(over: "Chats")
+        settle(0.4)
+        let groupActions = try XCTUnwrap(group.navigationItem.drawnTrailingActions)
+        let videoIndex = try XCTUnwrap(groupActions.items.firstIndex { $0.accessibilityIdentifier == "air.group.liveVideo" })
+        let video = groupActions.items[videoIndex]
+        video.title = "Stop the video"
+        video.accessibilityLabel = "Stop the video"
+        XCTAssertEqual(groupActions.buttons[videoIndex].accessibilityLabel, "Stop the video")
+        XCTAssertEqual(groupActions.buttons[videoIndex].largeContentTitle, "Stop the video")
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the actions come and go with their screen, as the bar's own items do: faded in
+    /// along a push and out along a pop; a swipe back drives the fade with the finger, gives the actions back whole when
+    /// it is given up and takes them when it ends (driven here as the swipe drives a transition). None hangs over another
+    /// screen.
+    func testTheActionsOfAHeaderComeAndGoWithTheirScreen() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let screen = try screens.openPersonChat(over: "Chats")
+        settle(0.4)
+        let navigation = try XCTUnwrap(screen.navigationController)
+        let bar = try XCTUnwrap(navigation.navigationBar as? KhandaqNavigationBar)
+        let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions)
+        func drawn() -> [AirHeaderActions] {
+            return bar.subviews.compactMap { $0 as? AirHeaderActions }
+        }
+        func opacity() -> Float {
+            return actions.layer.presentation()?.opacity ?? actions.layer.opacity
+        }
+        XCTAssertTrue(drawn().count == 1 && actions.superview === bar)
+
+        // A swipe back given up halfway.
+        let swipe = SwipeBack()
+        navigation.delegate = swipe
+        _ = navigation.popViewController(animated: true)
+        settle(0.05)
+        swipe.interaction.update(0.5)
+        settle(0.6)
+        XCTAssertTrue(actions.superview === bar, "the actions went at the start of the swipe")
+        XCTAssertEqual(opacity(), 0.5, accuracy: 0.2, "the actions do not fade with the finger")
+        swipe.interaction.cancel()
+        settle(0.8)
+        XCTAssertTrue(navigation.topViewController === screen, "the swipe given up left the conversation")
+        XCTAssertTrue(drawn().count == 1 && actions.superview === bar && actions.alpha == 1 && bar.shownActions === actions,
+                      "the actions did not come back whole")
+        XCTAssertEqual(opacity(), 1, accuracy: 0.01)
+
+        // A swipe back to its end.
+        _ = navigation.popViewController(animated: true)
+        settle(0.05)
+        swipe.interaction.update(0.6)
+        swipe.interaction.finish()
+        settle(0.8)
+        XCTAssertTrue(navigation.topViewController !== screen)
+        XCTAssertTrue(drawn().isEmpty, "the actions of the conversation stay over the list")
+        XCTAssertNil(bar.shownActions)
+
+        // Pushed again: the actions come with it, faded in.
+        navigation.delegate = nil
+        navigation.pushViewController(screen, animated: true)
+        XCTAssertTrue(actions.superview === bar, "the actions do not come with the push")
+        settle(0.05)
+        XCTAssertNotNil(actions.layer.animation(forKey: "opacity"), "the actions do not fade in with the push")
+        settle(0.8)
+        XCTAssertTrue(drawn().count == 1 && actions.alpha == 1)
+
+        // Back by the way back: they go with it, faded out.
+        _ = navigation.popViewController(animated: true)
+        settle(0.05)
+        XCTAssertNotNil(actions.layer.animation(forKey: "opacity"), "the actions do not fade out with the pop")
+        settle(0.8)
+        XCTAssertTrue(drawn().isEmpty, "the actions of the conversation stay over the list")
+
+        // A conversation over another: the actions of the one on top alone.
+        navigation.pushViewController(screen, animated: false)
+        let group = try screens.makeGroup()
+        navigation.pushViewController(group, animated: true)
+        settle(0.8)
+        let groupActions = try XCTUnwrap(group.navigationItem.drawnTrailingActions)
+        XCTAssertTrue(drawn().count == 1 && drawn().first === groupActions, "the actions of the conversation under it stay")
+        _ = navigation.popViewController(animated: false)
+        bar.layoutIfNeeded()
+        XCTAssertTrue(drawn().count == 1 && drawn().first === actions, "the actions of the conversation back on top are not")
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the search of a conversation takes the bar while it is open; its actions go
+    /// with it and come back when it closes. Picking messages (in a group here) puts Cancel in their place.
+    func testTheActionsGiveWayToTheSearchAndToPicking() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let screen = try screens.openPersonChat(over: "Chats")
+        settle(0.4)
+        let bar = try XCTUnwrap(screen.navigationController?.navigationBar as? KhandaqNavigationBar)
+        let more = try XCTUnwrap(screen.headerMoreEntries().compactMap { $0 as? UIAction }.first)
+        XCTAssertTrue(run(more), "the menu cannot run Search")
+        settle(0.8)
+        XCTAssertEqual(screen.navigationItem.searchController?.isActive, true, "the search did not open")
+        XCTAssertNil(bar.shownActions, "the actions stand over the open search")
+        screen.navigationItem.searchController?.isActive = false
+        settle(0.8)
+        XCTAssertNotNil(bar.shownActions, "the actions did not come back after the search")
+
+        screens.close()
+
+        let group = try screens.openGroup(over: "Chats")
+        settle(0.4)
+        let groupBar = try XCTUnwrap(group.navigationController?.navigationBar as? KhandaqNavigationBar)
+        XCTAssertNotNil(groupBar.shownActions)
+        group.toggleTableViewEditing(true, animated: false)
+        settle(0.4)
+        XCTAssertNil(group.navigationItem.drawnTrailingActions, "the actions stand beside Cancel")
+        XCTAssertNil(groupBar.shownActions, "the actions stand beside Cancel")
+        XCTAssertEqual(group.navigationItem.rightBarButtonItems?.map { $0.title }, [String(localized: "alert_cancel")])
+        group.toggleTableViewEditing(false, animated: false)
+        settle(0.4)
+        XCTAssertNotNil(groupBar.shownActions, "the actions did not come back after picking")
+        XCTAssertTrue(group.navigationItem.rightBarButtonItems?.isEmpty ?? true, "Cancel stays after picking")
+    }
+
+    /// KHANDAQ (iOS 27, 20.12.2026): the contact profile, a page over the conversation, takes its bar
+    /// (AirDossierView.takeBar): the conversation's actions go and Rename stands alone; closing the page brings the
+    /// same actions back.
+    func testTheActionsGiveWayToTheContactProfile() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let screen = try screens.openPersonChat(over: "Chats")
+        settle(0.4)
+        let bar = try XCTUnwrap(screen.navigationController?.navigationBar as? KhandaqNavigationBar)
+        let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions)
+        // A tap on the title opens the page; the same title's action closes it (toggleDossier), as the page's way back.
+        let title = try titleView(of: screen)
+        title.sendActions(for: .touchUpInside)
+        settle(0.6)
+        XCTAssertNil(screen.navigationItem.drawnTrailingActions, "the actions stand over the contact profile")
+        XCTAssertNil(bar.shownActions, "the actions stand over the contact profile")
+        XCTAssertFalse(bar.subviews.contains { $0 is AirHeaderActions }, "the actions stand over the contact profile")
+        XCTAssertEqual(screen.navigationItem.rightBarButtonItems?.map { $0.accessibilityIdentifier ?? "" },
+                       ["air.chat.dossier.rename"])
+        title.sendActions(for: .touchUpInside)
+        settle(0.8)
+        XCTAssertTrue(screen.navigationItem.drawnTrailingActions === actions, "the actions did not come back")
+        XCTAssertTrue(bar.shownActions === actions, "the actions did not come back")
+        XCTAssertEqual(actions.alpha, 1)
+        XCTAssertTrue(screen.navigationItem.rightBarButtonItems?.isEmpty ?? true, "Rename stays after the page")
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): at the largest text sizes the targets and glyphs keep their size and place and
+    /// the name its room before them, on the phones of 320 to 440 points and on a wide window of an iPad turned either
+    /// way (the phone's stack on a regular width); a safe area at the sides keeps the 6 points from its edge.
+    func testAtTheLargestTextAndOnWideWindowsTheActionsKeepTheirPlace() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        let long = "Abdurrahman ibn Muhammad al-Khandaqi of the Book Club"
+        let cases: [(width: CGFloat, height: CGFloat, regular: Bool, sides: CGFloat)] = [
+            (320, 568, false, 0), (375, 812, false, 0), (402, 874, false, 0), (440, 956, false, 0),
+            (820, 1180, true, 0), (1180, 820, true, 0), (874, 402, false, 62),
+        ]
+        for size in cases {
+            for kind in ["person", "group"] {
+                let screen: UIViewController = kind == "person" ? try screens.openPersonChat(name: long, over: "Chats")
+                                                                : try screens.openGroup(name: long, over: "Chats")
+                let window = try XCTUnwrap(screens.window)
+                window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+                if size.regular {
+                    window.traitOverrides.horizontalSizeClass = .regular
+                }
+                window.frame = CGRect(x: 0, y: 0, width: size.width, height: size.height)
+                let navigation = try XCTUnwrap(screen.navigationController)
+                navigation.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: size.sides, bottom: 0, right: size.sides)
+                window.layoutIfNeeded()
+                settle(0.8)
+                let context = "a \(kind)'s header at \(Int(size.width)) by \(Int(size.height))\(size.sides > 0 ? " with sides" : "")"
+                let bar = try XCTUnwrap(navigation.navigationBar as? KhandaqNavigationBar, context)
+                let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions, context)
+                XCTAssertTrue(bar.shownActions === actions, context)
+                let title = try titleView(of: screen)
+                let titleFrame = title.convert(title.bounds, to: bar)
+                let frames = actions.buttons.map { $0.convert($0.bounds, to: bar) }
+                XCTAssertEqual(bar.bounds.width - bar.safeAreaInsets.right - frames[0].maxX, KQSpace.x6, accuracy: 0.5,
+                               "\(context): the last action is not 6 from the edge")
+                for (button, frame) in zip(actions.buttons, frames) {
+                    let name = "\(context): \(button.accessibilityIdentifier ?? "?")"
+                    XCTAssertEqual(frame.size.width, KQSize.targetIos, accuracy: 0.5, name)
+                    XCTAssertEqual(frame.size.height, KQSize.targetIos, accuracy: 0.5, name)
+                    XCTAssertFalse(frame.intersects(titleFrame), "\(name) is under the title")
+                    XCTAssertEqual(frame.midY, titleFrame.midY, accuracy: 0.5, "\(name) is not on the row of the title")
+                    let glyph = try XCTUnwrap(button.imageView, name)
+                    XCTAssertEqual(glyph.bounds.width, KQSize.icon, accuracy: 0.5, "\(name): the glyph grew")
+                    XCTAssertTrue(button.bounds.contains(glyph.frame), "\(name): the glyph is out of its target")
+                }
+                let name = try XCTUnwrap(label(in: title, text: long), "\(context): no name")
+                XCTAssertTrue(title.isCompact || name.bounds.width > 0, "\(context): no room for the name")
+                screens.close()
+            }
+        }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): an iPad shows the phone's stack and turns; turned either way and back, the
+    /// actions stand 6 from the end edge of the bar, clear of the title, on its row, right to left too. The window of the
+    /// test takes the turned size: the iPad of iOS 27 runs the apps in its windows and turns none on request ("The current
+    /// windowing mode does not allow for programmatic changes to interface orientation", window ihze, 20.12.2026). Skipped
+    /// on a phone, which stays upright.
+    func testOnAnIPadTurnedTheActionsKeepTheirPlace() throws {
+        guard #available(iOS 27.0, *) else {
+            throw XCTSkip("the actions are the bar's own items before iOS 27")
+        }
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("a phone stays upright")
+        }
+        for rightToLeft in [false, true] {
+            if rightToLeft {
+                speakArabic()
+            }
+            let screen = try screens.openPersonChat(over: "Chats")
+            if rightToLeft {
+                turnRightToLeft()
+            }
+            let window = try XCTUnwrap(screens.window)
+            let upright = window.bounds.size
+            let turned = CGSize(width: max(upright.width, upright.height), height: min(upright.width, upright.height))
+            for size in [turned, CGSize(width: turned.height, height: turned.width), turned] {
+                window.frame = CGRect(origin: .zero, size: size)
+                settle(1)
+                let context = "an iPad \(Int(size.width)) wide\(rightToLeft ? " right to left" : "")"
+                let bar = try XCTUnwrap(screen.navigationController?.navigationBar as? KhandaqNavigationBar, context)
+                XCTAssertEqual(bar.bounds.width, size.width, accuracy: 0.5, "\(context): the bar did not take the width")
+                let actions = try XCTUnwrap(screen.navigationItem.drawnTrailingActions, context)
+                XCTAssertTrue(bar.shownActions === actions, context)
+                let title = try titleView(of: screen)
+                let titleFrame = title.convert(title.bounds, to: bar)
+                let frames = actions.buttons.map { $0.convert($0.bounds, to: bar) }
+                let fromEdge = rightToLeft ? frames[0].minX - bar.safeAreaInsets.left
+                                           : bar.bounds.width - bar.safeAreaInsets.right - frames[0].maxX
+                XCTAssertEqual(fromEdge, KQSpace.x6, accuracy: 0.5, "\(context): the last action is not 6 from the edge")
+                for frame in frames {
+                    XCTAssertEqual(frame.midY, titleFrame.midY, accuracy: 0.5, "\(context): not on the row of the title")
+                    XCTAssertFalse(frame.intersects(titleFrame), "\(context): under the title")
+                    XCTAssertTrue(bar.bounds.contains(frame), "\(context): off the bar")
+                }
+            }
+            screens.close()
         }
     }
 
@@ -496,6 +964,52 @@ final class HeaderBarItemsTests: XCTestCase {
             return
         }
         XCTAssertTrue(target.responds(to: action), "\(context): \(target) does not answer \(action)", file: file, line: line)
+    }
+
+    /// The identifier of an element VoiceOver reads. A view is asked itself: on iOS 27.2 a view does not answer a cast to
+    /// UIAccessibilityIdentification, so the buttons of the bar were read without theirs (window ihfb, 20.12.2026).
+    private func identifier(of element: NSObject) -> String? {
+        if let view = element as? UIView {
+            return view.accessibilityIdentifier
+        }
+        return (element as? UIAccessibilityIdentification)?.accessibilityIdentifier
+    }
+
+    /// What VoiceOver reads in `root`, in its order: the elements, through the containers that list theirs and the views'
+    /// subviews; hidden and transparent views are left out.
+    private func spokenElements(in root: NSObject) -> [NSObject] {
+        var found: [NSObject] = []
+        func walk(_ object: NSObject) {
+            if let view = object as? UIView, view.isHidden || view.alpha < 0.01 {
+                return
+            }
+            // UIKit makes a button an element only while an assistive technology runs (MenuAccessibilityTests): a
+            // button counts as VoiceOver counts it, the way back in the title of a conversation among them.
+            if object.isAccessibilityElement || object is UIButton {
+                found.append(object)
+                return
+            }
+            if let elements = object.accessibilityElements {
+                elements.compactMap { $0 as? NSObject }.forEach(walk)
+                return
+            }
+            (object as? UIView)?.subviews.forEach(walk)
+        }
+        walk(root)
+        return found
+    }
+
+    /// Where the action of `item` stands on `bar`: the bar's item (iOS 26 and before) or its button drawn on the bar
+    /// (iOS 27, AirHeaderActions).
+    private func actionFrame(of item: UIBarButtonItem, in screen: UIViewController, bar: UINavigationBar) -> CGRect? {
+        if let drawn = screen.navigationItem.drawnTrailingActions, let index = drawn.items.firstIndex(where: { $0 === item }) {
+            let button = drawn.buttons[index]
+            return button.window == nil ? nil : button.convert(button.bounds, to: bar)
+        }
+        guard #available(iOS 17.0, *) else {
+            return nil
+        }
+        return item.frame(in: bar)
     }
 
     /// What a press of the item does: its action sent to its target, as the bar and its menu send it.
@@ -699,6 +1213,14 @@ final class HeaderScreens {
     func openGroup(delegate: GroupScreenRecorder = GroupScreenRecorder(), groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
                    name: String = "Book club", over list: String? = nil,
                    style: UIUserInterfaceStyle = .unspecified) throws -> ChatGroupController {
+        let screen = try makeGroup(delegate: delegate, groups: groups, name: name, style: style)
+        try show(screen, over: list, style: style)
+        return screen
+    }
+
+    /// A group's screen in the test's profile, not shown yet (pushed by the test).
+    func makeGroup(delegate: GroupScreenRecorder = GroupScreenRecorder(), groups: OCTSubmanagerGroupsMock = OCTSubmanagerGroupsMock(),
+                   name: String = "Book club", style: UIUserInterfaceStyle = .unspecified) throws -> ChatGroupController {
         let realmManager = try profile()
         let chat = try groupChat(realmManager, name: name)
         let realm: RLMRealm = realmManager.realm
@@ -708,11 +1230,9 @@ final class HeaderScreens {
         let chats = OCTSubmanagerChatsMock(realm: realm)
         let user = OCTSubmanagerUserMock()
         kept += [groups, objects, friends, chats, user, delegate]
-        let screen = ChatGroupController(theme: theme(style), chat: chat, submanagerGroups: groups,
-                                         submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
-                                         submanagerUser: user, delegate: delegate)
-        try show(screen, over: list, style: style)
-        return screen
+        return ChatGroupController(theme: theme(style), chat: chat, submanagerGroups: groups,
+                                   submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                   submanagerUser: user, delegate: delegate)
     }
 
     /// `online`: toxcore lists the member online in the group (redesign v2, C06: the dot and the live word).
@@ -755,6 +1275,42 @@ final class PersonScreenRecorder: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+/// A pop driven as the swipe back drives it: a transition of the stack whose progress the test sets, given up or ended.
+private final class SwipeBack: NSObject, UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+    let interaction = UIPercentDrivenInteractiveTransition()
+
+    func navigationController(_ navigationController: UINavigationController,
+                              animationControllerFor operation: UINavigationControllerOperation,
+                              from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+        return operation == .pop ? self : nil
+    }
+
+    func navigationController(_ navigationController: UINavigationController,
+                              interactionControllerFor animationController: UIViewControllerAnimatedTransitioning)
+        -> UIViewControllerInteractiveTransitioning? {
+        return interaction
+    }
+
+    func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval {
+        return 0.3
+    }
+
+    func animateTransition(using context: UIViewControllerContextTransitioning) {
+        guard let from = context.view(forKey: .from), let to = context.view(forKey: .to) else {
+            context.completeTransition(false)
+            return
+        }
+        context.containerView.insertSubview(to, belowSubview: from)
+        to.frame = context.finalFrame(for: context.viewController(forKey: .to) ?? UIViewController())
+        UIView.animate(withDuration: transitionDuration(using: context), delay: 0, options: .curveLinear, animations: {
+            from.transform = CGAffineTransform(translationX: context.containerView.bounds.width, y: 0)
+        }, completion: { _ in
+            from.transform = .identity
+            context.completeTransition(!context.transitionWasCancelled)
+        })
+    }
 }
 
 private final class PressRecorder: NSObject {

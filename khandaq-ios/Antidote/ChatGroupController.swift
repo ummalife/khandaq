@@ -1057,9 +1057,10 @@ class ChatGroupController: PortraitChatController {
         }
 
         let items = [groupMoreItem, groupVideoItem].compactMap { $0 }
-        let current = navigationItem.rightBarButtonItems ?? []
+        // KHANDAQ (iOS 27, 19.12.2026): drawn on the bar there (UINavigationItem.setHeaderActions).
+        let current = navigationItem.headerActions
         if current.count != items.count || zip(current, items).contains(where: { $0 !== $1 }) {
-            navigationItem.rightBarButtonItems = items
+            navigationItem.setHeaderActions(items)
             installGroupTitleItem()
         }
     }

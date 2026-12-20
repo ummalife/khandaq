@@ -1577,7 +1577,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     private var actionRows: [UIStackView] = []
     private(set) var isOpen = false
     /// The chat's bar while the page stands over it, given back on close.
-    private var keptBar: (left: [UIBarButtonItem]?, right: [UIBarButtonItem]?, titleView: UIView?, hidesBack: Bool)?
+    private var keptBar: (left: [UIBarButtonItem]?, right: [UIBarButtonItem]?, titleView: UIView?, hidesBack: Bool,
+                          drawn: AirHeaderActions?)?
     private weak var barItem: UINavigationItem?
     private let edgePan = UIScreenEdgePanGestureRecognizer()
     /// Whether the stack's own swipe back was on before the page turned it off.
@@ -1852,7 +1853,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
             return
         }
         // The chat's own leading items: the stack's back item comes back by itself (StackBack).
-        keptBar = (Optional(item.ownLeftItems), item.rightBarButtonItems, item.titleView, item.hidesStackBack)
+        keptBar = (Optional(item.ownLeftItems), item.rightBarButtonItems, item.titleView, item.hidesStackBack,
+                   item.drawnTrailingActions)
         barItem = item
         // KHANDAQ (iOS 27, 19.12.2026): the kit's back chevron, as the stack's way back (StackBack), closing the page.
         let back = StackBack.makeItem(target: self, action: #selector(closeTapped))
@@ -1865,6 +1867,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         item.hidesStackBack = true
         item.leftBarButtonItems = [back]
         item.titleView = title
+        // KHANDAQ (iOS 27, 20.12.2026): the chat's actions drawn on the bar (the call, "⋯") give way to Rename too.
+        item.drawnTrailingActions = nil
         item.rightBarButtonItems = [rename]
     }
 
@@ -1876,6 +1880,7 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         keptBar = nil
         item.leftBarButtonItems = kept.left
         item.rightBarButtonItems = kept.right
+        item.drawnTrailingActions = kept.drawn
         item.titleView = kept.titleView
         item.hidesStackBack = kept.hidesBack
     }

@@ -4236,6 +4236,8 @@ private extension ChatPrivateController {
                 target: self,
                 action: #selector(ChatPrivateController.deleteAllMessagesButtonPressed(_:)))]
 
+            // KHANDAQ (iOS 27, 19.12.2026): the actions drawn on the bar give way to Cancel too.
+            navigationItem.drawnTrailingActions = nil
             navigationItem.rightBarButtonItems = [UIBarButtonItem(
                     title: String(localized: "alert_cancel"),
                     style: .plain,
@@ -4265,13 +4267,13 @@ private extension ChatPrivateController {
                 let more = AirBarItem.more(identifier: "air.chat.more") { [weak self] in
                     self?.headerMoreEntries() ?? []
                 }
-                navigationItem.rightBarButtonItems = [more, audioButton]
+                navigationItem.setHeaderActions([more, audioButton])
             }
             else {
                 let files = airBarButton(icon: "file", label: String(localized: "attachments_title"),
                                          identifier: "air.chat.files", action: #selector(ChatPrivateController.attachmentsButtonPressed))
                 filesButton = files
-                navigationItem.rightBarButtonItems = [files, searchButton]
+                navigationItem.setHeaderActions([files, searchButton])
             }
             updateTitleWidth()
         }
@@ -4767,10 +4769,19 @@ extension ChatPrivateController {
         }
         let buttons = navigationItem.rightBarButtonItems ?? []
         // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; no chevron after the name;
-        // the way back drawn in the title since 19.12.2026 (estimatedRoom).
-        let available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
-        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
-                          bar: navigationController?.navigationBar)
+        // the way back drawn in the title since 19.12.2026 (estimatedRoom). KHANDAQ (iOS 27, 19.12.2026): beside the
+        // actions drawn on the bar, the room is what they leave (no bar item to measure).
+        let bar = navigationController?.navigationBar
+        let available: CGFloat
+        if let drawn = navigationItem.drawnTrailingActions {
+            let barWidth = (bar?.bounds.width ?? 0) > 0 ? (bar?.bounds.width ?? 0) : view.bounds.width
+            available = titleView.estimatedRoom(barWidth: barWidth, safeArea: bar?.safeAreaInsets ?? .zero,
+                                                drawnActions: drawn.preferredWidth)
+        }
+        else {
+            available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
+        }
+        titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem, bar: bar)
     }
 
     // MARK: Presence

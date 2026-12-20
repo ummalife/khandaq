@@ -12,7 +12,7 @@ import XCTest
  navigation bar as the app shows it over the list, in the light, in the dark and from the right in an Arabic session.
 
  As HeaderBarSnapshotTest: recorded on a phone of 402 by 874 points (iPhone 17 Pro); on a phone of another size the test
- is skipped.
+ is skipped. On iOS 27 the pictures are their own (perSystem, recorded on 27.2).
  */
 final class GroupHeaderSnapshotTest: SnapshotBaseTest {
     private let screens = HeaderScreens()
@@ -85,6 +85,6 @@ final class GroupHeaderSnapshotTest: SnapshotBaseTest {
         // The window takes the direction of the language as the app's windows do (HeaderBarSnapshotTest).
         AppLanguage.applyDirection(to: screens.window)
         bar.layoutIfNeeded()
-        FBSnapshotVerifyView(bar, identifier: identifier, file: file, line: line)
+        FBSnapshotVerifyView(bar, identifier: perSystem(identifier), file: file, line: line)
     }
 }

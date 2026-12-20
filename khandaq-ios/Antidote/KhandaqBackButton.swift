@@ -9,6 +9,7 @@ private var stackBackKey: UInt8 = 0
 private var stackBackMarkKey: UInt8 = 0
 private var hidesStackBackKey: UInt8 = 0
 private var drawsOwnBackKey: UInt8 = 0
+private var drawnTrailingActionsKey: UInt8 = 0
 
 /// KHANDAQ (iOS 27, 19.12.2026): a view of a screen's leading item that draws the way back itself, as the title of a
 /// conversation does (ChatPrivateTitleView, as on Android: the arrow, the photo and the name in one bar item). The bar
@@ -148,6 +149,47 @@ extension UINavigationItem {
     /// The screen's own leading items, without the back item its stack gave it.
     var ownLeftItems: [UIBarButtonItem] {
         return (leftBarButtonItems ?? []).filter { !StackBack.isStackBack($0) }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the actions at the end of a conversation's header, drawn on the bar itself
+    /// (AirHeaderActions, which KhandaqNavigationBar stands at the kit's place while this item is on top). Nil: none.
+    var drawnTrailingActions: AirHeaderActions? {
+        get {
+            return objc_getAssociatedObject(self, &drawnTrailingActionsKey) as? AirHeaderActions
+        }
+        set {
+            guard newValue !== drawnTrailingActions else {
+                return
+            }
+            objc_setAssociatedObject(self, &drawnTrailingActionsKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            NotificationCenter.default.post(name: StackBack.didChange, object: self)
+        }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the actions at the end of a conversation's header, items[0] at the end of the
+    /// bar as rightBarButtonItems has it. On iOS 26 and before they are the bar's own items; on iOS 27 the system's bar
+    /// stands its items 16 from its edge and further apart (the "⋯" 12 points and the call 18 further in than on 26.5,
+    /// on 402 points), and no setting of the bar or of an item moves them, so they are drawn on the bar at the kit's
+    /// place, the last 6 from the edge (AirHeaderActions). Made again only when the items themselves change.
+    func setHeaderActions(_ items: [UIBarButtonItem]) {
+        if #available(iOS 27.0, *) {
+            if !(rightBarButtonItems ?? []).isEmpty {
+                rightBarButtonItems = nil
+            }
+            let current = drawnTrailingActions?.items ?? []
+            guard current.count != items.count || zip(current, items).contains(where: { $0 !== $1 }) else {
+                return
+            }
+            drawnTrailingActions = items.isEmpty ? nil : AirHeaderActions(items: items)
+        }
+        else {
+            rightBarButtonItems = items
+        }
+    }
+
+    /// The actions at the end of the header as setHeaderActions gave them: drawn on iOS 27, the bar's items before.
+    var headerActions: [UIBarButtonItem] {
+        return drawnTrailingActions?.items ?? rightBarButtonItems ?? []
     }
 }
 

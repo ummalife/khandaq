@@ -312,6 +312,14 @@ final class ChatPrivateTitleView: UIControl {
         return barWidth - back - CGFloat(buttons) * slot - chrome - KQSpace.x16
     }
 
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the room the name has beside actions drawn on the bar (AirHeaderActions,
+    /// `actions` points wide, the last 6 from the bar's end edge within its safe area): the title starts at the bar's
+    /// margin (16 on iOS 27) and ends 8 before the first action.
+    func estimatedRoom(barWidth: CGFloat, safeArea: UIEdgeInsets, drawnActions actions: CGFloat) -> CGFloat {
+        let chrome = KQSize.tileHeader + KQSpace.x8 + (showsBack ? ChatPrivateTitleView.backWidth : KQSpace.x4) + KQSpace.x4
+        return barWidth - safeArea.left - safeArea.right - KQSpace.x16 - chrome - KQSpace.x8 - KQSpace.x6 - actions
+    }
+
     @objc private func backTapped() {
         backStack?.goBackFromTheBar()
     }

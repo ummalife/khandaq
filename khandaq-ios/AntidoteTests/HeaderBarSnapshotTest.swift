@@ -12,7 +12,8 @@ import XCTest
 
  The pictures are of the navigation bar, recorded on a phone of 402 by 874 points (iPhone 17 Pro) with the bar the app
  asks for (UIDesignRequiresCompatibility); on a phone of another size the test is skipped. Task 19A: the line under the
- name says the person online, the group's counts and the member's status, with our own node online.
+ name says the person online, the group's counts and the member's status, with our own node online. KHANDAQ (iOS 27,
+ 19.12.2026): on iOS 27 the pictures are their own (perSystem, recorded on 27.2), the actions drawn on the bar.
  */
 final class HeaderBarSnapshotTest: SnapshotBaseTest {
     private let screens = HeaderScreens()
@@ -131,7 +132,7 @@ final class HeaderBarSnapshotTest: SnapshotBaseTest {
             XCTFail("the screen has no navigation bar", file: file, line: line)
             return
         }
-        FBSnapshotVerifyView(bar, identifier: identifier, file: file, line: line)
+        FBSnapshotVerifyView(bar, identifier: perSystem(identifier), file: file, line: line)
     }
 
     private func spin(_ seconds: TimeInterval) {

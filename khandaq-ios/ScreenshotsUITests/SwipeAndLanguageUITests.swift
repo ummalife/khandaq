@@ -79,7 +79,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // right.
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
-            || name.contains("ChooseInTheListAndTheConversationRightToLeft")
+            || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
         let uiLang = walkRightToLeft ? "ar" : (env["KHANDAQ_UITEST_LANG"] ?? "en")
         if walkRightToLeft {
             app.launchArguments += ["-AppleTextDirection", "YES", "-NSForceRightToLeftWritingDirection", "YES"]
@@ -3549,6 +3549,119 @@ final class SwipeAndLanguageUITests: XCTestCase {
         name.tap()
         XCTAssertTrue(app.otherElements["air.chat.dossier"].waitForExistence(timeout: 5), "no contact profile")
         XCTAssertEqual(barTitle("contact-profile"), appString("air_dossier_page_title", lang))
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the buttons at the end of a conversation's header through the ways in and out.
+    /// VoiceOver reads the way back, the name, the call and "⋯", in that order; "⋯" opens Search and the video call; a
+    /// swipe back given up leaves the buttons on the bar, one of each, and one to its end takes them with the
+    /// conversation; the way in brings them back and the way back takes them. On iOS 27, where the app draws them on the
+    /// bar, they stand as the kit's: targets of 44 side by side, the last 6 from the edge. The screens go to the run's
+    /// artifacts as header-buttons[-rtl]/.
+    func testTheHeaderButtonsThroughTheWayBack() {
+        walkHeaderButtons(rightToLeft: false)
+    }
+
+    /// The same in Arabic, the system's direction forced right to left (setUp): the swipe back from the right edge.
+    func testTheHeaderButtonsRightToLeft() {
+        walkHeaderButtons(rightToLeft: true)
+    }
+
+    private func walkHeaderButtons(rightToLeft: Bool) {
+        let lang = rightToLeft ? "ar" : "en"
+        auditDir = Self.artifactsDir + "header-buttons" + (rightToLeft ? "-rtl" : "") + "/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
+            return
+        }
+        openAir()
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        let bar = app.navigationBars.firstMatch
+        let call = app.buttons["air.chat.call"]
+        let more = app.buttons["air.chat.more"]
+        XCTAssertTrue(call.waitForExistence(timeout: 5) && more.exists, "no call or \"⋯\" in the header")
+        auditShot("header")
+
+        // Read in the order of the bar: the way back, the name, the call, "⋯".
+        let read = readingOrder(of: bar)
+        let order = ["BackButton", "air.chat.title", "air.chat.call", "air.chat.more"]
+        let places = order.map { read.firstIndex(of: $0) }
+        XCTAssertFalse(places.contains(nil), "VoiceOver does not read \(order) in the header: \(read)")
+        XCTAssertEqual(places.compactMap { $0 }, places.compactMap { $0 }.sorted(), "VoiceOver reads the header as \(read)")
+        try? read.joined(separator: "\n").write(toFile: auditDir + "read.txt", atomically: true, encoding: .utf8)
+        for button in [call, more] {
+            XCTAssertFalse(button.label.isEmpty, "\(button.identifier) has no name for VoiceOver")
+        }
+        if #available(iOS 27.0, *) {
+            let width = app.windows.firstMatch.frame.width
+            let fromEdge = rightToLeft ? more.frame.minX : width - more.frame.maxX
+            XCTAssertEqual(fromEdge, 6, accuracy: 1, "\"⋯\" is not 6 from the edge")
+            for button in [call, more] {
+                XCTAssertEqual(button.frame.width, 44, accuracy: 1, "\(button.identifier) is not a target of 44")
+                XCTAssertEqual(button.frame.height, 44, accuracy: 1, "\(button.identifier) is not a target of 44")
+            }
+            let gap = rightToLeft ? call.frame.minX - more.frame.maxX : more.frame.minX - call.frame.maxX
+            XCTAssertEqual(gap, 0, accuracy: 1, "the call and \"⋯\" do not stand side by side")
+        }
+
+        // "⋯": Search and the video call.
+        more.tap()
+        let search = app.buttons["air.chat.search"]
+        let video = app.buttons["air.chat.video"]
+        XCTAssertTrue(search.waitForExistence(timeout: 3), "\"⋯\" did not open its menu with Search")
+        XCTAssertTrue(video.exists, "the menu of \"⋯\" has no video call")
+        auditShot("more-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(search.waitForNonExistence(timeout: 3), "the menu of \"⋯\" stayed open")
+
+        // A swipe back given up a third of the way: the buttons stay, one of each.
+        let window = app.windows.firstMatch
+        let edge = window.coordinate(withNormalizedOffset: CGVector(dx: rightToLeft ? 1 : 0, dy: 0.55))
+            .withOffset(CGVector(dx: rightToLeft ? -3 : 3, dy: 0))
+        let direction: CGFloat = rightToLeft ? -1 : 1
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: direction * window.frame.width * 0.3, dy: 0)),
+                   withVelocity: .slow, thenHoldForDuration: 0.6)
+        usleep(1_000_000)
+        auditShot("swipe-given-up")
+        XCTAssertTrue(app.buttons["air.chat.title"].exists, "the swipe given up left the conversation")
+        XCTAssertTrue(call.exists && call.isHittable && more.exists && more.isHittable,
+                      "the buttons did not come back after the swipe given up")
+        XCTAssertEqual(app.buttons.matching(identifier: "air.chat.call").count, 1, "two calls stand on the bar")
+        XCTAssertEqual(app.buttons.matching(identifier: "air.chat.more").count, 1, "two \"⋯\" stand on the bar")
+
+        // A swipe back to its end: the buttons go with the conversation. Unhurried and held still before the lift as
+        // the one given up, so the distance alone ends it: on iOS 27.2 a fast one let go at once came back from three
+        // quarters of the way in one run of four (window ihgc, 20.12.2026).
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: direction * window.frame.width * 0.9, dy: 0)),
+                   withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(backOnAir(timeout: 5), "the swipe back did not leave the conversation")
+        XCTAssertTrue(call.waitForNonExistence(timeout: 3), "the call stays over the list")
+        XCTAssertFalse(more.exists, "\"⋯\" stays over the list")
+        auditShot("swiped-back")
+
+        // In again and back by the way back.
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        XCTAssertTrue(call.waitForExistence(timeout: 5) && more.exists, "the buttons did not come with the conversation")
+        auditShot("in-again")
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.exists, "no way back in the header")
+        back.tap()
+        XCTAssertTrue(backOnAir(timeout: 5), "the way back did not leave the conversation")
+        XCTAssertTrue(call.waitForNonExistence(timeout: 3), "the call stays over the list")
+    }
+
+    /// The identifiers under `element` in the order VoiceOver reads them: depth first, the children of each container in
+    /// its order. A query's descendants come level by level, so the actions drawn on the bar itself (iOS 27) came before
+    /// the name, which stands deeper in the bar (window ihzc, 20.12.2026).
+    private func readingOrder(of element: XCUIElement) -> [String] {
+        guard let tree = try? element.snapshot() else {
+            XCTFail("no accessibility tree of \(element)")
+            return []
+        }
+        func read(_ node: XCUIElementSnapshot) -> [String] {
+            return node.children.flatMap { [$0.identifier] + read($0) }
+        }
+        return read(tree)
     }
 
     /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026): the dossier of the group you

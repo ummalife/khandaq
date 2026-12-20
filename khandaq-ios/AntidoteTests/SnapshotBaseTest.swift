@@ -48,6 +48,16 @@ class SnapshotBaseTest: FBSnapshotTestCase {
         theme = try! Theme(yamlString: yamlString)
     }
 
+    /// KHANDAQ (iOS 27, 19.12.2026, main): the identifier of a picture of a navigation bar on this system. The bar of iOS 27
+    /// is 54 points high (44 on iOS 26), its title lower and the actions of a conversation drawn on it, so its pictures
+    /// are their own there, named for the system ("light-ios27", recorded on 27.2); those of iOS 26 keep their names.
+    func perSystem(_ identifier: String) -> String {
+        if #available(iOS 27.0, *) {
+            return identifier + "-ios27"
+        }
+        return identifier
+    }
+
     func verifyView(_ view: UIView) {
         FBSnapshotVerifyView(view, identifier: "normal")
 

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): the bar of the messages picked, in the place of the
+    field while Select is on (AirSelectBar, AirFieldHold), as iOS's ChatSelectBar and the desktop's bar: Forward and
+    Copy at the start, the count of the picked in the middle in the words of the list's Select (label 600 in ink, said
+    politely as it changes), Delete in danger at the end, with the glyphs of the message menu. A blank as wide as Copy
+    before Delete keeps the count in the middle. On the composer's ground, which the kit draws with no rule over it.
+    Each button is its 48dp target, its glyph 12 in from its sides, so the count needs no sides of its own: all the
+    width between the buttons is its, and it wraps rather than being cut. Start and end follow the reading direction.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chat_select_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/air_bg_composer"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_4"
+    android:paddingTop="@dimen/kq_space_4"
+    android:paddingEnd="@dimen/kq_space_4"
+    android:paddingBottom="@dimen/kq_space_4"
+    android:visibility="gone">
+
+    <ImageButton
+        android:id="@+id/chat_select_forward"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
+        android:contentDescription="@string/air_msg_forward"
+        android:scaleType="center"
+        android:src="@drawable/ic_msg_action_forward"
+        app:tint="?attr/kqInk" />
+
+    <ImageButton
+        android:id="@+id/chat_select_copy"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
+        android:contentDescription="@string/layout___copy"
+        android:scaleType="center"
+        android:src="@drawable/ic_msg_action_copy"
+        app:tint="?attr/kqInk" />
+
+    <TextView
+        android:id="@+id/chat_select_count"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:gravity="center"
+        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+        android:textColor="?attr/kqInk" />
+
+    <View
+        android:id="@+id/chat_select_balance"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:importantForAccessibility="no" />
+
+    <ImageButton
+        android:id="@+id/chat_select_delete"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
+        android:contentDescription="@string/layout___delete"
+        android:scaleType="center"
+        android:src="@drawable/ic_msg_action_delete"
+        app:tint="?attr/kqDanger" />
+</LinearLayout>

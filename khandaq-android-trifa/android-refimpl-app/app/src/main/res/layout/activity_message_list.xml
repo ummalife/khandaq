@@ -497,6 +497,10 @@
 
             <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
             <include layout="@layout/chat_search_steps" />
+
+            <!-- KHANDAQ (redesign v2, C03 Select): the bar of the messages picked, in the place of the field while
+                 Select is on, over the steps of an open search (AirSelectBar, AirFieldHold). -->
+            <include layout="@layout/chat_select_bar" />
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

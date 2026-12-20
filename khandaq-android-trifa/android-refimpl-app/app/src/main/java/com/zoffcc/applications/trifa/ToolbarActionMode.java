@@ -29,6 +29,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.view.ActionMode;
 import androidx.core.view.MenuItemCompat;
 
@@ -67,6 +68,12 @@ public class ToolbarActionMode implements ActionMode.Callback
     };
 
     private Context context;
+    /**
+     * KHANDAQ (redesign v2, C03 Select): the chat whose field gives its place to the bar of the messages picked while
+     * Select is on (AirSelectBar); null in a conference, whose Select keeps all its items here.
+     */
+    @Nullable
+    private final AirSelectBar.Host host;
     private boolean action_active = false;
     // KHANDAQ (0.2.60): the chat bar, hidden while the selection bar lies over it.
     private View hidden_toolbar = null;
@@ -76,6 +83,7 @@ public class ToolbarActionMode implements ActionMode.Callback
     public ToolbarActionMode(Context context)
     {
         this.context = context;
+        this.host = AirSelectBar.hostOf(context);
     }
 
     @Override
@@ -90,6 +98,12 @@ public class ToolbarActionMode implements ActionMode.Callback
         ChatBadgeJumps.setSelecting(true);
         // KHANDAQ (inbox #123): and so does the down button (docs/DESIGN-resume-position.md §6).
         ChatResumeView.setSelecting(true);
+        // KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): the bar of the messages picked takes the place of
+        // the field, the keyboard going down with it; Back ends this mode first, and the field comes back as it was.
+        if (host != null)
+        {
+            host.selectTakesComposer(true);
+        }
         return true;
     }
 
@@ -196,8 +210,28 @@ public class ToolbarActionMode implements ActionMode.Callback
                                       && MainActivity.conference_message_list_activity == null);
         }
 
+        // KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): in a chat with a person and in a group, Forward,
+        // Copy and Delete stand on the bar in the place of the field (AirSelectBar), which counts the messages picked
+        // as the title here did; this bar keeps what acts on one message. A conference keeps them all here.
+        if (host != null)
+        {
+            hideItem(menu, R.id.action_forward);
+            hideItem(menu, R.id.action_copy);
+            hideItem(menu, R.id.action_delete);
+            host.selectionChanged();
+        }
+
         action_active = false;
         return true;
+    }
+
+    private static void hideItem(final Menu menu, final int itemId)
+    {
+        final MenuItem item = menu.findItem(itemId);
+        if (item != null)
+        {
+            item.setVisible(false);
+        }
     }
 
     @Override
@@ -525,6 +559,12 @@ public class ToolbarActionMode implements ActionMode.Callback
     public void onDestroyActionMode(ActionMode mode)
     {
         show_chat_toolbar();
+        // KHANDAQ (redesign v2, C03 Select): the field comes back with its words and the plate of a reply or an edit as
+        // they were, the keyboard staying down.
+        if (host != null)
+        {
+            host.selectTakesComposer(false);
+        }
         ChatBadgeJumps.setSelecting(false);
         ChatResumeView.setSelecting(false);
         if (reaction_bar != null)

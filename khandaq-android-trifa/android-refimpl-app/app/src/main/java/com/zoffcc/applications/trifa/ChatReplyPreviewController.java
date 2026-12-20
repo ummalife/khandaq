@@ -812,7 +812,8 @@ final class ChatReplyPreviewController
 
     /**
      * KHANDAQ (MSG-13): the search of the chat takes the place of the field, or gives it back: the bar of a reply or
-     * an edit begun goes out of sight with the field, and comes back with it (searchHolds). Main thread.
+     * an edit begun goes out of sight with the field, and comes back with it (searchHolds). So does Select's bar
+     * (redesign v2, C03 Select; AirFieldHold), and {@code closer} then gives the field back. Main thread.
      */
     static void searchHoldsTheField(final boolean holds, @Nullable final Runnable closer)
     {
@@ -825,6 +826,9 @@ final class ChatReplyPreviewController
         else if ((bar != null) && ((pendingReply != null) || isEditActive()))
         {
             bar.setVisibility(View.VISIBLE);
+            // KHANDAQ (redesign v2, C03 Select): and Cancel sending under the plate of an edit still in transit, which
+            // went with it (hideBar).
+            showCancelSending(isEditActive() && isEditInTransit());
         }
     }
 

@@ -25,11 +25,16 @@
          </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
+   <!-- KHANDAQ (21.12.2026): the unit tests run in the region their expectations and pictures were made in, TR (a
+        24-hour clock, the Gregorian calendar), whatever region the simulator has: on one in ar_SA (the Islamic
+        calendar, a 12-hour clock) the tests of digits, sizes and dates failed. A run in another language
+        (-testLanguage ar) keeps the region. -->
    <TestAction
       buildConfiguration = "Debug"
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       language = "en"
+      region = "TR"
       shouldUseLaunchSchemeArgsEnv = "NO">
       <CommandLineArguments>
          <CommandLineArgument

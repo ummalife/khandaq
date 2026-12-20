@@ -58,11 +58,8 @@ public class AirReactionListTest
                       "more.setImageResource(R.drawable.kq_ic_chevron_down);",
                       "more.setContentDescription(context.getString(R.string.emoji));",
                       "AirUi.markAsButton(more);", "more.setOnClickListener(v->expand.run());");
-        // The pill of the selection bar has none.
-        assertTrue(bare(body(bar, "static LinearLayout pill(final Context context, final String own, final Pick pick)"))
-                           .contains("returnpill(context,own,pick,null);"));
-        assertTrue(bare(body(bar, "private void show(final RecyclerView log, final long id, final boolean inGroup)"))
-                           .contains("pill(log.getContext(),own,this::pick);"));
+        // Select has no pill of its own (design/DESIGN.md Select, SelectTapPicksTest): the seven are the menu's alone.
+        assertFalse(read(JAVA + "ToolbarActionMode.java").contains("AirReactionBar"));
 
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
         assertTrue(popup.contains("reactions=AirReactionBar.pill(activity,HelperMessageReaction.ownEmojiOf(held.group,"

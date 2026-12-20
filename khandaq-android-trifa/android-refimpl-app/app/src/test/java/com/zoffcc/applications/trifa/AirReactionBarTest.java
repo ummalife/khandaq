@@ -14,39 +14,15 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (testers' ideas, 0.2.67): a message held down in a chat or a group shows the seven quick reactions in a
- * bar over it (AirReactionBar), with the selection bar at the top. A tap toggles our reaction as the React dialog
- * does and ends the selection; React stays in the menu.
+ * KHANDAQ (testers' ideas, 0.2.67; wave 1, 30.11.2026): the seven quick reactions in a pill over the menu of a message
+ * held down (AirReactionBar.pill in AirMessagePopup). A tap toggles our reaction as the React dialog does.
+ * KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): Select has no pill since 20.12.2026, as on iOS; React
+ * stays in the menu of its bar at the top (SelectTapPicksTest: the tap the pill took).
  */
 public class AirReactionBarTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
-
-    @Test
-    public void the_bar_stands_above_the_message_or_below_it_at_the_top_of_the_log()
-    {
-        // Room above: 4 above the message.
-        assertEquals(440, AirReactionBar.top(500, 600, 56, 4, 1000));
-        assertEquals(0, AirReactionBar.top(60, 100, 56, 4, 1000));
-        // The message at the top of the log: 4 below it.
-        assertEquals(134, AirReactionBar.top(30, 130, 56, 4, 1000));
-        // The message fills the log: the bar at its top, over the message.
-        assertEquals(4, AirReactionBar.top(-50, 990, 56, 4, 1000));
-        // A log lower than the bar (the keyboard up on a small phone): at its top.
-        assertEquals(0, AirReactionBar.top(-10, 30, 56, 4, 40));
-    }
-
-    @Test
-    public void the_bar_is_away_while_its_message_is_scrolled_away()
-    {
-        assertFalse(AirReactionBar.shows(-100, -1, 1000));
-        assertFalse(AirReactionBar.shows(-100, 0, 1000));
-        assertTrue(AirReactionBar.shows(-100, 1, 1000));
-        assertTrue(AirReactionBar.shows(999, 1100, 1000));
-        assertFalse(AirReactionBar.shows(1000, 1100, 1000));
-        assertFalse(AirReactionBar.shows(10, 10, 1000));
-    }
 
     @Test
     public void each_emoji_has_its_target_or_a_share_of_a_narrow_phone()
@@ -65,12 +41,13 @@ public class AirReactionBarTest
         assertEquals(7, HelperMessageReaction.QUICK_REACTIONS.length);
         final String bar = read(JAVA + "AirReactionBar.java");
         assertTrue(bar.contains("for (final String emoji : HelperMessageReaction.quickReactions())"));
-        assertTrue(bar.contains("final String own = HelperMessageReaction.ownEmojiOf(inGroup, "
-                                + "MediaAlbumActions.firstItemOf(inGroup, id));"));
         assertTrue(bar.contains("cell.setSelected(ours);"));
-        // A pick toggles, then ends the selection.
-        final String pick = method(bar, "private void pick(final String emoji)");
-        assertTrue(pick.indexOf("HelperMessageReaction.toggleOwnReaction(group, id, emoji);") < pick.indexOf("end.run();"));
+        // The menu marks ours on the message, an album's on its item 0, and a pick toggles it there.
+        final String popup = read(JAVA + "AirMessagePopup.java");
+        assertTrue(popup.contains("reactions = AirReactionBar.pill(activity, "
+                                  + "HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),"));
+        assertTrue(method(popup, "private void react(final String emoji)")
+                           .contains("HelperMessageReaction.toggleOwnReaction(held.group, held.reactedId(), emoji);"));
         // Taps on the pill do not fall through to the message under it.
         assertTrue(bar.contains("plate.setOnTouchListener((v, event) -> true);"));
         // No shadow: in the design only a toast, a dialog and a sheet cast one.
@@ -90,16 +67,15 @@ public class AirReactionBarTest
     }
 
     @Test
-    public void the_selection_bar_brings_the_bar_and_keeps_react_in_its_menu()
+    public void the_selection_bar_brings_no_pill_and_keeps_react_in_its_menu()
     {
         final String mode = read(JAVA + "ToolbarActionMode.java");
-        assertTrue(method(mode, "public boolean onCreateActionMode(").contains("reaction_bar = new AirReactionBar(context);"));
+        // No pill over the message picked: it stood over the message above, whose tap it took (SelectTapPicksTest).
+        assertFalse(mode.contains("AirReactionBar"));
         final String prepare = method(mode, "public boolean onPrepareActionMode(");
         final int can = prepare.indexOf("final boolean can_react = HelperMessageReaction.canReactToCurrentSelection();");
         assertTrue(can > 0);
         assertTrue(prepare.indexOf("reactItem.setVisible(can_react);") > can);
-        assertTrue(prepare.indexOf("reaction_bar.update(can_react, mode::finish);") > can);
-        assertTrue(method(mode, "public void onDestroyActionMode(").contains("reaction_bar.dismiss();"));
         // React stays in the menu, with the dialog behind it.
         final String menu = read(RES + "menu/toolbar_message_activity.xml");
         assertTrue(menu.contains("android:id=\"@+id/action_react\""));
@@ -110,7 +86,8 @@ public class AirReactionBarTest
     @Test
     public void both_chats_ask_again_once_the_held_message_is_selected()
     {
-        // The selection bar starts before the message joins the selection; the chats prepare it again after.
+        // The selection bar starts before the message joins the selection; the chats prepare it again after, and its
+        // React sees the message.
         // KHANDAQ (wave 1, 30.11.2026): the long press puts the message in the selection, then opens its menu, whose
         // Select starts the bar (start_selection); with no window for the menu the bar starts at once.
         final String directChat = read(JAVA + "MessageListActivity.java");
@@ -126,17 +103,6 @@ public class AirReactionBarTest
         assertTrue(group.indexOf("start_selection(context);") > group.indexOf("add_to_selection(message_);"));
         assertTrue(method(groupChat, "static void add_to_selection(").contains("selected_group_messages.add(message_.id);"));
         assertTrue(method(groupChat, "static void start_selection(").contains("amode.invalidate();"));
-        // The bar finds the log of either chat by one id, in the layout it can stand over: a RelativeLayout, which
-        // the layout that pulls the keyboard down with the list is (Khandaq Testers 8251).
-        assertTrue(read(JAVA + "ChatKeyboardPullLayout.java")
-                           .contains("final class ChatKeyboardPullLayout extends RelativeLayout"));
-        for (final String layout : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
-        {
-            final String xml = read(RES + "layout/" + layout);
-            assertTrue(layout, xml.contains("<com.zoffcc.applications.trifa.ChatKeyboardPullLayout"));
-            assertTrue(layout, xml.contains("android:id=\"@+id/msg_rv_list\""));
-        }
-        assertTrue(read(JAVA + "AirReactionBar.java").contains("activity.findViewById(R.id.msg_rv_list)"));
     }
 
     @Test
@@ -147,7 +113,7 @@ public class AirReactionBarTest
         assertTrue(plate.contains("?attr/kqLineStrong"));
         assertTrue(plate.contains("@dimen/kq_radius_round"));
         assertTrue(read(RES + "values/air_dimens.xml").contains("<dimen name=\"air_reaction_bar_emoji\">24dp</dimen>"));
-        // TalkBack names the bar as it appears with the menu's word for it.
+        // TalkBack names the pill as it appears with the menu's word for it.
         assertTrue(read(JAVA + "AirReactionBar.java")
                            .contains("ViewCompat.setAccessibilityPaneTitle(plate, context.getString(R.string.chat_react_action));"));
         final String[][] expected = {

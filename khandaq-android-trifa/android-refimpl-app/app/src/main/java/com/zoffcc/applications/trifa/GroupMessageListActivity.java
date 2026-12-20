@@ -200,7 +200,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_NGC_VIDEO_AND_HEADER
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
-public class GroupMessageListActivity extends KqActivity
+public class GroupMessageListActivity extends KqActivity implements AirSelectBar.Host
 {
     private static final String TAG = "trifa.GrpMsgLstActivity";
     static String group_id = "-1";
@@ -326,10 +326,9 @@ public class GroupMessageListActivity extends KqActivity
     ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the group, its steps on the bar where the field of the message stands. */
     ChatSearchSession<GroupMessage> chatSearch = null;
-    /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
-    private int composerShownBeforeSearch = View.VISIBLE;
-    private int composerHintShownBeforeSearch = View.VISIBLE;
-    private boolean searchTookComposer = false;
+    /** KHANDAQ (MSG-13, C03 Select): what holds the place of the field: a search's steps, Select's bar, neither. */
+    @Nullable
+    private AirFieldHold fieldHold = null;
     private static long update_group_all_users_last_trigger_ts = 0;
     //
     static long last_processed_camera_frame = -1;
@@ -527,6 +526,14 @@ public class GroupMessageListActivity extends KqActivity
             exitGroupSearchMode();
             return false;
         });
+        // KHANDAQ (MSG-13; redesign v2, C03 Select): what holds the place of the field, the steps of a search or the bar
+        // of the messages picked. With a panel, the panel gives the field, its line and the bar of a group read only
+        // back, as the group's state says then (left, read only or writing): it draws them again whenever that state
+        // changes (its network, its members, our rights).
+        fieldHold = new AirFieldHold(findViewById(R.id.emoji_bar), findViewById(R.id.air_compose_hint_row),
+                                     findViewById(R.id.chat_search_steps),
+                                     AirSelectBar.in(findViewById(android.R.id.content), this::selectBarActs),
+                                     airPanel == null, airPanel == null, new FieldPlace());
         // KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md): the search leaves the log whole, brings what it finds to
         // the middle and steps through it on the bar where the field of the message stands (ChatSearchSession).
         chatSearch = new ChatSearchSession<>(new ChatSearchSession.Host<GroupMessage>()
@@ -3139,13 +3146,8 @@ public class GroupMessageListActivity extends KqActivity
                     // last item was de-selected
                     amode.finish();
                 }
-                else
-                {
-                    if (amode != null)
-                    {
-                        amode.setTitle(String.valueOf(selected_group_messages.size()));
-                    }
-                }
+                // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts them, as this
+                // mode is prepared again below; the bar at the top has no count of its own.
             }
             else
             {
@@ -3182,10 +3184,8 @@ public class GroupMessageListActivity extends KqActivity
                         amode_info_menu_item.setVisible(false);
                     }
 
-                    if (amode != null)
-                    {
-                        amode.setTitle(String.valueOf(selected_group_messages.size()));
-                    }
+                    // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts them, as this
+                    // mode is prepared again below; the bar at the top has no count of its own.
                 }
             }
         }
@@ -3234,7 +3234,8 @@ public class GroupMessageListActivity extends KqActivity
             {
                 amode_info_menu_item.setVisible(selected_group_messages.size() == 1 && ToolbarActionMode.MESSAGE_INFO);
             }
-            amode.setTitle(String.valueOf(selected_group_messages.size()));
+            // KHANDAQ (redesign v2, C03 Select): prepared again, this mode has the bar in the place of the field count
+            // the rest.
             amode.invalidate();
         }
         catch (Exception e)
@@ -3337,7 +3338,7 @@ public class GroupMessageListActivity extends KqActivity
 
         if (amode != null)
         {
-            amode.setTitle(String.valueOf(selected_group_messages.size()));
+            // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts the messages picked.
             // KHANDAQ (tester): action mode was started BEFORE the message was added to
             // the selection, so onPrepareActionMode hid "Reply" (empty selection) until
             // the overflow re-prepared it. Re-prepare now that the selection is set.
@@ -3553,53 +3554,110 @@ public class GroupMessageListActivity extends KqActivity
 
     /**
      * KHANDAQ (MSG-13): the field of the message and the line under it give their place to the bar of the steps while
-     * the search is open, and come back once it closes, as the chat's state is then.
+     * the search is open, and come back once it closes, as the chat's state is then (AirFieldHold).
      */
     private void searchTakesComposer(final boolean takes)
     {
-        final View composer = findViewById(R.id.emoji_bar);
-        final View hint = findViewById(R.id.air_compose_hint_row);
-        if (takes && !searchTookComposer)
+        if (fieldHold != null)
         {
-            searchTookComposer = true;
-            if (composer != null)
+            fieldHold.search(takes);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): Select starts or ends (ToolbarActionMode). While it
+     * is on, the bar of the messages picked stands in the place of the field, over the steps of an open search, and
+     * counts them; the keyboard and the emoji panel go down with the field. Once it ends, the field comes back with
+     * its words and the plate of a reply or an edit as they were, the keyboard staying down (AirFieldHold).
+     */
+    @Override
+    public void selectTakesComposer(final boolean takes)
+    {
+        if (fieldHold != null)
+        {
+            fieldHold.select(takes);
+        }
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): the bar counts the messages picked, as the title of the selection did. */
+    @Override
+    public void selectionChanged()
+    {
+        if (fieldHold != null)
+        {
+            fieldHold.selectionChanged();
+        }
+    }
+
+    /** KHANDAQ (MSG-13; redesign v2, C03 Select): what this chat does for the place of its field (AirFieldHold). */
+    private final class FieldPlace implements AirFieldHold.Chat
+    {
+        @Override
+        public void panelHolds(final boolean held)
+        {
+            if (airPanel != null)
             {
-                composerShownBeforeSearch = composer.getVisibility();
-                composer.setVisibility(View.GONE);
-            }
-            if (hint != null)
-            {
-                composerHintShownBeforeSearch = hint.getVisibility();
-                hint.setVisibility(View.GONE);
+                airPanel.searchHoldsTheField(held);
             }
         }
-        else if (!takes && searchTookComposer)
+
+        @Override
+        public void keyboardDown()
         {
-            // Only what the search took comes back: a closing with no search open leaves the field as it is. With a
-            // panel, the panel gives it back, below, as the group's state is then.
-            searchTookComposer = false;
-            if (airPanel == null)
-            {
-                if ((composer != null) && (composer.getVisibility() == View.GONE))
-                {
-                    composer.setVisibility(composerShownBeforeSearch);
-                }
-                if ((hint != null) && (hint.getVisibility() == View.GONE))
-                {
-                    hint.setVisibility(composerHintShownBeforeSearch);
-                }
-            }
+            keyboardDownForSelect();
         }
-        // The panel draws the field, its line and the bar of a group read only again whenever the group's state
-        // changes (its network, its members, our rights): it keeps them away while the search holds the place, and
-        // gives them back as that state says once the search closes (left, read only or writing).
-        if (airPanel != null)
+
+        @Override
+        public int picked()
         {
-            airPanel.searchHoldsTheField(takes);
+            return selected_group_messages.size();
         }
-        // The bar of a reply or an edit begun stands over the field, out of its view: it waits under the search
-        // with the field, and comes back with it. A reply or an edit chosen under the search closes it.
-        ChatReplyPreviewController.searchHoldsTheField(takes, this::closeSearchForTheField);
+
+        @Override
+        public void endSelect()
+        {
+            end_selection();
+        }
+
+        @Override
+        public void closeSearch()
+        {
+            closeSearchForTheField();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 Select): Forward, Copy or Delete of the bar in the place of the field, as the same item
+     * of the selection bar did: on the selection as it is, Select ending once it is done; a question of Delete let go
+     * keeps Select as it is.
+     */
+    private void selectBarActs(final int itemId)
+    {
+        ToolbarActionMode.perform(this, itemId, GroupMessageListActivity::end_selection, () -> {
+        });
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): Select ends: its bar at the top goes, and the field comes back. */
+    static void end_selection()
+    {
+        final ActionMode mode = amode;
+        if (mode != null)
+        {
+            mode.finish();
+        }
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): the keyboard and the emoji panel go down with the field Select takes. */
+    private void keyboardDownForSelect()
+    {
+        if ((emojiPopup != null) && emojiPopup.isShowing())
+        {
+            emojiPopup.dismiss();
+        }
+        if (ml_new_group_message != null)
+        {
+            AirChatPanel.hideKeyboardFrom(this, ml_new_group_message);
+        }
     }
 
     /**
@@ -3615,7 +3673,7 @@ public class GroupMessageListActivity extends KqActivity
             // Folded, its close listener leaves the search (exitGroupSearchMode).
             messageSearchView.setIconified(true);
         }
-        if (searchTookComposer)
+        if ((fieldHold != null) && fieldHold.searchHolds())
         {
             exitGroupSearchMode();
         }

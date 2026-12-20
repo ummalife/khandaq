@@ -271,8 +271,6 @@ public class MediaAlbumWiringTest
         // KHANDAQ (inbox #122): Forward takes the album whole, as one album with its caption, to the chats chosen.
         assertTrue(java("AirForwardSend.java").contains(
                 "finalPickpick=MediaAlbumActions.forwardPick(context,album);if(pick==null){returnSource.filesAway(group);}"));
-        assertTrue(java("AirReactionBar.java").contains(
-                "finallongid=(messageId==NONE)?NONE:MediaAlbumActions.firstItemOf(group,messageId);"));
         assertInOrder(java("ToolbarActionMode.java"), "caseR.id.action_delete:",
                       "MediaAlbumActions.expandSelectionForDelete();");
         // The reactions of all its rows show on the album; a tap on one reacts to item 0.

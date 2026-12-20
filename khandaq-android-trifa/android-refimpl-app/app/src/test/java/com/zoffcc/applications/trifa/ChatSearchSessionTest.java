@@ -316,14 +316,20 @@ public class ChatSearchSessionTest
         for (final String[] chat : new String[][]{{"MessageListActivity.java", "AirChatPanel.java"},
                 {"GroupMessageListActivity.java", "AirGroupPanel.java"}})
         {
-            final String takes = body(read(main + chat[0]), "private void searchTakesComposer(final boolean takes)");
-            // The panel is told last, once the activity has kept what the search took or given it back.
-            final int told = takes.indexOf("airPanel.searchHoldsTheField(takes);");
-            assertTrue(chat[0], told > takes.indexOf("searchTookComposer = true;"));
-            assertTrue(chat[0], told > takes.indexOf("searchTookComposer = false;"));
+            // The place of the field is AirFieldHold's (redesign v2, C03 Select: Select's bar holds it too).
+            final String screen = read(main + chat[0]);
+            final String takes = body(screen, "private void searchTakesComposer(final boolean takes)");
+            assertTrue(chat[0], takes.contains("fieldHold.search(takes);"));
+            assertTrue(chat[0], body(screen, "private final class FieldPlace implements AirFieldHold.Chat")
+                    .contains("airPanel.searchHoldsTheField(held);"));
             final String holds = body(read(main + chat[1]), "void searchHoldsTheField(final boolean holds)");
             assertTrue(chat[1], holds.contains("searchHolds = holds;"));
         }
+        // The panel is told last, once the hold has kept what it took or given it back.
+        final String apply = body(read(main + "AirFieldHold.java"), "private void apply()");
+        final int told = apply.indexOf("chat.panelHolds(held);");
+        assertTrue(told > apply.indexOf("composerBefore = away(composer);"));
+        assertTrue(told > apply.indexOf("back(composer, composerBefore);"));
         final String person = read(main + "AirChatPanel.java");
         assertTrue(body(person, "private void updateHintRow()").contains("!searchHolds && (hasHint || hasCounter)"));
 
@@ -357,12 +363,9 @@ public class ChatSearchSessionTest
     public void the_bar_of_a_reply_begun_waits_under_the_search_and_comes_back_with_the_field()
     {
         final String main = "src/main/java/com/zoffcc/applications/trifa/";
-        for (final String screen : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
-        {
-            final String takes = body(read(main + screen), "private void searchTakesComposer(final boolean takes)");
-            assertTrue(screen, takes.contains(
-                    "ChatReplyPreviewController.searchHoldsTheField(takes, this::closeSearchForTheField);"));
-        }
+        // The hold of the place of the field tells the bar (AirFieldHold, for the search and for Select's bar).
+        assertTrue(body(read(main + "AirFieldHold.java"), "private void apply()").contains(
+                "ChatReplyPreviewController.searchHoldsTheField(held, this::giveBack);"));
         final String bar = read(main + "ChatReplyPreviewController.java");
         final String holds = body(bar, "static void searchHoldsTheField(final boolean holds, @Nullable final Runnable closer)");
         assertTrue(holds, holds.contains("searchHolds = holds;"));
@@ -399,7 +402,11 @@ public class ChatSearchSessionTest
             final String close = body(screen, "private void closeSearchForTheField()");
             assertTrue(chat[0], close.indexOf("messageSearchView.setIconified(true);")
                                 > close.indexOf("messageSearchView.setQuery(\"\", false);"));
-            assertTrue(chat[0], close.indexOf(chat[1]) > close.indexOf("if (searchTookComposer)"));
+            final int held = close.indexOf("if ((fieldHold != null) && fieldHold.searchHolds())");
+            assertTrue(chat[0], (held >= 0) && (close.indexOf(chat[1]) > held));
+            // The hold closes it so: AirFieldHold.giveBack, for Reply or Edit chosen while the search holds the place.
+            assertTrue(chat[0], body(screen, "private final class FieldPlace implements AirFieldHold.Chat")
+                    .contains("closeSearchForTheField();"));
         }
         final String bar = read(main + "ChatReplyPreviewController.java");
         final String closes = body(bar, "private static void closeTheSearch()");

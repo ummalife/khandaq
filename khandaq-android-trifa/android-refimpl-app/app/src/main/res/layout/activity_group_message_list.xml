@@ -853,6 +853,11 @@
             <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
             <include layout="@layout/chat_search_steps" />
 
+            <!-- KHANDAQ (redesign v2, C03 Select): the bar of the messages picked, in the place of the field while
+                 Select is on, over the steps of an open search and the bar of a group read only (AirSelectBar,
+                 AirFieldHold). -->
+            <include layout="@layout/chat_select_bar" />
+
             <!-- In place of the composer when you may only read: why, and whom to write to instead. KHANDAQ (redesign
                  v2, C06-group; no mockup of its own): on the composer's own surface (air_bg_composer), with no rule over
                  it, as the kit draws none over the composer; its ask on the base button. -->

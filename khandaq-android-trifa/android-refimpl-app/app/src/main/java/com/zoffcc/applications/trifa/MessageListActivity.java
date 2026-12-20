@@ -154,7 +154,7 @@ import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 // import com.vanniktech.emoji.listeners.OnEmojiClickedListener;
 
 /** @noinspection ConstantValue*/
-public class MessageListActivity extends KqActivity
+public class MessageListActivity extends KqActivity implements AirSelectBar.Host
 {
     private static final String TAG = "trifa.MsgListActivity";
     /** Survives onPause while gallery/preview picker is open (onActivityResult runs before onResume). */
@@ -228,10 +228,9 @@ public class MessageListActivity extends KqActivity
     ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the chat, its steps on the bar where the field of the message stands. */
     ChatSearchSession<Message> chatSearch = null;
-    /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
-    private int composerShownBeforeSearch = View.VISIBLE;
-    private int composerHintShownBeforeSearch = View.VISIBLE;
-    private boolean searchTookComposer = false;
+    /** KHANDAQ (MSG-13, C03 Select): what holds the place of the field: a search's steps, Select's bar, neither. */
+    @Nullable
+    private AirFieldHold fieldHold = null;
 
     Handler mla_handler = null;
     static Handler mla_handler_s = null;
@@ -333,6 +332,13 @@ public class MessageListActivity extends KqActivity
             exitChatSearchMode();
             return false;
         });
+        // KHANDAQ (MSG-13; redesign v2, C03 Select): what holds the place of the field, the steps of a search or the bar
+        // of the messages picked. The field comes back with it; the line under it is the panel's to give back, which
+        // draws it again whenever the chat's state changes (its network, the counter of a long message).
+        fieldHold = new AirFieldHold(findViewById(R.id.emoji_bar), findViewById(R.id.air_compose_hint_row),
+                                     findViewById(R.id.chat_search_steps),
+                                     AirSelectBar.in(findViewById(android.R.id.content), this::selectBarActs), true,
+                                     airPanel == null, new FieldPlace());
         // KHANDAQ (MSG-13, inbox #114, docs/CHAT-SEARCH.md): the search leaves the log whole, brings what it finds to
         // the middle and steps through it on the bar where the field of the message stands (ChatSearchSession).
         chatSearch = new ChatSearchSession<>(new ChatSearchSession.Host<Message>()
@@ -4058,50 +4064,110 @@ public class MessageListActivity extends KqActivity
 
     /**
      * KHANDAQ (MSG-13): the field of the message and the line under it give their place to the bar of the steps while
-     * the search is open, and come back once it closes, as the chat's state is then.
+     * the search is open, and come back once it closes, as the chat's state is then (AirFieldHold).
      */
     private void searchTakesComposer(final boolean takes)
     {
-        final View composer = findViewById(R.id.emoji_bar);
-        final View hint = findViewById(R.id.air_compose_hint_row);
-        if (takes && !searchTookComposer)
+        if (fieldHold != null)
         {
-            searchTookComposer = true;
-            if (composer != null)
+            fieldHold.search(takes);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): Select starts or ends (ToolbarActionMode). While it
+     * is on, the bar of the messages picked stands in the place of the field, over the steps of an open search, and
+     * counts them; the keyboard and the emoji panel go down with the field. Once it ends, the field comes back with
+     * its words and the plate of a reply or an edit as they were, the keyboard staying down (AirFieldHold).
+     */
+    @Override
+    public void selectTakesComposer(final boolean takes)
+    {
+        if (fieldHold != null)
+        {
+            fieldHold.select(takes);
+        }
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): the bar counts the messages picked, as the title of the selection did. */
+    @Override
+    public void selectionChanged()
+    {
+        if (fieldHold != null)
+        {
+            fieldHold.selectionChanged();
+        }
+    }
+
+    /** KHANDAQ (MSG-13; redesign v2, C03 Select): what this chat does for the place of its field (AirFieldHold). */
+    private final class FieldPlace implements AirFieldHold.Chat
+    {
+        @Override
+        public void panelHolds(final boolean held)
+        {
+            if (airPanel != null)
             {
-                composerShownBeforeSearch = composer.getVisibility();
-                composer.setVisibility(View.GONE);
-            }
-            if (hint != null)
-            {
-                composerHintShownBeforeSearch = hint.getVisibility();
-                hint.setVisibility(View.GONE);
+                airPanel.searchHoldsTheField(held);
             }
         }
-        else if (!takes && searchTookComposer)
+
+        @Override
+        public void keyboardDown()
         {
-            // Only what the search took comes back: a closing with no search open leaves the field as it is. The
-            // line under it is the panel's to give back, below.
-            searchTookComposer = false;
-            if ((composer != null) && (composer.getVisibility() == View.GONE))
-            {
-                composer.setVisibility(composerShownBeforeSearch);
-            }
-            if ((airPanel == null) && (hint != null) && (hint.getVisibility() == View.GONE))
-            {
-                hint.setVisibility(composerHintShownBeforeSearch);
-            }
+            keyboardDownForSelect();
         }
-        // The panel draws the line under the field again whenever the chat's state changes (its network, the counter
-        // of a long message): it keeps it away while the search holds the place, and gives it back as that state
-        // says once the search closes.
-        if (airPanel != null)
+
+        @Override
+        public int picked()
         {
-            airPanel.searchHoldsTheField(takes);
+            return selected_messages.size();
         }
-        // The bar of a reply or an edit begun stands over the field, out of its view: it waits under the search
-        // with the field, and comes back with it. A reply or an edit chosen under the search closes it.
-        ChatReplyPreviewController.searchHoldsTheField(takes, this::closeSearchForTheField);
+
+        @Override
+        public void endSelect()
+        {
+            end_selection();
+        }
+
+        @Override
+        public void closeSearch()
+        {
+            closeSearchForTheField();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 Select): Forward, Copy or Delete of the bar in the place of the field, as the same item
+     * of the selection bar did: on the selection as it is, Select ending once it is done; a question of Delete let go
+     * keeps Select as it is.
+     */
+    private void selectBarActs(final int itemId)
+    {
+        ToolbarActionMode.perform(this, itemId, MessageListActivity::end_selection, () -> {
+        });
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): Select ends: its bar at the top goes, and the field comes back. */
+    static void end_selection()
+    {
+        final ActionMode mode = amode;
+        if (mode != null)
+        {
+            mode.finish();
+        }
+    }
+
+    /** KHANDAQ (redesign v2, C03 Select): the keyboard and the emoji panel go down with the field Select takes. */
+    private void keyboardDownForSelect()
+    {
+        if ((emojiPopup != null) && emojiPopup.isShowing())
+        {
+            emojiPopup.dismiss();
+        }
+        if (ml_new_message != null)
+        {
+            AirChatPanel.hideKeyboardFrom(this, ml_new_message);
+        }
     }
 
     /**
@@ -4117,7 +4183,7 @@ public class MessageListActivity extends KqActivity
             // Folded, its close listener leaves the search (exitChatSearchMode).
             messageSearchView.setIconified(true);
         }
-        if (searchTookComposer)
+        if ((fieldHold != null) && fieldHold.searchHolds())
         {
             exitChatSearchMode();
         }
@@ -4713,13 +4779,8 @@ public class MessageListActivity extends KqActivity
                     // last item was de-selected
                     amode.finish();
                 }
-                else
-                {
-                    if (amode != null)
-                    {
-                        amode.setTitle(String.valueOf(selected_messages.size()));
-                    }
-                }
+                // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts them, as this
+                // mode is prepared again below; the bar at the top has no count of its own.
             }
             else
             {
@@ -4761,10 +4822,8 @@ public class MessageListActivity extends KqActivity
                         amode_info_menu_item.setVisible(false);
                     }
 
-                    if (amode != null)
-                    {
-                        amode.setTitle(String.valueOf(selected_messages.size()));
-                    }
+                    // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts them, as this
+                    // mode is prepared again below; the bar at the top has no count of its own.
                 }
             }
         }
@@ -4819,7 +4878,8 @@ public class MessageListActivity extends KqActivity
             {
                 amode_info_menu_item.setVisible(selected_messages.size() == 1 && ToolbarActionMode.MESSAGE_INFO);
             }
-            amode.setTitle(String.valueOf(selected_messages.size()));
+            // KHANDAQ (redesign v2, C03 Select): prepared again, this mode has the bar in the place of the field count
+            // the rest.
             amode.invalidate();
         }
         catch (Exception e)
@@ -4928,7 +4988,7 @@ public class MessageListActivity extends KqActivity
 
         if (amode != null)
         {
-            amode.setTitle(String.valueOf(selected_messages.size()));
+            // KHANDAQ (redesign v2, C03 Select): the bar in the place of the field counts the messages picked.
             // KHANDAQ (tester): startSupportActionMode() ran onPrepareActionMode BEFORE the
             // message was added to selected_messages, so canReplyToCurrentSelection() was
             // evaluated on an empty selection and the "Reply" icon stayed hidden until the

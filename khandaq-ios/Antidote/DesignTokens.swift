@@ -667,7 +667,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0x42769EFF, // switch-on
         0x0B1A26FF, // line
-        0x1F3243FF, // line-strong
+        0x5A6E81FF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -901,7 +901,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0x54805BFF, // switch-on
         0x1D1710FF, // line
-        0x352F29FF, // line-strong
+        0x716B63FF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -1135,7 +1135,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0x00866BFF, // switch-on
         0x0F1B16FF, // line
-        0x28332FFF, // line-strong
+        0x626F6AFF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -1369,7 +1369,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0x287AC1FF, // switch-on
         0x101926FF, // line
-        0x29313DFF, // line-strong
+        0x636C7BFF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -1603,7 +1603,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0xAF5B7DFF, // switch-on
         0x1D1619FF, // line
-        0x362E31FF, // line-strong
+        0x72696DFF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -1837,7 +1837,7 @@ struct KQPalette: Equatable {
         0x12212BFF, // on-accent
         0x337DABFF, // switch-on
         0x181818FF, // line
-        0x303030FF, // line-strong
+        0x6C6C6CFF, // line-strong
         0x71E499FF, // live
         0x001A0CFF, // live-soft
         0x65CFADFF, // live-dot
@@ -1912,7 +1912,7 @@ enum KQDeriveTokens {
     /// The greys a neutral tint reaches, each with its weight of the tint's chroma.
     static let neutralWeight: [(role: KQColorRole, weight: Double)] = [(.bg, 1.0), (.surface, 0.6), (.raised, 0.6), (.sunken, 1.0), (.fieldFill, 1.0), (.selected, 1.0), (.line, 0.8), (.lineStrong, 0.7), (.servicePlate, 1.0), (.bubbleOther, 0.6), (.bubbleOtherPlate, 1.0), (.bubbleOtherSelected, 1.0), (.ink, 0.25), (.ink2, 0.45), (.ink3, 0.45), (.onInk, 0.25), (.switchOn, 0.3), (.inkHover, 0.25), (.inkPressed, 0.25), (.inkBadge, 0.25), (.lockTop, 0.5), (.lockBottom, 0.5)]
     /// The grounds of the black side and their lightness.
-    static let blackLightness: [(role: KQColorRole, lightness: Double)] = [(.bg, 0.0), (.surface, 0.0), (.raised, 0.14), (.sunken, 0.18), (.fieldFill, 0.24), (.selected, 0.22), (.line, 0.21), (.lineStrong, 0.31), (.servicePlate, 0.16), (.bubbleOther, 0.2), (.bubbleOtherPlate, 0.13), (.bubbleOtherSelected, 0.27), (.lockTop, 0.0), (.lockBottom, 0.16), (.transitTray, 0.17), (.liveSoft, 0.19), (.transitSoft, 0.2), (.dangerSoft, 0.19), (.privateSoft, 0.19)]
+    static let blackLightness: [(role: KQColorRole, lightness: Double)] = [(.bg, 0.0), (.surface, 0.0), (.raised, 0.14), (.sunken, 0.18), (.fieldFill, 0.24), (.selected, 0.22), (.line, 0.21), (.lineStrong, 0.53), (.servicePlate, 0.16), (.bubbleOther, 0.2), (.bubbleOtherPlate, 0.13), (.bubbleOtherSelected, 0.27), (.lockTop, 0.0), (.lockBottom, 0.16), (.transitTray, 0.17), (.liveSoft, 0.19), (.transitSoft, 0.2), (.dangerSoft, 0.19), (.privateSoft, 0.19)]
     /// The own bubble an accent makes, on the light, dark and black side (KQVariant order).
     static let ownBubble: [(lightness: Double, chroma: KQDeriveChroma)] = [
         (0.925, KQDeriveChroma(factor: 0.24, low: 0.015, high: 0.045)),
@@ -1962,6 +1962,7 @@ enum KQDeriveTokens {
         (.ink2, [.privateSoft], 4.5),
         (.ink3, [.privateSoft], 4.5),
         (.focus, [.bg, .surface, .raised], 3.0),
+        (.lineStrong, [.bg, .surface, .raised, .sunken, .fieldFill, .selected, .servicePlate], 3.0),
         (.tone1, [.surface, .raised, .sunken], 4.5),
         (.tone2, [.surface, .raised, .sunken], 4.5),
         (.tone3, [.surface, .raised, .sunken], 4.5),

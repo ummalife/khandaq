@@ -559,6 +559,19 @@ window.KQ_TOKENS = {
       "min": 3.0
     },
     {
+      "fg": "line-strong",
+      "on": [
+        "bg",
+        "surface",
+        "raised",
+        "sunken",
+        "field-fill",
+        "selected",
+        "service-plate"
+      ],
+      "min": 3.0
+    },
+    {
       "fg": "tone-1",
       "on": [
         "surface",

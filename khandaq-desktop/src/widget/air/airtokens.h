@@ -604,7 +604,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffc5c8cd, // ink-hover
             0xffabafb4, // ink-pressed
             0xff0b1a26, // line
-            0xff1f3243, // line-strong
+            0xff5a6e81, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -834,7 +834,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffcac7c4, // ink-hover
             0xffb1aeab, // ink-pressed
             0xff1d1710, // line
-            0xff352f29, // line-strong
+            0xff716b63, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -1064,7 +1064,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffc4c9c7, // ink-hover
             0xffabb0ae, // ink-pressed
             0xff0f1b16, // line
-            0xff28332f, // line-strong
+            0xff626f6a, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -1294,7 +1294,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffc4c8ce, // ink-hover
             0xffabafb4, // ink-pressed
             0xff101926, // line
-            0xff29313d, // line-strong
+            0xff636c7b, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -1524,7 +1524,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffcac7c8, // ink-hover
             0xffb1adaf, // ink-pressed
             0xff1d1619, // line
-            0xff362e31, // line-strong
+            0xff72696d, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -1754,7 +1754,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffc8c8c8, // ink-hover
             0xffaeaeae, // ink-pressed
             0xff181818, // line
-            0xff303030, // line-strong
+            0xff6c6c6c, // line-strong
             0xff71e499, // live
             0xff2c7052, // live-cell
             0xff65cfad, // live-dot
@@ -1872,7 +1872,7 @@ constexpr Amount blackLightness[blackLightnessCount] = {
     {Color::FieldFill, 0.24},
     {Color::Selected, 0.22},
     {Color::Line, 0.21},
-    {Color::LineStrong, 0.31},
+    {Color::LineStrong, 0.53},
     {Color::ServicePlate, 0.16},
     {Color::BubbleOther, 0.2},
     {Color::BubbleOtherPlate, 0.13},
@@ -1932,7 +1932,7 @@ struct Rule
     Color grounds[ruleGroundMax];
     double min;
 };
-constexpr int ruleCount = 62;
+constexpr int ruleCount = 63;
 constexpr Rule rules[ruleCount] = {
     {Color::Ink, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 7},
     {Color::Ink2, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
@@ -1956,6 +1956,7 @@ constexpr Rule rules[ruleCount] = {
     {Color::Ink2, 1, {Color::PrivateSoft}, 4.5},
     {Color::Ink3, 1, {Color::PrivateSoft}, 4.5},
     {Color::Focus, 3, {Color::Bg, Color::Surface, Color::Raised}, 3},
+    {Color::LineStrong, 7, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected, Color::ServicePlate}, 3},
     {Color::Tone1, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
     {Color::Tone2, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},
     {Color::Tone3, 3, {Color::Surface, Color::Raised, Color::Sunken}, 4.5},

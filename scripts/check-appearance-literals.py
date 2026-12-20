@@ -10,7 +10,7 @@ fails, and a change that removes some writes the new, lower counts (--update), s
     python3 -I scripts/check-appearance-literals.py            check against the written counts
     python3 -I scripts/check-appearance-literals.py --update   write the counts of this checkout
     python3 -I scripts/check-appearance-literals.py --list KIND   the files with literals of one kind, most first
-    python3 -I scripts/check-appearance-literals.py --self-test   the XML rules on made-up files
+    python3 -I scripts/check-appearance-literals.py --self-test   the XML rules on made-up files, --update's LF
 
 In Android XML a comment is never counted (an inbox number such as "#110" reads as a colour), and a hex colour of a
 layout or a drawable only in an attribute value, where Android reads one.
@@ -21,6 +21,7 @@ Standard library only.
 import json
 import re
 import sys
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -194,8 +195,15 @@ def count():
     return totals, where
 
 
+def write_lf(path, text):
+    """Writes text as UTF-8 with LF on every system, byte for byte, as design/system/build.py does: a text-mode write
+    gave CRLF on Windows, which the check, reading with universal newlines, never saw."""
+    path.write_bytes(text.encode("utf-8"))
+
+
 def self_test():
-    """The XML rules on made-up text: what Android reads as a colour counts, a comment or plain text does not."""
+    """The XML rules on made-up text: what Android reads as a colour counts, a comment or plain text does not; and
+    --update writes its counts with LF."""
     rules = {kind: (pattern, part[0]) for kind, _, pattern, *part in kinds()["android"] if part}
     pattern, read = rules["hex colour in layout or drawable"]
     cases = [
@@ -225,6 +233,12 @@ def self_test():
         found = len(re.findall(TOKEN_PAST_PALETTE, text))
         if found != expected:
             failed.append(f"{text!r}: {found} tokens past the palette, expected {expected}")
+    with tempfile.TemporaryDirectory() as folder:
+        probe = Path(folder) / BASELINE.name
+        counts = json.dumps({"android": {"hex colour in layout or drawable": 1}}, indent=2) + "\n"
+        write_lf(probe, counts)
+        if probe.read_bytes() != counts.encode("utf-8"):
+            failed.append(f"--update wrote {probe.read_bytes()!r}, not UTF-8 with LF")
     for line in failed:
         print("appearance literals self-test: " + line, file=sys.stderr)
     if failed:
@@ -246,7 +260,7 @@ def main():
                     print(f"  {hits:5d}  {path}")
         return 0
     if "--update" in sys.argv:
-        BASELINE.write_text(json.dumps(totals, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        write_lf(BASELINE, json.dumps(totals, indent=2, ensure_ascii=False) + "\n")
         print(f"wrote {BASELINE.relative_to(ROOT)}")
         return 0
     baseline = json.loads(BASELINE.read_text(encoding="utf-8"))

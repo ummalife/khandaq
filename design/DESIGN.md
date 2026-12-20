@@ -2855,6 +2855,8 @@ hue or lightness:
    stays.
 3. Black: the grounds of `derive.black-lightness` take a fixed lightness (`bg` and `surface` 0, `raised` 0.14,
    `sunken` 0.18, the other bubble 0.2); the ink stays a step below white, which keeps the smear of an OLED down.
+   `line-strong` takes 0.53, the least that keeps its rule, 3:1 as a graphic on every ground (`field-fill` the
+   nearest); 0.31 until 20.12.2026 left the borders and rings at 1.2 to 1.6:1 there.
 4. Accent: the own bubble is OKLCH(0.935, chroma times 0.24 within 0.015 and 0.045, the accent's hue) on the
    light side, (0.33, times 0.35 within 0.015 and 0.065) dark, lightness 0.27 black; the seen mark is (0.5 light,
    0.74 dark; chroma within 0.08 and 0.13); `accent` is the seed itself.
@@ -4109,7 +4111,7 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `on-accent` | `#ffffff` | `#12212b` | text and icons on an accent fill: a primary button's label, an unread counter's digits | 6.80:1 on `accent` / 9.50:1 on `accent` |
 | `switch-on` | `#00675a` | `#42769e` | switch track when on, under a white knob: the action colour (the kit v2), its dark side darker than accent so the white knob keeps 4.5:1 | 6.05:1 on `bg` / 3.19:1 on `surface` |
 | `line` | `#dce7e4` | `#344452` | separators | not used for text |
-| `line-strong` | `#738481` | `#8096aa` | the border of a field and of a quiet button (3:1 as a graphic), never a separator | not used for text |
+| `line-strong` | `#738481` | `#8096aa` | the border of a field and of a quiet button (3:1 as a graphic), never a separator | 3.11:1 on `service-plate` / 3.56:1 on `selected` |
 | `live` | `#18743d` | `#71e499` | reachable now, leaves at once | 4.97:1 on `selected` / 6.88:1 on `selected` |
 | `live-soft` | `#e9f7ee` | `#10301f` | ground under live | ground for text |
 | `live-dot` | `#0c9569` | `#65cfad` | the presence dot on a tile or before a status word, a graphic at 3:1 on every ground of a row (design/contrast.json) | 3.25:1 on `selected` / 5.75:1 on `selected` |

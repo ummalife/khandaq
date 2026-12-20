@@ -583,7 +583,9 @@ def main():
             return 1
         print(f"{target.name}: up to date")
         return 0
-    target.write_text(text, encoding="utf-8")
+    # UTF-8 with LF on every system, byte for byte, as design/system/build.py writes: a text-mode write gave CRLF on
+    # Windows, which --check, reading with universal newlines, never saw.
+    target.write_bytes(text.encode("utf-8"))
     print(f"wrote {target}")
     return 0
 

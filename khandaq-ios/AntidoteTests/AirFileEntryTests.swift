@@ -94,6 +94,54 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(row.spokenText, "маршрут.pdf, 840 KB", "VoiceOver hears the type in the name once")
     }
 
+    // MARK: - A search of the conversation (MSG-13)
+
+    /// KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3; Android's AirFileEntry): the name of a file a search found by it
+    /// shows each place of the query in the kit's mark, ink on the tint, the name still cut in its middle and said as it
+    /// was; a change of the bubble's colours keeps them. A row filled again without the search or with a query its name
+    /// does not hold shows none, and the word File, which stands for a file with no name of its own, is not what a
+    /// search found it by.
+    func testTheNameOfAFileFoundByItShowsThePlacesOfTheQuery() throws {
+        let row = AirFileRowView()
+        let name = try XCTUnwrap(row.subviews.compactMap { $0 as? UILabel }.first)
+        func marks() -> [NSRange] {
+            var found: [NSRange] = []
+            let words = name.attributedText ?? NSAttributedString()
+            words.enumerateAttribute(.backgroundColor, in: NSRange(location: 0, length: words.length), options: []) { value, range, _ in
+                if (value as? UIColor) == KQColor.selected {
+                    found.append(range)
+                }
+            }
+            return found
+        }
+        func ink(at index: Int) -> UIColor? {
+            return name.attributedText?.attribute(.foregroundColor, at: index, effectiveRange: nil) as? UIColor
+        }
+        let file = "Route-plan_ROUTE.pdf"
+        row.configure(name: file, size: "840 KB", text: AirFileEntryText(), incoming: true, showsHead: true, searched: " route ")
+        XCTAssertEqual(name.text, file)
+        XCTAssertEqual(marks(), [NSRange(location: 0, length: 5), NSRange(location: 11, length: 5)])
+        XCTAssertEqual(ink(at: 0), KQColor.ink)
+        XCTAssertEqual(ink(at: 12), KQColor.ink)
+        XCTAssertEqual(ink(at: 6), AirBubbleFill.other.ink)
+        XCTAssertEqual(name.lineBreakMode, .byTruncatingMiddle)
+        XCTAssertEqual(row.spokenText, "\(file), 840 KB")
+
+        row.show(on: .own)
+        XCTAssertEqual(marks(), [NSRange(location: 0, length: 5), NSRange(location: 11, length: 5)], "the colours changed")
+        XCTAssertEqual(ink(at: 0), KQColor.ink)
+        XCTAssertEqual(ink(at: 6), AirBubbleFill.own.ink)
+
+        for query in [nil, "coffee", "  "] as [String?] {
+            row.configure(name: file, size: "840 KB", text: AirFileEntryText(), incoming: false, showsHead: true, searched: query)
+            XCTAssertEqual(marks(), [], "\(query ?? "no search")")
+            XCTAssertEqual(name.text, file)
+        }
+        row.configure(name: "...", size: "41 KB", text: AirFileEntryText(), incoming: true, showsHead: true, searched: "file")
+        XCTAssertEqual(name.text, "File")
+        XCTAssertEqual(marks(), [])
+    }
+
     // MARK: - What an entry says and offers
 
     func testAFileForUsWaitsForAccept() {

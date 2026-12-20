@@ -1,10 +1,10 @@
 {
   "android": {
     "colour in code": 147,
-    "legacy colour resource in code": 94,
+    "legacy colour resource in code": 93,
     "token read past the palette in code": 1,
     "hex colour in layout or drawable": 109,
-    "legacy @color in XML": 338,
+    "legacy @color in XML": 336,
     "token @color in XML": 0,
     "@android:color in XML": 72,
     "text size in sp in XML": 208,
@@ -19,7 +19,7 @@
     "UIColor from numbers": 36,
     "named UIKit colour": 67,
     "system semantic colour": 18,
-    "legacy theme role": 158,
+    "legacy theme role": 157,
     "font of a fixed size": 9,
     "font by name": 0,
     "radius": 29

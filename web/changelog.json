@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T02:39:35Z",
+  "generated_at": "2026-12-20T15:15:10Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,96 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.116",
+      "date": "2026-12-20",
+      "title": "Texts that were not sent go again by themselves when the person comes back",
+      "summary": "Android and the desktop get 0.2.116. On Android, texts marked Not sent go again by themselves when the person comes back online, as on the iPhone and the desktop; a photo you send no longer stays blank, and Select works as on the iPhone. The desktop keeps a reply with its own message when two texts come within one millisecond. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: texts that were not sent go again by themselves when the person comes back",
+          "description": "A text Khandaq had marked Not sent waited for Retry by hand after the person came back online, and some texts never reached the other phone. Now the texts without a receipt go again by themselves when the person comes back, oldest first, as on the iPhone and the desktop; a text the network refused keeps Not sent until it goes. The fault was old and 0.2.115 had it too (#1936).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a photo you send no longer stays blank or preparing",
+          "description": "A photo the chat read before its copy was ready could stand blank, or under Preparing the file, until the chat was opened again, in a group and in a chat with a person; now it shows as soon as it is ready (#1912, #1915).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: Select as on the iPhone",
+          "description": "Select puts a bar in place of the message field: Forward, Copy, Selected: N and Delete, in a chat with a person and in a group; leaving Select gives back the draft and the reply as they were. Every message gets a round check at its start, a pick moves no bubble, and service lines such as the auto-delete timer are never picked. The pill of reactions no longer covers a selected message (#1921, #1927).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Back closes the search in a chat",
+          "description": "With the search of a chat open, Back closed the chat; now it closes the search, as its close button does, and the chat stays (#1922).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the message menu waits for the keyboard",
+          "description": "A message held down with the keyboard up opened its menu in the room left above the keyboard, or over the message once the list moved; now the keyboard goes first and the menu opens by its message (#1919).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a refused text stands on the pale red of a failure",
+          "description": "A text of ours the network refused now stands on the pale red fill of a failure, with the red mark and Retry, as the iPhone draws it; one to three emoji alone keep their bubble too (#1932).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Select more in the recent photos",
+          "description": "On Android 14 and later with access to some photos only, the recent photos of the attach sheet start with a Select more tile to add photos; before, the row did not show at all (#1909).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Network, My QR code and Saved Messages",
+          "description": "The heading of Settings > Network names the state with a capital letter, as a title (#1908); My QR code keeps Copy ID and Copy link in sight, Copy link on one line (#1911); in Saved Messages the no-network band says the notes stay only on this device and need no network (#1917).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Clearer rings and borders with Black background in the dark theme",
+          "description": "With Black background in the dark theme, the rings of a choice and the borders of fields and buttons now stand out as in the other themes, at a contrast of 3:1 (#1929).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Desktop: a reply stays with its message",
+          "description": "Two texts of one sender dated within the same millisecond had one id, so the reply you were writing to the first could move to the second; each new entry of a chat now gets a millisecond of its own (#1916).",
+          "platforms": [
+            "desktop"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.115",
       "date": "2026-12-20",

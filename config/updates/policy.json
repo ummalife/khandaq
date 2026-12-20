@@ -4,8 +4,8 @@
     "android": {
       "enabled": true,
       "channels": {
-        "play": {"build": 10980, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
-        "direct": {"build": 10980, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
+        "play": {"build": 10990, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null},
+        "direct": {"build": 10990, "kind": "regular", "rollout": 100, "remindHours": 72, "minimum": null}
       }
     },
     "ios": {

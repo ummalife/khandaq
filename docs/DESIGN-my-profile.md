@@ -204,15 +204,16 @@ of a 390 pt phone is 342 pt: 5.6 pt a module at worst.
 |---|---|---|---|
 | What | `QRViewerController`, fixed (F7), presented over the page | A full-screen dialog over the activity | An `AirDialog` over the window |
 | Content | "My QR code", the code, your name, "Scan to add me", Done | the same, Close and Back | the same; Copy QR code, Save QR code, Close |
-| Size | the largest whole-module side up to `qr-max` inside `space-24` margins | the same | the same, inside the `dialog` width |
+| Size | the largest whole-module side up to `qr-max` inside `space-24` margins; our own code (with the ID and its copies) up to `qr-page`, the page `space-16` from the sides | the same (QA 20.12.2026: before, our own code came to 355 on a phone 411 wide and the copies stood under Share, out of sight) | the largest whole-module side up to `qr-max` inside the `dialog` width |
 | Brightness | nothing by itself (inbox #182, 19.12.2026): Brightness under the code and its words (`settings_wallpaper_brightness`, the kit's sun glyph, as wide as its words; a switch for VoiceOver: a button, selected while on) sets `UIScreen.main.brightness = 1`, a second tap gives the earlier value back; while on, the earlier value comes back when the app resigns active and full brightness again when it comes back; the earlier value back on disappear, Brightness off for the next opening. Before, `UIScreen.main.brightness = 1` on appear | nothing by itself (inbox #182, 19.12.2026): Brightness under the code (the wallpaper's word, the sun glyph; a switch for TalkBack) sets `screenBrightness = BRIGHTNESS_OVERRIDE_FULL` on the dialog's window only, a second tap `BRIGHTNESS_OVERRIDE_NONE`; the system restores it when the window goes | n/a: none of the three desktop systems lets a program set the display's brightness without privileges |
 
 Android since the redesign v2 (17.12.2026, the kit's "My QR code"): the dialog draws the kit's bar on the surface,
 the arrow that closes it (TalkBack: Close, the words of the button it replaces) and the title; under it on `bg` the
 code, the name in `display` and "Scan to add me". Our own code (`AirQrFullScreen.showOwn`: My profile, the profile
 card of Settings since W1, New contact's bar) adds the whole ID on its card in groups of four, Copy ID and Copy link
-side by side, and Share profile filled in `accent` at the foot, with the same clipboard words and the same link to
-another app as My profile's tiles. For an appearance's code, the code stays alone.
+side by side as the kit's pair (`caption` words and `space-8` sides, so "Скопировать ссылку" stands on one line on
+a phone 411 wide), and Share profile filled in `accent` at the foot, with the same clipboard words and the same
+link to another app as My profile's tiles. For an appearance's code, the code stays alone.
 
 ### 4.4 The decode test
 

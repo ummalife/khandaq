@@ -35,6 +35,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.ImageViewCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
@@ -79,6 +80,9 @@ final class AirQrFullScreen
         ScreenshotGuard.mark(dialog);
         final int margin = res.getDimensionPixelSize(R.dimen.kq_space_24);
         final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        // KHANDAQ (QA 20.12.2026): our own code's page stands 16 in from the sides, as on iOS (the kit's 15), so its
+        // pair of copies has room for its words; a code alone keeps its 24.
+        final int inset = (ownId == null) ? margin : res.getDimensionPixelSize(R.dimen.kq_space_16);
 
         final LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -88,15 +92,18 @@ final class AirQrFullScreen
         final LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.setPadding(margin, margin, margin, margin);
+        column.setPadding(inset, margin, inset, margin);
 
         final AirQrView code = new AirQrView(activity);
         code.setLevel(level);
         code.setText(link);
         code.setContentDescription(activity.getString(said));
         final DisplayMetrics metrics = res.getDisplayMetrics();
-        code.setSide(side(code.moduleCount(), Math.min(metrics.widthPixels, metrics.heightPixels) - 2 * margin,
-                          res.getDimensionPixelSize(R.dimen.kq_size_qr_max),
+        final int room = Math.min(metrics.widthPixels, metrics.heightPixels) - 2 * margin;
+        // KHANDAQ (QA 20.12.2026): our own code at most qr-page, as the kit's page (.id-qr-frame.big) and iOS have it:
+        // on a phone of 1080 x 2400 the ID and its copies stood under the bar of Share, out of sight.
+        final int most = (ownId == null) ? room : Math.min(room, res.getDimensionPixelSize(R.dimen.kq_size_qr_page));
+        code.setSide(side(code.moduleCount(), most, res.getDimensionPixelSize(R.dimen.kq_size_qr_max),
                           res.getDimensionPixelSize(R.dimen.kq_size_qr_compact)));
         column.addView(code, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                            ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -138,6 +145,8 @@ final class AirQrFullScreen
             rowParams.topMargin = gap;
             // KHANDAQ (redesign v2, W7): side by side as the kit's, the labels on two lines where one is too short;
             // under the other it fell below the bar of Share, out of sight.
+            pair(copyId);
+            pair(copyLink);
             column.addView(AirScreenKit.buttonRowOfTwoLines(activity, copyId, copyLink), rowParams);
         }
 
@@ -306,6 +315,31 @@ final class AirQrFullScreen
         catch (ActivityNotFoundException e)
         {
             Log.i(TAG, "share:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): Copy ID or Copy link as one of the kit's pair of actions (.id-actions .id-act): its
+     * words smaller than a single action's (caption at the label's weight, the kit's 0.885 em) and its sides narrower
+     * (space-8, the kit's 7), so the Russian Copy link stands on one line in its half on a phone 411 wide; two lines
+     * where one is short.
+     */
+    private static void pair(final View button)
+    {
+        final Resources res = button.getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        button.setPaddingRelative(side, button.getPaddingTop(), side, button.getPaddingBottom());
+        if (button instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) button;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final View child = group.getChildAt(i);
+                if (child instanceof TextView)
+                {
+                    TextViewCompat.setTextAppearance((TextView) child, R.style.TextAppearance_KQ_Air_CaptionMedium);
+                }
+            }
         }
     }
 

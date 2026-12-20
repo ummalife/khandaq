@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "پیغامونه او فایلونه به انتظار وکړي او کله چې بیا آنلاین شئ، پخپله به ولاړ شي.";
 
+"air_net_band_offline_line_saved" = "یادښتونه یوازې په دې وسیله کې پاتې کېږي او شبکې ته اړتیا نه لري.";
+
 "air_net_band_connecting" = "نښلېږي";
 
 "air_net_band_back" = "بیا آنلاین";

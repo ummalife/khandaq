@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Berichten en bestanden wachten en worden vanzelf verstuurd zodra je weer online bent.";
 
+"air_net_band_offline_line_saved" = "Notities blijven alleen op dit apparaat en hebben geen netwerk nodig.";
+
 "air_net_band_connecting" = "Verbinden";
 
 "air_net_band_back" = "Weer online";

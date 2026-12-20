@@ -770,6 +770,7 @@
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
 "air_net_band_offline" = "Нет сети";
 "air_net_band_offline_line" = "Сообщения и файлы подождут и уйдут сами, когда связь вернётся.";
+"air_net_band_offline_line_saved" = "Заметки хранятся только на этом устройстве, сеть им не нужна.";
 "air_net_band_connecting" = "Подключаемся";
 "air_net_band_back" = "Снова в сети";
 "air_filter_all" = "Все";

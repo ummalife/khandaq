@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">አውታረ መረብ የለም</string>
     <string name="air_network_title_restricted">በዚህ በይነመረብ በኩል ግንኙነት የለም</string>
     <string name="air_no_network_note">መልእክቶች እና ፋይሎች ይጠብቃሉ፤ እንደገና መስመር ላይ ሲገቡ በራሳቸው ይላካሉ።</string>
+    <string name="air_no_network_note_saved">ማስታወሻዎች በዚህ መሣሪያ ላይ ብቻ ይቆያሉ፤ አውታረ መረብ አያስፈልጋቸውም።</string>
     <string name="air_no_network_back">እንደገና መስመር ላይ</string>
     <string name="air_network_meaning_direct">መልእክቶች ወዲያውኑ በቀጥታ ወደ ሌላው ስልክ ይሄዳሉ።</string>
     <string name="air_network_meaning_relay">መልእክቶች ወዲያውኑ በአስተላላፊ በኩል ይሄዳሉ፦ ይህ አውታረ መረብ ቀጥተኛውን መንገድ ይዘጋል፣ መልእክቶች መድረሳቸው ግን አይጎዳም።</string>

@@ -469,6 +469,7 @@
     <string name="air_network_title_offline">Tidak ada jaringan</string>
     <string name="air_network_title_restricted">Tidak ada koneksi lewat internet ini</string>
     <string name="air_no_network_note">Pesan dan file akan menunggu dan terkirim dengan sendirinya begitu Anda online kembali.</string>
+    <string name="air_no_network_note_saved">Catatan hanya tersimpan di perangkat ini dan tidak memerlukan jaringan.</string>
     <string name="air_no_network_back">Online kembali</string>
     <string name="air_network_meaning_direct">Pesan langsung terkirim ke ponsel lawan bicara.</string>
     <string name="air_network_meaning_relay">Pesan langsung terkirim lewat relay: jaringan ini menutup jalur langsung, dan pengiriman tidak terganggu.</string>

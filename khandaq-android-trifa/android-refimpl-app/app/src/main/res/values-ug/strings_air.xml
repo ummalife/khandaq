@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">تور يوق</string>
     <string name="air_network_title_restricted">بۇ ئىنتېرنېت ئارقىلىق ئۇلانغىلى بولمايدۇ</string>
     <string name="air_no_network_note">تورغا قايتا ئۇلانغاندا ئۇچۇرلار ۋە ھۆججەتلەر ئۆزلۈكىدىن يولغا چىقىدۇ، ھازىرچە كۈتۈپ تۇرىدۇ.</string>
+    <string name="air_no_network_note_saved">خاتىرىلەر پەقەت بۇ ئۈسكۈنىدىلا قالىدۇ، تور كېرەك ئەمەس.</string>
     <string name="air_no_network_back">قايتا توردا</string>
     <string name="air_network_meaning_direct">ئۇچۇرلار دەرھال، بىۋاسىتە قارشى تەرەپنىڭ تېلېفونىغا بارىدۇ.</string>
     <string name="air_network_meaning_relay">ئۇچۇرلار دەرھال ۋاسىتىچى ئارقىلىق بارىدۇ: بۇ تور بىۋاسىتە يولنى تاقايدۇ، يەتكۈزۈشكە تەسىر يەتمەيدۇ.</string>

@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Tarmoq yo‘q</string>
     <string name="air_network_title_restricted">Bu internet orqali aloqa yo‘q</string>
     <string name="air_no_network_note">Xabarlar va fayllar kutib turadi va siz yana onlayn bo‘lishingiz bilan o‘zi jo‘naydi.</string>
+    <string name="air_no_network_note_saved">Qaydlar faqat shu qurilmada qoladi va tarmoq talab qilmaydi.</string>
     <string name="air_no_network_back">Yana onlayn</string>
     <string name="air_network_meaning_direct">Xabarlar darhol, to‘g‘ridan-to‘g‘ri boshqa telefonga boradi.</string>
     <string name="air_network_meaning_relay">Xabarlar darhol vositachi orqali boradi: bu tarmoq to‘g‘ridan-to‘g‘ri yo‘lni yopadi, yetkazish esa bundan zarar ko‘rmaydi.</string>

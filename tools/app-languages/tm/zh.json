@@ -1484,6 +1484,7 @@
   "Not usable": "不可用",
   "Not yet": "暂无",
   "Notes about joins, leaves and changes of the group are removed from this device.": "将从本设备删除加入、退出和群组变更的通知。",
+  "Notes stay only on this device and need no network.": "笔记只保存在此设备上，无需网络。",
   "Nothing came from {1} for a minute.": "一分钟内没有收到 {1} 的任何数据。",
   "Nothing found": "没有找到",
   "Nothing here yet": "这里还没有内容",

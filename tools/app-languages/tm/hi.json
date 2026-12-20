@@ -1370,6 +1370,7 @@
   "Not usable": "इस्तेमाल लायक नहीं",
   "Not yet": "अभी नहीं",
   "Notes about joins, leaves and changes of the group are removed from this device.": "ग्रुप में जुड़ने, छोड़ने और बदलावों की सूचनाएँ इस डिवाइस से हटा दी जाएँगी।",
+  "Notes stay only on this device and need no network.": "नोट सिर्फ़ इस डिवाइस पर रहते हैं, इन्हें नेटवर्क की ज़रूरत नहीं।",
   "Nothing came from {1} for a minute.": "एक मिनट तक {1} की ओर से कुछ नहीं आया।",
   "Nothing found": "कुछ नहीं मिला",
   "Nothing here yet": "यहाँ अभी कुछ नहीं है",

@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Mesej dan fail akan menunggu dan dihantar dengan sendirinya sebaik sahaja anda kembali dalam talian.";
 
+"air_net_band_offline_line_saved" = "Nota kekal pada peranti ini sahaja dan tidak memerlukan rangkaian.";
+
 "air_net_band_connecting" = "Menyambung";
 
 "air_net_band_back" = "Kembali dalam talian";

@@ -1354,6 +1354,7 @@
   "Not usable": "ব্যবহারযোগ্য নয়",
   "Not yet": "এখনো নয়",
   "Notes about joins, leaves and changes of the group are removed from this device.": "যোগ দেওয়া, ছেড়ে যাওয়া ও গ্রুপের পরিবর্তনের নোট এই ডিভাইস থেকে সরানো হবে।",
+  "Notes stay only on this device and need no network.": "নোটগুলো শুধু এই ডিভাইসেই থাকে, নেটওয়ার্ক লাগে না।",
   "Nothing came from {1} for a minute.": "এক মিনিট ধরে {1}-এর কাছ থেকে কিছু আসেনি।",
   "Nothing found": "কিছু পাওয়া যায়নি",
   "Nothing here yet": "এখানে এখনো কিছু নেই",

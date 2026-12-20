@@ -499,6 +499,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             cancelSending.setOnClickListener(v -> cancelSendingOfTheEdit());
         }
+        // KHANDAQ (QA 20.12.2026): in Saved Messages the band of no network says the notes need no network.
+        final AirNoNetworkBand band = activity.findViewById(R.id.air_no_network_band);
+        if (band != null)
+        {
+            band.setSavedNotes(saved);
+        }
 
         dossier = (saved || this.publicKey == null) ? null : new AirDossier(activity, this);
         backCallback = new OnBackPressedCallback(false)

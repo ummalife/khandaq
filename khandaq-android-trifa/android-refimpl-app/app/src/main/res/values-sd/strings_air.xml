@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">نيٽ ورڪ ناهي</string>
     <string name="air_network_title_restricted">هن انٽرنيٽ ذريعي ڪنيڪشن ناهي</string>
     <string name="air_no_network_note">پيغام ۽ فائلون انتظار ڪنديون ۽ اوهان جي ٻيهر آن لائين ٿيندي ئي پاڻهي روانيون ٿينديون.</string>
+    <string name="air_no_network_note_saved">نوٽس صرف هن ڊيوائس تي رهن ٿا، انهن کي نيٽ ورڪ جي ضرورت ناهي.</string>
     <string name="air_no_network_back">ٻيهر آن لائين</string>
     <string name="air_network_meaning_direct">پيغام هڪدم، سڌو ٻئي فون تائين وڃن ٿا.</string>
     <string name="air_network_meaning_relay">پيغام هڪدم وچولي ذريعي وڃن ٿا: هي نيٽ ورڪ سڌو رستو بند ڪري ٿو، ۽ پهچڻ تي ڪو اثر نٿو پوي.</string>

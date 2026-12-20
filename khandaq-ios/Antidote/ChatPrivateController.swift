@@ -4645,6 +4645,8 @@ extension ChatPrivateController {
         networkBand.layoutHost = { [weak self] in
             self?.view.layoutIfNeeded()
         }
+        // KHANDAQ (QA 20.12.2026): in Saved Messages the band of no network says the notes need no network.
+        networkBand.savedNotes = chat.isSavedMessages
         topStack = UIStackView(arrangedSubviews: [networkBand, pinnedStrip])
         topStack.axis = .vertical
         view.addSubview(topStack)

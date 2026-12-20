@@ -1720,6 +1720,17 @@ final class AirNetworkBandView: UIView {
 
     private(set) var phase: AirNetworkNoticePhase = .hidden
 
+    /// KHANDAQ (QA 20.12.2026; on Android AirNoNetworkBand.setSavedNotes): the band of Saved Messages. Nothing there
+    /// waits for the network, so with no network its line says the notes stay on this device; the words in sight
+    /// change at once.
+    var savedNotes = false {
+        didSet {
+            if savedNotes != oldValue, phase != .hidden {
+                configureWords(for: phase)
+            }
+        }
+    }
+
     private let content = UIView()
     private let icon = UIImageView()
     /// The title and the line, one paragraph (.netstrip b, span).
@@ -1908,7 +1919,12 @@ final class AirNetworkBandView: UIView {
         switch phase {
             case .hidden, .offline:
                 title = String(localized: "air_net_band_offline")
-                line = String(localized: "air_net_band_offline_line")
+                if savedNotes {
+                    line = String(localized: "air_net_band_offline_line_saved")
+                }
+                else {
+                    line = String(localized: "air_net_band_offline_line")
+                }
                 glyph = "wifi-off"
             case .connecting:
                 title = String(localized: "air_net_band_connecting")

@@ -469,6 +469,7 @@
     <string name="air_network_title_offline">Tiada rangkaian</string>
     <string name="air_network_title_restricted">Tiada sambungan melalui internet ini</string>
     <string name="air_no_network_note">Mesej dan fail akan menunggu dan dihantar dengan sendirinya sebaik sahaja anda kembali dalam talian.</string>
+    <string name="air_no_network_note_saved">Nota kekal pada peranti ini sahaja dan tidak memerlukan rangkaian.</string>
     <string name="air_no_network_back">Kembali dalam talian</string>
     <string name="air_network_meaning_direct">Mesej dihantar serta-merta, terus ke telefon orang itu.</string>
     <string name="air_network_meaning_relay">Mesej dihantar serta-merta melalui geganti: rangkaian ini menutup laluan terus, dan penghantaran tidak terjejas.</string>

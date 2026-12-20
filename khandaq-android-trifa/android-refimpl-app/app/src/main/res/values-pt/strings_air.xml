@@ -497,6 +497,7 @@
     <string name="air_network_title_offline">Sem rede</string>
     <string name="air_network_title_restricted">Sem conexão por esta internet</string>
     <string name="air_no_network_note">As mensagens e os arquivos vão esperar e sair sozinhos quando você voltar a ficar online.</string>
+    <string name="air_no_network_note_saved">As notas ficam só neste dispositivo e não precisam de rede.</string>
     <string name="air_no_network_back">Online de novo</string>
     <string name="air_network_meaning_direct">As mensagens saem na hora, direto para o outro celular.</string>
     <string name="air_network_meaning_relay">As mensagens saem na hora por um retransmissor: esta rede fecha o caminho direto, e a entrega não é prejudicada.</string>

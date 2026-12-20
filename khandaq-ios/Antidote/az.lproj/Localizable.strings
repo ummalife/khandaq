@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Mesajlar və fayllar gözləyəcək və siz yenidən onlayn olan kimi özləri göndəriləcək.";
 
+"air_net_band_offline_line_saved" = "Qeydlər yalnız bu cihazda qalır və şəbəkə tələb etmir.";
+
 "air_net_band_connecting" = "Qoşulur";
 
 "air_net_band_back" = "Yenidən onlayn";

@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Fariimaha iyo faylasha way sugi doonaan, waxayna iskood u bixi doonaan marka aad khadka dib ugu soo laabato.";
 
+"air_net_band_offline_line_saved" = "Qoraallada qalabkan oo keliya ayay ku jiraan, uma baahna shabakad.";
+
 "air_net_band_connecting" = "Ku xirmaya";
 
 "air_net_band_back" = "Dib ugu soo laabtay khadka";

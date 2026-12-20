@@ -88,6 +88,8 @@ public final class AirNoNetworkBand extends ViewGroup
     /** True while the band goes away: it is gone once the motion ends. */
     private boolean leaving = false;
     private int contentHeight = 0;
+    /** The band of Saved Messages (setSavedNotes): its notes need no network. */
+    private boolean savedNotes = false;
 
     public AirNoNetworkBand(@NonNull final Context context)
     {
@@ -250,9 +252,34 @@ public final class AirNoNetworkBand extends ViewGroup
         ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(AirUi.color(getContext(), tint)));
         // KHANDAQ (redesign v2, C02): the kit's .netstrip: the title strong in ink, and while there is no network what
         // the messages do after it in ink-2, on the same lines; after that the title says it all.
-        title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? R.string.air_no_network_note : 0));
+        title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? noteOf(savedNotes) : 0));
         note.setVisibility(GONE);
         words = next;
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): the band of Saved Messages ({@code saved}), set by its screen (AirChatPanel). Nothing
+     * there waits for the network, so with no network its words say the notes stay on this device (noteOf); the words
+     * in sight change at once.
+     */
+    void setSavedNotes(final boolean saved)
+    {
+        if (savedNotes == saved)
+        {
+            return;
+        }
+        savedNotes = saved;
+        if ((words != HIDDEN) && (icon != null) && (title != null) && (note != null))
+        {
+            bind(words);
+        }
+    }
+
+    /** What follows "No network": what the messages do, or in Saved Messages that the notes need no network. */
+    @StringRes
+    static int noteOf(final boolean saved)
+    {
+        return saved ? R.string.air_no_network_note_saved : R.string.air_no_network_note;
     }
 
     /** The title of a phase: Connecting, Back online, else No network. */

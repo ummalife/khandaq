@@ -754,6 +754,7 @@
 /* KHANDAQ (0.2.57): the band of no network under the header of the chat list and of a conversation. */
 "air_net_band_offline" = "无网络";
 "air_net_band_offline_line" = "消息和文件会等待，恢复联网后自动发出。";
+"air_net_band_offline_line_saved" = "笔记只保存在此设备上，无需网络。";
 "air_net_band_connecting" = "连接中";
 "air_net_band_back" = "已恢复联网";
 "air_filter_all" = "全部";

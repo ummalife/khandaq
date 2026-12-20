@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">নেটওয়ার্ক নেই</string>
     <string name="air_network_title_restricted">এই ইন্টারনেট দিয়ে সংযোগ হচ্ছে না</string>
     <string name="air_no_network_note">মেসেজ ও ফাইল অপেক্ষা করবে, আপনি আবার অনলাইনে এলে নিজে থেকেই চলে যাবে।</string>
+    <string name="air_no_network_note_saved">নোটগুলো শুধু এই ডিভাইসেই থাকে, নেটওয়ার্ক লাগে না।</string>
     <string name="air_no_network_back">আবার অনলাইনে</string>
     <string name="air_network_meaning_direct">মেসেজ সঙ্গে সঙ্গে সরাসরি অপর ফোনে যায়।</string>
     <string name="air_network_meaning_relay">মেসেজ সঙ্গে সঙ্গে রিলের মাধ্যমে যায়: এই নেটওয়ার্ক সরাসরি পথ বন্ধ রাখে, তবে মেসেজ পৌঁছাতে সমস্যা হয় না।</string>

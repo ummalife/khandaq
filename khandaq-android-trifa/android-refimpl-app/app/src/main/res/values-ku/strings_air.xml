@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Tor tune</string>
     <string name="air_network_title_restricted">Bi vê înternetê pêwendî tune</string>
     <string name="air_no_network_note">Peyam û pel dê li bendê bimînin û gava hûn dîsa serhêl bibin, dê bi serê xwe biçin.</string>
+    <string name="air_no_network_note_saved">Têbînî tenê li ser vê amûrê dimînin û pêdiviya wan bi torê tune.</string>
     <string name="air_no_network_back">Dîsa serhêl</string>
     <string name="air_network_meaning_direct">Peyam yekser, rasterast diçin telefona din.</string>
     <string name="air_network_meaning_relay">Peyam yekser bi rêya navbeynkarekî diçin: ev tor rêya rasterast digire, û gihandin zirarê nabîne.</string>

@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Habarlar we faýllar garaşar we siz täzeden onlaýn bolanyňyzda özbaşdak gider.";
 
+"air_net_band_offline_line_saved" = "Bellikler diňe bu enjamda galýar we olara tor gerek däl.";
+
 "air_net_band_connecting" = "Birikdirilýär";
 
 "air_net_band_back" = "Täzeden onlaýn";

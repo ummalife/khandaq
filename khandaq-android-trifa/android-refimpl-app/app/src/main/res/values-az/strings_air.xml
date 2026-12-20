@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">Şəbəkə yoxdur</string>
     <string name="air_network_title_restricted">Bu internet vasitəsilə bağlantı yoxdur</string>
     <string name="air_no_network_note">Mesajlar və fayllar gözləyəcək və siz yenidən onlayn olan kimi özləri göndəriləcək.</string>
+    <string name="air_no_network_note_saved">Qeydlər yalnız bu cihazda qalır və şəbəkə tələb etmir.</string>
     <string name="air_no_network_back">Yenidən onlayn</string>
     <string name="air_network_meaning_direct">Mesajlar dərhal, birbaşa digər telefona gedir.</string>
     <string name="air_network_meaning_relay">Mesajlar dərhal retranslyator vasitəsilə gedir: bu şəbəkə birbaşa yolu bağlayır, çatdırılma isə bundan əziyyət çəkmir.</string>

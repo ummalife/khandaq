@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Mesajlar ve dosyalar bekleyecek, yeniden çevrimiçi olduğunuzda kendiliğinden gönderilecek.";
 
+"air_net_band_offline_line_saved" = "Notlar yalnızca bu cihazda kalır ve ağ gerektirmez.";
+
 "air_net_band_connecting" = "Bağlanıyor";
 
 "air_net_band_back" = "Yeniden çevrimiçi";

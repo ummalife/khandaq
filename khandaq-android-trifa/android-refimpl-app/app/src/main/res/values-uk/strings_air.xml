@@ -511,6 +511,7 @@
     <string name="air_network_title_offline">Немає мережі</string>
     <string name="air_network_title_restricted">Немає з’єднання через цей інтернет</string>
     <string name="air_no_network_note">Повідомлення та файли зачекають і вирушать самі, щойно ви знову з’явитеся в мережі.</string>
+    <string name="air_no_network_note_saved">Нотатки зберігаються лише на цьому пристрої, мережа їм не потрібна.</string>
     <string name="air_no_network_back">Знову в мережі</string>
     <string name="air_network_meaning_direct">Повідомлення вирушають одразу, прямо на інший телефон.</string>
     <string name="air_network_meaning_relay">Повідомлення вирушають одразу через ретранслятор: ця мережа закриває прямий шлях, але на доставку це не впливає.</string>

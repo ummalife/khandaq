@@ -705,6 +705,26 @@ class AirNetworkTests: XCTestCase {
         XCTAssertTrue(band.isHidden)
     }
 
+    /// KHANDAQ (QA 20.12.2026): in Saved Messages nothing waits for the network, so the band's line says the notes stay
+    /// on this device; the words in sight change at once, and elsewhere the line is what the messages do.
+    func testTheBandOfSavedMessagesSaysTheNotesNeedNoNetwork() {
+        let title = String(localized: "air_net_band_offline")
+        let saved = String(localized: "air_net_band_offline_line_saved")
+        let messages = String(localized: "air_net_band_offline_line")
+        XCTAssertNotEqual(saved, messages)
+        XCTAssertNotEqual(saved, "air_net_band_offline_line_saved", "the key has no words")
+        let band = AirNetworkBandView()
+        band.savedNotes = true
+        band.show(.offline, animated: false)
+        XCTAssertEqual(band.accessibilityLabel, title + ". " + saved)
+        band.savedNotes = false
+        XCTAssertEqual(band.accessibilityLabel, title + ". " + messages)
+        band.savedNotes = true
+        XCTAssertEqual(band.accessibilityLabel, title + ". " + saved)
+        band.show(.connecting, animated: false)
+        XCTAssertEqual(band.accessibilityLabel, String(localized: "air_net_band_connecting"))
+    }
+
     // MARK: - KHANDAQ (13.12.2026): our own connection status, without the core's lock
 
     /// A real OCTTox with no network: it never connects by itself.

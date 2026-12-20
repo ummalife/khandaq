@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Mesazhet dhe skedarët do të presin dhe do të nisen vetë sapo të jeni sërish në linjë.";
 
+"air_net_band_offline_line_saved" = "Shënimet mbeten vetëm në këtë pajisje dhe nuk kanë nevojë për rrjet.";
+
 "air_net_band_connecting" = "Po lidhet";
 
 "air_net_band_back" = "Sërish në linjë";

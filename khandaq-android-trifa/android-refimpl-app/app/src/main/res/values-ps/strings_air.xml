@@ -483,6 +483,7 @@
     <string name="air_network_title_offline">شبکه نشته</string>
     <string name="air_network_title_restricted">د دې انټرنېټ له لارې نښلون نشته</string>
     <string name="air_no_network_note">پیغامونه او فایلونه به انتظار وکړي او کله چې بیا آنلاین شئ، پخپله به ولاړ شي.</string>
+    <string name="air_no_network_note_saved">یادښتونه یوازې په دې وسیله کې پاتې کېږي او شبکې ته اړتیا نه لري.</string>
     <string name="air_no_network_back">بیا آنلاین</string>
     <string name="air_network_meaning_direct">پیغامونه سمدستي، نېغ د بل کس تلیفون ته ځي.</string>
     <string name="air_network_meaning_relay">پیغامونه سمدستي د رېلې له لارې ځي: دا شبکه مستقیمه لاره بندوي، او په رسولو کې کومه ستونزه نه پېښېږي.</string>

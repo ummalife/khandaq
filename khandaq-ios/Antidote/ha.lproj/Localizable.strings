@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Saƙonni da fayiloli za su jira, kuma za su tafi da kansu da zarar kun dawo kan layi.";
 
+"air_net_band_offline_line_saved" = "Bayanai suna zama a wannan naʼura kawai, ba sa buƙatar hanyar sadarwa.";
+
 "air_net_band_connecting" = "Ana haɗawa";
 
 "air_net_band_back" = "An dawo kan layi";

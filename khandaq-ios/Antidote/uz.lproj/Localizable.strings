@@ -1292,6 +1292,8 @@
 
 "air_net_band_offline_line" = "Xabarlar va fayllar kutib turadi va siz yana onlayn bo‘lishingiz bilan o‘zi jo‘naydi.";
 
+"air_net_band_offline_line_saved" = "Qaydlar faqat shu qurilmada qoladi va tarmoq talab qilmaydi.";
+
 "air_net_band_connecting" = "Ulanmoqda";
 
 "air_net_band_back" = "Yana onlayn";

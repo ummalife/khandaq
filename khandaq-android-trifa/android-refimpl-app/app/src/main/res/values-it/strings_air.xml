@@ -497,6 +497,7 @@
     <string name="air_network_title_offline">Nessuna rete</string>
     <string name="air_network_title_restricted">Nessun collegamento tramite questa connessione internet</string>
     <string name="air_no_network_note">Messaggi e file aspetteranno e partiranno da soli appena tornerai online.</string>
+    <string name="air_no_network_note_saved">Le note restano solo su questo dispositivo e non hanno bisogno della rete.</string>
     <string name="air_no_network_back">Di nuovo online</string>
     <string name="air_network_meaning_direct">I messaggi partono subito, direttamente verso l’altro telefono.</string>
     <string name="air_network_meaning_relay">I messaggi partono subito tramite un relay: questa rete chiude il percorso diretto, e la consegna non ne risente.</string>

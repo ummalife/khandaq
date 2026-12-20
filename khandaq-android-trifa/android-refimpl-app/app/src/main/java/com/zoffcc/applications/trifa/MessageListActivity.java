@@ -228,6 +228,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
     ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the chat, its steps on the bar where the field of the message stands. */
     ChatSearchSession<Message> chatSearch = null;
+    /** KHANDAQ (MSG-13): Back closes the search while it is open (ChatSearchBack). */
+    androidx.activity.OnBackPressedCallback searchBack = null;
     /** KHANDAQ (MSG-13, C03 Select): what holds the place of the field: a search's steps, Select's bar, neither. */
     @Nullable
     private AirFieldHold fieldHold = null;
@@ -306,6 +308,9 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         HelperToolbar.enableUpNavigation(this, toolbar);
+        // KHANDAQ (MSG-13): Back closes an open search, after the dossier that stands over it, whose callback the panel
+        // adds later (ChatSearchBack).
+        searchBack = ChatSearchBack.attach(this, this::closeSearchForTheField);
         // Before the reply bar and the microphone are bound: both take the design's colours from it.
         airPanel = new AirChatPanel(this, friend_pubkey);
         if (intent.getBooleanExtra(EXTRA_OPEN_DOSSIER, false))
@@ -4040,10 +4045,19 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         {
             chatSearch.open();
         }
+        // KHANDAQ (MSG-13): from now Back closes it (ChatSearchBack).
+        if (searchBack != null)
+        {
+            searchBack.setEnabled(true);
+        }
     }
 
     private void exitChatSearchMode()
     {
+        if (searchBack != null)
+        {
+            searchBack.setEnabled(false);
+        }
         if (chatSearch != null)
         {
             chatSearch.close();

@@ -5,9 +5,9 @@
 import SnapKit
 import UIKit
 
-/// The group dossier (E14): your role and what it allows, the row Members, the group key with Copy, Invite and the QR
-/// code (or, in a group by invitation only, how members join, with Invite), notifications, the history, the group
-/// settings and "Leave the group".
+/// The group dossier (E14): your role and what it allows, one plate of Attachments, the group settings and Members, the
+/// group key with Copy, Invite and the QR code (or, in a group by invitation only, how members join, with Invite),
+/// notifications, the history and "Leave the group".
 ///
 /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026, and inbox #184): the members stand on
 /// a screen of their own, as the kit's Members and Android's (W4): the dossier's row Members, with how many there are,
@@ -330,8 +330,16 @@ final class AirGroupDossierController: AirScrollController {
         roleLabel = roleText
         addSection(String(localized: "air_group_your_role"), views: [AirGroupCard.padded([roleText])])
 
-        // The members, on a screen of their own: here the row that opens it.
-        addMembersRow()
+        // KHANDAQ (inbox #184, 21.12.2026; design/DESIGN.md, "The dossier"): what a member opens most stands above the
+        // members, as on Android: one plate right under Your role holds Attachments, Group settings and Members, in that
+        // order, each with its glyph; Attachments and the settings stood under the members, the key and Notifications.
+        // The settings hold everything else the group has: your name in it, its name (Khandaq Community: its topic),
+        // password, limits, who may write. The members are on a screen of their own: here the row that opens it.
+        let settings = AirSettingRow(title: String(localized: "air_group_settings"),
+                                     detail: AirGroupTopicWords(chat: chat).settingsDetail, icon: "settings")
+        settings.accessibilityIdentifier = "air.group.dossier.settings"
+        settings.addTarget(self, action: #selector(settingsTapped), for: .touchUpInside)
+        addSection(nil, rows: [attachmentsRow(), settings, makeMembersRow()])
 
         // The key. It is shown, copied and put in a QR code only while anyone with it can join: a group
         // by invitation only cannot be joined by its key, so instead it says how members join, with
@@ -397,12 +405,8 @@ final class AirGroupDossierController: AirScrollController {
         updateWallpaper()
         notifications.addArrangedSubview(muteNote)
 
-        // The history. KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 11, item 8): Attachments, the word of
-        // the person's dossier and of the gallery it opens; it said Files.
-        let files = AirSettingRow(title: String(localized: "attachments_title"))
-        files.accessibilityIdentifier = "air.group.dossier.files"
-        files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
-        var historyRows: [UIView] = [files]
+        // The history on this device; its Attachments stand above the members (inbox #184).
+        var historyRows: [UIView] = []
         let systemCount = Int(submanagerGroups.groupSystemMessageCount(for: chat))
         if systemCount > 0 {
             let system = AirSettingRow(title: String(localized: "air_group_remove_system_format", systemCount), opens: false)
@@ -416,14 +420,6 @@ final class AirGroupDossierController: AirScrollController {
         historyRows.append(clear)
         addSection(String(localized: "air_group_history"), rows: historyRows, note: String(localized: "air_group_history_note"))
 
-        // Everything else the group has: your name in it, its name (Khandaq Community: its topic), password,
-        // limits, who may write.
-        let settings = AirSettingRow(title: String(localized: "air_group_settings"),
-                                     detail: AirGroupTopicWords(chat: chat).settingsDetail)
-        settings.accessibilityIdentifier = "air.group.dossier.settings"
-        settings.addTarget(self, action: #selector(settingsTapped), for: .touchUpInside)
-        addSection(nil, rows: [settings])
-
         // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rules 1 and 6): Leave the group asks whether its history stays.
         let leave = AirButton(style: .danger, title: String(localized: "air_group_leave"))
         leave.accessibilityIdentifier = "air.group.dossier.leave"
@@ -436,8 +432,8 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     /// KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): the dossier of a group left with its history: its name,
-    /// the members this device saw last, whose rows open nothing, its key while anyone with it can join, its files, and
-    /// Delete in place of Leave the group.
+    /// its files (Attachments), the members this device saw last, whose rows open nothing, its key while anyone with it
+    /// can join, and Delete in place of Leave the group.
     private func buildLeft() {
         shownPrivacy = privacy
         shownSynced = false
@@ -460,8 +456,9 @@ final class AirGroupDossierController: AirScrollController {
         shownPhoto = nil
         updatePhoto()
 
-        // The members this device saw last, on their screen.
-        addMembersRow()
+        // Attachments above the members this device saw last, on one plate, as in the dossier of a group we are in
+        // (inbox #184); a group we left has no settings.
+        addSection(nil, rows: [attachmentsRow(), makeMembersRow()])
         roleLabel = nil
 
         let key = chatIdHex
@@ -481,12 +478,6 @@ final class AirGroupDossierController: AirScrollController {
                        views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])])
         }
 
-        // Attachments, as above (MED-29).
-        let files = AirSettingRow(title: String(localized: "attachments_title"))
-        files.accessibilityIdentifier = "air.group.dossier.files"
-        files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
-        addSection(String(localized: "air_group_history"), rows: [files])
-
         let delete = AirButton(style: .danger, title: String(localized: "air_group_delete"))
         delete.accessibilityIdentifier = "air.group.dossier.delete"
         delete.addTarget(self, action: #selector(deleteTapped(_:)), for: .touchUpInside)
@@ -497,13 +488,24 @@ final class AirGroupDossierController: AirScrollController {
 
     private weak var countsLabel: UILabel?
 
-    /// The dossier's row Members, with how many there are (reloadMembers), which opens the members' screen.
-    private func addMembersRow() {
+    /// The row Attachments, with the files glyph, which opens the chat's gallery. KHANDAQ (redesign v2, MED-29;
+    /// docs/CHAT-GALLERY.md section 11, item 8): the word of the person's dossier and of the gallery it opens; it said
+    /// Files.
+    private func attachmentsRow() -> AirSettingRow {
+        let files = AirSettingRow(title: String(localized: "attachments_title"), icon: "files")
+        files.accessibilityIdentifier = "air.group.dossier.files"
+        files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
+        return files
+    }
+
+    /// The dossier's row Members, with how many there are (reloadMembers), which opens the members' screen; it stands
+    /// last on the plate of Attachments (inbox #184).
+    private func makeMembersRow() -> AirSettingRow {
         let row = AirSettingRow(title: String(localized: "air_group_members"), icon: "users")
         row.accessibilityIdentifier = "air.group.dossier.members"
         row.addTarget(self, action: #selector(membersTapped), for: .touchUpInside)
-        addSection(nil, rows: [row])
         membersRow = row
+        return row
     }
 
     /// The members' screen (C06 `members`): the search from 20 members, the rows on their plates, and under them who

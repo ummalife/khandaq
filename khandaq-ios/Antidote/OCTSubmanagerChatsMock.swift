@@ -102,7 +102,42 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
     }
 
     func toggleReaction(onMessage message: OCTMessageAbstract!, emoji: String!) {
-        // nop
+        // KHANDAQ (20.12.2026, the promo films): with DEMO_PROMO the demo world keeps our reaction on the message as
+        // objcTox does (toggleReactionOnMessage): one of ours, another emoji in its place, the same one again takes it
+        // back. Without it, nothing.
+        guard ProcessInfo.processInfo.arguments.contains("DEMO_PROMO"), let realm = realm,
+              let message = message, !message.isInvalidated, let emoji = emoji, !emoji.isEmpty else {
+            return
+        }
+        let own = ChatReactionsFormat.ownActor
+        var entries: [[String: Any]] = []
+        if let data = message.reactionsJSON?.data(using: .utf8),
+           let read = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] {
+            entries = read
+        }
+        let hadIt = entries.contains { ($0["e"] as? String) == emoji && (($0["p"] as? [String]) ?? []).contains(own) }
+        var kept: [[String: Any]] = []
+        for entry in entries {
+            let actors = ((entry["p"] as? [String]) ?? []).filter { $0 != own }
+            if !actors.isEmpty, let shown = entry["e"] as? String {
+                kept.append(["e": shown, "p": actors])
+            }
+        }
+        if !hadIt {
+            if let index = kept.firstIndex(where: { ($0["e"] as? String) == emoji }) {
+                kept[index]["p"] = ((kept[index]["p"] as? [String]) ?? []) + [own]
+            }
+            else {
+                kept.append(["e": emoji, "p": [own]])
+            }
+        }
+        var json: String?
+        if !kept.isEmpty, let data = try? JSONSerialization.data(withJSONObject: kept) {
+            json = String(data: data, encoding: .utf8)
+        }
+        realm.beginWriteTransaction()
+        message.reactionsJSON = json
+        try? realm.commitWriteTransaction()
     }
 
     func removeMessages(_ messages: [OCTMessageAbstract]!) {

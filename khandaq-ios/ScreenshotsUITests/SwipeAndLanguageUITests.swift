@@ -17,6 +17,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
     private var useMockBackend = true
     /// When setUp launched the app: the demo contacts read "connecting" for the first minute.
     private var launchedAt = Date()
+    /// The films a promo run makes (testPromoWalks, KHANDAQ_PROMO_FILMS); nil for all of them.
+    private var promoChosen: Set<String>?
 
     /// Where screenshots and accessibility dumps go. Overridable so a CI box (or another machine)
     /// does not silently write into a path that only existed on the author's laptop.
@@ -152,6 +154,17 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // chosen in the app: a headless simulator keeps every app light whatever appearance it is given.
         if name.contains("VoicePlay") {
             app.launchArguments += ["-user-info/theme-preference", env["KHANDAQ_UITEST_DARK"] == "1" ? "dark" : "light"]
+        }
+        // KHANDAQ (20.12.2026, the promo films): the store frames' world with DEMO_PROMO (nothing over the chats, an
+        // album from Bilal, our reactions kept), the theme of the system, and the calls' media drawn: no microphone,
+        // camera or audio session is asked for or opened (CallQAMedia). The films launch the app themselves, from the
+        // home screen, and no monitor answers a question of the system for them: the microphone is never allowed.
+        if name.contains("PromoWalks") {
+            app.launchArguments += ["DEMO_OURS_ONLY", "DEMO_STORE", "DEMO_PROMO"]
+            app.launchArguments += ["-user-info/theme-preference", "system"]
+            app.launchEnvironment["KHANDAQ_QA_CALL_MEDIA"] = "1"
+            app.launchEnvironment["KHANDAQ_DEMO_ALBUM_CAPTION"] = Self.promoTexts[uiLang]?.albumCaption ?? ""
+            return
         }
         app.launch()
         launchedAt = Date()
@@ -6197,6 +6210,591 @@ extension SwipeAndLanguageUITests {
         }
         while Date() < deadline
         return false
+    }
+}
+
+// MARK: - The promo films (20.12.2026)
+
+/// The films of a promo run (testPromoWalks): the requests to the run that films, and the moments of each film.
+private struct PromoReel {
+    let dir: String
+
+    /// Leaves <name>.request in the run's folder and waits until the run has done what it asks and taken it away.
+    func ask(_ name: String, timeout: TimeInterval = 30) -> Bool {
+        let request = (dir as NSString).appendingPathComponent(name + ".request")
+        guard FileManager.default.createFile(atPath: request, contents: Data()) else {
+            return false
+        }
+        let deadline = Date().addingTimeInterval(timeout)
+        while FileManager.default.fileExists(atPath: request), Date() < deadline {
+            usleep(100_000)
+        }
+        return !FileManager.default.fileExists(atPath: request)
+    }
+
+    /// A moment of `film`, a line of <film>.marks: the time (seconds since 1970), a tab, what happens on the screen,
+    /// with its words as the screen shows them.
+    func mark(_ film: String, _ what: String) {
+        let line = String(format: "%.3f", Date().timeIntervalSince1970) + "\t" + what + "\n"
+        guard let data = line.data(using: .utf8) else {
+            return
+        }
+        let path = (dir as NSString).appendingPathComponent(film + ".marks")
+        guard let handle = FileHandle(forWritingAtPath: path) else {
+            FileManager.default.createFile(atPath: path, contents: data)
+            return
+        }
+        handle.seekToEndOfFile()
+        handle.write(data)
+        handle.closeFile()
+    }
+}
+
+extension SwipeAndLanguageUITests {
+    /// What the films type, in the language of the run, and the caption of Bilal's album (setUp).
+    fileprivate struct PromoTexts {
+        let ownName: String
+        let requestMessage: String
+        let reply: String
+        let groupWords: String
+        let albumCaption: String
+    }
+
+    fileprivate static let promoTexts: [String: PromoTexts] = [
+        "en": PromoTexts(ownName: "Yusuf", requestMessage: "Hi! It's Yusuf", reply: "See you on Saturday!",
+                         groupWords: "are you in?", albumCaption: "The view from the pass"),
+        "ru": PromoTexts(ownName: "Юсуф", requestMessage: "Привет! Это Юсуф", reply: "До субботы!",
+                         groupWords: "ты с нами?", albumCaption: "Вид с перевала"),
+    ]
+
+    /// The way out of a question of the system, in the languages of the films: never Allow. iOS writes the English one
+    /// with the typographic apostrophe: with the straight one alone nothing matched, and XCTest's own handler of a
+    /// question nobody answers tapped Allow.
+    fileprivate static let promoDeclineTitles = ["Don’t Allow", "Don't Allow", "Не разрешать", "Not Now", "Не сейчас"]
+
+    /// KHANDAQ (20.12.2026, the owner's promo films: _work/promo/SCRIPTS-ru.md and SCRIPTS-en.md, films 1 to 4): the
+    /// walks the run films, each into a file of its own, at the pace of a person: a second or so a step, a name typed a
+    /// letter at a time. KHANDAQ_UITEST_LANG names the language (en or ru), KHANDAQ_PROMO_DIR the folder of the
+    /// requests to the run and of the moments of each film (PromoReel): the run films the simulator from
+    /// <film>.start.request to <film>.stop.request. First it refuses the app the microphone (prepare.request): no film
+    /// is made without that. setUp launched nothing, so the first film starts on the home screen, before the first
+    /// launch of a new install. The look goes last and nothing is put back: in the first window of 20.12 the put-back,
+    /// three quick taps of which the first rebuilds the app, left the app never at rest, and the films after it unmade.
+    /// KHANDAQ_PROMO_FILMS, when given, names the films to make (01-signup,04g-language,...): the sign-up is walked
+    /// unfilmed when not named, since every film needs its profile; the other films not named are left out.
+    func testPromoWalks() {
+        let env = ProcessInfo.processInfo.environment
+        let lang = env["KHANDAQ_UITEST_LANG"] ?? "en"
+        guard let dir = env["KHANDAQ_PROMO_DIR"], !dir.isEmpty, let texts = Self.promoTexts[lang],
+              let people = Self.demoPeople[lang], let groups = Self.groupWalkTexts[lang] else {
+            XCTFail("the run needs KHANDAQ_PROMO_DIR and the language of the films (en or ru)")
+            return
+        }
+        // A step that fails spoils its film alone: the walk goes on to the next ones. A question of the system that
+        // stands in the way is declined, never allowed.
+        continueAfterFailure = true
+        addUIInterruptionMonitor(withDescription: "The system's questions, declined") { alert -> Bool in
+            for title in Self.promoDeclineTitles where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
+        let reel = PromoReel(dir: dir)
+        guard reel.ask("prepare", timeout: 60) else {
+            XCTFail("the run did not refuse the app the microphone: no film without that")
+            return
+        }
+        let named = (env["KHANDAQ_PROMO_FILMS"] ?? "").split(separator: ",").map {
+            $0.trimmingCharacters(in: .whitespaces)
+        }
+        promoChosen = named.isEmpty ? nil : Set(named)
+        answerNotificationsOffCamera()
+        filmSignUp(reel, lang: lang, name: texts.ownName)
+        enterAfterSignUp()
+        if promoWants("02-add-contact") {
+            filmAddContact(reel, lang: lang, message: texts.requestMessage)
+        }
+        if promoWants("04a-chats") {
+            filmChats(reel)
+        }
+        if promoWants("04b-reply-reaction") {
+            XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+            filmReplyAndReaction(reel, lang: lang, words: demoString("demo_s2_amina_7", lang), reply: texts.reply)
+        }
+        if promoWants("04c-album") {
+            XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
+            filmAlbum(reel, lang: lang)
+        }
+        if promoWants("04d-mention") {
+            XCTAssertTrue(openGroup(named: groups.founderGroup), "no group \(groups.founderGroup)")
+            filmMention(reel, member: people.bilal, words: texts.groupWords)
+        }
+        if promoWants("03-call") {
+            XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
+            filmCall(reel)
+        }
+        if promoWants("04g-language") {
+            filmLanguage(reel, lang: lang)
+        }
+        if promoWants("04f-lock") {
+            filmLock(reel, lang: lang)
+        }
+        if promoWants("04e-appearance") {
+            filmAppearance(reel, lang: lang)
+        }
+    }
+
+    /// Whether the run makes the film `name` (KHANDAQ_PROMO_FILMS).
+    private func promoWants(_ name: String) -> Bool {
+        return promoChosen?.contains(name) ?? true
+    }
+
+    /// The system's question of notifications, answered before any film: iOS asks it only while it has no answer, at
+    /// the first start of an install, so the filmed start after it comes without it (in the first window of 20.12 it
+    /// stood over the first screen for four seconds). Declined, as every question of the system in these films.
+    private func answerNotificationsOffCamera() {
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let question = springboard.alerts.firstMatch
+        if question.waitForExistence(timeout: 15) {
+            for title in Self.promoDeclineTitles where question.buttons[title].exists {
+                question.buttons[title].tap()
+                break
+            }
+            XCTAssertTrue(question.waitForNonExistence(timeout: 5), "the question of notifications stayed")
+        }
+        app.terminate()
+    }
+
+    /// Films `body` into <name>.mp4: the run starts filming, the first screen stands a moment, `body` marks its moments
+    /// as it goes, the last screen stands a moment more, and the run saves the film. A film the run does not make
+    /// (KHANDAQ_PROMO_FILMS) is walked as it is, unfilmed.
+    private func shoot(_ name: String, _ reel: PromoReel, first: String, hold: TimeInterval = 1.2,
+                       _ body: (_ mark: (String) -> Void) -> Void) {
+        guard promoWants(name) else {
+            body { _ in }
+            return
+        }
+        XCTAssertTrue(reel.ask(name + ".start"), "the run did not start filming \(name)")
+        reel.mark(name, first)
+        promoPause(hold)
+        body { reel.mark(name, $0) }
+        promoPause(1.5)
+        reel.mark(name, "the end")
+        XCTAssertTrue(reel.ask(name + ".stop", timeout: 40), "the run did not save \(name)")
+    }
+
+    /// Film 1, the sign-up (15 s): the home screen and the app opening, the name typed, the password skipped, the ID
+    /// ready with its QR code. The test starts the app, as every walk does: a tap on its icon would start it without
+    /// the demo world, so none is made.
+    private func filmSignUp(_ reel: PromoReel, lang: String, name ownName: String) {
+        XCUIDevice.shared.press(.home)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let icon = springboard.icons["Khandaq"].firstMatch
+        // The page of the home screen that holds the icon, when the system put it on one.
+        var pages = 0
+        while icon.exists, !icon.isHittable, pages < 4 {
+            springboard.swipeLeft()
+            pages += 1
+            sleep(1)
+        }
+        let first = icon.exists && icon.isHittable ? "the home screen with the Khandaq icon" : "the home screen"
+        shoot("01-signup", reel, first: first, hold: 1.8) { mark in
+            mark("the app opens (the test starts it: no tap on the icon)")
+            app.launch()
+            launchedAt = Date()
+            let nameField = app.textFields["air.first.name"]
+            XCTAssertTrue(nameField.waitForExistence(timeout: 20), "no first launch:\n\(app.debugDescription)")
+            mark("screen «\(appString("air_first_name_title", lang))»")
+            promoPause(1.2)
+            mark("tap the field «\(nameField.placeholderValue ?? "")»")
+            nameField.tap()
+            promoPause(0.5)
+            mark("typing «\(ownName)» a letter at a time")
+            typeAsAPerson(ownName, into: nameField)
+            promoPause(0.8)
+            let main = app.buttons["air.step.main"]
+            mark("tap «\(main.label)»")
+            main.tap()
+            let skip = app.descendants(matching: .any)["air.first.password.skip"]
+            XCTAssertTrue(skip.waitForExistence(timeout: 10), "no password page")
+            mark("screen «\(appString("air_first_password_title", lang))»")
+            promoPause(1.2)
+            mark("tap «\(skip.label)»")
+            skip.tap()
+            promoPause(0.8)
+            mark("tap «\(main.label)»")
+            main.tap()
+            XCTAssertTrue(app.buttons["air.first.share"].waitForExistence(timeout: 45), "no ID page")
+            mark("screen «\(appString("air_first_id_title", lang))»: the QR code and the ID")
+            promoPause(5)
+        }
+    }
+
+    /// From the ID page into the app, off the films: Done, and the system's question of notifications declined, so no
+    /// banner comes into a film.
+    private func enterAfterSignUp() {
+        let done = app.buttons["air.first.done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "no Done on the ID page")
+        done.tap()
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.element(boundBy: 0)
+        if question.waitForExistence(timeout: 8) {
+            let decline = question.buttons.matching(NSPredicate(format: "label IN %@", Self.promoDeclineTitles))
+            // Where its words are not known here, the way out of a question of the system stands first.
+            let way = decline.count > 0 ? decline.element(boundBy: 0) : question.buttons.element(boundBy: 0)
+            way.tap()
+            _ = question.waitForNonExistence(timeout: 5)
+        }
+        XCTAssertTrue(app.airCommand.waitForExistence(timeout: 30), "no list of chats after the first launch")
+        _ = app.dismissSavePasswordOffer(timeout: 2)
+        app.leaveCommandLine()
+        promoPause(1)
+    }
+
+    /// Film 2, a contact added (20 s): an ID typed into the line at the top opens New contact with it, a message with
+    /// the request, Send request, the request on its way, Done, the list again. Bilal is in the contacts of the demo
+    /// world already: the ID is of someone who is not. Nothing is pasted: the pasteboard of the simulator may be the
+    /// Mac's.
+    private func filmAddContact(_ reel: PromoReel, lang: String, message: String) {
+        let command = app.airCommand
+        XCTAssertTrue(command.waitForExistence(timeout: 10), "no command line")
+        shoot("02-add-contact", reel, first: "the list of chats", hold: 1.5) { mark in
+            mark("tap the line «\(command.placeholderValue ?? "")»")
+            command.tap()
+            promoPause(0.8)
+            mark("the ID goes into the line")
+            command.typeText(Self.stageThreeId)
+            let send = app.buttons["air.newContact.send"]
+            XCTAssertTrue(send.waitForExistence(timeout: 10), "the ID did not open New contact")
+            mark("screen «\(appString("air_new_contact", lang))» with the ID")
+            promoPause(1.8)
+            let words = app.textViews["air.newContact.message"]
+            mark("tap the field «\(words.label)»")
+            words.tap()
+            promoPause(0.6)
+            mark("typing «\(message)»")
+            typeAsAPerson(message, into: words)
+            promoPause(0.8)
+            mark("tap «\(send.label)»")
+            send.tap()
+            let sent = app.staticTexts["air.newContact.sentTitle"]
+            XCTAssertTrue(sent.waitForExistence(timeout: 10), "the request did not go")
+            mark("«\(sent.label)»")
+            promoPause(2.5)
+            let done = app.buttons["air.newContact.done"]
+            mark("tap «\(done.label)»")
+            done.tap()
+            XCTAssertTrue(command.waitForExistence(timeout: 10), "Done did not come back to the list")
+            mark("the list of chats again")
+        }
+    }
+
+    /// Film 4, the list of chats: the list, the people online, and all the chats again.
+    private func filmChats(_ reel: PromoReel) {
+        XCTAssertTrue(app.returnToAir(), "not on the list of chats")
+        let online = app.airPill(FilterName.online.rawValue)
+        let all = app.airPill(FilterName.all.rawValue)
+        XCTAssertTrue(online.waitForExistence(timeout: 5), "no filter pills")
+        shoot("04a-chats", reel, first: "the list of chats", hold: 1.8) { mark in
+            mark("tap «\(online.label)»: the people online")
+            online.tap()
+            promoPause(1.8)
+            mark("tap «\(all.label)»: all the chats")
+            all.tap()
+        }
+    }
+
+    /// Film 4, a chat with a reaction and a reply: a heart on Amina's message, then a swipe that answers it, and the
+    /// answer sent under its quote.
+    private func filmReplyAndReaction(_ reel: PromoReel, lang: String, words: String, reply: String) {
+        let bubble = app.textViews.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        let row = transcript().cells.containing(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 10), "no message «\(words)»")
+        let field = app.textViews["air.chat.field"]
+        let send = app.buttons["air.chat.send"]
+        shoot("04b-reply-reaction", reel, first: "the chat «\(app.buttons["air.chat.title"].label)»") { mark in
+            mark("press and hold the message «\(words)»")
+            bubble.press(forDuration: 1.0)
+            let heart = promoReaction("❤️")
+            XCTAssertNotNil(heart, "no reactions over the message")
+            mark("the reactions over the message")
+            promoPause(0.8)
+            mark("tap ❤️")
+            heart?.tap()
+            promoPause(1.6)
+            mark("swipe the message «\(words)» to answer it")
+            dragRow(row.exists ? row : bubble, by: 160, towardStartEdge: true, rightToLeft: false)
+            XCTAssertTrue(replyHeader(lang).waitForExistence(timeout: 5), "the swipe did not answer «\(words)»")
+            promoPause(0.8)
+            field.tap()
+            mark("typing «\(reply)»")
+            typeAsAPerson(reply, into: field)
+            promoPause(0.6)
+            mark("tap «\(send.label)»")
+            send.tap()
+            XCTAssertTrue(isInConversation(reply), "the answer is not in the chat")
+            mark("the answer under the quote of «\(words)»")
+        }
+    }
+
+    /// Film 4, the album: Bilal's photos in the chat, the viewer on the first, two more by a swipe each, and back.
+    private func filmAlbum(_ reel: PromoReel, lang: String) {
+        let place = appString("media_album_counter_format", lang)
+            .replacingOccurrences(of: "%1$d", with: "1").replacingOccurrences(of: "%2$d", with: "4")
+        let label = appString("media_label_photo", lang) + ", " + place
+        let tile = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 10), "no album in the chat")
+        let close = app.buttons["media.gallery.close"]
+        let counter = app.staticTexts["media.gallery.album.counter"]
+        shoot("04c-album", reel, first: "the album in the chat «\(app.buttons["air.chat.title"].label)»") { mark in
+            mark("tap the first photo of the album")
+            tile.tap()
+            XCTAssertTrue(close.waitForExistence(timeout: 5), "the viewer did not open")
+            mark("the viewer: photo «\(counter.exists ? counter.label : place)»")
+            promoPause(1.6)
+            for _ in 0..<2 {
+                mark("swipe to the next photo")
+                app.swipeLeft()
+                promoPause(0.4)
+                mark("photo «\(counter.exists ? counter.label : "")»")
+                promoPause(1.0)
+            }
+            mark("tap «\(close.label)»: back to the chat")
+            close.tap()
+        }
+    }
+
+    /// Film 4, a mention in a group: "@" offers the members, Bilal chosen, the words after him, sent.
+    private func filmMention(_ reel: PromoReel, member: String, words: String) {
+        let field = app.textViews["air.chat.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "no field in the group")
+        let offered = NSPredicate(format: "identifier == 'air.group.mention' AND label BEGINSWITH %@", member)
+        let row = app.descendants(matching: .any).matching(offered).firstMatch
+        let send = app.buttons["air.chat.send"]
+        shoot("04d-mention", reel, first: "the group «\(app.buttons["air.chat.title"].label)»") { mark in
+            mark("tap the field")
+            field.tap()
+            promoPause(0.8)
+            mark("typing «@»: the members of the group")
+            field.typeText("@")
+            XCTAssertTrue(row.waitForExistence(timeout: 5), "no \(member) among the members offered")
+            promoPause(1.4)
+            mark("tap «\(row.label)»")
+            row.tap()
+            promoPause(0.6)
+            mark("typing «\(words)»")
+            typeAsAPerson(words, into: field)
+            promoPause(0.6)
+            mark("tap «\(send.label)»")
+            send.tap()
+            promoPause(0.5)
+            mark("the message with the mention in the group")
+        }
+    }
+
+    /// Film 3, a call (15 s): the call from Bilal's chat, on with its timer, the microphone off, the speaker, the end.
+    /// The call's media are drawn (KHANDAQ_QA_CALL_MEDIA, setUp): no microphone, camera or audio session is opened.
+    private func filmCall(_ reel: PromoReel) {
+        let call = app.buttons["air.chat.call"]
+        XCTAssertTrue(call.waitForExistence(timeout: 10), "no call in the chat")
+        let end = app.buttons["air.call.end"]
+        let mic = app.buttons["air.call.mic"]
+        let speaker = app.buttons["air.call.speaker"]
+        shoot("03-call", reel, first: "the chat «\(app.buttons["air.chat.title"].label)»") { mark in
+            mark("tap the phone: the call")
+            call.tap()
+            XCTAssertTrue(end.waitForExistence(timeout: 8), "no call screen")
+            mark("the call: its timer goes")
+            promoPause(2.5)
+            mark("tap «\(mic.label)»: the microphone off")
+            mic.tap()
+            promoPause(1.4)
+            mark("tap «\(speaker.label)»")
+            speaker.tap()
+            promoPause(1.8)
+            mark("tap «\(end.label)»: the call ends")
+            end.tap()
+            XCTAssertTrue(app.buttons["air.chat.title"].waitForExistence(timeout: 8), "the call screen did not close")
+            mark("the chat again")
+        }
+    }
+
+    /// Film 4, the look: a theme chosen and applied, the dark theme, the black ground. The last film: nothing is put
+    /// back.
+    private func filmAppearance(_ reel: PromoReel, lang: String) {
+        openPromoSettingsRoot()
+        let row = app.buttons["settings.appearance"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no Appearance in Settings")
+        row.tap()
+        let card = app.descendants(matching: .any)["settings.theme-card.emerald"]
+        let apply = app.buttons["settings.theme-preview.apply"]
+        let dark = app.buttons["settings.theme.dark"]
+        let black = app.switches["settings.black"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "no themes")
+        shoot("04e-appearance", reel, first: "screen «\(appString("air_settings_appearance", lang))»") { mark in
+            mark("tap «\(card.label)»")
+            card.tap()
+            XCTAssertTrue(apply.waitForExistence(timeout: 5), "no Apply for the theme")
+            promoPause(1.4)
+            mark("tap «\(apply.label)»")
+            apply.tap()
+            promoPause(1.4)
+            mark("tap «\(dark.label)»: the dark theme")
+            dark.tap()
+            promoPause(1.8)
+            mark("tap «\(black.label)»: the black ground")
+            black.tap()
+            promoPause(1.2)
+        }
+    }
+
+    /// Film 4, the language: Arabic chosen in Settings, the app right to left, then the run's language again.
+    private func filmLanguage(_ reel: PromoReel, lang: String) {
+        openPromoSettingsRoot()
+        let row = app.buttons["settings.main.language"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "no Language in Settings")
+        let arabic = app.buttons["settings.language.ar"]
+        let own = app.buttons["settings.language." + lang]
+        let chats = app.buttons["air.tab.chats"]
+        shoot("04g-language", reel, first: "screen «\(appString("settings_title", lang))»") { mark in
+            mark("tap «\(row.label)»")
+            row.tap()
+            XCTAssertTrue(arabic.waitForExistence(timeout: 5), "no Arabic among the languages")
+            promoPause(1.4)
+            mark("tap «\(arabic.label)»")
+            arabic.tap()
+            waitForTheLanguage(arabic)
+            mark("Settings in Arabic, right to left")
+            promoPause(1.8)
+            mark("tap «\(chats.label)»: the list of chats in Arabic")
+            chats.tap()
+            promoPause(2.0)
+            mark("tap «\(app.settingsTab.label)»")
+            app.settingsTab.tap()
+            promoPause(1.0)
+            mark("tap «\(row.label)»")
+            row.tap()
+            XCTAssertTrue(own.waitForExistence(timeout: 5), "no \(lang) among the languages")
+            promoPause(1.2)
+            let ownName = own.label
+            mark("tap «\(ownName)»")
+            own.tap()
+            waitForTheLanguage(own)
+            mark("Settings in «\(ownName)» again")
+        }
+    }
+
+    /// Film 4, the lock: a PIN set on Settings > Privacy > Lock, its recovery key kept, the lock at once, the app away
+    /// and back on the lock screen, the PIN, and the app again. The PIN stays: the look is filmed with it set (a
+    /// rebuild of the app for a theme asks no PIN), and the run removes the app after the films.
+    private func filmLock(_ reel: PromoReel, lang: String) {
+        openLockSettings()
+        let pin = app.switches["air.security.pin"]
+        let kept = app.buttons["air.lock.recovery.kept"]
+        let interval = app.buttons["air.security.lock"]
+        let immediately = app.descendants(matching: .any)["air.security.lock.Immediately"]
+        shoot("04f-lock", reel, first: "screen «\(appString("air_security_lock", lang))»") { mark in
+            mark("tap «\(pin.label)»")
+            pin.tap()
+            XCTAssertTrue(app.buttons["1"].waitForExistence(timeout: 5), "no PIN keypad")
+            mark("the keypad: a new PIN")
+            promoPause(0.8)
+            pressPinAsAPerson(Self.lockPin)
+            mark("the PIN again")
+            promoPause(0.6)
+            pressPinAsAPerson(Self.lockPin)
+            XCTAssertTrue(kept.waitForExistence(timeout: 8), "no recovery key")
+            mark("the recovery key")
+            promoPause(2.0)
+            mark("tap «\(kept.label)»")
+            kept.tap()
+            _ = kept.waitForNonExistence(timeout: 5)
+            promoPause(1.0)
+            mark("tap «\(interval.label)»")
+            interval.tap()
+            XCTAssertTrue(immediately.waitForExistence(timeout: 5), "no lock at once")
+            promoPause(0.8)
+            mark("tap «\(immediately.label)»")
+            immediately.tap()
+            promoPause(1.0)
+            mark("Home: the app goes to the background")
+            XCUIDevice.shared.press(.home)
+            promoPause(1.5)
+            mark("the app again: the lock screen")
+            app.activate()
+            let lock = app.descendants(matching: .any)["air.pin.lock"]
+            XCTAssertTrue(lock.waitForExistence(timeout: 10), "no lock screen")
+            promoPause(1.2)
+            mark("the PIN typed")
+            pressPinAsAPerson(Self.lockPin)
+            mark("the app open again")
+        }
+    }
+
+    /// The root of Settings: its tab, and back from what was pushed in it.
+    private func openPromoSettingsRoot() {
+        XCTAssertTrue(app.returnToAir(), "not on the list of chats")
+        app.settingsTab.tap()
+        let back = app.navigationBars.buttons["BackButton"]
+        for _ in 0..<4 where back.waitForExistence(timeout: 1) && back.isHittable {
+            back.tap()
+        }
+        XCTAssertTrue(app.otherElements["settings.root"].waitForExistence(timeout: 5), "Settings did not open")
+        promoPause(0.8)
+    }
+
+    /// Waits until the language picked from `option` has rebuilt the app: the session comes back on the tab it was on,
+    /// Settings (ActiveSessionCoordinator), or on the list of chats.
+    private func waitForTheLanguage(_ option: XCUIElement) {
+        _ = option.waitForNonExistence(timeout: 10)
+        let settingsRoot = app.otherElements["settings.root"]
+        let deadline = Date().addingTimeInterval(60)
+        while !settingsRoot.exists, !app.airCommand.exists, Date() < deadline {
+            _ = settingsRoot.waitForExistence(timeout: 1)
+        }
+        XCTAssertTrue(settingsRoot.exists || app.airCommand.exists, "the app did not come back in its new language")
+    }
+
+    /// A quick reaction over the message held: the small button of `emoji`.
+    private func promoReaction(_ emoji: String) -> XCUIElement? {
+        let deadline = Date().addingTimeInterval(4)
+        repeat {
+            for candidate in app.buttons.matching(NSPredicate(format: "label == %@", emoji)).allElementsBoundByIndex
+                where candidate.exists && candidate.isHittable {
+                let box = candidate.frame
+                if box.width <= 60, box.height <= 60 {
+                    return candidate
+                }
+            }
+            usleep(200_000)
+        }
+        while Date() < deadline
+        return nil
+    }
+
+    /// Types `text` into `field` a letter at a time, as a person does.
+    private func typeAsAPerson(_ text: String, into field: XCUIElement) {
+        for character in text {
+            field.typeText(String(character))
+            usleep(120_000)
+        }
+    }
+
+    /// The PIN pressed a digit at a time, as a person does.
+    private func pressPinAsAPerson(_ pin: String) {
+        for digit in pin {
+            let key = app.buttons[String(digit)]
+            XCTAssertTrue(key.waitForExistence(timeout: 3), "no key \(digit)")
+            key.tap()
+            usleep(250_000)
+        }
+        usleep(600_000)
+    }
+
+    /// The pause of a person between two steps.
+    private func promoPause(_ seconds: TimeInterval) {
+        usleep(useconds_t(seconds * 1_000_000))
     }
 }
 

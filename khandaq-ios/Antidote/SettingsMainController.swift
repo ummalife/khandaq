@@ -120,7 +120,13 @@ class SettingsMainController: AirScrollController, QRViewerControllerDelegate {
             row("settings_about", "settings.about", icon: "info") { $0.settingsMainControllerShowAboutScreen($1) },
         ])
         #if DEBUG
-        addGroup([row("air_settings_debug", "settings.debug", icon: "settings") { $0.settingsMainControllerShowDebug($1) }])
+        // KHANDAQ (20.12.2026, the owner's promo films, DEMO_PROMO of the UI tests): a film shows Settings as a person
+        // has them, without the row of the Debug builds.
+        if !ProcessInfo.processInfo.arguments.contains("DEMO_PROMO") {
+            addGroup([row("air_settings_debug", "settings.debug", icon: "settings") {
+                $0.settingsMainControllerShowDebug($1)
+            }])
+        }
         #endif
         profileCard.setNetwork(networkState(), animated: false)
         networkObserver = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,

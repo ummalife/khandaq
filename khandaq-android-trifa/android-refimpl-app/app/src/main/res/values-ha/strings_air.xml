@@ -150,6 +150,7 @@
     <string name="air_compose_send">Aika</string>
     <string name="air_compose_attach">Haɗa fayil</string>
     <string name="air_attach_show_recent">Nuna hotunan baya-bayan nan</string>
+    <string name="air_attach_select_more">Zaɓi wasu</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Kan hanya: saƙo %1$d</item>
         <item quantity="other">Kan hanya: saƙonni %1$d</item>

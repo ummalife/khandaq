@@ -150,6 +150,7 @@
     <string name="air_compose_send">Жөнөтүү</string>
     <string name="air_compose_attach">Файл тиркөө</string>
     <string name="air_attach_show_recent">Акыркы сүрөттөрдү көрсөтүү</string>
+    <string name="air_attach_select_more">Дагы тандоо</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Жолдо: %1$d билдирүү</item>
         <item quantity="other">Жолдо: %1$d билдирүү</item>

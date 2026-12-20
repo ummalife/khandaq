@@ -30,6 +30,7 @@ because a matrix with no owner is a list, not an accountability.
 | `ACCESS_COARSE_LOCATION` | all | Same, when the user grants only approximate | `ShareLocationHelper` |
 | `READ_MEDIA_IMAGES` | 33+ | In-app media picker | `MediaSendPreviewHelper` |
 | `READ_MEDIA_VIDEO` | 33+ | In-app media picker | `MediaSendPreviewHelper` |
+| `READ_MEDIA_VISUAL_USER_SELECTED` | 34+ | The attach sheet's row of recent photos when the person lets the app read only the photos and videos they chose (Android 14's partial access, which counts as access); asked with the two above by the tile "Show recent photos", and again by "Select more", the first cell of the row while the access is partial, where the system lets them choose more or allow all | `RecentMediaAccess`, `AttachSheet` |
 | `WRITE_EXTERNAL_STORAGE` | ≤ 28 | Saving received media to the gallery, pre-scoped-storage | `HelperGeneric.export_stream_to_public_storage` |
 | `READ_EXTERNAL_STORAGE` | ≤ 32 | Reading a picked file, before `READ_MEDIA_*` existed | `MediaSendPreviewHelper` |
 

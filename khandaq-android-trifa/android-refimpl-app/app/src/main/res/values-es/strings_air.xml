@@ -159,6 +159,7 @@
     <string name="air_compose_send">Enviar</string>
     <string name="air_compose_attach">Adjuntar un archivo</string>
     <string name="air_attach_show_recent">Mostrar fotos recientes</string>
+    <string name="air_attach_select_more">Elegir más</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">En tránsito: %1$d mensaje</item>
         <item quantity="many">En tránsito: %1$d mensajes</item>

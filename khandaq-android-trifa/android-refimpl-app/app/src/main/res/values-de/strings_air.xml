@@ -150,6 +150,7 @@
     <string name="air_compose_send">Senden</string>
     <string name="air_compose_attach">Datei anhängen</string>
     <string name="air_attach_show_recent">Letzte Fotos anzeigen</string>
+    <string name="air_attach_select_more">Weitere auswählen</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Unterwegs: %1$d Nachricht</item>
         <item quantity="other">Unterwegs: %1$d Nachrichten</item>

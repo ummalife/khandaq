@@ -141,6 +141,7 @@
     <string name="air_compose_send">Hantar</string>
     <string name="air_compose_attach">Lampirkan fail</string>
     <string name="air_attach_show_recent">Tunjukkan foto terkini</string>
+    <string name="air_attach_select_more">Pilih lagi</string>
     <plurals name="air_tray_head_format">
         <item quantity="other">Dalam perjalanan: %1$d mesej</item>
     </plurals>

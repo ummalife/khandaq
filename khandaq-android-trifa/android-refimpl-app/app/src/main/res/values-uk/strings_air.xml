@@ -168,6 +168,7 @@
     <string name="air_compose_send">Надіслати</string>
     <string name="air_compose_attach">Прикріпити файл</string>
     <string name="air_attach_show_recent">Показати нещодавні фото</string>
+    <string name="air_attach_select_more">Вибрати ще</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">У дорозі: %1$d повідомлення</item>
         <item quantity="few">У дорозі: %1$d повідомлення</item>

@@ -150,6 +150,7 @@
     <string name="air_compose_send">Yuborish</string>
     <string name="air_compose_attach">Fayl biriktirish</string>
     <string name="air_attach_show_recent">So‘nggi suratlarni ko‘rsatish</string>
+    <string name="air_attach_select_more">Yana tanlash</string>
     <plurals name="air_tray_head_format">
         <item quantity="one">Yo‘lda: %1$d ta xabar</item>
         <item quantity="other">Yo‘lda: %1$d ta xabar</item>

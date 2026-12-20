@@ -684,11 +684,15 @@ release. Nothing is listed as tested without a run.
   found; a message that comes in under the search; an edit begun before it; Cyrillic and ß typed; dark; TalkBack
   on the counter; a phone.
 - MSG-09 on Android (20.12.2026, C03 Select): the bar of the messages picked in the place of the field, in unit
-  tests on the JVM only: the field, its line, the plate of a reply and of an edit in transit with Cancel sending,
+  tests on the JVM: the field, its line, the plate of a reply and of an edit in transit with Cancel sending,
   and the words in the field gone with Select and back as they were, the keyboard down; the bar's count in every
-  language at 360 with the font at 1.3. By hand first: an emulator window in a person's chat and in a group, Back,
-  Forward, Copy and Delete from the bar, Select over an open search, TalkBack on the buttons and the count, right
-  to left, the font at 1.3 and dark.
+  language at 360 with the font at 1.3. Used by hand on emulators: offline with Android 16 in Saved Messages and
+  in a group of one, and with a person between Android 11 and Android 13: the words of a draft, the plates of a
+  reply and of an edit (in the group too) and of an edit in transit with Cancel sending gone under Select and
+  back as they were, Back ending Select first, Reply and a swipe to reply ending it, Select over an open search
+  and its steps back after it, Copy, Forward and Delete from the bar, a tap on the message right above the one
+  picked picking it (no pill of reactions, no reaction), 360 dp with the font at 1.3 and dark in Swahili, right
+  to left in Arabic. By hand first: TalkBack on the buttons and the count; a phone.
 - MSG-09 on iOS (#111): no mark on the row of a folded caption, the mark on its photo, and no row of the log behind
   the bar of the messages picked, in a group and with a person, in unit tests on a simulator; not seen on a phone yet.
   By hand first: Select in a group with a photo and its caption among the newest messages, the bar of the picked over

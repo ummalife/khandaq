@@ -1132,6 +1132,7 @@ what differs from iOS, or is particular to Android, is listed here.
   with no count of its own; Back ends it first, and the field comes back with its words and the plate of a reply or
   an edit as they were, the keyboard down. Reply or Edit chosen there, or a swipe to reply, ends Select and shows
   the plate with the field. Over an open search the bar stands over its steps, which come back when Select ends.
+  Select has no pill of reactions: a reaction goes through the menu of a message, or React in the action mode's.
   It still opens beside the message (under it where there is room, the log never scrolled for it), and the
   items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
   which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.

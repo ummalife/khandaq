@@ -77,8 +77,6 @@ public class ToolbarActionMode implements ActionMode.Callback
     private boolean action_active = false;
     // KHANDAQ (0.2.60): the chat bar, hidden while the selection bar lies over it.
     private View hidden_toolbar = null;
-    // KHANDAQ (testers' ideas, 0.2.67): the seven quick reactions over the message held down (AirReactionBar).
-    private AirReactionBar reaction_bar = null;
 
     public ToolbarActionMode(Context context)
     {
@@ -93,7 +91,6 @@ public class ToolbarActionMode implements ActionMode.Callback
         mode.getMenuInflater().inflate(R.menu.toolbar_message_activity, menu); // Inflate the menu over action mode
         action_active = false;
         hide_chat_toolbar();
-        reaction_bar = new AirReactionBar(context);
         // KHANDAQ (task 19 B): the jump buttons hide in Select (docs/DESIGN-chatlist-badges.md §5).
         ChatBadgeJumps.setSelecting(true);
         // KHANDAQ (inbox #123): and so does the down button (docs/DESIGN-resume-position.md §6).
@@ -187,12 +184,10 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
             reactItem.setVisible(can_react);
         }
-        // KHANDAQ (testers' ideas, 0.2.67): the same reactions one tap away, in a bar over the message; asked
-        // again after every change of the selection (the chats invalidate this mode then). A pick ends it.
-        if (reaction_bar != null)
-        {
-            reaction_bar.update(can_react, mode::finish);
-        }
+        // KHANDAQ (redesign v2, C03 Select; design/DESIGN.md Select): no pill of reactions over the message picked, as
+        // there was from 0.2.67: it stood over the message above and took the tap that would pick it (an emulator
+        // with Android 16, 20.12.2026). The seven stand over the menu of a message held down; React stays in this
+        // bar's menu.
 
         // KHANDAQ (0.2.57, SPEC-community item 5): Report — exactly one message someone else wrote in a group
         final MenuItem reportItem = menu.findItem(R.id.action_report);
@@ -567,11 +562,6 @@ public class ToolbarActionMode implements ActionMode.Callback
         }
         ChatBadgeJumps.setSelecting(false);
         ChatResumeView.setSelecting(false);
-        if (reaction_bar != null)
-        {
-            reaction_bar.dismiss();
-            reaction_bar = null;
-        }
         try
         {
             // KHANDAQ: ALWAYS clear the selection + redraw when the action mode ends. This used to be

@@ -10,7 +10,9 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 19C, SET-03): Hide emoji of living beings takes the faces out of the quick reactions too, as on iOS
- * and the desktop: the heart, the hands and the fire stay. Every place that offers them reads them through it.
+ * and the desktop: the heart, the hands and the fire stay. Every place that offers them reads them through it: the
+ * pill over the menu of a message (AirReactionBar.pill in AirMessagePopup) and the React dialog. KHANDAQ (redesign
+ * v2, C03 Select): Select offers them through React in its menu only, the dialog's.
  */
 public class QuickReactionsLivingTest
 {
@@ -23,7 +25,7 @@ public class QuickReactionsLivingTest
     }
 
     @Test
-    public void the_bar_the_popup_and_the_dialog_follow_the_switch()
+    public void the_menus_pill_and_the_dialog_follow_the_switch()
     {
         assertFalse(java("AirReactionBar.java").contains("QUICK_REACTIONS"));
         assertFalse(java("AirMessagePopup.java").contains("QUICK_REACTIONS"));

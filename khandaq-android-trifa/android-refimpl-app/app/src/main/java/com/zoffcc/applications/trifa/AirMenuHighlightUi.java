@@ -152,6 +152,18 @@ final class AirMenuHighlightUi
             return MediaAlbumUi.positionOf(list, id) >= 0;
         }
 
+        /**
+         * KHANDAQ (QA 20.12.2026): the row of {@code id} on the screen of {@code view} now, or null when it is not
+         * there. The log binds its rows anew when it changes, so a row seen earlier may stand for another message.
+         */
+        @Nullable
+        View rowOf(final RecyclerView view, final long id)
+        {
+            final int at = MediaAlbumUi.positionOf(list, id);
+            final RecyclerView.ViewHolder holder = (at < 0) ? null : view.findViewHolderForAdapterPosition(at);
+            return (holder == null) ? null : holder.itemView;
+        }
+
         void watch(final RecyclerView.AdapterDataObserver changes)
         {
             adapter.registerAdapterDataObserver(changes);

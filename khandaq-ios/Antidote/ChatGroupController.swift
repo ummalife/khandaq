@@ -89,8 +89,8 @@ class ChatGroupController: PortraitChatController {
     fileprivate let timeFormatter: DateFormatter
     fileprivate var inputViewManager: ChatGroupInputViewManager?
 
-    // KHANDAQ (#99): locale-aware "Сегодня"/"Вчера"/full-date for the day separators (the group
-    // controller has no floating-date pill, so it owns its own formatter).
+    // KHANDAQ (#99): locale-aware "Today"/"Yesterday"/full-date for the day separators, and since inbox #178 for the
+    // floating day (dayWords).
     fileprivate lazy var daySeparatorFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = AppLanguage.locale
@@ -133,6 +133,9 @@ class ChatGroupController: PortraitChatController {
     fileprivate var newBelow = Set<String>()
     /// KHANDAQ (inbox #123): their count over the down button.
     fileprivate var newBelowBadge: AirCountBadge?
+    /// KHANDAQ (inbox #178, design/DESIGN.md "The floating day"): the day of the topmost message over the top of the log
+    /// while the person moves it, as in a conversation with one person.
+    let floatingDay = AirFloatingDay()
     fileprivate var tableViewToChatInputConstraint: Constraint!
     /// The log down to the steps of an open search, instead of the field or the bar of a group you may only read.
     fileprivate var tableViewToSearchStepsConstraint: Constraint!
@@ -378,6 +381,9 @@ class ChatGroupController: PortraitChatController {
             tableToReadOnlyConstraint = $0.bottom.equalTo(readOnlyBar.snp.top).constraint
         }
         tableToReadOnlyConstraint.deactivate()
+        // KHANDAQ (inbox #178): the floating day in the log's own frame, under the pinned strip and the card of Khandaq
+        // Community; the search in the header and the bar of Select, in the field's place, stay clear of it.
+        floatingDay.install(over: tableView, in: view)
 
         chatInputView.snp.makeConstraints {
             $0.leading.trailing.equalTo(view)
@@ -1721,6 +1727,23 @@ extension ChatGroupController: UITableViewDelegate {
             resumeHeld = nil
         }
         updateScrollDownButton()
+
+        // KHANDAQ (inbox #178): the day of the topmost message, only while the person moves the log: opening the group,
+        // a new message, a jump or a layout pass move it as well, and the plate would flash for nothing.
+        if scrollView === tableView {
+            floatingDay.logMoved(day: floatingDayWords(), byThePerson: scrollView.isDragging || scrollView.isDecelerating)
+        }
+    }
+
+    /// KHANDAQ (inbox #178): the words of the day of the topmost message on screen, as its day mark in the log writes
+    /// them (dayWords); nil while the log shows none. A row the table still holds after its message went reads nothing
+    /// (TF 143032).
+    func floatingDayWords() -> String? {
+        guard let row = AirFloatingDay.topmostRow(of: tableView, in: view),
+              let entry = messageEntryIfPresent(atDisplayIndex: row) else {
+            return nil
+        }
+        return dayWords(of: entry.message)
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
@@ -1930,7 +1953,12 @@ extension ChatGroupController: UITableViewDelegate {
                 return nil
             }
         }
-        // KHANDAQ (09.12.2026): our words for today and yesterday where the locale has none (relativeString).
+        return dayWords(of: message)
+    }
+
+    /// The words of the day `message` was written on, as the day marks of the log and the floating day (inbox #178)
+    /// write them. KHANDAQ (09.12.2026): our words for today and yesterday where the locale has none (relativeString).
+    func dayWords(of message: OCTMessageAbstract) -> String {
         return daySeparatorFormatter.relativeString(from: message.date())
     }
 

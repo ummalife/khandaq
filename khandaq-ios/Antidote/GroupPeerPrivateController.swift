@@ -63,6 +63,9 @@ class GroupPeerPrivateController: PortraitChatController {
     fileprivate var rowHeightsWidth: CGFloat = 0
     /// The messages that rise into the thread as their rows appear.
     fileprivate let arrivals = AirArrivals()
+    /// KHANDAQ (inbox #178, design/DESIGN.md "The floating day"): the day of the topmost message over the top of the
+    /// thread while the person moves it, as in the group's log.
+    let floatingDay = AirFloatingDay()
     /// KHANDAQ (14.12.2026): the menu of a message on a long press, as in the group's log (docs/MESSAGE-MENU.md).
     let reactionPopup = ChatReactionPopup()
     fileprivate var pins = ChatPins()
@@ -202,6 +205,8 @@ class GroupPeerPrivateController: PortraitChatController {
             $0.leading.trailing.equalTo(view)
             $0.bottom.equalTo(chatInputView.snp.top)
         }
+        // KHANDAQ (inbox #178): in the thread's own frame, under the band of no network.
+        floatingDay.install(over: tableView, in: view)
         chatInputView.snp.makeConstraints {
             $0.leading.trailing.equalTo(view)
             $0.bottom.equalTo(view.keyboardLayoutGuide.snp.top)
@@ -620,6 +625,14 @@ extension GroupPeerPrivateController: UITableViewDelegate {
         return height
     }
 
+    /// KHANDAQ (inbox #178): the day of the topmost message, only while the person moves the thread: opening it, a new
+    /// message or a layout pass move it as well, and the plate would flash for nothing.
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        guard scrollView === tableView else {
+            return
+        }
+        floatingDay.logMoved(day: floatingDayWords(), byThePerson: scrollView.isDragging || scrollView.isDecelerating)
+    }
 }
 
 // MARK: - The menu of a message
@@ -763,6 +776,15 @@ private extension GroupPeerPrivateController {
             return nil
         }
         return AirDayMark.text(for: date, locale: AppLanguage.locale, calendar: calendar)
+    }
+
+    /// KHANDAQ (inbox #178): the words of the day of the topmost message on screen, as its day mark writes them; nil
+    /// while the thread shows none, or only a row its message has left.
+    func floatingDayWords() -> String? {
+        guard let row = AirFloatingDay.topmostRow(of: tableView, in: view), row < messages.count else {
+            return nil
+        }
+        return AirDayMark.text(for: messages[row].date(), locale: AppLanguage.locale)
     }
 
     func runKey(forRow row: Int) -> AirRunKey {

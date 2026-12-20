@@ -4,6 +4,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
@@ -11,7 +13,11 @@ import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -39,8 +45,56 @@ final class GroupOutgoingCopy
     /** keyLike pattern of PREPARING_PREFIX: its "_" escaped, as LIKE reads it as any character. */
     private static final String PREPARING_LIKE = "kqngcprep\\_%";
 
+    /** How many rows {@link #SETTLED} keeps: a row read before its copy ended comes to the list within seconds. */
+    static final int SETTLED_KEPT = 32;
+    /**
+     * KHANDAQ (QA 20.12.2026, the 0.2.115 pass on Android 11, after #1905): the rows whose copy took another name or
+     * size ({@link #renamed}, {@link #complete}), by id, the latest last. A row read before that and handed to the list
+     * after complete() had drawn the row again still named the reserved place, where no file is: the photo stood blank.
+     * add_single_group_message_from_messge_id reads the row at once, then waits for the list while the preview is in
+     * front (the fragment is null until onResume), and a load of the log may read before the copy ends and show after
+     * it. The list puts such a row right as it takes it ({@link #settle}). Not private only so that a test can
+     * empty it.
+     */
+    static final Map<Long, Settled> SETTLED = Collections.synchronizedMap(
+            new LinkedHashMap<Long, Settled>(16, 0.75f, false)
+            {
+                @Override
+                protected boolean removeEldestEntry(final Map.Entry<Long, Settled> eldest)
+                {
+                    return size() > SETTLED_KEPT;
+                }
+            });
+
     private GroupOutgoingCopy()
     {
+    }
+
+    /** A row as a reader saw it before its copy ended (the reserved place, the size given at Send), and as it is. */
+    static final class Settled
+    {
+        final String readPath;
+        final long readSize;
+        final String fileName;
+        final String path;
+        final String text;
+        final long size;
+
+        Settled(final String readPath, final long readSize, final GroupMessage now)
+        {
+            this.readPath = readPath;
+            this.readSize = readSize;
+            this.fileName = now.file_name;
+            this.path = now.filename_fullpath;
+            this.text = now.text;
+            this.size = now.filesize;
+        }
+
+        /** Whether {@code row} was read before the copy ended: it names the reserved place at the size of then. */
+        boolean readBefore(final GroupMessage row)
+        {
+            return Objects.equals(row.filename_fullpath, readPath) && (row.filesize == readSize);
+        }
     }
 
     /** How a copy ended, and the size of a picked file found over the cap while it was copied (-1 when not). */
@@ -251,6 +305,7 @@ final class GroupOutgoingCopy
     static void drop(final GroupMessage m, final String copyPath)
     {
         HelperFiletransfer.delete_unfinished_outgoing_copy(copyPath, m.id);
+        SETTLED.remove(m.id);
         // A reply to it, written while it was copied, says it was deleted.
         HelperReply.rememberDeletedReplyTarget(m);
         try
@@ -278,6 +333,10 @@ final class GroupOutgoingCopy
      */
     static void renamed(final GroupMessage m, final File file, final String text)
     {
+        // As the row was read until now (the reserved place), for a reader that hands it to the list late (SETTLED).
+        final Settled before = SETTLED.get(m.id);
+        final String readPath = (before != null) ? before.readPath : m.filename_fullpath;
+        final long readSize = (before != null) ? before.readSize : m.filesize;
         m.file_name = file.getName();
         m.filename_fullpath = file.getAbsolutePath();
         m.text = text;
@@ -285,6 +344,7 @@ final class GroupOutgoingCopy
         {
             orma.updateGroupMessage().idEq(m.id).file_name(m.file_name).filename_fullpath(m.filename_fullpath)
                 .text(text).execute();
+            SETTLED.put(m.id, new Settled(readPath, readSize, m));
         }
         catch (Exception e)
         {
@@ -304,6 +364,9 @@ final class GroupOutgoingCopy
      */
     static void complete(final GroupMessage m, final long bytes, final String text)
     {
+        final Settled before = SETTLED.get(m.id);
+        final String readPath = (before != null) ? before.readPath : m.filename_fullpath;
+        final long readSize = (before != null) ? before.readSize : m.filesize;
         if (bytes != m.filesize)
         {
             m.filesize = bytes;
@@ -320,6 +383,21 @@ final class GroupOutgoingCopy
         try
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().idEq(m.id).toList();
+            if ((rows != null) && !rows.isEmpty())
+            {
+                // KHANDAQ (QA 20.12.2026): before the list is told, so that a row read before and handed to it late
+                // is put right (settle). A row as it was read needs nothing.
+                final GroupMessage now = rows.get(0);
+                final Settled settled = new Settled(readPath, readSize, now);
+                if (settled.readBefore(now))
+                {
+                    SETTLED.remove(m.id);
+                }
+                else
+                {
+                    SETTLED.put(m.id, settled);
+                }
+            }
             final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
             if ((rows != null) && !rows.isEmpty() && (fragment != null) && (m.group_identifier != null)
                 && m.group_identifier.equalsIgnoreCase(fragment.current_group_id))
@@ -332,6 +410,40 @@ final class GroupOutgoingCopy
             Log.i(TAG, "complete:read:EE:" + e.getMessage());
         }
         HelperGroup.refresh_group_file_row(m.group_identifier, m.msg_id_hash);
+    }
+
+    /**
+     * KHANDAQ (QA 20.12.2026): a row as the list takes it (GroupMessagelistAdapter: add_item, add_list_clear,
+     * update_item). One read before its copy ended, which names the reserved place at the size of then, takes its
+     * copy's name, line and size; any other row stays as it is. Main thread.
+     */
+    static void settle(@Nullable final GroupMessage row)
+    {
+        if ((row == null) || SETTLED.isEmpty())
+        {
+            return;
+        }
+        final Settled settled = SETTLED.get(row.id);
+        if ((settled != null) && settled.readBefore(row))
+        {
+            row.file_name = settled.fileName;
+            row.filename_fullpath = settled.path;
+            row.text = settled.text;
+            row.filesize = settled.size;
+        }
+    }
+
+    /** {@link #settle} for each row of a log the list takes. */
+    static void settleAll(@Nullable final List<GroupMessage> rows)
+    {
+        if ((rows == null) || SETTLED.isEmpty())
+        {
+            return;
+        }
+        for (final GroupMessage row : rows)
+        {
+            settle(row);
+        }
     }
 
     /**

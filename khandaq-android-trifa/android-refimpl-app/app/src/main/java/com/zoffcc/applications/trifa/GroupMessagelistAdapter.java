@@ -349,6 +349,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
         try
         {
+            // KHANDAQ (QA 20.12.2026): a row of the log read before its copy ended takes its copy's name and size.
+            GroupOutgoingCopy.settleAll(new_items);
             // KHANDAQ: skip the full rebuild when nothing visible changed — a blind
             // notifyDataSetChanged() blanks every media thumbnail (Glide reload) and makes the
             // whole chat blink on each onResume / delayed refresh.
@@ -536,6 +538,9 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             {
                 return;
             }
+            // KHANDAQ (QA 20.12.2026): a row read before its copy ended, handed over after it, takes its copy's name
+            // and size: it named the reserved place, where no file is (add_single_group_message_from_messge_id).
+            GroupOutgoingCopy.settle(new_item);
 
             final int insertPos = GroupMessageLayoutHelper.sortedInsertIndex(this.messagelistitems, new_item);
             this.messagelistitems.add(insertPos, new_item);
@@ -699,6 +704,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
 
         try
         {
+            // KHANDAQ (QA 20.12.2026): as add_item, a row read before its copy ended.
+            GroupOutgoingCopy.settle(new_item);
             Iterator it = this.messagelistitems.iterator();
             while (it.hasNext())
             {

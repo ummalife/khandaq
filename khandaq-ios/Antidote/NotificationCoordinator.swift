@@ -406,9 +406,27 @@ extension NotificationCoordinator {
 
     static func authorizationStatus(_ done: @escaping (UNAuthorizationStatus) -> Void) {
         UNUserNotificationCenter.current().getNotificationSettings { settings in
+            #if DEBUG
+            let process = ProcessInfo.processInfo
+            let testHost = SessionAutoLogin.isTestHost(arguments: process.arguments, environment: process.environment)
+            guard putsTheQuestion(settings.authorizationStatus, testHost: testHost) else {
+                return
+            }
+            #endif
             done(settings.authorizationStatus)
         }
     }
+
+    #if DEBUG
+    /// KHANDAQ (21.12.2026, main: the unit tests on any simulator): whether a request of the app goes on to the system
+    /// (whenTheSystemAsks with the system's status). Not in the host of the unit tests while the question has no
+    /// answer: nobody answers it in a run, and iOS's alert keeps the app out of front for the rest of it, where the
+    /// lock, which asks only in front, never shows (the tests of the lock on a simulator the app was never asked on).
+    /// Where the question has an answer, the host goes on as a person's start does.
+    static func putsTheQuestion(_ status: UNAuthorizationStatus, testHost: Bool) -> Bool {
+        return !(testHost && status == .notDetermined)
+    }
+    #endif
 }
 
 // MARK: Notifications

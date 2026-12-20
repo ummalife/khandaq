@@ -892,6 +892,34 @@ final class UpdateCheckTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (21.12.2026, main): the host of the unit tests puts no question of the system up while it has no answer
+    /// (iOS's alert, which nobody answers in a run, kept the app out of front on a simulator it was never asked on, and
+    /// the lock never showed); a person's start does, and an answer given lets every start go on as before. The
+    /// system's status reaches whenTheSystemAsks through the rule, and only in Debug builds.
+    func testTheHostOfTheUnitTestsPutsNoQuestionNobodyAnswers() throws {
+        XCTAssertFalse(NotificationCoordinator.putsTheQuestion(.notDetermined, testHost: true))
+        XCTAssertTrue(NotificationCoordinator.putsTheQuestion(.notDetermined, testHost: false), "a person's start")
+        for status: UNAuthorizationStatus in [.authorized, .denied, .provisional, .ephemeral] {
+            XCTAssertTrue(NotificationCoordinator.putsTheQuestion(status, testHost: true), "status \(status.rawValue)")
+            XCTAssertTrue(NotificationCoordinator.putsTheQuestion(status, testHost: false), "status \(status.rawValue)")
+        }
+
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent("Antidote/NotificationCoordinator.swift")
+        let source = try String(contentsOf: file, encoding: .utf8)
+        let provider = try XCTUnwrap(source.range(of: "static func authorizationStatus("))
+        let rest = source[provider.upperBound...]
+        let debug = try XCTUnwrap(rest.range(of: "#if DEBUG"))
+        let rule = try XCTUnwrap(rest.range(of: "guard putsTheQuestion(settings.authorizationStatus"))
+        let end = try XCTUnwrap(rest.range(of: "#endif"))
+        let done = try XCTUnwrap(rest.range(of: "done(settings.authorizationStatus)"))
+        XCTAssertLessThan(debug.lowerBound, rule.lowerBound, "the rule stands outside #if DEBUG")
+        XCTAssertLessThan(rule.lowerBound, end.lowerBound, "the rule stands outside #if DEBUG")
+        XCTAssertLessThan(end.lowerBound, done.lowerBound, "the status goes on before the rule")
+    }
+
     func testBothRequestsOfTheAppGoThroughTheMarkAndTheBackgroundEndsTheVisit() throws {
         let app = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests

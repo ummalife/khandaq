@@ -10,8 +10,9 @@ claim about behaviour, so this tries it:
      signs with that one (so the refusal is not the only thing it can do).
   2. site_apk.py on real APKs, made by aapt2 and signed by apksigner with keys made by keytool for this run: unsigned,
      signed with v1 alone, with an Android debug key, with another key, by two signers, with Google Play's automatic
-     protection in the manifest, debuggable, another package, another versionCode or versionName: each refused for its
-     own reason; the release's APK let through. The key that stands for the Play App Signing key here is this run's,
+     protection in the manifest or (20.12.2026) in the code of a dex alone, debuggable, another package, another
+     versionCode or versionName: each refused for its own reason; the release's APK let through, also with a dex of
+     clean code. The key that stands for the Play App Signing key here is this run's,
      handed to the check as its certificate; the command line, which knows only Google Play's, refuses an APK of it.
   3. The step of deploy-site.sh that stages the APK (stage_site_apk), taken from the script and run in a scratch
      checkout whose site_apk.py trusts this run's key: a file that fails stops the deploy with nothing staged and the
@@ -42,6 +43,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -200,6 +202,15 @@ class Kit:
         self.run(str(self.tools / "aapt2"), "link", "-o", str(out), "-I", str(self.jar), "--manifest", str(manifest))
         return out
 
+    def with_code(self, unsigned: Path, name: str, dex: dict[str, bytes]) -> Path:
+        """A copy of an unsigned APK with these dex files in it: its manifest and its other names stay as they were."""
+        out = self.work / f"{name}-unsigned.apk"
+        shutil.copyfile(unsigned, out)
+        with zipfile.ZipFile(out, "a") as archive:
+            for entry, code in dex.items():
+                archive.writestr(entry, code)
+        return out
+
     def sign(self, unsigned: Path, name: str, *keys: Path, schemes: tuple[str, ...] = ()) -> Path:
         out = self.work / f"{name}.apk"
         command = [str(self.tools / "apksigner"), "sign"]
@@ -217,8 +228,13 @@ def check_real_apks(kit: Kit, root: Path) -> tuple[Path, str, dict[str, Path]]:
     debug, _ = kit.key("debug", "CN=Android Debug,O=Android,C=US")
     other, _ = kit.key("other", "CN=Khandaq Other Test")
     plain = kit.unsigned("plain")
+    clean_code = site_apk.fake_dex("Lcom/zoffcc/applications/trifa/MainActivity;", "Ljava/lang/Object;")
     apks = {
         "good": kit.sign(plain, "good", site),
+        "good with code": kit.sign(kit.with_code(plain, "code-clean", {"classes.dex": clean_code}), "code-clean", site),
+        "the license check in the code": kit.sign(kit.with_code(plain, "code-pairip", {
+            "classes.dex": clean_code,
+            "classes2.dex": site_apk.fake_dex("Ljava/lang/Object;", site_apk.LICENSE_CLASS)}), "code-pairip", site),
         "unsigned": plain,
         "v1 alone": kit.sign(plain, "v1", site, schemes=("--v1-signing-enabled", "true", "--v2-signing-enabled",
                                                          "false", "--v3-signing-enabled", "false")),
@@ -238,6 +254,7 @@ def check_real_apks(kit: Kit, root: Path) -> tuple[Path, str, dict[str, Path]]:
         "another key": "not the Play App Signing certificate",
         "two signers": "2 signers in its v2 block",
         "automatic protection": "com.pairip.application.Application",
+        "the license check in the code": f"classes2.dex ({site_apk.LICENSE_CLASS})",
         "debuggable": "debuggable",
         "another package": "the package is 'org.khandaq.messenger'",
         "another versionCode": "versionCode 10930",
@@ -246,6 +263,8 @@ def check_real_apks(kit: Kit, root: Path) -> tuple[Path, str, dict[str, Path]]:
     facts, errors = site_apk.check(apks["good"], root, kit.tools, site_cert)
     expect(not errors and facts.version_code == VERSION_CODE and facts.version_name == VERSION_NAME,
            f"the release's APK, signed with this run's stand-in for the Play key, was refused: {errors}")
+    facts, errors = site_apk.check(apks["good with code"], root, kit.tools, site_cert)
+    expect(not errors and not facts.pairip, f"the release's APK with a dex of clean code was refused: {errors}")
     for name, needle in needles.items():
         _, errors = site_apk.check(apks[name], root, kit.tools, site_cert)
         expect(any(needle in error for error in errors), f"{name}: not refused for {needle!r}: {errors}")
@@ -329,7 +348,8 @@ def check_deploy_step(work: Path, script: str, good: Path, certificate: str, apk
            f"the deploy with no APK: {done.returncode}, {done.stdout!r}, {done.stderr.strip()[-200:]!r}")
     done = run(None, str(work / "nowhere.apk"))
     expect(done.returncode != 0 and unchanged(), "the deploy went on with KHANDAQ_ANDROID_APK naming no file")
-    for name in ("unsigned", "the debug key", "another key", "automatic protection", "another versionCode"):
+    for name in ("unsigned", "the debug key", "another key", "automatic protection", "the license check in the code",
+                 "another versionCode"):
         done = run(apks[name])
         expect(done.returncode != 0 and "STAGED" not in done.stdout and unchanged(),
                f"the deploy staged an APK with {name}: {done.returncode}, {done.stdout!r}")

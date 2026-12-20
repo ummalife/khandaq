@@ -6274,7 +6274,8 @@ extension SwipeAndLanguageUITests {
     /// requests to the run and of the moments of each film (PromoReel): the run films the simulator from
     /// <film>.start.request to <film>.stop.request. First it refuses the app the microphone (prepare.request): no film
     /// is made without that. setUp launched nothing, so the first film starts on the home screen, before the first
-    /// launch of a new install.
+    /// launch of a new install. The look goes last and nothing is put back: in the first window of 20.12 the put-back,
+    /// three quick taps of which the first rebuilds the app, left the app never at rest, and the films after it unmade.
     func testPromoWalks() {
         let env = ProcessInfo.processInfo.environment
         let lang = env["KHANDAQ_UITEST_LANG"] ?? "en"
@@ -6310,9 +6311,9 @@ extension SwipeAndLanguageUITests {
         filmMention(reel, member: people.bilal, words: texts.groupWords)
         XCTAssertTrue(openConversation(with: people.bilal), "no conversation with \(people.bilal)")
         filmCall(reel)
-        filmAppearance(reel, lang: lang)
         filmLanguage(reel, lang: lang)
         filmLock(reel, lang: lang)
+        filmAppearance(reel, lang: lang)
     }
 
     /// Films `body` into <name>.mp4: the run starts filming, the first screen stands a moment, `body` marks its moments
@@ -6563,8 +6564,8 @@ extension SwipeAndLanguageUITests {
         }
     }
 
-    /// Film 4, the look: a theme chosen and applied, the dark theme, the black ground. Put back after the film, so the
-    /// next films are in the app's own look.
+    /// Film 4, the look: a theme chosen and applied, the dark theme, the black ground. The last film: nothing is put
+    /// back.
     private func filmAppearance(_ reel: PromoReel, lang: String) {
         openPromoSettingsRoot()
         let row = app.buttons["settings.appearance"]
@@ -6590,13 +6591,6 @@ extension SwipeAndLanguageUITests {
             black.tap()
             promoPause(1.2)
         }
-        black.tap()
-        app.buttons["settings.theme.system"].tap()
-        app.descendants(matching: .any)["settings.theme-card.air"].tap()
-        if apply.waitForExistence(timeout: 5) {
-            apply.tap()
-        }
-        promoPause(1)
     }
 
     /// Film 4, the language: Arabic chosen in Settings, the app right to left, then the run's language again.
@@ -6636,7 +6630,8 @@ extension SwipeAndLanguageUITests {
     }
 
     /// Film 4, the lock: a PIN set on Settings > Privacy > Lock, its recovery key kept, the lock at once, the app away
-    /// and back on the lock screen, the PIN, and the app again. The last film: the PIN stays.
+    /// and back on the lock screen, the PIN, and the app again. The PIN stays: the look is filmed with it set (a
+    /// rebuild of the app for a theme asks no PIN), and the run removes the app after the films.
     private func filmLock(_ reel: PromoReel, lang: String) {
         openLockSettings()
         let pin = app.switches["air.security.pin"]

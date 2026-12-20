@@ -407,8 +407,10 @@ final class AirInviteRow: UIControl {
 }
 
 /// KHANDAQ (redesign v2, C06): the round mark of a row that can be chosen, drawn as a circle: a ring in the strong line
-/// colour, or, when on, a disc in the action colour with the check in its label colour. A layer with corners of half
-/// its side drew a rounded square in the pictures of the screen.
+/// colour, or, when on, a disc of the switch's action colour (switch-on) under a white check (fixed-white), as the
+/// check of a row in Select of chats (AirRowCell) and of messages (the tint of the log) has it. A layer with corners
+/// of half its side drew a rounded square in the pictures of the screen. KHANDAQ (20.12.2026, main): it was the accent
+/// under on-accent, a pale disc with a dark check in the dark theme, unlike every other check of a choice.
 final class AirRoundMark: UIView {
     var isOn = false {
         didSet {
@@ -429,7 +431,7 @@ final class AirRoundMark: UIView {
         contentMode = .redraw
         isUserInteractionEnabled = false
         isAccessibilityElement = false
-        check.tintColor = KQColor.onAccent
+        check.tintColor = KQColor.fixedWhite
         check.contentMode = .scaleAspectFit
         check.isHidden = true
         addSubview(check)
@@ -453,7 +455,7 @@ final class AirRoundMark: UIView {
     override func draw(_ rect: CGRect) {
         let circle = AirRoundMark.circle(in: bounds)
         if isOn {
-            KQColor.accent.setFill()
+            KQColor.switchOn.setFill()
             UIBezierPath(ovalIn: circle).fill()
         }
         else {

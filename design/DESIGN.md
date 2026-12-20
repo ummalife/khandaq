@@ -89,9 +89,10 @@ Rules on top of the generated palette below:
   `switch-on` is the action colour too: `accent` in the light theme, a darker `#42769e` in the dark one,
   where the white knob keeps 4.5:1 (the kit's `#94cbf7` gave it less than 3:1). The round check of a
   choice is the same: `switch-on` under a white mark (`fixed-white`, 4.5:1 in every palette), a ring of
-  `line-strong` while not chosen: a chat chosen in the list or marked in the forward picker (Android since
-  20.12.2026; it was `accent` under `on-accent`, as iOS's forward picker still is, while iOS's Select of
-  chats and of messages has it). Icons are drawn at the
+  `line-strong` while not chosen: a chat chosen in the list or marked in the forward picker (Android, and
+  on iOS the round mark of the forward picker, of the groups a file goes to and of Invite, since
+  20.12.2026; it was `accent` under `on-accent`, while iOS's Select of chats and of messages had it).
+  Icons are drawn at the
   kit's line of 1.8 (`stroke.icon`, 1.7 before). A text field, the
   search field and the composer stand on `field-fill`; `sunken` keeps its darker dark side, where a
   switch is drawn (the kit's seven contrast conflicts and their resolution are in the kit's

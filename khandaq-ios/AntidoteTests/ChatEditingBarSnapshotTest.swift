@@ -14,10 +14,23 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     private var shown: UIWindow?
     /// What the buttons of the bars of Select call: nothing is pressed.
     private let selectTarget = SelectBarTarget()
+    /// The direction the views coming into a window were given before the test (TestViewDirection), put back after it.
+    private var directionBefore: [UISemanticContentAttribute] = []
+
+    override func setUp() {
+        super.setUp()
+        directionBefore = [TestViewDirection.views, TestViewDirection.tables, TestViewDirection.collections]
+        direction(.forceLeftToRight)
+    }
 
     override func tearDown() {
         shown?.isHidden = true
         shown = nil
+        if directionBefore.count == 3 {
+            TestViewDirection.views = directionBefore[0]
+            TestViewDirection.tables = directionBefore[1]
+            TestViewDirection.collections = directionBefore[2]
+        }
         super.tearDown()
     }
 
@@ -212,6 +225,11 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     /// lays it (edge to edge with the field), on the log's ground: two messages picked, then 128. The bars stand in the
     /// view of a screen, as in a conversation, whose margins keep their buttons off the edges.
     private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool, group: Bool = false) -> UIView {
+        // Each view comes into the window turned the way of the picture, as the app's appearance proxy turns it while
+        // the app's language runs against the phone's. With no direction given, as in a run where no test before had
+        // picked a language, Delete and Forward stood 8 points from the edges right to left instead of 19 (window
+        // ihr1, 20.12.2026).
+        direction(rightToLeft ? .forceRightToLeft : .forceLeftToRight)
         let width: CGFloat = 390
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 400))
         window.overrideUserInterfaceStyle = style
@@ -385,6 +403,13 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
         return unsafeBitCast(cls, to: type)
+    }
+
+    /// The direction the views are given as they come into a window, as in AttachSheetSnapshotTest.
+    private func direction(_ attribute: UISemanticContentAttribute) {
+        TestViewDirection.views = attribute
+        TestViewDirection.tables = attribute
+        TestViewDirection.collections = attribute
     }
 }
 

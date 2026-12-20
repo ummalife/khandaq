@@ -538,6 +538,9 @@ final class AirUi
     /**
      * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list): a ring while not
      * chosen; filled with the action colour, with a check in on-accent (redesign v2, as the kit marks a choice).
+     * KHANDAQ (20.12.2026, C03 Select): the fill is switch-on under a white check, as iOS marks a choice and
+     * design/DESIGN.md names it: the action colour, darker than accent in the dark theme, where white keeps 4.5:1 on it
+     * in every palette. It was accent under on-accent, light blue under navy in the dark theme.
      */
     static void drawRoundCheck(final Context context, final ImageView check, final boolean marked)
     {
@@ -545,9 +548,9 @@ final class AirUi
         round.setShape(GradientDrawable.OVAL);
         if (marked)
         {
-            round.setColor(color(context, R.color.kq_accent));
+            round.setColor(color(context, R.color.kq_switch_on));
             check.setImageResource(R.drawable.kq_ic_check);
-            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_accent)));
+            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_fixed_white)));
         }
         else
         {

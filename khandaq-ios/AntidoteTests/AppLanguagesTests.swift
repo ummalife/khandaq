@@ -171,7 +171,9 @@ final class AppLanguagesTests: XCTestCase {
     /// KHANDAQ (18.12.2026): AppLanguage's hand for the views' direction is empty in the app, as it started as the host
     /// of these tests, and the tests' own (TestViewDirection): an Arabic pick in this English process goes to it, not
     /// to UIKit's appearance proxy; with it a view takes the direction as it comes into a window, a direction set on
-    /// the view stays, one it took follows a later one, and a table takes that of the tables.
+    /// the view stays, one it took follows a later one, and a table takes that of the tables. KHANDAQ (20.12.2026):
+    /// where the app came up in a language an earlier run left stored and gave the proxy its direction, the proxy
+    /// gives what the hand gives (TestViewDirection.proxyFollowsTheHand).
     func testTheViewsTakeTheDirectionFromTheTestsHandAsFromTheProxy() throws {
         XCTAssertTrue(TestViewDirection.appLeftTheHandEmpty, "the app put a hand of its own in AppLanguage")
         // Where a later iOS has no place for the hand, the tests go back to UIKit's proxy, which this check cannot
@@ -191,6 +193,11 @@ final class AppLanguagesTests: XCTestCase {
         AppLanguage.set("ar")
         XCTAssertEqual(TestViewDirection.views, .forceRightToLeft, "an Arabic pick did not reach the tests' hand")
         XCTAssertEqual(TestViewDirection.bars, .forceRightToLeft)
+        if TestViewDirection.proxyFollowsTheHand {
+            XCTAssertEqual(UIView.appearance().semanticContentAttribute, .forceRightToLeft,
+                           "the proxy kept the direction the app came up in")
+            XCTAssertEqual(UINavigationBar.appearance().semanticContentAttribute, .forceRightToLeft)
+        }
 
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
         let holder = UIView()

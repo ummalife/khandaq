@@ -54,34 +54,40 @@ final class AntidoteTestsPrincipal: NSObject, XCTestObservation {
 /// on every view that came into a window, from the first test that set it to the end of the run, and the windows of the
 /// unit tests ran out of time (window dirtwo, 18.12.2026); this costs a comparison.
 enum TestViewDirection {
-    /// Each value goes to UIKit's appearance proxy of its kind instead when the hand could not be put in (`mode`).
+    /// Each value goes to UIKit's appearance proxy of its kind as well where the hand could not be put in (`mode`), the
+    /// proxy then giving it alone, and where the app gave the proxy a direction before the hand was put in
+    /// (`proxyFollowsTheHand`).
     static var views: UISemanticContentAttribute = .unspecified {
         didSet {
-            if mode == .proxy {
+            if proxyTakesEachValue {
                 UIView.appearance().semanticContentAttribute = views
             }
         }
     }
     static var bars: UISemanticContentAttribute = .unspecified {
         didSet {
-            if mode == .proxy {
+            if proxyTakesEachValue {
                 UINavigationBar.appearance().semanticContentAttribute = bars
             }
         }
     }
     static var tables: UISemanticContentAttribute = .unspecified {
         didSet {
-            if mode == .proxy {
+            if proxyTakesEachValue {
                 UITableView.appearance().semanticContentAttribute = tables
             }
         }
     }
     static var collections: UISemanticContentAttribute = .unspecified {
         didSet {
-            if mode == .proxy {
+            if proxyTakesEachValue {
                 UICollectionView.appearance().semanticContentAttribute = collections
             }
         }
+    }
+
+    private static var proxyTakesEachValue: Bool {
+        return mode == .proxy || proxyFollowsTheHand
     }
 
     /// Who gives the views the direction: the tests' hand, or UIKit's proxy where this iOS has no place for the hand.
@@ -97,6 +103,16 @@ enum TestViewDirection {
 
     /// Whether the app, started as the host of the tests, had left AppLanguage's hand empty: it is the tests' alone.
     private(set) static var appLeftTheHandEmpty = false
+
+    /// KHANDAQ (20.12.2026): whether UIKit's proxy gives the views what the hand gives, the hand being in. The app came
+    /// up in a language an earlier run of the tests on the simulator left stored (AppLanguage.set), running the other
+    /// way than this process (a second run, in the other language), and AppLanguage gave the proxy its direction
+    /// before the hand was put in. The proxy kept that direction while the hand gave the tests' own, and a view the
+    /// proxy reached before the hand kept it too: on iOS 27 the title of a conversation, the custom view of an item
+    /// of the bar, the way back standing after the name and pointing the other way in a bar laid out the right way
+    /// (windows ihr7 and ihr8, 20.12.2026). The proxy is on in such a process from its start, so following the hand
+    /// costs nothing more; a process that came up in its own direction leaves it off.
+    private(set) static var proxyFollowsTheHand = false
 
     private static var installed = false
     private static var givenKey = 0
@@ -125,6 +141,20 @@ enum TestViewDirection {
             print(words)
             NSLog("%@", words)
             return
+        }
+        // AppLanguage gives the four proxies together (giveViews); the getter tells what UIView's holds, nothing if
+        // the app came up in the direction of the process.
+        if UIView.appearance().semanticContentAttribute != .unspecified {
+            proxyFollowsTheHand = true
+            UIView.appearance().semanticContentAttribute = views
+            UINavigationBar.appearance().semanticContentAttribute = bars
+            UITableView.appearance().semanticContentAttribute = tables
+            UICollectionView.appearance().semanticContentAttribute = collections
+            let words = "KHANDAQ: the app came up in a language left stored by an earlier run, against the direction "
+                + "of this process, and gave it to UIKit's appearance proxy: the proxy gives what the tests' hand "
+                + "gives from here (TestViewDirection)"
+            print(words)
+            NSLog("%@", words)
         }
         AppLanguage.givesViewsDirection = { direction in
             views = direction

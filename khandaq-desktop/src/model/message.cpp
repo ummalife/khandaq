@@ -25,10 +25,13 @@
 
 #include <algorithm>
 #include <cassert>
+#include <utility>
 
 namespace {
     /** The least room the first part keeps for the words of a reply: one UTF-8 character. */
     constexpr uint64_t replyWordsRoom = 4;
+    /** How far ahead of the clock a last stamp may be and still be followed (Air::EntryStamps). */
+    constexpr qint64 entryStampLeadMs = 1000;
 
     QStringList splitMessage(const QString& message, uint64_t maxLength)
     {
@@ -120,7 +123,9 @@ std::vector<Message> MessageProcessor::processOutgoingMessage(bool isAction, QSt
 
     ret.reserve(splitMsgs.size());
 
-    QDateTime timestamp = QDateTime::currentDateTime();
+    // The parts of one text share its date, as they did; two texts written within one millisecond
+    // do not (Air::EntryStamps).
+    QDateTime timestamp = stamps.nextNow();
     std::transform(splitMsgs.begin(), splitMsgs.end(), std::back_inserter(ret),
                    [&](const QString& part) {
                        Message message;
@@ -135,6 +140,24 @@ std::vector<Message> MessageProcessor::processOutgoingMessage(bool isAction, QSt
                    });
 
     return ret;
+}
+
+qint64 Air::EntryStamps::next(qint64 nowMs)
+{
+    const bool followLast = last >= nowMs && last - nowMs < entryStampLeadMs;
+    last = followLast ? last + 1 : nowMs;
+    return last;
+}
+
+QDateTime Air::EntryStamps::nextNow()
+{
+    const qint64 nowMs = clock ? clock() : QDateTime::currentMSecsSinceEpoch();
+    return QDateTime::fromMSecsSinceEpoch(next(nowMs));
+}
+
+void Air::EntryStamps::setClock(std::function<qint64()> now)
+{
+    clock = std::move(now);
 }
 
 qint64 Air::shownTimeMs(bool ours, qint64 sentMs, qint64 arrivedMs)
@@ -161,7 +184,7 @@ QDateTime shownTime(const Message& message)
  */
 Message MessageProcessor::processIncomingCoreMessage(bool isAction, QString const& message)
 {
-    QDateTime timestamp = QDateTime::currentDateTime();
+    QDateTime timestamp = stamps.nextNow();
     auto ret = Message{};
     ret.isAction = isAction;
     ret.content = message;
@@ -214,7 +237,7 @@ Message MessageProcessor::processIncomingExtMessage(const QString& content)
     // intelligent anyways
     assert(detectingMentions == false);
     auto message = Message();
-    message.timestamp = QDateTime::currentDateTime();
+    message.timestamp = stamps.nextNow();
     message.content = content;
     message.extensionSet |= ExtensionType::messages;
 

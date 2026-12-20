@@ -472,6 +472,7 @@ private slots:
     void aPastedPictureWaitsBehindTheEdit();
     void anEntryNoLongerOursToEditEndsTheEditUnsent();
     void anEntryThatEndsTakesItsReplyAndItsEditTheWordsStay();
+    void twoEntriesOfOneMillisecondAreRepliedToApart();
     void theLatestTimeIsThatOfAnEntryLeft();
     void thePictureGoesBeforeItsWords();
     void aPictureOverTheFieldIsSavedBeforeItsCaption();
@@ -1326,6 +1327,42 @@ void TestNotesForm::anEntryThatEndsTakesItsReplyAndItsEditTheWordsStay()
     QVERIFY(editForm->edits.isEmpty());
     QCOMPARE(editField->toPlainText(), QStringLiteral("on my way\nSee you at seven"));
     editField->clear();
+}
+
+/**
+ * KHANDAQ (20.12.2026, the Linux check of 0.2.115): two entries written within one millisecond are
+ * replied to apart: each is dated a millisecond of its own (Air::EntryStamps), so each has an id of
+ * its own (ChatWidget::replyLocalId), and the end of the one leaves the reply to the other. They
+ * had one id: anEntryThatEndsTakesItsReplyAndItsEditTheWordsStay failed whenever its two entries
+ * were written in one millisecond.
+ */
+void TestNotesForm::twoEntriesOfOneMillisecondAreRepliedToApart()
+{
+    const qint64 frozen = QDateTime::currentMSecsSinceEpoch();
+    editDispatcher->setClock([frozen] { return frozen; });
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("Bring the books"));
+    const ChatLogIdx first{editLog->getNextIdx().get() - 1};
+    std::ignore = editDispatcher->sendMessage(false, QStringLiteral("See you at six"));
+    const ChatLogIdx second{editLog->getNextIdx().get() - 1};
+    editDispatcher->setClock(nullptr);
+
+    const ChatLogItem& firstEntry = editLog->at(first);
+    const ChatLogItem& secondEntry = editLog->at(second);
+    QCOMPARE(secondEntry.getTimestamp().toMSecsSinceEpoch(),
+             firstEntry.getTimestamp().toMSecsSinceEpoch() + 1);
+    QVERIFY(ChatWidget::replyLocalId(firstEntry) != ChatWidget::replyLocalId(secondEntry));
+
+    for (const bool toFirst : {true, false}) {
+        const ChatLogIdx answered = toFirst ? first : second;
+        const ChatLogIdx other = toFirst ? second : first;
+        QVERIFY(editForm->replyTo(answered));
+        editForm->autoDeleteGone(other);
+        QVERIFY2(editBar->hasQuote() && editBar->isReply(),
+                 toFirst ? "the end of the second took the reply to the first"
+                         : "the end of the first took the reply to the second");
+        editForm->autoDeleteGone(answered);
+        QVERIFY(!editBar->hasQuote());
+    }
 }
 
 /**

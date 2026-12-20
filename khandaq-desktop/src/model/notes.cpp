@@ -32,6 +32,8 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <utility>
+
 void NotesChat::setName(const QString& name_)
 {
     if (name == name_) {
@@ -88,7 +90,7 @@ std::pair<DispatchedMessageId, DispatchedMessageId> NotesDispatcher::sendMessage
     Message message;
     message.isAction = isAction;
     message.content = content;
-    message.timestamp = QDateTime::currentDateTime();
+    message.timestamp = stamps.nextNow();
     const qint64 noteId = notes ? notes->add(message.timestamp, storedText(isAction, content)) : -1;
 
     const DispatchedMessageId id = nextId++;
@@ -110,6 +112,11 @@ ToxFile NotesDispatcher::savedFile(const QString& fileName, const QString& path,
     file.status = ToxFile::FINISHED;
     file.resumeFileId = fileId;
     return file;
+}
+
+void NotesDispatcher::setClock(std::function<qint64()> now)
+{
+    stamps.setClock(std::move(now));
 }
 
 void NotesDispatcher::setSavedFolder(const QString& folder_)
@@ -138,7 +145,7 @@ void NotesDispatcher::moveSavedFolder(const QString& folder_)
 void NotesDispatcher::addFile(const QString& fileName, const QString& path, qint64 size,
                               const QByteArray& fileId)
 {
-    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime now = stamps.nextNow();
     // The database keeps the name of the copy in the folder: it moves with the folder.
     const qint64 noteId =
         notes ? notes->addFile(now, fileName, QFileInfo(path).fileName(), size, fileId) : -1;

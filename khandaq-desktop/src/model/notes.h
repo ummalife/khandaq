@@ -25,6 +25,7 @@
 #include "src/model/ichatlog.h"
 #include "src/model/imessagedispatcher.h"
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <vector>
@@ -131,6 +132,11 @@ public:
     /** KHANDAQ (G6): the file a note of Saved Messages keeps, as the log shows it. */
     static ToxFile savedFile(const QString& fileName, const QString& path, qint64 size,
                              const QByteArray& fileId);
+    /**
+     * KHANDAQ (20.12.2026): the clock the new notes are dated by, for the tests; an empty one is
+     * the system's. Two notes written within one millisecond are dated apart (Air::EntryStamps).
+     */
+    void setClock(std::function<qint64()> now);
 
 private:
     friend std::unique_ptr<SessionChatLog> makeNotesLog(SavedNotes* notes, NotesDispatcher& dispatcher,
@@ -139,6 +145,8 @@ private:
 
     SavedNotes* notes;
     DispatchedMessageId nextId{0};
+    /** KHANDAQ (20.12.2026): the dates of the new notes, of words and of files alike. */
+    Air::EntryStamps stamps;
     /** The log the notes go to, set by makeNotesLog. */
     SessionChatLog* log = nullptr;
     /** The stored id of every note in the log by its index; -1 for a note without a database. */

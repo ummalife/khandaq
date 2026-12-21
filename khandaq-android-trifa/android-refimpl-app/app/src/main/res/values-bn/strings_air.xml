@@ -699,4 +699,5 @@
     <string name="air_join_password_note">গ্রুপের পাসওয়ার্ড না থাকলে খালি রাখুন।</string>
     <string name="air_join_how">গ্রুপের কোনো সদস্য অনলাইনে এলেই গ্রুপটি পাওয়া যাবে। তাঁদের মধ্যে আপনার কোনো কন্টাক্ট থাকলে Khandaq তাঁকে আপনাকে আমন্ত্রণ পাঠাতে বলবে।</string>
     <string name="air_join_why_key">আগে গ্রুপ-কি</string>
+    <string name="air_reaction_who_reacted">কে প্রতিক্রিয়া জানিয়েছেন</string>
 </resources>

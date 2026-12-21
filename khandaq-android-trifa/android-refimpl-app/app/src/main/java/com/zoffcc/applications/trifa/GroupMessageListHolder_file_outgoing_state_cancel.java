@@ -99,8 +99,9 @@ public class GroupMessageListHolder_file_outgoing_state_cancel extends RecyclerV
     {
         // KHANDAQ (#192): reaction chips under the bubble; KHANDAQ (parity GRP-09): not those of members hidden here
         final GroupMessage m_react = m;
+        // KHANDAQ (inbox #172): with the group's id, for the faces on a chip and who reacted on a long press.
         ChatReactionsUiHelper.bind_reactions_row(itemView, GroupHiddenMembers.shownReactions(m_react),
-                emoji -> HelperMessageReaction.toggleOwnGroupReaction(m_react, emoji));
+                m_react.group_identifier, emoji -> HelperMessageReaction.toggleOwnGroupReaction(m_react, emoji));
 
         // Log.i(TAG, "bindMessageList");
 

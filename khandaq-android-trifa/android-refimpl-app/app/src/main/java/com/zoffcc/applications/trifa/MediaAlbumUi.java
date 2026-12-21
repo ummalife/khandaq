@@ -985,13 +985,19 @@ final class MediaAlbumUi
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
         final List<String> reactions = new ArrayList<>();
+        // KHANDAQ (inbox #172): a group's album with the group's id, for the faces and who reacted.
+        String groupId = null;
         for (final Object row : album.items)
         {
             reactions.add(reactionsOf(row));
+            if ((groupId == null) && (row instanceof GroupMessage))
+            {
+                groupId = ((GroupMessage) row).group_identifier;
+            }
         }
         reactions.add(reactionsOf(album.caption));
         final long firstItem = album.firstItemId();
-        ChatReactionsUiHelper.bind_reactions_row(itemView, MediaAlbum.mergedReactions(reactions),
+        ChatReactionsUiHelper.bind_reactions_row(itemView, MediaAlbum.mergedReactions(reactions), groupId,
                                                  emoji -> HelperMessageReaction.toggleOwnReaction(album.group,
                                                                                                  firstItem, emoji));
     }
@@ -1004,7 +1010,8 @@ final class MediaAlbumUi
         }
         if (row instanceof GroupMessage)
         {
-            return ((GroupMessage) row).reactions;
+            // KHANDAQ (parity GRP-09, inbox #172): not those of members hidden here, as on a message's chips.
+            return GroupHiddenMembers.shownReactions((GroupMessage) row);
         }
         return null;
     }

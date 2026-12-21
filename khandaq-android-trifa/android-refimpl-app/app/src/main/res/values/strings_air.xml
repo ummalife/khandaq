@@ -748,4 +748,7 @@
     <string name="air_join_password_note">Leave it empty if the group has none.</string>
     <string name="air_join_how">The group is found once one of its members is online. If a contact of yours is among them, Khandaq asks them to send you an invitation.</string>
     <string name="air_join_why_key">The group key first</string>
+    <!-- KHANDAQ (inbox #172, 21.12.2026): the title of the sheet a long press on a reaction of a group's message
+         opens (the members and their reactions); TalkBack says the long press on a chip with it. -->
+    <string name="air_reaction_who_reacted">Who reacted</string>
 </resources>

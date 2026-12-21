@@ -685,4 +685,5 @@
     <string name="air_join_password_note">Агар гурӯҳ парол надошта бошад, онро холӣ гузоред.</string>
     <string name="air_join_how">Гурӯҳ вақте ёфт мешавад, ки яке аз аъзоёни он дар шабака бошад. Агар дар байни онҳо мухотаби шумо бошад, Khandaq аз ӯ хоҳиш мекунад, ки ба шумо даъватнома фиристад.</string>
     <string name="air_join_why_key">Аввал калиди гурӯҳ</string>
+    <string name="air_reaction_who_reacted">Кӣ вокуниш нишон дод</string>
 </resources>

@@ -713,4 +713,5 @@
     <string name="air_join_password_note">Déjalo vacío si el grupo no tiene.</string>
     <string name="air_join_how">El grupo se encuentra en cuanto uno de sus miembros está en línea. Si alguno de tus contactos está entre ellos, Khandaq le pide que te envíe una invitación.</string>
     <string name="air_join_why_key">Primero la clave del grupo</string>
+    <string name="air_reaction_who_reacted">Quién reaccionó</string>
 </resources>

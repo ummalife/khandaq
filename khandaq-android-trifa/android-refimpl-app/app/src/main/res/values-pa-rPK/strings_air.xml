@@ -699,4 +699,5 @@
     <string name="air_join_password_note">جے گروپ دا پاس ورڈ نہیں تاں خالی چھڈو۔</string>
     <string name="air_join_how">جدوں ایہدا کوئی ممبر آن لائن ہووے گا، گروپ لبھ جاوے گا۔ جے اوہناں وچ تہاڈا کوئی رابطہ اے، تاں Khandaq اوہنوں تہانوں سدّا گھلݨ لئی کہے گا۔</string>
     <string name="air_join_why_key">پہلاں گروپ دی کنجی</string>
+    <string name="air_reaction_who_reacted">کس نے ری ایکشن دتا</string>
 </resources>

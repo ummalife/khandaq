@@ -699,4 +699,5 @@
     <string name="air_join_password_note">ቡድኑ የይለፍ ቃል ከሌለው ባዶ ይተዉት።</string>
     <string name="air_join_how">ቡድኑ የሚገኘው ከአባላቱ አንዱ መስመር ላይ ሲሆን ነው። ከእነሱ መካከል የእርስዎ እውቂያ ካለ Khandaq ግብዣ እንዲልኩልዎ ይጠይቃቸዋል።</string>
     <string name="air_join_why_key">መጀመሪያ የቡድኑ ቁልፍ</string>
+    <string name="air_reaction_who_reacted">ማን የስሜት ምላሽ ሰጠ</string>
 </resources>

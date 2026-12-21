@@ -727,4 +727,5 @@
     <string name="air_join_password_note">Залиште порожнім, якщо в групи немає пароля.</string>
     <string name="air_join_how">Групу буде знайдено, щойно хтось із її учасників з’явиться в мережі. Якщо серед них є ваш контакт, Khandaq попросить його надіслати вам запрошення.</string>
     <string name="air_join_why_key">Спершу ключ групи</string>
+    <string name="air_reaction_who_reacted">Хто відреагував</string>
 </resources>

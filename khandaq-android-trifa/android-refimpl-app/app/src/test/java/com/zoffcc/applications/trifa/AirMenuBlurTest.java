@@ -15,6 +15,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import org.robolectric.util.ReflectionHelpers;
+
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -37,8 +40,9 @@ import static org.robolectric.Shadows.shadowOf;
 /**
  * KHANDAQ (inbox #186, design/DESIGN.md "The menu, the choice, the light on a message"): under the menu of a message
  * what the dim covers is blurred as well, the message kept sharp in its shape, the header as it is; the blur follows
- * the dim in and out, and goes with the menu. Here the parts it lies on, its radius, the shapes it keeps, what it does
- * when it cannot be laid and on Android 11, then the wiring of the menu.
+ * the dim in, goes at once as the menu begins to go, and the dim only once the screen has drawn itself clear. Here the
+ * parts it lies on, its radius, the shapes it keeps, the way it goes, what it does when it cannot be laid and on
+ * Android 11, then the wiring of the menu.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -47,12 +51,15 @@ public class AirMenuBlurTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final float[] CORNERS = {18f, 18f, 18f, 18f, 4f, 4f, 18f, 18f};
 
-    /** What the blur told its effects, in order: "blur part radius [shapes]" and "clear part". */
+    /** What the blur told its effects, in order: "blur part radius [shapes]", "clear part" and "drawn part". */
     private static final class Told implements AirMenuBlur.Effects
     {
         final Map<View, String> names = new IdentityHashMap<>();
         final List<String> said = new ArrayList<>();
         RuntimeException fails = null;
+        RuntimeException drawingFails = null;
+        /** What waits for the screen to draw itself: the frame comes when the test runs it. */
+        Runnable drawn = null;
 
         @Override
         public void blur(final View view, final float radius, final List<AirMenuHighlightUi.Cutout> sharp)
@@ -73,6 +80,17 @@ public class AirMenuBlurTest
         public void clear(final View view)
         {
             said.add("clear " + names.get(view));
+        }
+
+        @Override
+        public void afterDrawn(final View view, final Runnable then)
+        {
+            if (drawingFails != null)
+            {
+                throw drawingFails;
+            }
+            said.add("drawn " + names.get(view));
+            drawn = then;
         }
 
         /** What was said since the last time, and nothing more. */
@@ -235,6 +253,65 @@ public class AirMenuBlurTest
     }
 
     @Test
+    public void the_blur_goes_at_once_and_the_window_once_the_screen_drew_itself_clear()
+    {
+        final Screen screen = new Screen();
+        final int[] went = {0};
+        final Runnable go = () -> went[0]++;
+
+        // Blurred: every part as it was at once, and the window waits for the frame that shows them so.
+        final AirMenuBlur blur = AirMenuBlur.of(screen.content(), screen.header, screen.log, 44f, screen.told);
+        assertNotNull(blur);
+        blur.fade(1f);
+        screen.told.since();
+        blur.clearThen(go);
+        assertEquals(Arrays.asList("clear rule", "clear band", "clear body", "drawn body"), screen.told.since());
+        assertEquals("the dim stays until the screen has drawn itself clear", 0, went[0]);
+        // Nothing is laid while it waits: the scrim still follows the message on every frame.
+        blur.fade(1f);
+        blur.keepSharp(Collections.singletonList(cut(new Rect(0, 0, 10, 10), new Rect(0, 0, 10, 10))));
+        assertEquals(Collections.emptyList(), screen.told.since());
+        screen.told.drawn.run();
+        assertEquals(1, went[0]);
+        // The frame and the latest time may both come: the window goes once.
+        screen.told.drawn.run();
+        assertEquals(1, went[0]);
+
+        // Nothing blurred (the menu waited for the keyboard, unseen): the window goes at once, waiting for nothing.
+        final AirMenuBlur unseen = AirMenuBlur.of(screen.content(), screen.header, screen.log, 44f, screen.told);
+        assertNotNull(unseen);
+        unseen.fade(0f);
+        unseen.clearThen(go);
+        assertEquals(2, went[0]);
+        assertEquals(Arrays.asList("clear rule", "clear band", "clear body"), screen.told.since());
+
+        // A blur that failed is none: at once too.
+        final AirMenuBlur failed = AirMenuBlur.of(screen.content(), screen.header, screen.log, 44f, screen.told);
+        assertNotNull(failed);
+        screen.told.fails = new IllegalStateException("no blur here");
+        failed.fade(1f);
+        screen.told.fails = null;
+        screen.told.since();
+        failed.clearThen(go);
+        assertEquals(3, went[0]);
+        assertFalse(screen.told.since().contains("drawn body"));
+
+        // A wait that cannot be set up never keeps the menu up.
+        final AirMenuBlur stuck = AirMenuBlur.of(screen.content(), screen.header, screen.log, 44f, screen.told);
+        assertNotNull(stuck);
+        stuck.fade(1f);
+        screen.told.drawingFails = new IllegalStateException("no frames here");
+        stuck.clearThen(go);
+        assertEquals(4, went[0]);
+
+        // Once: the first run alone.
+        final AirMenuBlur.Once once = new AirMenuBlur.Once(go);
+        once.run();
+        once.run();
+        assertEquals(5, went[0]);
+    }
+
+    @Test
     public void a_blur_that_cannot_be_laid_leaves_the_dim_alone_and_the_menu_up()
     {
         final Screen screen = new Screen();
@@ -286,6 +363,27 @@ public class AirMenuBlurTest
         rendered.clear(screen.body);
         rendered.clear(screen.rule);
 
+        // The window waits for the frame committed (as the screen's ViewRootImpl runs what it captured), once.
+        final int[] went = {0};
+        rendered.afterDrawn(screen.body, new AirMenuBlur.Once(() -> went[0]++));
+        assertEquals(0, went[0]);
+        final List<Runnable> committed = ReflectionHelpers.callInstanceMethod(screen.body.getViewTreeObserver(),
+                                                                              "captureFrameCommitCallbacks");
+        assertEquals(1, committed.size());
+        committed.get(0).run();
+        assertEquals(1, went[0]);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AirMenuBlur.DRAWN_LATEST_MS * 2));
+        assertEquals("the latest time was let go of with the frame", 1, went[0]);
+        // A screen that draws nothing lets it go at the latest time.
+        rendered.afterDrawn(screen.body, new AirMenuBlur.Once(() -> went[0]++));
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AirMenuBlur.DRAWN_LATEST_MS - 1));
+        assertEquals(1, went[0]);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1));
+        assertEquals(2, went[0]);
+        final List<Runnable> left = ReflectionHelpers.callInstanceMethod(screen.body.getViewTreeObserver(),
+                                                                         "captureFrameCommitCallbacks");
+        assertTrue("the frame's call was taken back", (left == null) || left.isEmpty());
+
         final String code = bare(read(JAVA + "AirMenuBlur.java"));
         // Clamped, so no edge goes dark or clear; the view as it is under the shapes alone, over its blur.
         assertTrue(code.contains("RenderEffect.createBlurEffect(radius,radius,Shader.TileMode.CLAMP);"));
@@ -296,7 +394,8 @@ public class AirMenuBlurTest
                                  + "BlendMode.SRC_OVER));"));
         assertTrue(code.contains("shape.addRoundRect(0f,0f,box.width(),box.height(),cut.radii(),Path.Direction.CW);"));
         // RenderEffect only from Android 12, the header only while it shows, the radius of the kit.
-        assertInOrder(bare(body(read(JAVA + "AirMenuBlur.java"), "static AirMenuBlur of(final Activity activity, final View log)")),
+        assertInOrder(bare(body(read(JAVA + "AirMenuBlur.java"),
+                                "static AirMenuBlur of(final Activity activity, final View log)")),
                       "if(Build.VERSION.SDK_INT<Build.VERSION_CODES.S){returnnull;}",
                       "((header!=null)&&header.isShown())?header:null",
                       "R.dimen.air_message_menu_blur", "newRendered()");
@@ -314,21 +413,37 @@ public class AirMenuBlurTest
         assertInOrder(bare(body(popup, "private void cutScrim()")), "AirMenuHighlightUi.seen(list.getChildAt(i))",
                       "lights.add(light);", "under.keepSharp(lights);",
                       "light.offset(decorAt[0]-rootAt[0],decorAt[1]-rootAt[1]);", "scrim.leaveOut(lights);");
-        // In and out with the scrim's fade; at once with it when animations are off.
+        // In with the scrim's fade; at once with it when animations are off.
         assertTrue(bare(body(popup, "private void placeAndEnter()")).contains(
                 "root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).setUpdateListener("
                 + "blurFollowsDim).start();"));
-        assertTrue(bare(body(popup, "private void close()")).contains(
-                "root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow).setUpdateListener("
-                + "blurFollowsDim).start();"));
         assertTrue(bare(popup).contains("blurFollowsDim=animation->fadeBlur();"));
         assertTrue(bare(body(popup, "private void fadeBlur()")).contains("under.fade(root.getAlpha());"));
-        // The message is let go as the menu begins to go, the blur only once the dim is gone, whichever way.
+        // Out at once as the menu begins to go, with the message; the dim fades once the screen has drawn itself clear.
+        assertEquals("{if(closing){return;}closing=true;letGo();column.animate().cancel();root.animate().cancel();"
+                     + "endBlurThen(()->root.animate().alpha(0f).setDuration(motion.outMs).withEndAction("
+                     + "this::dismissNow).start());}", bare(body(popup, "private void close()")));
+        assertFalse(bare(body(popup, "private void close()")).contains("blurFollowsDim"));
+        // Back, or a touch beside the window: at once as before, once the screen has drawn itself clear; the window's
+        // own dismissal (dismissNow, a screen that goes) as it is.
+        assertTrue(bare(popup).contains("publicvoiddismiss(){if(closing){super.dismiss();}else{goAtOnce();}}};"));
+        assertEquals("{closing=true;letGo();column.animate().cancel();root.animate().cancel();"
+                     + "endBlurThen(this::dismissNow);}", bare(body(popup, "private void goAtOnce()")));
+        assertEquals("{finalAirMenuBlurunder=blur;blur=null;if(under==null){then.run();}else{under.clearThen(then);}}",
+                     bare(body(popup, "private void endBlurThen(final Runnable then)")));
+        // The message is let go as the menu begins to go, whichever way; a window that goes clears what is left.
         assertFalse(bare(body(popup, "private void unlight()")).contains("blur"));
         assertFalse(bare(body(popup, "private void letGo()")).contains("Blur"));
         assertTrue(bare(body(popup, "private void dismissNow()")).endsWith("endBlur();}"));
         assertTrue(bare(body(popup, "private void onDismissed()")).startsWith("{endKeyboardWait();endBlur();"));
         assertEquals("{finalAirMenuBlurunder=blur;blur=null;if(under!=null){under.clear();}}",
                      bare(body(popup, "private void endBlur()")));
+        // The frame waited for is the screen's committed one, at the latest after half a second.
+        final String rendered = bare(body(read(JAVA + "AirMenuBlur.java"),
+                                          "public void afterDrawn(final View view, final Runnable then)"));
+        assertInOrder(rendered, "main.removeCallbacks(this);", "frames.unregisterFrameCommitCallback(this);",
+                      "then.run();", "main.postDelayed(drawn,DRAWN_LATEST_MS);",
+                      "frames.registerFrameCommitCallback(drawn);", "view.invalidate();");
+        assertEquals(500L, AirMenuBlur.DRAWN_LATEST_MS);
     }
 }

@@ -876,11 +876,14 @@ its rule in `tokens.json`):
   - **The blur** is a Gaussian of radius `space-16` as Android's RenderEffect takes a radius (16 dp, a standard
     deviation of about 9.5 dp; the same deviation in points on iOS), its edges clamped: the pixels at an edge
     extend, so no edge of the screen goes dark or clear under it.
-  - **It comes and goes with the dim:** its radius follows the dim's alpha, so it comes in the `state` time as the
-    menu comes in and goes in the `tap` time as the menu goes, whichever way it goes; with reduced motion
-    (animations off) it is there and gone at once, as the dim. Nothing moves for it. The log under it is the live
-    log (a message that comes, the keyboard going), and the shape kept sharp follows the message on every frame,
-    as the cut-out of the scrim does; while the menu waits for the keyboard to go, unseen, nothing is blurred.
+  - **It comes with the dim and goes before it:** as the menu comes in, its radius follows the dim's alpha, in the
+    `state` time, at once with reduced motion (animations off). As the menu begins to go, whichever way it goes
+    (an item, a tap beside it, Back), the blur goes at once, as the light of its message does, and the dim goes
+    only once the screen under it has drawn itself clear: then in the `tap` time, and at once after Back, as before.
+    The screen under the menu is another window, which draws in its own time (a slow phone, a long log): so it is
+    never seen blurred without its dim. Nothing moves for it. The log under it is the live log (a message that
+    comes, the keyboard going), and the shape kept sharp follows the message on every frame, as the cut-out of the
+    scrim does; while the menu waits for the keyboard to go, unseen, nothing is blurred.
   - **Where:** Android 12 and later (`AirMenuBlur`: RenderEffect on the views under the dim, the bubble's shape
     kept out of it); Android 11 and earlier keep the dim alone, as before, for they have no RenderEffect. The
     desktop's menu dims nothing, so it blurs nothing. iOS next (PARITY MSG-41).

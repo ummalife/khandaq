@@ -78,7 +78,8 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * own shape, so it is not dimmed with the rest. A message that leaves the log takes its menu with it.
  * <p>
  * KHANDAQ (inbox #186, 21.12.2026): on Android 12 and later what the scrim dims is blurred as well, the bubble kept
- * sharp in the same shape (AirMenuBlur); the blur follows the scrim's fade in and out, and goes with the window.
+ * sharp in the same shape (AirMenuBlur); the blur follows the scrim's fade in, goes at once as the menu begins to go,
+ * and the window, its scrim with it, goes only once the screen under it has drawn itself clear (endBlurThen).
  */
 final class AirMessagePopup
 {
@@ -114,12 +115,12 @@ final class AirMessagePopup
     @Nullable
     private AirMenuAfterKeyboard keyboardWait = null;
     /**
-     * KHANDAQ (inbox #186): the blur of what the scrim dims, from the message's light to the window's going; null
+     * KHANDAQ (inbox #186): the blur of what the scrim dims, from the message's light until the menu begins to go; null
      * before and after, and before Android 12 (AirMenuBlur.of).
      */
     @Nullable
     private AirMenuBlur blur = null;
-    /** KHANDAQ (inbox #186): the blur follows the scrim on every frame of its fade, in and out. */
+    /** KHANDAQ (inbox #186): the blur follows the scrim on every frame of its fade in. */
     private final ValueAnimator.AnimatorUpdateListener blurFollowsDim = animation -> fadeBlur();
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
     {
@@ -463,7 +464,23 @@ final class AirMessagePopup
         cardShown = column.getChildAt(column.getChildCount() - 1);
         column.setVisibility(View.INVISIBLE);
 
-        window = new PopupWindow(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
+        window = new PopupWindow(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true)
+        {
+            // KHANDAQ (inbox #186): Back, or a touch beside the window, closes the menu at once, as before, but only
+            // once the screen under it has drawn itself without the blur (goAtOnce); dismissNow's own goes as it is.
+            @Override
+            public void dismiss()
+            {
+                if (closing)
+                {
+                    super.dismiss();
+                }
+                else
+                {
+                    goAtOnce();
+                }
+            }
+        };
         window.setBackgroundDrawable(new ColorDrawable(android.graphics.Color.TRANSPARENT));
         window.setOutsideTouchable(true);
         window.setAnimationStyle(0);
@@ -754,8 +771,22 @@ final class AirMessagePopup
         letGo();
         column.animate().cancel();
         root.animate().cancel();
-        root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow)
-            .setUpdateListener(blurFollowsDim).start();
+        // KHANDAQ (inbox #186): the blur goes at once, as the light of the message does; the dim once the screen under
+        // it has drawn itself clear, so it is never seen blurred without its dim.
+        endBlurThen(() -> root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow).start());
+    }
+
+    /**
+     * KHANDAQ (inbox #186): Back, or a touch beside the window, closes the menu at once, as before: its message is let
+     * go at once, and the window goes once the screen under it has drawn itself without the blur.
+     */
+    private void goAtOnce()
+    {
+        closing = true;
+        letGo();
+        column.animate().cancel();
+        root.animate().cancel();
+        endBlurThen(this::dismissNow);
     }
 
     private void dismissNow()
@@ -805,7 +836,7 @@ final class AirMessagePopup
         handled = true;
     }
 
-    /** KHANDAQ (inbox #186): the blur, if any, as far as the scrim has come in or gone. */
+    /** KHANDAQ (inbox #186): the blur, if any, as far as the scrim has come in. */
     private void fadeBlur()
     {
         final AirMenuBlur under = blur;
@@ -815,7 +846,7 @@ final class AirMessagePopup
         }
     }
 
-    /** KHANDAQ (inbox #186): the screen under the menu as it was, whichever way the menu went; a second time nothing. */
+    /** KHANDAQ (inbox #186): the screen under the menu as it was, whichever way it went; a second time nothing. */
     private void endBlur()
     {
         final AirMenuBlur under = blur;
@@ -823,6 +854,24 @@ final class AirMessagePopup
         if (under != null)
         {
             under.clear();
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #186): the screen under the menu as it was at once, and {@code then} once it has drawn itself so
+     * (AirMenuBlur.clearThen); at once when nothing is blurred.
+     */
+    private void endBlurThen(final Runnable then)
+    {
+        final AirMenuBlur under = blur;
+        blur = null;
+        if (under == null)
+        {
+            then.run();
+        }
+        else
+        {
+            under.clearThen(then);
         }
     }
 

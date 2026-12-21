@@ -11,10 +11,13 @@ import android.graphics.Rect;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 
 import org.khandaq.messenger.R;
 
@@ -34,12 +37,19 @@ import androidx.annotation.RequiresApi;
  * every part of the screen under the header (the log with its wallpaper, the plates, the bands, the field); the header
  * stays as it is. The bubble the scrim leaves out stays sharp in the same shape (AirMenuHighlightUi.Cutout), and
  * follows the message on every frame as the scrim does; the reactions and the card stand in the menu's own window,
- * over it all. The radius follows the dim's alpha, so the blur comes and goes with the dim, at once when animations
- * are off. Android 12 and later (View.setRenderEffect); earlier versions keep the dim alone. Main thread only.
+ * over it all. The radius follows the dim's alpha as the menu comes in, at once when animations are off. As the menu
+ * goes the blur goes at once, and the menu's window, its dim with it, only once the screen has drawn itself clear
+ * (clearThen): the screen is another window, which draws in its own time, and is never seen blurred without its dim.
+ * Android 12 and later (View.setRenderEffect); earlier versions keep the dim alone. Main thread only.
  */
 final class AirMenuBlur
 {
     private static final String TAG = "trifa.AirMenuBlur";
+    /**
+     * How long the menu waits at most for the screen under it to draw itself clear: a screen that draws nothing (not on
+     * the display any more) lets it go then.
+     */
+    static final long DRAWN_LATEST_MS = 500L;
 
     /** What lays the blur on a view and takes it off: RenderEffect on a phone, a record in a test. */
     interface Effects
@@ -49,6 +59,12 @@ final class AirMenuBlur
 
         /** {@code view} as it is. */
         void clear(View view);
+
+        /**
+         * {@code then} once the window of {@code view} has drawn a frame from now, or after {@link
+         * AirMenuBlur#DRAWN_LATEST_MS} if it draws none; {@code then} is a {@link Once}: a second run does nothing.
+         */
+        void afterDrawn(View view, Runnable then);
     }
 
     /** The parts of the screen under the dim that hold no message: blurred whole. */
@@ -243,6 +259,32 @@ final class AirMenuBlur
         takeOff();
     }
 
+    /**
+     * The menu begins to go: every part as it was at once, as {@link #clear} leaves them, and {@code then} once the
+     * screen has drawn itself so; at once when nothing is blurred (the menu waited for the keyboard, the blur failed).
+     * The menu's window, and its dim with it, goes only then.
+     */
+    void clearThen(final Runnable then)
+    {
+        final boolean blurred = !over && (radius > 0f);
+        clear();
+        final Runnable once = new Once(then);
+        if (!blurred)
+        {
+            once.run();
+            return;
+        }
+        try
+        {
+            effects.afterDrawn(holder, once);
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "drawn:EE:" + e.getMessage());
+            once.run();
+        }
+    }
+
     /** The blur of the radius now on every part, the shapes kept sharp in the log's; at 0 every part as it was. */
     private void lay()
     {
@@ -290,7 +332,7 @@ final class AirMenuBlur
         }
     }
 
-    /** Where the top left corner of {@code view} stands in its window, as getGlobalVisibleRect counts; null if unseen. */
+    /** Where the top left corner of {@code view} stands in its window, as getGlobalVisibleRect counts; null unseen. */
     @Nullable
     private static Point origin(final View view)
     {
@@ -303,6 +345,29 @@ final class AirMenuBlur
         // The offset is that of what the view draws, its scroll in it; RenderEffect counts from the view's corner.
         at.offset(view.getScrollX(), view.getScrollY());
         return at;
+    }
+
+    /** {@code then} the first time it is run, and nothing after. */
+    static final class Once implements Runnable
+    {
+        @Nullable
+        private Runnable then;
+
+        Once(final Runnable then)
+        {
+            this.then = then;
+        }
+
+        @Override
+        public void run()
+        {
+            final Runnable now = then;
+            then = null;
+            if (now != null)
+            {
+                now.run();
+            }
+        }
     }
 
     /** The blur as RenderEffect lays it on a view: Android 12 and later. */
@@ -346,6 +411,33 @@ final class AirMenuBlur
         public void clear(final View view)
         {
             view.setRenderEffect(null);
+        }
+
+        /**
+         * The frame committed (ViewTreeObserver.registerFrameCommitCallback) is drawn and on its way to the display, so
+         * the menu's window, which goes after it, never goes first; a window that draws nothing lets it go later.
+         */
+        @Override
+        public void afterDrawn(final View view, final Runnable then)
+        {
+            final Handler main = new Handler(Looper.getMainLooper());
+            final ViewTreeObserver frames = view.getViewTreeObserver();
+            final Runnable drawn = new Runnable()
+            {
+                @Override
+                public void run()
+                {
+                    main.removeCallbacks(this);
+                    if (frames.isAlive())
+                    {
+                        frames.unregisterFrameCommitCallback(this);
+                    }
+                    then.run();
+                }
+            };
+            main.postDelayed(drawn, DRAWN_LATEST_MS);
+            frames.registerFrameCommitCallback(drawn);
+            view.invalidate();
         }
 
         /** The shape of {@code cut} as a mask of alpha the size of its box, made once for each size and corners. */

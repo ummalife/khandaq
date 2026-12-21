@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.SharedPreferences;
+
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -8,12 +10,15 @@ import org.robolectric.RobolectricTestRunner;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 
+import androidx.preference.PreferenceManager;
+import androidx.test.core.app.ApplicationProvider;
 import okhttp3.OkHttpClient;
 
 import static com.zoffcc.applications.trifa.NetworkDiagnosticsReportTest.bare;
 import static com.zoffcc.applications.trifa.NetworkDiagnosticsReportTest.body;
 import static com.zoffcc.applications.trifa.NetworkDiagnosticsReportTest.source;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -56,6 +61,39 @@ public class LocationMapProxyTest
         assertEquals(Proxy.Type.SOCKS, proxy.type());
         assertEquals(new InetSocketAddress(TRIFAGlobals.ORBOT_PROXY_HOST, (int) TRIFAGlobals.ORBOT_PROXY_PORT),
                      proxy.address());
+    }
+
+    /** SocksProxy.load, at the start of every process and of Tox (PushRoutesWiringTest): what the tiles then take. */
+    @Test
+    public void the_proxy_is_what_the_settings_say_one_at_a_time_and_never_another_in_its_place()
+    {
+        final SharedPreferences settings =
+                PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext());
+        settings.edit().putBoolean("orbot_enabled", true).commit();
+        SocksProxy.load(settings);
+        assertEquals(new InetSocketAddress(TRIFAGlobals.ORBOT_PROXY_HOST, (int) TRIFAGlobals.ORBOT_PROXY_PORT),
+                     LocationMapSnapshot.client().proxy().address());
+
+        settings.edit().putBoolean("own_proxy_enabled", true).putString("own_proxy_host", "127.0.0.1")
+                .putString("own_proxy_port", "10808").commit();
+        SocksProxy.load(settings);
+        assertFalse("the own one, whatever Orbot's switch says", MainActivity.PREF__orbot_enabled);
+        assertEquals(new InetSocketAddress("127.0.0.1", 10808), LocationMapSnapshot.client().proxy().address());
+        settings.edit().remove("own_proxy_port").commit();
+        SocksProxy.load(settings);
+        assertEquals(new InetSocketAddress("127.0.0.1", 1080), LocationMapSnapshot.client().proxy().address());
+
+        // It cannot be used: nothing goes out, and Orbot is not used in its place.
+        settings.edit().putString("own_proxy_host", "").commit();
+        SocksProxy.load(settings);
+        assertEquals(SocksProxy.Fault.ADDRESS, MainActivity.PREF__own_proxy_fault);
+        assertNull(MainActivity.PREF__own_proxy);
+        assertFalse(MainActivity.PREF__orbot_enabled);
+        assertNull(LocationMapSnapshot.client());
+
+        settings.edit().putBoolean("own_proxy_enabled", false).putBoolean("orbot_enabled", false).commit();
+        SocksProxy.load(settings);
+        assertNull(LocationMapSnapshot.client().proxy());
     }
 
     @Test

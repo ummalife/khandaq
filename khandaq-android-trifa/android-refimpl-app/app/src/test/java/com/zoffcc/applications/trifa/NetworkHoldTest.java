@@ -160,9 +160,8 @@ public class NetworkHoldTest
     public void both_starts_of_tox_hold_and_orbot_is_not_used_in_its_place() throws IOException
     {
         final String main = bare(AntispamOnRequestTest.code(source("MainActivity.java")));
-        assertTrue(main.contains("PREF__own_proxy_fault=SocksProxy.fault(own_proxy_enabled,own_proxy_host,"
-                                 + "own_proxy_port);PREF__orbot_enabled=settings.getBoolean(\"orbot_enabled\",false)"
-                                 + "&&(PREF__own_proxy==null)&&(PREF__own_proxy_fault==null);"));
+        // What the settings give, the switch of Orbot on as well (LocationMapProxyTest holds load).
+        assertTrue(main.contains("SocksProxy.load(settings);if(PREF__orbot_enabled){"));
         final String begin = "finalNetworkHold.Startstart=NetworkHold.begin(PREF__own_proxy_fault,"
                              + "PREF__orbot_enabled_to_int,proxy_host,proxy_port,PREF__udp_enabled,"
                              + "PREF__local_discovery_enabled_to_int);init_tox_with_heal(start.udp,start.lan,"

@@ -258,9 +258,10 @@ android {
     //
     // abortOnError MUST be true. The tempting recipe — leave it false and just mark the security
     // checks fatal — does not work: AndroidLintTextOutputTask returns early whenever abortOnError is
-    // false, so the release stays non-blocking however the severities are set. Security-only-ness
-    // comes from app/lint.xml instead, which demotes every category to warning and promotes Security
-    // to fatal. With nothing else able to reach Error, abortOnError = true is provably security-only.
+    // false, so the release stays non-blocking however the severities are set. What it blocks on comes
+    // from app/lint.xml instead, which demotes every category to warning and promotes Security to
+    // fatal, and the two API checks (21.12.2026). With nothing else able to reach Error,
+    // abortOnError = true is provably no more than that.
     lint {
         checkReleaseBuilds = true
         abortOnError = true
@@ -293,6 +294,15 @@ android {
         includeInApk = false
         // Disables dependency metadata when building Android App Bundles.
         includeInBundle = false
+    }
+
+    // KHANDAQ (21.12.2026): the language is chosen in the app, and out of a bundle split by language Google Play gives
+    // a phone only the languages of its own settings: on Android 8 to 12 an English phone kept its English words when
+    // Russian was chosen. Every phone gets every language (docs/APP-LANGUAGES.md, 5, the gate).
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 
     testOptions {
@@ -573,3 +583,5 @@ apply from: 'gradle_witness_ng.gradle'
 apply from: 'native_pins.gradle'
 // KHANDAQ (task 25): resConfigs of the offered languages (docs/APP-LANGUAGES.md, 5, the gate).
 apply from: 'languages.gradle'
+// KHANDAQ (21.12.2026): testOldAndroid, the app's screens on the older versions of Android, a gate of every release.
+apply from: 'old_android.gradle'

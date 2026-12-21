@@ -110,6 +110,7 @@ import java.util.regex.Pattern;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
 import androidx.exifinterface.media.ExifInterface;
 import de.hdodenhof.circleimageview.CircleImageView;
@@ -1783,6 +1784,7 @@ public class HelperGeneric
         return export_display_name_from_message_text(message_text, fallback_file_name);
     }
 
+    @RequiresApi(Build.VERSION_CODES.Q)
     private static String export_stream_via_mediastore_q(Context context,
                                                          InputStream in,
                                                          String display_name,

@@ -96,6 +96,44 @@ final class GroupConversationLookTests: CellSnapshotTest {
         XCTAssertLessThanOrEqual(words.convert(words.bounds, to: quote).maxY, quote.bounds.height, "the plate cuts the words")
     }
 
+    /// KHANDAQ (21.12.2026): the plate of a quote is as tall as whole points (sizeThatFits), its two lines are not. The
+    /// room left over goes to the line of the name, always. While either of them could take it, UIKit gave it now to the
+    /// one, now to the other, and the words of the same quote stood a pixel higher or lower from one run to the next.
+    func testTheRoomLeftOverInAQuoteGoesToTheLineOfItsName() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("trait overrides of a window need iOS 17")
+        }
+        var leftOver: CGFloat = 0
+        for size in [UIContentSizeCategory.small, .medium, .large, .extraLarge, .extraExtraLarge, .accessibilityLarge] {
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+            window.traitOverrides.preferredContentSizeCategory = size
+            window.isHidden = false
+            windows.append(window)
+            for text in ["Gear list", "Can you bring the second volume on Thursday?", "سأرسل قائمة الأغراض مساء"] {
+                let quote = ChatReplyQuoteView()
+                window.addSubview(quote)
+                var meta = MessageReplyHelper.ReplyMeta()
+                meta.senderName = "Amina"
+                meta.previewText = text
+                quote.bind(meta: meta, theme: theme)
+                let room = CGSize(width: 260, height: CGFloat.greatestFiniteMagnitude)
+                quote.frame = CGRect(origin: .zero, size: quote.sizeThatFits(room))
+                quote.layoutIfNeeded()
+
+                let what = "\(text) at \(size.rawValue)"
+                let labels = allViews(in: quote).compactMap { $0 as? UILabel }
+                let name = try XCTUnwrap(labels.first { $0.text == "Amina" }, what)
+                let words = try XCTUnwrap(labels.first { $0 !== name }, what)
+                XCTAssertFalse(name.hasAmbiguousLayout, "\(what): the line of the name may be of more than one height")
+                XCTAssertFalse(words.hasAmbiguousLayout, "\(what): the words may stand in more than one place")
+                let lines = words.sizeThatFits(CGSize(width: words.bounds.width, height: room.height)).height
+                XCTAssertEqual(words.bounds.height, lines, accuracy: 0.01, "\(what): the words have more than their lines")
+                leftOver = max(leftOver, name.bounds.height - max(name.intrinsicContentSize.height, KQSize.iconSmall))
+            }
+        }
+        XCTAssertGreaterThan(leftOver, 0.1, "no size leaves room over: this test tells nothing")
+    }
+
     func testTheTileOfTheSenderHasTheCornersOfAFace() throws {
         let tileView = AirAuthorTileView(frame: CGRect(x: 0, y: 0, width: KQSize.tileSender, height: KQSize.tileSender))
         tileView.show(AirAuthorTile(style: .person(initials: "A", tone: 2), shows: true, onTap: nil))

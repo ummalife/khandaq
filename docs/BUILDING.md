@@ -55,6 +55,34 @@ The APK on khandaq.org is not this one: it is Google Play's own APK of the relea
 key, which `scripts/deploy-site.sh` publishes only once `scripts/site_apk.py` has let it through
 ([UPDATES.md](UPDATES.md) section 12.6).
 
+### Older versions of Android
+
+Khandaq installs from Android 8 on, and a phone a release is tried on is seldom that old. Three faults in a row closed
+the app, or left it unusable, on older versions alone: every screen was made again without end below Android 13 (#1874),
+a chat with a file under way closed the app below Android 14 (#1903), a fixed language closed it at each start on
+Android 9 and 10 (#1970). So before a build of Android goes anywhere, its commit passes the first of these, and its APK
+the second:
+
+```bash
+cd khandaq-android-trifa/android-refimpl-app
+./gradlew :app:testOldAndroid
+python3 ../../tools/old-android/scan_apk.py <the APK of the release>
+```
+
+- **`testOldAndroid`** starts the app on Android 8.1, 9, 10, 11 and 14 (API 27, 28, 29, 30 and 34) and opens the main
+  screen with each of its tabs, a chat twice with files under way, and a chat of a group: in Russian, in Arabic and in
+  Persian at night, and in the language of the phone. Then every screen, service, receiver and content provider of the
+  manifest. It runs on Robolectric, with the app's own resources and manifest and without the classes Android has only
+  from a later version on; the native libraries, the encrypted store, the drawing and the firmware of a phone are not in
+  it. Its JVM is not that of the other tests (`app/old_android.gradle` says why), so it is a task of its own, which
+  `testDebugUnitTest` leaves out. It takes about three minutes.
+- **`scan_apk.py`** reads the code of an APK, the libraries with it, and names what it takes from a later Android than
+  the oldest phone has, where nothing asks for the version first, with the way that code is reached. It exits with 0
+  when there is nothing but `tools/old-android/known.json` (what it cannot see the guard of in the libraries, each with
+  the reason; nothing of ours), with 1 when there is, and with 2 when it could not look.
+- **lint** holds the same in the sources: `NewApi` and `InlinedApi` are errors (`app/lint.xml`), so a release build
+  stops on them (`lintVitalRelease`).
+
 ## iOS (Antidote fork)
 
 **Build the vendored native libraries first.** `.gitignore` excludes `*.a`, so

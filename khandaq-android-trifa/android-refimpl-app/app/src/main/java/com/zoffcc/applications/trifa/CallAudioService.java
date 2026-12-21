@@ -21,6 +21,7 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -117,10 +118,11 @@ public class CallAudioService extends Service
      * The microphone type needs the microphone permission (Android 14 refuses the service without it), so without
      * it the service stays what it was.
      */
+    @SuppressLint("InlinedApi") // sdk is the version of the phone
     static int foregroundServiceTypes(final int sdk, final boolean microphoneGranted)
     {
         int type = 0;
-        if (sdk >= Build.VERSION_CODES.Q)
+        if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         {
             type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         }

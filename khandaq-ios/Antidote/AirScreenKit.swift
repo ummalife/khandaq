@@ -1125,6 +1125,7 @@ final class AirConfirmCardController: UIViewController {
     private let perform: () -> Void
     private let scroll = UIScrollView()
     private let stack = AirKit.column([], spacing: KQSpace.x14)
+    private var noteLabel: UILabel?
     private(set) var verbButton: AirButton!
     private(set) var cancelButton: AirQuietButton!
 
@@ -1190,7 +1191,9 @@ final class AirConfirmCardController: UIViewController {
         }
         stack.addArrangedSubview(card)
         if let note = note, !note.isEmpty {
-            stack.addArrangedSubview(AirKit.note(note))
+            let label = AirKit.note(note)
+            stack.addArrangedSubview(label)
+            noteLabel = label
         }
         self.verbButton = verbButton
         self.cancelButton = cancelButton
@@ -1207,6 +1210,11 @@ final class AirConfirmCardController: UIViewController {
             $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
             $0.width.equalTo(scroll.frameLayoutGuide).offset(-2 * KQSpace.x16)
         }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        noteLabel?.airAlignToStart()
     }
 
     /// The height the sheet asks for: the card and the note with their margins (a detent leaves out the bottom of the

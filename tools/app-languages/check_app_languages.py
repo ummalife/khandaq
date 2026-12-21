@@ -74,6 +74,7 @@ GENERATED_SWIFT = "khandaq-ios/Antidote/AppLanguageList.swift"
 GENERATED_JAVA = ("khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/"
                   "AppLanguageList.java")
 GENERATED_GRADLE = "khandaq-android-trifa/android-refimpl-app/app/languages.gradle"
+ANDROID_GRADLE = "khandaq-android-trifa/android-refimpl-app/app/build.gradle"
 GENERATED_HEADER = "khandaq-desktop/src/model/air/airlanguagelist.h"
 GENERATED_CMAKE = "khandaq-desktop/translations/languages.cmake"
 # The variable languages.cmake sets: the .ts files translations/CMakeLists.txt compiles.
@@ -1042,13 +1043,40 @@ def read_table(root: Path, path: str, failures: list, optional: bool = False) ->
     return table
 
 
+def gradle_blocks(text: str, *names: str) -> str:
+    """What stands in the blocks names[0] { names[1] { ... } } of a Gradle script, comments and strings left out."""
+    text = re.sub(r"\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|/\*.*?\*/|//[^\n]*", " ", text, flags=re.S)
+    for name in names:
+        bodies, depth, start = [], 0, None
+        for mark in re.finditer(r"[{}]", text):
+            if mark.group() == "{":
+                if depth == 0 and re.search(r"(?:^|[\s;])%s\s*$" % name, text[:mark.start()]):
+                    start = mark.end()
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0 and start is not None:
+                    bodies.append(text[start:mark.start()])
+                    start = None
+        text = "\n".join(bodies)
+    return text
+
+
+def bundle_split_by_language(root: Path) -> bool:
+    """Whether the bundle for Google Play is split by language, as it is unless the build says no."""
+    file = root / ANDROID_GRADLE
+    text = file.read_text("utf-8") if file.is_file() else ""
+    said = re.findall(r"\benableSplit\s*=?\s*(\w+)", gradle_blocks(text, "android", "bundle", "language"))
+    return not said or said[-1] != "false"
+
+
 def check_gate(root: Path, report: Report) -> list[str]:
     """What keeps a language out of every picker until it is whole (docs/APP-LANGUAGES.md, 5, the gate); each item fails
     the run even with --warn. A language offered.json lists for a client has no gap of rules 1 to 8 in that client,
     and its token names are whole; the faults of a language offered before the gate may wait in open_faults.json,
     which only shrinks: an entry whose fault is gone fails as well. offered.json names languages of the set, and
-    digits.json gives every language of the set its digits. Results the run left out (--client, --lang) are not
-    judged."""
+    digits.json gives every language of the set its digits. The bundle for Google Play is not split by language.
+    Results the run left out (--client, --lang) are not judged."""
     failures = []
     codes = [language["code"] for language in load_languages(root)]
     offered_table = read_table(root, OFFERED_JSON, failures)
@@ -1070,6 +1098,10 @@ def check_gate(root: Path, report: Report) -> list[str]:
             if not isinstance(rows, dict) or not isinstance(systems, dict) or rows.get(code) not in systems:
                 failures.append("%s: no digits for %s (a language of the set takes its CLDR default)" % (
                     DIGITS_JSON, code))
+    if offered["android"] and bundle_split_by_language(root):
+        failures.append("%s: android { bundle { language { enableSplit = false } } } is missing: Google Play would "
+                        "give a phone only the languages of its settings, and the language is chosen in the app"
+                        % ANDROID_GRADLE)
     waiting = {}
     for client, languages in open_faults.items():
         if client == "comment":
@@ -1575,9 +1607,13 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(read[at("resConfigs")], ["en", "ru", "fa"])
         self.assertIsNone(read[at("SUPPORTED_LANG_CODES")])
 
+    WHOLE_BUNDLE = ('android {\n    // bundle {\n    defaultConfig { url "https://khandaq.org/{" }\n'
+                    '    bundle {\n        language {\n            enableSplit = false\n        }\n    }\n}\n')
+
     def gate_files(self) -> dict:
         """The gate's files: English and Russian are offered by every client and whole; Persian is not."""
         return {
+            ANDROID_GRADLE: self.WHOLE_BUNDLE,
             OFFERED_JSON: json.dumps({"ios": ["en", "ru"], "android": ["en", "ru"], "desktop": ["en", "ru"]}),
             DIGITS_JSON: json.dumps({"systems": {"latn": "0", "arabext": "\u06f0"},
                                      "languages": {"en": "latn", "ru": "latn", "fa": "arabext"}}),
@@ -1641,6 +1677,24 @@ class SelfTest(unittest.TestCase):
         self.assertEqual(self.gate_of({DIGITS_JSON: digits}),
                          ["%s: no digits for fa (a language of the set takes its CLDR default)" % DIGITS_JSON])
         self.assertEqual(self.gate_of({OFFERED_JSON: None}), ["%s is missing" % OFFERED_JSON])
+
+    def test_the_gate_keeps_every_language_in_the_bundle(self):
+        fault = self.gate_of({ANDROID_GRADLE: None})
+        self.assertEqual(len(fault), 1)
+        self.assertTrue(fault[0].startswith(ANDROID_GRADLE + ": android { bundle {"), fault)
+        for text in ("android {\n}\n", "android { bundle { language { } } }",
+                     "bundle { language { enableSplit = false } }",
+                     "android { bundle { density { enableSplit = false } } }",
+                     "android { /* bundle { language { enableSplit = false } } */ }",
+                     "android {\n    // bundle { language { enableSplit = false } }\n}\n",
+                     "android { bundle { language { enableSplit = true } } }",
+                     "android { bundle { language { enableSplit = false\n enableSplit = true } } }"):
+            self.assertEqual(self.gate_of({ANDROID_GRADLE: text}), fault, text)
+        for text in ("android { bundle { language { enableSplit false } } }",
+                     "android { }\nandroid { bundle { abi { enableSplit = true }\n language { enableSplit = false } } }"):
+            self.assertEqual(self.gate_of({ANDROID_GRADLE: text}), [], text)
+        nobody = json.dumps({"ios": ["en", "ru"], "android": [], "desktop": ["en", "ru"]})
+        self.assertEqual(self.gate_of({ANDROID_GRADLE: None, OFFERED_JSON: nobody}), [])
 
     def test_root_checks_another_tree(self):
         root = self.tree(self.gate_files())

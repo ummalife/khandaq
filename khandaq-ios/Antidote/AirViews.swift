@@ -2239,6 +2239,8 @@ final class AirCreateSheetController: UIViewController {
 
     private let actions: [Action]
     private let stack = UIStackView()
+    private let titleLabel = UILabel()
+    private var rows: [AirSettingRow] = []
 
     init(actions: [Action]) {
         self.actions = actions
@@ -2267,18 +2269,16 @@ final class AirCreateSheetController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = KQColor.raised
 
-        let title = UILabel()
-        title.text = String(localized: "air_create")
-        title.font = KQFont.font(.heading)
-        title.adjustsFontForContentSizeCategory = true
-        title.textColor = KQColor.ink
-        title.accessibilityTraits = UIAccessibilityTraitHeader
+        titleLabel.text = String(localized: "air_create")
+        titleLabel.font = KQFont.font(.heading)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = KQColor.ink
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
 
         stack.axis = .vertical
         stack.spacing = KQSpace.x12
-        stack.addArrangedSubview(title)
+        stack.addArrangedSubview(titleLabel)
 
-        var rows: [UIView] = []
         for (index, action) in actions.enumerated() {
             let row = AirSettingRow(title: action.title, icon: action.icon)
             row.tag = index
@@ -2301,6 +2301,12 @@ final class AirCreateSheetController: UIViewController {
             $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
             $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        titleLabel.airAlignToStart()
+        rows.forEach { $0.titleLabel.airAlignToStart() }
     }
 
     @objc private func actionPressed(_ sender: UIControl) {

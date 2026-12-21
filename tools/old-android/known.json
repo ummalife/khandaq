@@ -1,0 +1,47 @@
+{
+ "about": "What scan_apk.py finds in the libraries of the APK and cannot see the guard of, each looked at in the library's own code. in: the class that uses it, or one that holds it; uses: what of Android; why: what guards it. Nothing of ours stands here: ours asks for the version where the scan sees it. A library that moves on is looked at again.",
+ "known": [
+  {
+   "in": "androidx/core/view/ViewCompat$Api28Impl",
+   "uses": [
+    "android/view/View.getAccessibilityPaneTitle()Ljava/lang/CharSequence;",
+    "android/view/View.isAccessibilityHeading()Z",
+    "android/view/View.isScreenReaderFocusable()Z",
+    "android/view/View.setAccessibilityHeading(Z)V",
+    "android/view/View.setAccessibilityPaneTitle(Ljava/lang/CharSequence;)V",
+    "android/view/View.setScreenReaderFocusable(Z)V"
+   ],
+   "why": "AccessibilityViewProperty.get and set ask frameworkAvailable(), SDK_INT >= mFrameworkMinimumSdk, and the constructor of each of these properties was given 28 (androidx.core 1.13.1)."
+  },
+  {
+   "in": "androidx/core/view/ViewCompat$Api30Impl",
+   "uses": [
+    "android/view/View.getStateDescription()Ljava/lang/CharSequence;",
+    "android/view/View.setStateDescription(Ljava/lang/CharSequence;)V"
+   ],
+   "why": "As above, with 30 for the state description (androidx.core 1.13.1)."
+  },
+  {
+   "in": "com/bumptech/glide/load/data/mediastore/MediaStoreUtil",
+   "uses": [
+    "android/provider/MediaStore.openAssetFileDescriptor(Landroid/content/ContentResolver;Landroid/net/Uri;Ljava/lang/String;Landroid/os/CancellationSignal;)Landroid/content/res/AssetFileDescriptor;"
+   ],
+   "why": "Android 11 and later have it with an extension of the SDK: LocalUriFetcher and StreamLocalUriFetcher ask isMediaStoreOpenFileApisAvailable(), SDK_INT >= 30 and SdkExtensions.getExtensionVersion(30) >= 17 (Glide 5.0.7)."
+  },
+  {
+   "in": "com/google/android/material/textfield/TextInputLayout",
+   "uses": [
+    "android/widget/EditText.getTextCursorDrawable()Landroid/graphics/drawable/Drawable;"
+   ],
+   "why": "updateCursorColor is called where SDK_INT >= 29, and from setCursorColor and setCursorErrorColor, which Material marks with @RequiresApi(29) and nothing calls (Material 1.13.0)."
+  },
+  {
+   "in": "okhttp3/internal/platform/Jdk9Platform",
+   "uses": [
+    "javax/net/ssl/SSLParameters.setApplicationProtocols([Ljava/lang/String;)V",
+    "javax/net/ssl/SSLSocket.getApplicationProtocol()Ljava/lang/String;"
+   ],
+   "why": "The platform of a computer: Platform.findPlatform takes Android10Platform or AndroidPlatform on a phone (okhttp 4.12.0)."
+  }
+ ]
+}

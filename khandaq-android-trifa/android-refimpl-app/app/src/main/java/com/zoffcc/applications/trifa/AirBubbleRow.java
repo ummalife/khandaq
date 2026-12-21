@@ -102,6 +102,17 @@ public class AirBubbleRow extends LinearLayout
         findParts();
     }
 
+    /** KHANDAQ (21.12.2026): a file under way in the row is drawn at once when the chat comes back (EntryRefresh). */
+    @Override
+    protected void onWindowVisibilityChanged(final int visibility)
+    {
+        super.onWindowVisibilityChanged(visibility);
+        if (visibility == VISIBLE)
+        {
+            EntryRefresh.windowShown(this);
+        }
+    }
+
     private void findParts()
     {
         tile = null;

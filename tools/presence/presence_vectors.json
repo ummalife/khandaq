@@ -1,0 +1,1781 @@
+{
+ "contract": "docs/DESIGN-online-badge.md",
+ "version": 1,
+ "settings": [
+  "everyone",
+  "contacts",
+  "nobody"
+ ],
+ "contactPacketId": 163,
+ "contactPacketSize": 5,
+ "memberPacketId": 114,
+ "memberPacketSize": 9,
+ "recentlyMs": 259200000,
+ "weekMs": 604800000,
+ "monthMs": 2592000000,
+ "backupKey": "onlineSeenBy",
+ "cases": {
+  "flags": [
+   {
+    "name": "everyone",
+    "setting": "everyone",
+    "contacts": false,
+    "members": false
+   },
+   {
+    "name": "my contacts",
+    "setting": "contacts",
+    "contacts": false,
+    "members": true
+   },
+   {
+    "name": "nobody",
+    "setting": "nobody",
+    "contacts": true,
+    "members": true
+   }
+  ],
+  "sends": [
+   {
+    "name": "a contact comes online, the setting never changed",
+    "event": "contactOnline",
+    "setting": "everyone",
+    "before": null,
+    "changed": false,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": false
+   },
+   {
+    "name": "a contact comes online, everyone may see again",
+    "event": "contactOnline",
+    "setting": "everyone",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510100",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a contact comes online, my contacts may see",
+    "event": "contactOnline",
+    "setting": "contacts",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510100",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a contact comes online, nobody may see",
+    "event": "contactOnline",
+    "setting": "nobody",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510101",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a contact's link moves from a relay to a direct one",
+    "event": "contactLink",
+    "setting": "nobody",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a member joins, the setting never changed",
+    "event": "memberJoined",
+    "setting": "everyone",
+    "before": null,
+    "changed": false,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": false
+   },
+   {
+    "name": "a member joins, everyone may see again",
+    "event": "memberJoined",
+    "setting": "everyone",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": "667788113435017200",
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a member joins, my contacts may see",
+    "event": "memberJoined",
+    "setting": "contacts",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": "667788113435017201",
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a member joins, nobody may see",
+    "event": "memberJoined",
+    "setting": "nobody",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": "667788113435017201",
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "a member joins, we are an observer",
+    "event": "memberJoined",
+    "setting": "nobody",
+    "before": null,
+    "changed": true,
+    "observer": true,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "an observer is given a role",
+    "event": "roleGiven",
+    "setting": "nobody",
+    "before": null,
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "everyone to my contacts, the first change",
+    "event": "settingChosen",
+    "setting": "contacts",
+    "before": "everyone",
+    "changed": false,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": "667788113435017201",
+    "changedAfter": true
+   },
+   {
+    "name": "everyone to nobody, the first change",
+    "event": "settingChosen",
+    "setting": "nobody",
+    "before": "everyone",
+    "changed": false,
+    "observer": false,
+    "contact": "A34B510101",
+    "member": null,
+    "group": "667788113435017201",
+    "changedAfter": true
+   },
+   {
+    "name": "my contacts to nobody",
+    "event": "settingChosen",
+    "setting": "nobody",
+    "before": "contacts",
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510101",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "nobody to my contacts",
+    "event": "settingChosen",
+    "setting": "contacts",
+    "before": "nobody",
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510100",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "nobody to everyone",
+    "event": "settingChosen",
+    "setting": "everyone",
+    "before": "nobody",
+    "changed": true,
+    "observer": false,
+    "contact": "A34B510100",
+    "member": null,
+    "group": "667788113435017200",
+    "changedAfter": true
+   },
+   {
+    "name": "my contacts to everyone",
+    "event": "settingChosen",
+    "setting": "everyone",
+    "before": "contacts",
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": "667788113435017200",
+    "changedAfter": true
+   },
+   {
+    "name": "the same choice again",
+    "event": "settingChosen",
+    "setting": "nobody",
+    "before": "nobody",
+    "changed": true,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   },
+   {
+    "name": "the same choice again, never another",
+    "event": "settingChosen",
+    "setting": "everyone",
+    "before": "everyone",
+    "changed": false,
+    "observer": false,
+    "contact": null,
+    "member": null,
+    "group": null,
+    "changedAfter": false
+   },
+   {
+    "name": "everyone to nobody in a group where we are an observer",
+    "event": "settingChosen",
+    "setting": "nobody",
+    "before": "everyone",
+    "changed": false,
+    "observer": true,
+    "contact": "A34B510101",
+    "member": null,
+    "group": null,
+    "changedAfter": true
+   }
+  ],
+  "refused": [
+   {
+    "name": "taken at once",
+    "setting": "nobody",
+    "steps": [
+     {
+      "step": "online",
+      "takes": true,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     }
+    ]
+   },
+   {
+    "name": "refused twice, then taken",
+    "setting": "nobody",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     }
+    ]
+   },
+   {
+    "name": "refused, and the contact leaves",
+    "setting": "nobody",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "offline",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "online",
+      "takes": true,
+      "gives": "A34B510101"
+     }
+    ]
+   },
+   {
+    "name": "refused, and the setting changes: the flags of that moment go, once",
+    "setting": "nobody",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "everyone",
+      "takes": true,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     }
+    ]
+   },
+   {
+    "name": "refused, and the setting changes and is refused too",
+    "setting": "contacts",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "nobody",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     }
+    ]
+   },
+   {
+    "name": "refused, and a change that asks contacts nothing new: the next try is the next try",
+    "setting": "contacts",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "everyone",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     }
+    ]
+   },
+   {
+    "name": "refused, and the link moves from a relay to a direct one",
+    "setting": "nobody",
+    "steps": [
+     {
+      "step": "online",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "link",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": "A34B510101"
+     }
+    ]
+   },
+   {
+    "name": "a change refused",
+    "setting": "everyone",
+    "steps": [
+     {
+      "step": "online",
+      "takes": true,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "nobody",
+      "takes": false,
+      "gives": "A34B510101"
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": "A34B510101"
+     }
+    ]
+   },
+   {
+    "name": "a change while the contact is away goes when they come",
+    "setting": "everyone",
+    "steps": [
+     {
+      "step": "online",
+      "takes": true,
+      "gives": "A34B510100"
+     },
+     {
+      "step": "offline",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "nobody",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "again",
+      "takes": true,
+      "gives": null
+     },
+     {
+      "step": "online",
+      "takes": true,
+      "gives": "A34B510101"
+     }
+    ]
+   }
+  ],
+  "packets": [
+   {
+    "name": "contact: may be shown",
+    "from": "contact",
+    "hex": "A34B510100",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "contact: asks not to be shown",
+    "from": "contact",
+    "hex": "A34B510101",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "contact: asks again",
+    "from": "contact",
+    "hex": "A34B510101",
+    "before": true,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "contact: may be shown, never asked",
+    "from": "contact",
+    "hex": "A34B510100",
+    "before": false,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "contact: an unknown flag alone asks nothing",
+    "from": "contact",
+    "hex": "A34B510102",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "contact: every unknown flag, not bit 0",
+    "from": "contact",
+    "hex": "A34B5101FE",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "contact: an unknown flag beside bit 0",
+    "from": "contact",
+    "hex": "A34B510103",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "contact: every flag",
+    "from": "contact",
+    "hex": "A34B5101FF",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "contact: no flags",
+    "from": "contact",
+    "hex": "A34B5101",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: a byte too many, asking",
+    "from": "contact",
+    "hex": "A34B51010100",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "contact: a byte too many, showing",
+    "from": "contact",
+    "hex": "A34B51010000",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: empty",
+    "from": "contact",
+    "hex": "",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "member: may be shown",
+    "from": "member",
+    "hex": "667788113435017200",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "member: asks not to be shown",
+    "from": "member",
+    "hex": "667788113435017201",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "member: asks again",
+    "from": "member",
+    "hex": "667788113435017201",
+    "before": true,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "member: may be shown, never asked",
+    "from": "member",
+    "hex": "667788113435017200",
+    "before": false,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "member: an unknown flag alone asks nothing",
+    "from": "member",
+    "hex": "667788113435017202",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "member: every unknown flag, not bit 0",
+    "from": "member",
+    "hex": "6677881134350172FE",
+    "before": true,
+    "taken": true,
+    "after": false
+   },
+   {
+    "name": "member: an unknown flag beside bit 0",
+    "from": "member",
+    "hex": "667788113435017203",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "member: every flag",
+    "from": "member",
+    "hex": "6677881134350172FF",
+    "before": false,
+    "taken": true,
+    "after": true
+   },
+   {
+    "name": "member: no flags",
+    "from": "member",
+    "hex": "6677881134350172",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "member: a byte too many, asking",
+    "from": "member",
+    "hex": "66778811343501720100",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "member: a byte too many, showing",
+    "from": "member",
+    "hex": "66778811343501720000",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "member: empty",
+    "from": "member",
+    "hex": "",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: the id alone",
+    "from": "contact",
+    "hex": "A3",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: another id",
+    "from": "contact",
+    "hex": "A44B510101",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "contact: another mark",
+    "from": "contact",
+    "hex": "A34B520101",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "contact: the mark in small letters",
+    "from": "contact",
+    "hex": "A36B710101",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "contact: version 0",
+    "from": "contact",
+    "hex": "A34B510000",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: a later version",
+    "from": "contact",
+    "hex": "A34B510200",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "contact: the packet of a group",
+    "from": "contact",
+    "hex": "667788113435017201",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "member: the id before it",
+    "from": "member",
+    "hex": "667788113435017101",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "member: another header",
+    "from": "member",
+    "hex": "667788113436017201",
+    "before": false,
+    "taken": false,
+    "after": false
+   },
+   {
+    "name": "member: version 0",
+    "from": "member",
+    "hex": "667788113435007200",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "member: a later version",
+    "from": "member",
+    "hex": "667788113435027200",
+    "before": true,
+    "taken": false,
+    "after": true
+   },
+   {
+    "name": "member: the packet to a contact",
+    "from": "member",
+    "hex": "A34B510101",
+    "before": false,
+    "taken": false,
+    "after": false
+   }
+  ],
+  "kept": [
+   {
+    "name": "a member we know asks",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "and stays asking while offline, after our restart and as an observer",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "offline",
+      "stands": "disk"
+     },
+     {
+      "step": "restart",
+      "stands": "disk"
+     },
+     {
+      "step": "observer",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "and may be shown again",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "shown",
+      "stands": null
+     },
+     {
+      "step": "restart",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "asked before their join",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "row",
+      "stands": "disk"
+     },
+     {
+      "step": "restart",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "asked before their join and took it back",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "shown",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "a stranger's key that asks and never joins",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "restart",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "a stranger's key that asks and is gone before it joins",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "gone",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "left or removed, and back: they say it again",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "gone",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     }
+    ]
+   }
+  ],
+  "approximate": [
+   {
+    "name": "a contact who does not ask",
+    "who": "contact",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "a contact who asks",
+    "who": "contact",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a contact, we ask only members",
+    "who": "contact",
+    "setting": "contacts",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "a contact who asks, we ask only members",
+    "who": "contact",
+    "setting": "contacts",
+    "asks": true,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a contact, we ask everybody",
+    "who": "contact",
+    "setting": "nobody",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a contact who asks, we ask everybody",
+    "who": "contact",
+    "setting": "nobody",
+    "asks": true,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a contact not met since the restore: nobody here knows what they asked",
+    "who": "contact",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": true,
+    "approximate": true
+   },
+   {
+    "name": "a member who does not ask",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "a member who asks",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a member, we ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "a member, we ask everybody",
+    "who": "member",
+    "setting": "nobody",
+    "asks": false,
+    "contactAsks": null,
+    "contactOnline": null,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is away, neither asks",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is away, the member asks",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": false,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is away and asks, the member does not",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": true,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is away, neither asks, we ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online, neither asks",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, the member does: they chose My contacts",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, we ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, both of us ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": true,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and asks, the member does not: an observer",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": true,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online and asks, the member too: they chose Nobody",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": true,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online and does not ask, we ask everybody",
+    "who": "member",
+    "setting": "nobody",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": true
+   }
+  ],
+  "named": [
+   {
+    "name": "neither asks",
+    "setting": "everyone",
+    "contactAsks": false,
+    "memberAsks": false,
+    "named": true
+   },
+   {
+    "name": "the contact asks",
+    "setting": "everyone",
+    "contactAsks": true,
+    "memberAsks": false,
+    "named": false
+   },
+   {
+    "name": "the member asks: they show themselves to contacts, not to groups",
+    "setting": "everyone",
+    "contactAsks": false,
+    "memberAsks": true,
+    "named": false
+   },
+   {
+    "name": "both ask",
+    "setting": "everyone",
+    "contactAsks": true,
+    "memberAsks": true,
+    "named": false
+   },
+   {
+    "name": "we ask members",
+    "setting": "contacts",
+    "contactAsks": false,
+    "memberAsks": false,
+    "named": false
+   },
+   {
+    "name": "we ask everybody",
+    "setting": "nobody",
+    "contactAsks": false,
+    "memberAsks": false,
+    "named": false
+   }
+  ],
+  "dot": [
+   {
+    "name": "a person online",
+    "tile": "person",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": true
+   },
+   {
+    "name": "a person offline",
+    "tile": "person",
+    "online": false,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "a person online, our node is not",
+    "tile": "person",
+    "online": true,
+    "ownNodeOnline": false,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "a person online, approximate",
+    "tile": "person",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": true,
+    "shows": false
+   },
+   {
+    "name": "a person offline, approximate",
+    "tile": "person",
+    "online": false,
+    "ownNodeOnline": true,
+    "approximate": true,
+    "shows": false
+   },
+   {
+    "name": "a member online",
+    "tile": "member",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": true
+   },
+   {
+    "name": "a member offline",
+    "tile": "member",
+    "online": false,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "a member online, our node is not",
+    "tile": "member",
+    "online": true,
+    "ownNodeOnline": false,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "a member online, approximate",
+    "tile": "member",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": true,
+    "shows": false
+   },
+   {
+    "name": "a group with members online",
+    "tile": "group",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "Saved Messages",
+    "tile": "saved",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "Khandaq Community",
+    "tile": "community",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "a request",
+    "tile": "request",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   },
+   {
+    "name": "your own tile",
+    "tile": "own",
+    "online": true,
+    "ownNodeOnline": true,
+    "approximate": false,
+    "shows": false
+   }
+  ],
+  "words": [
+   {
+    "name": "online now",
+    "online": true,
+    "seenMsAgo": null,
+    "word": "recently"
+   },
+   {
+    "name": "online now, a date of a month ago",
+    "online": true,
+    "seenMsAgo": 2678400000,
+    "word": "recently"
+   },
+   {
+    "name": "this moment",
+    "online": false,
+    "seenMsAgo": 0,
+    "word": "recently"
+   },
+   {
+    "name": "in the future, a clock moved back",
+    "online": false,
+    "seenMsAgo": -86400000,
+    "word": "recently"
+   },
+   {
+    "name": "a minute ago",
+    "online": false,
+    "seenMsAgo": 60000,
+    "word": "recently"
+   },
+   {
+    "name": "three days ago",
+    "online": false,
+    "seenMsAgo": 259200000,
+    "word": "recently"
+   },
+   {
+    "name": "a millisecond more than three days ago",
+    "online": false,
+    "seenMsAgo": 259200001,
+    "word": "week"
+   },
+   {
+    "name": "seven days ago",
+    "online": false,
+    "seenMsAgo": 604800000,
+    "word": "week"
+   },
+   {
+    "name": "a millisecond more than seven days ago",
+    "online": false,
+    "seenMsAgo": 604800001,
+    "word": "month"
+   },
+   {
+    "name": "thirty days ago",
+    "online": false,
+    "seenMsAgo": 2592000000,
+    "word": "month"
+   },
+   {
+    "name": "a millisecond more than thirty days ago",
+    "online": false,
+    "seenMsAgo": 2592000001,
+    "word": "long"
+   },
+   {
+    "name": "a year ago",
+    "online": false,
+    "seenMsAgo": 31536000000,
+    "word": "long"
+   },
+   {
+    "name": "no date",
+    "online": false,
+    "seenMsAgo": null,
+    "word": "long"
+   }
+  ],
+  "order": [
+   {
+    "name": "nobody asks",
+    "members": [
+     {
+      "name": "Dan",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": false
+     },
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 86400000,
+      "approximate": false
+     },
+     {
+      "name": "Bob",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 60000,
+      "approximate": false
+     },
+     {
+      "name": "Cal",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": null,
+      "approximate": false
+     }
+    ],
+    "current": [
+     "Dan",
+     "Bob",
+     "Ann"
+    ],
+    "old": [
+     "Cal"
+    ]
+   },
+   {
+    "name": "one online asks: after the dated ones, by name",
+    "members": [
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": true
+     },
+     {
+      "name": "Bob",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 432000000,
+      "approximate": false
+     },
+     {
+      "name": "Cal",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": false
+     }
+    ],
+    "current": [
+     "Cal",
+     "Bob",
+     "Ann"
+    ],
+    "old": []
+   },
+   {
+    "name": "two ask: neither the link nor the time tells them apart",
+    "members": [
+     {
+      "name": "Zoe",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": true
+     },
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 172800000,
+      "approximate": true
+     },
+     {
+      "name": "Bob",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 86400000,
+      "approximate": false
+     }
+    ],
+    "current": [
+     "Bob",
+     "Ann",
+     "Zoe"
+    ],
+    "old": []
+   },
+   {
+    "name": "the role still comes first",
+    "members": [
+     {
+      "name": "Mod",
+      "role": "moderator",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": true
+     },
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": false
+     },
+     {
+      "name": "Boss",
+      "role": "founder",
+      "online": false,
+      "seenMsAgo": 86400000,
+      "approximate": false
+     }
+    ],
+    "current": [
+     "Boss",
+     "Mod",
+     "Ann"
+    ],
+    "old": []
+   },
+   {
+    "name": "we ask too: everybody by name inside a role",
+    "members": [
+     {
+      "name": "Dan",
+      "role": "member",
+      "online": true,
+      "seenMsAgo": null,
+      "approximate": true
+     },
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 86400000,
+      "approximate": true
+     },
+     {
+      "name": "Bob",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 60000,
+      "approximate": true
+     },
+     {
+      "name": "Mod",
+      "role": "moderator",
+      "online": false,
+      "seenMsAgo": 86400000,
+      "approximate": true
+     }
+    ],
+    "current": [
+     "Mod",
+     "Ann",
+     "Bob",
+     "Dan"
+    ],
+    "old": []
+   },
+   {
+    "name": "one who asks and is long gone stands with the old ones, as the words say",
+    "members": [
+     {
+      "name": "Ann",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 2592000001,
+      "approximate": true
+     },
+     {
+      "name": "Bob",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 3456000000,
+      "approximate": false
+     },
+     {
+      "name": "Cal",
+      "role": "member",
+      "online": false,
+      "seenMsAgo": 2592000000,
+      "approximate": true
+     }
+    ],
+    "current": [
+     "Cal"
+    ],
+    "old": [
+     "Bob",
+     "Ann"
+    ]
+   }
+  ],
+  "list": [
+   {
+    "name": "everyone",
+    "setting": "everyone",
+    "ownNodeOnline": true,
+    "searching": false,
+    "byPresence": true,
+    "emptyOnline": "noOnline"
+   },
+   {
+    "name": "my contacts: what we see of contacts is exact",
+    "setting": "contacts",
+    "ownNodeOnline": true,
+    "searching": false,
+    "byPresence": true,
+    "emptyOnline": "noOnline"
+   },
+   {
+    "name": "nobody: we do not see who is online either",
+    "setting": "nobody",
+    "ownNodeOnline": true,
+    "searching": false,
+    "byPresence": false,
+    "emptyOnline": "presenceHidden"
+   },
+   {
+    "name": "everyone, our node is not online",
+    "setting": "everyone",
+    "ownNodeOnline": false,
+    "searching": false,
+    "byPresence": false,
+    "emptyOnline": "presenceUnknown"
+   },
+   {
+    "name": "nobody, our node is not online: it would not help if it were",
+    "setting": "nobody",
+    "ownNodeOnline": false,
+    "searching": false,
+    "byPresence": false,
+    "emptyOnline": "presenceHidden"
+   },
+   {
+    "name": "a search that finds nothing",
+    "setting": "everyone",
+    "ownNodeOnline": true,
+    "searching": true,
+    "byPresence": true,
+    "emptyOnline": "noMatch"
+   },
+   {
+    "name": "nobody, a search that finds nothing",
+    "setting": "nobody",
+    "ownNodeOnline": true,
+    "searching": true,
+    "byPresence": false,
+    "emptyOnline": "noMatch"
+   }
+  ],
+  "backupWrites": [
+   {
+    "name": "never changed",
+    "setting": "everyone",
+    "changed": false,
+    "profile": {}
+   },
+   {
+    "name": "everyone again",
+    "setting": "everyone",
+    "changed": true,
+    "profile": {
+     "onlineSeenBy": "everyone"
+    }
+   },
+   {
+    "name": "my contacts",
+    "setting": "contacts",
+    "changed": true,
+    "profile": {
+     "onlineSeenBy": "contacts"
+    }
+   },
+   {
+    "name": "nobody",
+    "setting": "nobody",
+    "changed": true,
+    "profile": {
+     "onlineSeenBy": "nobody"
+    }
+   }
+  ],
+  "backupReads": [
+   {
+    "name": "everyone",
+    "profile": {
+     "onlineSeenBy": "everyone"
+    },
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "my contacts",
+    "profile": {
+     "onlineSeenBy": "contacts"
+    },
+    "setting": "contacts",
+    "changed": true
+   },
+   {
+    "name": "nobody",
+    "profile": {
+     "onlineSeenBy": "nobody"
+    },
+    "setting": "nobody",
+    "changed": true
+   },
+   {
+    "name": "not said: a backup of an older version, or of a profile that never changed it",
+    "profile": {},
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "a value nobody knows",
+    "profile": {
+     "onlineSeenBy": "friends"
+    },
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "a value in other letters",
+    "profile": {
+     "onlineSeenBy": "Nobody"
+    },
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "not text",
+    "profile": {
+     "onlineSeenBy": 2
+    },
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "a list",
+    "profile": {
+     "onlineSeenBy": [
+      "nobody"
+     ]
+    },
+    "setting": "everyone",
+    "changed": true
+   },
+   {
+    "name": "null",
+    "profile": {
+     "onlineSeenBy": null
+    },
+    "setting": "everyone",
+    "changed": true
+   }
+  ]
+ }
+}

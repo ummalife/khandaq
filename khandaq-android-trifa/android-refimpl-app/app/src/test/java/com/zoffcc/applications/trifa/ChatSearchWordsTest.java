@@ -72,6 +72,55 @@ public class ChatSearchWordsTest
         assertEquals("Yes, tea and the dates", ChatSearchWords.of(direct(0, wire)));
     }
 
+    /**
+     * KHANDAQ (21.12.2026, as iOS's fix of its search steps): no markup of the wire is ever found. "KQ" finds no reply
+     * by its header or its footer, a reply is found by its own words and never by those of its quote, in a person's
+     * chat, in a reply whose footer is missing (#146) and in a group's reply that has a block of mentions, whose
+     * mention is found by the name it shows and never by the member's key.
+     */
+    @Test
+    public void the_markup_of_the_wire_finds_nothing()
+    {
+        final MessageReplyHelper.ReplyMeta quoted = new MessageReplyHelper.ReplyMeta();
+        quoted.localMessageId = 903;
+        quoted.senderPubkeyTail = "BBBB0002";
+        quoted.sortTimestampMs = 1_795_870_000_000L;
+        quoted.senderName = "Bilal";
+        quoted.previewText = "Bring the dates, please";
+
+        final String reply = ChatSearchWords.of(direct(0, MessageReplyHelper.encode(quoted, "Yes, tea and the dates")));
+        assertEquals("Yes, tea and the dates", reply);
+        assertFound(0, "KQ", reply);
+        assertFound(0, "end", reply);
+        assertFound(0, "BBBB0002", reply);
+        assertFound(0, "please", reply);
+        assertFound(1, "tea", reply);
+
+        final String footerless = ChatSearchWords.of(
+                direct(0, MessageReplyHelper.encode(quoted, "Yes, tea and the dates").replace("[KQ/end]", "")));
+        assertEquals("Yes, tea and the dates", footerless);
+        assertFound(0, "KQ", footerless);
+        assertFound(0, "please", footerless);
+
+        final GroupMentionHelper.MentionEntry bilal = new GroupMentionHelper.MentionEntry();
+        bilal.pubkey = PEER;
+        bilal.handle = "bilal";
+        final String groupReply = ChatSearchWords.ofGroup(group(MessageReplyHelper.encode(
+                quoted, GroupMentionHelper.encodeMentionsBlock("@bilal yes, tea",
+                                                               Collections.singletonList(bilal)))));
+        assertEquals("@bilal yes, tea", groupReply);
+        assertFound(0, "KQ", groupReply);
+        assertFound(0, "please", groupReply);
+        assertFound(0, PEER.substring(0, 8), groupReply);
+        assertFound(1, "bilal", groupReply);
+    }
+
+    /** The places of {@code query} in {@code words}, as the steps and the list of a search find them. */
+    private static void assertFound(final int places, final String query, final String words)
+    {
+        assertEquals(query + " in " + words, places, ChatSearch.places(query, words).size());
+    }
+
     @Test
     public void a_forward_without_its_line()
     {

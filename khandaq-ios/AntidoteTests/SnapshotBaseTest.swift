@@ -110,7 +110,13 @@ enum IOS27Pictures {
 
     /// The tests skipped on iOS 27, by "class.test" (window ihpb, 27.2: 68 tests, 146 pictures past the tolerance; since,
     /// the two of the list of what a search found, inbox #181, window list1: 1.5 % of each, the list 8 points lower
-    /// under the taller field of the system's search, its rows the same).
+    /// under the taller field of the system's search, its rows the same; and New call and the contacts to invite, inbox
+    /// #127, window two1: 11 to 37 % of each, the list 54 points lower).
+    ///
+    /// Those 54 points are the height of the status bar, and only a picture has them (window top1, 26.5 and 27.2). The
+    /// window of a picture has no scene, and iOS 27 keeps that height free at its top however low it is, iOS 26 only in
+    /// a window as tall as a phone. In the app the list begins as far under the bar on both: 5 points in New call, 27.3
+    /// in Invite, 16 in New group.
     static let skipped: [String: Reason] = [
         "AirRowDensityTests.testTheCompactRowAtTheUsualAndTheLargestTextSize": .taller,
         "ChatListCellSnapshotTest.testAPinnedChatWithALongName": .taller,
@@ -134,6 +140,8 @@ enum IOS27Pictures {
         "ChatGallerySnapshotTest.testFilesAndVoiceMessages": .otherwise,
         "ChatGallerySnapshotTest.testInArabic": .otherwise,
         "ChatGallerySnapshotTest.testPhotosAndVideos": .otherwise,
+        "ChatPickRowsSnapshotTest.testNewCall": .otherwise,
+        "ChatPickRowsSnapshotTest.testTheContactsToInvite": .otherwise,
         "ChatPickRowsSnapshotTest.testTheForwardPicker": .otherwise,
         "ChatPickRowsSnapshotTest.testTheGroupsOfAFileOpenedInKhandaq": .otherwise,
         "ChatPreviewSnapshotTest.testAGroupsPreviewInTheDark": .otherwise,

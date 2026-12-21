@@ -191,6 +191,33 @@ final class GroupMemberPhotoTests: XCTestCase {
         XCTAssertEqual(rows["Dana"]?.initials, AirInitials.from("Dana"))
     }
 
+    /// KHANDAQ (PRS-01, inbox #127): the list open above the field follows the members: one who goes loses the dot in the
+    /// row they have, and nobody has one while our own node is not online.
+    func testTheListOfMentionsFollowsThePresenceOfTheMembers() throws {
+        let club = try bookClub()
+        let screen = try openGroup(club.chat, in: club.world, asKeyWindow: true)
+        let textView = try XCTUnwrap(allViews(UITextView.self, in: screen.chatInputView).first, "the field has no text")
+        XCTAssertTrue(textView.becomeFirstResponder(), "the field does not take the caret")
+        screen.chatInputView.text = "@"
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        screen.updateMentionPicker()
+        let rows = allViews(AirMentionRow.self, in: screen.mentionPicker)
+        XCTAssertEqual(rows.map { $0.candidate.member.name }, ["Bilal", "Chen", "Dana"])
+        XCTAssertEqual(rows.map { $0.onlineDot.isShown }, [true, true, true])
+
+        club.world.groups.onlinePeers[club.chat.groupNumber] = [5, 7]
+        NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
+                                        userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: club.chat.uniqueIdentifier])
+        runMainLoop(until: { !rows[0].onlineDot.isShown })
+        XCTAssertEqual(rows.map { $0.onlineDot.isShown }, [false, true, true])
+        XCTAssertEqual(allViews(AirMentionRow.self, in: screen.mentionPicker).map { ObjectIdentifier($0) },
+                       rows.map { ObjectIdentifier($0) }, "the rows moved while the person chooses")
+
+        AirSelfNetwork.update(.offline)
+        runMainLoop(until: { !rows[1].onlineDot.isShown })
+        XCTAssertEqual(rows.map { $0.onlineDot.isShown }, [false, false, false])
+    }
+
     func testTheHeaderOfThePrivateMessagesShowsThePhotoOfTheContactTheMemberIs() throws {
         let club = try bookClub()
         let expected: [(name: String, photo: CGSize?)] = [("Bilal", bilalPhoto), ("Chen", nil), ("Dana", nil)]

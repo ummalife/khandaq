@@ -729,9 +729,15 @@ struct AirInviteCandidate: Equatable {
     let friendNumber: Int32
     let publicKey: String
     let name: String
+    /// Online as the list says it (AirReach.isOnline): nobody is while our own node is not.
     let isOnline: Bool
     /// Already in this group: shown, but not offered again.
     let isMember: Bool
+
+    func with(isOnline: Bool) -> AirInviteCandidate {
+        return AirInviteCandidate(friendNumber: friendNumber, publicKey: publicKey, name: name, isOnline: isOnline,
+                                  isMember: isMember)
+    }
 
     /// Any contact with a friend number who is not a member yet. tox_group_invite_friend goes over the
     /// friend connection, so the invitation of a contact offline now waits on this device and goes once
@@ -793,13 +799,27 @@ struct AirInviteTally: Equatable {
 }
 
 enum AirInviteList {
-    /// Online first, then by name; a search keeps names containing the query.
-    static func arranged(_ candidates: [AirInviteCandidate], query: String) -> [AirInviteCandidate] {
+    /// The candidates whose name contains the query, every one for none, in the order given.
+    static func matching(_ candidates: [AirInviteCandidate], query: String) -> [AirInviteCandidate] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let kept = trimmed.isEmpty ? candidates : candidates.filter {
+        return trimmed.isEmpty ? candidates : candidates.filter {
             $0.name.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
-        return kept.sorted { left, right in
+    }
+
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): a list to choose from keeps its order while it is open: the
+    /// contacts of `standing`, the list as it stands, keep their places, and those new in it come after them.
+    static func arranged(_ candidates: [AirInviteCandidate], keeping standing: [AirInviteCandidate]) -> [AirInviteCandidate] {
+        let places = Dictionary(standing.enumerated().map { ($0.element.publicKey, $0.offset) },
+                                uniquingKeysWith: { first, _ in first })
+        let stood = candidates.filter { places[$0.publicKey] != nil }
+            .sorted { (places[$0.publicKey] ?? 0) < (places[$1.publicKey] ?? 0) }
+        return stood + arranged(candidates.filter { places[$0.publicKey] == nil }, query: "")
+    }
+
+    /// Online first, then by name; a search keeps names containing the query.
+    static func arranged(_ candidates: [AirInviteCandidate], query: String) -> [AirInviteCandidate] {
+        return matching(candidates, query: query).sorted { left, right in
             if left.canInvite != right.canInvite {
                 return left.canInvite
             }
@@ -823,6 +843,13 @@ enum AirInviteList {
             return String(localized: "air_invite_when_online")
         }
         return nil
+    }
+
+    /// What VoiceOver hears after the name: the line under it, and "online" where that line says something else of a
+    /// contact with the online dot (a member of the group).
+    static func spokenNote(for candidate: AirInviteCandidate) -> String? {
+        let words = [note(for: candidate), candidate.isOnline ? String(localized: "air_reach_live") : nil].compactMap { $0 }
+        return words.isEmpty ? nil : words.joined(separator: ", ")
     }
 }
 

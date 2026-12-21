@@ -65,7 +65,7 @@ final class AirCallRow: UIControl {
     let row: AirCallsPageRow
     private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
-    private let dot = AirOnlineDot()
+    private let dot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: KQSize.tileRow))
     let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 0)
     private let glyph = UIImageView()
     let wordsLabel = AirKit.label(use: .listSecondary, color: KQColor.ink2, lines: 0)
@@ -127,7 +127,7 @@ final class AirCallRow: UIControl {
             $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         dot.snp.makeConstraints {
-            $0.size.equalTo(AirOnlineDot.side)
+            $0.size.equalTo(dot.outerSide)
             $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         snp.makeConstraints {

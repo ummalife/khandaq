@@ -38,6 +38,7 @@ class FriendListDataSource: NSObject {
 
     fileprivate var requestsToken: RLMNotificationToken?
     fileprivate var friendsToken: RLMNotificationToken?
+    fileprivate var ownNodeObserver: NSObjectProtocol?
 
     /// In case if requests is nil friend requests won't be shown.
     init(theme: Theme, friends: Results<OCTFriend>, requests: Results<OCTFriendRequest>? = nil) {
@@ -49,11 +50,19 @@ class FriendListDataSource: NSObject {
         super.init()
 
         addNotificationBlocks()
+        // KHANDAQ (PRS-01): the rows say nothing of the contacts' presence while our own node is not online.
+        ownNodeObserver = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,
+                                                                 queue: .main) { [weak self] _ in
+            self?.delegate?.friendListDataSourceReloadTable()
+        }
     }
 
     deinit {
         requestsToken?.invalidate()
         friendsToken?.invalidate()
+        if let observer = ownNodeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     func numberOfSections() -> Int {
@@ -106,7 +115,11 @@ class FriendListDataSource: NSObject {
                 model.connectionstatus = ConnectionStatus(connectionStatus: friend.connectionStatus)
                 model.hideStatus = true
 
-                let presence = FriendPresenceFormatter.presence(for: friend)
+                // KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): while our own node is not online nothing of
+                // the others is known: no dot and no word of presence.
+                let presence = AirSelfNetwork.state.isOnline
+                    ? FriendPresenceFormatter.presence(for: friend)
+                    : FriendPresence(text: "", isOnline: false)
                 model.accessibilityLabel = friend.displayName
                 model.accessibilityValue = presence.text
                 model.bottomText = presence.text

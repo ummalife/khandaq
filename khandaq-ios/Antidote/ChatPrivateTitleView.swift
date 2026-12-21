@@ -48,7 +48,7 @@ final class ChatPrivateTitleView: UIControl {
                 return
             }
             applyPresenceStyle()
-            onlineDot.isHidden = !presenceIsLive
+            onlineDot.show(presenceIsLive, animated: true)
         }
     }
 

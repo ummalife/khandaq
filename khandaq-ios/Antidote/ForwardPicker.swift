@@ -61,6 +61,10 @@ final class ForwardPicker: UIViewController {
     private let titleText: String
     private let summary: String?
     private let tiles: [String: (style: AirTileView.Style, photo: UIImage?)]
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): the key of the contact of a person's chat, by the id of
+    /// the chat: their tile has the online dot. A group and Saved Messages are not in it.
+    private let people: [String: String]
+    private let presence: AirContactsOnline
     private let chosenHandler: Chosen
     private let leftHandler: (() -> Void)?
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rule 3): the verb of the button when the picker chooses chats for
@@ -80,11 +84,14 @@ final class ForwardPicker: UIViewController {
     private var commentHeight: Constraint?
 
     /// `summary`: a line under the title (what a share holds); `left` runs when it closes without Send. `oneChat`: one
-    /// chat at most is marked, and nothing is written with it (Send in a personal chat).
+    /// chat at most is marked, and nothing is written with it (Send in a personal chat). `people`: whose presence the
+    /// rows show and follow, read from `submanagerObjects` (MessageForwarder.people).
     init(title: String,
          summary: String? = nil,
          chats: [ForwardTargets.Chat],
          tiles: [String: (style: AirTileView.Style, photo: UIImage?)],
+         people: [String: String] = [:],
+         submanagerObjects: OCTSubmanagerObjects? = nil,
          privateOf: String?,
          oneChat: Bool = false,
          actionTitle: String? = nil,
@@ -95,9 +102,14 @@ final class ForwardPicker: UIViewController {
         self.actionTitle = actionTitle
         self.summary = summary
         self.tiles = tiles
+        self.people = people
+        presence = AirContactsOnline(submanagerObjects: submanagerObjects)
         chosenHandler = chosen
         leftHandler = left
         super.init(nibName: nil, bundle: nil)
+        presence.onChange = { [weak self] changed in
+            self?.showPresence(of: changed)
+        }
         modalPresentationStyle = .pageSheet
         if let sheet = sheetPresentationController {
             sheet.detents = [.large()]
@@ -164,6 +176,16 @@ final class ForwardPicker: UIViewController {
             $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x24)
         }
         refresh()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        presence.start()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        presence.stop()
     }
 
     private func makeHeader() -> UIView {
@@ -269,6 +291,25 @@ final class ForwardPicker: UIViewController {
         namesLabel.text = Self.names(of: marked)
         sendButton.setTitle(actionTitle ?? Self.sendTitle(count: marked.count), for: .normal)
         sendButton.accessibilityLabel = actionTitle ?? Self.sendSpoken(count: marked.count)
+    }
+
+    /// Whether the row of `chat` has the online dot now.
+    private func isOnline(_ chat: ForwardTargets.Chat) -> Bool {
+        return people[chat.id].map(presence.isOnline) ?? false
+    }
+
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): the contacts of the keys `changed` came online or went:
+    /// their rows on the screen say it where they stand. No other row is drawn again, and none moves while the person
+    /// chooses.
+    private func showPresence(of changed: Set<String>) {
+        let rows = choice.rows
+        for cell in tableView.visibleCells {
+            guard let row = cell as? AirChatPickCell, let index = tableView.indexPath(for: cell)?.row, index < rows.count,
+                  let key = people[rows[index].id], changed.contains(key.uppercased()) else {
+                continue
+            }
+            row.show(online: presence.isOnline(key), animated: true)
+        }
     }
 
     /// The titles of the chosen, isolated, joined by the list separator of the app's language (NAMES.md 6.2).
@@ -392,10 +433,19 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
         if let row = cell as? AirChatPickCell, indexPath.row < rows.count {
             let chat = rows[indexPath.row]
             let tile = tiles[chat.id] ?? (.person(initials: AirInitials.from(chat.title), tone: AirTone.index(for: chat.id)), nil)
-            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat))
+            row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat), online: isOnline(chat))
             row.placeRule(at: indexPath.row)
         }
         return cell
+    }
+
+    /// The table makes a row ahead of its turn and keeps one that left the screen for a while: such a row missed what
+    /// changed since (showPresence).
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        let rows = choice.rows
+        if indexPath.row < rows.count {
+            (cell as? AirChatPickCell)?.show(online: isOnline(rows[indexPath.row]), animated: false)
+        }
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
@@ -413,12 +463,14 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
 /// AirForwardPicker): the chat's tile at 40 with its corners at 34 % of its side, its name and the line under it, a round
 /// mark at the end where several may be marked, 10 over and under, 14 from the edges, 12 between, at least 56 high
 /// (more as the text grows), and the kit's rule over every row but the first, the whole width. The forward picker's
-/// rows, and the groups a file opened in Khandaq may go to (GroupSelectController).
+/// rows, and the groups a file opened in Khandaq may go to (GroupSelectController). KHANDAQ (PRS-01): the tile of a
+/// contact online has the dot of the chat list, of a tile of 40.
 final class AirChatPickCell: UITableViewCell {
     static let reuseId = "AirChatPickCell"
 
     private let tile = AirTileView(side: KQSize.tileHeader, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileHeader * KQRatio.avatarCorner)
+    let onlineDot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: KQSize.tileHeader))
     let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 2)
     let lineLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
     let mark = AirRoundMark()
@@ -435,12 +487,17 @@ final class AirChatPickCell: UITableViewCell {
         row.alignment = .center
         row.spacing = KQSpacing.rowGap
         contentView.addSubview(row)
+        contentView.addSubview(onlineDot)
         row.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
             $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
             $0.size.equalTo(KQSize.tileHeader)
+        }
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(onlineDot.outerSide)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         mark.snp.makeConstraints {
             $0.size.equalTo(KQSize.icon)
@@ -466,9 +523,12 @@ final class AirChatPickCell: UITableViewCell {
         AirRowHairline.rule(contentView).show(at: index)
     }
 
-    /// A row of the forward picker: the chat's words, why it takes no forward now (dimmed, with no mark), and its mark.
-    func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool) {
+    /// A row of the forward picker: the chat's words, why it takes no forward now (dimmed, with no mark), and its mark;
+    /// `online`: the contact of the chat is.
+    func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool,
+                   online: Bool = false) {
         show(title: chat.title, line: chat.refusal, tile: style, dimmed: chat.dimmed)
+        show(online: online, animated: false)
         mark.isHidden = chat.dimmed
         mark.isOn = chosen
         accessibilityLabel = chat.title
@@ -480,12 +540,19 @@ final class AirChatPickCell: UITableViewCell {
     /// A row that opens what it names at a tap: no mark; the line under the name read with it.
     func configure(title: String, line: String, tile style: (style: AirTileView.Style, photo: UIImage?), identifier: String) {
         show(title: title, line: line, tile: style, dimmed: false)
+        show(online: false, animated: false)
         mark.isHidden = true
         mark.isOn = false
         accessibilityLabel = line.isEmpty ? title : title + ", " + line
         accessibilityHint = nil
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = identifier
+    }
+
+    /// KHANDAQ (PRS-01): the online dot. The row has no words of presence, so VoiceOver hears "online" after the name.
+    func show(online: Bool, animated: Bool) {
+        onlineDot.show(online, animated: animated)
+        accessibilityValue = online ? String(localized: "air_reach_live") : nil
     }
 
     private func show(title: String, line: String, tile style: (style: AirTileView.Style, photo: UIImage?), dimmed: Bool) {
@@ -583,6 +650,15 @@ extension MessageForwarder {
                                   octChat: nil, friend: friend))
         }
         return targets
+    }
+
+    /// KHANDAQ (PRS-01): the key of the contact each person's chat of `targets` is with, by the id of the chat.
+    static func people(of targets: [Target]) -> [String: String] {
+        var people: [String: String] = [:]
+        for target in targets where target.chat.kind == .person {
+            people[target.chat.id] = target.friend?.publicKey
+        }
+        return people
     }
 
     /// Why a group takes no forward now: we may only read there ("Read only"); "" when we may write.
@@ -1085,6 +1161,8 @@ extension MessageForwarder {
         let picker = ForwardPicker(title: String(localized: "air_long_send_personal"),
                                    chats: people.map { $0.chat },
                                    tiles: tiles,
+                                   people: self.people(of: people),
+                                   submanagerObjects: manager.objects,
                                    privateOf: nil,
                                    oneChat: true,
                                    chosen: { chats, _ in
@@ -1151,6 +1229,8 @@ extension MessageForwarder {
         let picker = ForwardPicker(title: String(localized: "air_forward_title"),
                                    chats: all.map { $0.chat },
                                    tiles: tiles,
+                                   people: people(of: all),
+                                   submanagerObjects: manager.objects,
                                    privateOf: privateGroup(of: entries),
                                    chosen: { chats, comment in
                                        let result = send(entries, to: chats, comment: comment, targets: byId,

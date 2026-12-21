@@ -377,7 +377,8 @@ extension ChatsTabCoordinator {
         submanagerGroups.setGroupBackgroundWorkPaused(true)
 
         let candidates = AirInviteCandidates.load(from: submanagerObjects, memberKeys: [])
-        let newGroup = AirNewGroupController(candidates: candidates, inviteOnly: isPrivate, chosen: chosen)
+        let newGroup = AirNewGroupController(candidates: candidates, inviteOnly: isPrivate, chosen: chosen,
+                                             submanagerObjects: submanagerObjects)
         let navigation = PortraitNavigationController(rootViewController: newGroup)
         newGroup.onCancel = { [weak self, weak navigation] in
             self?.submanagerGroups.setGroupBackgroundWorkPaused(false)

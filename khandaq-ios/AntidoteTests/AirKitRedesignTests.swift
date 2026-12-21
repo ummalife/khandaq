@@ -190,8 +190,7 @@ final class AirKitRedesignTests: XCTestCase {
         let member = AirGroupMember(peerId: 1, name: "Amina Safina", publicKey: "", role: .user, isOnline: true,
                                     lastSeen: 0, isSelf: false)
         let row = AirGroupMemberRow(member: member, status: "online", opens: false)
-        let dots = allViews(in: row).filter { $0.layer.borderWidth > 0 && $0.backgroundColor == KQColor.live }
-        let memberDot = try XCTUnwrap(dots.first, "no dot of the member")
+        let memberDot = try XCTUnwrap(allViews(in: row).compactMap { $0 as? AirOnlineDot }.first, "no dot of the member")
         for (name, ring) in [("the @ flag", AirAtFlag() as UIView), ("the online dot", AirOnlineDot()),
                              ("a member's dot", memberDot)] {
             XCTAssertGreaterThan(ring.layer.borderWidth, 0, name)

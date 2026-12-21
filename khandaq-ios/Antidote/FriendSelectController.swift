@@ -94,7 +94,10 @@ extension FriendSelectController: FriendListDataSourceDelegate {
     }
 
     func friendListDataSourceReloadTable() {
-        tableView.reloadData()
+        // The data source is there before the view.
+        if isViewLoaded {
+            tableView.reloadData()
+        }
     }
 }
 

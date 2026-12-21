@@ -478,6 +478,8 @@
 "chat_search_counter_format" = "%1$d of %2$d";
 "chat_search_older" = "Earlier result";
 "chat_search_newer" = "Later result";
+"chat_search_show_list" = "Show as list";
+"chat_search_show_chat" = "Show in chat";
 "chat_reply_action" = "Reply";
 "chat_forward_action" = "Forward";
 "chat_pin_action" = "Pin";

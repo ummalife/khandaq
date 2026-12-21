@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "अगला नतीजा";
 
+"chat_search_show_list" = "सूची के रूप में दिखाएँ";
+
+"chat_search_show_chat" = "चैट में दिखाएँ";
+
 "chat_reply_action" = "जवाब दें";
 
 "chat_forward_action" = "फ़ॉरवर्ड करें";

@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Tokeo la baadaye";
 
+"chat_search_show_list" = "Onyesha kama orodha";
+
+"chat_search_show_chat" = "Onyesha kwenye gumzo";
+
 "chat_reply_action" = "Jibu";
 
 "chat_forward_action" = "Sambaza";

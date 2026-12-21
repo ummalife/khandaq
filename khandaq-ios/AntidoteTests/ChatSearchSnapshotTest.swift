@@ -11,7 +11,8 @@ import XCTest
  header, and the steps through the matches stand on the keyboard, in the place of the field of the message: the counter,
  and the buttons up and down at the end where the thumb is. The log shows the matches with the words found marked, and
  the match the steps stand at glows. In the design of iOS 26, the system had put the field of the search at the bottom,
- under the field of the message (TestFlight 143021).
+ under the field of the message (TestFlight 143021). KHANDAQ (inbox #181, 21.12.2026): the button at the start of the
+ steps shows what the search found as a list in the place of the log; the search of a group with its list shown.
  */
 final class ChatSearchSnapshotTest: SnapshotBaseTest {
     fileprivate struct Entry {
@@ -107,6 +108,26 @@ final class ChatSearchSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): what the search of a group
+    /// found, as a list in the place of the log, the newest first: each row the tile and the name of who wrote it ("You"
+    /// for ours), the moment its bubble shows and one line of its words with the query marked; the line of a match that
+    /// stands far in starts at a word before it, after an ellipsis. The row the steps stand at is on selected, and the
+    /// button at the start of the steps offers the chat again.
+    func testTheListOfWhatTheSearchOfAGroupFound() {
+        runChecks {
+            let screen = try listing(steps: ChatSearchSteps(count: 4, current: 1, mayFindOlder: false), style: .light)
+            XCTAssertEqual(screen.steps.listButton.accessibilityLabel, "Show in chat")
+            verify(screen)
+        }
+    }
+
+    func testTheListOfWhatTheSearchOfAGroupFoundInTheDark() {
+        runChecks {
+            let screen = try listing(steps: ChatSearchSteps(count: 4, current: 0, mayFindOlder: false), style: .dark)
+            verify(screen)
+        }
+    }
+
     /// Runs the checks of a test and fails it on what they throw. Not a throwing test: its name names the reference
     /// images, and a throwing one ends in "AndReturnError:" (ChatEditingBarSnapshotTest).
     private func runChecks(file: StaticString = #file, line: UInt = #line, _ checks: () throws -> Void) {
@@ -195,6 +216,46 @@ final class ChatSearchSnapshotTest: SnapshotBaseTest {
 
         let screen = Screen(window: window, field: field, table: table, steps: bar, keyboard: keyboard, style: style)
         assertTheFieldIsAtTheTopAndTheStepsOnTheKeyboard(screen)
+        return screen
+    }
+
+    /// The rows of the list of what the search of a group found, the newest first.
+    private static let listRows: [ChatSearchList.Row] = [
+        listRow("Maryam", time: "9:41", words: "Tea is ready in the hall."),
+        listRow("Yusuf", time: "9:12",
+                words: "After the lesson we can all stay a little longer and drink some tea together, then walk home."),
+        listRow(nil, time: "Yesterday", words: "I can bring tea and dates."),
+        listRow("Maryam", time: "Sat", words: "Loose tea, not bags, please."),
+    ]
+
+    /// A row of the list: a member's, in their tone, or ours (nil) on our own tile.
+    private static func listRow(_ author: String?, time: String, words: String) -> ChatSearchList.Row {
+        guard let author = author else {
+            return ChatSearchList.Row(name: String(localized: "air_you"), tile: .me(initials: "N"), photo: nil, time: time,
+                                      words: words)
+        }
+        return ChatSearchList.Row(name: author, tile: .person(initials: AirInitials.from(author), tone: AirTone.index(for: author)),
+                                  photo: nil, time: time, words: words)
+    }
+
+    /// The search of a group open with its list shown, the steps at `steps`: the list in the place of the log, which is
+    /// not drawn under it, and the button at the start of the steps offering the chat.
+    private func listing(steps: ChatSearchSteps, style: UIUserInterfaceStyle) throws -> Screen {
+        let screen = try searching(ChatSearchSnapshotTest.groupMatches, steps: steps, style: style)
+        let host = try XCTUnwrap(screen.table.superview)
+        let list = ChatSearchList(frame: screen.table.frame)
+        let rows = ChatSearchSnapshotTest.listRows
+        list.row = { rows[$0] }
+        host.insertSubview(list, belowSubview: screen.steps)
+        screen.table.isHidden = true
+        list.isHidden = false
+        screen.steps.showsList(true)
+        list.reload(count: rows.count, query: ChatSearchSnapshotTest.query, current: steps.current, scrollingToCurrent: true)
+        host.layoutIfNeeded()
+        // The rows measure themselves.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        list.table.layoutIfNeeded()
+        XCTAssertEqual(list.table.visibleCells.count, rows.count, "a row of the list is off the screen")
         return screen
     }
 

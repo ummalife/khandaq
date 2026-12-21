@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Rezultati i mëpasshëm";
 
+"chat_search_show_list" = "Shfaqe si listë";
+
+"chat_search_show_chat" = "Shfaqe në bisedë";
+
 "chat_reply_action" = "Përgjigju";
 
 "chat_forward_action" = "Përcill";

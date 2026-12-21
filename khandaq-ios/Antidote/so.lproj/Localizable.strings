@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Natiijada dambe";
 
+"chat_search_show_list" = "U muuji liis ahaan";
+
+"chat_search_show_chat" = "Ku muuji wada-sheekaysiga";
+
 "chat_reply_action" = "Ka jawaab";
 
 "chat_forward_action" = "Sii dir";

@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Keyingi natija";
 
+"chat_search_show_list" = "Ro‘yxat sifatida ko‘rsatish";
+
+"chat_search_show_chat" = "Chatda ko‘rsatish";
+
 "chat_reply_action" = "Javob berish";
 
 "chat_forward_action" = "Uzatish";

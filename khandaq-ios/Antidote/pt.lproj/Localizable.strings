@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Resultado seguinte";
 
+"chat_search_show_list" = "Mostrar como lista";
+
+"chat_search_show_chat" = "Mostrar na conversa";
+
 "chat_reply_action" = "Responder";
 
 "chat_forward_action" = "Encaminhar";

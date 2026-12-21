@@ -477,6 +477,8 @@
 "chat_search_counter_format" = "%1$d من %2$d";
 "chat_search_older" = "النتيجة السابقة";
 "chat_search_newer" = "النتيجة التالية";
+"chat_search_show_list" = "عرض كقائمة";
+"chat_search_show_chat" = "عرض في المحادثة";
 "chat_reply_action" = "رد";
 "chat_forward_action" = "إعادة توجيه";
 "chat_pin_action" = "تثبيت";

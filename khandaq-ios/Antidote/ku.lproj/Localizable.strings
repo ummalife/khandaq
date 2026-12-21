@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Encama paşê";
 
+"chat_search_show_list" = "Wekî lîsteyê nîşan bidin";
+
+"chat_search_show_chat" = "Di sohbetê de nîşan bidin";
+
 "chat_reply_action" = "Bersiv bidin";
 
 "chat_forward_action" = "Pêşve bişînin";

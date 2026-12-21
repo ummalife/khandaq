@@ -2404,6 +2404,8 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         guard let id = pins.moveOn() else {
             return
         }
+        // KHANDAQ (inbox #181): the strip stands over the list of what a search found: the log it moves shows again.
+        searchStepper.hideList()
         refreshPinnedBanner()
         jumpToPinnedMessage(id: id)
     }
@@ -5955,6 +5957,42 @@ extension ChatPrivateController: ChatSearchStepperHost {
                                         self?.loadHistory(through: storageIndex)
                                     },
                                     closeSearch: nil)
+    }
+
+    /// KHANDAQ (inbox #181): you by your own tile and "You" (every row of Saved Messages is yours), the person by their
+    /// name and their photo, else their initials in their tone; a contact removed as the header names it.
+    func searchAuthor(of message: OCTMessageAbstract) -> ChatSearchAuthor {
+        if chat.isSavedMessages || message.isOutgoing() {
+            return ChatSearchAuthor(name: String(localized: "air_you"),
+                                    tile: .me(initials: AirInitials.from(NameDisplay.own(submanagerUser?.userName()))),
+                                    photo: nil)
+        }
+        guard let friend = friend, !friend.isInvalidated else {
+            return ChatSearchAuthor(name: String(localized: "contact_deleted"), tile: .person(initials: "", tone: 0),
+                                    photo: nil)
+        }
+        let name = personName(friend)
+        return ChatSearchAuthor(name: name,
+                                tile: .person(initials: AirInitials.from(name), tone: AirTone.index(for: friend.publicKey)),
+                                photo: personPhoto(friend))
+    }
+
+    /// KHANDAQ (inbox #181): while the list shows, the log under it is not drawn and the screen reader reaches the band
+    /// and the pinned strip, the list and the steps alone; once it goes, what the log shows counts as seen again.
+    func searchListShown(_ shown: Bool) {
+        let list = searchStepper.list
+        tableView?.isHidden = shown
+        if shown {
+            list.place(over: tableView, in: view)
+            let reached: [UIView?] = [topStack, list, searchStepper.bar]
+            view.accessibilityElements = reached.compactMap { $0 }
+        }
+        else {
+            list.removeFromSuperview()
+            view.accessibilityElements = nil
+            badgeJumps?.scheduleSeenCheck()
+        }
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil)
     }
 
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the row that draws `message`, found by a search: its own;

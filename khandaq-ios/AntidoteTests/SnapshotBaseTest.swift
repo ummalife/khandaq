@@ -102,13 +102,15 @@ enum IOS27Pictures {
     enum Reason: String {
         /// 14 pictures: the height of the cell, so the size of the picture.
         case taller = "iOS 27 fits the cell 2 to 3 pixels taller, so its picture has another size (27.2)"
-        /// 103 pictures: from 0.33 to 63 % of the picture.
+        /// 105 pictures: from 0.33 to 63 % of the picture.
         case otherwise = "iOS 27 draws this screen otherwise in more than 0.3 % of its picture (27.2)"
         /// 29 pictures: under 0.3 % of the picture, but by more than a step or two of a channel.
         case detail = "iOS 27 draws a detail of this picture otherwise, by more than the edges' step (27.2)"
     }
 
-    /// The tests skipped on iOS 27, by "class.test" (window ihpb, 27.2: 68 tests, 146 pictures past the tolerance).
+    /// The tests skipped on iOS 27, by "class.test" (window ihpb, 27.2: 68 tests, 146 pictures past the tolerance; since,
+    /// the two of the list of what a search found, inbox #181, window list1: 1.5 % of each, the list 8 points lower
+    /// under the taller field of the system's search, its rows the same).
     static let skipped: [String: Reason] = [
         "AirRowDensityTests.testTheCompactRowAtTheUsualAndTheLargestTextSize": .taller,
         "ChatListCellSnapshotTest.testAPinnedChatWithALongName": .taller,
@@ -139,6 +141,8 @@ enum IOS27Pictures {
         "ChatPreviewSnapshotTest.testAPreviewQuotesRepliesAndShowsPhotos": .otherwise,
         "ChatPreviewSnapshotTest.testAPreviewShowsVideosAndPlaces": .otherwise,
         "ChatPreviewSnapshotTest.testAPreviewShowsVideosAndPlacesInTheDark": .otherwise,
+        "ChatSearchSnapshotTest.testTheListOfWhatTheSearchOfAGroupFound": .otherwise,
+        "ChatSearchSnapshotTest.testTheListOfWhatTheSearchOfAGroupFoundInTheDark": .otherwise,
         "ChatSearchSnapshotTest.testTheSearchOfAConversationWithOnePerson": .otherwise,
         "ChatSearchSnapshotTest.testTheSearchOfAConversationWithOnePersonInTheDark": .otherwise,
         "ChatSearchSnapshotTest.testTheSearchOfAGroup": .otherwise,

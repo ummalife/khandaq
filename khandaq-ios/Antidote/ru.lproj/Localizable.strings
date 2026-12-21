@@ -478,6 +478,8 @@
 "chat_search_counter_format" = "%1$d из %2$d";
 "chat_search_older" = "Более ранний результат";
 "chat_search_newer" = "Более поздний результат";
+"chat_search_show_list" = "Показать списком";
+"chat_search_show_chat" = "Показать в чате";
 "chat_reply_action" = "Ответить";
 "chat_forward_action" = "Переслать";
 "chat_pin_action" = "Закрепить";

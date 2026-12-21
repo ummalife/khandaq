@@ -166,6 +166,63 @@ final class SearchCloseRowsTests: XCTestCase {
         XCTAssertTrue(wrong.isEmpty, "\(wrong.count) wrong:\n" + wrong.joined(separator: "\n"))
     }
 
+    /// KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): the list of what the search
+    /// of a conversation with one person and of Saved Messages found, the newest first, in the place of the log, which
+    /// is not drawn under it. Ours is "You" on our own tile, and in Saved Messages every row is; the person's by their
+    /// name, in their tone. Cancel closes the search and the list together.
+    func testTheListOfWhatTheSearchFoundSaysWhoWroteEachRow() throws {
+        for kind in [Kind.person, .saved] {
+            let says = "\(kind)"
+            let screen = try open(kind)
+            let table = try XCTUnwrap(Self.find(UITableView.self, in: screen.view), says)
+            let search = try openSearch(on: screen, says: says)
+            search.searchBar.text = "tea"
+            (screen as? UISearchResultsUpdating)?.updateSearchResults(for: search)
+            let steps = try XCTUnwrap(Self.find(ChatSearchStepperBar.self, in: screen.view), says)
+            XCTAssertNil(Self.find(ChatSearchList.self, in: screen.view), "\(says): a second table while the log shows")
+            waitUntil("\(says): the steps do not stand at the newest of four") {
+                steps.counterLabel.text == String(localized: "chat_search_counter_format", 1, 4)
+            }
+
+            steps.listButton.sendActions(for: .touchUpInside)
+            let list = try XCTUnwrap(Self.find(ChatSearchList.self, in: screen.view), "\(says): the button shows no list")
+            XCTAssertFalse(list.isHidden, "\(says): the button shows no list")
+            XCTAssertTrue(table.isHidden, "\(says): the log is still drawn under the list")
+            XCTAssertEqual(list.frame, table.frame, "\(says): the list does not stand in the place of the log")
+            let rows = (0..<list.count).compactMap { list.row?($0) }
+            XCTAssertEqual(rows.map { $0.words ?? "" }, ["Tea is ready", "Tea at 120", "Tea at 80", "Tea at 40"], says)
+            XCTAssertEqual(rows.map { $0.name }, Array(repeating: String(localized: "air_you"), count: 4), says)
+            XCTAssertTrue(rows.allSatisfy { if case .me = $0.tile { return true } else { return false } },
+                          "\(says): ours is not on our own tile")
+
+            // Theirs: the person by their name and tone; in Saved Messages still ours.
+            let person = try XCTUnwrap(screen as? ChatPrivateController, says)
+            let theirs = try message(at: start, in: person.chat) {
+                $0.senderUniqueIdentifier = "their-friend"
+            }
+            let host: ChatSearchStepperHost = person
+            let author = host.searchAuthor(of: theirs)
+            if kind == .saved {
+                XCTAssertEqual(author.name, String(localized: "air_you"), says)
+            }
+            else {
+                XCTAssertEqual(author.name, "Amina", says)
+                XCTAssertEqual(author.tile, .person(initials: AirInitials.from("Amina"), tone: AirTone.index(for: Self.friendKey)),
+                               says)
+            }
+
+            search.isActive = false
+            waitUntil("\(says): Cancel did not close the search") {
+                !search.isActive && screen.navigationItem.searchController == nil
+            }
+            XCTAssertTrue(list.isHidden, "\(says): Cancel left the list")
+            XCTAssertNil(list.superview, "\(says): the list stays in the screen after Cancel")
+            XCTAssertFalse(table.isHidden, "\(says): the log is not drawn once the search closed")
+            XCTAssertNil(screen.view.accessibilityElements, "\(says): VoiceOver still reaches only the list")
+            close()
+        }
+    }
+
     /// KHANDAQ (MSG-13, 15.12.2026): every way into a reply and into an edit closes an open search before the bar
     /// shows, in a chat with a person, Saved Messages and a group: the menu, the swipe, a quote, a caption and the tray
     /// come through these. An edit is not chosen in the test above: its rules ask for a message the screen of the test

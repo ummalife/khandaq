@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Kasniji rezultat";
 
+"chat_search_show_list" = "Prikaži kao listu";
+
+"chat_search_show_chat" = "Prikaži u razgovoru";
+
 "chat_reply_action" = "Odgovori";
 
 "chat_forward_action" = "Proslijedi";

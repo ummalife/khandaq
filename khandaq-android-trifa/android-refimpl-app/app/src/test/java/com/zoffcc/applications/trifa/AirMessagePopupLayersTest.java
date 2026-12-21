@@ -39,7 +39,7 @@ public class AirMessagePopupLayersTest
     private static final int FACES = 7;
     private static final int FACE_DP = 48;
     private static final int PILL_PADDING_DP = 4;
-    /** The card of the items: air_message_menu_width, rows of 44dp, padded by kq_space_4 at the top and bottom. */
+    /** A card of items narrower than the reactions, rows of 44dp, padded by kq_space_4 at the top and bottom. */
     private static final int CARD_DP = 220;
     private static final int ROW_DP = 44;
     private static final int ROWS = 8;

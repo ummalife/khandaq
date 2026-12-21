@@ -58,6 +58,19 @@ final class AirReactionList
     }
 
     /**
+     * KHANDAQ (21.12.2026): the width, as a measure of its own, that the list and the card of the menu it takes the
+     * place of (AirMessagePopup.card) both have in the room {@code widthSpec} leaves them: all of it up to
+     * {@link #MAX_WIDTH_DP}, past that at the side of the message. Taken as they are measured, so a phone turned with
+     * the menu open has them by the room there is now.
+     */
+    static int measureWidth(final int widthSpec, final Resources res)
+    {
+        final int max = Math.round(MAX_WIDTH_DP * res.getDisplayMetrics().density);
+        return View.MeasureSpec.makeMeasureSpec(width(View.MeasureSpec.getSize(widthSpec), max),
+                                                View.MeasureSpec.EXACTLY);
+    }
+
+    /**
      * How high the list is: the row of the categories and its line, the grid's padding over the first row, and
      * {@code halfRows} halves of a row of emoji (a cell and the spacing under it).
      */
@@ -67,11 +80,11 @@ final class AirReactionList
     }
 
     /**
-     * The list on its plate, sized for {@code room} (the width the menu has), or null when the emoji set is not
-     * installed (the panel cannot be drawn then; the seven stay).
+     * The list on its plate, or null when the emoji set is not installed (the panel cannot be drawn then; the seven
+     * stay).
      */
     @Nullable
-    static View make(final Activity activity, final int room, final Pick pick)
+    static View make(final Activity activity, final Pick pick)
     {
         try
         {
@@ -112,8 +125,6 @@ final class AirReactionList
             ViewCompat.setAccessibilityPaneTitle(plate, activity.getString(R.string.chat_react_action));
             plate.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                               ViewGroup.LayoutParams.MATCH_PARENT));
-            plate.setLayoutParams(new ViewGroup.LayoutParams(width(room, Math.round(MAX_WIDTH_DP * density)),
-                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
             return plate;
         }
         catch (Exception e)
@@ -124,7 +135,10 @@ final class AirReactionList
         }
     }
 
-    /** The plate of the list, {@code high} high, or as high as it may be where that is less: the emoji scroll in it. */
+    /**
+     * The plate of the list, as wide as {@link #measureWidth}, {@code high} high, or as high as it may be where that is
+     * less: the emoji scroll in it.
+     */
     static FrameLayout plate(final Context context, final int high)
     {
         return new FrameLayout(context)
@@ -132,8 +146,8 @@ final class AirReactionList
             @Override
             protected void onMeasure(final int widthSpec, final int heightSpec)
             {
-                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(resolveSize(high, heightSpec),
-                                                                       MeasureSpec.EXACTLY));
+                super.onMeasure(measureWidth(widthSpec, getResources()),
+                                MeasureSpec.makeMeasureSpec(resolveSize(high, heightSpec), MeasureSpec.EXACTLY));
             }
         };
     }

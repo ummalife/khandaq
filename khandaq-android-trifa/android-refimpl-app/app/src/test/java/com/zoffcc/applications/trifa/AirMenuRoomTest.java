@@ -62,8 +62,12 @@ public class AirMenuRoomTest
     private static final String SMALL_ON_ITS_SIDE = "w480dp-h320dp-land-mdpi";
     private static final String ON_ITS_SIDE = "w891dp-h411dp-land-mdpi";
     private static final String PHONE = "w411dp-h891dp-port-mdpi";
+    private static final String NARROWER = "w393dp-h851dp-port-mdpi";
+    private static final String NARROWER_ON_ITS_SIDE = "w851dp-h393dp-land-mdpi";
     /** The gap the menu keeps from the ends of the room and from its message (kq_space_8). */
     private static final int GAP = 8;
+    /** What the menu keeps from the sides of the screen (kq_space_16). */
+    private static final int SIDE = 16;
     /** The least height of a row (kq_size_menu_row). */
     private static final int ROW = 54;
     private static final int MESSAGE = 60;
@@ -221,6 +225,13 @@ public class AirMenuRoomTest
                           View.MeasureSpec.makeMeasureSpec(room[0], View.MeasureSpec.AT_MOST));
             assertEquals("in " + room[0], room[1], plate.getMeasuredHeight());
         }
+        // As wide as the card, by the room there is as it is measured.
+        for (final int[] wide : new int[][]{{361, 361}, {819, 400}})
+        {
+            plate.measure(View.MeasureSpec.makeMeasureSpec(wide[0], View.MeasureSpec.AT_MOST),
+                          View.MeasureSpec.makeMeasureSpec(395, View.MeasureSpec.AT_MOST));
+            assertEquals("in a room " + wide[0] + " wide", wide[1], plate.getMeasuredWidth());
+        }
         final String popup = ChatPinsTest.read("src/main/java/com/zoffcc/applications/trifa/AirMessagePopup.java");
         ChatPinsTest.assertInOrder(
                 ChatPinsTest.bare(ChatPinsTest.body(popup, "private void placeFullList()")),
@@ -270,6 +281,49 @@ public class AirMenuRoomTest
                 "private void onDismissed()")).contains("decor.removeOnLayoutChangeListener(resized);"));
     }
 
+    /** As wide as the room up to the 400 of the full list of reactions; past that at the side of its message. */
+    @Test
+    public void the_card_is_as_wide_as_the_room_up_to_400_and_then_at_the_side_of_its_message()
+    {
+        for (final boolean ours : new boolean[]{true, false})
+        {
+            open(NARROWER, 0, ours);
+            Rect card = at(view("cardShown"));
+            assertEquals(SIDE, card.left);
+            assertEquals(393 - SIDE, card.right);
+            call("dismissNow");
+
+            open(NARROWER_ON_ITS_SIDE, 0, ours);
+            card = at(view("cardShown"));
+            assertEquals(400, card.width());
+            assertEquals(ours ? "ours, at the end" : "theirs, at the start",
+                         ours ? 851 - SIDE - 400 : SIDE, card.left);
+            call("dismissNow");
+            menu = null;
+        }
+    }
+
+    /** Opened on its side, then turned upright: the reactions and the card no wider than the room there is now. */
+    @Test
+    public void a_menu_opened_on_a_phone_on_its_side_is_no_wider_than_the_phone_turned_upright()
+    {
+        open(NARROWER_ON_ITS_SIDE, 0);
+        assertEquals(8 * 48 + 2 * 4, at(view("reactionsShown")).width());
+
+        turn(393, 851);
+        for (final String part : new String[]{"reactionsShown", "cardShown"})
+        {
+            final Rect at = at(view(part));
+            assertEquals(part, SIDE, at.left);
+            assertEquals(part, 393 - SIDE, at.right);
+        }
+
+        turn(851, 393);
+        assertEquals(8 * 48 + 2 * 4, at(view("reactionsShown")).width());
+        assertEquals(400, at(view("cardShown")).width());
+        assertShown("two turns");
+    }
+
     /** The window of the menu in its new size, as the system gives it when the phone is turned. */
     private void turn(final int width, final int height)
     {
@@ -291,6 +345,11 @@ public class AirMenuRoomTest
 
     private void open(final String room, final int messageTop)
     {
+        open(room, messageTop, true);
+    }
+
+    private void open(final String room, final int messageTop, final boolean ours)
+    {
         RuntimeEnvironment.setQualifiers(room);
         chat = Robolectric.buildActivity(Chat.class).setup().get();
         final FrameLayout log = new FrameLayout(chat);
@@ -309,7 +368,7 @@ public class AirMenuRoomTest
             final Object held = newHeld.newInstance();
             set(held, "id", 7L);
             set(held, "row", message);
-            set(held, "atEnd", true);
+            set(held, "atEnd", ours);
             set(held, "canReact", true);
             set(held, "facts", facts());
             set(held, "footer", new AirMessageMenu.Footer(AirMessageMenu.FooterKind.DELIVERED,

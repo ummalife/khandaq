@@ -43,7 +43,16 @@ final class AirReactionBar
         final Resources res = context.getResources();
         final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
         final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        final LinearLayout plate = new LinearLayout(context);
+        final LinearLayout plate = new LinearLayout(context)
+        {
+            // KHANDAQ (21.12.2026): by the room there is now, which a phone turned with the menu open changes.
+            @Override
+            protected void onMeasure(final int widthSpec, final int heightSpec)
+            {
+                final int wide = AirReactionBar.width(getChildCount(), target, padding, MeasureSpec.getSize(widthSpec));
+                super.onMeasure(MeasureSpec.makeMeasureSpec(wide, MeasureSpec.EXACTLY), heightSpec);
+            }
+        };
         plate.setOrientation(LinearLayout.HORIZONTAL);
         plate.setGravity(Gravity.CENTER_VERTICAL);
         plate.setBackgroundResource(R.drawable.air_bg_reaction_bar);
@@ -89,12 +98,6 @@ final class AirReactionBar
             plate.addView(more, new LinearLayout.LayoutParams(0, target, 1f));
         }
         return plate;
-    }
-
-    /** The cells of the pill: the quick reactions, and the button of the full list when the pill has one. */
-    static int cells(final boolean expand)
-    {
-        return HelperMessageReaction.quickReactions().length + (expand ? 1 : 0);
     }
 
     /**

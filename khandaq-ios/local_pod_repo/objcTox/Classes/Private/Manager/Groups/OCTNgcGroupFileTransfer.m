@@ -571,6 +571,14 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
 
     const uint8_t pkt = bytes[7];
 
+    // KHANDAQ (PWR-01 step 4b, PRS-02): only the four packets of a file go on. Any other packet of version 1 comes here
+    // too, the rows of history to us alone (01 01 to 01 04) or one of a later Khandaq (01 72, docs/DESIGN-online-badge.md
+    // section 12), and each held toxcore's pace 30 s below as the data of a file does.
+    if (pkt != kOCTNgcPktFileSingle && pkt != kOCTNgcPktFileBegin && pkt != kOCTNgcPktFileChunk
+        && pkt != kOCTNgcPktFileRequest) {
+        return;
+    }
+
     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 3): a file over 200 MiB comes as v2, its BEGIN and its
     // chunks; a REQUEST of v2 asks for a file of ours of v2.
     const BOOL v2 = bytes[6] == kOCTLargeFileVersionV2

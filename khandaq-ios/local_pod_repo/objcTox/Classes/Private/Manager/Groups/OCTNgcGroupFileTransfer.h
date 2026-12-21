@@ -109,9 +109,9 @@ typedef void (^OCTNgcGroupFileTransferIncomingDroppedBlock)(uint32_t groupNumber
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *senderPublicKeyHex,
                                                              NSData *noticeHash);
 
-/// KHANDAQ (PWR-01 step 4b, inbox #87): a packet of a file came and is handled (a SINGLE or a BEGIN taken, a CHUNK,
-/// a REQUEST and the rest of the transfer's), on the main thread before its handler: the data of a file holds
-/// toxcore's pace, as on Android, now that no callback of a group does.
+/// KHANDAQ (PWR-01 step 4b, inbox #87): a packet of a file came and is handled (a SINGLE or a BEGIN taken, a CHUNK or
+/// a REQUEST, and no other packet), on the main thread before its handler: the data of a file holds toxcore's pace, as
+/// on Android, now that no callback of a group does.
 @property (atomic, copy, nullable) void (^fileDataCameBlock)(uint32_t groupNumber);
 
 /// KHANDAQ (0.2.57): whether toxcore reaches the member `peerId` of the group only through a TCP relay, for a packet to

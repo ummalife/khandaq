@@ -539,10 +539,14 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - The packets of a group's file are custom packets of the group, and they held the pace through their callback until
   step 4. A file that loads counts as a transfer only when the calm list looks again, every 30 s, so a file that
   began while the list was calm would have loaded at the idle pace until then.
-- Now each packet the file transfer handles (`fileDataCameBlock`: a SINGLE or a BEGIN the rule of the downloads
-  took, a CHUNK, a REQUEST and the rest) holds toxcore's pace 30 s, as the data of a group's file that comes holds
-  the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes, so a file sent
-  from a chat keeps its pace on the calm list.
+- Now each packet of a file (`fileDataCameBlock`: a SINGLE or a BEGIN the rule of the downloads took, a CHUNK or a
+  REQUEST) holds toxcore's pace 30 s, as the data of a group's file that comes holds the full mode on Android
+  (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes, so a file sent from a chat keeps its pace
+  on the calm list.
+- Only those four, since 21.12.2026. Until then any packet of version 1 that reached the file transfer held it too: the
+  history to us alone (`01 01` to `01 04`), which holds nothing on Android either, and every id the app does not know.
+  `01 72` ([DESIGN-online-badge.md](DESIGN-online-badge.md), section 12), which a member who changed that setting sends
+  at every join, would have held it 30 s each time.
 - Android, since 16.12.2026 too: a packet of a group's file that goes holds the full mode 30 s as a friend's file
   data does (`IteratePacer`, `sinceGroupFileSentMs`); until then only a friend's file that went held it. It brings no
   burst of 5 ms: those packets go from the transfer's own thread at its own pace (`NgcUploadPace`).

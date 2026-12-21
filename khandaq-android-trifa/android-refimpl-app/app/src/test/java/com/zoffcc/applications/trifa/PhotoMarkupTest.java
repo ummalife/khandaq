@@ -71,7 +71,8 @@ public class PhotoMarkupTest
         assertTrue(screen.contains("editButton.setOnClickListener(v -> showEditMenu(v, pager.getCurrentItem()));"));
         assertTrue(screen.contains("menu.getMenu().add(0, EDIT_CROP, 0, R.string.media_send_edit_crop);"));
         assertTrue(screen.contains("menu.getMenu().add(0, EDIT_MARKUP, 1, R.string.media_send_edit_markup);"));
-        // The crop is uCrop's, untouched.
+        // The crop is uCrop's, in our screen of it: its own lies under the clock on Android 15 and later.
+        assertTrue(screen.contains("crop.setClass(this, PhotoCropActivity.class);"));
         assertTrue(screen.contains("startActivityForResult(crop, com.yalantis.ucrop.UCrop.REQUEST_CROP);"));
         // Photos only: a video has no edit.
         final String launch = method(screen, "private void launchMarkupEditor(final int position)");

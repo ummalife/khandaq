@@ -441,14 +441,13 @@
             android:exported="false"
             android:theme="@style/KhandaqMediaTheme">
         </activity>
-        <!-- uCrop (avatar crop): the library AAR does NOT declare its activity; without this
-             entry UCrop.start() throws ActivityNotFoundException ("Не удалось установить фото"). -->
+        <!-- KHANDAQ: the crop of a photo to send, and that of a profile or a group photo: uCrop's screen clear of the
+             system bars. The library declares none, and its own is not opened. -->
         <activity
-            android:name="com.yalantis.ucrop.UCropActivity"
+            android:name="com.zoffcc.applications.trifa.PhotoCropActivity"
             android:screenOrientation="portrait"
             android:theme="@style/KhandaqCropTheme">
         </activity>
-        <!-- KHANDAQ: uCrop subclass — edge-to-edge insets + big bottom confirm button. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AvatarCropActivity"
             android:screenOrientation="portrait"

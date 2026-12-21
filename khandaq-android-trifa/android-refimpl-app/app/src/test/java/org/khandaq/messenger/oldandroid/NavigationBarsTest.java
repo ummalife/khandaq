@@ -82,7 +82,7 @@ public class NavigationBarsTest extends OnOldAndroid
         {
             assertEquals("the platform's bar", hex(platforms), hex(bar));
         }
-        else if (name.equals("AvatarCropActivity"))
+        else if (name.endsWith("CropActivity"))
         {
             assertEquals("the bar", hex(app().getColor(R.color.ucrop_color_widget_background)), hex(bar));
         }

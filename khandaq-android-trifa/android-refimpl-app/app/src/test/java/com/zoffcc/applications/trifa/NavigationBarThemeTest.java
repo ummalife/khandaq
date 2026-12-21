@@ -90,7 +90,7 @@ public class NavigationBarThemeTest
                 crops.add(activity.getAttribute("android:name"));
             }
         }
-        assertEquals(new HashSet<>(Arrays.asList("com.yalantis.ucrop.UCropActivity",
+        assertEquals(new HashSet<>(Arrays.asList("com.zoffcc.applications.trifa.PhotoCropActivity",
                                                  "com.zoffcc.applications.trifa.AvatarCropActivity")), crops);
     }
 

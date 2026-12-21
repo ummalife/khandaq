@@ -204,7 +204,9 @@ Rules on top of the generated palette below:
   `sheet-phone` 24, a button `button-android` 24 (`button-ios` 14), a field `field-android` 18
   (`field-ios` 16), the composer `composer` 20, the corner of a bubble by its author `tail` 4, a call tile
   `call-tile` 18, and a tile (an avatar) is a rounded square whose corner is `avatar-corner` (0.34) of
-  its side. A bubble is at most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
+  its side wherever it stands, its initials 36.5 % of the side (the kit's `.portrait`), on iOS in the
+  nearest role of the type scale: `body` on 48, `label` on 44 and 40, `caption` on 32. A bubble is at
+  most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
   the page 16, a conversation 12, a row 10 by 14, a bubble 9 by 12, 4 between the messages of one run
   and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
   `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. The tile of a row

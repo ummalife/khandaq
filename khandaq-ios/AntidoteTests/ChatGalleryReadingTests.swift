@@ -127,6 +127,40 @@ final class ChatGalleryReadingTests: XCTestCase {
                        String(localized: "media_label_file"), "a file without a name is File")
     }
 
+    /// KHANDAQ (inbox #176, 21.12.2026): a picture sent as a file, with File, stands in the grid of Photos and videos,
+    /// as the log draws it, before its bytes and once they are here; only what the log draws as a file stands in Files.
+    /// The names: the tester's (Photo_ and the time), a camera's and a computer's screenshot.
+    func testAPictureSentAsAFileStandsInPhotosAndVideos() throws {
+        for name in ["Photo_20261204_101112.jpg", "IMG_0001.JPG", "Screenshot 2026-12-04 at 10.11.12.png"] {
+            let before = ChatGalleryReading.entry(row(name, transfer: .offered), decodesAVIF: true)
+            XCTAssertEqual([before.tab.rawValue, before.kind.rawValue], ["media", "photo"], name)
+            let here = ChatGalleryReading.entry(row(name, path: try picture(name)), decodesAVIF: true)
+            XCTAssertEqual([here.tab.rawValue, here.kind.rawValue, here.state.rawValue, here.tap.rawValue],
+                           ["media", "photo", "here", "view"], name)
+        }
+    }
+
+    /// KHANDAQ (inbox #176): a picture named without a known extension waits in Files, the name giving no type, and goes
+    /// to Photos and videos once its bytes are here, as the log draws it then. objcTox gives such a file the type the
+    /// system makes up for the name ("dyn."), which says nothing of the file: it stood in Files.
+    func testAPictureWithoutAKnownExtensionGoesToTheGridOnceItsBytesAreHere() throws {
+        for name in ["Photo_20261204_101112", "photo.kqx"] {
+            let ext = (name as NSString).pathExtension
+            let madeUp = try XCTUnwrap(UTTypeCreatePreferredIdentifierForTag(kUTTagClassFilenameExtension, ext as CFString,
+                                                                             nil)?.takeRetainedValue() as String?)
+            XCTAssertTrue(ChatGalleryReading.isMadeUpType(madeUp), "\(name): the system knows a type for it: \(madeUp)")
+
+            let before = ChatGalleryReading.entry(row(name, transfer: .offered, uti: madeUp), decodesAVIF: true)
+            XCTAssertEqual([before.tab.rawValue, before.kind.rawValue], ["files", "file"], name)
+            let here = ChatGalleryReading.entry(row(name, path: try picture(name), uti: madeUp), decodesAVIF: true)
+            XCTAssertEqual([here.tab.rawValue, here.kind.rawValue, here.tap.rawValue], ["media", "photo", "view"], name)
+            let text = ChatGalleryReading.entry(row(name, path: try bytes(name), uti: madeUp), decodesAVIF: true)
+            XCTAssertEqual([text.tab.rawValue, text.kind.rawValue], ["files", "file"], "\(name): bytes that are no picture")
+        }
+        XCTAssertFalse(ChatGalleryReading.isMadeUpType("public.jpeg"))
+        XCTAssertFalse(ChatGalleryReading.isMadeUpType("com.adobe.pdf"))
+    }
+
     /// A voice note by its name and a circle by its tag stand in Voice messages: the note plays in its row, the circle
     /// goes to its message, its length known from its tag; an audio file stands in Files and plays in its row.
     func testVoiceNotesCirclesAndAudioFiles() throws {

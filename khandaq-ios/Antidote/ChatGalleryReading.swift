@@ -200,8 +200,9 @@ enum ChatGalleryReading {
 
     /// The tab and the kind of a file as the log draws its entry: a circle by its tag, a voice note by its name; before
     /// its bytes a photo or a video by the letters of its name (LargeFileRules.kindBeforeBytes); once they are here
-    /// (`path`) as the log reads it: the type the file kept or its name's, and a file whose name gives no type by its
-    /// first bytes (docs/CHAT-GALLERY.md section 10); anything else a file. An audio file is a file.
+    /// (`path`) as the log reads it: the type the file kept or its name's, and a file whose name gives no type (none, or
+    /// one the system made up) by its first bytes (docs/CHAT-GALLERY.md section 10); anything else a file. An audio file
+    /// is a file. A picture stands in Photos and videos however it was sent (inbox #176).
     static func kind(of row: ChatGalleryRow, path: String?,
                      decodesAVIF: Bool) -> (tab: ChatGallery.Tab, kind: ChatGallery.Kind) {
         if row.circleMs != nil {
@@ -222,10 +223,20 @@ enum ChatGalleryReading {
         if ChatFileMediaLoader.isVideoFile(uti: row.uti, fileName: row.fileName) {
             return (.media, .video)
         }
-        if row.uti == nil, isPicture(at: path) {
+        // KHANDAQ (inbox #176, 21.12.2026): a type the system made up counts as none. objcTox gives a file named
+        // without a known extension the type the system makes up for its name ("Photo_0412" of a person's chat is
+        // "dyn.age8u"), and the log draws such a file by its first bytes all the same (inlineMediaSize): a picture
+        // sent so stood in Files, never in the grid.
+        if row.uti.map(isMadeUpType) ?? true, isPicture(at: path) {
             return (.media, .photo)
         }
         return (.files, .file)
+    }
+
+    /// Whether `uti` is one the system made up for a tag it does not know (a dynamic type, "dyn."), which says nothing
+    /// of what the file is.
+    static func isMadeUpType(_ uti: String) -> Bool {
+        return uti.hasPrefix("dyn.")
     }
 
     /// Whether the file at `path` is a picture by its header (ImageIO reads only that far), through the open second

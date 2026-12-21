@@ -310,7 +310,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         HelperToolbar.enableUpNavigation(this, toolbar);
         // KHANDAQ (MSG-13): Back closes an open search, after the dossier that stands over it, whose callback the panel
         // adds later (ChatSearchBack).
-        searchBack = ChatSearchBack.attach(this, this::closeSearchForTheField);
+        searchBack = ChatSearchBack.attach(this, () -> (chatSearch != null) && chatSearch.hideList(),
+                                           this::closeSearchForTheField);
         // Before the reply bar and the microphone are bound: both take the design's colours from it.
         airPanel = new AirChatPanel(this, friend_pubkey);
         if (intent.getBooleanExtra(EXTRA_OPEN_DOSSIER, false))
@@ -373,6 +374,43 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 return ChatSearchWords.of(m);
             }
 
+            // KHANDAQ (inbox #181): who wrote a message found and when, for its row in the list (ChatSearchList).
+            @Override
+            public String authorOf(final Message m)
+            {
+                return ours(m) ? "" : String.valueOf(m.tox_friendpubkey);
+            }
+
+            @Override
+            public ChatSearchSession.Who whoOf(final Message m)
+            {
+                if (ours(m))
+                {
+                    return new ChatSearchSession.Who(true, getString(R.string.air_you), AirReactionWho.ownName(), 0,
+                                                     null);
+                }
+                final String key = m.tox_friendpubkey;
+                final String name = HelperFriend.get_friend_name_from_pubkey(key);
+                return new ChatSearchSession.Who(false, name, name, AirModel.Tone.index(key),
+                                                 ChatBubbleUiHelper.peer_avatar_meta(HelperFriend.main_get_friend(key)));
+            }
+
+            /** The moment its bubble shows (MessageClock.shownMs). */
+            @Override
+            public long timeOf(final Message m)
+            {
+                return AirRepository.shownMs(m);
+            }
+
+            /**
+             * Ours: sent by us, and every row of Saved Messages (AirForward.show; the list never reads the log's
+             * forward lines, which the main thread keeps).
+             */
+            private boolean ours(final Message m)
+            {
+                return (m.direction == 1) || FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+            }
+
             @Override
             public void bringUp(final long id)
             {
@@ -396,7 +434,13 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                     search_messages_text = query;
                 }
             }
-        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)));
+        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)),
+                ChatSearchList.in(findViewById(android.R.id.content), id -> {
+                    if (chatSearch != null)
+                    {
+                        chatSearch.goTo(id);
+                    }
+                }));
 
         spinner_filter_msgs = (CustomSpinner) findViewById(R.id.spinner_filter_msgs);
         // KHANDAQ (user request 17.08): attachments split into folders — documents, audio, voice notes.

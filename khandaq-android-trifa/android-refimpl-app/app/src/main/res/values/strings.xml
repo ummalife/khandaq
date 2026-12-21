@@ -573,6 +573,10 @@
     <string name="chat_search_counter_format">%1$d of %2$d</string>
     <string name="chat_search_older">Earlier result</string>
     <string name="chat_search_newer">Later result</string>
+    <!-- KHANDAQ (inbox #181, design/DESIGN.md "The list of what a search found"): the button at the start of the bar of
+         the steps, the list of the messages found and back to the conversation. -->
+    <string name="chat_search_show_list">Show as list</string>
+    <string name="chat_search_show_chat">Show in chat</string>
     <!-- KHANDAQ PIN screen -->
     <string name="pin_set_title">Set a PIN</string>
     <string name="chat_list_no_messages">No messages</string>

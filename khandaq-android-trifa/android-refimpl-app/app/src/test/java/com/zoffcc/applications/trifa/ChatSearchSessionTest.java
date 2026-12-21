@@ -36,7 +36,9 @@ import static org.robolectric.Shadows.shadowOf;
  * to newer ones and stands still at the ends; the bar says "%1 of %2" counted from the newest, Nothing found at once
  * when none is, and nothing for a query that looks for nothing; a change of the log is looked through again and the
  * steps stay on their message; the words of a message are made once until it changes. The conversation here is a list
- * of notes, the matcher a queue the test runs when it chooses.
+ * of notes, the matcher a queue the test runs when it chooses. KHANDAQ (inbox #181): the button of the bar shows the
+ * messages found as a list, the newest first with who wrote each and when; a tap on a row stands the steps at it, and a
+ * step, Back and the search closing take the list away.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -62,6 +64,11 @@ public class ChatSearchSessionTest
     private final List<Runnable> matcherQueue = new ArrayList<>();
     private boolean queued = false;
     private int wordsMade = 0;
+    /** KHANDAQ (inbox #181): who wrote a message was asked, by its writer's key. */
+    private final List<String> whoAsked = new ArrayList<>();
+    /** What the list showed each time, "ids query current", and "hidden" when it went. */
+    private final List<String> listed = new ArrayList<>();
+    private List<ChatSearchSession.Hit> lastShown = new ArrayList<>();
     private ChatSearchSession.Bar bar;
     private ChatSearchSession<Note> search;
 
@@ -70,7 +77,8 @@ public class ChatSearchSessionTest
     {
         final Context context = ApplicationProvider.getApplicationContext();
         bar = new ChatSearchSession.Bar(new LinearLayout(context), new TextView(context), new ImageButton(context),
-                                        new ImageButton(context), "%1$d of %2$d", "Nothing found");
+                                        new ImageButton(context), "%1$d of %2$d", "Nothing found",
+                                        new ImageButton(context), "Show as list", "Show in chat");
         bar.root.setVisibility(View.GONE);
         // The oldest first, as a log holds them.
         log.addAll(Arrays.asList(new Note(1, "Salam, are you coming?"), new Note(2, "Sent you the route plan"),
@@ -115,6 +123,27 @@ public class ChatSearchSessionTest
             {
                 highlighted.add(query);
             }
+
+            /** Ours the even ids, Bilal's the odd ones. */
+            @Override
+            public String authorOf(final Note n)
+            {
+                return (n.id % 2 == 0) ? "" : "bilal";
+            }
+
+            @Override
+            public ChatSearchSession.Who whoOf(final Note n)
+            {
+                whoAsked.add(authorOf(n));
+                return (n.id % 2 == 0) ? new ChatSearchSession.Who(true, "You", "Amina", 0, null)
+                                       : new ChatSearchSession.Who(false, "Bilal", "Bilal", 3, null);
+            }
+
+            @Override
+            public long timeOf(final Note n)
+            {
+                return n.id * 1000L;
+            }
         }, new Handler(Looper.getMainLooper()), run -> {
             if (queued)
             {
@@ -124,7 +153,26 @@ public class ChatSearchSessionTest
             {
                 run.run();
             }
-        }, bar);
+        }, bar, new ChatSearchSession.Results()
+        {
+            @Override
+            public void show(final List<ChatSearchSession.Hit> hits, @Nullable final String query, final long current)
+            {
+                final List<Long> ids = new ArrayList<>();
+                for (final ChatSearchSession.Hit hit : hits)
+                {
+                    ids.add(hit.id);
+                }
+                listed.add(ids + " " + query + " " + current);
+                lastShown = hits;
+            }
+
+            @Override
+            public void hide()
+            {
+                listed.add("hidden");
+            }
+        });
         search.open();
     }
 
@@ -141,6 +189,114 @@ public class ChatSearchSessionTest
         assertEquals("", bar.counter.getText().toString());
         assertFalse(bar.older.isEnabled());
         assertFalse(bar.newer.isEnabled());
+        // KHANDAQ (inbox #181): the log first; the button offers the list.
+        assertFalse(search.listShown());
+        assertEquals("Show as list", bar.list.getContentDescription().toString());
+        assertTrue(listed.isEmpty());
+    }
+
+    // ---- KHANDAQ (inbox #181): the list of what the search found ----
+
+    @Test
+    public void the_button_shows_the_messages_found_as_a_list_the_newest_first_with_who_and_when()
+    {
+        search.ask("a");
+        wait(250);
+        assertEquals(Collections.singletonList(4L), brought);
+        bar.list.performClick();
+        assertTrue(search.listShown());
+        assertEquals(Collections.singletonList("[4, 2, 1] a 4"), listed);
+        assertEquals("Show in chat", bar.list.getContentDescription().toString());
+        // Who wrote each, asked once a writer: ours (4, 2), then Bilal's (1).
+        assertEquals(Arrays.asList("", "bilal"), whoAsked);
+        final ChatSearchSession.Hit newest = lastShown.get(0);
+        assertEquals("Thanks, I will take a look", newest.words);
+        assertTrue(newest.who.ours);
+        assertEquals("You", newest.who.name);
+        assertEquals(4000L, newest.timeMs);
+        final ChatSearchSession.Hit oldest = lastShown.get(2);
+        assertFalse(oldest.who.ours);
+        assertEquals("Bilal", oldest.who.name);
+        assertEquals(3, oldest.who.tone);
+        assertEquals(1000L, oldest.timeMs);
+        // The button again: the log, where the steps stand.
+        bar.list.performClick();
+        assertFalse(search.listShown());
+        assertEquals("hidden", listed.get(listed.size() - 1));
+        assertEquals("Show as list", bar.list.getContentDescription().toString());
+        assertEquals("nothing brought up by the list", Collections.singletonList(4L), brought);
+    }
+
+    @Test
+    public void a_tap_on_a_row_stands_the_steps_at_its_message_brings_it_up_and_takes_the_list_away()
+    {
+        search.ask("a");
+        wait(250);
+        search.showList();
+        search.goTo(1L);
+        assertFalse(search.listShown());
+        assertEquals(Arrays.asList("[4, 2, 1] a 4", "hidden"), listed);
+        assertEquals(Arrays.asList(4L, 1L), brought);
+        assertEquals("3 of 3", bar.counter.getText().toString());
+        assertFalse(bar.older.isEnabled());
+        assertTrue(bar.newer.isEnabled());
+        // It opens again at the row the steps stand at.
+        search.showList();
+        assertEquals("[4, 2, 1] a 1", listed.get(listed.size() - 1));
+        // A message no longer found is no step.
+        search.goTo(3L);
+        assertTrue(search.listShown());
+    }
+
+    @Test
+    public void a_step_takes_the_list_away_and_shows_its_message_in_the_log()
+    {
+        search.ask("a");
+        wait(250);
+        search.showList();
+        bar.older.performClick();
+        assertFalse(search.listShown());
+        assertEquals(Arrays.asList("[4, 2, 1] a 4", "hidden"), listed);
+        assertEquals(Arrays.asList(4L, 2L), brought);
+        assertEquals("2 of 3", bar.counter.getText().toString());
+    }
+
+    @Test
+    public void the_list_follows_the_query_and_is_empty_while_it_finds_nothing()
+    {
+        search.ask("a");
+        wait(250);
+        search.showList();
+        search.ask("route");
+        wait(250);
+        assertEquals("[2] route 2", listed.get(listed.size() - 1));
+        // White space alone: at once, empty.
+        search.ask("   ");
+        assertEquals("[] null -1", listed.get(listed.size() - 1));
+        search.ask("zzqxj");
+        wait(250);
+        assertEquals("[] zzqxj -1", listed.get(listed.size() - 1));
+        assertEquals("Nothing found", bar.counter.getText().toString());
+        assertTrue("the list stays until it is asked away", search.listShown());
+    }
+
+    @Test
+    public void back_takes_the_list_away_once_and_the_search_closing_takes_it_too()
+    {
+        search.ask("the");
+        wait(250);
+        search.showList();
+        assertTrue(search.hideList());
+        assertFalse("Back closes the search next", search.hideList());
+        assertTrue(search.isOpen());
+        search.showList();
+        search.close();
+        assertFalse(search.listShown());
+        assertEquals("hidden", listed.get(listed.size() - 1));
+        assertEquals("Show as list", bar.list.getContentDescription().toString());
+        // A closed search shows no list.
+        search.showList();
+        assertFalse(search.listShown());
     }
 
     @Test

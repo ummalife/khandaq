@@ -422,6 +422,8 @@
     <string name="chat_search_counter_format">%1$d / %2$d</string>
     <string name="chat_search_older">Has irki netije</string>
     <string name="chat_search_newer">Has giçki netije</string>
+    <string name="chat_search_show_list">Sanaw görnüşinde görkez</string>
+    <string name="chat_search_show_chat">Çatda görkez</string>
     <string name="pin_set_title">PIN kod goýuň</string>
     <string name="chat_list_no_messages">Habar ýok</string>
     <string name="chat_list_preview_you">Siz: %1$s</string>

@@ -75,8 +75,7 @@ public class StartMainActivityWrapper extends KqActivity
 
         // need this for "dp2px" to work !! -------
         // need this for "dp2px" to work !! -------
-        MainActivity.resources = this.getResources();
-        MainActivity.metrics = MainActivity.resources.getDisplayMetrics();
+        ToxStart.takeMetrics(this);
         // need this for "dp2px" to work !! -------
         // need this for "dp2px" to work !! -------
 

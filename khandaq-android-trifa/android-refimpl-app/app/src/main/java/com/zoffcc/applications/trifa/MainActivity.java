@@ -741,8 +741,9 @@ public class MainActivity extends KqActivity
             e.printStackTrace();
         }
 
-        resources = this.getResources();
-        metrics = resources.getDisplayMetrics();
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 3): what a running Tox needs is made by ToxStart from a
+        // context; the main screen gives its own, where it made each of them before.
+        ToxStart.takeMetrics(this);
         global_showing_messageview = false;
         global_showing_anygroupview = false;
 
@@ -838,9 +839,8 @@ public class MainActivity extends KqActivity
             return;
         }
 
-        main_handler = new Handler(getMainLooper());
-        main_handler_s = main_handler;
-        context_s = this.getBaseContext();
+        ToxStart.takeContext(this.getBaseContext());
+        main_handler = main_handler_s;
         main_activity_s = this;
         TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(10);
         TRIFAGlobals.CONFERENCE_CHAT_DRAWER_ICON_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(20);
@@ -966,16 +966,8 @@ public class MainActivity extends KqActivity
         waiting_view.setVisibility(View.GONE);
         waiting_image.setVisibility(View.GONE);
         normal_container.setVisibility(View.VISIBLE);
-        SD_CARD_TMP_DIR = getExternalFilesDir(null).getAbsolutePath() + "/tmpdir/";
-        SD_CARD_STATIC_DIR = getExternalFilesDir(null).getAbsolutePath() + "/_staticdir/";
-        SD_CARD_FILES_EXPORT_DIR = getExternalFilesDir(null).getAbsolutePath() + "/vfs_export/";
-        SD_CARD_FILES_DEBUG_DIR = getExternalFilesDir(null).getAbsolutePath() + "/debug/";
-        SD_CARD_FILES_OUTGOING_WRAPPER_DIR = getExternalFilesDir(null).getAbsolutePath() + "/outgoing/";
-        // HelperGeneric.logI(TAG, "SD_CARD_FILES_EXPORT_DIR:" + SD_CARD_FILES_EXPORT_DIR);
-        SD_CARD_TMP_DUMMYFILE = HelperGeneric.make_some_static_dummy_file(this.getBaseContext());
-        audio_manager_s = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        ToxStart.makeFoldersAudioAndChannels(this);
         HelperGeneric.logI(TAG, "java.library.path:" + System.getProperty("java.library.path"));
-        nmn3 = (NotificationManager) context_s.getSystemService(NOTIFICATION_SERVICE);
 
         try
         {
@@ -984,24 +976,6 @@ public class MainActivity extends KqActivity
         catch (Exception ee)
         {
             ee.printStackTrace();
-        }
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-        {
-            HelperGeneric.logI(TAG, "M:STARTUP:notification channels");
-            HelperMsgNotification.ensure_notification_channels(this, nmn3);
-            String channelName;
-            HelperToxNotification.ensureChannel(this);
-            channelId_toxservice = HelperToxNotification.CHANNEL_ID_TOX_SERVICE;
-            channelName = getString(R.string.notification_channel_toxservice);
-            int importance = NotificationManager.IMPORTANCE_MIN;
-            notification_channel_toxservice = new NotificationChannel(channelId_toxservice, channelName, importance);
-            // KHANDAQ (testers' ideas, 0.2.67): the description HelperToxNotification gives the channel; this second
-            // creation of it overwrote that with the channel's id.
-            notification_channel_toxservice.setDescription(getString(R.string.notification_channel_toxservice_desc));
-            notification_channel_toxservice.setSound(null, null);
-            notification_channel_toxservice.enableVibration(false);
-            nmn3.createNotificationChannel(notification_channel_toxservice);
         }
 
         // prefs ----------
@@ -1418,8 +1392,7 @@ public class MainActivity extends KqActivity
         //        // ---------- DEBUG, just a test ----------
         //        // ---------- DEBUG, just a test ----------
         //        // ---------- DEBUG, just a test ----------
-        // KHANDAQ (task 18, A8; docs/DESIGN-spaces.md 3.1): files/ for the main space, files/spaces/<id> for the second.
-        app_files_directory = Spaces.savedataDir(this).getAbsolutePath();
+        ToxStart.takeSaveFolder(this);
         // --- forground service ---
         // --- forground service ---
         // --- forground service ---

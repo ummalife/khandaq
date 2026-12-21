@@ -1,0 +1,477 @@
+# Starting Khandaq on Android without a screen (v1)
+
+On Android 10 and later Khandaq is offline after every update and every restart of the phone, until the person opens
+it. Updates come often: 19 builds got Play notes from 1 to 21 December 2026
+(`khandaq-android-trifa/scripts/release-notes/`), so a phone that updates by itself at night is offline on most
+mornings.
+
+**Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
+notification (§9), and of commit 2 the proxy, read first in every process (§5). The rest is not built.
+**Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
+
+"Today" below is Khandaq before commit 1. Paths are short: Android files stand under
+`khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/`, and a line without a file
+(`:1726`) is of `MainActivity.java`. Line numbers are those of master `2196ba93b`.
+
+## 0. In one screen
+
+**Nothing between a finished profile and a running Tox needs a screen** (§1). A person is needed only at the first
+launch, after Log out, at level 2 of the lock, and when something of the profile does not open.
+
+**The way** (§8, Q1): one class, `ToxStart`, owns the start, for the screens and the service alike. The service
+starts Tox after an update (`MY_PACKAGE_REPLACED`) and after a restart (`BOOT_COMPLETED`), which Android allows to a
+service of our type on every version (§7). One start runs at a time (§6). Where a person is needed, one silent
+notification says so (§3). Ten commits; the first, the notification alone, ships ahead of the rest (§9).
+
+| What happened | Today | With this design |
+|---|---|---|
+| An update | offline until opened | online by itself |
+| A restart of the phone | the same; on Android 8 and 9 a screen opens if the switch is on, and it is off by default | online by itself after the first unlock; the switch is on by default |
+| The system killed the process | offline until opened | online by itself (the last commit) |
+| A wake push with a preview while Tox is off | the preview, or "A contact is trying to reach you" | the preview, and Tox starts; those words only when it does not get online |
+| Level 2 of the lock, or a profile that does not open | offline, nothing said | offline, and the notification says so |
+| Log out, Force stop, a profile never finished | offline | the same |
+
+Four things differ from the first description of the problem:
+
+1. **No password is asked at each start.** A logged-in profile opens by itself, with a password too
+   (`CheckPasswordActivity.java:359-364`). Only level 2 of the lock asks each time.
+2. **There is no Quit:** `exit_application_from_menu` (`:10764`) has no caller. Khandaq is stopped by Log out, Force
+   stop and, since Android 13, Stop in the system's list of active apps.
+3. **The silence is not complete.** With Google services a contact's message or call still notifies; the message
+   itself, the call, and what group members who are not contacts write wait for the app. Without Google services, or
+   with notifications at Off, nothing shows.
+4. **Only a wake with a preview reaches our code.** In the background Google's library draws the plain wake by itself
+   (`infra/push/relay/app.py:1204-1249`).
+
+## 1. From onCreate to a running Tox
+
+**N**: needs neither a person nor a screen. **S**: needs a screen. **P**: needs a person. "N, else P": neither, unless
+the step fails.
+
+| # | Step | Where | Needs |
+|---|---|---|---|
+| | **Before MainActivity** | | |
+| 1 | Every process, also one made for a receiver or a push: the space it runs, the notification level, push, the language, the repair of the key after an update (on a thread), the lock's callbacks, channels, the network watch, the 15-minute worker | `MainApplication.java:86-236` | N |
+| 2 | Finishes an Erase everything, a Delete profile, a password change; a restore, whose page waits for Continue | `StartMainActivityWrapper.java:139-229`, `StartMainActivityWrapper.java:301-367` | N, the restore P |
+| 3 | Where to go: the open profile, the first launch or the sign-in page. With a PIN the lock comes before that page: it guards the screen, the start does not need it | `StartMainActivityWrapper.java:385-490` | N, the first launch P |
+| 4 | The sign-in page goes on by itself when the profile is logged in and its key opens; else it asks for the password, for Log in, or for the PIN of level 2 | `CheckPasswordActivity.java:328-486` | N, else P |
+| 5 | Opens the database with its migrations (`:1775-2943`), takes the look of the profile, hands the key over | `CheckPasswordActivity.java:909-941`, `ProfileStore.java:76-141` | N |
+| | **MainActivity.onCreate** | | |
+| 6 | Native libraries, in every process (step 1 touches the class already) | `:10611-10699` | N |
+| 7 | `resources` and `metrics` | `:748-749` | N |
+| 8 | Layout, toolbar, header; the page for a missing library | `:764-819` | S |
+| 9 | The emoji | `:826-830` | N |
+| 10 | Takes the key handed over or resolves it; no key: a page | `:837-846` | N, else P |
+| 11 | `main_handler_s`, `context_s`, `main_activity_s` | `:848-853` | N |
+| 12 | Opens the database itself when nobody did; it does not open: a page, then the sign-in page | `:855-917` | N, else P |
+| | **onCreateContinue** | | |
+| 13 | Saved Messages, a push token that waited, the push route | `:929-933` | N |
+| 14 | Version, package info | `:946-955` | N |
+| 15 | The waiting views | `:972-977` | S |
+| 16 | The folders for files | `:978-984` | N |
+| 17 | `audio_manager_s`, `nmn3`, the volume, the notification channels and their ids | `:985-1014` | N |
+| 18 | 46 settings into statics, the proxy among them (`:1121-1129`) | `:1016-1441` | N |
+| 19 | Asks Orbot to start; its waiting line | `:1131-1256` | N, the line S |
+| 20 | The own push token; pictures and the status spinner | `:1472`, `:1494-1547` | N, S |
+| 21 | Asks for the notification permission, Android 13 and later | `:1552-1558` | P |
+| 22 | The pages and the navigation bar | `:1563-1564` | S |
+| 23 | The state of calls reset, versions logged | `:1566-1588` | N |
+| 24 | Opens the file store, on the main thread; it does not open: makes a new one; not even that: a page, then the sign-in page | `:1590-1686` | N, else P |
+| 25 | The bar of the profile | `:1688` | S |
+| 26 | Empties the temporary folders | `:1691-1695` | N |
+| 27 | The folder of the profile's save | `:1712` | N |
+| 28 | Asks for the service, which makes itself a foreground one | `:1716-1724`, `TrifaToxService.java:256-264`, `TrifaToxService.java:2071-2084` | N |
+| 29 | The thread of the start waits for the service (10 s at most) and for Orbot (about 21 s at most) | `:1726-1730`, `:3221-3311` | N |
+| 30 | The network hold, then `init` with the rules that guard the identity | `:3313-3342`, `:3374-3492`, `:3601-3655` | N |
+| 31 | The thread of Tox. No profile came out: the save set aside or kept, a toast, the process ends | `TrifaToxService.java:946-1015` | N |
+| 32 | The session: `is_tox_started`, callbacks, old data, name, contacts, bootstrap, groups, the loop | `TrifaToxService.java:1018-1579` | N |
+| 33 | Headset receivers, the state of the call | `:1735-1750` | N |
+| 34 | A link that waited, the install referrer | `:1754-1755` | S |
+| | **onResume** | | |
+| 35 | The settings again, without the proxy and with seven more | `:3982-4509` | N |
+| 36 | The questions asked once; the notification of a wake taken back; push tokens that waited | `:3936-3968`, `:4523-4527` | P, N, N |
+
+So a person is needed in steps 2, 3 and 4 and where an open fails (10, 12, 24). Step 21 asks, and the start does not
+wait for the answer.
+
+**What the rest of the code expects to be there**, counted outside `MainActivity.java`:
+
+| Expected | Used by | When no activity ever ran |
+|---|---|---|
+| `context_s` | 226 lines in 30 files, 51 of them in `HelperFriend` without one null check | null: the first of them throws |
+| `main_handler_s` | 160 lines in 27 files, most behind a null check | the work is dropped in silence: a message comes in and no notification shows (`HelperMsgNotification.java:1187`) |
+| `audio_manager_s` | 25 lines in 6 files, the call screen and its service | a call that is answered throws |
+| `metrics` | `HelperGeneric.java:2432`, `HelperGeneric.java:2451` | sizes are wrong, or it throws |
+| `SD_CARD_*`, `app_files_directory` | files sent and received; the save of Tox | without its folder the start finds no profile and counts one of ten failures (§6) |
+| The settings (step 18) | everywhere | defaults: no proxy (until 21.12.2026, §5), UDP and the local network on, read receipts on |
+| The channel ids | `HelperMsgNotification.java:475-520` | null |
+| `PREF__DB_secrect_key` (`:491`) | the file store, the save, `TrifaToxService.java:1274` | a dummy: the save would be written again under it (`:3479`) and the dummy kept as the last key that worked |
+| `PREF__DB_secrect_key__user_hash`, the look of the profile | `AppLockHelper.java:180`; the first screen | a lock without a PIN sees no password; the first screen comes in the system's colours. The sign-in sets both (`CheckPasswordActivity.java:936`, `CheckPasswordActivity.java:945`) |
+| `tox_service_fg` | the start itself (`:3232`, `:3346`) | there: the service sets it (`TrifaToxService.java:246`) |
+| The headset receivers (step 33) | a call | not there, as today once the screens are gone (`:3850-3884`) |
+| `main_activity_s` | 16 lines in 11 files | null, which is right: they check it or run from a screen |
+
+**`init` is a native method of an instance** (`:4733`), and the C code takes only the class from it
+(`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:3105-3110`). Without an activity it gets a `MainActivity` made on
+the main thread and never shown. One line of C would do without it, at the price of a new native library for every
+ABI (Q8).
+
+## 2. When Khandaq may start by itself
+
+`StartGate` is a function of facts on disk: no Keystore, no database. A receiver can ask it in its few seconds, a test
+can ask every row. The first row that holds answers.
+
+Commit 1 starts nothing yet, so there a start is a notification too, and rows that would say so anyway are not in it.
+
+| # | Fact | Answer | In commit 1 |
+|---|---|---|---|
+| 0 | A screen of Khandaq is open, or the service with Tox runs | nothing | yes; later §6 answers it |
+| 1 | The process runs the second space, which never starts by itself ([DESIGN-spaces.md](DESIGN-spaces.md) 3.3) | nothing | yes |
+| 2 | An Erase everything or a Delete profile waits to be finished | nothing | yes |
+| 3 | A profile never finished: no database, or neither an identity anchor nor a save of Tox | nothing | yes, by the database and the anchor: a save alone is a profile no Khandaq since 0.2.40 has opened |
+| 4 | The profile did not open last time (`kq_profile_not_opened`), or a password change waits for its next start (`DB_rekey_pending`). Both log the profile out, so they are asked before row 5 | notification | yes |
+| 5 | Logged out (`DB_session_logged_in`) | nothing | yes |
+| 6 | The switch is off: after a restart, and after an update too unless Tox ran since the phone started | nothing | no: Android 10 and later have no switch yet. Instead, below |
+| 6a | Tox did not run for more than 30 days (`kq_tox_ran_ms`) | nothing | yes |
+| 7 | The own proxy cannot be used: the network would be held (§5) | nothing | yes |
+| 8 | Level 2 of the lock (`DbSecretKeyStorage.java:96`): only the PIN opens the profile | notification | as row 12 |
+| 9 | A restore or an imported profile waits for its first start | notification | as row 12 |
+| 10 | The identity was refused at the last start (`kq_identity_block_count`), or only one of the anchor and the save is there | notification | as row 12 |
+| 11 | Two starts by itself of this version did not reach a running Tox | notification | no such starts yet |
+| 12 | None of these | **start** | notification |
+
+**That Khandaq was online before** is read from two facts older versions write already, so the first update that
+brings this works at once:
+
+- the identity anchor `kq_own_tox_pubkey`: written each time the profile has loaded (`:3635`, since 0.2.40), removed by
+  Delete profile (`DbSecretKeyStorage.java:749`) and after ten starts in a row without a profile (`:3443`);
+- the session flag: off at Log out, on at the sign-in.
+
+Three marks are new. Commit 1 writes the day Tox ran last, at each of its starts and from the 15-minute worker, once a
+day (row 6a). No older version wrote it, so with nothing noted the profile counts as in use, and the first update asks
+everyone. Commit 8 adds the phone's own count of its starts
+([`BOOT_COUNT`](https://developer.android.com/reference/android/provider/Settings.Global#BOOT_COUNT)), noted when Tox
+runs (row 6), and the starts by itself of this version, counted before the database opens and cleared when Tox runs or
+a person opens the app (row 11).
+
+**Stopped by the person.** After Force stop Android sends the app nothing (§7). After Stop in the list of active apps
+Khandaq stays off until the person opens it, the phone restarts or an update comes (Q3): the worker and the push below
+first ask why the last process ended
+([`REASON_USER_REQUESTED`](https://developer.android.com/reference/android/app/ApplicationExitInfo)). Two more things
+give that reason: an update on Android 13, and a swipe out of the recent apps where it ends the process, which Android
+itself does not do while the service runs (`TrifaToxService.java:3114-3129`).
+
+**Killed by the system.** Today nothing starts it again: the service is `START_NOT_STICKY`
+(`TrifaToxService.java:252`), and the 15-minute worker does nothing until a screen has started Tox
+(`NetworkKeepAliveWorker.java:33-37`). The worker will ask the gate where Android lets it start a service: 8 to 11,
+later with the battery exemption. `START_STICKY` comes last (commit 10, Q12); it also brings main back after the second
+space closed with the screen off (`SpaceKeeper.java:514-518`), as DESIGN-spaces.md 3.3 wants.
+
+**A wake push** starts the service only when it came with high priority (§7, Q4). The preview shows as today; without
+one, "A contact is trying to reach you" shows when the start is refused or is not online after 30 seconds.
+
+## 3. The database key
+
+One key opens the database, the file store and, by its hash, the save of Tox (`:3450`). Copies of it are in the app's
+shared preferences, wrapped by keys of the Android Keystore that ask for no person (`DbSecretKeyStorage.java:473-479`),
+with a backup sealed by `ANDROID_ID` for phones that lose such keys at a restart or an update
+(`DbSecretKeyStorage.java:192-233`). All can be read with the screen locked, once the phone was unlocked after its
+restart. The start resolves the key as the sign-in page does (`ProfileStore.java:133`), on its own thread: after an
+update that waits up to 30 s for the repair of the copies (`DbSecretKeyStorage.java:587`), too long for a receiver.
+
+**When a person must type something** (level 2, Q7), or no copy opens the database, Khandaq does not start, and says:
+
+> **Khandaq**
+> Open Khandaq to receive messages again.
+
+It is silent, names nobody, counts nothing, and shows only when notifications are on (`WakePush.java:119`). A tap opens
+the app's first screen, so the PIN comes first; the first screen of Khandaq to open takes it away, the PIN's too. One
+sentence fits every reason. After Log out nothing shows: the person chose it.
+
+## 4. The app lock
+
+The start never marks the process as unlocked (`AppLockHelper.java:612`), so the first screen with content asks for the
+PIN, as after every cold start. Commit 7 closes two gaps before Khandaq starts by itself:
+
+- **The first screen** puts the lock before the next one only when that is the sign-in page
+  (`StartMainActivityWrapper.java:405-408`). With the profile open, `MainActivity` starts and the PIN comes over it
+  (`AppLockHelper.java:673-694`): the list can show for a moment. As the code reads, that can happen today too, when
+  Khandaq runs on without screens past the lock's interval. The rule will cover `MainActivity` and ask `isLockDue`
+  (`AppLockHelper.java:642`).
+- **A chat the system brings back** from the recent apps does not pass the first screen, nor does a tap on the
+  service's notification (`HelperToxNotification.java:124`). Today no open database stands behind such a chat; after a
+  start by itself one does. So the code that raises the PIN also hides the window under it until the PIN is in, and
+  the notification opens the first screen.
+
+A lock without a PIN, older than PINs, asks nothing at a cold start (`AppLockHelper.java:695-703`), today and after
+this.
+
+**Notifications** are those of a running Khandaq whose screens are gone: by the level (Off, No text, No sender,
+Normal), which every process reads (`MainApplication.java:120`). A call rings over the lock as today
+(`AppLockHelper.java:602-606`).
+
+## 5. Orbot and the proxy
+
+**The order is the rule.** The proxy stands in three statics (`:1121-1129`), read by what we send over HTTP
+(`KhandaqPushCapability.java:482-496`) and by the lookup of nodes' names (`TrifaToxService.java:2340-2361`). Unset, they
+mean "direct". Since 21.12.2026 `SocksProxy.load` sets them at the start of every process (`MainApplication`), before
+anything can ask, and again as Tox starts.
+
+- **Tox** gets the proxy before it is made; with one, toxcore has no UDP, no local network and no hole punching
+  (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:697-716`).
+- **Orbot does not run:** as today, the start asks it to come up, waits about 21 s at most on its own thread, and makes
+  Tox with Orbot's address all the same (`:3269-3311`). Tox tries 127.0.0.1:9050 and nothing else, and connects once
+  Orbot is up.
+- **An own proxy that cannot be used** holds the network ([NETWORK.md](NETWORK.md), rules 47 to 52): no start (row 7).
+- **Google's library** may ask for its push token whenever a process starts, by its own connection, proxy or not
+  (`MainApplication.java:209`): so today, and nothing is added.
+
+**Two older faults found on the way:**
+
+1. Khandaq asked before it had read the proxy, and as the code reads such a request went past Orbot and mostly past the
+   own proxy too (not measured). At a start: `PushRoutes.started()` (`:933`) asks our relay for a route id when there is
+   none or it is 30 days old, and a push token that is new asks at once (`HelperRelay.java:530`). On a screen the system
+   brought back without `MainActivity`: the check for updates, past Orbot alone (`UpdateFlow.java:304`). Closed on
+   21.12.2026 by two commits of their own: the route id is asked for once the proxy is read, and every process reads
+   the proxy first.
+2. On Android 11 and later Khandaq cannot see Orbot, which no `<queries>` names (`AndroidManifest.xml:127`,
+   [package visibility](https://developer.android.com/training/package-visibility)), so its call to start most likely
+   never goes out. Not tested. A task of its own (Q10): once Orbot is seen, the library we use registers a receiver in
+   a way Android 14 refuses, and the start could crash.
+
+## 6. The first start after an update, one start at a time
+
+**Migrations** run inside the open of the database (`OrmaDatabase.java:978-989`, in `com/zoffcc/applications/sorm/`):
+each statement by itself, the new version written once, at the end. After a kill in the middle the next start runs all
+steps again. That does no harm: the steps after 10242, the schema of the first public Khandaq, add columns, tables and
+indexes or repeat an UPDATE; those that rebuild a table are older, and no Khandaq profile runs them. A step that fails
+is only logged and never run again: so today, and a task of its own (Q9). The long work on old messages comes later, on
+the thread of Tox, in slices (`TrifaToxService.java:1160-1173`).
+
+**One start.** Khandaq has one process (the manifest names no other), so one lock in `ToxStart` is enough. A receiver
+and a screen do meet: an update taken inside the app opens it again as the broadcast comes, and on Android 15 the first
+opening after a force stop brings `BOOT_COMPLETED`.
+
+- The states are off, opening, starting and running. The first to come moves it from off; whoever comes later waits for
+  the start under way.
+- `ProfileStore` opens the database and the file store once, for everyone; meanwhile the sign-in page shows "Opening
+  the profile", as today. Today a second caller opens the database again (`ProfileStore.java:165`) and takes the
+  connection from the first.
+- A failed open is not kept: the person's start tries again and goes today's way to the sign-in page and its reason.
+- A screen the system brings back without `MainActivity`, after it ended the process, asks for the start too. Today such
+  a chat is empty, and Khandaq offline, until the person goes back to the main screen (as the code reads; not tested).
+- `TOX_SERVICE_STARTED` goes. It says both "the service is there" and "Tox was started", so a service the system made
+  by itself keeps `MainActivity` from ever starting Tox (`:1718-1730`; seen on 08.12, `SpaceKeeper.java:521-525`). What
+  sets it back tells `ToxStart` instead: Log out (`ProfileContentFragment.java:1790`), an import
+  (`HelperGeneric.java:5448`), a crash (`MainApplication.java:709`).
+- The start no longer hangs on its screen. Today a person who leaves during a long open stays offline (`:897-901`).
+
+**A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the ten starts after
+which a new identity is made (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out,
+clears Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. When it
+fails, it stops the service, posts the notification and ends the process, so the person's start is a fresh one; a
+screen that already waits gets the failure.
+
+## 7. What Android allows
+
+Read on 21.12.2026. Khandaq targets Android 16 (API 36) and installs from Android 8 (API 26).
+
+| Android | The rule | What follows |
+|---|---|---|
+| 8, 9 | An app in the background may ask for a foreground service, and both broadcasts reach a receiver of the manifest ([page](https://developer.android.com/about/versions/oreo/background), [list](https://developer.android.com/develop/background-work/background-tasks/broadcasts/broadcast-exceptions)) | works |
+| 10 | No screen from the background ([page](https://developer.android.com/guide/components/activities/background-starts)) | why today's way ends at Android 9 |
+| 11 | A service started from the background cannot use the microphone or the camera ([page](https://developer.android.com/about/versions/11/privacy/foreground-services)) | a call is answered from a screen, as today |
+| 12 | No foreground service from the background, except after `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED` or `MY_PACKAGE_REPLACED`, on a high priority push, with the battery exemption, after a tap of the person and a few more ([page](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)). A sticky service may come back ([page](https://developer.android.com/reference/android/app/Service#START_STICKY)) | the receiver may; the worker only with the battery exemption |
+| 13 | Stop in the list of active apps ends the whole app without a callback ([page](https://developer.android.com/develop/background-work/services/fgs/handle-user-stopping)). An app the person restricted gets no `BOOT_COMPLETED` until it was started some other way ([page](https://developer.android.com/about/versions/13/behavior-changes-13)) | §2. Restricted: offline after a restart, as today. A service that is refused, with an exception or without one, leaves the notification |
+| 14 | Each service names its type; `specialUse` asks for nothing at run time, and Google reviews its use in the Play Console ([page](https://developer.android.com/develop/background-work/services/fgs/service-types)) | works; Q11 |
+| 15 | After `BOOT_COMPLETED` no service of the types dataSync, camera, mediaPlayback, phoneCall, mediaProjection or microphone ([page](https://developer.android.com/about/versions/15/behavior-changes-15#fgs-boot-completed)). `specialUse` is not in the list and has no time limit ([page](https://developer.android.com/develop/background-work/services/fgs/timeout)). The first opening after a force stop also brings `BOOT_COMPLETED` ([page](https://developer.android.com/about/versions/15/behavior-changes-all)) | works; §6 |
+| 16 | New limits for jobs, none for this ([page](https://developer.android.com/develop/background-work/services/fgs/changes)) | works |
+
+- **`startForeground`:** within 5 seconds ([page](https://developer.android.com/about/versions/oreo/background)). The
+  service calls it first, in `onCreate`.
+- **A receiver** has 10 s for a foreground broadcast and 60 s for a background one, since Android 14 up to twice that on
+  a busy phone; the cold start of the app counts
+  ([page](https://developer.android.com/topic/performance/anrs/diagnose-and-fix-anrs)). It asks the gate, asks for the
+  service, and ends.
+- **The permission after a broadcast:** how long it lasts the pages do not say; the code of Android 16 gives 20 s
+  (`DEFAULT_BOOT_TIME_TEMP_ALLOWLIST_DURATION`). So the service is asked for inside `onReceive`.
+- **A high priority push** gives a "brief" permission
+  ([page](https://developer.android.com/develop/background-work/services/fgs/launch)), and Google may lower the priority
+  of an app whose pushes show nothing
+  ([page](https://firebase.google.com/docs/cloud-messaging/android-message-priority)): the code asks `getPriority()`.
+- **Stopped state:** after Force stop no broadcast comes until the person does something with the app
+  ([page](https://developer.android.com/reference/android/content/pm/ApplicationInfo#FLAG_STOPPED)). Android 15 says
+  that only the person should end it ([page](https://developer.android.com/about/versions/15/behavior-changes-all)), so
+  an update should not, and in the code of Android 16 it does not. For older versions I found no answer.
+- **Before the first unlock** after a restart the profile's files are closed; `BOOT_COMPLETED` comes after it
+  ([page](https://developer.android.com/privacy-and-security/direct-boot)). A phone that restarts at night is offline
+  until the morning's unlock, whatever we do; only a system update may unlock the files by itself, on phones whose maker
+  built that in (Android 11 and later, [page](https://source.android.com/docs/core/ota/resume-on-reboot)).
+
+**Makers, not tested.** Samsung puts an app not opened for about 3 days to sleep and restricts its services
+([page](https://developer.samsung.com/mobile/app-management.html)). For the others I found only a community's site,
+[dontkillmyapp.com](https://dontkillmyapp.com): Xiaomi, Oppo and Vivo have an autostart permission the person gives per
+app, and Huawei can keep apps from running after a restart. There the broadcast may never come and Khandaq is offline
+until opened, as today; the worker and a push are second chances.
+
+## 8. The options, and the way
+
+| | Option | Cost | Risk | |
+|---|---|---|---|---|
+| A | Only the notification | 1 commit, a sentence in 37 languages | none for the profile; the person must act after every update | the first commit, not the end |
+| B | `ToxStart` for both ways in | 10 commits; about 900 lines moved or made static, 500 new (an estimate) | medium, in commits 5 and 6 | **decided** |
+| C | A second start inside the service, `MainActivity` untouched | about 5 commits | high: two copies of the rules that guard the identity; one that falls behind makes a new ID | no |
+| D | A screen after the broadcast | 1 commit | Android 10 and later forbid it | no |
+| E | A push alone starts Tox | needs B | offline to everyone until somebody writes; nothing without Google | a part of B |
+
+Commits 2 to 7 change nothing a person sees. Each can stand in a release while the app is still opened by hand, so a
+fault of the move shows itself before anything starts alone. Every commit brings its tests.
+
+| # | Commit | Files |
+|---|---|---|
+| 1 | The notification after an update or a restart, where the gate would start or notify. **Built** (§9) | new `StartGate.java`, `StartNotice.java`; `BootReceiver.java`, `AndroidManifest.xml` (one action more), `AppLockHelper.java` (the first screen takes it back), `TrifaToxService.java` and `NetworkKeepAliveWorker.java` (the day Tox ran), `res/values*`, the translation memory |
+| 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`) | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
+| 3 | What a running Tox needs is made without an activity (§1, second table) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
+| 4 | The file store opens with the database, off the main thread; only a person's start makes a new one | `ProfileStore.java`, `MainActivity.java` |
+| 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes | `MainActivity.java`, `TrifaToxService.java` |
+| 6 | One start at a time (§6) | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `CheckPasswordActivity.java`, `StartMainActivityWrapper.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java` |
+| 7 | The lock before an open profile (§4) | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
+| 8 | **Khandaq starts by itself** after an update and a restart; a wake lock of 3 minutes at most, until it is online; the switch | `ToxStart.java`, `TrifaToxService.java`, `BootReceiver.java`, `StartNotice.java`, `SettingsActivity.java`, `res/xml/pref_general.xml`, `res/values*`, `design/DESIGN.md`, in `docs/`: `PARITY.md`, `PARITY-settings.md`, `POWER.md`, `ANDROID-PERMISSIONS.md` |
+| 9 | A wake push and the 15-minute worker start it | `WakePush.java`, `PushPreviewReceiver.java`, `KhandaqFirebaseMessagingService.java`, `NetworkKeepAliveWorker.java`, `docs/WAKE.md` |
+| 10 | The system brings it back: `START_STICKY`; the places that end the process on purpose stop the service first | `TrifaToxService.java`, `SpaceKeeper.java` and the other callers of `System.exit` |
+
+**Risk, honestly: medium.** The worst that can happen is not a crash but a new identity, because every contact is lost
+with the old one. It stands in commits 5 and 6. What holds it: the rules stay where they are, a start by itself may not
+make or set aside anything, and two failures in a row end in the notification.
+
+## 9. The interim step
+
+Commit 1 alone, built on 21.12.2026 for 0.2.118: the notification of §3 after an update and after a restart, on every
+version of Android.
+
+- **Who gets it:** the last column of the table in §2. The first update to it asks everyone with a finished profile who
+  is logged in and wants notifications.
+- **Android 8 and 9** with Start after a restart on: a restart opens the screen as before, and nothing is posted.
+- **The channel** is that of "A contact is trying to reach you", not the service's, which many people hide. The
+  notification itself makes no sound there.
+- **It goes** at the first screen of Khandaq, the PIN's too (`AppLockHelper`, where every screen of ours is seen).
+- **By eye** it is looked at in the update window of that release; the tests are in §11.
+
+**Why ahead of the rest (Q5).** Nothing of it is thrown away: the sentence, the gate and the receiver stay, and level 2
+and a failed start need the same 37 translations. It touches no code of the start, and commits 2 to 7 need several
+releases to settle. Against it: who updates every night sees it every morning until commit 8. It is silent, one line,
+and true.
+
+**With no code:** fewer builds to Play until commit 8 is out (Q6).
+
+## 10. What the person sees
+
+- **The service's notification** stays: "Khandaq", "Running in background", silent, hidden on the lock screen, no name
+  (`HelperToxNotification.java:121-152`).
+- **The notification of §3:** until commit 8 after every update and restart, then only where a person is needed; after
+  an update that went well nothing new shows then.
+- **Settings, Startup:** Start after a restart stands on every version again, on by default (Q2), with new words under
+  it: "After the phone restarts and you unlock it, Khandaq is online again by itself." The old words go
+  (`air_pref_start_after_restart_summary`, `air_pref_boot_title`, `air_pref_boot_message`). At level 2 the row is not
+  drawn; the lock's page says why already (`air_lock_level2_note`).
+- **No switch for updates:** Khandaq comes back as it was. With the switch off, that is only when it ran since the
+  phone started.
+- **A new key for the switch.** The old one, `start_on_boot`, cannot tell a choice from the default: the settings page
+  stores Off as soon as it is built (`res/xml/pref_general.xml:13`; `TwoStatePreference` stores the value it starts
+  with). Who turned it off by hand on Android 8 or 9 finds it on once more.
+
+New words in all, each in 37 languages: the sentence of §3, in commit 1, and the line above.
+
+## 11. Tests
+
+**Plain JVM**
+
+- `StartGateTest`: every row of §2, alone and in its order (commit 1 brought it, with the rows it has).
+- `AppSettingsTest`: every setting of the two old blocks with its default (they agree today wherever both read one).
+  `PushRoutesWiringTest` holds already that the proxy is read before anything can ask.
+- `ToxStartTest`, with a fake opener and a fake core: two callers at once give one open and one core; a failed open is
+  not kept; Log out, an import and a crash allow the next start; a start by itself makes, counts and renames nothing.
+- `OpenCutShortTest`: the steps after 10242 on an SQLite file, made as `AppSchemaForTest` makes them, cut after each
+  one and run again: the same schema, the same rows.
+- These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,
+  `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`, `SocksProxyTest`,
+  `WakePushTest`, `WakeWiringTest`, `QaReceiverInBackgroundTest`, `BackgroundWorkRowTest`, `SettingsContractWordsTest`,
+  `SettingsNetworkKitTest`.
+
+**Robolectric, `:app:testOldAndroid`**, on Android 8.1, 9, 10, 11 and 14, one test in a class as `OnOldAndroid` asks
+
+- `StartWithoutScreenTest`: both broadcasts ask for the service and start no activity; it is a foreground service before
+  anything opens; the core is made once; a `MainActivity` that is never shown can be made.
+- `StartNoticeTest` (commit 1): both broadcasts reach the receiver of the manifest and give one silent notification,
+  whose tap opens the first screen; a screen, the PIN's here, takes it away, and none comes while one is open; on 8 and
+  9 the switch opens the screen instead; with notifications off there is none. Commit 8 adds level 2.
+- `PinBeforeOpenProfileTest`: with Tox running and no screen yet, `MainActivity` is not made before the PIN is in.
+
+**One emulator window**, API 36, 28 minutes at most, with two debug builds of one key (the last release and commit 8)
+and a contact on a computer. `P` is `com.khandaq.messenger`. "It runs": `adb shell dumpsys activity services P` shows
+the service in the foreground, `dumpsys activity activities` shows no screen of `P`, and the log has one start.
+
+| Min | Step | Right when |
+|---|---|---|
+| 4 | Install the old build, make a profile, set a PIN, add the contact, press Home | a message comes in |
+| 3 | `adb install -r` the new build, touch nothing for a minute; the contact writes | it runs; the message notifies by the level |
+| 2 | Open it from the icon while `screenrecord` runs | the PIN comes first, no frame of the list; still one start |
+| 3 | `adb install -r`, and the icon at the same moment, three times | one open and one start each time |
+| 3 | `adb shell am force-stop P`, `adb install -r`, wait a minute, open it | no process before the tap, one start after it |
+| 2 | `adb shell cmd activity stop-app P`, wait a minute, open it | nothing starts by itself; opening works |
+| 3 | Orbot on in Settings, no Orbot on the phone, `adb emu network capture start FILE`, `adb install -r` | no packet to a bootstrap node or our relay; no crash |
+| 4 | Orbot off, `adb reboot`, unlock | it runs; the message comes in |
+| 2 | Log out, `adb install -r` | no service, no notification |
+| 2 | Log in, level 2, `adb install -r` | only the notification; its tap asks for the PIN |
+
+Not in it: Orbot itself, a large profile, Android 12 and 13, the makers' phones. Commits 9 and 10 need a short window
+each. `design/check.sh`, the unit tests and `scan_apk.py` run for each commit as always.
+
+## 12. iOS and the desktop
+
+**iOS** starts nothing by itself, after an update or a restart. The launch only prepares
+(`khandaq-ios/Antidote/AppDelegate.swift:114-135`); the profile and Tox start when a window's scene connects
+(`khandaq-ios/Antidote/AppDelegate.swift:140-235`), and a background fetch reconnects only a session that already runs
+(`khandaq-ios/Antidote/AppDelegate.swift:311-337`). Until the app is opened, pushes are shown by the system and the
+notification extension. `n/a` in the matrix stays right.
+
+**The desktop** starts with the system when the person turned that on (off by default), with the current profile
+(`-p`), which opens by itself when it has no password or a stored one (`khandaq-desktop/src/appmanager.cpp:381-409`,
+`khandaq-desktop/src/appmanager.cpp:546-585`); level 2 asks for the PIN first. After an update it comes back by itself,
+because an update runs only when the person pressed Update (`khandaq-desktop/windows/qtox64.nsi:265-269` on Windows).
+`yes` stays right.
+
+## 13. What I could not find out
+
+- Why the system started the service again on 08.12 although it is `START_NOT_STICKY`. The design does not depend on
+  it: a service without a start asks the gate, and starts or stops.
+- How long the first open after an update takes on a phone with a large profile. The wake lock's 3 minutes are a guess
+  until it is measured.
+- Whether an update keeps a stopped app stopped on every version, and whether a sticky service comes back after Stop in
+  the list of active apps. The window and commit 10 answer these.
+- Whether Orbot is ever found running by its process on today's Android (`:3277`). I expect not: then every start with
+  Orbot waits the full time, as now.
+- How often Google lowers the priority of our wakes, and what each maker's autostart blocker does.
+- Whether iOS connects a scene when it launches the app for a push in the background.
+
+## 14. Questions
+
+1 to 12 were decided by main on 21.12.2026, all as recommended; the owner is told and may change 1 to 6. 13 came with
+commit 1 and is open.
+
+| Q | Question | Whose | Decided |
+|---|---|---|---|
+| 1 | Does Khandaq start by itself after an update and after a restart? | owner | Yes, by option B. |
+| 2 | Is Start after a restart shown on every version and on by default? | owner | Yes. A messenger that stays silent after a restart is a fault to the person, not a choice. |
+| 3 | After Stop in the list of active apps, does it stay off until the person opens it, the phone restarts or an update comes? | owner | Yes. |
+| 4 | May a wake push start Tox? | owner | Yes, with high priority only (commit 9). |
+| 5 | Does the notification (commit 1) ship first and alone? | owner | Yes, in 0.2.118 (§9). |
+| 6 | Fewer builds to Play until commit 8 is out? | owner | Yes: after 0.2.118 one every few days, except for a fix that cannot wait. |
+| 7 | Level 2: only the notification? | main | Yes; DESIGN-spaces.md D6 decided it already. |
+| 8 | `init` without an activity: an instance that is never shown now, the line of C later? | main | Yes, the C with the next planned build of the native library. |
+| 9 | Migrations in a transaction, and a failed step that does not count as done? | main | Yes, as a task of its own. |
+| 10 | Orbot that Khandaq can see, start and notice on Android 11 and later? | main | Yes, as a task of its own, tested with Orbot. |
+| 11 | The Play Console's text for `specialUse` says that the service also starts after an update and a restart? | main | Yes, before commit 8 ships; main looks at the text there. |
+| 12 | `START_STICKY` one release after the rest? | main | Yes: it can bring a crash back in a loop, and by then the counter of row 11 is proven. |
+| 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Open. Recommended: yes, no update should bring an app back to life that nobody opened for a month. |

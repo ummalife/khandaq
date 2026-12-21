@@ -9673,6 +9673,124 @@ final class ChatSearchVectorsTests: XCTestCase {
     }
 }
 
+/// KHANDAQ (21.12.2026, docs/CHAT-SEARCH.md section 2 rule 2): the steps of a search find a text by the words its bubble
+/// shows (MessageSearchHighlighter.shownWords), as Android's ChatSearchWords: not by the header and the quote of a reply,
+/// the block of the members it mentions, the header lines of a forward or the form a place travels in. They found the
+/// text as stored: "KQ" found every reply by its markup, and a reply was found by the words of its quote.
+final class ChatSearchWordsTests: XCTestCase {
+    private let aminaKey = String(repeating: "1A5A", count: 16)
+
+    /// A text of the app's classes holding `stored`, as a conversation keeps it.
+    private func text(_ stored: String) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = stored
+        message.messageText = text
+        return message
+    }
+
+    /// The places of `messages`, the newest first, that `query` finds, as the steps look through them.
+    private func found(_ query: String, in messages: [OCTMessageAbstract]) -> [Int]? {
+        return ChatSearchStepper.found(in: messages.map { MessageSearchHighlighter.searchedWords(of: $0) }, query: query,
+                                       cancelled: { false })
+    }
+
+    /// A reply as every client sends it: the header naming Amina, the words it quotes, the footer and its own words.
+    private func reply(quoting quote: String, saying words: String) -> String {
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.localMessageId = 12
+        meta.senderPubkeyTail = "1A5A"
+        meta.sortTimestampMs = 1_800_000_000_000
+        meta.senderName = "Amina"
+        meta.previewText = quote
+        return MessageReplyHelper.encode(meta, bodyText: words)
+    }
+
+    func testKQFindsNoReplyByItsMarkup() throws {
+        let stored = reply(quoting: "Shall we have tea after maghrib?", saying: "Green tea, please")
+        XCTAssertTrue(stored.hasPrefix(MessageReplyHelper.headerPrefix), stored)
+        XCTAssertTrue(stored.contains(MessageReplyHelper.footer), stored)
+        let messages = [try text(stored)]
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[0]), "Green tea, please")
+        for markup in ["KQ", "[KQ|", "KQ/end", "1A5A", "Amina", "1800000000000"] {
+            XCTAssertEqual(found(markup, in: messages), [], "\"\(markup)\" finds a reply by its markup")
+        }
+    }
+
+    /// A reply in each form a client reads: with its footer, without it (#146: the first line after the header is the
+    /// quote) and the old quote between "----" lines.
+    func testAReplyIsFoundByItsOwnWordsAndNotByItsQuotes() throws {
+        let withoutFooter = MessageReplyHelper.headerPrefix + "12|1A5A|1800000000000|Amina"
+            + MessageReplyHelper.headerSuffix + "\nWhere do we meet after maghrib?\nAt the hall, green door"
+        let messages = [try text(reply(quoting: "Shall we have tea after maghrib?", saying: "Green tea, please")),
+                        try text(withoutFooter),
+                        try text("----\nAnd after maghrib?\n----\nGreen tea in the yard"),
+                        try text("Shall we have tea after maghrib?")]
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[1]), "At the hall, green door")
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[2]), "Green tea in the yard")
+        XCTAssertEqual(found("green", in: messages), [0, 1, 2])
+        XCTAssertEqual(found("maghrib", in: messages), [3], "a reply is found by the words of its quote")
+        XCTAssertEqual(found("tea", in: messages), [0, 2, 3])
+        XCTAssertEqual(found("----", in: messages), [], "the old quote is found by its frame")
+    }
+
+    /// The block of the members a message mentions is no word of it; the name each mention shows in the words is.
+    func testAMentionIsFoundByTheNameTheBubbleShows() throws {
+        let block = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: aminaKey, handle: "Amina")])
+        XCTAssertTrue(block.hasPrefix(GroupMentionHelper.mentionBlockPrefix), block)
+        let messages = [try text(block + "@Amina see you at the hall"),
+                        try text(reply(quoting: "Where?", saying: block + "@Amina at the hall"))]
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[0]), "@Amina see you at the hall")
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[1]), "@Amina at the hall")
+        XCTAssertEqual(found("@amina", in: messages), [0, 1])
+        XCTAssertEqual(found("hall", in: messages), [0, 1])
+        for markup in [aminaKey.lowercased(), "KQ|m", "KQ/m", "where"] {
+            XCTAssertEqual(found(markup, in: messages), [], "\"\(markup)\" finds a message by its markup")
+        }
+    }
+
+    /// The header lines of a forward stand over its words in the bubble, not among them; a header no words follow is the
+    /// words of its bubble, as on Android (AirForward.words).
+    func testTheHeaderLinesOfAForwardAreNoWordsOfIt() throws {
+        let messages = [try text(ForwardHeaders.mark + "Forwarded from Amina\nThe hall is open after maghrib"),
+                        try text(" " + ForwardHeaders.mark + "Forwarded from Bilal\n" + ForwardHeaders.mark
+                                 + "Forwarded from Amina\nTea in the yard"),
+                        try text(ForwardHeaders.mark + "Forwarded from Amina\n")]
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[0]), "The hall is open after maghrib")
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[1]), "Tea in the yard")
+        XCTAssertEqual(found("hall", in: messages), [0])
+        XCTAssertEqual(found("yard", in: messages), [1])
+        XCTAssertEqual(found("Bilal", in: messages), [], "a forward is found by its header")
+        XCTAssertEqual(found("forwarded from amina", in: messages), [2], "a header no words follow is not the words")
+    }
+
+    /// A place is found by the coordinates its bubble shows, not by the form it travels in; one in the legacy form keeps
+    /// its words as written (no regular expression for every message as a search opens).
+    func testAPlaceIsFoundByItsCoordinates() throws {
+        let legacy = "my Location: 41.00824, 28.97836"
+        let messages = [try text(LocationMessage.payload(latitude: 41.00824, longitude: 28.97836)), try text(legacy)]
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[0]), "41.00824, 28.97836")
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: messages[1]), legacy)
+        XCTAssertEqual(found("41.008", in: messages), [0, 1])
+        XCTAssertEqual(found("824, 28.9", in: messages), [0, 1], "a place is not found by the coordinates it shows")
+        XCTAssertEqual(found("khandaq", in: messages), [], "a place is found by the form it travels in")
+    }
+
+    /// Words with no markup at their start, a file by its name and a line of the service are as before.
+    func testPlainWordsAFileAndALineOfTheServiceAreAsBefore() throws {
+        let plain = "Tea at the hall, [KQ|12] as typed"
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: try text(plain)), plain)
+        let file = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        let named = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        named.fileName = "[KQ|minutes].pdf"
+        file.messageFile = named
+        XCTAssertEqual(MessageSearchHighlighter.searchedWords(of: file), "[KQ|minutes].pdf")
+        let service = try text("Amina joined the group")
+        service.groupSystemMessage = true
+        XCTAssertNil(MessageSearchHighlighter.searchedWords(of: service))
+    }
+}
+
 // MARK: - What a search found, in a bubble
 
 /// KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3; design/DESIGN.md, the light on a message): the places of a search's

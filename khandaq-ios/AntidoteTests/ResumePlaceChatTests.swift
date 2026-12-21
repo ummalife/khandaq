@@ -197,21 +197,39 @@ final class ResumePlaceChatTests: XCTestCase {
         XCTAssertLessThan(screen.visibleMessages, 5_100, "the window reaches the place, not the whole history")
     }
 
-    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a search of a conversation of 20 000 messages. The words of
-    /// its messages are read once on the main thread; each query is looked through off it (ChatSearchStepper.found), a
-    /// newer one cancelling an older one under way. The times go to the log (KQ-SEARCH-TIMING) and to a file.
+    /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): a search of a conversation of 20 000 messages. What its
+    /// messages are searched by is read once on the main thread; the words the bubbles show are taken out of it off that
+    /// thread (21.12.2026), and each query is looked through off it (ChatSearchStepper.found), a newer one cancelling an
+    /// older one under way. The times go to the log (KQ-SEARCH-TIMING) and to a file.
     func testASearchOfTwentyThousandMessagesIsLookedThroughOffTheMainThread() throws {
         let world = try self.world(.person, lines: 20_000)
         let screen = try XCTUnwrap(try show(world) as? ChatPrivateController)
         let messages = screen.searchMessages
         XCTAssertEqual(messages.count, 20_000)
         var started = CFAbsoluteTimeGetCurrent()
-        var words: [String?] = []
-        words.reserveCapacity(messages.count)
+        var searched: [MessageSearchHighlighter.Searched?] = []
+        searched.reserveCapacity(messages.count)
         for index in 0..<messages.count {
-            words.append(MessageSearchHighlighter.searchedWords(of: messages[index]))
+            searched.append(MessageSearchHighlighter.searched(of: messages[index]))
         }
         let read = (CFAbsoluteTimeGetCurrent() - started) * 1000
+        started = CFAbsoluteTimeGetCurrent()
+        let words = searched.map { $0.map(MessageSearchHighlighter.words(of:)) }
+        let taken = (CFAbsoluteTimeGetCurrent() - started) * 1000
+        XCTAssertEqual(words, (0..<messages.count).map { MessageSearchHighlighter.searchedWords(of: messages[$0]) })
+        // KHANDAQ (21.12.2026, section 2 rule 2): the words a bubble shows out of 20 000 texts that are all replies, the
+        // most a text costs: its header, its quote and the markup around them found and left out.
+        var head = MessageReplyHelper.ReplyMeta()
+        head.localMessageId = 12
+        head.senderPubkeyTail = "1A5A"
+        head.sortTimestampMs = 1_800_000_000_000
+        head.senderName = "Amina"
+        head.previewText = "Where do we meet after maghrib?"
+        let replies = (0..<20_000).map { MessageReplyHelper.encode(head, bodyText: "At the hall, door \($0)") }
+        started = CFAbsoluteTimeGetCurrent()
+        let answers = replies.map { MessageSearchHighlighter.words(of: .text($0)) }
+        let takenFromReplies = (CFAbsoluteTimeGetCurrent() - started) * 1000
+        XCTAssertEqual(answers.last, "At the hall, door 19999")
         // Longer words, as people write them: 20 000 messages of 40 to 200 letters in five scripts.
         let samples = ["We meet here, at the north exit, after the second prayer",
                        "Привет! Встретимся у северного выхода после второй молитвы",
@@ -221,7 +239,9 @@ final class ResumePlaceChatTests: XCTestCase {
         let long: [String?] = (0..<20_000).map { index in
             "\(samples[index % samples.count]) \(index)" + String(repeating: " ok", count: index % 50)
         }
-        var lines = ["read of 20000 messages on the main thread: \(Int(read)) ms"]
+        var lines = ["read of 20000 messages on the main thread: \(Int(read)) ms",
+                     "words of them off it: \(Int(taken)) ms",
+                     "words of 20000 replies off it: \(Int(takenFromReplies)) ms"]
         for query in ["exit", "ВЫХОДА", "المخرج", "zzqxj", "Line 19999"] {
             for (name, corpus) in [("log", words), ("long", long)] {
                 started = CFAbsoluteTimeGetCurrent()

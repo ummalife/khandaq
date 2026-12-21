@@ -31,8 +31,7 @@ struct LocationMessage {
 
     static func parse(_ text: String) -> (latitude: Double, longitude: Double)? {
         if text.hasPrefix(prefix) {
-            let coordinates = String(text.dropFirst(prefix.count))
-            return coordinatesFromPair(coordinates)
+            return parseSent(text)
         }
 
         if let regex = try? NSRegularExpression(pattern: legacyPattern, options: [.caseInsensitive]),
@@ -44,6 +43,15 @@ struct LocationMessage {
         }
 
         return nil
+    }
+
+    /// KHANDAQ (21.12.2026): the place `text` is in the form every client sends (payload), nil for any other text: the
+    /// start of the words alone, no regular expression (MessageSearchHighlighter.shownWords reads every message).
+    static func parseSent(_ text: String) -> (latitude: Double, longitude: Double)? {
+        guard text.hasPrefix(prefix) else {
+            return nil
+        }
+        return coordinatesFromPair(String(text.dropFirst(prefix.count)))
     }
 
     private static func coordinatesFromPair(_ pair: String) -> (latitude: Double, longitude: Double)? {

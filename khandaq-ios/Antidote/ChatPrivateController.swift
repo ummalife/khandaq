@@ -143,8 +143,8 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var newMessagesView: UIView!
     // KHANDAQ design (Figma): Telegram-style floating day chip ("Today", "Yesterday" or the date) that
     // surfaces while scrolling and reflects the date of the topmost visible message, then fades out.
-    fileprivate var floatingDateView: AirServicePlateView!
-    fileprivate var floatingDateHideTimer: Timer?
+    // KHANDAQ (inbox #178): the one a group has too (AirFloatingDay).
+    let floatingDay = AirFloatingDay()
     // KHANDAQ (#178): while the subtitle shows an offline state ("connecting…"/"last seen…"), no
     // Realm update fires if the friend stays offline — refresh it periodically so the
     // post-reconnect grace window lapses back to "last seen" and relative times stay fresh.
@@ -381,8 +381,6 @@ class ChatPrivateController: PortraitChatController {
         if callWaiting != nil {
             submanagerChats?.stopWakingForCall(in: chat)
         }
-        // KHANDAQ (leak): also invalidate the one-shot floating-date hide timer for consistency.
-        floatingDateHideTimer?.invalidate()
         airObservers.forEach { NotificationCenter.default.removeObserver($0) }
     }
 
@@ -2204,12 +2202,9 @@ extension ChatPrivateController: UIScrollViewDelegate {
         // KHANDAQ (#93-task): show the jump-to-latest button whenever the newest row is off-screen.
         toggleNewMessageView(show: !isNewestRowShown)
 
-        updateFloatingDate()
         // Only while the person scrolls: opening the conversation, a new message or a layout pass
         // move the log as well, and the chip would flash for nothing.
-        if scrollView.isDragging || scrollView.isDecelerating {
-            showFloatingDateMomentarily()
-        }
+        floatingDay.logMoved(day: floatingDayWords(), byThePerson: scrollView.isDragging || scrollView.isDecelerating)
     }
 }
 
@@ -2923,56 +2918,22 @@ private extension ChatPrivateController {
     }
 
     func createFloatingDateView() {
-        // KHANDAQ (owner, 01.12.2026, bubbles): the plate of a day in the log.
-        floatingDateView = AirServicePlateView.day()
-        floatingDateView.alpha = 0.0
-        view.addSubview(floatingDateView)
+        // KHANDAQ (owner, 01.12.2026, bubbles): the plate of a day in the log. KHANDAQ (inbox #178): in the log's own
+        // frame, 6 under its top edge, under the pinned message (AirFloatingDay).
+        floatingDay.install(over: tableView!, in: view)
     }
 
-    /// Sets the floating chip to the date of the topmost on-screen message (the table is y-flipped,
-    /// so "topmost" is the visible cell with the smallest minY once converted to view coordinates).
-    func updateFloatingDate() {
-        guard let tableView = tableView, floatingDateView != nil,
-              messages.count > 0,
-              let visible = tableView.indexPathsForVisibleRows, !visible.isEmpty else {
-            return
+    /// The words of the day of the topmost message on screen (the table is y-flipped, so "topmost" is the visible row
+    /// that starts highest once converted to view coordinates), as its day mark writes them; nil while the log shows
+    /// none (KHANDAQ, inbox #178: an emptied log takes the chip away). KHANDAQ (TF 143032): a row the table still holds
+    /// after its message went reads nothing.
+    func floatingDayWords() -> String? {
+        guard let tableView = tableView, let row = AirFloatingDay.topmostRow(of: tableView, in: view),
+              let entry = messageEntryIfPresent(atDisplayIndex: row) else {
+            return nil
         }
-
-        var topRow: Int?
-        var topY = CGFloat.greatestFiniteMagnitude
-        for indexPath in visible {
-            let rect = tableView.convert(tableView.rectForRow(at: indexPath), to: view)
-            if rect.minY < topY {
-                topY = rect.minY
-                topRow = indexPath.row
-            }
-        }
-
-        guard let row = topRow else {
-            return
-        }
-
-        let message = messageEntry(atDisplayIndex: row).message
         // KHANDAQ (inbox #198): the day of the moment its bubble shows.
-        let date = message.shownDate()
-        floatingDateView.show(AirDayMark.text(for: date, locale: AppLanguage.locale), ink: KQColor.ink2)
-    }
-
-    /// Fades the chip in, then schedules a fade-out so it only shows during/just after scrolling.
-    func showFloatingDateMomentarily() {
-        guard floatingDateView != nil, let text = floatingDateView.label.text, !text.isEmpty else {
-            return
-        }
-
-        floatingDateHideTimer?.invalidate()
-        UIView.animate(withDuration: KQMotion.duration(KQMotion.tap)) {
-            self.floatingDateView.alpha = 1.0
-        }
-        floatingDateHideTimer = Timer.scheduledTimer(withTimeInterval: 1.2, repeats: false) { [weak self] _ in
-            UIView.animate(withDuration: KQMotion.duration(KQMotion.layout)) {
-                self?.floatingDateView.alpha = 0.0
-            }
-        }
+        return AirDayMark.text(for: entry.message.shownDate(), locale: AppLanguage.locale)
     }
 
     func createInputView() {
@@ -3146,11 +3107,6 @@ private extension ChatPrivateController {
         newMessagesView.snp.makeConstraints {
             $0.trailing.equalTo(view).offset(-KQSpace.x16)
             newMessageViewTopConstraint = $0.top.equalTo(bottomStack.snp.top).constraint
-        }
-
-        floatingDateView.snp.makeConstraints {
-            $0.top.equalTo(topStack.snp.bottom).offset(KQSpace.x8)
-            $0.centerX.equalTo(view)
         }
 
         chatInputView.snp.makeConstraints {

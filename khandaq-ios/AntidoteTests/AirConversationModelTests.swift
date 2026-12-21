@@ -9484,3 +9484,337 @@ final class ChatSearchMarkTests: XCTestCase {
         XCTAssertEqual(color(.foregroundColor, of: shown, at: 0), KQColor.ink)
     }
 }
+
+/**
+ KHANDAQ (inbox #178, 21.12.2026; design/DESIGN.md "The floating day"): the plate of the day that floats over the top of
+ a log, as a conversation with one person, a group and the private thread with a member of one keep it. It comes with a
+ move of the person and goes a moment after the last one; a move the app makes changes its day and never brings it; a
+ blank day never shows, and a log with no message takes it away at once. It stands right over the log, in the log's own
+ frame, 6 under its top edge, and the top of a log upside down is the oldest row it shows.
+ */
+final class AirFloatingDayTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    func testTheDayComesWithAMoveOfThePersonAndGoesAMomentAfterTheLogStops() {
+        XCTAssertEqual(AirFloatingDay.staysAfterTheLogStops, 1.2, "the plate stays as long as Android's")
+        let day = AirFloatingDay(stays: 1.0)
+        day.logMoved(day: "1 November", byThePerson: true)
+        XCTAssertEqual(day.plate.label.text, "1 November")
+        XCTAssertEqual(day.plate.alpha, 1, "the day did not come with the person's move")
+
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+        day.logMoved(day: "1 November", byThePerson: true)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+        XCTAssertEqual(day.plate.alpha, 1, "the day went before the last move was a moment old")
+
+        let bound = Date(timeIntervalSinceNow: 5)
+        while day.plate.alpha > 0, Date() < bound {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertEqual(day.plate.alpha, 0, "the day stayed after the log stopped")
+        XCTAssertEqual(day.plate.label.text, "1 November", "the plate went without its words")
+    }
+
+    func testAMoveTheAppMakesChangesTheDayAndNeverBringsIt() {
+        let day = AirFloatingDay(stays: 30)
+        day.logMoved(day: "1 November", byThePerson: false)
+        XCTAssertEqual(day.plate.label.text, "1 November")
+        XCTAssertEqual(day.plate.alpha, 0, "a jump, a new message or opening the chat brought the day")
+
+        day.logMoved(day: "1 November", byThePerson: true)
+        day.logMoved(day: "5 November", byThePerson: false)
+        XCTAssertEqual(day.plate.label.text, "5 November", "the plate kept the day of a message no longer on top")
+        XCTAssertEqual(day.plate.alpha, 1, "a move of the app took away the day the person brought")
+    }
+
+    func testABlankDayNeverShowsAndALogWithNoMessageTakesThePlateAwayAtOnce() {
+        let day = AirFloatingDay(stays: 30)
+        day.logMoved(day: " \n", byThePerson: true)
+        XCTAssertEqual(day.plate.alpha, 0, "a blank plate came")
+
+        day.logMoved(day: "1 November", byThePerson: true)
+        XCTAssertEqual(day.plate.alpha, 1)
+        day.logMoved(day: nil, byThePerson: true)
+        XCTAssertEqual(day.plate.alpha, 0, "the plate stayed over a log with no message")
+        XCTAssertEqual(day.plate.label.text ?? "", "", "the plate kept an old day for the next move")
+
+        // A move that began with no day shows the first one it comes to.
+        day.logMoved(day: "5 November", byThePerson: true)
+        XCTAssertEqual(day.plate.label.text, "5 November")
+        XCTAssertEqual(day.plate.alpha, 1, "the first day of a move that began without one did not come")
+    }
+
+    func testThePlateStandsRightOverTheLogSixUnderItsTopEdge() {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let log = UIView(frame: CGRect(x: 0, y: 120, width: 390, height: 600))
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 120))
+        let bar = UIView(frame: CGRect(x: 0, y: 720, width: 390, height: 124))
+        [log, header, bar].forEach { view.addSubview($0) }
+        let day = AirFloatingDay()
+        day.install(over: log, in: view)
+        day.logMoved(day: "5 November", byThePerson: false)
+        view.layoutIfNeeded()
+
+        XCTAssertEqual(view.subviews, [log, day.plate, header, bar], "the plate is not right over the log, under all else")
+        XCTAssertEqual(day.plate.frame.minY, log.frame.minY + 6, accuracy: 0.5, "the plate is not 6 under the top of the log")
+        XCTAssertEqual(day.plate.frame.midX, log.frame.midX, accuracy: 0.5, "the plate is not in the middle of the log")
+        XCTAssertGreaterThan(day.plate.frame.width, 0)
+        XCTAssertFalse(day.plate.frame.intersects(header.frame) || day.plate.frame.intersects(bar.frame),
+                       "the plate stands over what is around the log")
+    }
+
+    func testTheTopOfALogUpsideDownIsTheOldestRowItShows() {
+        let rows = FloatingDayRows(count: 20)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let table = UITableView(frame: CGRect(x: 0, y: 100, width: 390, height: 475), style: .plain)
+        table.dataSource = rows
+        table.rowHeight = 50
+        table.estimatedRowHeight = 50
+        table.register(UITableViewCell.self, forCellReuseIdentifier: FloatingDayRows.reuse)
+        window.addSubview(table)
+        window.isHidden = false
+        self.window = window
+        table.layoutIfNeeded()
+        XCTAssertEqual(AirFloatingDay.topmostRow(of: table, in: window), 0, "the top of a log the right way up is its first row")
+
+        table.transform = CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: 0)
+        table.layoutIfNeeded()
+        XCTAssertEqual(table.indexPathsForVisibleRows?.map { $0.row }.max(), 9)
+        XCTAssertEqual(AirFloatingDay.topmostRow(of: table, in: window), 9, "the top of a log upside down is the oldest row it shows")
+
+        rows.count = 0
+        table.reloadData()
+        table.layoutIfNeeded()
+        XCTAssertNil(AirFloatingDay.topmostRow(of: table, in: window), "a log with no row has none on top")
+    }
+}
+
+/// Rows of 50 points for a table of AirFloatingDayTests.
+private final class FloatingDayRows: NSObject, UITableViewDataSource {
+    static let reuse = "row"
+    var count: Int
+
+    init(count: Int) {
+        self.count = count
+    }
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        return tableView.dequeueReusableCell(withIdentifier: FloatingDayRows.reuse, for: indexPath)
+    }
+}
+
+/**
+ KHANDAQ (inbox #178, 21.12.2026; design/DESIGN.md "The floating day"): a group floats the day of the topmost message over
+ the top of its log while the person moves it, as a conversation with one person does: in the words of its day marks, in
+ the log's own frame 6 under its top edge, under the pinned strip and the card of Khandaq Community; the search in the
+ header and the bar of Select in the place of the field stay clear of it. Opening the group, and a move the app makes,
+ give the plate its day and leave it away. Before, a group had no floating day.
+ */
+final class GroupFloatingDayTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    /// 1 and 5 November 2026 at noon UTC, its texts a minute apart: each day one date wherever the run is.
+    private let firstDay: TimeInterval = 1_793_534_400
+    private let secondDay: TimeInterval = 1_793_880_000
+
+    override func tearDown() {
+        if let search = screen?.messageSearchController, search.isActive {
+            // The search goes away while the screen is still in its window (GroupSearchStepsTests).
+            search.isActive = false
+            settle(for: 0.6)
+        }
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheDayOfTheTopmostMessageFloatsInTheWordsOfItsDayMark() throws {
+        let (chat, realmManager) = try group()
+        try inOneWrite(realmManager) {
+            for line in 0..<50 {
+                try store("Line \(line)", at: firstDay + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+                try store("Reply \(line)", at: secondDay + TimeInterval(line * 60), in: chat, realmManager, peer: 8)
+            }
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.visibleMessages = 100
+        table.reloadData()
+        table.layoutIfNeeded()
+        let plate = screen.floatingDay.plate
+        let newestDay = try XCTUnwrap(screen.daySeparatorString(forDisplayIndex: 49), "the newest day has no mark")
+        let oldestDay = try XCTUnwrap(screen.daySeparatorString(forDisplayIndex: 99), "the oldest day has no mark")
+        XCTAssertNotEqual(newestDay, oldestDay)
+
+        // At the newest messages, as the group opens: the move the app makes gives the plate its day, and leaves it away.
+        screen.scrollViewDidScroll(table)
+        XCTAssertEqual(plate.label.text, newestDay, "the plate does not say the day on top as its mark in the log does")
+        XCTAssertEqual(plate.alpha, 0, "the day came with a move the person did not make")
+        screen.floatingDay.logMoved(day: screen.floatingDayWords(), byThePerson: true)
+        XCTAssertEqual(plate.alpha, 1, "the day did not come with the person's move")
+
+        // Far up the history: the day of the oldest messages.
+        table.scrollToRow(at: IndexPath(row: 99, section: 0), at: .middle, animated: false)
+        table.layoutIfNeeded()
+        screen.scrollViewDidScroll(table)
+        XCTAssertEqual(plate.label.text, oldestDay, "the plate did not follow the messages on top")
+
+        // Where it stands: right over the log, in its frame, the search open in the header.
+        screen.groupSearchButtonPressed()
+        settle(for: 0.8)
+        let search = try XCTUnwrap(screen.messageSearchController, "the button opened no search")
+        XCTAssertTrue(search.isActive, "the search did not open")
+        screen.view.layoutIfNeeded()
+        let views = screen.view.subviews
+        XCTAssertEqual(views.firstIndex(of: plate), views.firstIndex(of: table).map { $0 + 1 },
+                       "the plate does not stand right over the log, under all else over it")
+        XCTAssertEqual(plate.frame.minY, table.frame.minY + 6, accuracy: 0.5, "the plate is not 6 under the top of the log")
+        XCTAssertEqual(plate.frame.midX, table.frame.midX, accuracy: 0.5, "the plate is not in the middle of the log")
+        XCTAssertGreaterThanOrEqual(plate.frame.minY, screen.groupTopStack.frame.maxY, "the plate stands over the pinned strip")
+        let field = search.searchBar.convert(search.searchBar.bounds, to: nil)
+        XCTAssertLessThanOrEqual(field.maxY, plate.convert(plate.bounds, to: nil).minY, "the plate stands over the search")
+        XCTAssertFalse(plate.frame.intersects(screen.editMessagesToolbar.frame), "the plate stands over the bar of Select")
+    }
+
+    func testAGroupWithNoMessageFloatsNoDay() throws {
+        let (chat, realmManager) = try group()
+        let screen = try open(chat, realmManager)
+        settle(for: 0.3)
+        let table = try XCTUnwrap(screen.tableView)
+        screen.scrollViewDidScroll(table)
+        screen.floatingDay.logMoved(day: screen.floatingDayWords(), byThePerson: true)
+        XCTAssertNil(screen.floatingDayWords())
+        XCTAssertEqual(screen.floatingDay.plate.alpha, 0, "a blank plate floats over a group with no message")
+    }
+}
+
+/**
+ KHANDAQ (inbox #178, 21.12.2026): the conversation with one person keeps its floating day (AirFloatingDay now, as a
+ group): the day of the topmost message as its mark in the log says it, right over the log, 6 under its top edge, and a
+ move the app makes leaves it away.
+ */
+final class PersonFloatingDayTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var screen: ChatPrivateController?
+    private var window: UIWindow?
+    /// 1 and 5 November 2026 at noon UTC, its texts a minute apart: each day one date wherever the run is.
+    private let firstDay: TimeInterval = 1_793_534_400
+    private let secondDay: TimeInterval = 1_793_880_000
+
+    override func tearDown() {
+        // The screen leaves its window first (closeGroupScreen), then goes: as it goes, its field ends the typing through
+        // the submanagers it holds weakly.
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        screen = nil
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheDayOfTheTopmostMessageFloatsRightOverTheLog() throws {
+        let screen = try conversation()
+        let table = try XCTUnwrap(firstView(UITableView.self, in: screen.view), "the conversation has no log")
+        let plate = screen.floatingDay.plate
+        let newestDay = try XCTUnwrap(screen.daySeparatorString(forDisplayIndex: 29), "the newest day has no mark")
+
+        screen.scrollViewDidScroll(table)
+        XCTAssertEqual(plate.label.text, newestDay, "the plate does not say the day on top as its mark in the log does")
+        XCTAssertEqual(plate.alpha, 0, "the day came with a move the person did not make")
+        let views = screen.view.subviews
+        XCTAssertEqual(views.firstIndex(of: plate), views.firstIndex(of: table).map { $0 + 1 },
+                       "the plate does not stand right over the log, under all else over it")
+        XCTAssertEqual(plate.frame.minY, table.frame.minY + 6, accuracy: 0.5, "the plate is not 6 under the top of the log")
+        XCTAssertEqual(plate.frame.midX, table.frame.midX, accuracy: 0.5, "the plate is not in the middle of the log")
+    }
+
+    /// A conversation with Amina, 30 texts on 1 November and 30 on 5 November, all read, in a profile of the test's own
+    /// made from the app's classes (OwnNodeConversationTests), in a window of the app's scene (PlayNextChainTests).
+    private func conversation() throws -> ChatPrivateController {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("floating-day-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "4C7C", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        for line in 0..<60 {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = (line < 30 ? firstDay : secondDay) + TimeInterval((line % 30) * 60)
+            message.sortTimestamp = message.dateInterval
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            let messageText = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            messageText.text = "Line \(line)"
+            messageText.isDelivered = true
+            message.messageText = messageText
+            realm.add(message)
+        }
+        chat.lastReadDateInterval = secondDay + 86_400
+        try realm.commitWriteTransaction()
+
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        self.screen = screen
+        let window: UIWindow
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        }
+        else {
+            window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        }
+        self.window = window
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        screen.view.layoutIfNeeded()
+        return screen
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T ?? firstView(type, in: subview) {
+                return match
+            }
+        }
+        return nil
+    }
+}

@@ -97,6 +97,26 @@ final class GroupPrivateMenuTests: XCTestCase {
         XCTAssertEqual(ChatMessageMenu.items(for: ChatMessageMenuFacts()).last, .select)
     }
 
+    /// KHANDAQ (inbox #178, design/DESIGN.md "The floating day"): the thread floats the day of its topmost message over
+    /// its top while the person moves it, as the group's log does: in the words of its day mark, right over the thread,
+    /// 6 under its top edge; opening it gives the plate its day and leaves it away.
+    func testTheDayOfTheTopmostMessageFloatsRightOverTheThread() throws {
+        let (screen, message) = try thread(with: "Salam", ours: false)
+        let table = try table(of: screen)
+        let plate = screen.floatingDay.plate
+        screen.scrollViewDidScroll(table)
+        XCTAssertEqual(plate.label.text, AirDayMark.text(for: message.date(), locale: AppLanguage.locale),
+                       "the plate does not say the day of the message as its mark does")
+        XCTAssertEqual(plate.alpha, 0, "the day came with a move the person did not make")
+
+        screen.view.layoutIfNeeded()
+        let views = screen.view.subviews
+        XCTAssertEqual(views.firstIndex(of: plate), views.firstIndex(of: table).map { $0 + 1 },
+                       "the plate does not stand right over the thread, under all else over it")
+        XCTAssertEqual(plate.frame.minY, table.frame.minY + 6, accuracy: 0.5, "the plate is not 6 under the top of the thread")
+        XCTAssertEqual(plate.frame.midX, table.frame.midX, accuracy: 0.5, "the plate is not in the middle of the thread")
+    }
+
     // MARK: - Helpers
 
     private var translate: [ChatMessageMenuItem] {

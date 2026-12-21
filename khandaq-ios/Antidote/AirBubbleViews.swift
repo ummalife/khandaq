@@ -307,6 +307,105 @@ final class AirServicePlateView: UIView {
     }
 }
 
+/// KHANDAQ (inbox #178, 21.12.2026; design/DESIGN.md, "The floating day"): the day of the topmost message shown, floating
+/// over the top of a log while the person moves it, in the words of the log's day marks, on the plate of a day. It fades
+/// in (`tap`) while the person's finger moves the log or its fling carries it on, and fades out (`layout`) `stays` after
+/// the last such move, staying if the log moves again before; a jump to a message, a new message or opening the chat move
+/// the log without it. It stands in the log's own frame, 6 under its top edge (under the pinned message; in a group under
+/// the card of Khandaq Community), so the header with its search, the bar of the messages picked and the field are never
+/// under it. A blank day never shows, and a log that shows no message takes the plate away at once. A person's chat had
+/// it alone (ChatPrivateController); a group and the private thread with a member of one have it too, as Android's
+/// ConversationDateHeader.
+final class AirFloatingDay {
+    /// How long the plate stays once the log stops (Android's ConversationDateHeader.STAYS_MS).
+    static let staysAfterTheLogStops: TimeInterval = 1.2
+
+    let plate = AirServicePlateView.day()
+    private let stays: TimeInterval
+    private var fadeTimer: Timer?
+    /// The words the plate says: "" before its first day and once it was taken away.
+    private var shownDay = ""
+
+    init(stays: TimeInterval = AirFloatingDay.staysAfterTheLogStops) {
+        self.stays = stays
+        plate.alpha = 0.0
+    }
+
+    deinit {
+        fadeTimer?.invalidate()
+    }
+
+    /// Puts the plate right over `log` in `view`, under all else that stands over the log: 6 under its top edge, in its
+    /// middle.
+    func install(over log: UIView, in view: UIView) {
+        view.insertSubview(plate, aboveSubview: log)
+        plate.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            plate.topAnchor.constraint(equalTo: log.topAnchor, constant: KQSpace.x6),
+            plate.centerXAnchor.constraint(equalTo: log.centerXAnchor),
+        ])
+    }
+
+    /// The log moved. `day`: the words of the day of the topmost message it shows now (topmostRow), nil when it shows
+    /// none. `byThePerson`: the person's finger moves it, or the fling after it carries it on (isDragging or
+    /// isDecelerating of the log); the plate comes, or stays, only then.
+    func logMoved(day: String?, byThePerson: Bool) {
+        guard let day = day, !day.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            takeAway()
+            return
+        }
+        if shownDay != day {
+            shownDay = day
+            plate.show(day, ink: KQColor.ink2)
+        }
+        guard byThePerson else {
+            return
+        }
+        fadeTimer?.invalidate()
+        UIView.animate(withDuration: KQMotion.duration(KQMotion.tap)) {
+            self.plate.alpha = 1.0
+        }
+        fadeTimer = Timer.scheduledTimer(withTimeInterval: stays, repeats: false) { [weak self] _ in
+            guard let plate = self?.plate else {
+                return
+            }
+            UIView.animate(withDuration: KQMotion.duration(KQMotion.layout)) {
+                plate.alpha = 0.0
+            }
+        }
+    }
+
+    /// No message to read a day from (a log emptied while the chat stood open): the plate goes at once, and keeps no old
+    /// day for the next move.
+    private func takeAway() {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        plate.layer.removeAllAnimations()
+        plate.alpha = 0.0
+        if !shownDay.isEmpty {
+            shownDay = ""
+            plate.show("", ink: KQColor.ink2)
+        }
+    }
+
+    /// The row on top of what `table` shows, as `view` sees it (a log upside down has its oldest rows on top): the
+    /// visible row that starts highest. A row of no height (a caption merged into its photo, an entry an album draws)
+    /// shows nothing and is left out.
+    static func topmostRow(of table: UITableView, in view: UIView) -> Int? {
+        var top: (row: Int, y: CGFloat)?
+        for indexPath in table.indexPathsForVisibleRows ?? [] {
+            let rect = table.convert(table.rectForRow(at: indexPath), to: view)
+            guard rect.height > 0 else {
+                continue
+            }
+            if top.map({ rect.minY < $0.y }) ?? true {
+                top = (indexPath.row, rect.minY)
+            }
+        }
+        return top?.row
+    }
+}
+
 /// Where the day and the unread mark of a row stand: one under the other, centred, 8 from what is around them, half of
 /// it theirs.
 struct AirServiceMarks: Equatable {

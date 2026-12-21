@@ -764,7 +764,7 @@ final class AirMessagePopup
 
     /**
      * KHANDAQ (21.12.2026): the phone was turned with the menu up: the menu goes by its message again, as the log shows
-     * it now, in the room there is now. It stayed where it was before, on a phone turned on its side below the screen.
+     * it now, in the room there is now. It stayed as far down as it was, over the edge of a phone turned on its side.
      */
     private void placeAgain()
     {

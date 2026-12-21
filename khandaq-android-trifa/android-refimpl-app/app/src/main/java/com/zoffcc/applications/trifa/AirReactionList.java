@@ -30,8 +30,8 @@ import org.khandaq.messenger.R;
  * dim beside it closes it. The list is the app's emoji panel (vanniktech's EmojiView, its categories filtered by the
  * rules in KhandaqGoogleEmojiProvider, its recents only what the set offers), without the backspace a keyboard has. It
  * stands as the card does, as wide as the room allows up to 400dp and five and a half rows of emoji high, so a half row
- * says that it scrolls. KHANDAQ (21.12.2026): lower in a room too short for that (a small phone on its side): its last
- * row of emoji stood under the edge of the screen there.
+ * says that it scrolls. KHANDAQ (21.12.2026): lower in a room too short for that (a small phone on its side): the row
+ * of its categories stood under the edge of the screen there.
  */
 final class AirReactionList
 {

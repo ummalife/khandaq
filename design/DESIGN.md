@@ -1377,7 +1377,8 @@ shows.
   with how many there are), in that order, before the key; History keeps the service messages and clearing it. The
   rows a founder or a moderator alone sees keep their places and their order (on iOS the photo's, under the head),
   and nothing else moves. Android since 21.12.2026 (`AirGroupDossierActivity.build`, GroupDossierOrderTest); iOS
-  next (`AirGroupDossier`); the desktop later, the phones first.
+  since 21.12.2026 (`AirGroupDossierController.build`, AirGroupModelTests and the dossier's pictures); the desktop
+  later, the phones first.
 - **Your role** (GRP-05, 2 December 2026): a member of a group where only the moderators and the founder write, or
   only the founder, reads there the words of the bar in place of the field ("Read only. Here only the moderators and
   the founder write."), not that they write in the group. The founder, a moderator and an observer keep their

@@ -1330,6 +1330,58 @@ class AirGroupModelTests: XCTestCase {
         sheet.dismiss(animated: false, completion: nil)
     }
 
+    /// KHANDAQ (inbox #184, 21.12.2026; design/DESIGN.md, "The dossier"): one plate right under Your role holds
+    /// Attachments, Group settings and Members, in that order, each with its glyph, before the key, Notifications and the
+    /// history (Attachments and the settings stood under all three); the history keeps its service messages and Clear
+    /// history. The rows only the founder or a moderator sees keep their places and their order: the photo's under the
+    /// head, the founder's Open to anyone with the group key with who can join. A group left with its history has its
+    /// Attachments and its members on that plate, with no settings.
+    func testTheDossierPutsAttachmentsAndTheGroupSettingsAboveTheMembers() throws {
+        let groups = SystemLineGroups()
+        let world = try dossierWorld(privacy: .private, role: .founder, groups: groups)
+        let host = try KeyWindowHost(world.dossier)
+        defer {
+            host.close()
+        }
+        world.dossier.view.layoutIfNeeded()
+        let order = ["air.group.dossier.photo.choose", "air.group.dossier.role", "air.group.dossier.files",
+                     "air.group.dossier.settings", "air.group.dossier.members", "air.group.dossier.openByKey",
+                     "air.group.dossier.notify", "air.group.dossier.system", "air.group.dossier.clear",
+                     "air.group.dossier.leave"]
+        let tops = try order.map { identifier -> CGFloat in
+            screenTop(try XCTUnwrap(view(in: world.dossier, identifier), "no \(identifier)"), of: world.dossier)
+        }
+        for index in order.indices.dropFirst() {
+            XCTAssertGreaterThan(tops[index], tops[index - 1], "\(order[index]) is not under \(order[index - 1])")
+        }
+        let plate = try ["air.group.dossier.files", "air.group.dossier.settings", "air.group.dossier.members"].map {
+            try XCTUnwrap(view(in: world.dossier, $0) as? AirSettingRow, $0)
+        }
+        XCTAssertEqual(plate.map { $0.superview }.compactMap { $0 }.count, 3)
+        XCTAssertTrue(plate.allSatisfy { $0.superview === plate[0].superview }, "the three rows stand on more than one plate")
+        XCTAssertTrue(plate.allSatisfy { $0.iconView?.image != nil }, "a row of the plate has no glyph")
+        let clear = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.clear"))
+        XCTAssertFalse(plate[0].superview === clear.superview, "Attachments stayed in the history")
+
+        // A group left with its history: its Attachments, its members, then Delete.
+        try groups.leaveGroupKeepingHistory(in: world.chat)
+        world.dossier.viewWillAppear(false)
+        world.dossier.view.layoutIfNeeded()
+        let leftOrder = ["air.group.dossier.files", "air.group.dossier.members", "air.group.dossier.delete"]
+        let leftTops = try leftOrder.map { identifier -> CGFloat in
+            screenTop(try XCTUnwrap(view(in: world.dossier, identifier), "no \(identifier) in a group we left"),
+                      of: world.dossier)
+        }
+        for index in leftOrder.indices.dropFirst() {
+            XCTAssertGreaterThan(leftTops[index], leftTops[index - 1],
+                                 "a group we left: \(leftOrder[index]) is not under \(leftOrder[index - 1])")
+        }
+        XCTAssertNil(view(in: world.dossier, "air.group.dossier.settings"), "the settings of a group we left")
+        XCTAssertTrue(view(in: world.dossier, "air.group.dossier.files")?.superview
+                          === view(in: world.dossier, "air.group.dossier.members")?.superview,
+                      "a group we left: Attachments and the members on two plates")
+    }
+
     // MARK: - The list of the members while you search
 
     /// Inbox #52: you search the members with the keyboard open and scroll down the list; a member comes online and

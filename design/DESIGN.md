@@ -1342,7 +1342,12 @@ what differs from iOS, or is particular to Android, is listed here.
   period opens the longer list the same way. On iOS since 18.12.2026 (the kit's iOS `.box`) the card stands
   on the paper (`surface`) at `card-phone` 16, its rows 54, the icon (20) in `accent` before the words in `ink`,
   Delete both in `danger`, a hairline of `line` between each two rows and over the line of delivery; the full
-  list of reactions takes the same card.
+  list of reactions takes the same card. The card is 250 wide, wider where its longest words need it (Android the
+  same from 220), and stays 12 from the sides of the screen, where words longer still take a second line in their
+  row. In a room too short for all of its rows (the keyboard up, a small phone) it is lower and they scroll in it.
+  iOS keeps to both since 21.12.2026: its rows were laid out twice as wide and as high as the card, so right to left
+  they stood past it, Save to Saved Messages ran over its edge in most of the other languages, and the last rows
+  hung under a low card, where a tap closed the menu.
   Select (no mockup; iOS since 19.12.2026, ios-C03): in a person's chat the bar of the messages picked takes the
   place of the field and its look (`surface`, a hairline of `line` over it): Forward and Delete with the glyphs of
   the menu, Forward in `ink` and Delete in `danger`, and between them the count of the picked in the words of the

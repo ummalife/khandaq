@@ -463,9 +463,8 @@ final class AirMessagePopup
             // KHANDAQ (MSG-07, 12.12.2026): the button at the end of the seven opens the full list (AirReactionList).
             reactions = AirReactionBar.pill(activity, HelperMessageReaction.ownEmojiOf(held.group, held.reactedId()),
                                             this::react, this::openFullList);
-            final int room = res.getDisplayMetrics().widthPixels - 2 * side;
-            reactionParams = new LinearLayout.LayoutParams(
-                    AirReactionBar.width(AirReactionBar.cells(true), target, padding, room), target + 2 * padding);
+            // As wide as its cells, or as the room (AirReactionBar.pill).
+            reactionParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, target + 2 * padding);
             reactionParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         }
         root = layers(activity, scrim, reactions, reactionParams, card(), held.atEnd, side,
@@ -797,9 +796,7 @@ final class AirMessagePopup
         {
             return;
         }
-        final Resources res = activity.getResources();
-        final int room = res.getDisplayMetrics().widthPixels - 2 * res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final View list = AirReactionList.make(activity, room, this::react);
+        final View list = AirReactionList.make(activity, this::react);
         if (list == null)
         {
             return;
@@ -820,7 +817,8 @@ final class AirMessagePopup
         column.setScaleY(1f);
         column.setAlpha(1f);
         list.setAlpha(0f);
-        column.addView(list, new LinearLayout.LayoutParams(list.getLayoutParams()));
+        column.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
         root.post(this::placeFullList);
     }
 
@@ -1168,7 +1166,16 @@ final class AirMessagePopup
     private ScrollView card()
     {
         final Resources res = activity.getResources();
-        final ScrollView card = new ScrollView(activity);
+        final ScrollView card = new ScrollView(activity)
+        {
+            // KHANDAQ (21.12.2026): as wide as the room, up to the 400dp of the full list of reactions; on a phone on
+            // its side and on a tablet it ran from one side of the screen to the other.
+            @Override
+            protected void onMeasure(final int widthSpec, final int heightSpec)
+            {
+                super.onMeasure(AirReactionList.measureWidth(widthSpec, getResources()), heightSpec);
+            }
+        };
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(activity, R.color.kq_raised));
         // KHANDAQ (redesign v2, C03 menu): the kit's box of the menu on Android, radius 24.
@@ -1185,7 +1192,6 @@ final class AirMessagePopup
         }
         final LinearLayout rows = new LinearLayout(activity);
         rows.setOrientation(LinearLayout.VERTICAL);
-        rows.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
         card.addView(rows, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
 

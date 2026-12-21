@@ -64,10 +64,8 @@ public class AirReactionListTest
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
         assertTrue(popup.contains("reactions=AirReactionBar.pill(activity,HelperMessageReaction.ownEmojiOf(held.group,"
                                   + "held.reactedId()),this::react,this::openFullList);"));
-        // The pill is as wide as its cells, the button with them.
-        assertTrue(popup.contains("AirReactionBar.width(AirReactionBar.cells(true),target,padding,room)"));
-        assertTrue(bare(body(bar, "static int cells(final boolean expand)"))
-                           .contains("returnHelperMessageReaction.quickReactions().length+(expand?1:0);"));
+        // The pill is as wide as its cells, the button with them, or as the room there is as it is measured.
+        assertTrue(pill.contains("AirReactionBar.width(getChildCount(),target,padding,MeasureSpec.getSize(widthSpec))"));
         // The card, the column's last view, and the seven are what the list takes the place of.
         assertTrue(popup.contains("reactionsShown=reactions;cardShown=column.getChildAt(column.getChildCount()-1);"));
     }
@@ -78,7 +76,7 @@ public class AirReactionListTest
         final String popup = read(JAVA + "AirMessagePopup.java");
         final String open = bare(body(popup, "private void openFullList()"));
         // One surface at a time: the seven and the card go, the list comes in the column they stood in.
-        assertInOrder(open, "finalViewlist=AirReactionList.make(activity,room,this::react);",
+        assertInOrder(open, "finalViewlist=AirReactionList.make(activity,this::react);",
                       "if(list==null){return;}", "reactionsShown.setVisibility(View.GONE);",
                       "cardShown.setVisibility(View.GONE);", "list.setClickable(true);", "column.addView(list,",
                       "root.post(this::placeFullList);");
@@ -98,7 +96,7 @@ public class AirReactionListTest
     public void the_list_is_the_pickers_panel_filtered_by_the_rules_without_a_backspace()
     {
         final String list = read(JAVA + "AirReactionList.java");
-        final String make = bare(body(list, "static View make(final Activity activity, final int room, final Pick pick)"));
+        final String make = bare(body(list, "static View make(final Activity activity, final Pick pick)"));
         // The panel of the composer's picker, in its colours, over the categories EmojiManager was installed with.
         assertTrue(make.contains("finalEmojiViewpanel=newEmojiView(activity,(view,emoji)->picked(emoji,pick),"
                                  + "(view,emoji)->picked(emoji,pick),colours);"));
@@ -111,8 +109,9 @@ public class AirReactionListTest
         assertFalse(list.contains("GoogleEmojiProvider()"));
         // The keyboard's backspace, the last button of the row of categories, is not there.
         assertTrue(make.contains("tabs.getChildAt(tabs.getChildCount()-1).setVisibility(View.GONE);"));
-        // Sized for the room: up to 400dp wide, five and a half rows high.
-        assertTrue(make.contains("width(room,Math.round(MAX_WIDTH_DP*density))"));
+        // Sized for the room: up to 400dp wide (AirMenuRoomTest), five and a half rows high.
+        assertTrue(bare(body(list, "static FrameLayout plate(final Context context, final int high)"))
+                           .contains("super.onMeasure(measureWidth(widthSpec,getResources()),"));
         assertTrue(make.contains("res.getDimensionPixelSize(R.dimen.emoji_grid_view_column_width),"
                                  + "res.getDimensionPixelSize(R.dimen.emoji_grid_view_spacing),HALF_ROWS)"));
         // An emoji with no text is no reaction.

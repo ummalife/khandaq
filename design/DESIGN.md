@@ -1352,9 +1352,11 @@ what differs from iOS, or is particular to Android, is listed here.
   period opens the longer list the same way. On iOS since 18.12.2026 (the kit's iOS `.box`) the card stands
   on the paper (`surface`) at `card-phone` 16, its rows 54, the icon (20) in `accent` before the words in `ink`,
   Delete both in `danger`, a hairline of `line` between each two rows and over the line of delivery; the full
-  list of reactions takes the same card. The card is 250 wide, wider where its longest words need it (Android the
-  same from 220), and stays 12 from the sides of the screen, where words longer still take a second line in their
-  row. In a room too short for all of its rows (the keyboard up, a small phone) it is lower and they scroll in it.
+  list of reactions takes the same card. The card is 250 wide, wider where its longest words need it, and stays 12
+  from the sides of the screen, where words longer still take a second line in their row. On Android it is as wide as
+  the room, 16 from its sides, up to 400, the most the full list of reactions takes as well; past that (a phone on its
+  side, a tablet) it stands at the side of its message (since 21.12.2026: it ran from side to side there).
+  In a room too short for all of its rows (the keyboard up, a small phone) it is lower and they scroll in it.
   iOS keeps to both since 21.12.2026: its rows were laid out twice as wide and as high as the card, so right to left
   they stood past it, Save to Saved Messages ran over its edge in most of the other languages, and the last rows
   hung under a low card, where a tap closed the menu. Android keeps to the room since 21.12.2026: its rows ran out of

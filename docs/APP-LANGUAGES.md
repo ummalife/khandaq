@@ -380,8 +380,10 @@ Arabic and Chinese were offered before the gate with faults of their own (sectio
 those, are listed in `tools/app-languages/open_faults.json` as the checker prints them (`<kind> <key>`), and may wait
 for the commit that fixes them. The list only shrinks: a new fault fails the gate, and so does a listed fault that is
 gone, until its entry is taken out. No other language ever has an entry. The gate also fails when `offered.json` names
-a language outside the set, or when `tools/app-languages/digits.json` lacks the digits of a language of the set.
-Rule 9 stays a warning.
+a language outside the set, or when `tools/app-languages/digits.json` lacks the digits of a language of the set, or
+when the Android bundle is split by language (`app/build.gradle`): the language is chosen in the app, and out of a
+split bundle Google Play gives a phone only the languages of its own settings (21.12.2026: an English phone on
+Android 8 to 12 kept its English words when Russian was chosen). Rule 9 stays a warning.
 
 **Wiring.** `design/check.sh` runs it with `--warn --summary`, and its `--self-test`, and `tm.py check` and
 `tm.py --self-test` (section 6); the security checks of CI (job

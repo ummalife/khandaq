@@ -119,9 +119,10 @@ public class AirMessageMenuWiringTest
                      + "Build.VERSION.SDK_INT,()->keyboardUp(decor),()->AirMenuAfterKeyboard.roomBottom(decor)),"
                      + "this::placeWithoutKeyboard);}",
                      bare(body(source, "private AirMenuAfterKeyboard waitForKeyboard()")));
-        assertInOrder(bare(body(source, "private void placeWithoutKeyboard()")),
-                      "if(keyboardWait==null){return;}endKeyboardWait();", "finalViewrow=heldRowNow();",
-                      "if(row!=null){held.row=row;}", "placeAndEnter();");
+        assertEquals("{if(keyboardWait==null){return;}endKeyboardWait();placeAndEnter();}",
+                     bare(body(source, "private void placeWithoutKeyboard()")));
+        // Placed as it opens and after a turn alike: by the message as the log shows it then (AirMenuRoomTest).
+        assertTrue(bare(body(source, "private View messageNow()")).startsWith("{finalViewnow=heldRowNow();"));
         assertInOrder(bare(body(source, "private void endKeyboardWait()")), "keyboardWait=null;", "wait.cancel();");
         // Unseen while it waits: a tap reaches the scrim, which closes the menu; however it goes, the wait goes too.
         assertInOrder(bare(source), "root.setAlpha(0f);", "column.setVisibility(View.INVISIBLE);");

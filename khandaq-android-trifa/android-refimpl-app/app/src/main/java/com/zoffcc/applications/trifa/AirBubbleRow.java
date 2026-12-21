@@ -188,6 +188,17 @@ public class AirBubbleRow extends LinearLayout
         return bubble;
     }
 
+    /** The message itself: its bubble and the reactions under it, not the gap above it; null for a row without one. */
+    @Nullable
+    View message()
+    {
+        if (body == null)
+        {
+            findParts();
+        }
+        return body;
+    }
+
     /** The row of a message of the conversation; null for any other row. */
     @Nullable
     static AirBubbleRow of(@Nullable final View itemView)

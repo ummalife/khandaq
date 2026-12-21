@@ -625,11 +625,6 @@ final class AirMessagePopup
             return;
         }
         endKeyboardWait();
-        final View row = heldRowNow();
-        if (row != null)
-        {
-            held.row = row;
-        }
         placeAndEnter();
     }
 
@@ -641,6 +636,22 @@ final class AirMessagePopup
     private View heldRowNow()
     {
         return ((lit == null) || (list == null)) ? null : lit.rowOf(list, held.id);
+    }
+
+    /**
+     * The message held down as the log shows it now, or as it was held where the log does not. KHANDAQ (21.12.2026):
+     * the menu takes its place from the message alone, as it opens and after a turn: its bubble with the reactions
+     * under it. Its row holds the gap above it as well, and over the first message of a day the line of the day, which
+     * put the menu 31dp higher once the phone was turned. A row without a bubble is taken whole.
+     */
+    @Nullable
+    private View messageNow()
+    {
+        final View now = heldRowNow();
+        final View row = (now == null) ? held.row : now;
+        final AirBubbleRow entry = AirBubbleRow.of(row);
+        final View message = (entry == null) ? null : entry.message();
+        return (message == null) ? row : message;
     }
 
     private void endKeyboardWait()
@@ -696,38 +707,29 @@ final class AirMessagePopup
     private int columnTop()
     {
         final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
-        final int[] rootAt = new int[2];
-        root.getLocationOnScreen(rootAt);
         final int[] room = room();
-        final int roomTop = room[0];
-        final int roomBottom = room[1];
-        int rowTop = roomTop;
-        int rowBottom = roomTop;
-        if (held.row != null && held.row.isAttachedToWindow())
-        {
-            final int[] rowAt = new int[2];
-            held.row.getLocationOnScreen(rowAt);
-            rowTop = rowAt[1] - rootAt[1];
-            rowBottom = rowTop + held.row.getHeight();
-        }
-        return AirMessageMenu.top(rowTop, rowBottom, column.getHeight(), gap, roomTop, roomBottom);
+        final int[] message = messageSpan();
+        return AirMessageMenu.top(message[0], message[1], column.getHeight(), gap, room[0], room[1]);
     }
 
-    /** The bottom of the message held down in the root's coordinates, or the top of the room when it is not there. */
-    private int rowBottom()
+    /**
+     * The top and the bottom of the message held down in the root's coordinates (messageNow), or the top of the room
+     * for both when it is not there.
+     */
+    private int[] messageSpan()
     {
-        final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        final View message = messageNow();
+        if ((message == null) || !message.isAttachedToWindow())
+        {
+            final int top = room()[0];
+            return new int[]{top, top};
+        }
         final int[] rootAt = new int[2];
         root.getLocationOnScreen(rootAt);
-        if (held.row != null && held.row.isAttachedToWindow())
-        {
-            final int[] rowAt = new int[2];
-            held.row.getLocationOnScreen(rowAt);
-            return rowAt[1] - rootAt[1] + held.row.getHeight();
-        }
-        final Rect room = new Rect();
-        decor.getWindowVisibleDisplayFrame(room);
-        return room.top - rootAt[1] + gap;
+        final int[] messageAt = new int[2];
+        message.getLocationOnScreen(messageAt);
+        final int top = messageAt[1] - rootAt[1];
+        return new int[]{top, top + message.getHeight()};
     }
 
     /** Once the column has its size: under or above the message, then in, as the motion tokens say. */
@@ -746,11 +748,11 @@ final class AirMessagePopup
         root.addOnLayoutChangeListener(resized);
         final int top = columnTop();
         column.setTranslationY(top);
-        final int rowBottom = rowBottom();
+        final int messageBottom = messageSpan()[1];
 
         final Interpolator out = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
         column.setPivotX(held.atEnd ? column.getWidth() : 0f);
-        column.setPivotY(top >= rowBottom ? 0f : column.getHeight());
+        column.setPivotY(top >= messageBottom ? 0f : column.getHeight());
         column.setScaleX(motion.fromScale);
         column.setScaleY(motion.fromScale);
         column.setAlpha(0f);
@@ -775,11 +777,6 @@ final class AirMessagePopup
         {
             root.post(this::placeAgain);
             return;
-        }
-        final View row = heldRowNow();
-        if (row != null)
-        {
-            held.row = row;
         }
         column.setTranslationY(columnTop());
     }

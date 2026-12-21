@@ -83,7 +83,8 @@ public class AirReactionListTest
         // Where the card stands: under the message, or above it where there is no room (AirMessageMenu.top).
         assertTrue(bare(body(popup, "private void placeFullList()")).contains("column.setTranslationY(columnTop());"));
         assertTrue(bare(body(popup, "private int columnTop()"))
-                           .contains("returnAirMessageMenu.top(rowTop,rowBottom,column.getHeight(),gap,roomTop,roomBottom);"));
+                           .contains("returnAirMessageMenu.top(message[0],message[1],column.getHeight(),gap,room[0],"
+                                     + "room[1]);"));
         // A pick is a reaction of the menu: toggled on the message, the selection ended, everything closed.
         assertInOrder(bare(body(popup, "private void react(final String emoji)")),
                       "HelperMessageReaction.toggleOwnReaction(held.group,held.reactedId(),emoji);",

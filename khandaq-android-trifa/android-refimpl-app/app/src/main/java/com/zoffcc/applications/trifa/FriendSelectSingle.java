@@ -43,6 +43,12 @@ public class FriendSelectSingle
     String push_url = null;
     /** Its relay, null for none or before the list's reader has read it. */
     Relay relay = null;
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): online as the list was read, by the rule of the chat list's rows;
+     * what changes while the list is open comes with AirContactReach. Its photo, null for the initials.
+     */
+    boolean online = false;
+    ChatBubbleUiHelper.AvatarMeta photo = null;
 
     /** KHANDAQ (ANR, 17.12.2026): a contact's relay, as the list's reader found it. */
     static final class Relay
@@ -78,6 +84,8 @@ public class FriendSelectSingle
         connection_real = f.TOX_CONNECTION_real;
         connection = f.TOX_CONNECTION;
         push_url = f.push_url;
+        online = FriendPresenceHelper.is_friend_online(f);
+        photo = ChatBubbleUiHelper.peer_avatar_meta(f);
         return this;
     }
 

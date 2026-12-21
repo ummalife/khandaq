@@ -439,6 +439,16 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   on the tile (docs/DESIGN-online-badge.md section 3, decision O1), and the words stay in what a screen
   reader says of the row; the time stands at the end of the name's line, in the accent while the chat
   has unread messages, and the unread count is on-accent on the accent.
+- **The online dot where people are listed or chosen** (PRS-01, docs/DESIGN-online-badge.md section 3;
+  Android since 21.12.2026, iOS and the desktop next): Forward, the members of a group and their search,
+  Invite, New group and the list `@` opens draw the dot of the chat list on the tile (`presence-dot`, a
+  quarter of the side on a smaller tile: 10 on 40, 11 on 44), its ring in the ground the row stands on.
+  Where the row has words of presence under the name they stay, "online" in `live`, with no second dot
+  before them; where it has none (the list of `@`) a screen reader adds "online" to the row. Never on a
+  group, Saved Messages, Khandaq Community, a request or your own tile. While our own node is not online
+  there is no dot and no word of presence either. A change of one person's presence draws that person's
+  row again, the dot with its fade, and no other: a list to choose from keeps its order while it is open,
+  and among the members of a group only that member moves, to their place by the order of the list.
 - **In transit** counts our own messages that have not left yet: texts not delivered to a person
   who is offline (while they are online the same texts are leaving or sent, as in the conversation),
   files queued for a person who is offline, group messages still pending. The pill shows the count in
@@ -1555,7 +1565,8 @@ shows.
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with
   role and presence (on Android since the redesign v2 the kit's row: the presence under the name, the
-  role at the row's end, since W4 the kit's chevron on a member who opens something), with a search from 20 members (those this device has not seen for 30 days stand at
+  role at the row's end, since W4 the kit's chevron on a member who opens something, since 21.12.2026 the
+  online dot on the tile and no longer before the word), with a search from 20 members (those this device has not seen for 30 days stand at
   the end under "Not seen for a long time" and are in no total; in a public group the list is headed
   "Members this device has seen: 153"); the group key in groups of four with Copy, Invite,
   QR and who can join; Notifications; History (files, service messages, clearing it from this
@@ -1588,12 +1599,12 @@ shows.
   of role is undone from the toast for five seconds and the row moves to its new place (a crossfade
   with reduced motion). Removing has no undo: the member needs a new invitation.
 - **Invite** lists your contacts, those who can be invited first: an invitation goes over the
-  connection with the contact, so only contacts online now can be invited; members read "already in
-  the group". The choice goes by public key. On Android since the redesign v2 the list is the kit's
+  connection with the contact, so one who is offline gets it once they are online; members read "already
+  in the group". The choice goes by public key. On Android since the redesign v2 the list is the kit's
   invite (`.km-check`): the search field over it ("Find a contact"; the forward picker's search over the
   names, "No chat by that name" when it finds none), the rows on the page's plate with a hairline between
-  them, each the tile of a row (`tile-row` 44), the name at 500 over its presence, and a member muted with
-  the group glyph at the end; one tap still invites one contact.
+  them, each the tile of a row (`tile-row` 44) with the online dot and the contact's photo, the name at 500
+  over its presence, and a member muted with the group glyph at the end; one tap still invites one contact.
 - **Write privately** opens the member's private messages drawn as the conversation with one person:
   the member's tile and name in the header, under it the role and whether they are online, at the
   start a note that only the two of you see these messages, then the bubbles and the field
@@ -1622,7 +1633,8 @@ shows.
   at the foot is kit-only.
 - **New group** is one sheet instead of two steps: the name (one line, up to 48 bytes, no
   autocorrection, not changeable later), who can join (By invitation only, chosen at first, or Open
-  to anyone with the group key), each with its consequence, the contacts online to invite, and Create
+  to anyone with the group key), each with its consequence, the contacts to invite (those online first,
+  with the online dot on the tile; the others get the invitation once online), and Create
   group on a bar above the keyboard with the reason it waits. A password stays in the group settings.
 - **Join a group** is the same kind of sheet, opened from Create or from the command line when it
   holds 64 hexadecimal characters: the key (typed, pasted or scanned from the dossier's QR code, with
@@ -2476,8 +2488,9 @@ Done in the Android client on 12.11.2026.
   the old dark green, which vanished on the dark theme on the selected ground of a message that mentions
   you (`GroupMentionHelper`, `AirLinkQuestionTest`).
 - **@ in a group** opens the members above the field, as Telegram does: tile, name and `@handle`,
-  online first, filtered by what follows the `@` in any script; the choice puts `@handle ` in the
-  text, and the mention block carries the member's key. Handles are made alike on every client
+  online first (with the online dot on the tile, Android since 21.12.2026), filtered by what follows the
+  `@` in any script; the choice puts `@handle ` in the text, and the mention block carries the member's
+  key. Handles are made alike on every client
   (`DESIGN-group-contacts-private-mentions.md`), so `@Иса_Дагестани` is one mention everywhere.
 - **Before the release.** The pages of `AirScreenActivity` close their header with a hairline
   (`air_screen_rule`, kq-line), as Air, the conversation and the opaque navigation bar of iOS do: New

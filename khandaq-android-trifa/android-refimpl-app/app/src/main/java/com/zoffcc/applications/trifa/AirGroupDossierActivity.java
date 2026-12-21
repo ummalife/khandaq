@@ -16,18 +16,14 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -134,8 +130,6 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private String query = "";
     /** KHANDAQ (inbox #55): whether this screen has offered the search by name (AirGroupModel.offersSearch). */
     private boolean searchOffered;
-    /** What the member rows show now, so an unchanged read leaves them alone. */
-    private String membersShown = null;
 
     private TextView name;
     /** KHANDAQ (redesign v2, C06): the group's tile at the head, its photo or its initials. */
@@ -157,9 +151,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     /** The kit's search of the members (.km-find): the shared field, shown as AirGroupModel.offersSearch says. */
     @Nullable
     private View search;
-    /** The member rows; null on the dossier, whose members are on Members (W4). */
+    /** The current members (AirMemberRows); null on the dossier, whose members are on Members (W4). */
     @Nullable
-    private LinearLayout membersHolder;
+    private AirMemberRows currentRows;
+    /** Those not seen for a long time (inbox #105), and the section they stand in under a heading of their own. */
+    @Nullable
+    private AirMemberRows oldRows;
+    @Nullable
+    private View oldSection;
     /** E21: what a member's action could not do (a role, a removal, adding them), under the members. */
     @Nullable
     private TextView memberActionNote;
@@ -823,13 +822,17 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         inviteNote = AirScreenKit.note(this, "");
         inviteNote.setVisibility(View.GONE);
         search = searchField();
-        membersHolder = new LinearLayout(this);
-        membersHolder.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout members = new LinearLayout(this);
+        members.setOrientation(LinearLayout.VERTICAL);
+        currentRows = new AirMemberRows(this, this::openMember);
+        members.addView(currentRows.plate, AirScreenKit.matchWidth());
+        oldRows = new AirMemberRows(this, this::openMember);
+        oldSection = AirScreenKit.addSection(members, getString(R.string.air_group_members_old), null, oldRows.plate);
         membersHeading = AirScreenKit.note(this, "");
         membersNote = AirScreenKit.note(this, "");
         memberActionNote = AirScreenKit.note(this, "");
         memberActionNote.setVisibility(View.GONE);
-        AirScreenKit.addSection(column, null, null, inviteNote, search, membersHolder, membersHeading, membersNote,
+        AirScreenKit.addSection(column, null, null, inviteNote, search, members, membersHeading, membersNote,
                                 memberActionNote);
     }
 
@@ -915,7 +918,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private void showMembers()
     {
         final State s = shown;
-        if (s == null || membersHolder == null || membersHeading == null || membersNote == null || search == null)
+        if (s == null || currentRows == null || oldRows == null || oldSection == null || membersHeading == null
+            || membersNote == null || search == null)
         {
             return;
         }
@@ -936,10 +940,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final String words = searchable ? query : "";
         final List<AirGroupModel.Member> current = AirGroupModel.filtered(s.group.counts.current, words);
         final List<AirGroupModel.Member> old = AirGroupModel.filtered(s.group.counts.old, words);
-        final List<AirGroupModel.Member> found = new ArrayList<>(current);
-        found.addAll(old);
         final String note;
-        if (found.isEmpty() && searchable && !query.isEmpty())
+        if (current.isEmpty() && old.isEmpty() && searchable && !query.isEmpty())
         {
             note = getString(R.string.air_group_nobody_found);
         }
@@ -955,36 +957,33 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         setText(membersNote, AirUi.localDigits(this, note));
         membersNote.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
 
+        // KHANDAQ (PRS-01): the rows stay, and those that say something else now are drawn again (AirMemberRows).
         final long now = System.currentTimeMillis();
-        final StringBuilder print = new StringBuilder();
-        print.append(s.inTox).append('|').append(current.size()).append('\n');
-        // KHANDAQ (inbox #81): a member behind whom a contact of ours is shows the contact's photo.
-        final List<ChatBubbleUiHelper.AvatarMeta> photos = new ArrayList<>();
-        for (final AirGroupModel.Member member : found)
+        currentRows.show(memberLines(s, current), now);
+        currentRows.plate.setVisibility(current.isEmpty() ? View.GONE : View.VISIBLE);
+        oldRows.show(memberLines(s, old), now);
+        oldSection.setVisibility(old.isEmpty() ? View.GONE : View.VISIBLE);
+        // With nobody over them (a search that found only them) the heading stands where the rows began.
+        final LinearLayout.LayoutParams oldParams = (LinearLayout.LayoutParams) oldSection.getLayoutParams();
+        final int gap = current.isEmpty() ? 0 : getResources().getDimensionPixelSize(R.dimen.kq_space_24);
+        if (oldParams.topMargin != gap)
         {
-            final ChatBubbleUiHelper.AvatarMeta photo =
-                    member.self ? null : AirMemberContacts.photoOf(groupId, member.publicKey);
-            photos.add(photo);
-            print.append(member.publicKey).append('|').append(member.name).append('|').append(member.self)
-                 .append('|').append(AirGroupPanel.statusLine(this, member, now))
-                 .append('|').append(ChatBubbleUiHelper.AvatarMeta.identity(photo)).append('\n');
+            oldParams.topMargin = gap;
+            oldSection.setLayoutParams(oldParams);
         }
-        final String next = print.toString();
-        if (next.equals(membersShown))
+    }
+
+    private List<AirMemberRows.Line> memberLines(final State s, final List<AirGroupModel.Member> members)
+    {
+        final List<AirMemberRows.Line> lines = new ArrayList<>();
+        for (final AirGroupModel.Member member : members)
         {
-            return;
+            // KHANDAQ (inbox #81): a member behind whom a contact of ours is shows the contact's photo.
+            lines.add(new AirMemberRows.Line(member, member.self ? null
+                                                                 : AirMemberContacts.photoOf(groupId, member.publicKey),
+                                             s.group.ownNode, s.inTox));
         }
-        membersShown = next;
-        membersHolder.removeAllViews();
-        if (!current.isEmpty())
-        {
-            membersHolder.addView(memberRows(s, current, photos, now), AirScreenKit.matchWidth());
-        }
-        if (!old.isEmpty())
-        {
-            AirScreenKit.addSection(membersHolder, getString(R.string.air_group_members_old), null,
-                                    memberRows(s, old, photos.subList(current.size(), photos.size()), now));
-        }
+        return lines;
     }
 
     /**
@@ -1028,137 +1027,6 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             default:
                 return AirGroupPanel.hintText(context, reach);
         }
-    }
-
-    /** The rows of one part of the list; {@code photos} begins with the first of them. */
-    private LinearLayout memberRows(final State s, final List<AirGroupModel.Member> members,
-                                    final List<ChatBubbleUiHelper.AvatarMeta> photos, final long now)
-    {
-        final LinearLayout plate = AirScreenKit.plate(this);
-        for (int i = 0; i < members.size(); i++)
-        {
-            final AirGroupModel.Member member = members.get(i);
-            plate.addView(memberRow(member, photos.get(i), now,
-                                    s.inTox && !member.self && !member.publicKey.isEmpty()),
-                          AirScreenKit.matchWidth());
-        }
-        return plate;
-    }
-
-    /** A member: tile, name and the role with presence. Yours only says who you are; any other opens the actions. */
-    private View memberRow(final AirGroupModel.Member member, @Nullable final ChatBubbleUiHelper.AvatarMeta photo,
-                           final long now, final boolean opens)
-    {
-        final Resources res = getResources();
-        final LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(R.drawable.air_bg_row);
-        // KHANDAQ (redesign v2, C06): the kit's member row (.km-person), 14 at the sides around a tile of 44.
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
-        row.setPaddingRelative(side, vertical, side, vertical);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
-                             + res.getDimensionPixelSize(R.dimen.kq_space_8));
-
-        final AirTileView tile = new AirTileView(this);
-        tile.bind(member.self ? AirTileView.Kind.ME : AirTileView.Kind.PERSON, member.name,
-                  AirModel.Tone.index(member.toneKey()));
-        ChatBubbleUiHelper.show_member_photo(tile, photo);
-        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
-        row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
-
-        final LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        final String title = member.self ? getString(R.string.air_group_member_you_format, NameRules.isolate(member.name)) : member.name;
-        // Redesign v2: the name of a person in a row at 500 (person-name), the kit's .km-name.
-        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyMedium, R.color.kq_ink);
-        nameView.setText(title);
-        nameView.setMaxLines(2);
-        nameView.setEllipsize(TextUtils.TruncateAt.END);
-        texts.addView(nameView, AirScreenKit.matchWidth());
-
-        // Redesign v2 (the kit's km-person): the second line says the presence only; the role stands at the row's end.
-        // TalkBack still hears both, as the line said them before (status).
-        final String status = AirGroupPanel.statusLine(this, member, now);
-        final String presence = AirGroupPanel.presenceLine(this, member, now);
-        final LinearLayout statusRow = new LinearLayout(this);
-        statusRow.setOrientation(LinearLayout.HORIZONTAL);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        if (member.online)
-        {
-            // A still dot before "online", as in the list's reach line.
-            final View dot = new View(this);
-            dot.setBackgroundResource(R.drawable.air_bg_dot);
-            dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            final int dotSize = res.getDimensionPixelSize(R.dimen.kq_size_dot);
-            final LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dotSize, dotSize);
-            dotParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_6));
-            statusRow.addView(dot, dotParams);
-        }
-        final TextView statusView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-        statusView.setFontFeatureSettings("tnum");
-        statusView.setText(presence);
-        statusView.setMaxLines(2);
-        statusView.setEllipsize(TextUtils.TruncateAt.END);
-        statusRow.addView(statusView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        final LinearLayout.LayoutParams statusParams = AirScreenKit.matchWidth();
-        statusParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
-        texts.addView(statusRow, statusParams);
-
-        final LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0,
-                                                                                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                                                                                    1f);
-        textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
-        row.addView(texts, textsParams);
-        // The role at the end of the row (the kit's km-role: 13 at 500 in the second ink, at most 40% of the row);
-        // none when toxcore did not say.
-        final String role = AirGroupModel.isKnownRole(member.role) ? AirGroupPanel.roleName(this, member.role) : "";
-        if (!role.isEmpty())
-        {
-            final TextView roleView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_CaptionMedium,
-                                                        R.color.kq_ink_2);
-            roleView.setText(role);
-            roleView.setMaxLines(2);
-            roleView.setEllipsize(TextUtils.TruncateAt.END);
-            roleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
-            roleView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            roleView.setMaxWidth(res.getDisplayMetrics().widthPixels * 2 / 5);
-            final LinearLayout.LayoutParams roleParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            roleParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
-            row.addView(roleView, roleParams);
-        }
-        if (opens)
-        {
-            // KHANDAQ (redesign v2, W4): the kit's chevron at the end of a member who opens something.
-            row.addView(AirScreenKit.rowChevron(this));
-        }
-        // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
-        row.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
-        row.setFocusable(true);
-        if (opens)
-        {
-            row.setClickable(true);
-            row.setOnClickListener(v -> openMember(member));
-            row.setOnLongClickListener(v -> {
-                openMember(member);
-                return true;
-            });
-            final String hint = getString(R.string.air_group_member_hint);
-            ViewCompat.setAccessibilityDelegate(row, new AccessibilityDelegateCompat()
-            {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(final View host, final AccessibilityNodeInfoCompat info)
-                {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setClassName(Button.class.getName());
-                    info.setHintText(hint);
-                }
-            });
-        }
-        return row;
     }
 
     /**

@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.app.Activity;
+import android.content.Context;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -18,9 +19,13 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -46,6 +51,11 @@ final class GroupMentionInputController
     private MentionAdapter adapter;
     private int mentionStart = -1;
     private boolean suppressWatcher;
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the members online, by their keys in upper case, as the header of
+     * the conversation counts them (AirGroupPanel.show); nobody before its first read and while our node is offline.
+     */
+    private Set<String> online = Collections.emptySet();
 
     void bind(final Activity activity,
               final EmojiEditText inputField,
@@ -62,7 +72,7 @@ final class GroupMentionInputController
         mentionList.setLayoutManager(new LinearLayoutManager(activity));
         // KHANDAQ (redesign v2, C04): the kit's hairlines between the member rows.
         mentionList.addItemDecoration(new AirRowHairline(activity));
-        adapter = new MentionAdapter();
+        adapter = new MentionAdapter(this::insertMention);
         mentionList.setAdapter(adapter);
 
         popupWindow = new PopupWindow(content,
@@ -96,6 +106,39 @@ final class GroupMentionInputController
                 updateMentionQuery(s);
             }
         });
+    }
+
+    /**
+     * KHANDAQ (PRS-01): the group as the header of the conversation shows it now. In an open list the members who came
+     * online or went say it in their rows, and none moves.
+     */
+    void showGroup(final AirGroupPanel.Snapshot group)
+    {
+        online = onlineKeys(group.members, AirNetworkActivity.stateNow());
+        if (adapter != null)
+        {
+            adapter.showOnline(online);
+        }
+    }
+
+    /** The keys of the members with the online dot (AirPresence), none of them ours. */
+    static Set<String> onlineKeys(final List<AirGroupModel.Member> members, final AirModel.NetworkState ownNode)
+    {
+        final Set<String> keys = new HashSet<>();
+        for (final AirGroupModel.Member member : members)
+        {
+            if (AirPresence.dot(member.self ? AirPresence.Tile.OWN : AirPresence.Tile.MEMBER, member.online,
+                                AirConversationModel.nodeOnline(ownNode)))
+            {
+                keys.add(member.publicKey);
+            }
+        }
+        return keys;
+    }
+
+    private static boolean isOnline(final Set<String> keys, final HelperGroup.GroupMemberDisplay member)
+    {
+        return member.pubkey != null && keys.contains(member.pubkey.trim().toUpperCase(Locale.ROOT));
     }
 
     void dismiss()
@@ -166,21 +209,24 @@ final class GroupMentionInputController
         final List<HelperGroup.GroupMemberDisplay> all =
                 dedupe_group_members_for_display(collect_group_members_for_display(groupId));
         final Map<String, String> handles = GroupMentionHelper.mentionHandles(all);
-        final List<HelperGroup.GroupMemberDisplay> filtered = matchingMembers(all, handles, query);
+        // KHANDAQ (PRS-01): online first by the same word as the dot on their tiles.
+        final Set<String> now = online;
+        final List<HelperGroup.GroupMemberDisplay> filtered = matchingMembers(all, handles, query,
+                                                                              member -> isOnline(now, member));
         if (filtered.isEmpty())
         {
             dismiss();
             return;
         }
 
-        adapter.setMembers(filtered, handles);
+        adapter.setMembers(filtered, handles, now);
         showPopup();
     }
 
     static List<HelperGroup.GroupMemberDisplay> matchingMembers(final List<HelperGroup.GroupMemberDisplay> all,
                                                                 final String query)
     {
-        return matchingMembers(all, GroupMentionHelper.mentionHandles(all), query);
+        return matchingMembers(all, GroupMentionHelper.mentionHandles(all), query, member -> member.online);
     }
 
     /**
@@ -190,7 +236,8 @@ final class GroupMentionInputController
      */
     static List<HelperGroup.GroupMemberDisplay> matchingMembers(final List<HelperGroup.GroupMemberDisplay> all,
                                                                 final Map<String, String> handles,
-                                                                final String query)
+                                                                final String query,
+                                                                final Predicate<HelperGroup.GroupMemberDisplay> online)
     {
         final List<HelperGroup.GroupMemberDisplay> result = new ArrayList<>();
         final String q = fold(query);
@@ -212,9 +259,9 @@ final class GroupMentionInputController
         final Collator byName = Collator.getInstance();
         byName.setStrength(Collator.PRIMARY);
         Collections.sort(result, (a, b) -> {
-            if (a.online != b.online)
+            if (online.test(a) != online.test(b))
             {
-                return a.online ? -1 : 1;
+                return online.test(a) ? -1 : 1;
             }
             return byName.compare(a.name == null ? "" : a.name, b.name == null ? "" : b.name);
         });
@@ -315,12 +362,23 @@ final class GroupMentionInputController
         return NameRules.isolate(name) + ", " + NameRules.isolate("@" + handle);
     }
 
-    private final class MentionAdapter extends RecyclerView.Adapter<MentionAdapter.Holder>
+    static final class MentionAdapter extends RecyclerView.Adapter<MentionAdapter.Holder>
     {
-        private final List<HelperGroup.GroupMemberDisplay> members = new ArrayList<>();
-        private Map<String, String> handles = new HashMap<>();
+        /** The payload of a row whose member came online or went ({@link #showOnline}). */
+        private static final Object ONLINE = new Object();
 
-        void setMembers(final List<HelperGroup.GroupMemberDisplay> items, final Map<String, String> byKey)
+        private final List<HelperGroup.GroupMemberDisplay> members = new ArrayList<>();
+        private final Consumer<HelperGroup.GroupMemberDisplay> choose;
+        private Map<String, String> handles = new HashMap<>();
+        private Set<String> online = Collections.emptySet();
+
+        MentionAdapter(final Consumer<HelperGroup.GroupMemberDisplay> choose)
+        {
+            this.choose = choose;
+        }
+
+        void setMembers(final List<HelperGroup.GroupMemberDisplay> items, final Map<String, String> byKey,
+                        final Set<String> onlineKeys)
         {
             members.clear();
             if (items != null)
@@ -328,7 +386,25 @@ final class GroupMentionInputController
                 members.addAll(items);
             }
             handles = byKey == null ? new HashMap<>() : byKey;
+            online = onlineKeys;
             notifyDataSetChanged();
+        }
+
+        /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): who is online now, by key: only the rows of the
+         * members who came online or went are drawn again, each in its place.
+         */
+        void showOnline(final Set<String> onlineKeys)
+        {
+            final Set<String> before = online;
+            online = onlineKeys;
+            for (int i = 0; i < members.size(); i++)
+            {
+                if (isOnline(before, members.get(i)) != isOnline(onlineKeys, members.get(i)))
+                {
+                    notifyItemChanged(i, ONLINE);
+                }
+            }
         }
 
         String handleOf(final HelperGroup.GroupMemberDisplay member)
@@ -346,17 +422,42 @@ final class GroupMentionInputController
         }
 
         @Override
+        public void onBindViewHolder(@NonNull final Holder holder, final int position,
+                                     @NonNull final List<Object> payloads)
+        {
+            if (payloads.isEmpty())
+            {
+                super.onBindViewHolder(holder, position, payloads);
+                return;
+            }
+            bindOnline(holder, members.get(position), true);
+        }
+
+        /** KHANDAQ (PRS-01): the online dot, its ring in the ground of the list; the row has no words for it. */
+        private void bindOnline(final Holder holder, final HelperGroup.GroupMemberDisplay member, final boolean stood)
+        {
+            final Context context = holder.itemView.getContext();
+            final boolean dot = isOnline(online, member);
+            holder.tile.setPresence(dot, AirUi.color(context, R.color.kq_raised), stood);
+            final String handle = handleOf(member);
+            final String spoken = spokenMember(displayName(member, handle), handle);
+            holder.itemView.setContentDescription(dot ? spoken + ", " + context.getString(R.string.air_reach_live)
+                                                      : spoken);
+        }
+
+        private static String displayName(final HelperGroup.GroupMemberDisplay member, final String handle)
+        {
+            final String displayName = member.name == null ? handle : member.name;
+            final int paren = displayName.indexOf(" (");
+            return paren > 0 ? displayName.substring(0, paren) : displayName;
+        }
+
+        @Override
         public void onBindViewHolder(@NonNull final Holder holder, final int position)
         {
             final HelperGroup.GroupMemberDisplay member = members.get(position);
             final String handle = handleOf(member);
-
-            String displayName = member.name == null ? handle : member.name;
-            final int paren = displayName.indexOf(" (");
-            if (paren > 0)
-            {
-                displayName = displayName.substring(0, paren);
-            }
+            final String displayName = displayName(member, handle);
 
             holder.nameView.setText(displayName);
             holder.handleView.setText("@" + handle);
@@ -364,8 +465,8 @@ final class GroupMentionInputController
             holder.tile.bind(AirTileView.Kind.PERSON, displayName,
                              AirModel.Tone.index(member.pubkey == null || member.pubkey.isEmpty() ? displayName
                                                                                                    : member.pubkey));
-            holder.itemView.setContentDescription(spokenMember(displayName, handle));
-            holder.itemView.setOnClickListener(v -> insertMention(member));
+            bindOnline(holder, member, false);
+            holder.itemView.setOnClickListener(v -> choose.accept(member));
         }
 
         @Override
@@ -374,7 +475,7 @@ final class GroupMentionInputController
             return members.size();
         }
 
-        final class Holder extends RecyclerView.ViewHolder
+        static final class Holder extends RecyclerView.ViewHolder
         {
             final AirTileView tile;
             final android.widget.TextView nameView;

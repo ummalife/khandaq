@@ -2,9 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.content.res.Resources;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
@@ -14,10 +11,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -25,7 +19,6 @@ import androidx.annotation.Nullable;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.zoffcc.applications.sorm.FriendList;
@@ -36,6 +29,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.khandaq.messenger.R;
 
@@ -81,6 +75,20 @@ public final class AirNewGroupActivity extends AirScreenActivity
     /** The chosen contacts by key: a friend number is only a slot of this session. */
     private final Set<String> chosen = new LinkedHashSet<>();
     private List<AirGroupModel.InviteCandidate> candidates = new ArrayList<>();
+    /** The contacts the search shows, in the order of the list. */
+    private final List<AirInviteRow> rows = new ArrayList<>();
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): who is online now. The rows follow it in their places while the
+     * screen shows; the order is by who was online when it opened, so nothing moves while the person chooses.
+     */
+    private AirContactReach reach = AirContactReach.unread(AirNetworkActivity.stateNow());
+    private final Consumer<AirContactReach> followReach = now -> {
+        reach = now;
+        for (final AirInviteRow row : rows)
+        {
+            row.show(now);
+        }
+    };
 
     /** Opens the screen with "By invitation only" or "Open to anyone with the group key" chosen. */
     static void open(final Context context, final boolean inviteOnly)
@@ -149,6 +157,20 @@ public final class AirNewGroupActivity extends AirScreenActivity
         {
             nameField.requestFocus();
         }
+    }
+
+    @Override
+    protected void onStart()
+    {
+        super.onStart();
+        AirRepository.watchReach(followReach);
+    }
+
+    @Override
+    protected void onStop()
+    {
+        AirRepository.unwatchReach(followReach);
+        super.onStop();
     }
 
     @Override
@@ -310,6 +332,7 @@ public final class AirNewGroupActivity extends AirScreenActivity
     private void reloadList()
     {
         plate.removeAllViews();
+        rows.clear();
         final String query = searchRoot.getVisibility() == View.VISIBLE ? String.valueOf(searchField.getText()) : "";
         final List<AirGroupModel.InviteCandidate> shown = AirGroupModel.arranged(candidates, query);
         for (int i = 0; i < shown.size(); i++)
@@ -318,7 +341,10 @@ public final class AirNewGroupActivity extends AirScreenActivity
             {
                 plate.addView(rule());
             }
-            plate.addView(inviteRow(shown.get(i)), AirScreenKit.matchWidth());
+            final AirInviteRow row = new AirInviteRow(this, shown.get(i), chosen, this::updateButton);
+            row.show(reach);
+            rows.add(row);
+            plate.addView(row.view, AirScreenKit.matchWidth());
         }
         plate.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
         final String note;
@@ -432,123 +458,6 @@ public final class AirNewGroupActivity extends AirScreenActivity
         field.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return field;
-    }
-
-    /** A contact: tile, name, the note when they cannot be invited now, and the check mark to choose them. */
-    private View inviteRow(final AirGroupModel.InviteCandidate candidate)
-    {
-        final Resources res = getResources();
-        final boolean enabled = candidate.canInvite();
-        final LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
-        row.setPaddingRelative(side, vertical, side, vertical);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
-
-        final AirTileView tile = new AirTileView(this);
-        tile.bind(AirTileView.Kind.PERSON, candidate.name, AirModel.Tone.index(candidate.publicKey));
-        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        // Redesign v2: the tile of a row, 44 (tile-row), as the kit's contact to invite.
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
-        row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
-
-        final LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        final TextView name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Body,
-                                                enabled ? R.color.kq_ink : R.color.kq_ink_3);
-        name.setText(candidate.name);
-        name.setMaxLines(2);
-        name.setEllipsize(TextUtils.TruncateAt.END);
-        texts.addView(name, AirScreenKit.matchWidth());
-        final String note = noteFor(candidate);
-        if (note != null)
-        {
-            final TextView noteView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-            noteView.setText(note);
-            final LinearLayout.LayoutParams noteParams = AirScreenKit.matchWidth();
-            noteParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
-            texts.addView(noteView, noteParams);
-        }
-        final LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0,
-                                                                                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                                                                                    1f);
-        textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
-        textsParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_12));
-        row.addView(texts, textsParams);
-
-        final String spoken = note == null ? candidate.name : candidate.name + ", " + note;
-        row.setContentDescription(spoken);
-        if (enabled)
-        {
-            final FrameLayout mark = new FrameLayout(this);
-            final ImageView check = new ImageView(this);
-            check.setImageResource(R.drawable.kq_ic_check);
-            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(AirUi.color(this, R.color.kq_on_ink)));
-            final int checkSize = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
-            mark.addView(check, new FrameLayout.LayoutParams(checkSize, checkSize, Gravity.CENTER));
-            final int markSize = res.getDimensionPixelSize(R.dimen.kq_size_icon);
-            row.addView(mark, new LinearLayout.LayoutParams(markSize, markSize));
-            applyMark(mark, chosen.contains(candidate.publicKey));
-
-            row.setClickable(true);
-            row.setFocusable(true);
-            row.setOnClickListener(v -> {
-                if (!chosen.remove(candidate.publicKey))
-                {
-                    chosen.add(candidate.publicKey);
-                }
-                applyMark(mark, chosen.contains(candidate.publicKey));
-                updateButton();
-            });
-            ViewCompat.setAccessibilityDelegate(row, new AccessibilityDelegateCompat()
-            {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(final View host,
-                                                              final AccessibilityNodeInfoCompat info)
-                {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setClassName(CheckBox.class.getName());
-                    info.setCheckable(true);
-                    info.setChecked(chosen.contains(candidate.publicKey));
-                }
-            });
-        }
-        else
-        {
-            // Read, not offered: the note says why.
-            row.setFocusable(true);
-        }
-        return row;
-    }
-
-    /** The round mark of a contact: an outline, or filled in ink with the check while chosen. */
-    private void applyMark(final FrameLayout mark, final boolean isChosen)
-    {
-        final GradientDrawable ring = new GradientDrawable();
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setStroke(getResources().getDimensionPixelSize(R.dimen.kq_stroke_strong),
-                       AirUi.color(this, isChosen ? R.color.kq_ink : R.color.kq_line_strong));
-        ring.setColor(isChosen ? AirUi.color(this, R.color.kq_ink) : android.graphics.Color.TRANSPARENT);
-        mark.setBackground(ring);
-        mark.getChildAt(0).setVisibility(isChosen ? View.VISIBLE : View.INVISIBLE);
-    }
-
-    @Nullable
-    private String noteFor(final AirGroupModel.InviteCandidate candidate)
-    {
-        switch (AirGroupModel.InviteNote.of(candidate))
-        {
-            case ALREADY_MEMBER:
-                return getString(R.string.air_invite_already_member);
-            case WHEN_ONLINE:
-                return getString(R.string.air_invite_when_online);
-            case NONE:
-            default:
-                return candidate.online ? getString(R.string.air_reach_live) : null;
-        }
     }
 
     /** The hairline between rows of a plate, from the text's start as in the lists. */

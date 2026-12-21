@@ -43,7 +43,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import androidx.test.core.app.ApplicationProvider;
-import de.hdodenhof.circleimageview.CircleImageView;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -148,7 +147,7 @@ public class FriendSelectRowsTest
         PeerPhotos.forgetAll();
         // The app's resources from the sources (BubbleTokens), and its row built here: the JVM has no layouts.
         final Context tokens = BubbleTokens.context(ApplicationProvider.getApplicationContext(), 1f);
-        final Resources sized = withAvatarSize(tokens.getResources());
+        final Resources sized = withWords(tokens.getResources());
         final LayoutInflater rows = new LayoutInflater(tokens)
         {
             @Override
@@ -236,6 +235,119 @@ public class FriendSelectRowsTest
         assertEquals("A group", name(groupRow).getText().toString());
 
         assertEquals("the contacts' tables asked on the main thread", Collections.emptyList(), db.onMain);
+    }
+
+    // ---- KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the online dot of a contact ----
+
+    @Test
+    public void the_dot_stands_on_the_tile_of_a_contact_online_and_on_nothing_else()
+    {
+        final FriendSelectSingle online = read("Contact one", CONTACT, 1);
+        final FriendSelectSingle away = read("Contact two", PUSHED, 0);
+        final FriendSelectSingle member = read("Contact three", MEMBER, 2);
+        member.already_member = true;
+        final FriendSelectSingleAdapter adapter = adapter(
+                online, away, member, new FriendSelectSingle("A group", "ab".repeat(32), 2),
+                new FriendSelectSingle("Saved", FavoritesChatHelper.CHAT_ID, FriendSelectSingle.TYPE_FAVORITES));
+        final ViewGroup parent = new FrameLayout(context);
+
+        final View row = adapter.getView(0, null, parent);
+        assertTrue("through a relay is online too", tile(row).presenceShown());
+        assertEquals("said once, by the words", null, status(row).getContentDescription());
+        assertSame(row, adapter.getView(1, row, parent));
+        assertFalse(tile(row).presenceShown());
+        assertEquals(context.getString(R.string.group_info_member_offline), status(row).getText().toString());
+
+        // In the group already, and online: the note says why it is not offered, the dot that they are online.
+        assertSame(row, adapter.getView(2, row, parent));
+        assertTrue(tile(row).presenceShown());
+        assertEquals(context.getString(R.string.air_invite_already_member) + ", "
+                     + context.getString(R.string.air_reach_live), status(row).getContentDescription().toString());
+        assertSame(row, adapter.getView(1, row, parent));
+        assertEquals("the words of the row before are gone", null, status(row).getContentDescription());
+
+        assertFalse("a group", tile(adapter.getView(3, null, parent)).presenceShown());
+        assertFalse("Saved Messages", tile(adapter.getView(4, null, parent)).presenceShown());
+    }
+
+    @Test
+    public void one_contact_coming_online_draws_one_row_and_with_our_node_offline_nothing_is_said()
+    {
+        final FriendSelectSingle one = read("Contact one", CONTACT, 2);
+        final FriendSelectSingle two = read("Contact two", PUSHED, 0);
+        final FriendSelectSingle three = read("Contact three", MEMBER, 0);
+        final FriendSelectSingleAdapter adapter = adapter(one, two, three);
+        final LinearLayout list = new LinearLayout(context);
+        for (int i = 0; i < 3; i++)
+        {
+            list.addView(adapter.getView(i, null, list));
+        }
+        // The first read finds what the list read.
+        assertEquals(0, adapter.show_reach(reach(AirModel.NetworkState.DIRECT, one), list));
+        assertEquals(1, adapter.show_reach(reach(AirModel.NetworkState.DIRECT, one, two), list));
+        assertTrue(tile(list.getChildAt(1)).presenceShown());
+        assertEquals(context.getString(R.string.group_info_member_online),
+                     status(list.getChildAt(1)).getText().toString());
+        assertEquals(AirUi.color(context, R.color.kq_live), status(list.getChildAt(1)).getCurrentTextColor());
+        assertFalse(tile(list.getChildAt(2)).presenceShown());
+        // Our node connects through a relay: nothing else to say.
+        assertEquals(0, adapter.show_reach(reach(AirModel.NetworkState.RELAY, one, two), list));
+        assertEquals(1, adapter.show_reach(reach(AirModel.NetworkState.RELAY, two), list));
+        assertFalse(tile(list.getChildAt(0)).presenceShown());
+
+        for (final AirModel.NetworkState own : new AirModel.NetworkState[]{AirModel.NetworkState.OFFLINE,
+                                                                            AirModel.NetworkState.CONNECTING})
+        {
+            adapter.show_reach(reach(own, two), list);
+            for (int i = 0; i < 3; i++)
+            {
+                assertFalse(own.name(), tile(list.getChildAt(i)).presenceShown());
+                assertEquals(own.name(), View.GONE, status(list.getChildAt(i)).getVisibility());
+            }
+            // A row scrolled in is drawn by the same.
+            final View row = adapter.getView(1, null, list);
+            assertFalse(tile(row).presenceShown());
+            assertEquals(View.GONE, status(row).getVisibility());
+        }
+        assertEquals("back online every row has its word again", 3,
+                     adapter.show_reach(reach(AirModel.NetworkState.DIRECT, two), list));
+        assertEquals(View.VISIBLE, status(list.getChildAt(2)).getVisibility());
+        assertEquals("the contacts' tables asked on the main thread", Collections.emptyList(), db.onMain);
+    }
+
+    @Test
+    public void the_open_list_follows_the_presence_and_keeps_its_order() throws Exception
+    {
+        final String list = ChatPinsTest.read("src/main/java/com/zoffcc/applications/trifa/FriendSelectSingleActivity.java");
+        final String bare = ChatPinsTest.bare(list);
+        assertTrue(bare.contains("follow_reach=now->{if(adapter!=null){adapter.show_reach(now,getListView());}};"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(list, "protected void onStart()"))
+                               .contains("AirRepository.watchReach(follow_reach);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(list, "protected void onStop()"))
+                               .contains("AirRepository.unwatchReach(follow_reach);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(list, "protected void onCreate(")).contains(
+                "follow_reach.accept(AirContactReach.unread(AirNetworkActivity.stateNow()));"));
+        // Nothing arranges the rows again for it.
+        assertFalse(ChatPinsTest.body(ChatPinsTest.read(
+                "src/main/java/com/zoffcc/applications/trifa/FriendSelectSingleAdapter.java"), "int show_reach(")
+                                .contains("notifyDataSetChanged"));
+    }
+
+    /** A contact's row as the list read it, linked by {@code connection}. */
+    private static FriendSelectSingle read(final String name, final String key, final int connection)
+    {
+        return new FriendSelectSingle(name, key).as_read(friend(key, connection, null));
+    }
+
+    /** What AirRepository reads when {@code online} alone are online. */
+    private static AirContactReach reach(final AirModel.NetworkState own, final FriendSelectSingle... online)
+    {
+        final Map<String, AirModel.Reach> byKey = new java.util.HashMap<>();
+        for (final FriendSelectSingle row : online)
+        {
+            byKey.put(row.pubkey, AirModel.Reach.DIRECT.known(own));
+        }
+        return new AirContactReach(own, byKey);
     }
 
     @Test
@@ -416,25 +528,27 @@ public class FriendSelectRowsTest
         return read.get();
     }
 
-    /**
-     * A row's tile is as large as the chat list's (tg_chat_avatar_size), which the sources' tokens do not hold; its
-     * words and dots are named by their id.
-     */
-    private static Resources withAvatarSize(final Resources tokens)
+    /** The words and the dots of a row named by their id, which the sources' tokens do not hold. */
+    private static Resources withWords(final Resources tokens)
     {
         return new Resources(tokens.getAssets(), tokens.getDisplayMetrics(), tokens.getConfiguration())
         {
             @Override
             public float getDimension(final int id)
             {
-                return (id == R.dimen.tg_chat_avatar_size) ? 54f * getDisplayMetrics().density
-                                                           : tokens.getDimension(id);
+                return tokens.getDimension(id);
             }
 
             @Override
             public int getDimensionPixelSize(final int id)
             {
-                return Math.round(getDimension(id));
+                return tokens.getDimensionPixelSize(id);
+            }
+
+            @Override
+            public float getFloat(final int id)
+            {
+                return tokens.getFloat(id);
             }
 
             @Override
@@ -484,6 +598,7 @@ public class FriendSelectRowsTest
         f.name = "name";
         f.TOX_CONNECTION = connection;
         f.TOX_CONNECTION_real = connection;
+        f.TOX_CONNECTION_on_off = connection == 0 ? 0 : 1;
         f.push_url = pushUrl;
         return f;
     }
@@ -492,7 +607,7 @@ public class FriendSelectRowsTest
     private static View row(final Context context)
     {
         final LinearLayout row = new LinearLayout(context);
-        final CircleImageView avatar = new CircleImageView(context);
+        final AirTileView avatar = new AirTileView(context);
         avatar.setId(R.id.f_avatar_icon);
         avatar.setLayoutParams(new LinearLayout.LayoutParams(50, 50));
         row.addView(avatar);
@@ -512,6 +627,11 @@ public class FriendSelectRowsTest
         presence.setId(R.id.textViewStatus);
         row.addView(presence);
         return row;
+    }
+
+    private static AirTileView tile(final View row)
+    {
+        return row.findViewById(R.id.f_avatar_icon);
     }
 
     private static TextView name(final View row)

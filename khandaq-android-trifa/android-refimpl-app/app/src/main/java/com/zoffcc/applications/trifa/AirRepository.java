@@ -31,7 +31,9 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE;
@@ -159,8 +161,25 @@ final class AirRepository
         {
             return other != null && loaded == other.loaded && network == other.network
                    && selfName.equals(other.selfName) && Objects.equals(selfPhoto, other.selfPhoto)
-                   && entries.equals(other.entries) && requests.equals(other.requests)
+                   && sameRows(entries, other.entries) && requests.equals(other.requests)
                    && samePhotos(photos, other.photos);
+        }
+
+        /** KHANDAQ (PRS-01): by what the rows draw and say, not by the seconds since each person was last seen. */
+        private static boolean sameRows(final List<AirModel.Entry> mine, final List<AirModel.Entry> theirs)
+        {
+            if (mine.size() != theirs.size())
+            {
+                return false;
+            }
+            for (int i = 0; i < mine.size(); i++)
+            {
+                if (!mine.get(i).sameRow(theirs.get(i)))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         private static boolean samePhotos(final Map<String, ChatBubbleUiHelper.AvatarMeta> mine,
@@ -204,6 +223,16 @@ final class AirRepository
      * it only schedules its own refresh.
      */
     static volatile Runnable chatWatcher = null;
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the lists of contacts open outside Air ({@link #watchReach}); how
+     * long a change waits, so that changes in a row are one read; and how often they read without one: "connecting" and
+     * "3 min ago" move with the clock, as Air's own rows do every minute.
+     */
+    private static final Set<Consumer<AirContactReach>> REACH_WATCHERS = new CopyOnWriteArraySet<>();
+    private static final long REACH_DEBOUNCE_MS = 400L;
+    private static final long REACH_TICK_MS = 60_000L;
+    private static final AtomicBoolean REACH_SCHEDULED = new AtomicBoolean(false);
+    private static final Runnable REACH_TICK = () -> readReachIn(0L);
     /** The screen's context while it is started: its resources carry the language the user picked. */
     private static volatile Context uiContext = null;
     private static volatile boolean dirty = true;
@@ -309,6 +338,7 @@ final class AirRepository
     {
         dirty = true;
         notifyChatWatcher();
+        readReachIn(REACH_DEBOUNCE_MS);
         if (listener == null)
         {
             return;
@@ -360,6 +390,76 @@ final class AirRepository
         handler.removeCallbacks(REFRESH);
         SCHEDULED.set(true);
         handler.post(REFRESH);
+    }
+
+    /**
+     * KHANDAQ (PRS-01): {@code watcher}, a list of contacts open outside Air (Forward, Invite, New group), hears who is
+     * online now: at once, and after every change until {@link #unwatchReach}. Main thread. Nothing is read while no
+     * such list is open.
+     */
+    static void watchReach(final Consumer<AirContactReach> watcher)
+    {
+        REACH_WATCHERS.add(watcher);
+        readReachIn(0L);
+    }
+
+    static void unwatchReach(final Consumer<AirContactReach> watcher)
+    {
+        REACH_WATCHERS.remove(watcher);
+    }
+
+    private static void readReachIn(final long delayMs)
+    {
+        if (!REACH_WATCHERS.isEmpty() && REACH_SCHEDULED.compareAndSet(false, true))
+        {
+            worker().postDelayed(AirRepository::readReachOnWorker, delayMs);
+        }
+    }
+
+    private static void readReachOnWorker()
+    {
+        REACH_SCHEDULED.set(false);
+        worker().removeCallbacks(REACH_TICK);
+        if (REACH_WATCHERS.isEmpty() || TrifaToxService.orma == null)
+        {
+            return;
+        }
+        worker().postDelayed(REACH_TICK, REACH_TICK_MS);
+        final AirContactReach read;
+        try
+        {
+            read = contactReach(System.currentTimeMillis());
+        }
+        catch (Throwable e)
+        {
+            // A half-read database (a profile switching): the lists keep what they show until the next change.
+            Log.i(TAG, "readReach:EE:" + e);
+            return;
+        }
+        MAIN.post(() -> {
+            for (final Consumer<AirContactReach> watcher : REACH_WATCHERS)
+            {
+                watcher.accept(read);
+            }
+        });
+    }
+
+    /** The contacts in one query, each by the rule of the rows ({@link #friendReach}). Not on the main thread. */
+    static AirContactReach contactReach(final long now)
+    {
+        final AirModel.NetworkState network = AirNetworkActivity.stateNow();
+        final boolean selfLinkSettling = selfLinkSettling(now);
+        final Map<String, AirModel.Reach> byKey = new HashMap<>();
+        for (final FriendList friend : TrifaToxService.orma.selectFromFriendList().is_relayNotEq(true).toList())
+        {
+            final String publicKey = friend.tox_public_key_string;
+            if (!TextUtils.isEmpty(publicKey))
+            {
+                byKey.put(publicKey.toUpperCase(Locale.ROOT),
+                          friendReach(friend, publicKey, now / 1000L, selfLinkSettling).known(network));
+            }
+        }
+        return new AirContactReach(network, byKey);
     }
 
     private static void notifyChatWatcher()

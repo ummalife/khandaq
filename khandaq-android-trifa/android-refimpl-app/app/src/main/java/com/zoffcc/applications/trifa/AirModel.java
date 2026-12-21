@@ -232,6 +232,21 @@ final class AirModel
         }
 
         /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): {@code other} reads the same: the same dot and the
+         * same words. The seconds since a person was last seen move at every read; the words only by the minute, the
+         * hour or the day ({@link AwayWords}).
+         */
+        boolean reads(final Reach other)
+        {
+            if (other == null || kind != other.kind || online != other.online)
+            {
+                return false;
+            }
+            return secondsAgo == other.secondsAgo
+                   || AwayWords.of(secondsAgo).same(AwayWords.of(other.secondsAgo));
+        }
+
+        /**
          * How many of a person's undelivered messages wait in transit: all of them while the person is
          * away, none while they are online, when the conversation shows the same messages as leaving or
          * sent ({@link AirConversationModel.EntryStatus#ofOutgoingText}).
@@ -632,8 +647,24 @@ final class AirModel
          */
         boolean presenceDot()
         {
-            return (kind == EntryKind.DIRECT || kind == EntryKind.CONTACT)
-                   && (reach.kind == Reach.Kind.DIRECT || reach.kind == Reach.Kind.RELAY);
+            return AirPresence.dot(tile(), reach.kind == Reach.Kind.DIRECT || reach.kind == Reach.Kind.RELAY,
+                                   reach.kind != Reach.Kind.OWN_NODE);
+        }
+
+        /** Whom or what the row's tile stands for (AirPresence). */
+        AirPresence.Tile tile()
+        {
+            switch (kind)
+            {
+                case SAVED:
+                    return AirPresence.Tile.SAVED;
+                case GROUP:
+                    return pinRank == PIN_PRODUCT ? AirPresence.Tile.COMMUNITY : AirPresence.Tile.GROUP;
+                case DIRECT:
+                case CONTACT:
+                default:
+                    return reach.kind == Reach.Kind.PENDING ? AirPresence.Tile.REQUEST : AirPresence.Tile.PERSON;
+            }
         }
 
         SectionKind section()
@@ -669,12 +700,17 @@ final class AirModel
          */
         Entry known(final NetworkState ownNode)
         {
-            final Reach shown = reach.known(ownNode);
-            if (shown.equals(reach))
+            return withReach(reach.known(ownNode));
+        }
+
+        /** KHANDAQ (PRS-01): the same row with the presence read since (AirContactReach). */
+        Entry withReach(final Reach now)
+        {
+            if (now == null || now.equals(reach))
             {
                 return this;
             }
-            return new Entry(id, kind, title, shown, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+            return new Entry(id, kind, title, now, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
                              reactionCount, reactionEmoji, mentionCount, muted);
         }
@@ -682,19 +718,25 @@ final class AirModel
         @Override
         public boolean equals(final Object other)
         {
-            if (this == other)
-            {
-                return true;
-            }
-            if (!(other instanceof Entry))
-            {
-                return false;
-            }
-            final Entry that = (Entry) other;
+            return this == other || (other instanceof Entry && reach.equals(((Entry) other).reach)
+                                     && sameBesideReach((Entry) other));
+        }
+
+        /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): the row draws and says the same as {@code other}
+         * ({@link Reach#reads}), so it is not drawn again when somebody else's presence changed.
+         */
+        boolean sameRow(final Entry other)
+        {
+            return this == other || (other != null && reach.reads(other.reach) && sameBesideReach(other));
+        }
+
+        private boolean sameBesideReach(final Entry that)
+        {
             return activity == that.activity && transitCount == that.transitCount
                    && unreadCount == that.unreadCount && isFavorite == that.isFavorite && tone == that.tone
                    && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
-                   && reach.equals(that.reach) && preview.equals(that.preview)
+                   && preview.equals(that.preview)
                    && previewAuthor.equals(that.previewAuthor) && previewMedia == that.previewMedia
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
@@ -1067,8 +1109,13 @@ final class AirModel
 
         boolean sameContent(final Row other)
         {
-            return other != null && type == other.type && section == other.section && count == other.count
-                   && Objects.equals(item, other.item);
+            if (other == null || type != other.type || section != other.section || count != other.count)
+            {
+                return false;
+            }
+            // KHANDAQ (PRS-01): a chat's row by what it draws and says, not by the seconds since the person was seen.
+            return item != null && other.item != null && item.entry != null
+                   ? item.entry.sameRow(other.item.entry) : Objects.equals(item, other.item);
         }
     }
 
@@ -1727,6 +1774,12 @@ final class AirModel
                 return new AwayWords(Unit.DAYS, Math.max(1L, secondsAgo / ONE_DAY_SECONDS));
             }
             return new AwayWords(Unit.LONG_AGO, 0L);
+        }
+
+        /** The same words. */
+        boolean same(final AwayWords other)
+        {
+            return unit == other.unit && amount == other.amount;
         }
     }
 }

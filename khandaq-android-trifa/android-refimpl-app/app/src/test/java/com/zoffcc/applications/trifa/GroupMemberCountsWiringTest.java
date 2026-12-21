@@ -44,10 +44,15 @@ public class GroupMemberCountsWiringTest
                 "context.getString(R.string.air_group_members_seen_format,count)"));
         assertTrue(members.contains("note=noteText(this,s.group);"));
         // The old ones under a heading of their own, which is there only with somebody under it.
-        assertTrue(members.contains("if(!old.isEmpty()){AirScreenKit.addSection(membersHolder,"
-                                    + "getString(R.string.air_group_members_old),null,"));
-        // A member that moves between the parts draws the list again, the rows being the same.
-        assertTrue(members.contains("print.append(s.inTox).append('|').append(current.size())"));
+        assertTrue(bare(body(dossier, "private void buildMembers()")).contains(
+                "oldSection=AirScreenKit.addSection(members,getString(R.string.air_group_members_old),null,"
+                + "oldRows.plate);"));
+        // Each part has rows of its own (AirMemberRows), so a member that moves between the parts goes from one plate
+        // to the other.
+        assertTrue(members.contains("currentRows.show(memberLines(s,current),now);"
+                                    + "currentRows.plate.setVisibility(current.isEmpty()?View.GONE:View.VISIBLE);"
+                                    + "oldRows.show(memberLines(s,old),now);"
+                                    + "oldSection.setVisibility(old.isEmpty()?View.GONE:View.VISIBLE);"));
     }
 
     @Test

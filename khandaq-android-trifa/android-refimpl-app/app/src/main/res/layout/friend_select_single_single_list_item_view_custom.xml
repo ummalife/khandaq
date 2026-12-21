@@ -3,7 +3,8 @@
      KHANDAQ (task 16, APP-01): in the roles of the palette in force (FriendSelectSingleAdapter sets the presence).
      KHANDAQ (redesign v2, C06 invite): the kit's row of a contact to choose (.km-check): 10 by 14, the tile of a row
      (44), the name at 500 over its presence, a contact in the group already muted with the group glyph at the end;
-     the hairline between the rows is the list's (FriendSelectSingleActivity.page). -->
+     the hairline between the rows is the list's (FriendSelectSingleActivity.page).
+     KHANDAQ (PRS-01): the tile is the app's (AirTileView), with the online dot. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/outside_friend_info_container"
@@ -22,12 +23,11 @@
         android:paddingEnd="@dimen/kq_spacing_row_inline"
         android:paddingBottom="@dimen/kq_spacing_row_block">
 
-        <de.hdodenhof.circleimageview.CircleImageView
+        <com.zoffcc.applications.trifa.AirTileView
             android:id="@+id/f_avatar_icon"
             android:layout_width="@dimen/kq_size_tile_row"
             android:layout_height="@dimen/kq_size_tile_row"
-            android:importantForAccessibility="no"
-            app:civ_border_width="0dp" />
+            android:importantForAccessibility="no" />
 
         <!-- legacy status dots kept (GONE) so the adapter's findViewById stays valid -->
         <ImageView

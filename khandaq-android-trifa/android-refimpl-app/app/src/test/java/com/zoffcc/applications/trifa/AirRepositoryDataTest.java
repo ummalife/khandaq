@@ -36,6 +36,25 @@ public class AirRepositoryDataTest
         assertFalse(data(rows("5 min"), photos(10L)).sameScreen(data(rows("6 min"), photos(10L))));
     }
 
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): every contact away was last seen a second longer ago at
+     * each read, and that alone drew the list again for one person's change.
+     */
+    @Test
+    public void the_seconds_since_somebody_was_seen_are_no_new_screen_and_coming_online_is()
+    {
+        final AirRepository.Data before = data(Arrays.asList(person("a", Reach.away(300)), person("b", Reach.DIRECT)),
+                                               photos(10L));
+        assertTrue(data(Arrays.asList(person("a", Reach.away(302)), person("b", Reach.DIRECT)), photos(10L))
+                           .sameScreen(before));
+        assertFalse("the next minute", data(Arrays.asList(person("a", Reach.away(361)), person("b", Reach.DIRECT)),
+                                            photos(10L)).sameScreen(before));
+        assertFalse(data(Arrays.asList(person("a", Reach.DIRECT), person("b", Reach.DIRECT)), photos(10L))
+                            .sameScreen(before));
+        assertFalse("one more", data(Arrays.asList(person("a", Reach.away(300)), person("b", Reach.DIRECT),
+                                                   person("c", Reach.DIRECT)), photos(10L)).sameScreen(before));
+    }
+
     @Test
     public void a_new_photo_is_a_new_screen()
     {
@@ -69,6 +88,12 @@ public class AirRepositoryDataTest
     {
         return new AirRepository.Data(entries, requests(), NetworkState.DIRECT, "Bilal", null, photos, sources(),
                                       true);
+    }
+
+    private static Entry person(final String id, final Reach reach)
+    {
+        return new Entry("friend-" + id, EntryKind.DIRECT, "Amina", reach, "", PreviewStyle.MESSAGE, null, "", 1L, 0, 0,
+                         false, null, AirModel.Tone.index("friend-" + id));
     }
 
     private static List<Entry> rows(final String timeText)

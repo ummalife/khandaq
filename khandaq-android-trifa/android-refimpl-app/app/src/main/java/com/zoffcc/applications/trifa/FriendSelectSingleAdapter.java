@@ -23,7 +23,6 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -50,8 +49,6 @@ import androidx.annotation.Nullable;
 import static com.zoffcc.applications.trifa.HelperFriend.main_get_friend;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperRelay.get_relay_for_friend;
-import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE;
-import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTION_TCP;
 
 public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
 {
@@ -59,6 +56,8 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
     List<FriendSelectSingle> datalist;
     Context context;
     int resource;
+    /** KHANDAQ (PRS-01): who is online now; until {@link #show_reach} the rows say what the list read. */
+    private AirContactReach reach = AirContactReach.unread(AirModel.NetworkState.DIRECT);
 
     public FriendSelectSingleAdapter(Context context, int resource, List<FriendSelectSingle> input_datalist)
     {
@@ -111,11 +110,13 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
     {
         final TextView name;
         final TextView status;
-        final de.hdodenhof.circleimageview.CircleImageView avatar;
+        final AirTileView avatar;
         final ImageView status_icon;
         final ImageView relay_icon;
         /** The name's ink as the row was made, for a reused row of a contact in the group already. */
         final ColorStateList name_colors;
+        /** The contact the row shows now; null for a group and the saved chat. */
+        FriendSelectSingle contact = null;
 
         Holder(final View view)
         {
@@ -156,6 +157,62 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         return relays;
     }
 
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): the presence known now. Of the rows {@code list} shows
+     * those it changed say it in their places, and no other is drawn again. Returns how many.
+     */
+    int show_reach(final AirContactReach now, final ViewGroup list)
+    {
+        final AirContactReach before = reach;
+        reach = now;
+        int drawn = 0;
+        for (int i = 0; i < list.getChildCount(); i++)
+        {
+            final Object tag = list.getChildAt(i).getTag();
+            final FriendSelectSingle contact = (tag instanceof Holder) ? ((Holder) tag).contact : null;
+            if (contact != null && (before.known() != now.known()
+                                    || before.online(contact.pubkey, contact.online)
+                                       != now.online(contact.pubkey, contact.online)))
+            {
+                bind_presence((Holder) tag, contact, true);
+                drawn++;
+            }
+        }
+        return drawn;
+    }
+
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): a contact's presence, the online dot on the tile and the
+     * words under the name, online in live; of one in the group already the note says why it is not offered (29.11.2026,
+     * inbox #70), and a screen reader hears "online" after it. While our own node is not online nothing of the others
+     * is known: no dot and no word of it. {@code stood}: the row showed them already, so the dot comes with its fade.
+     */
+    private void bind_presence(final Holder holder, final FriendSelectSingle contact, final boolean stood)
+    {
+        final boolean online = reach.online(contact.pubkey, contact.online);
+        holder.avatar.setPresence(online, AirAdapter.rowGround(context, false), stood);
+        final TextView textViewStatus = holder.status;
+        if (textViewStatus == null)
+        {
+            return;
+        }
+        if (contact.already_member)
+        {
+            textViewStatus.setText(R.string.air_invite_already_member);
+            textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
+            textViewStatus.setContentDescription(online ? context.getString(R.string.air_invite_already_member) + ", "
+                                                          + context.getString(R.string.air_reach_live) : null);
+            textViewStatus.setVisibility(View.VISIBLE);
+            return;
+        }
+        // KHANDAQ (Figma): presence as words, not coloured dots. KHANDAQ (task 16, APP-01): in the roles of the palette
+        // in force (the context is the picker): online in live, the rest in the second ink.
+        textViewStatus.setText(online ? R.string.group_info_member_online : R.string.group_info_member_offline);
+        textViewStatus.setTextColor(AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2));
+        textViewStatus.setContentDescription(null);
+        textViewStatus.setVisibility(reach.known() ? View.VISIBLE : View.GONE);
+    }
+
     @NonNull
     @Override
     public View getView(final int position, @Nullable View convertView, @NonNull ViewGroup parent)
@@ -173,10 +230,11 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         }
         TextView textViewName = holder.name;
         TextView textViewStatus = holder.status;
-        de.hdodenhof.circleimageview.CircleImageView avatar = holder.avatar;
+        AirTileView avatar = holder.avatar;
         ImageView f_status_icon = holder.status_icon;
         ImageView f_relay_icon = holder.relay_icon;
         FriendSelectSingle friend_entry = datalist.get(position);
+        holder.contact = (friend_entry.getType() == 0) ? friend_entry : null;
         // KHANDAQ (redesign v2, C06 invite): the group glyph at the end says "in the group already", as the kit's row.
         final View member_glyph = view.findViewById(R.id.f_member_glyph);
         if (member_glyph != null)
@@ -194,24 +252,14 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
 
             // ------ now fill with data ------
             textViewName.setText(friend_entry.getName());
-            ChatBubbleUiHelper.fill_friend_list_avatar(context, friend_entry.pubkey, friend_entry.getName(), avatar);
-
-            // KHANDAQ (Figma): presence as green "в сети" / grey "не в сети" text, not colored dots.
-            if (textViewStatus != null)
+            // KHANDAQ (PRS-01): the tile of a row with the photo the list read, not a round picture of another size
+            // looked up at the bind.
+            avatar.bind(AirTileView.Kind.PERSON, friend_entry.getName(), AirModel.Tone.index(friend_entry.pubkey));
+            ChatBubbleUiHelper.show_member_photo(avatar, friend_entry.photo);
+            bind_presence(holder, friend_entry, false);
+            if (friend_entry.already_member)
             {
-                final boolean online = friend_entry.connection_real != TOX_CONNECTION_NONE.value;
-                textViewStatus.setText(online ? R.string.group_info_member_online : R.string.group_info_member_offline);
-                // KHANDAQ (task 16, APP-01): the roles of the palette in force (the context is the picker): online in
-                // live, as the dossier's dot, the rest in the second ink.
-                textViewStatus.setTextColor(AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2));
-                textViewStatus.setVisibility(View.VISIBLE);
-                if (friend_entry.already_member)
-                {
-                    // KHANDAQ (29.11.2026, inbox #70): in the group already: the note says why it is not offered.
-                    textViewStatus.setText(R.string.air_invite_already_member);
-                    textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
-                    textViewName.setTextColor(AirUi.color(context, R.color.kq_ink_2));
-                }
+                textViewName.setTextColor(AirUi.color(context, R.color.kq_ink_2));
             }
 
             f_status_icon.setVisibility(View.VISIBLE);
@@ -269,26 +317,6 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
                     }
                 }
             }
-
-            try
-            {
-                if (friend_entry.connection_real == TOX_CONNECTION_NONE.value)
-                {
-                    avatar.setBorderColor(Color.parseColor("#40000000"));
-                }
-                else if (friend_entry.connection_real == TOX_CONNECTION_TCP.value)
-                {
-                    avatar.setBorderColor(Color.parseColor("#FFCE00"));
-                }
-                else // UDP
-                {
-                    avatar.setBorderColor(Color.parseColor("#04B431"));
-                }
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
             // ------ now fill with data ------
         }
         else if (friend_entry.getType() == 2)
@@ -303,6 +331,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
                 textViewStatus.setVisibility(View.VISIBLE);
             }
             textViewName.setText(friend_entry.getName());
+            avatar.bind(AirTileView.Kind.GROUP, friend_entry.getName(), AirModel.Tone.index(friend_entry.pubkey));
         }
         else if (friend_entry.getType() == FriendSelectSingle.TYPE_FAVORITES)
         {
@@ -310,7 +339,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             f_status_icon.setVisibility(View.INVISIBLE);
             f_relay_icon.setVisibility(View.INVISIBLE);
             textViewName.setText(friend_entry.getName());
-            FavoritesChatHelper.bindListAvatar(avatar);
+            avatar.bind(AirTileView.Kind.SAVED, friend_entry.getName(), 0);
             if (textViewStatus != null)
             {
                 textViewStatus.setText(R.string.favorites_chat_subtitle);

@@ -33,7 +33,7 @@ public class GroupMembersScreenTest
         final String build = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),
                                                                  "private void build(final State s)"));
         assertTrue(build.startsWith("{column.removeAllViews();if(membersOnly){buildMembers();return;}"));
-        assertFalse(build.contains("membersHolder=newLinearLayout(this);"));
+        assertFalse(build.contains("newAirMemberRows("));
     }
 
     @Test
@@ -73,8 +73,9 @@ public class GroupMembersScreenTest
     {
         final String build = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),
                                                                  "private void buildMembers()"));
-        assertTrue(build.contains("AirScreenKit.addSection(column,null,null,inviteNote,search,membersHolder,"
+        assertTrue(build.contains("AirScreenKit.addSection(column,null,null,inviteNote,search,members,"
                                   + "membersHeading,membersNote,memberActionNote);"));
+        assertTrue(build.contains("members.addView(currentRows.plate,AirScreenKit.matchWidth());"));
         assertTrue(build.contains("membersHeading=AirScreenKit.note(this,\"\");"));
         final String members = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),
                                                                    "private void showMembers()"));

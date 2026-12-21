@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.IdRes;
 import androidx.annotation.LayoutRes;
@@ -185,19 +187,29 @@ abstract class AirScreenActivity extends KqActivity
      * one. Edge to edge (Android 15 and later) the bars are clear over the content frame, whose padding
      * (ViewUtil.applyImeBottomInsets) shows its background there, so the frame takes the same colour.
      */
-    @SuppressWarnings("deprecation")
     private void styleWindow()
     {
         final int ground = AirUi.color(this, headerRule() ? R.color.kq_surface : R.color.kq_bg);
-        final boolean night = HelperGeneric.is_nightmode_active(this);
-        final Window window = getWindow();
-        window.setStatusBarColor(ground);
-        window.setNavigationBarColor(ground);
+        styleBars(this, ground);
         final View frame = findViewById(android.R.id.content);
         if (frame != null)
         {
             frame.setBackgroundColor(ground);
         }
+    }
+
+    /**
+     * Both system bars on {@code ground}, their icons dark in the light theme and light in the dark one. A screen of
+     * the app that cannot extend this one calls it itself (FriendSelectSingleActivity, a list activity): the theme
+     * leaves the navigation bar black.
+     */
+    @SuppressWarnings("deprecation")
+    static void styleBars(final Activity activity, @ColorInt final int ground)
+    {
+        final boolean night = HelperGeneric.is_nightmode_active(activity);
+        final Window window = activity.getWindow();
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);

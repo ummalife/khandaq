@@ -164,6 +164,8 @@ public class FriendSelectSingleActivity extends ListActivity
                                                 friends_list);
         this.setListAdapter(adapter);
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
+        // KHANDAQ (21.12.2026): the page has no header, so both system bars stand on its ground.
+        AirScreenActivity.styleBars(this, AirUi.color(this, R.color.kq_bg));
         ListView lv = getListView();
         // KHANDAQ (PRS-01): with our own node offline nothing is said of the contacts' presence, from the first row on.
         follow_reach.accept(AirContactReach.unread(AirNetworkActivity.stateNow()));

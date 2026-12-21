@@ -23,6 +23,8 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     private let privacyRow = AirOptionRow(title: String(localized: "air_new_group_privacy"), opens: true)
     private let privacyNote = AirKit.note("")
     private let listView = AirInviteListView()
+    /// KHANDAQ (PRS-01): who of the contacts is online, while the sheet shows.
+    private let presence: AirContactsOnline
     private let bar = UIView()
     private let createButton = AirButton(style: .ink, title: String(localized: "air_new_group_create"))
     private let whyLabel = AirKit.note("")
@@ -31,11 +33,14 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     /// unless the founder closes it.
     private static let privacyOptions: [AirGroupPrivacy] = [.openById, .inviteOnly]
 
-    /// `inviteOnly` is the answer chosen when the sheet opens; `chosen`, the keys of the contacts chosen then.
-    init(candidates: [AirInviteCandidate], inviteOnly: Bool = false, chosen: [String] = []) {
+    /// `inviteOnly` is the answer chosen when the sheet opens; `chosen`, the keys of the contacts chosen then;
+    /// `submanagerObjects`, the profile whose contacts the candidates are: the rows follow their presence.
+    init(candidates: [AirInviteCandidate], inviteOnly: Bool = false, chosen: [String] = [],
+         submanagerObjects: OCTSubmanagerObjects? = nil) {
         self.candidates = candidates
         self.chosenAtStart = chosen
         self.privacy = inviteOnly ? .inviteOnly : .openById
+        presence = AirContactsOnline(submanagerObjects: submanagerObjects)
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "air_new_group_title")
     }
@@ -91,6 +96,12 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
         listView.onChange = { [weak self] in
             self?.updateButton()
         }
+        presence.onChange = { [weak self] _ in
+            guard let self = self else {
+                return
+            }
+            self.listView.show(online: self.presence.keys)
+        }
         addSection(String(localized: "air_group_invite"), views: [listView], note: String(localized: "air_new_group_invite_note"))
 
         // The main action, on a bar above the keyboard.
@@ -128,11 +139,21 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
         updateButton()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        presence.start()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if nameField.text.isEmpty {
             _ = nameField.textView.becomeFirstResponder()
         }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        presence.stop()
     }
 
     // MARK: State

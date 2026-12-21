@@ -164,6 +164,8 @@ enum AutoDeleteApply {
         let picker = ForwardPicker(title: String(localized: "air_autodelete_apply"),
                                    chats: listed.map { $0.chat },
                                    tiles: tiles,
+                                   people: MessageForwarder.people(of: listed),
+                                   submanagerObjects: manager.objects,
                                    privateOf: nil,
                                    actionTitle: String(localized: "settings_theme_apply"),
                                    chosen: { chats, _ in

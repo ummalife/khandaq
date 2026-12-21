@@ -110,7 +110,8 @@ enum IOS27Pictures {
 
     /// The tests skipped on iOS 27, by "class.test" (window ihpb, 27.2: 68 tests, 146 pictures past the tolerance; since,
     /// the two of the list of what a search found, inbox #181, window list1: 1.5 % of each, the list 8 points lower
-    /// under the taller field of the system's search, its rows the same).
+    /// under the taller field of the system's search, its rows the same; and New call and the contacts to invite, inbox
+    /// #127, window two1: 11 to 37 % of each, the list 54 points lower under the safe area).
     static let skipped: [String: Reason] = [
         "AirRowDensityTests.testTheCompactRowAtTheUsualAndTheLargestTextSize": .taller,
         "ChatListCellSnapshotTest.testAPinnedChatWithALongName": .taller,
@@ -134,6 +135,8 @@ enum IOS27Pictures {
         "ChatGallerySnapshotTest.testFilesAndVoiceMessages": .otherwise,
         "ChatGallerySnapshotTest.testInArabic": .otherwise,
         "ChatGallerySnapshotTest.testPhotosAndVideos": .otherwise,
+        "ChatPickRowsSnapshotTest.testNewCall": .otherwise,
+        "ChatPickRowsSnapshotTest.testTheContactsToInvite": .otherwise,
         "ChatPickRowsSnapshotTest.testTheForwardPicker": .otherwise,
         "ChatPickRowsSnapshotTest.testTheGroupsOfAFileOpenedInKhandaq": .otherwise,
         "ChatPreviewSnapshotTest.testAGroupsPreviewInTheDark": .otherwise,

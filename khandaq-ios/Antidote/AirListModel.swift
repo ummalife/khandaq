@@ -349,6 +349,13 @@ enum AirReach: Equatable {
         }
     }
 
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3; on Android AirPresence): whether a contact is online as a
+    /// list of people says it, with the dot on the tile and in words: the link to them is up, straight or through a
+    /// relay, and our own node is online. The rows of the chat list say the same by `friend` and `known`.
+    static func isOnline(connection: OCTToxConnectionStatus, ownNode: AirNetworkState = AirSelfNetwork.state) -> Bool {
+        return connection != .none && ownNode.isOnline
+    }
+
     /// `selfLinkSettling`: our own node came online less than a minute ago
     /// (SelfConnectionTracker.friendLinksMayStillBeConnecting). `askedAt`: for a contact made by
     /// accepting their request, when it came (AirLocalStore.askedAt); nil for a contact made by our own

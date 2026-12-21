@@ -222,7 +222,8 @@ final class AirRowCell: UITableViewCell {
 
     func configure(with entry: AirEntry, photo: UIImage?) {
         tile.configure(style: AirRowCell.tileStyle(for: entry), photo: photo)
-        onlineDot.isHidden = !AirRowCell.showsOnlineDot(entry)
+        // A row that showed the person already fades the dot in and out; one given again to another does not.
+        onlineDot.show(AirRowCell.showsOnlineDot(entry), animated: self.entry?.id == entry.id)
 
         nameLabel.text = entry.title
 

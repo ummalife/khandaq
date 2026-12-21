@@ -162,13 +162,13 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertTrue(title.presence.hasSuffix(online), "the line is \(title.presence)")
         XCTAssertTrue(title.presenceIsLive)
         XCTAssertEqual(title.presenceLivePart, online, "the role takes the live colour too")
-        XCTAssertFalse(dot.isHidden, "no dot on the photo of a member online")
+        XCTAssertTrue(dot.isShown, "no dot on the photo of a member online")
 
         groups.onlinePeers[groupNumber] = []
         peersUpdated(chat)
         XCTAssertFalse(title.presenceIsLive, "the dot stays on a member away")
         XCTAssertNil(title.presenceLivePart)
-        XCTAssertTrue(dot.isHidden)
+        XCTAssertFalse(dot.isShown)
 
         groups.onlinePeers[groupNumber] = [3]
         peersUpdated(chat)
@@ -178,7 +178,7 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(title.presence, "No network")
         XCTAssertFalse(title.presenceIsLive, "the dot says online while our own node is not")
         XCTAssertNil(title.presenceLivePart)
-        XCTAssertTrue(dot.isHidden)
+        XCTAssertFalse(dot.isShown)
     }
 
     /// KHANDAQ (inbox #80): the line under the field names the member whole, as the header does, in each of its

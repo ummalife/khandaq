@@ -21,6 +21,8 @@ class FriendListCell: BaseCell {
     }
 
     fileprivate var avatarView: ImageViewWithStatus!
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): the online dot of the chat list, of a photo of 40.
+    fileprivate(set) var onlineDot: AirOnlineDot!
     fileprivate var topLabel: UILabel!
     fileprivate var bottomLabel: UILabel!
     fileprivate var arrowImageView: UIImageView!
@@ -37,6 +39,7 @@ class FriendListCell: BaseCell {
 
         avatarView.imageView.image = friendModel.avatar
         avatarView.userStatusView.isHidden = true
+        onlineDot.show(friendModel.presenceIsOnline, animated: false)
 
         topLabel.text = friendModel.topText
         topLabel.textColor = theme.colorForType(.NormalText)
@@ -60,6 +63,9 @@ class FriendListCell: BaseCell {
         avatarView = ImageViewWithStatus()
         contentView.addSubview(avatarView)
 
+        onlineDot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: CGFloat(Constants.AvatarSize)))
+        contentView.addSubview(onlineDot)
+
         topLabel = UILabel()
         // KHANDAQ design (Figma): contact name is regular weight (the chat list uses semibold).
         topLabel.font = KQFont.font(.body)
@@ -82,6 +88,12 @@ class FriendListCell: BaseCell {
             $0.leading.equalTo(contentView).offset(Constants.AvatarLeftOffset)
             $0.centerY.equalTo(contentView)
             $0.size.equalTo(Constants.AvatarSize)
+        }
+
+        // The photo is round here: the dot stands on its edge.
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(onlineDot.outerSide)
+            $0.trailing.bottom.equalTo(avatarView).offset(KQStroke.hairline)
         }
 
         topLabel.snp.makeConstraints {

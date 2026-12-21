@@ -1592,10 +1592,12 @@ final class AirGroupInviteController: AirScrollController {
     private let submanagerObjects: OCTSubmanagerObjects
     private let store: AirLocalStore
     private let listView = AirInviteListView()
+    /// KHANDAQ (PRS-01): who of the contacts is online, while the screen shows.
+    private let presence: AirContactsOnline
     private let bar = UIView()
     private let inviteButton = AirButton(style: .ink, title: String(localized: "air_group_invite"))
     private let whyLabel = AirKit.note("")
-    /// What the list shows; nil until it is first loaded.
+    /// What the list was last loaded with; nil until it is first loaded.
     private var candidates: [AirInviteCandidate]?
     private var observers: [NSObjectProtocol] = []
 
@@ -1607,6 +1609,7 @@ final class AirGroupInviteController: AirScrollController {
         self.submanagerGroups = submanagerGroups
         self.submanagerObjects = submanagerObjects
         self.store = store
+        presence = AirContactsOnline(submanagerObjects: submanagerObjects)
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
         title = String(localized: "air_group_invite_title")
@@ -1627,6 +1630,12 @@ final class AirGroupInviteController: AirScrollController {
         reloadCandidates()
         listView.onChange = { [weak self] in
             self?.updateButton()
+        }
+        presence.onChange = { [weak self] _ in
+            guard let self = self else {
+                return
+            }
+            self.listView.show(online: self.presence.keys)
         }
         // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §3): an open list shows at once a contact who
         // said which member they are, and a member who joined or is not listed any more.
@@ -1680,6 +1689,16 @@ final class AirGroupInviteController: AirScrollController {
         updateButton()
     }
 
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        presence.start()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        presence.stop()
+    }
+
     /// The contacts with who of them is in the group now; a contact chosen who is in it now is chosen no more.
     private func reloadCandidates() {
         let loaded = AirInviteCandidates.load(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects,
@@ -1720,15 +1739,17 @@ final class AirGroupInviteController: AirScrollController {
 /// never the key of a member (toxcore makes a key pair for every group), so comparing the two marked nobody. A contact
 /// is a member when the key they said is theirs in the group (packet 162) is the key of a member listed there now, or
 /// when the group exchange links a member listed there now to them. A member not listed any more can be invited again.
+/// KHANDAQ (PRS-01): while our own node (`ownNode`) is not online no contact is.
 enum AirInviteCandidates {
     /// The contacts for the group of `chat`, whose members are those the dossier lists: online or offline, with the
     /// ones this device keeps by key (inbox #50).
     static func load(for chat: OCTChat,
                      submanagerGroups: OCTSubmanagerGroups,
                      submanagerObjects: OCTSubmanagerObjects,
-                     store: AirLocalStore = AirLocalStore.shared) -> [AirInviteCandidate] {
+                     store: AirLocalStore = AirLocalStore.shared,
+                     ownNode: AirNetworkState = AirSelfNetwork.state) -> [AirInviteCandidate] {
         guard !chat.isInvalidated else {
-            return load(from: submanagerObjects, memberKeys: [])
+            return load(from: submanagerObjects, memberKeys: [], ownNode: ownNode)
         }
         let members = AirGroupMembers.load(chat: chat, submanagerGroups: submanagerGroups).filter { !$0.isSelf }
         let memberKeys = Set(members.map { $0.publicKey.uppercased() }.filter { !$0.isEmpty })
@@ -1741,7 +1762,8 @@ enum AirInviteCandidates {
         return load(from: submanagerObjects,
                     memberKeys: memberKeys,
                     keptMemberKeys: store.inviteMemberKeys(groupKey: chat.groupChatIdHex ?? ""),
-                    linkedContactKeys: linked)
+                    linkedContactKeys: linked,
+                    ownNode: ownNode)
     }
 
     /// - memberKeys: the keys of the members listed in the group now; none for a group not made yet.
@@ -1750,7 +1772,8 @@ enum AirInviteCandidates {
     static func load(from submanagerObjects: OCTSubmanagerObjects,
                      memberKeys: Set<String>,
                      keptMemberKeys: [String: String] = [:],
-                     linkedContactKeys: Set<String> = []) -> [AirInviteCandidate] {
+                     linkedContactKeys: Set<String> = [],
+                     ownNode: AirNetworkState = AirSelfNetwork.state) -> [AirInviteCandidate] {
         let friends = submanagerObjects.friends()
         let members = Set(memberKeys.map { $0.uppercased() })
         let kept = Dictionary(keptMemberKeys.map { ($0.key.uppercased(), $0.value.uppercased()) }, uniquingKeysWith: { _, last in last })
@@ -1766,7 +1789,7 @@ enum AirInviteCandidates {
             list.append(AirInviteCandidate(friendNumber: friend.friendNumber,
                                            publicKey: friend.publicKey,
                                            name: name(of: friend),
-                                           isOnline: friend.connectionStatus != .none,
+                                           isOnline: AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode),
                                            isMember: saidMember || linked.contains(key)))
         }
         return list

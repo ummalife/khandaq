@@ -5,11 +5,21 @@
 import XCTest
 @testable import Antidote
 
+/// The people of the lists, by their keys: the first two are online.
+private let people: [(name: String, key: String, isOnline: Bool)] = [
+    ("Amina Safina", String(repeating: "A1", count: 32), true),
+    ("Bilal Rahimov", String(repeating: "B2", count: 32), true),
+    ("Musa Aliev", String(repeating: "C3", count: 32), false),
+]
+
 /**
  KHANDAQ (redesign v2, C03 forward): the kit's rows of a chat to pick, for a look beside the kit's forward: the forward
- picker with Saved Messages, a group with its photo marked, a person and a group where we only read, and the groups a
- file opened in Khandaq may go to, one with its photo and its topic. Light and dark in English left to right, light in
- Arabic right to left; at the scale of the simulator they run on.
+ picker with Saved Messages, a group with its photo marked, a person who is online and a group where we only read, and the
+ groups a file opened in Khandaq may go to, one with its photo and its topic. KHANDAQ (PRS-01,
+ docs/DESIGN-online-badge.md section 3): the online dot of the other lists of people too, on initials and on a photo:
+ New call and the members "@" offers, and Invite and New group in Arabic (in English they are
+ AirGroupScreensSnapshotTest's). Light and dark in English left to right, light in Arabic right to left; at the scale of
+ the simulator they run on.
  */
 final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
     private var windows: [UIWindow] = []
@@ -17,10 +27,14 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
     private var kept: [AnyObject] = []
     private var directionBefore: [UISemanticContentAttribute] = []
     private var languageBefore: Any?
+    private var ownNodeBefore: AirNetworkState = .connecting
 
     override func setUp() {
         super.setUp()
         ThemeAppearance.closeProfile()
+        // The contacts are online only while our own node is.
+        ownNodeBefore = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
         languageBefore = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         directionBefore = [TestViewDirection.views, TestViewDirection.tables, TestViewDirection.collections]
         direction(.forceLeftToRight)
@@ -43,6 +57,7 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
             TestViewDirection.tables = directionBefore[1]
             TestViewDirection.collections = directionBefore[2]
         }
+        AirSelfNetwork.update(ownNodeBefore)
         super.tearDown()
     }
 
@@ -68,22 +83,19 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
             ]
             // One chat marked, as Send in a chat with a person picks it: the bar under the rows without its comment.
             let picker = ForwardPicker(title: String(localized: "air_forward_title"), chats: chats, tiles: tiles,
+                                       people: ["amina": people[0].key], submanagerObjects: try contacts(),
                                        privateOf: nil, oneChat: true, chosen: { _, _ in })
             _ = picker.tap(chats[1])
+            // The window of a picture is of no scene, where no screen appears: who is online is read as it does.
+            picker.beginAppearanceTransition(true, animated: false)
+            picker.endAppearanceTransition()
             return (picker, CGSize(width: 390, height: 520))
         }
     }
 
     func testTheGroupsOfAFileOpenedInKhandaq() {
         everySide { _, _ in
-            let directory = FileManager.default.temporaryDirectory
-                .appendingPathComponent("chat-pick-snapshot-\(UUID().uuidString)", isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
-            directories.append(directory)
-            let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
-            let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
-                                                                    encryptionKey: nil))
-            kept.append(realmManager)
+            let realmManager = try profile()
             let jpeg = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
             let state = OCTGroupPhotoState.photo(jpeg, setAt: 1_765_000_000)
             for (index, name) in ["Book club", "Lessons", "Friday circle"].enumerated() {
@@ -110,11 +122,103 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    // MARK: - People to choose from
+
+    /// The dot on the edge of a round tile, over a photo too, whole with its ring.
+    func testNewCall() {
+        everySide { _, style in
+            let theme = Theme(palette: KQPalette(theme: "air", black: false), dark: style == .dark)
+            return (FriendSelectController(theme: theme, submanagerObjects: try contacts()), CGSize(width: 390, height: 180))
+        }
+    }
+
+    func testTheMembersOfferedInAGroup() {
+        everySide { _, _ in
+            let members = people.enumerated().map { index, person in
+                AirGroupMember(peerId: UInt32(index + 1), name: person.name, publicKey: person.key, role: .user,
+                               isOnline: person.isOnline, lastSeen: 0, isSelf: false)
+            }
+            let controller = UIViewController()
+            controller.view.backgroundColor = KQColor.bg
+            let picker = AirMentionPickerView()
+            controller.view.addSubview(picker)
+            picker.translatesAutoresizingMaskIntoConstraints = false
+            NSLayoutConstraint.activate([
+                picker.leadingAnchor.constraint(equalTo: controller.view.leadingAnchor),
+                picker.trailingAnchor.constraint(equalTo: controller.view.trailingAnchor),
+                picker.bottomAnchor.constraint(equalTo: controller.view.bottomAnchor),
+            ])
+            picker.show(GroupMentionHelper.candidates(from: members, handles: GroupMentionHelper.handles(for: members), query: ""),
+                        photos: [people[1].key: GroupPhotoScreensTests.picture()])
+            return (controller, CGSize(width: 390, height: 460))
+        }
+    }
+
+    func testTheContactsToInvite() {
+        everySide([("ar", .light)]) { _, _ in
+            let page = AirScrollController()
+            page.loadViewIfNeeded()
+            let list = AirInviteListView()
+            list.configure(candidates: candidates)
+            page.addSection(nil, views: [list])
+            return (page, CGSize(width: 390, height: 320))
+        }
+    }
+
+    func testNewGroup() {
+        everySide([("ar", .light)]) { _, _ in
+            (AirNewGroupController(candidates: candidates), CGSize(width: 390, height: 844))
+        }
+    }
+
     // MARK: - Helpers
 
-    /// The screen `make` builds, drawn in English light and dark and in Arabic light.
-    private func everySide(_ make: (String, UIUserInterfaceStyle) throws -> (UIViewController, CGSize)) {
-        for (language, style) in [("en", UIUserInterfaceStyle.light), ("en", .dark), ("ar", .light)] {
+    private var candidates: [AirInviteCandidate] {
+        return people.enumerated().map { index, person in
+            AirInviteCandidate(friendNumber: Int32(index + 1), publicKey: person.key, name: person.name,
+                               isOnline: person.isOnline, isMember: false)
+        }
+    }
+
+    /// The people as the contacts of a profile, Bilal with a photo.
+    private func contacts() throws -> OCTSubmanagerObjects {
+        let realmManager = try profile()
+        for (index, person) in people.enumerated() {
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.friendNumber = Int32(index + 1)
+            friend.publicKey = person.key
+            friend.nickname = person.name
+            friend.name = person.name
+            friend.capabilities2 = ""
+            friend.connectionStatus = person.isOnline ? .UDP : .none
+            friend.isConnected = person.isOnline
+            if index == 1 {
+                friend.avatarData = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
+            }
+            realmManager.add(friend)
+        }
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        kept.append(objects)
+        return objects
+    }
+
+    /// An empty profile, removed after the test.
+    private func profile() throws -> OCTRealmManager {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chat-pick-snapshot-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        kept.append(realmManager)
+        return realmManager
+    }
+
+    /// The screen `make` builds, drawn on each of `sides`: in English light and dark and in Arabic light.
+    private func everySide(_ sides: [(String, UIUserInterfaceStyle)] = [("en", .light), ("en", .dark), ("ar", .light)],
+                           _ make: (String, UIUserInterfaceStyle) throws -> (UIViewController, CGSize)) {
+        for (language, style) in sides {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
             direction(language == "ar" ? .forceRightToLeft : .forceLeftToRight)

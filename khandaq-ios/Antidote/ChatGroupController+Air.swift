@@ -182,6 +182,7 @@ extension ChatGroupController {
         let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)
         let authorsBefore = AirGroupTranscript.authorFacts(of: groupMembers)
         groupMembers = members
+        mentionPicker.follow(members)
 
         let reach = counts.reach
         var voiceError: NSError?

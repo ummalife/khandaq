@@ -911,6 +911,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                              summary: ShareInboxStorage.summary(of: payload),
                              chats: targets.map { $0.chat },
                              tiles: tiles,
+                             people: MessageForwarder.people(of: targets),
+                             submanagerObjects: toxManager.objects,
                              privateOf: nil,
                              chosen: { [weak self] chats, comment in
                                  self?.deliverShare(payload, to: chats, comment: comment, targets: byId)

@@ -152,7 +152,9 @@ final class AirGroupMemberRow: UIControl {
     /// KHANDAQ (inbox #81): the photo of the contact the member is known as, the tile shows it (AirMemberPhotos).
     private(set) var photo: UIImage?
     private let tile = AirTileView(side: KQSize.tileRow)
-    private let dot = UIView()
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): the dot of the chat list on the tile of a member online,
+    /// ringed in the plate of the rows; none on your own tile, whose word stays.
+    private let dot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: KQSize.tileRow))
     private let nameLabel = AirKit.label(use: .personName, lines: 2)
     private let statusLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
     private let roleLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2, lines: 1)
@@ -171,12 +173,6 @@ final class AirGroupMemberRow: UIControl {
         accessibilityIdentifier = member.isSelf ? "air.group.member.self" : "air.group.member"
         isUserInteractionEnabled = opens
 
-        dot.backgroundColor = KQColor.live
-        dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
-        // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
-        // draws a border on continuous corners of half the side with straight ends past its circle.
-        dot.layer.cornerCurve = .circular
-        dot.layer.borderWidth = 2 * KQStroke.hairline
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
         roleLabel.accessibilityIdentifier = "air.group.member.role"
         roleLabel.setContentHuggingPriority(.required, for: .horizontal)
@@ -204,14 +200,12 @@ final class AirGroupMemberRow: UIControl {
             $0.size.equalTo(KQSize.tileRow)
         }
         dot.snp.makeConstraints {
-            $0.size.equalTo(KQSize.dot + 2 * KQStroke.hairline)
-            $0.trailing.equalTo(tile).offset(KQStroke.hairline)
-            $0.bottom.equalTo(tile).offset(KQStroke.hairline)
+            $0.size.equalTo(dot.outerSide)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
         }
-        applyDotBorder()
         arrange()
 
         if opens {
@@ -243,7 +237,6 @@ final class AirGroupMemberRow: UIControl {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        applyDotBorder()
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             arrange()
         }
@@ -271,9 +264,7 @@ final class AirGroupMemberRow: UIControl {
                                : .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
                            photo: photo)
         }
-        if dot.isHidden == member.isOnline {
-            dot.isHidden = !member.isOnline
-        }
+        dot.show(member.isOnline && !member.isSelf, animated: previous != nil)
         let name = member.isSelf ? String(localized: "air_group_member_you_format", NameDisplay.isolate(member.name)) : member.name
         if nameLabel.text != name {
             nameLabel.text = name
@@ -292,11 +283,6 @@ final class AirGroupMemberRow: UIControl {
         accessibilityValue = status
     }
 
-    /// The dot is cut out of the tile by a ring of the row's colour.
-    private func applyDotBorder() {
-        dot.layer.borderColor = airCGColor(KQColor.surface)
-    }
-
     @objc private func longPressed(_ recognizer: UILongPressGestureRecognizer) {
         if recognizer.state == .began {
             onLongPress?()
@@ -310,10 +296,13 @@ final class AirGroupMemberRow: UIControl {
 /// waits until they are online), and a round mark that fills when chosen. KHANDAQ (redesign v2, C06): the kit's invite
 /// row: the tile of a row (44) 14 in, the name of a person, under it the note or "online" in the live colour, at the end
 /// a round check in the action colour when chosen and a ring when not; a member of the group has the group's glyph there
-/// in the second ink, no check, and the name in the second ink.
+/// in the second ink, no check, and the name in the second ink. KHANDAQ (PRS-01, docs/DESIGN-online-badge.md sections 3
+/// and 4): the online dot on the tile; the row follows the contact in its place while the list is open.
 final class AirInviteRow: UIControl {
-    let candidate: AirInviteCandidate
+    /// The contact as of the last update (update(candidate:)).
+    private(set) var candidate: AirInviteCandidate
     private let tile = AirTileView(side: KQSize.tileRow)
+    let onlineDot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: KQSize.tileRow))
     private let nameLabel = AirKit.label(use: .personName, lines: 2)
     private let noteLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
     private let mark = AirRoundMark()
@@ -325,15 +314,7 @@ final class AirInviteRow: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = "air.invite.contact"
-        isEnabled = candidate.canInvite
 
-        tile.configure(style: .person(initials: AirInitials.from(candidate.name), tone: AirTone.index(for: candidate.publicKey)), photo: nil)
-        nameLabel.text = candidate.name
-        let reason = AirInviteList.note(for: candidate)
-        let note = reason ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
-        noteLabel.text = note
-        noteLabel.isHidden = (note ?? "").isEmpty
-        noteLabel.textColor = reason == nil && candidate.isOnline ? KQColor.live : KQColor.ink2
         memberGlyph.tintColor = KQColor.ink2
         memberGlyph.contentMode = .scaleAspectFit
         memberGlyph.isAccessibilityElement = false
@@ -346,6 +327,7 @@ final class AirInviteRow: UIControl {
         row.spacing = KQSpace.x12
         row.isUserInteractionEnabled = false
         addSubview(row)
+        addSubview(onlineDot)
 
         row.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
@@ -353,6 +335,10 @@ final class AirInviteRow: UIControl {
         }
         tile.snp.makeConstraints {
             $0.size.equalTo(KQSize.tileRow)
+        }
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(onlineDot.outerSide)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         mark.snp.makeConstraints {
             $0.size.equalTo(KQSize.icon)
@@ -363,8 +349,7 @@ final class AirInviteRow: UIControl {
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
         }
-        accessibilityLabel = candidate.name
-        apply()
+        showCandidate(animated: false)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -388,6 +373,31 @@ final class AirInviteRow: UIControl {
         apply()
     }
 
+    /// KHANDAQ (PRS-01): the same contact as they are now; a row whose contact did not change is not drawn again.
+    func update(candidate: AirInviteCandidate) {
+        guard candidate != self.candidate else {
+            return
+        }
+        self.candidate = candidate
+        showCandidate(animated: true)
+    }
+
+    /// What the row says of the contact: the name, the dot, and under the name why they are not offered, that the
+    /// invitation waits for them, or "online".
+    private func showCandidate(animated: Bool) {
+        isEnabled = candidate.canInvite
+        tile.configure(style: .person(initials: AirInitials.from(candidate.name), tone: AirTone.index(for: candidate.publicKey)), photo: nil)
+        onlineDot.show(candidate.isOnline, animated: animated)
+        nameLabel.text = candidate.name
+        let reason = AirInviteList.note(for: candidate)
+        let note = reason ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
+        noteLabel.text = note
+        noteLabel.isHidden = (note ?? "").isEmpty
+        noteLabel.textColor = reason == nil && candidate.isOnline ? KQColor.live : KQColor.ink2
+        accessibilityLabel = candidate.name
+        apply()
+    }
+
     private func apply() {
         let enabled = candidate.canInvite
         mark.isHidden = !enabled
@@ -402,7 +412,7 @@ final class AirInviteRow: UIControl {
             traits |= UIAccessibilityTraitNotEnabled
         }
         accessibilityTraits = traits
-        accessibilityValue = noteLabel.isHidden ? nil : noteLabel.text
+        accessibilityValue = AirInviteList.spokenNote(for: candidate)
     }
 }
 
@@ -641,13 +651,17 @@ final class AirSearchField: UIView, UITextFieldDelegate {
 // MARK: - Invitation list
 
 /// The contacts to invite, online first, with a search from eight contacts on. Used by "New group" and
-/// by "Invite" in the group dossier.
+/// by "Invite" in the group dossier. KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the order is the one the list opened
+/// with: who comes online or goes, or joins the group, changes their row where it stands.
 final class AirInviteListView: UIView {
     var onChange: (() -> Void)?
 
     /// The chosen contacts by key: a friend number is only a slot of this session.
     private(set) var selected = Set<String>()
+    /// In the order of the list.
     private var candidates: [AirInviteCandidate] = []
+    /// The rows the search shows now.
+    private var rows: [AirInviteRow] = []
     private let search = AirSearchField(placeholder: String(localized: "air_invite_search"))
     private let list = UIStackView()
     private let plate = UIView()
@@ -681,11 +695,41 @@ final class AirInviteListView: UIView {
     }
 
     func configure(candidates: [AirInviteCandidate]) {
-        self.candidates = candidates
+        let before = self.candidates
+        self.candidates = AirInviteList.arranged(candidates, keeping: before)
         let invitable = Set(candidates.filter { $0.canInvite }.map { $0.publicKey })
         selected = selected.intersection(invitable)
         search.isHidden = candidates.count < AirInviteListView.searchFrom
-        reload()
+        let samePeople = before.count == candidates.count && zip(before, self.candidates).allSatisfy {
+            $0.publicKey == $1.publicKey && $0.name == $1.name
+        }
+        if samePeople && !candidates.isEmpty {
+            updateRows()
+        }
+        else {
+            reload()
+        }
+    }
+
+    /// KHANDAQ (PRS-01): the contacts online now, by key in upper case: those who came online or went say it in their
+    /// rows, and no other row is drawn again.
+    func show(online keys: Set<String>) {
+        candidates = candidates.map { $0.with(isOnline: keys.contains($0.publicKey.uppercased())) }
+        updateRows()
+    }
+
+    /// The contacts as they are now in the rows they have.
+    private func updateRows() {
+        let now = Dictionary(candidates.map { ($0.publicKey, $0) }, uniquingKeysWith: { first, _ in first })
+        for row in rows {
+            guard let candidate = now[row.candidate.publicKey] else {
+                continue
+            }
+            row.update(candidate: candidate)
+            if row.isSelected != selected.contains(candidate.publicKey) {
+                row.isSelected = !row.isSelected
+            }
+        }
     }
 
     var chosen: [AirInviteCandidate] {
@@ -705,8 +749,8 @@ final class AirInviteListView: UIView {
 
     private func reload() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let shown = AirInviteList.arranged(candidates, query: search.text)
-        var rows: [UIView] = []
+        let shown = AirInviteList.matching(candidates, query: search.text)
+        rows = []
         for candidate in shown {
             let row = AirInviteRow(candidate: candidate)
             row.isSelected = selected.contains(candidate.publicKey)

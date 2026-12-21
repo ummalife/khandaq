@@ -1198,9 +1198,18 @@ final class AirCommandIdRow: UIControl {
 final class AirOnlineDot: UIView {
     static let side: CGFloat = KQSize.presenceDot + 2 * KQStroke.focus
 
+    /// KHANDAQ (PRS-01, design/DESIGN.md, "The online dot where people are listed or chosen"): the side of the dot on a
+    /// tile `side` wide: the presence dot, and a quarter of the side where the tile is smaller (11 on 44, 10 on 40).
+    static func side(onTile side: CGFloat) -> CGFloat {
+        return min(KQSize.presenceDot, side / 4)
+    }
+
     /// The side of the dot with its ring.
     let outerSide: CGFloat
     private let ring: UIColor
+    /// Counts the calls of show(_:animated:): a fade that another one overtook ends nothing.
+    private var fades = 0
+    private var isLeaving = false
 
     init(ring: UIColor = KQColor.bg, dot: CGFloat = KQSize.presenceDot) {
         self.ring = ring
@@ -1224,6 +1233,46 @@ final class AirOnlineDot: UIView {
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         layer.borderColor = airCGColor(ring)
+    }
+
+    /// Whether the dot shows: one that comes in does, one that fades away does not.
+    var isShown: Bool {
+        return !isHidden && !isLeaving
+    }
+
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): the dot comes or goes: with a fade of the `tap` time
+    /// where the row or the bar showed the person already (`animated`), at once elsewhere, with reduced motion and out
+    /// of a window. The last call holds, whatever fades still.
+    func show(_ shown: Bool, animated: Bool) {
+        guard shown != isShown || !animated else {
+            return
+        }
+        fades += 1
+        guard animated, window != nil, !UIAccessibilityIsReduceMotionEnabled() else {
+            layer.removeAllAnimations()
+            isLeaving = false
+            alpha = 1
+            isHidden = !shown
+            return
+        }
+        if isHidden {
+            alpha = 0
+            isHidden = false
+        }
+        isLeaving = !shown
+        let fade = fades
+        UIView.animate(withDuration: KQMotion.tap, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction],
+                       animations: {
+                           self.alpha = shown ? 1 : 0
+                       },
+                       completion: { _ in
+                           guard fade == self.fades, self.isLeaving else {
+                               return
+                           }
+                           self.isLeaving = false
+                           self.isHidden = true
+                           self.alpha = 1
+                       })
     }
 }
 
@@ -1291,7 +1340,7 @@ final class AirContactRow: UIControl {
     let person: AirContactPerson
     private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
-    private let dot = AirOnlineDot()
+    private let dot = AirOnlineDot(ring: KQColor.surface, dot: AirOnlineDot.side(onTile: KQSize.tileRow))
     private let nameLabel = AirKit.label(.body, weight: 600, color: KQColor.ink, lines: 0)
     private let reachView = AirReachView()
 
@@ -1323,7 +1372,7 @@ final class AirContactRow: UIControl {
             $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         dot.snp.makeConstraints {
-            $0.size.equalTo(AirOnlineDot.side)
+            $0.size.equalTo(dot.outerSide)
             $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         snp.makeConstraints {

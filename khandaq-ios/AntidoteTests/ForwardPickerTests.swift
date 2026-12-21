@@ -106,6 +106,20 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertEqual(after.map { $0.title }, ["Saved Messages", "Amina", "Bilal"])
     }
 
+    /// KHANDAQ (PRS-01, inbox #127, docs/DESIGN-online-badge.md section 3): whose presence the rows show: the contact of
+    /// each person's chat, those without a conversation too, of no group and not of Saved Messages.
+    func testThePeopleOfThePickerAreTheContactsOfTheirChats() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        _ = try bed.friend(name: "Bilal", key: String(repeating: "B2", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        _ = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        XCTAssertEqual(targets.count, 4)
+        XCTAssertEqual(MessageForwarder.people(of: targets), [aminaChat.uniqueIdentifier: String(repeating: "A1", count: 32),
+                                                              String(repeating: "B2", count: 32): String(repeating: "B2", count: 32)])
+    }
+
     // MARK: - Choosing
 
     func testATapMarksARowAndTheBarCountsThem() {

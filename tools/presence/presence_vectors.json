@@ -1645,7 +1645,7 @@
     "setting": "everyone",
     "ownNodeOnline": true,
     "searching": false,
-    "byPresence": true,
+    "byPresence": false,
     "emptyOnline": "noOnline"
    },
    {
@@ -1653,7 +1653,7 @@
     "setting": "contacts",
     "ownNodeOnline": true,
     "searching": false,
-    "byPresence": true,
+    "byPresence": false,
     "emptyOnline": "noOnline"
    },
    {
@@ -1685,7 +1685,7 @@
     "setting": "everyone",
     "ownNodeOnline": true,
     "searching": true,
-    "byPresence": true,
+    "byPresence": false,
     "emptyOnline": "noMatch"
    },
    {

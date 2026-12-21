@@ -20,9 +20,11 @@ Paths below are short: Android under
 | The filters | `AirModel.Filter` ALL, REQUESTS, TRANSIT, FAVORITES; the pills and the swipe in that order (`AirModel.java:31-67`) | `AirFilter` all, requests, transit, favorites, the same order (`AirListModel.swift:14-25`) | `Air::Filter` All, Requests, Transit, Favorites; the pills Requests, In transit, Favorites, All the resting state without a pill (`model/air/airmodel.h:41-53`, `airmodel.cpp:121-150`) |
 | A filter is kept | by its name over a recreation (`AirFragment` `STATE_FILTER`) | for the life of the process (`AirFilter.current`) | by its name (`filterName`, `filterFromName`) |
 | A person's presence | `AirModel.Reach`: DIRECT (UDP) and RELAY (TCP) are live (`Reach.isLive`); while our own node is not online nothing is known (`Reach.known`, OWN_NODE) | `AirReach`, `known(ownNode:)` (`AirListModel.swift:284-330`) | `Air::Reach`, `isLive`, `unknown` (`model/air/airmodel.h:91-160`) |
-| Sections | Pinned, Requests, Online now, Offline, Saved Messages; while our node is not online one section, Chats (`AirModel.Entry.section`) | the same | the same |
+| Sections | Pinned, Requests, Online now, Offline, Saved Messages; while our node is not online one section, Chats (`AirModel.Entry.section`); Online now and Offline go next (DESIGN-online-badge.md §4, O5) | the same; they go first | the same; they go later |
 
-Nothing in any client filters by presence today: the sections Online now and Offline sort, they do not hide.
+Nothing in any client filters by presence today: the sections Online now and Offline sort, they do not hide. Since
+22.12.2026 they leave All on every client, iOS first (DESIGN-online-badge.md §4, O5): presence shows by the dot and by
+this filter, and no row moves as somebody comes online.
 
 ## 1. The filters and their order
 

@@ -97,16 +97,64 @@ enum MessageSearchHighlighter {
         return found
     }
 
+    /// KHANDAQ (21.12.2026): what a message is searched by, as it is stored: its text, or the name of its file.
+    enum Searched {
+        case text(String)
+        case fileName(String)
+    }
+
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 2): what a message is searched by: a text by its words, a
-    /// file by its name; nil for a line of the service, which is never found, and for anything else.
+    /// file by its name; nil for a line of the service, which is never found, and for anything else. KHANDAQ (21.12.2026,
+    /// section 2 rule 2): a text by the words its bubble shows (shownWords); it was the text as stored, so a reply was
+    /// found by the words of its quote, and "KQ" found every reply by its markup.
     static func searchedWords(of message: OCTMessageAbstract) -> String? {
+        return searched(of: message).map(words(of:))
+    }
+
+    /// KHANDAQ (21.12.2026): what `message` is searched by as it is stored, nil as for searchedWords. The steps read it
+    /// for every message on the main thread as a search opens (ChatSearchStepper), and take the words out of it off
+    /// that thread (`words(of:)`), as they fold them.
+    static func searched(of message: OCTMessageAbstract) -> Searched? {
         if message.isInvalidated || message.groupSystemMessage {
             return nil
         }
         if let text = message.messageText?.text {
-            return text
+            return .text(text)
         }
-        return message.messageFile?.fileName
+        if let name = message.messageFile?.fileName {
+            return .fileName(name)
+        }
+        return nil
+    }
+
+    /// KHANDAQ (21.12.2026): the words `searched` is found by: those the bubble of a text shows (shownWords), the name
+    /// of a file as it is. No Realm here: any thread.
+    static func words(of searched: Searched) -> String {
+        switch searched {
+            case .text(let text):
+                return shownWords(ofText: text)
+            case .fileName(let name):
+                return name
+        }
+    }
+
+    /// KHANDAQ (21.12.2026, docs/CHAT-SEARCH.md section 2 rule 2, as Android's ChatSearchWords): the words the bubble of
+    /// a text stored as `text` shows: without the header and the quote of a reply, or the block of the members it
+    /// mentions, whose names stand in the words (GroupMentionHelper.parse); without the header lines of a forward, which
+    /// the bubble draws over the words (ForwardHeaders.parse; a header no words follow is words); a place by its
+    /// coordinates. Taken for every message of a conversation as its search opens, so only what the start of the words
+    /// tells is read: a place in the legacy form ("my Location:", a regular expression) and the marks of a format that
+    /// the bubble hides stay as they were written.
+    static func shownWords(ofText text: String) -> String {
+        let body = GroupMentionHelper.parse(text).bodyText
+        if let place = LocationMessage.parseSent(body) {
+            return LocationMessage.coordinatesText(latitude: place.latitude, longitude: place.longitude)
+        }
+        let start = body.unicodeScalars.first { $0 != " " && $0 != "\t" }
+        guard start == ForwardHeaders.mark.unicodeScalars.first else {
+            return body
+        }
+        return ForwardHeaders.parse(body)?.words ?? body
     }
 
     static func messageMatches(_ message: OCTMessageAbstract, query: String) -> Bool {

@@ -113,16 +113,19 @@ final class ChatSearchStepper {
     /// whole conversation, the newest first, for the query and the number of messages they were looked through for.
     private var found: (query: String, total: Int, indices: [Int])?
     private var isRefreshPending = false
-    /// KHANDAQ (inbox #114): the words each message is searched by, the newest first (nil for a line of the service),
-    /// read on the main thread once for the number of messages; the queries are matched against them off it.
-    private var corpus: (total: Int, words: [String?])?
+    /// KHANDAQ (inbox #114): what each message is searched by, the newest first (nil for a line of the service), read
+    /// on the main thread once for the number of messages; the queries are matched against it off that thread.
+    /// KHANDAQ (21.12.2026): as stored (MessageSearchHighlighter.searched): the words the bubble shows are taken out of
+    /// it off the main thread, with the folding; taken on it, those of 20 000 replies held it 178 ms (a Debug build).
+    private var corpus: (total: Int, searched: [MessageSearchHighlighter.Searched?])?
     private let matcher = DispatchQueue(label: "khandaq.chat.search", qos: .userInitiated)
     /// The query being looked through, and the work doing it; a newer query cancels it.
     private var pending: DispatchWorkItem?
     private var ticket = 0
     /// How long the typing of a query rests before it is looked through.
     static let typingRest: TimeInterval = 0.25
-    /// The words of `corpus` folded (ChatSearchFolding), once for their number: read and written on `matcher` only.
+    /// The words of `corpus` (MessageSearchHighlighter.words) folded (ChatSearchFolding), once for their number: read
+    /// and written on `matcher` only.
     private var foldedOnMatcher: (total: Int, words: [NSString?])?
 
     init() {
@@ -140,11 +143,12 @@ final class ChatSearchStepper {
         found = nil
         corpus = nil
         refresh()
-        // The words folded off the main thread as the search opens, so that the first query finds them ready.
+        // The words taken out and folded off the main thread as the search opens, so that the first query finds them
+        // ready.
         if let host = host {
-            let words = corpusWords(of: host)
+            let searched = corpusSearched(of: host)
             matcher.async { [weak self] in
-                _ = self?.lookThroughOnMatcher(words, query: "", cancelled: { false })
+                _ = self?.lookThroughOnMatcher(searched, query: "", cancelled: { false })
             }
         }
     }
@@ -180,7 +184,7 @@ final class ChatSearchStepper {
             refresh()
             return
         }
-        let words = corpusWords(of: host)
+        let searched = corpusSearched(of: host)
         ticket += 1
         let mine = ticket
         var work: DispatchWorkItem?
@@ -188,14 +192,14 @@ final class ChatSearchStepper {
             guard let work = work else {
                 return
             }
-            let indices = self?.lookThroughOnMatcher(words, query: query, cancelled: { work.isCancelled })
+            let indices = self?.lookThroughOnMatcher(searched, query: query, cancelled: { work.isCancelled })
             DispatchQueue.main.async {
                 guard let self = self, self.ticket == mine, !work.isCancelled, let indices = indices, self.isOpen,
                       let host = self.host, host.searchQuery == query else {
                     return
                 }
                 self.pending = nil
-                self.found = (query, words.count, indices)
+                self.found = (query, searched.count, indices)
                 if bringUp, self.stepped == nil, let newest = indices.first,
                    let message = host.searchMessages.object(at: newest) {
                     self.go(to: message, at: newest, of: host)
@@ -234,34 +238,37 @@ final class ChatSearchStepper {
         ticket += 1
     }
 
-    /// The words each message of the conversation is searched by, the newest first, read once for their number.
-    private func corpusWords(of host: ChatSearchStepperHost) -> [String?] {
+    /// What each message of the conversation is searched by as stored, the newest first, read once for their number.
+    private func corpusSearched(of host: ChatSearchStepperHost) -> [MessageSearchHighlighter.Searched?] {
         let messages = host.searchMessages
         if let corpus = corpus, corpus.total == messages.count {
-            return corpus.words
+            return corpus.searched
         }
-        var words: [String?] = []
-        words.reserveCapacity(messages.count)
+        var searched: [MessageSearchHighlighter.Searched?] = []
+        searched.reserveCapacity(messages.count)
         for index in 0..<messages.count {
-            words.append(MessageSearchHighlighter.searchedWords(of: messages[index]))
+            searched.append(MessageSearchHighlighter.searched(of: messages[index]))
         }
-        corpus = (messages.count, words)
-        return words
+        corpus = (messages.count, searched)
+        return searched
     }
 
-    /// On `matcher`: the words folded once for their number, then the query looked for in them; nil when cancelled.
-    private func lookThroughOnMatcher(_ words: [String?], query: String, cancelled: () -> Bool) -> [Int]? {
-        if foldedOnMatcher?.total != words.count {
+    /// On `matcher`: the words of each message taken out and folded once for their number, then the query looked for
+    /// in them; nil when cancelled.
+    private func lookThroughOnMatcher(_ searched: [MessageSearchHighlighter.Searched?], query: String,
+                                      cancelled: () -> Bool) -> [Int]? {
+        if foldedOnMatcher?.total != searched.count {
             var folded: [NSString?] = []
-            folded.reserveCapacity(words.count)
-            for (index, one) in words.enumerated() {
+            folded.reserveCapacity(searched.count)
+            for (index, one) in searched.enumerated() {
                 if index % 256 == 0, cancelled() {
                     return nil
                 }
                 // A string of Foundation's own, its UTF-16 kept, not a Swift string bridged at each look.
-                folded.append(one.map { NSString(string: ChatSearchFolding.fold($0)) })
+                let words = one.map(MessageSearchHighlighter.words(of:))
+                folded.append(words.map { NSString(string: ChatSearchFolding.fold($0)) })
             }
-            foldedOnMatcher = (words.count, folded)
+            foldedOnMatcher = (searched.count, folded)
         }
         guard let folded = foldedOnMatcher?.words else {
             return nil

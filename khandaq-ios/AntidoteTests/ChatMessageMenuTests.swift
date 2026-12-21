@@ -765,6 +765,215 @@ final class ChatMessageMenuCardTests: XCTestCase {
 }
 
 /**
+ KHANDAQ (inbox #186, 21.12.2026; design/DESIGN.md, "Under the menu only the message is clear"): what the dim of the menu
+ of a message covers is blurred with it, all of the menu's view, by a Gaussian of 9.5 points with its edges clamped. The
+ blur comes and goes with the dim, and it is of the log as it is now. Its pictures are ChatContextMenuSnapshotTest's.
+ */
+final class ChatMenuBlurTests: XCTestCase {
+    private var window: UIWindow?
+    private var popup: ChatReactionPopup?
+
+    override func tearDown() {
+        popup?.dismiss(animated: false)
+        popup = nil
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    /// The step from black to white in the middle of a screen comes out as the rise of a Gaussian of 9.5 points, alike
+    /// at the top, in the middle and at the bottom, and both sides keep their colour to the edges of the screen. The
+    /// dim and the menu over the screen are not in it.
+    func testTheScreenUnderTheDimGoesThroughAGaussianWithItsEdgesClamped() throws {
+        let host = screen()
+        white(CGRect(x: 200, y: 0, width: 200, height: 800), in: host)
+        openMenu(in: host)
+
+        let blur = try XCTUnwrap(ChatMenuBlurTests.blur(in: host), "the screen is not blurred")
+        XCTAssertEqual(blur.frame, host.bounds)
+        XCTAssertTrue(host.subviews.suffix(2).first === blur, "the blur does not stand right under the dim")
+        let picture = try XCTUnwrap(blur.blurred)
+        XCTAssertTrue(blur.layer.contents as AnyObject === picture)
+        XCTAssertEqual([picture.width, picture.height], [400, 800], "one pixel a point")
+        for y in [0, 400, 799] {
+            let line = ChatMenuBlurTests.line(of: picture, y: y)
+            XCTAssertEqual([line.first, line.last], [0, 255], "an edge took another colour in row \(y)")
+            let rise = ChatMenuBlurTests.rise(of: line)
+            XCTAssertEqual(rise.at, 200, accuracy: 0.5, "row \(y)")
+            XCTAssertEqual(rise.deviation, 9.5, accuracy: 0.1, "row \(y)")
+        }
+    }
+
+    /// The radius comes from the screen as it is by steps, in the time and on the curve of the dim, and goes back with
+    /// it; then nothing of the menu is left. A menu that goes without moving takes the blur with it at once.
+    func testTheBlurComesAndGoesWithTheDim() throws {
+        let host = screen()
+        white(CGRect(x: 200, y: 0, width: 200, height: 800), in: host)
+        openMenu(in: host)
+
+        let reduced = UIAccessibilityIsReduceMotionEnabled()
+        let blur = try XCTUnwrap(ChatMenuBlurTests.blur(in: host), "the screen is not blurred")
+        let dim = try XCTUnwrap(host.subviews.last)
+        XCTAssertEqual(blur.alpha, 1)
+        XCTAssertEqual(dim.backgroundColor, UIColor.black.withAlphaComponent(0.28))
+        let dims = (dim.layer.animationKeys() ?? []).compactMap { dim.layer.animation(forKey: $0) }
+        XCTAssertFalse(dims.isEmpty, "the dim came at once")
+        for animation in dims {
+            XCTAssertEqual(animation.duration, ChatMenuMotion.appearing(reduceMotion: reduced).duration, accuracy: 0.001)
+        }
+        try assertTheRadiusGoes(through: [0, 3.46, 6.48, 9.49], showing: [0, 1, 1], of: blur,
+                                over: ChatMenuMotion.appearing(reduceMotion: reduced).duration, on: [0.2, 0.8, 0.2, 1])
+
+        popup?.dismiss(animated: true)
+        XCTAssertEqual(blur.alpha, 0)
+        XCTAssertEqual(dim.backgroundColor, UIColor.black.withAlphaComponent(0))
+        try assertTheRadiusGoes(through: [9.49, 6.48, 3.46, 0], showing: [1, 1, 0], of: blur,
+                                over: ChatMenuMotion.going(reduceMotion: reduced).duration, on: [0, 0, 0.58, 1])
+        let gone = expectation(for: NSPredicate { _, _ in host.subviews.count == 1 }, evaluatedWith: nil)
+        wait(for: [gone], timeout: 5)
+
+        openMenu(in: host)
+        XCTAssertNotNil(ChatMenuBlurTests.blur(in: host))
+        popup?.dismiss(animated: false)
+        XCTAssertEqual(host.subviews.count, 1, "the menu left something behind")
+    }
+
+    /// The log under the menu is the live log: once it scrolls, or something in it changes in its place, it is drawn
+    /// again, without the dim and the menu over it; as the menu goes it is left as it was.
+    func testTheBlurIsOfTheLogAsItIsNow() throws {
+        let host = screen()
+        let log = UIScrollView(frame: host.bounds)
+        log.contentInsetAdjustmentBehavior = .never
+        log.contentSize = CGSize(width: 400, height: 1600)
+        let below = white(CGRect(x: 0, y: 400, width: 400, height: 1200), in: log)
+        host.addSubview(log)
+        openMenu(in: host)
+
+        let blur = try XCTUnwrap(ChatMenuBlurTests.blur(in: host), "the screen is not blurred")
+        func rise() throws -> (at: Double, deviation: Double) {
+            return ChatMenuBlurTests.rise(of: ChatMenuBlurTests.column(of: try XCTUnwrap(blur.blurred), x: 200))
+        }
+        XCTAssertEqual(try rise().at, 400, accuracy: 0.5)
+
+        log.contentOffset = CGPoint(x: 0, y: 150)
+        waitForAnotherPicture(of: blur, "the log scrolled under a blur of it as it was")
+        XCTAssertEqual(try rise().at, 250, accuracy: 0.5)
+        XCTAssertEqual(try rise().deviation, 9.5, accuracy: 0.1, "the menu is in the picture under it")
+
+        below.backgroundColor = .black
+        waitForAnotherPicture(of: blur, "what changed in its place is not in the blur")
+        XCTAssertEqual(ChatMenuBlurTests.column(of: try XCTUnwrap(blur.blurred), x: 200).max(), 0)
+
+        popup?.dismiss(animated: true)
+        let last = blur.blurred
+        below.backgroundColor = .white
+        RunLoop.current.run(until: Date().addingTimeInterval(AirMenuBlurView.drawnAgainAfter + 0.2))
+        XCTAssertTrue(blur.blurred === last, "drawn again after the menu went")
+    }
+
+    /// The bar of reactions by itself leaves no message out of its dim: the screen is dimmed alone, as before.
+    func testTheBarOfReactionsByItselfBlursNothing() {
+        let host = screen()
+        let popup = ChatReactionPopup()
+        popup.present(in: host, aboveRect: CGRect(x: 40, y: 300, width: 200, height: 60), currentEmoji: nil, dark: false,
+                      onPick: { _ in })
+        self.popup = popup
+        XCTAssertNil(ChatMenuBlurTests.blur(in: host))
+        XCTAssertEqual(host.subviews.last?.backgroundColor, UIColor.black.withAlphaComponent(0.28))
+    }
+
+    // MARK: - Helpers
+
+    /// The radii `radii` (their deviations) and the opacities `opacities`, one after another, `time` long on `curve`.
+    private func assertTheRadiusGoes(through radii: [Double], showing opacities: [Double], of blur: AirMenuBlurView,
+                                     over time: TimeInterval, on curve: [Float], line: UInt = #line) throws {
+        let radius = try XCTUnwrap(blur.layer.animation(forKey: "radius") as? CAKeyframeAnimation, line: line)
+        let shown = try XCTUnwrap(blur.layer.animation(forKey: "shown") as? CAKeyframeAnimation, line: line)
+        XCTAssertEqual((shown.values ?? []).compactMap { ($0 as? NSNumber)?.doubleValue }, opacities, line: line)
+        for animation in [radius, shown] {
+            XCTAssertEqual(animation.duration, time, line: line)
+            var (first, second) = ([Float](repeating: 0, count: 2), [Float](repeating: 0, count: 2))
+            animation.timingFunction?.getControlPoint(at: 1, values: &first)
+            animation.timingFunction?.getControlPoint(at: 2, values: &second)
+            for (point, expected) in zip(first + second, curve) {
+                XCTAssertEqual(point, expected, accuracy: 0.001, line: line)
+            }
+        }
+        let pictures = (radius.values ?? []).map { $0 as! CGImage }
+        XCTAssertEqual(pictures.count, radii.count, line: line)
+        for (picture, expected) in zip(pictures, radii) {
+            let rise = ChatMenuBlurTests.rise(of: ChatMenuBlurTests.line(of: picture, y: 400))
+            XCTAssertEqual(rise.deviation, expected, accuracy: 0.1, line: line)
+        }
+    }
+
+    /// Runs the main loop until `blur` draws the screen again, 5 seconds at most.
+    private func waitForAnotherPicture(of blur: AirMenuBlurView, _ says: String, line: UInt = #line) {
+        let before = blur.blurred
+        let end = Date().addingTimeInterval(5)
+        while blur.blurred === before, Date() < end {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertFalse(blur.blurred === before, says, line: line)
+    }
+
+    /// A black screen of 400 by 800 points.
+    private func screen() -> UIView {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        host.backgroundColor = .black
+        let window = UIWindow(frame: host.frame)
+        window.addSubview(host)
+        window.isHidden = false
+        self.window = window
+        return host
+    }
+
+    @discardableResult
+    private func white(_ frame: CGRect, in view: UIView) -> UIView {
+        let part = UIView(frame: frame)
+        part.backgroundColor = .white
+        view.addSubview(part)
+        return part
+    }
+
+    private func openMenu(in host: UIView) {
+        let popup = ChatReactionPopup()
+        let reply = ChatContextMenuAction(title: "Reply", systemImageName: "arrowshape.turn.up.left") {}
+        popup.presentMenu(in: host, aroundRect: CGRect(x: 100, y: 300, width: 200, height: 60), currentEmoji: nil,
+                          dark: false, actions: [reply], onPick: { _ in })
+        self.popup = popup
+    }
+
+    private static func blur(in host: UIView) -> AirMenuBlurView? {
+        return host.subviews.compactMap { $0 as? AirMenuBlurView }.first
+    }
+
+    /// How light the pixels of a row and of a column of `picture` are, 0 to 255: the red of each.
+    private static func line(of picture: CGImage, y: Int) -> [Int] {
+        let pixels = ChatWallpaperPhotos.pixels(picture)
+        return (0..<picture.width).map { KQDerive.channels(pixels[y * picture.width + $0]).red }
+    }
+
+    private static func column(of picture: CGImage, x: Int) -> [Int] {
+        let pixels = ChatWallpaperPhotos.pixels(picture)
+        return (0..<picture.height).map { KQDerive.channels(pixels[$0 * picture.width + x]).red }
+    }
+
+    /// Where `line` turns from dark to light, and the deviation of its turn, 0 for a step: a step through a Gaussian
+    /// rises as the Gaussian does.
+    private static func rise(of line: [Int]) -> (at: Double, deviation: Double) {
+        let steps = (1..<line.count).map { (at: Double($0), by: Double(line[$0] - line[$0 - 1])) }
+        let whole = steps.reduce(0) { $0 + $1.by }
+        guard whole != 0 else {
+            return (0, 0)
+        }
+        let at = steps.reduce(0) { $0 + $1.at * $1.by } / whole
+        let variance = steps.reduce(0) { $0 + ($1.at - at) * ($1.at - at) * $1.by } / whole
+        return (at, max(0, variance).squareRoot())
+    }
+}
+
+/**
  KHANDAQ (wave 1, 30.11.2026): when a read receipt and a delivery receipt came, kept by objcTox for the footer of the
  menu. A receipt that moves the friend's watermark gives every message it covered its moment, the first that did; a
  message read before these moments were kept has none; a delivery keeps its first moment; removing the chat forgets

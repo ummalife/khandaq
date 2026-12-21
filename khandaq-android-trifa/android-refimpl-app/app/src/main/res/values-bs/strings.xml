@@ -521,8 +521,6 @@
     <string name="maintenance_show_passwords_title">Prikaži lozinke</string>
     <string name="maintenance_show_passwords_confirm">Da, prikaži lozinke kao običan tekst</string>
     <string name="set_password_setup_failed">Lozinku nije bilo moguće postaviti. Pokušajte ponovo.</string>
-    <string name="power_charging_connected">Punjač je priključen</string>
-    <string name="power_charging_disconnected">Punjač je isključen</string>
     <string name="import_toxsave_ok_title">Profil je uvezen</string>
     <string name="import_toxsave_ok_message">Uvoz je završen. Aplikacija će se sada ponovo pokrenuti.</string>
     <string name="import_toxsave_in_progress">Uvoz profila</string>

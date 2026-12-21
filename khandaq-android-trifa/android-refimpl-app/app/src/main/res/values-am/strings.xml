@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">የይለፍ ቃላትን አሳይ</string>
     <string name="maintenance_show_passwords_confirm">አዎ፣ የይለፍ ቃላትን በግልጽ ጽሑፍ አሳይ</string>
     <string name="set_password_setup_failed">የይለፍ ቃሉን ማዘጋጀት አልተቻለም። እንደገና ይሞክሩ።</string>
-    <string name="power_charging_connected">ቻርጀር ተገናኝቷል</string>
-    <string name="power_charging_disconnected">ቻርጀር ተነቅሏል</string>
     <string name="import_toxsave_ok_title">መገለጫው ገብቷል</string>
     <string name="import_toxsave_ok_message">ማስመጣቱ ተጠናቋል። መተግበሪያው አሁን ዳግም ይጀምራል።</string>
     <string name="import_toxsave_in_progress">መገለጫውን በማስመጣት ላይ</string>

@@ -521,8 +521,6 @@
     <string name="maintenance_show_passwords_title">Mostrar senhas</string>
     <string name="maintenance_show_passwords_confirm">Sim, mostrar as senhas em texto legível</string>
     <string name="set_password_setup_failed">Não foi possível definir a senha. Tente novamente.</string>
-    <string name="power_charging_connected">Carregador conectado</string>
-    <string name="power_charging_disconnected">Carregador desconectado</string>
     <string name="import_toxsave_ok_title">Perfil importado</string>
     <string name="import_toxsave_ok_message">Importação concluída. O app vai reiniciar agora.</string>
     <string name="import_toxsave_in_progress">Importando o perfil</string>

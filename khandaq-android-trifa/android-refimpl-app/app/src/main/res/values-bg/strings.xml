@@ -187,8 +187,6 @@
     <string name="maintenance_export_ready">Експортът завърши</string>
     <string name="maintenance_export_failed">Експортът неуспешен</string>
     <string name="set_password_setup_failed">Паролата не можа да бъде зададена. Опитайте отново.</string>
-    <string name="power_charging_connected">Зарядното е свързано</string>
-    <string name="power_charging_disconnected">Зарядното е изключено</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

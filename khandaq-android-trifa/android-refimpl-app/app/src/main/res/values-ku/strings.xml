@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Şîfreyan nîşan bidin</string>
     <string name="maintenance_show_passwords_confirm">Erê, şîfreyan bi nivîsa vekirî nîşan bidin</string>
     <string name="set_password_setup_failed">Şîfre nehat danîn. Dîsa biceribînin.</string>
-    <string name="power_charging_connected">Şarjker girêdayî ye</string>
-    <string name="power_charging_disconnected">Şarjker qut bû</string>
     <string name="import_toxsave_ok_title">Profîl hate têxistin</string>
     <string name="import_toxsave_ok_message">Têxistin qediya. Sepan dê niha ji nû ve dest pê bike.</string>
     <string name="import_toxsave_in_progress">Profîl tê têxistin</string>

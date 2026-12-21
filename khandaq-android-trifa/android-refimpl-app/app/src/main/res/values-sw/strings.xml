@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Onyesha manenosiri</string>
     <string name="maintenance_show_passwords_confirm">Ndiyo, onyesha manenosiri kama maandishi wazi</string>
     <string name="set_password_setup_failed">Imeshindwa kuweka nenosiri. Jaribu tena.</string>
-    <string name="power_charging_connected">Chaja imeunganishwa</string>
-    <string name="power_charging_disconnected">Chaja imetenganishwa</string>
     <string name="import_toxsave_ok_title">Wasifu umeletwa</string>
     <string name="import_toxsave_ok_message">Kuleta kumekamilika. Programu itaanzishwa upya sasa.</string>
     <string name="import_toxsave_in_progress">Inaleta wasifu</string>

@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Parollary görkez</string>
     <string name="maintenance_show_passwords_confirm">Hawa, parollary açyk tekstde görkez</string>
     <string name="set_password_setup_failed">Paroly goýup bolmady. Täzeden synanyşyň.</string>
-    <string name="power_charging_connected">Zarýad beriji birikdirildi</string>
-    <string name="power_charging_disconnected">Zarýad beriji aýryldy</string>
     <string name="import_toxsave_ok_title">Profil import edildi</string>
     <string name="import_toxsave_ok_message">Import tamamlandy. Programma häzir täzeden başlar.</string>
     <string name="import_toxsave_in_progress">Profil import edilýär</string>

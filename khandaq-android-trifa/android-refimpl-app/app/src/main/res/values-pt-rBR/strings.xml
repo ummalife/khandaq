@@ -196,8 +196,6 @@
     <string name="maintenance_export_ready">Exportação concluída</string>
     <string name="maintenance_export_failed">Falha na exportação</string>
     <string name="set_password_setup_failed">Não foi possível definir a senha. Tente novamente.</string>
-    <string name="power_charging_connected">Carregador conectado</string>
-    <string name="power_charging_disconnected">Carregador desconectado</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

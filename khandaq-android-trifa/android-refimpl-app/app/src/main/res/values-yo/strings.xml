@@ -509,8 +509,6 @@
     <string name="maintenance_show_passwords_title">Fi àwọn ọ̀rọ̀ aṣínà hàn</string>
     <string name="maintenance_show_passwords_confirm">Bẹ́ẹ̀ ni, fi àwọn ọ̀rọ̀ aṣínà hàn ní ọ̀rọ̀ tí a lè kà</string>
     <string name="set_password_setup_failed">A kò lè ṣètò ọ̀rọ̀ aṣínà. Ẹ tún gbìyànjú.</string>
-    <string name="power_charging_connected">Ẹ̀rọ chaja ti sopọ̀</string>
-    <string name="power_charging_disconnected">Ẹ̀rọ chaja ti yọ kúrò</string>
     <string name="import_toxsave_ok_title">A ti kó profáìlì wọlé</string>
     <string name="import_toxsave_ok_message">Kíkó wọlé ti parí. Áàpù náà yóò tún bẹ̀rẹ̀ báyìí.</string>
     <string name="import_toxsave_in_progress">À ń kó profáìlì wọlé</string>

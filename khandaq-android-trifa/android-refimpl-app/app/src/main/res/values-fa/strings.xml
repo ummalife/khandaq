@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">نمایش رمزهای عبور</string>
     <string name="maintenance_show_passwords_confirm">بله، رمزهای عبور به‌صورت متن ساده نشان داده شوند</string>
     <string name="set_password_setup_failed">تنظیم رمز عبور ممکن نشد. دوباره تلاش کنید.</string>
-    <string name="power_charging_connected">شارژر وصل شد</string>
-    <string name="power_charging_disconnected">شارژر جدا شد</string>
     <string name="import_toxsave_ok_title">پروفایل وارد شد</string>
     <string name="import_toxsave_ok_message">وارد کردن کامل شد. برنامه اکنون دوباره راه‌اندازی می‌شود.</string>
     <string name="import_toxsave_in_progress">در حال وارد کردن پروفایل</string>

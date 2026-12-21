@@ -509,8 +509,6 @@
     <string name="maintenance_show_passwords_title">Tunjukkan kata laluan</string>
     <string name="maintenance_show_passwords_confirm">Ya, tunjukkan kata laluan dalam teks biasa</string>
     <string name="set_password_setup_failed">Tidak dapat menetapkan kata laluan. Cuba lagi.</string>
-    <string name="power_charging_connected">Pengecas disambungkan</string>
-    <string name="power_charging_disconnected">Pengecas diputuskan</string>
     <string name="import_toxsave_ok_title">Profil diimport</string>
     <string name="import_toxsave_ok_message">Import selesai. Aplikasi akan dimulakan semula sekarang.</string>
     <string name="import_toxsave_in_progress">Mengimport profil</string>

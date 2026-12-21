@@ -521,8 +521,6 @@
     <string name="maintenance_show_passwords_title">Afficher les mots de passe</string>
     <string name="maintenance_show_passwords_confirm">Oui, afficher les mots de passe en clair</string>
     <string name="set_password_setup_failed">Impossible de définir le mot de passe. Réessayez.</string>
-    <string name="power_charging_connected">Chargeur connecté</string>
-    <string name="power_charging_disconnected">Chargeur déconnecté</string>
     <string name="import_toxsave_ok_title">Profil importé</string>
     <string name="import_toxsave_ok_message">Import terminé. L’application va redémarrer.</string>
     <string name="import_toxsave_in_progress">Import du profil en cours</string>

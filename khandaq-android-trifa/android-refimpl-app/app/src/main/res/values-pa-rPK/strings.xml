@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">پاس ورڈ وکھاؤ</string>
     <string name="maintenance_show_passwords_confirm">ہاں، پاس ورڈ کھلی لکھت وچ وکھاؤ</string>
     <string name="set_password_setup_failed">پاس ورڈ نہیں رکھیا جا سکیا۔ فیر کوشش کرو۔</string>
-    <string name="power_charging_connected">چارجر لگ گیا</string>
-    <string name="power_charging_disconnected">چارجر لہہ گیا</string>
     <string name="import_toxsave_ok_title">پروفائل امپورٹ ہو گیا</string>
     <string name="import_toxsave_ok_message">امپورٹ پورا ہو گیا۔ ایپ ہݨ دوبارہ چالو ہووے گی۔</string>
     <string name="import_toxsave_in_progress">پروفائل امپورٹ ہو رہیا اے</string>

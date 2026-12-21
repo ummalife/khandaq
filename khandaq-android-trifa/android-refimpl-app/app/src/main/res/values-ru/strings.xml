@@ -380,8 +380,6 @@
     <string name="maintenance_show_passwords_title">Показать пароли</string>
     <string name="maintenance_show_passwords_confirm">Да, показать пароли открытым текстом</string>
     <string name="set_password_setup_failed">Не удалось установить пароль. Попробуйте снова.</string>
-    <string name="power_charging_connected">Зарядка подключена</string>
-    <string name="power_charging_disconnected">Зарядка отключена</string>
     <string name="import_toxsave_ok_title">Профиль импортирован</string>
     <string name="import_toxsave_ok_message">Импорт завершён. Приложение сейчас перезапустится.</string>
     <string name="import_toxsave_in_progress">Профиль импортируется</string>

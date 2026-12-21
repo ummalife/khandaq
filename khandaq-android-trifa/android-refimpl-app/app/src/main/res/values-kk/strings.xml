@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Құпиясөздерді көрсету</string>
     <string name="maintenance_show_passwords_confirm">Иә, құпиясөздерді ашық мәтінмен көрсету</string>
     <string name="set_password_setup_failed">Құпиясөз орнату мүмкін болмады. Қайталап көріңіз.</string>
-    <string name="power_charging_connected">Зарядтағыш қосылды</string>
-    <string name="power_charging_disconnected">Зарядтағыш ажыратылды</string>
     <string name="import_toxsave_ok_title">Профиль импортталды</string>
     <string name="import_toxsave_ok_message">Импорт аяқталды. Қолданба қазір қайта іске қосылады.</string>
     <string name="import_toxsave_in_progress">Профиль импортталуда</string>

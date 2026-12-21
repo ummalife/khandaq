@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Parolları göstər</string>
     <string name="maintenance_show_passwords_confirm">Bəli, parolları açıq mətnlə göstər</string>
     <string name="set_password_setup_failed">Parol təyin etmək alınmadı. Yenidən cəhd edin.</string>
-    <string name="power_charging_connected">Enerji doldurucusu qoşuldu</string>
-    <string name="power_charging_disconnected">Enerji doldurucusu ayrıldı</string>
     <string name="import_toxsave_ok_title">Profil idxal edildi</string>
     <string name="import_toxsave_ok_message">İdxal tamamlandı. Tətbiq indi yenidən başlayacaq.</string>
     <string name="import_toxsave_in_progress">Profil idxal edilir</string>

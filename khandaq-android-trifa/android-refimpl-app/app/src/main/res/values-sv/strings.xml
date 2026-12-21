@@ -140,8 +140,6 @@
     <string name="maintenance_export_ready">Export klar</string>
     <string name="maintenance_export_failed">Export misslyckades</string>
     <string name="set_password_setup_failed">Kunde inte ställa in lösenord. Försök igen.</string>
-    <string name="power_charging_connected">Laddare ansluten</string>
-    <string name="power_charging_disconnected">Laddare frånkopplad</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

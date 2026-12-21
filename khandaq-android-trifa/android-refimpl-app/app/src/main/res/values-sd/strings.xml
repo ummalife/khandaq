@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">پاسورڊ ڏيکاريو</string>
     <string name="maintenance_show_passwords_confirm">ها، پاسورڊ کليل لکت ۾ ڏيکاريو</string>
     <string name="set_password_setup_failed">پاسورڊ رکڻ ممڪن نه ٿيو. ٻيهر ڪوشش ڪريو.</string>
-    <string name="power_charging_connected">چارجر ڳنڍيل</string>
-    <string name="power_charging_disconnected">چارجر الڳ ٿيل</string>
     <string name="import_toxsave_ok_title">پروفائل امپورٽ ٿي ويو</string>
     <string name="import_toxsave_ok_message">امپورٽ مڪمل. ايپ هاڻي ٻيهر شروع ٿيندي.</string>
     <string name="import_toxsave_in_progress">پروفائل امپورٽ ٿي رهيو آهي</string>

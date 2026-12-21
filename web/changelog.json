@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T17:01:43Z",
+  "generated_at": "2026-12-21T20:59:24Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,167 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.118",
+      "date": "2026-12-22",
+      "title": "A tap on edited shows what a message said before",
+      "summary": "Android gets 0.2.118. A tap on edited shows what a message said before, a search in a chat can show all it found as a list, photos on a reaction show who left it in a group, and every item of the menu of a message can be reached on a small screen. The computer stays at 0.2.116, and the iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "medium",
+          "title": "Android: a tap on edited shows what a message said before",
+          "description": "A tap on the word edited on a message, on the caption of a photo or of an album opens Edit history: the words as they are now, then the earlier versions with their times, the newest first, the first one marked Original. A long press copies a version. Each phone keeps what an edit replaced, yours or the other side's, in a chat with a person, in a group and in Saved Messages, at most 20 versions and 32 KB of a message. Nothing is sent to anyone, the profile backup leaves the versions out, and they go when the message is deleted. A message edited before this version has none, and the sheet says so (#1959).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: the language picked in Khandaq is on the phone at once",
+          "description": "Google Play gave a phone only the languages of its own settings. On Android 8 to 12 (we looked at 9 and 11) a person who picked another one in Khandaq went on reading English, for its words were not on the phone. Now every language of Khandaq comes with the app, even when the phone itself is in another language, and one you picked before is there after the update by itself (#1976).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android 15 and later: a photo can again be cropped before sending",
+          "description": "The check that ends a crop lay under the clock there and took no tap (we saw it on Android 16), so a photo could not be cropped before sending at all. Now the row with the cross and the check stands below the clock, and the tabs stand above the phone's own bar (#1986).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a quiet reminder to open Khandaq after an update or a restart",
+          "description": "After an update, and after a restart of the phone if Khandaq did not open by itself, it is offline until you open it, and it did not say so. Now a quiet notification reminds you to open it; until then messages wait. It goes as soon as you open the app, and it is not shown when you have logged out or have not used Khandaq for more than 30 days (#1988).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: with Orbot or a proxy of your own, the requests of Khandaq no longer go past it",
+          "description": "At the start some of them left before it was read which proxy to go through. In a window that the system brought back from the recent apps, the check for updates goes through the proxy too. We found this by reading the code and did not measure it on a phone (#1987, #1990).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a search in a chat shows what it found as a list",
+          "description": "Show as list, a button on the bar of the search, shows every message found, the newest first: who wrote it, when, and the line with the words marked. A tap on a row brings the message up in the chat; Show in chat, the arrows and Back take the list away (#1953).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: who reacted, in a group",
+          "description": "The photos of one to three members stand on a reaction in place of the count, yours first. A long press on a reaction opens Who reacted, with the name and the emoji of each. A tap still puts or takes your own (#1948).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: every item of the menu of a message can be reached",
+          "description": "On a small screen, on a phone turned on its side or with large text the last items of the menu, Select and Delete among them, had no room left and could not be tapped. Now the items scroll, and the reactions stay in sight above them (#1965).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the menu of a message stays at its message",
+          "description": "On a phone turned on its side and on a tablet the menu ran from one side of the screen to the other. Now it is no wider than the full list of reactions and stands at the side of its message (#1967). The menu of the first message of a day moved up when the phone was turned; now it stays where it opened (#1969).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: under the menu of a message only the message is clear",
+          "description": "On Android 12 and later everything behind the menu is blurred, and only the message it was opened on stays sharp; Android 11 and earlier dim the chat, as before (#1956).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the online dot in every list of people",
+          "description": "The dot of a person who is online stands on their photo in Forward, among the members of a group, in Invite, in New group and in the list of names for a mention, as in the list of chats, and follows them while the list is open (#1966).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a long press on a reaction opens the menu of the message",
+          "description": "In a chat with a person a long press on a reaction took yours away when the finger lifted; now it opens the menu of the message, and only a tap puts or takes a reaction (#1950).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the date over the chat fades in and out",
+          "description": "While you scroll a chat, the date of its top message stands over it. It now fades in, and fades out a little over a second after the chat stops; it used to slide in from the top and leave at once (#1945).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Attachments and Group settings above the members",
+          "description": "In the info of a group Attachments and Group settings stand right under Your role, above the members, so a long list of members no longer pushes them down (#1944).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Invite and New call have the bars of their page",
+          "description": "Where you pick a person for a group or a call, the strip of the phone's buttons was black in the light theme too. Now it and the status bar have the color of the page, as on the other pages (#1968).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: an album follows an edit of its caption at once",
+          "description": "After an edit of the caption of an album, or a reaction of the other side to one of its photos, the open chat showed the old until it was opened again; now it changes at once (#1959).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the speed of a file is right after you come back to its chat",
+          "description": "On Android 8 to 13 a file whose transfer had stalled kept the speed and the time left from before you left the app until new data came. Now they are drawn again as soon as you come back, as on Android 14 and later (#1975).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: the strip of the phone's buttons on the older pages",
+          "description": "In the light theme the strip of the phone's buttons was black on the older pages of the app: in what opens when you share into Khandaq, in Network diagnostics and on a few more. Now it has the color of the page there too, on Android 8.1 and later (#1982).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: Network diagnostics no longer hangs on a long log",
+          "description": "With a long log the page Network diagnostics could stop answering. Now it shows the end of the log and the start of what it knows of the network, and says how many lines it leaves out. Export log still holds all of both (#1985).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.117",
       "date": "2026-12-21",

@@ -126,12 +126,13 @@ public class SpacesWiringTest
                     continue;
                 }
                 assignments++;
-                assertEquals(f.getName(), "Spaces.savedataDir(" + (f.getName().equals("MainActivity.java") ? "this"
-                                                                                                           : "context")
-                                          + ").getAbsolutePath()", m.group(1));
+                // ToxStart, which the main screen gives itself (docs/DESIGN-start-without-screen.md, commit 3), and the
+                // import of a profile.
+                assertEquals(f.getName(), "Spaces.savedataDir(context).getAbsolutePath()", m.group(1));
             }
         }
         assertEquals(2, assignments);
+        assertTrue(source(new File(JAVA[0] + "MainActivity.java")).contains("ToxStart.takeSaveFolder(this);"));
     }
 
     @Test

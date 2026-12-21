@@ -6,8 +6,8 @@ it. Updates come often: 19 builds got Play notes from 1 to 21 December 2026
 mornings.
 
 **Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
-notification (§9), and commit 2, the settings read in one place with the proxy first in every process (§5, §8).
-The rest is not built.
+notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8); and
+commit 3, what a running Tox needs made by `ToxStart` from a context (§8). The rest is not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -333,7 +333,7 @@ fault of the move shows itself before anything starts alone. Every commit brings
 |---|---|---|
 | 1 | The notification after an update or a restart, where the gate would start or notify. **Built** (§9) | new `StartGate.java`, `StartNotice.java`; `BootReceiver.java`, `AndroidManifest.xml` (one action more), `AppLockHelper.java` (the first screen takes it back), `TrifaToxService.java` and `NetworkKeepAliveWorker.java` (the day Tox ran), `res/values*`, the translation memory |
 | 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`). **Built**: `AppSettings`, which the main screen reads as it did. A process without the screen has, as before, the proxy and, of the main screen's settings, only the notification switches and Hide emoji of living beings | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
-| 3 | What a running Tox needs is made without an activity (§1, second table) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
+| 3 | What a running Tox needs is made without an activity (§1, second table). **Built**: `ToxStart` makes from a context the metrics, the handler of the main thread and the context of the helpers, the folders for files, the audio manager, the notification channels with their ids and the folder of the save. The main screen, the first screen and the QA receiver call it where they made them before, so nothing else changes yet. The settings: `AppSettings.load` takes a context since commit 2; a process without the main screen reads only those of row 2 until the commit that starts Tox without it. The key and the look of the profile come with the open (§3, §6) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
 | 4 | The file store opens with the database, off the main thread; only a person's start makes a new one | `ProfileStore.java`, `MainActivity.java` |
 | 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes | `MainActivity.java`, `TrifaToxService.java` |
 | 6 | One start at a time (§6) | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `CheckPasswordActivity.java`, `StartMainActivityWrapper.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java` |
@@ -394,6 +394,8 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   `PushRoutesWiringTest` holds already that the proxy is read before anything can ask.
 - `ToxStartTest`, with a fake opener and a fake core: two callers at once give one open and one core; a failed open is
   not kept; Log out, an import and a crash allow the next start; a start by itself makes, counts and renames nothing.
+  Commit 3 brought its first part: what a running Tox needs is made from the application's context with no database,
+  no screen and no service, and the screens and the QA receiver take it from `ToxStart` where they made it before.
 - `OpenCutShortTest`: the steps after 10242 on an SQLite file, made as `AppSchemaForTest` makes them, cut after each
   one and run again: the same schema, the same rows.
 - These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,

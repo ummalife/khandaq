@@ -143,11 +143,12 @@ public class ServiceTextsLocalizedTest
         assertTrue(video.contains("b.setContentText(getString(R.string.notification_group_video_text));"));
         assertTrue(video.contains("HelperGroup.get_effective_group_title("));
 
-        // The background channel keeps the description HelperToxNotification gives it.
-        final String main = read(JAVA + "MainActivity.java");
-        assertFalse(main.contains("notification_channel_toxservice.setDescription(channelId_toxservice);"));
-        assertTrue(main.contains(
-                "notification_channel_toxservice.setDescription(getString(R.string.notification_channel_toxservice_desc));"));
+        // The background channel keeps the description HelperToxNotification gives it (ToxStart makes it again).
+        final String start = read(JAVA + "ToxStart.java").replaceAll("\\s+", "");
+        assertFalse(start.contains("notification_channel_toxservice.setDescription(channelId_toxservice);"));
+        assertTrue(start.contains("notification_channel_toxservice.setDescription(context.getString("
+                                  + "R.string.notification_channel_toxservice_desc));"));
+        assertFalse(read(JAVA + "MainActivity.java").contains("notification_channel_toxservice.setDescription("));
         assertTrue(read(JAVA + "HelperToxNotification.java").contains(
                 "channel.setDescription(c.getString(R.string.notification_channel_toxservice_desc));"));
     }

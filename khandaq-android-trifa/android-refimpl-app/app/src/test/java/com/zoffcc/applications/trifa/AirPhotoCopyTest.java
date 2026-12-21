@@ -255,8 +255,8 @@ public class AirPhotoCopyTest
         assertTrue(source.contains("FileProvider.getUriForFile(app, KhandaqProviders.STD_FILE_PROVIDER, copy)"));
         // stdfilepaths.xml, the paths of STD_FILE_PROVIDER, holds the external files' tmpdir (SD_CARD_TMP_DIR).
         assertTrue(read("res/xml/stdfilepaths.xml").contains("<external-files-path path=\"/tmpdir/\" name=\"tmpdir\" />"));
-        assertTrue(read("java/com/zoffcc/applications/trifa/MainActivity.java")
-                           .contains("SD_CARD_TMP_DIR = getExternalFilesDir(null).getAbsolutePath() + \"/tmpdir/\";"));
+        assertTrue(read("java/com/zoffcc/applications/trifa/ToxStart.java").contains(
+                "SD_CARD_TMP_DIR = context.getExternalFilesDir(null).getAbsolutePath() + \"/tmpdir/\";"));
         assertTrue(read("AndroidManifest.xml").contains("android:authorities=\"${applicationId}.std_fileprovider\"\n"
                                                         + "            android:grantUriPermissions=\"true\""));
     }

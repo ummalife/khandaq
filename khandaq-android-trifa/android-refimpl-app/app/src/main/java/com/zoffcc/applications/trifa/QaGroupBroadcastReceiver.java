@@ -141,10 +141,7 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
 
     private static void ensure_app_context(@NonNull final Context context)
     {
-        if (MainActivity.context_s == null)
-        {
-            MainActivity.context_s = context.getApplicationContext();
-        }
+        ToxStart.takeApplicationContextIfNone(context);
         try
         {
             final Intent svc = new Intent(context, TrifaToxService.class);

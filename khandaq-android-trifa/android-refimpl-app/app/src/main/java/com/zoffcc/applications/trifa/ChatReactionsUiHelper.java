@@ -22,7 +22,8 @@ import java.util.List;
  *
  * <p>KHANDAQ (inbox #172, 21.12.2026): in a group a chip given by three members at most shows their faces after the
  * emoji in place of the count (AirReactionFaces), and a long press on any chip lists who reacted with what
- * (AirReactionWho). A person's chat keeps the emoji and the count.
+ * (AirReactionWho). A person's chat keeps the emoji and the count, and a long press on a chip there opens the menu of
+ * its message (holdOpensMenu).
  */
 public class ChatReactionsUiHelper
 {
@@ -33,7 +34,8 @@ public class ChatReactionsUiHelper
 
     /**
      * The chips of a message from its reactions; {@code groupId}, the group's id for a group's message, null for a
-     * person's chat, which shows no faces and has no list of who reacted.
+     * person's chat, which shows no faces and has no list of who reacted: a long press on a chip there opens the menu
+     * of the message.
      */
     static void bind_reactions_row(final View itemView, final String reactionsJson, @Nullable final String groupId,
                                    final OnChipTap cb)
@@ -100,6 +102,10 @@ public class ChatReactionsUiHelper
                 {
                     AirReactionWho.holdToShow(shown, groupId, reactionsJson);
                 }
+                else
+                {
+                    holdOpensMenu(shown, itemView);
+                }
                 row.addView(shown);
             }
             row.setVisibility(row.getChildCount() > 0 ? View.VISIBLE : View.GONE);
@@ -109,10 +115,32 @@ public class ChatReactionsUiHelper
         }
     }
 
-    /** The chips of a message of a person's chat: the emoji and the count, no faces, no list of who reacted. */
+    /**
+     * The chips of a message of a person's chat: the emoji and the count, no faces, no list of who reacted; a long
+     * press on a chip opens the menu of the message.
+     */
     static void bind_reactions_row(final View itemView, final String reactionsJson, final OnChipTap cb)
     {
         bind_reactions_row(itemView, reactionsJson, null, cb);
+    }
+
+    /**
+     * KHANDAQ (21.12.2026; design/DESIGN.md, "Who reacted"): in a person's chat a long press on a chip opens the menu of
+     * its message, as a long press anywhere on the bubble does (R.id.layout_message_container, whose long press the
+     * holders and MediaAlbumUi give the menu of the message or of the album) and as iOS's log does. The chip always
+     * takes its long press, so the lift after it never counts as a tap: only a tap toggles the reaction. Before, a
+     * chip with no long press of its own took one as a tap, and a long press took our reaction away.
+     */
+    static void holdOpensMenu(final View chip, final View itemView)
+    {
+        chip.setOnLongClickListener(v -> {
+            final View bubble = itemView.findViewById(R.id.layout_message_container);
+            if (bubble != null)
+            {
+                bubble.performLongClick();
+            }
+            return true;
+        });
     }
 
     /** The keys of who gave a reaction, in the order they reacted. */

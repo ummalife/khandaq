@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
@@ -10,8 +11,12 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
@@ -22,10 +27,13 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -38,11 +46,13 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (inbox #172, 21.12.2026; design/DESIGN.md, "Who reacted"): in a group a chip given by three members at most
  * shows their faces after the emoji in place of the count, you first; four or more keep the count; a person's chat
- * keeps the emoji and the count and has no list of who reacted. At 1dp to 1px, the tokens read from their file.
+ * keeps the emoji and the count and has no list of who reacted, and a long press on a chip there opens the menu of its
+ * message (21.12.2026). At 1dp to 1px, the tokens read from their file.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -383,10 +393,66 @@ public class AirReactionFacesTest
         final TextView two = (TextView) chips.getChildAt(0);
         assertEquals(THUMB + " 2", two.getText().toString());
         assertEquals(HEART, ((TextView) chips.getChildAt(1)).getText().toString());
-        assertFalse(two.isLongClickable());
+        // Its long press is the message's (below), so TalkBack names it as the bubble's, not "Who reacted".
+        assertTrue(two.isLongClickable());
         assertNull(longPressLabel(two));
         two.performClick();
         assertEquals(Collections.singletonList(THUMB), tapped);
+    }
+
+    @Test
+    public void in_a_persons_chat_a_long_press_on_a_chip_opens_the_menu_of_its_message_and_never_toggles()
+    {
+        final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        final FrameLayout itemView = new FrameLayout(context);
+        final LinearLayout bubble = new LinearLayout(context);
+        bubble.setId(R.id.layout_message_container);
+        final List<View> menus = new ArrayList<>();
+        bubble.setOnLongClickListener(v -> {
+            menus.add(v);
+            return true;
+        });
+        final AirReactionsLayout chips = new AirReactionsLayout(context);
+        chips.setId(R.id.reactions_row);
+        bubble.addView(chips);
+        itemView.addView(bubble);
+        activity.setContentView(itemView);
+        final List<String> tapped = new ArrayList<>();
+        ChatReactionsUiHelper.bind_reactions_row(itemView, reactions(entry(THUMB, A, OWN)), tapped::add);
+        shadowOf(Looper.getMainLooper()).idle();
+        final View chip = chips.getChildAt(0);
+
+        // Held past the time of a long press: the menu of the message, as a long press on its bubble, and the lift
+        // after it is no tap (before, the chip took a long press as a tap and our reaction went away).
+        touch(chip, MotionEvent.ACTION_DOWN);
+        holdOn();
+        touch(chip, MotionEvent.ACTION_UP);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Collections.singletonList(bubble), menus);
+        assertEquals(Collections.emptyList(), tapped);
+
+        // A tap still toggles the reaction, and opens no menu.
+        touch(chip, MotionEvent.ACTION_DOWN);
+        touch(chip, MotionEvent.ACTION_UP);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(Collections.singletonList(THUMB), tapped);
+        assertEquals(1, menus.size());
+    }
+
+    /** The finger kept where it went down past the time of a long press, the wait for a tap included. */
+    private static void holdOn()
+    {
+        final ShadowLooper looper = shadowOf(Looper.getMainLooper());
+        looper.idleFor(Duration.ofMillis(ViewConfiguration.getTapTimeout() + 10L));
+        looper.idleFor(Duration.ofMillis(ViewConfiguration.getLongPressTimeout() + 100L));
+    }
+
+    private static void touch(final View view, final int action)
+    {
+        final long now = SystemClock.uptimeMillis();
+        final MotionEvent event = MotionEvent.obtain(now, now, action, 1f, 1f, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
     }
 
     /** The words TalkBack says for a long press on {@code view}; null when it has none of its own. */

@@ -783,7 +783,7 @@ its rule in `tokens.json`):
     `AirReactionsInBubbleTests` (the cases above, a tap on a chip, chips that come later).
 - **Who reacted (groups, inbox #172, 21.12.2026).** In a group a chip says who gave its reaction, and a long press
   on it lists who reacted with what. In a chat with a person nothing of this: the chip keeps its emoji and count,
-  and its ground already says whether it holds ours.
+  its ground already says whether it holds ours, and a long press on it opens the menu of its message (below).
   - **Faces on a chip.** A chip given by one, two or three members shows their faces after the emoji, 4 from it, in
     place of the count. The faces are the kit's tiles, drawn as the rule of the tiles has them (yours as your own
     tile, a member's with the photo of the contact behind them where there is one), 16 square (`icon-small`, corners
@@ -802,13 +802,19 @@ its rule in `tokens.json`):
     hears "name, emoji". A long list scrolls under the title. The members hidden here (PARITY GRP-09) are neither on
     the chips nor on the sheet, and neither is an emoji the rules hide. The screen reader names the long press of a
     chip "Who reacted". A tap on a chip still toggles that reaction.
+  - **A long press in a chat with a person** (21.12.2026) on a chip opens the menu of its message, the quick
+    reactions over the actions, as a long press anywhere on the bubble does. It never toggles the reaction: only a
+    tap does (before, Android took that long press as a tap, and our reaction went away). iOS does so already, its
+    log takes the long press and fails the chip's tap; on Android the chip hands its long press to the bubble, in an
+    album too.
   - **Not part of it:** the chips at the bottom left of the bubble, as an iOS tester asked, is a question for the
     owner; the approved place stays.
   - **Android:** `AirReactionFaces` (the faces and the chip that holds them), `AirReactionWho` (the list and the
     sheet), `ChatReactionsUiHelper.bind_reactions_row` with the group's id from the four group holders and
     `MediaAlbumUi` (an album's chips now leave out the reactions of hidden members too, as a message's do); the
-    string `air_reaction_who_reacted`; tests `AirReactionFacesTest` (which chips, the faces, the ring, the long
-    press, a person's chat, the wiring) and `AirReactionWhoTest` (the order, hidden emoji, a row).
+    string `air_reaction_who_reacted`; `ChatReactionsUiHelper.holdOpensMenu` (a person's chip hands its long press
+    to `layout_message_container`); tests `AirReactionFacesTest` (which chips, the faces, the ring, the long press,
+    a person's chat and its long press, the wiring) and `AirReactionWhoTest` (the order, hidden emoji, a row).
   - **iOS and the desktop:** next (PARITY MSG-39).
 
 #### Days, the unread mark, service lines

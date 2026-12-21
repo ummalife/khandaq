@@ -234,7 +234,8 @@ words, or "Network settings take effect the next time you log in." once the fiel
 14.12.2026: no new words). "Copy diagnostics" says `proxy=socks5 held=address`. Before, the switch stored the
 type at once, and a restart before the address was typed went direct, UDP as set. **Android** holds since 14 December
 2026: `SocksProxy.fault` is rule 47 on the phone (an IP literal a proxy can be at, a port from 1 to 65535); with
-it, Orbot is neither waited for nor used (`MainActivity`); both places that start Tox go through
+it, Orbot is neither waited for nor used (`SocksProxy.load`, at the start of every process, before anything can
+ask, and again as Tox starts); both places that start Tox go through
 `NetworkHold.begin`, which gives create_tox no proxy, no UDP and no local network (hole punching follows UDP
 there); every tox_iterate goes through `TrifaToxService.tox_iterate_unless_held` and no `bootstrap_pass` runs;
 the push registration, the wakes and the node list of Maintenance send nothing (`KhandaqPushCapability.relayHeld`).

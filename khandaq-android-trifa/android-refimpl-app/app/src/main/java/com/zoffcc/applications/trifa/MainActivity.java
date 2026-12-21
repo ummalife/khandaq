@@ -1114,17 +1114,9 @@ public class MainActivity extends KqActivity
         // ------- access the clipboard -------
         clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         // ------- access the clipboard -------
-        // KHANDAQ (RU 2026-11, C7): the user's own SOCKS5 proxy. One proxy at a time: with it, Orbot is neither
-        // waited for nor used, whatever its switch says.
-        final boolean own_proxy_enabled = settings.getBoolean(SocksProxy.PREF_OWN_ENABLED, false);
-        final String own_proxy_host = settings.getString(SocksProxy.PREF_OWN_HOST, "");
-        final String own_proxy_port = settings.getString(SocksProxy.PREF_OWN_PORT, SocksProxy.DEFAULT_OWN_PORT);
-        PREF__own_proxy = SocksProxy.own(own_proxy_enabled, own_proxy_host, own_proxy_port);
-        // KHANDAQ (NET-02, docs/NETWORK.md rule 48): switched on but unusable, it holds the network: Orbot is neither
-        // waited for nor used in its place.
-        PREF__own_proxy_fault = SocksProxy.fault(own_proxy_enabled, own_proxy_host, own_proxy_port);
-        PREF__orbot_enabled = settings.getBoolean("orbot_enabled", false) && (PREF__own_proxy == null)
-                              && (PREF__own_proxy_fault == null);
+        // KHANDAQ (RU 2026-11, C7): the proxy this run of Tox talks through, as the settings are now: MainApplication
+        // read them when the process started.
+        SocksProxy.load(settings);
 
         if (PREF__orbot_enabled)
         {
@@ -1254,8 +1246,8 @@ public class MainActivity extends KqActivity
         }
 
         // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): the space's route id, refreshed when old, asked for when missing.
-        // Only here: its request to the relay takes the proxy from the three fields read above (KhandaqPushCapability);
-        // asked for before them, it went out directly, past Orbot or the own proxy (until 21.12.2026).
+        // Only here: its request to the relay takes the proxy from the three fields read above (KhandaqPushCapability),
+        // so it goes the way Tox will.
         PushRoutes.started();
 
         HelperGeneric.logI(TAG, "PREF__UV_reversed:2=" + PREF__UV_reversed);

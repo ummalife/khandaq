@@ -88,27 +88,41 @@ public class PushRoutesWiringTest
     }
 
     /**
-     * The request for a route id takes the proxy from three fields of MainActivity, which a new process has not read
-     * yet: asked for before them, it went out directly, past Orbot or the own proxy (until 21.12.2026).
+     * A request to the relay takes the proxy from three fields of MainActivity, and so do the map and, for Orbot, the
+     * check for updates. A new process has them empty: what asked before they were read went out directly (until
+     * 21.12.2026). So each process reads them before anything can ask, and the start of Tox once more, before it asks
+     * for the route id.
      */
     @Test
-    public void the_start_asks_for_the_route_id_only_once_the_proxy_is_read()
+    public void the_proxy_is_read_before_anything_can_ask()
     {
         final String capability = read("KhandaqPushCapability.java");
-        final String proxy = between(capability, "static Proxy relayProxy()", "\n    }\n")
+        final String asked = between(capability, "static Proxy relayProxy()", "\n    }\n")
                              + between(capability, "static boolean relayHeld()", "\n    }\n");
+        final String load = between(read("SocksProxy.java"), "static void load(", "\n    }\n");
         final String main = read("MainActivity.java");
-        final String start = between(main, "private void onCreateContinue(", "\n    }\n");
-        final int asks = start.indexOf("PushRoutes.started();");
         for (final String field : new String[]{"PREF__own_proxy", "PREF__own_proxy_fault", "PREF__orbot_enabled"})
         {
-            assertTrue(field, proxy.contains("MainActivity." + field));
-            final int read = start.indexOf(" " + field + " = ");
-            assertTrue(field, read > 0);
-            assertTrue(field + " is read before the request", read < asks);
-            // Read once in the start: no later value the request would have needed.
-            assertEquals(field, 1, count(start, " " + field + " = "));
+            assertTrue(field, asked.contains("MainActivity." + field));
+            assertEquals(field, 1, count(load, "MainActivity." + field + " = "));
+            assertEquals("set there alone: " + field, 1, count(main, " " + field + " = "));
         }
+
+        final String process = between(read("MainApplication.java"), "public void onCreate()", "\n    }\n");
+        final int proxy = process.indexOf("SocksProxy.load(");
+        final int space = process.indexOf("SpaceKeeper.atStart(this);");
+        assertTrue("of the space that runs", space > 0 && space < proxy);
+        // Firebase's token, the screens (a check for updates), the network and the worker: what may lead to a request.
+        for (final String then : new String[]{"KhandaqPushHelper.initIfAvailable(this);", "AirBand.register(this);",
+                                              "NetworkConnectivityMonitor.register(this);",
+                                              "NetworkKeepAliveWorker.schedule(this);"})
+        {
+            assertTrue(then, process.indexOf(then) > proxy);
+        }
+
+        final String start = between(main, "private void onCreateContinue(", "\n    }\n");
+        final int again = start.indexOf("SocksProxy.load(settings);");
+        assertTrue(again > 0 && again < start.indexOf("PushRoutes.started();"));
         assertEquals(1, count(main, "PushRoutes.started();"));
     }
 

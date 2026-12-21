@@ -214,15 +214,8 @@ public class SocksProxyTest
     public void tox_the_wakes_and_the_registration_go_through_the_proxy_and_nothing_is_looked_up() throws IOException
     {
         final String main = bare(AntispamOnRequestTest.code(source("MainActivity.java")));
-        // Read at start as Tor is; with it, Orbot is neither waited for nor used.
-        assertTrue(main.contains("finalbooleanown_proxy_enabled=settings.getBoolean(SocksProxy.PREF_OWN_ENABLED,false);"
-                                 + "finalStringown_proxy_host=settings.getString(SocksProxy.PREF_OWN_HOST,\"\");"
-                                 + "finalStringown_proxy_port=settings.getString(SocksProxy.PREF_OWN_PORT,"
-                                 + "SocksProxy.DEFAULT_OWN_PORT);"
-                                 + "PREF__own_proxy=SocksProxy.own(own_proxy_enabled,own_proxy_host,own_proxy_port);"
-                                 + "PREF__own_proxy_fault=SocksProxy.fault(own_proxy_enabled,own_proxy_host,"
-                                 + "own_proxy_port);PREF__orbot_enabled=settings.getBoolean(\"orbot_enabled\",false)"
-                                 + "&&(PREF__own_proxy==null)&&(PREF__own_proxy_fault==null);if(PREF__orbot_enabled){"));
+        // Read at start as Tor is; with it, Orbot is neither waited for nor used (LocationMapProxyTest holds load).
+        assertTrue(main.contains("SocksProxy.load(settings);if(PREF__orbot_enabled){"));
         // Both places that start Tox pass the proxy's address with the proxy flag, and only Orbot is waited for.
         final String choice = "Stringproxy_host=ORBOT_PROXY_HOST;longproxy_port=ORBOT_PROXY_PORT;"
                               + "if(PREF__own_proxy!=null){PREF__orbot_enabled_to_int=1;"

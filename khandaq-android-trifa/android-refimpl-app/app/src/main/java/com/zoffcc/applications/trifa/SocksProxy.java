@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.SharedPreferences;
+
 import com.google.common.net.InetAddresses;
 
 import org.khandaq.messenger.R;
@@ -14,8 +16,8 @@ import java.net.Socket;
 
 /**
  * KHANDAQ (RU 2026-11, C7): a SOCKS5 proxy Tox talks through: Orbot's, or the user's own, such as the local SOCKS
- * port of v2rayNG, NekoBox, Hiddify or Clash, or an `ssh -D` tunnel. Both are read when Tox starts
- * (MainActivity.PREF__orbot_enabled, PREF__own_proxy) and hold until it starts again:
+ * port of v2rayNG, NekoBox, Hiddify or Clash, or an `ssh -D` tunnel. Both are read when the process starts and again
+ * when Tox does (load, into MainActivity.PREF__orbot_enabled and PREF__own_proxy) and hold until it starts again:
  * <ul>
  * <li>The native init gets the proxy's address with the proxy flag, which also turns UDP, LAN discovery and hole
  * punching off (create_tox), so the node connects by TCP relays only.</li>
@@ -137,6 +139,28 @@ final class SocksProxy
             return hostLine(true, host);
         }
         return now == Fault.PORT ? R.string.air_pref_own_proxy_bad_port : R.string.air_pref_network_next_start;
+    }
+
+    /**
+     * KHANDAQ (SEC-05, NET-02): the proxy of the settings, into the fields the requests of the app take it from. At
+     * the start of every process, before anything can send one (MainApplication.onCreate): a new push token asks the
+     * relay as soon as the database is open, before MainActivity comes to its settings, and a check for updates follows
+     * any screen of ours, one the system brought back without MainActivity too. Both went past Orbot while the fields
+     * were still empty. And again as Tox starts (MainActivity), for a change since then.
+     *
+     * <p>One proxy at a time: with the user's own, Orbot is neither waited for nor used, whatever its switch says; nor
+     * in its place while the own one is on but cannot be used, which holds the network (docs/NETWORK.md rule 48).
+     */
+    static void load(final SharedPreferences settings)
+    {
+        final boolean ownEnabled = settings.getBoolean(PREF_OWN_ENABLED, false);
+        final String ownHost = settings.getString(PREF_OWN_HOST, "");
+        final String ownPort = settings.getString(PREF_OWN_PORT, DEFAULT_OWN_PORT);
+        MainActivity.PREF__own_proxy = own(ownEnabled, ownHost, ownPort);
+        MainActivity.PREF__own_proxy_fault = fault(ownEnabled, ownHost, ownPort);
+        MainActivity.PREF__orbot_enabled = settings.getBoolean(NetworkDefaults.TOR, false)
+                                           && (MainActivity.PREF__own_proxy == null)
+                                           && (MainActivity.PREF__own_proxy_fault == null);
     }
 
     /** The user's own proxy as the settings give it, or null: switched off, or without a usable address and port. */

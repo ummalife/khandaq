@@ -128,6 +128,16 @@ public class MainApplication extends Application
 
         try
         {
+            // KHANDAQ (SEC-05, NET-02): Orbot or the own proxy, before anything can send a request; in a block of its
+            // own, so that nothing above can keep it from being read.
+            SocksProxy.load(PreferenceManager.getDefaultSharedPreferences(this));
+        }
+        catch (Throwable ignored)
+        {
+        }
+
+        try
+        {
             // KHANDAQ (RTL): follow the device/user locale for ALL languages, including Arabic (ar)
             // and Farsi (fa). These were previously coerced to English "because RTL is not fully
             // working"; the app now declares supportsRtl=true and the chat surface is start/end-based,

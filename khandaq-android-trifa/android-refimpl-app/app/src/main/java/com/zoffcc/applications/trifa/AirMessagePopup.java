@@ -32,6 +32,7 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.PopupWindow;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -80,6 +81,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * sharp in the same shape (AirMenuBlur); the blur comes in as the scrim does, once the window is on the display
  * (blurComes), goes at once as the menu begins to go, and the window, its scrim with it, goes only once the screen
  * under it has drawn itself clear (endBlurThen).
+ * <p>
+ * KHANDAQ (21.12.2026): the menu keeps to the room it has (keepInRoom): in one too short for all of its rows (a small
+ * phone, a phone on its side, large text) the card is lower and they scroll in it, the reactions whole over it.
  */
 final class AirMessagePopup
 {
@@ -154,6 +158,17 @@ final class AirMessagePopup
     /** The full list of reactions once its button was tapped (AirReactionList), else null. */
     @Nullable
     private View fullList = null;
+    /**
+     * KHANDAQ (21.12.2026): the window of the menu, or the screen under it, got another size once the menu had its
+     * place (placeAndEnter): the phone was turned.
+     */
+    private final View.OnLayoutChangeListener resized =
+            (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (((right - left) != (oldRight - oldLeft)) || ((bottom - top) != (oldBottom - oldTop)))
+                {
+                    view.post(this::placeAgain);
+                }
+            };
 
     /** The message held down, as the menu needs it. */
     private static final class Held
@@ -640,6 +655,42 @@ final class AirMessagePopup
     }
 
     /**
+     * The room the menu has in its window, the top and the bottom in the root's coordinates: what the bars of the system
+     * and the keyboard leave of it, a gap in from both ends.
+     */
+    private int[] room()
+    {
+        final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        final int[] rootAt = new int[2];
+        root.getLocationOnScreen(rootAt);
+        final Rect room = new Rect();
+        decor.getWindowVisibleDisplayFrame(room);
+        return new int[]{Math.max(0, room.top - rootAt[1]) + gap,
+                Math.min(root.getHeight(), room.bottom - rootAt[1]) - gap};
+    }
+
+    /**
+     * KHANDAQ (21.12.2026): the column is no higher than the room. What stands last in it is lower then, the card of
+     * the items (its rows scroll, card) or the full list of reactions; the reactions over the card stay whole. True when
+     * the column gets another height by it, with the next layout.
+     */
+    private boolean keepInRoom()
+    {
+        final int[] room = room();
+        final int most = Math.max(0, room[1] - room[0]);
+        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) column.getLayoutParams();
+        // The translation places the column (columnTop); the margin under it only takes from the height it may have.
+        final int beyond = root.getHeight() - most;
+        if ((params.bottomMargin == beyond) || ((params.bottomMargin == 0) && (column.getHeight() <= most)))
+        {
+            return false;
+        }
+        params.bottomMargin = beyond;
+        column.setLayoutParams(params);
+        return true;
+    }
+
+    /**
      * Where the column stands for its height now: under the message held down, or above it where there is no room
      * (AirMessageMenu.top), in the visible room of the window.
      */
@@ -648,10 +699,9 @@ final class AirMessagePopup
         final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
         final int[] rootAt = new int[2];
         root.getLocationOnScreen(rootAt);
-        final Rect room = new Rect();
-        decor.getWindowVisibleDisplayFrame(room);
-        final int roomTop = room.top - rootAt[1] + gap;
-        final int roomBottom = room.bottom - rootAt[1] - gap;
+        final int[] room = room();
+        final int roomTop = room[0];
+        final int roomBottom = room[1];
         int rowTop = roomTop;
         int rowBottom = roomTop;
         if (held.row != null && held.row.isAttachedToWindow())
@@ -688,6 +738,13 @@ final class AirMessagePopup
         {
             return;
         }
+        if (keepInRoom())
+        {
+            root.post(this::placeAndEnter);
+            return;
+        }
+        decor.addOnLayoutChangeListener(resized);
+        root.addOnLayoutChangeListener(resized);
         final int top = columnTop();
         column.setTranslationY(top);
         final int rowBottom = rowBottom();
@@ -703,6 +760,29 @@ final class AirMessagePopup
         root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out)
             .setUpdateListener(dim -> blurComes(out)).start();
         column.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+    }
+
+    /**
+     * KHANDAQ (21.12.2026): the phone was turned with the menu up: the menu goes by its message again, as the log shows
+     * it now, in the room there is now. It stayed as far down as it was, over the edge of a phone turned on its side.
+     */
+    private void placeAgain()
+    {
+        if (closing || !window.isShowing())
+        {
+            return;
+        }
+        if (keepInRoom())
+        {
+            root.post(this::placeAgain);
+            return;
+        }
+        final View row = heldRowNow();
+        if (row != null)
+        {
+            held.row = row;
+        }
+        column.setTranslationY(columnTop());
     }
 
     /**
@@ -750,6 +830,11 @@ final class AirMessagePopup
         final View list = fullList;
         if (closing || list == null || !window.isShowing())
         {
+            return;
+        }
+        if (keepInRoom())
+        {
+            root.post(this::placeFullList);
             return;
         }
         column.setTranslationY(columnTop());
@@ -811,6 +896,7 @@ final class AirMessagePopup
         endKeyboardWait();
         endBlur();
         decor.removeOnAttachStateChangeListener(decorGone);
+        decor.removeOnLayoutChangeListener(resized);
         if (shown == this)
         {
             shown = null;
@@ -1074,11 +1160,15 @@ final class AirMessagePopup
 
     // ---- what it shows ----
 
-    private LinearLayout card()
+    /**
+     * The card of the items and of the lines under them. KHANDAQ (21.12.2026): its rows scroll in it where the room is
+     * too short for all of them (keepInRoom); they ran out of it, the last ones with no height left. A card that holds
+     * them all does not scroll.
+     */
+    private ScrollView card()
     {
         final Resources res = activity.getResources();
-        final LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(LinearLayout.VERTICAL);
+        final ScrollView card = new ScrollView(activity);
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(activity, R.color.kq_raised));
         // KHANDAQ (redesign v2, C03 menu): the kit's box of the menu on Android, radius 24.
@@ -1093,7 +1183,11 @@ final class AirMessagePopup
             card.setOutlineSpotShadowColor(AirUi.color(activity, R.color.kq_shadow));
             card.setOutlineAmbientShadowColor(AirUi.color(activity, R.color.kq_shadow));
         }
-        card.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
+        final LinearLayout rows = new LinearLayout(activity);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        rows.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
+        card.addView(rows, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // KHANDAQ (redesign v2, C03 menu): the kit's rows fill the box, a hairline between each two.
         boolean first = true;
@@ -1101,10 +1195,10 @@ final class AirMessagePopup
         {
             if (!first)
             {
-                card.addView(hairline(), hairlineParams());
+                rows.addView(hairline(), hairlineParams());
             }
             first = false;
-            card.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            rows.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         final String footer = footerText();
@@ -1112,17 +1206,17 @@ final class AirMessagePopup
         final boolean ends = held.autoDeleteEnd > now;
         if (!footer.isEmpty() || ends)
         {
-            card.addView(hairline(), hairlineParams());
+            rows.addView(hairline(), hairlineParams());
         }
         if (!footer.isEmpty())
         {
-            card.addView(footerRow(footer), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            rows.addView(footerRow(footer), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         if (ends)
         {
             // KHANDAQ (task 31): a line of its own under the line of delivery, or alone: "Deletes in 6 days".
-            card.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd, now)),
+            rows.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd, now)),
                          new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                        ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -1192,6 +1286,8 @@ final class AirMessagePopup
         final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
+        // KHANDAQ (21.12.2026): a stop of its own after the items, to which TalkBack scrolls the card.
+        ViewCompat.setScreenReaderFocusable(row, true);
 
         final ImageView mark = new ImageView(activity);
         // The mark the message's own row draws: seen in brand teal, delivered and sending in the muted ink.
@@ -1218,6 +1314,7 @@ final class AirMessagePopup
         final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
+        ViewCompat.setScreenReaderFocusable(row, true);
         final ImageView clock = new ImageView(activity);
         clock.setImageResource(R.drawable.kq_ic_clock);
         clock.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, R.color.kq_ink_3)));

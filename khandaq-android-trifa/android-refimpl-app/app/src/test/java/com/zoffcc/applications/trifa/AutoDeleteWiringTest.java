@@ -248,7 +248,7 @@ public class AutoDeleteWiringTest
         has("AirChatPanel.java", "AutoDeleteWords.choose(activity, activity.getString(R.string.air_autodelete_title),");
         has("AirChatPanel.java", "AutoDeleteFriend.change(key, period, false);");
         has("AirMessagePopup.java", "held.autoDeleteEnd = AutoDeleteFriend.expiresOf(m);");
-        has("AirMessagePopup.java", "card.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd,"
+        has("AirMessagePopup.java", "rows.addView(autoDeleteRow(AutoDeleteWords.remaining(activity, held.autoDeleteEnd,"
                                     + " now)),");
         has("SettingsTabFragment.java", "AutoDeleteFriend.setDefaultPeriod(period);");
         has("HelperFriend.java", "AutoDeleteFriend.beginsWithDefault(friend_public_key);");

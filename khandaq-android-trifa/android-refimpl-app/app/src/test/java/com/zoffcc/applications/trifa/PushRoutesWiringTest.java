@@ -87,6 +87,31 @@ public class PushRoutesWiringTest
         assertTrue(start.indexOf("PushRoutes.started();") > token);
     }
 
+    /**
+     * The request for a route id takes the proxy from three fields of MainActivity, which a new process has not read
+     * yet: asked for before them, it went out directly, past Orbot or the own proxy (until 21.12.2026).
+     */
+    @Test
+    public void the_start_asks_for_the_route_id_only_once_the_proxy_is_read()
+    {
+        final String capability = read("KhandaqPushCapability.java");
+        final String proxy = between(capability, "static Proxy relayProxy()", "\n    }\n")
+                             + between(capability, "static boolean relayHeld()", "\n    }\n");
+        final String main = read("MainActivity.java");
+        final String start = between(main, "private void onCreateContinue(", "\n    }\n");
+        final int asks = start.indexOf("PushRoutes.started();");
+        for (final String field : new String[]{"PREF__own_proxy", "PREF__own_proxy_fault", "PREF__orbot_enabled"})
+        {
+            assertTrue(field, proxy.contains("MainActivity." + field));
+            final int read = start.indexOf(" " + field + " = ");
+            assertTrue(field, read > 0);
+            assertTrue(field + " is read before the request", read < asks);
+            // Read once in the start: no later value the request would have needed.
+            assertEquals(field, 1, count(start, " " + field + " = "));
+        }
+        assertEquals(1, count(main, "PushRoutes.started();"));
+    }
+
     @Test
     public void packet_190_04_is_read_before_what_limits_previews()
     {

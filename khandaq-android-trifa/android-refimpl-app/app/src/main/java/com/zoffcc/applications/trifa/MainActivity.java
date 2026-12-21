@@ -929,8 +929,6 @@ public class MainActivity extends KqActivity
         FavoritesChatHelper.ensureInitialized(this);
         // KHANDAQ (0.2.56): the database is open now; store the FCM token that came before it was.
         HelperRelay.apply_notification_token_waiting_for_db();
-        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): the space's route id, refreshed when old, asked for when missing.
-        PushRoutes.started();
 
         //        try
         //        {
@@ -1254,6 +1252,11 @@ public class MainActivity extends KqActivity
             HelperGeneric.logI(TAG, "waiting_for_orbot_info:F5");
             HelperGeneric.waiting_for_orbot_info(false);
         }
+
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): the space's route id, refreshed when old, asked for when missing.
+        // Only here: its request to the relay takes the proxy from the three fields read above (KhandaqPushCapability);
+        // asked for before them, it went out directly, past Orbot or the own proxy (until 21.12.2026).
+        PushRoutes.started();
 
         HelperGeneric.logI(TAG, "PREF__UV_reversed:2=" + PREF__UV_reversed);
         HelperGeneric.logI(TAG, "PREF__notification_sound:2=" + PREF__notification_sound);

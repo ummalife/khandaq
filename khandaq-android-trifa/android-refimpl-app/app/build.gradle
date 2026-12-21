@@ -296,6 +296,15 @@ android {
         includeInBundle = false
     }
 
+    // KHANDAQ (21.12.2026): the language is chosen in the app, and out of a bundle split by language Google Play gives
+    // a phone only the languages of its own settings: on Android 8 to 12 an English phone kept its English words when
+    // Russian was chosen. Every phone gets every language (docs/APP-LANGUAGES.md, 5, the gate).
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     testOptions {
         unitTests {
             // KHANDAQ (14.12.2026): one test JVM runs every unit test, and by YourPhotoTest about 448 MB stay live

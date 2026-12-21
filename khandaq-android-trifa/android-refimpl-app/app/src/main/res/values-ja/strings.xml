@@ -509,8 +509,6 @@
     <string name="maintenance_show_passwords_title">パスワードを表示</string>
     <string name="maintenance_show_passwords_confirm">はい、パスワードを平文で表示します</string>
     <string name="set_password_setup_failed">パスワードを設定できませんでした。もう一度お試しください。</string>
-    <string name="power_charging_connected">充電器が接続されました</string>
-    <string name="power_charging_disconnected">充電器が外されました</string>
     <string name="import_toxsave_ok_title">プロファイルをインポートしました</string>
     <string name="import_toxsave_ok_message">インポートが完了しました。アプリを再起動します。</string>
     <string name="import_toxsave_in_progress">プロファイルをインポート中</string>

@@ -209,8 +209,6 @@
     <string name="maintenance_export_ready">اكتمل التصدير</string>
     <string name="maintenance_export_failed">فشل التصدير</string>
     <string name="set_password_setup_failed">تعذّر تعيين كلمة المرور. حاول مرة أخرى.</string>
-    <string name="power_charging_connected">تم توصيل الشاحن</string>
-    <string name="power_charging_disconnected">تم فصل الشاحن</string>
     <string name="maintenance_report_bug_title">الإبلاغ عن خطأ</string>
     <string name="maintenance_report_bug_message">سيُفتح متصفح الويب على GitHub لتتمكن من الإبلاغ عن خطأ أو مشكلة.</string>
     <string name="maintenance_report_bug_confirm">نعم، أبلغ عن خطأ</string>

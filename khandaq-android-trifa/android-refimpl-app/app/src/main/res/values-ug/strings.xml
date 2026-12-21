@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">پاروللارنى كۆرسىتىش</string>
     <string name="maintenance_show_passwords_confirm">ھەئە، پاروللارنى ئوچۇق تېكىست شەكلىدە كۆرسىتىش</string>
     <string name="set_password_setup_failed">پارول قويغىلى بولمىدى. قايتا سىناڭ.</string>
-    <string name="power_charging_connected">توكلىغۇچ ئۇلاندى</string>
-    <string name="power_charging_disconnected">توكلىغۇچ ئۈزۈلدى</string>
     <string name="import_toxsave_ok_title">ئارخىپ ئەكىرىلدى</string>
     <string name="import_toxsave_ok_message">ئەكىرىش تاماملاندى. ئەپ ھازىر قايتا قوزغىلىدۇ.</string>
     <string name="import_toxsave_in_progress">ئارخىپ ئەكىرىلىۋاتىدۇ</string>

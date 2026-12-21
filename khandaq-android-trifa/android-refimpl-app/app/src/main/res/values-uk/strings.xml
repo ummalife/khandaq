@@ -527,8 +527,6 @@
     <string name="maintenance_show_passwords_title">Показати паролі</string>
     <string name="maintenance_show_passwords_confirm">Так, показати паролі відкритим текстом</string>
     <string name="set_password_setup_failed">Не вдалося встановити пароль. Спробуйте ще раз.</string>
-    <string name="power_charging_connected">Зарядний пристрій підключено</string>
-    <string name="power_charging_disconnected">Зарядний пристрій відключено</string>
     <string name="import_toxsave_ok_title">Профіль імпортовано</string>
     <string name="import_toxsave_ok_message">Імпорт завершено. Зараз застосунок перезапуститься.</string>
     <string name="import_toxsave_in_progress">Імпортуємо профіль</string>

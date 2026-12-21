@@ -232,8 +232,6 @@
     <string name="maintenance_export_ready">导出完成</string>
     <string name="maintenance_export_failed">导出失败</string>
     <string name="set_password_setup_failed">无法设置密码。请重试。</string>
-    <string name="power_charging_connected">充电器已连接</string>
-    <string name="power_charging_disconnected">充电器已断开</string>
     <string name="maintenance_report_bug_title">报告错误</string>
     <string name="maintenance_report_bug_message">这将在浏览器中打开 GitHub，以便你报告错误或问题。</string>
     <string name="maintenance_report_bug_confirm">是，报告错误</string>

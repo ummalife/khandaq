@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Wachtwoorden tonen</string>
     <string name="maintenance_show_passwords_confirm">Ja, wachtwoorden leesbaar tonen</string>
     <string name="set_password_setup_failed">Het wachtwoord kon niet worden ingesteld. Probeer het opnieuw.</string>
-    <string name="power_charging_connected">Oplader aangesloten</string>
-    <string name="power_charging_disconnected">Oplader losgekoppeld</string>
     <string name="import_toxsave_ok_title">Profiel geïmporteerd</string>
     <string name="import_toxsave_ok_message">Importeren voltooid. De app start nu opnieuw.</string>
     <string name="import_toxsave_in_progress">Het profiel wordt geïmporteerd</string>

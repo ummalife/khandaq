@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Parollarni ko‘rsatish</string>
     <string name="maintenance_show_passwords_confirm">Ha, parollarni ochiq matnda ko‘rsatish</string>
     <string name="set_password_setup_failed">Parol o‘rnatib bo‘lmadi. Qayta urinib ko‘ring.</string>
-    <string name="power_charging_connected">Quvvatlash qurilmasi ulandi</string>
-    <string name="power_charging_disconnected">Quvvatlash qurilmasi uzildi</string>
     <string name="import_toxsave_ok_title">Profil import qilindi</string>
     <string name="import_toxsave_ok_message">Import tugadi. Ilova hozir qayta ishga tushadi.</string>
     <string name="import_toxsave_in_progress">Profil import qilinmoqda</string>

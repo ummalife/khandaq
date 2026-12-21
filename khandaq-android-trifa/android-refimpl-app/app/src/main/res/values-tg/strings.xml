@@ -509,8 +509,6 @@
     <string name="maintenance_show_passwords_title">Нишон додани паролҳо</string>
     <string name="maintenance_show_passwords_confirm">Бале, паролҳоро ошкоро нишон додан</string>
     <string name="set_password_setup_failed">Паролро гузоштан нашуд. Боз кӯшиш кунед.</string>
-    <string name="power_charging_connected">Пуркунанда пайваст шуд</string>
-    <string name="power_charging_disconnected">Пуркунанда ҷудо шуд</string>
     <string name="import_toxsave_ok_title">Профил ворид карда шуд</string>
     <string name="import_toxsave_ok_message">Ворид кардан анҷом ёфт. Ҳоло барнома аз нав оғоз мешавад.</string>
     <string name="import_toxsave_in_progress">Профил ворид карда мешавад</string>

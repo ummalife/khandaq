@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Nuna kalmomin sirri</string>
     <string name="maintenance_show_passwords_confirm">I, nuna kalmomin sirri a fili</string>
     <string name="set_password_setup_failed">Ba a iya saka kalmar sirri ba. Ku sake gwadawa.</string>
-    <string name="power_charging_connected">An haɗa caja</string>
-    <string name="power_charging_disconnected">An cire caja</string>
     <string name="import_toxsave_ok_title">An shigar da bayanan martaba</string>
     <string name="import_toxsave_ok_message">An gama shigarwa. Manhajar za ta sake farawa yanzu.</string>
     <string name="import_toxsave_in_progress">Ana shigar da bayanan martaba</string>

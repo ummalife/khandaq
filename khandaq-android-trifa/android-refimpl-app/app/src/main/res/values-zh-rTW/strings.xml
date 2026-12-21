@@ -40,8 +40,6 @@
     <string name="maintenance_export_ready">匯出完成</string>
     <string name="maintenance_export_failed">匯出失敗</string>
     <string name="set_password_setup_failed">無法設定密碼。請再試一次。</string>
-    <string name="power_charging_connected">充電器已連接</string>
-    <string name="power_charging_disconnected">充電器已中斷</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

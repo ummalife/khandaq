@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">পাসওয়ার্ড দেখান</string>
     <string name="maintenance_show_passwords_confirm">হ্যাঁ, পাসওয়ার্ড সাধারণ লেখায় দেখান</string>
     <string name="set_password_setup_failed">পাসওয়ার্ড সেট করা যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="power_charging_connected">চার্জার সংযুক্ত</string>
-    <string name="power_charging_disconnected">চার্জার বিচ্ছিন্ন</string>
     <string name="import_toxsave_ok_title">প্রোফাইল ইমপোর্ট হয়েছে</string>
     <string name="import_toxsave_ok_message">ইমপোর্ট সম্পন্ন। অ্যাপ এখন রিস্টার্ট হবে।</string>
     <string name="import_toxsave_in_progress">প্রোফাইল ইমপোর্ট হচ্ছে</string>

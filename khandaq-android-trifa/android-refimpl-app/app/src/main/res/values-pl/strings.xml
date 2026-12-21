@@ -190,8 +190,6 @@
     <string name="maintenance_export_ready">Eksport zakończony</string>
     <string name="maintenance_export_failed">Eksport nie powiódł się</string>
     <string name="set_password_setup_failed">Nie udało się ustawić hasła. Spróbuj ponownie.</string>
-    <string name="power_charging_connected">Podłączono ładowarkę</string>
-    <string name="power_charging_disconnected">Odłączono ładowarkę</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

@@ -675,8 +675,6 @@
     <string name="maintenance_show_passwords_title">Show passwords</string>
     <string name="maintenance_show_passwords_confirm">Yes, show passwords in clear text</string>
     <string name="set_password_setup_failed">Could not set password. Try again.</string>
-    <string name="power_charging_connected">Charger connected</string>
-    <string name="power_charging_disconnected">Charger disconnected</string>
     <string name="import_toxsave_ok_title">Profile imported</string>
     <string name="import_toxsave_ok_message">Import complete. The app will restart now.</string>
     <string name="import_toxsave_in_progress">Importing the profile</string>

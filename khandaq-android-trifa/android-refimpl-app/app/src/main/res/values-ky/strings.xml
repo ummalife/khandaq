@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Сырсөздөрдү көрсөтүү</string>
     <string name="maintenance_show_passwords_confirm">Ооба, сырсөздөрдү ачык текст менен көрсөтүү</string>
     <string name="set_password_setup_failed">Сырсөз коюу мүмкүн болгон жок. Кайра аракет кылыңыз.</string>
-    <string name="power_charging_connected">Кубаттагыч туташты</string>
-    <string name="power_charging_disconnected">Кубаттагыч ажыратылды</string>
     <string name="import_toxsave_ok_title">Профиль импорттолду</string>
     <string name="import_toxsave_ok_message">Импорт аяктады. Колдонмо азыр кайра иштетилет.</string>
     <string name="import_toxsave_in_progress">Профиль импорттолууда</string>

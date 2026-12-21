@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">पासवर्ड दिखाएँ</string>
     <string name="maintenance_show_passwords_confirm">हाँ, पासवर्ड साफ़ टेक्स्ट में दिखाएँ</string>
     <string name="set_password_setup_failed">पासवर्ड सेट नहीं हो सका। फिर से कोशिश करें।</string>
-    <string name="power_charging_connected">चार्जर कनेक्ट हुआ</string>
-    <string name="power_charging_disconnected">चार्जर हटाया गया</string>
     <string name="import_toxsave_ok_title">प्रोफ़ाइल इंपोर्ट हो गई</string>
     <string name="import_toxsave_ok_message">इंपोर्ट पूरा हुआ। ऐप अब रीस्टार्ट होगा।</string>
     <string name="import_toxsave_in_progress">प्रोफ़ाइल इंपोर्ट हो रही है</string>

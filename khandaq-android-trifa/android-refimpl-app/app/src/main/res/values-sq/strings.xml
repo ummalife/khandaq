@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">Shfaq fjalëkalimet</string>
     <string name="maintenance_show_passwords_confirm">Po, shfaq fjalëkalimet si tekst të hapur</string>
     <string name="set_password_setup_failed">Fjalëkalimi nuk mund të vendosej. Provoni sërish.</string>
-    <string name="power_charging_connected">Karikuesi u lidh</string>
-    <string name="power_charging_disconnected">Karikuesi u shkëput</string>
     <string name="import_toxsave_ok_title">Profili u importua</string>
     <string name="import_toxsave_ok_message">Importimi përfundoi. Aplikacioni do të riniset tani.</string>
     <string name="import_toxsave_in_progress">Po importohet profili</string>

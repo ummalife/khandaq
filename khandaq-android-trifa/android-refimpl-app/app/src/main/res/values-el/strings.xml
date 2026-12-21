@@ -182,8 +182,6 @@
     <string name="maintenance_export_ready">Η εξαγωγή ολοκληρώθηκε</string>
     <string name="maintenance_export_failed">Η εξαγωγή απέτυχε</string>
     <string name="set_password_setup_failed">Αποτυχία ορισμού κωδικού. Δοκιμάστε ξανά.</string>
-    <string name="power_charging_connected">Ο φορτιστής συνδέθηκε</string>
-    <string name="power_charging_disconnected">Ο φορτιστής αποσυνδέθηκε</string>
     <string name="maintenance_report_bug_title">Report a bug</string>
     <string name="maintenance_report_bug_message">This will open a web browser on GitHub so you can report a bug or issue.</string>
     <string name="maintenance_report_bug_confirm">Yes, report a bug</string>

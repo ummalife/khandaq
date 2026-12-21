@@ -509,8 +509,6 @@
     <string name="maintenance_show_passwords_title">Tampilkan kata sandi</string>
     <string name="maintenance_show_passwords_confirm">Ya, tampilkan kata sandi sebagai teks biasa</string>
     <string name="set_password_setup_failed">Tidak dapat mengatur kata sandi. Coba lagi.</string>
-    <string name="power_charging_connected">Pengisi daya terhubung</string>
-    <string name="power_charging_disconnected">Pengisi daya terputus</string>
     <string name="import_toxsave_ok_title">Profil diimpor</string>
     <string name="import_toxsave_ok_message">Impor selesai. Aplikasi akan dimulai ulang sekarang.</string>
     <string name="import_toxsave_in_progress">Mengimpor profil</string>

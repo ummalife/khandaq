@@ -515,8 +515,6 @@
     <string name="maintenance_show_passwords_title">پاسورډونه ښودل</string>
     <string name="maintenance_show_passwords_confirm">هو، پاسورډونه په ښکاره متن وښیئ</string>
     <string name="set_password_setup_failed">پاسورډ ونه ټاکل شو. بیا هڅه وکړئ.</string>
-    <string name="power_charging_connected">چارجر ونښلول شو</string>
-    <string name="power_charging_disconnected">چارجر جلا شو</string>
     <string name="import_toxsave_ok_title">پروفایل وارد شو</string>
     <string name="import_toxsave_ok_message">واردول بشپړ شول. اپلیکېشن به اوس بیا پیل شي.</string>
     <string name="import_toxsave_in_progress">پروفایل واردېږي</string>

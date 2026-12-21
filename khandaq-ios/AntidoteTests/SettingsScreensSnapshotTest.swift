@@ -185,12 +185,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     /// KHANDAQ (18.12.2026): the quote of a conversation's preview (ChatReplyQuoteView: the reply glyph, the name, words
-    /// of Arabic and Latin) as a plate of its frame. On the simulator CoreText set those words a fraction of a pixel
-    /// apart from one run to the next: in the pictures of the Arabic side up to 0.93 % of the pixels, the quote's glyph
-    /// edges only (no shift of whole pixels matched them), and in the largest text preview its lines one pixel lower,
-    /// so a picture failed or passed by chance. These pictures are of the appearance (the themes, the sides, the
+    /// of Arabic and Latin) as a plate of its frame. These pictures are of the appearance (the themes, the sides, the
     /// wallpapers, the sizes): they keep where each quote stands and how large it is; its glyphs, radius and reply glyph
-    /// are checked by the pictures of the bubbles (AirEntryTextCellSnapshotTest, ChatPreviewSnapshotTest), stable there.
+    /// are checked by the pictures of the bubbles (AirEntryTextCellSnapshotTest, ChatPreviewSnapshotTest).
     private func plateTheQuotes(in root: UIView) {
         func quotes(_ view: UIView) -> [UIView] {
             return view.subviews.flatMap { ($0 is ChatReplyQuoteView ? [$0] : []) + quotes($0) }

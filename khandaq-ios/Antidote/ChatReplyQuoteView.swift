@@ -47,6 +47,10 @@ final class ChatReplyQuoteView: UIControl {
         nameLabel.numberOfLines = 1
         previewLabel.adjustsFontForContentSizeCategory = true
         previewLabel.numberOfLines = 2
+        // KHANDAQ (21.12.2026): the plate is as tall as whole points (sizeThatFits), its two lines are not. The room left
+        // over goes to the line of the name, in whose middle the name and its glyph stand. While either line could take
+        // it, UIKit gave it now to the one, now to the other, and the words stood a pixel higher or lower by chance.
+        previewLabel.setContentHuggingPriority(.defaultHigh, for: .vertical)
         glyph.contentMode = .scaleAspectFit
         glyph.isAccessibilityElement = false
         addSubview(glyph)

@@ -12,7 +12,7 @@ import UIKit
 /// item a message or the device has no use for is left out. Pure, so the tests check it without a screen.
 /// KHANDAQ (01.12.2026): Copy Link under Copy Text, for words with a link (ChatMessageLinks), as in Telegram: since
 /// #479 a long press on a link opens this menu, not the system's with its Copy Link.
-enum ChatMessageMenuItem: Equatable {
+enum ChatMessageMenuItem: Equatable, CaseIterable {
     case reply
     case edit
     case pin

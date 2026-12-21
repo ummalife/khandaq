@@ -1953,6 +1953,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     /// row of a menu, `KQSize.menuRow` (54, it was 48).
     static let menuRowHeight: CGFloat = KQSize.menuRow
     static let menuFooterHeight: CGFloat = 40
+    /// The least width of the card; longer words make it wider (cardWidth).
+    static let menuCardWidth: CGFloat = 250
 
     /// The danger colour of the tokens on a light or a dark card: Delete, as Telegram draws Leave.
     static func dangerColor(dark: Bool) -> UIColor {
@@ -1994,12 +1996,16 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     /// 6 days"), a line of its own under the line of delivery, or alone where that has none.
     private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil,
                                deletesIn: String? = nil) -> UIView {
-        let cardW: CGFloat = 250
+        let cardW = ChatReactionPopup.cardWidth(titles: actions.map { $0.title },
+                                                lines: [footer?.text, deletesIn].compactMap { $0 })
         let rowH = ChatReactionPopup.menuRowHeight
         let footerH: CGFloat = footer == nil ? 0 : ChatReactionPopup.menuFooterHeight
         let deletesH: CGFloat = deletesIn == nil ? 0 : ChatReactionPopup.menuFooterHeight
         let contentH = rowH * CGFloat(actions.count) + footerH + deletesH
-        let container = UIView()
+        // KHANDAQ (21.12.2026): made with its size. The rows below stretch with it, and in a card that got its size
+        // after them they came out twice as high: in a room too short for all of them the last ones hung under the
+        // card, out of the reach of a tap, and nothing scrolled.
+        let container = UIView(frame: CGRect(x: 0, y: 0, width: cardW, height: contentH))
         container.accessibilityIdentifier = "chat.menu.card"
         container.backgroundColor = ChatReactionPopup.cardFill(dark: dark)
         container.layer.cornerRadius = KQRadius.cardPhone
@@ -2011,7 +2017,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
         // KHANDAQ (inbox #56, 29.11.2026): the rows scroll in a card lower than they are, in a room too short for all of
         // them (ChatContextMenuLayout); the card holds them all otherwise, as before.
-        let rows = UIScrollView(frame: CGRect(x: 0, y: 0, width: cardW, height: contentH))
+        let rows = UIScrollView(frame: container.bounds)
         rows.layer.cornerRadius = KQRadius.cardPhone
         rows.clipsToBounds = true
         rows.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -2052,6 +2058,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             label.text = action.title
             label.font = KQFont.unscaled(.body)
             label.textColor = words
+            label.numberOfLines = 2
             label.isAccessibilityElement = false
 
             let icon = UIImageView()
@@ -2103,8 +2110,20 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             }
             stack.addArrangedSubview(ChatReactionPopup.deletesInRow(deletesIn, dark: dark, height: deletesH))
         }
-        container.frame = CGRect(x: 0, y: 0, width: cardW, height: contentH)
         return container
+    }
+
+    /// KHANDAQ (21.12.2026): the width of the card: what the longest words of its rows (`titles`) and of the `lines` under
+    /// them take on one line, with the insets those have; `menuCardWidth` at least. As on Android, whose card grows with
+    /// its words. ChatContextMenuLayout keeps the card within the screen, where longer words take a second line.
+    private static func cardWidth(titles: [String], lines: [String]) -> CGFloat {
+        func widest(_ words: [String], _ role: KQFontRole) -> CGFloat {
+            let font = KQFont.unscaled(role)
+            return words.map { ($0 as NSString).size(withAttributes: [.font: font]).width.rounded(.up) }.max() ?? 0
+        }
+        let row = KQSpace.x16 + KQSize.icon + KQSpace.x16 + widest(titles, .body) + KQSpace.x16
+        let line = KQSpace.x16 + 16 + KQSpace.x8 + widest(lines, .caption) + KQSpace.x16
+        return max(menuCardWidth, row, line)
     }
 
     /// The rule over the lines under the menu.

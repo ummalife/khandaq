@@ -710,6 +710,98 @@ final class ChatMessageMenuCardTests: XCTestCase {
         XCTAssertEqual(card.bounds.height, ChatReactionPopup.menuRowHeight * 2 + ChatReactionPopup.menuFooterHeight)
     }
 
+    /// KHANDAQ (21.12.2026, main): in a room too short for all of its rows the card is lower than they are, the rows
+    /// stay in it and scroll, and the last of them takes a tap. They came out twice as high as the card: the last ones
+    /// hung under it, where a tap closed the menu, and nothing scrolled.
+    func testTheRowsOfALowCardStayInItAndScrollToTheLast() throws {
+        let footer = ChatMessageMenuFooter(status: .seen, text: "today at 15:32")
+        let (host, card) = try presentMenu(titles: (1...16).map { "Row \($0)" }, footer: footer)
+        let rows = try XCTUnwrap(card.subviews.compactMap { $0 as? UIScrollView }.first)
+        let whole = ChatReactionPopup.menuRowHeight * 16 + ChatReactionPopup.menuFooterHeight
+        XCTAssertLessThan(card.bounds.height, whole, "the room holds every row")
+        XCTAssertEqual(rows.frame, card.bounds, "the rows do not stand in the card")
+        XCTAssertEqual(rows.contentSize, CGSize(width: card.bounds.width, height: whole))
+        XCTAssertTrue(rows.isScrollEnabled)
+        XCTAssertTrue(rows.clipsToBounds)
+
+        rows.contentOffset = CGPoint(x: 0, y: rows.contentSize.height - rows.bounds.height)
+        rows.layoutIfNeeded()
+        let room = card.convert(card.bounds, to: host)
+        let last = try XCTUnwrap(card.descendants.compactMap { $0 as? UIButton }.last)
+        XCTAssertEqual(last.accessibilityLabel, "Row 16")
+        let place = last.convert(last.bounds, to: host)
+        XCTAssertTrue(room.contains(place), "the last row at \(place) in the card at \(room)")
+        XCTAssertTrue(host.hitTest(CGPoint(x: place.midX, y: place.midY), with: nil) === last,
+                      "a tap misses the last row")
+        let line = try XCTUnwrap(card.descendants.first { $0.accessibilityIdentifier == "chat.menu.footer" })
+        XCTAssertEqual(line.convert(line.bounds, to: host).maxY, room.maxY, accuracy: 0.5, "the line of delivery")
+
+        let (_, all) = try presentMenu(titles: ["Reply", "Delete"], footer: footer)
+        let few = try XCTUnwrap(all.subviews.compactMap { $0 as? UIScrollView }.first)
+        XCTAssertEqual(few.frame, all.bounds)
+        XCTAssertFalse(few.isScrollEnabled, "a card that holds every row scrolls")
+    }
+
+    /// KHANDAQ (21.12.2026, main): the card is as wide as its longest words, 250 at least, and stays within the screen,
+    /// where words longer still take a second line in their row.
+    func testTheCardIsAsWideAsItsLongestWordsWithinTheScreen() throws {
+        let words = "Enregistrer dans « Messages enregistrés »"
+        func label(_ card: UIView) throws -> UILabel {
+            return try XCTUnwrap(card.descendants.compactMap { $0 as? UILabel }.first { $0.text == words })
+        }
+        let line = KQFont.unscaled(.body).lineHeight
+
+        let (_, short) = try presentMenu(titles: ["Reply", "Delete"], footer: nil)
+        XCTAssertEqual(short.bounds.width, ChatReactionPopup.menuCardWidth)
+
+        let (_, wide) = try presentMenu(titles: ["Reply", words], footer: nil, width: 430)
+        XCTAssertGreaterThan(wide.bounds.width, ChatReactionPopup.menuCardWidth)
+        XCTAssertLessThan(wide.bounds.width, 430 - 2 * ChatContextMenuLayout.sideMargin)
+        XCTAssertEqual(try label(wide).bounds.height, line, accuracy: 1, "the words are not on one line")
+
+        let (_, narrow) = try presentMenu(titles: ["Reply", words], footer: nil, width: 320)
+        XCTAssertEqual(narrow.bounds.width, 320 - 2 * ChatContextMenuLayout.sideMargin)
+        XCTAssertEqual(try label(narrow).bounds.height, 2 * line, accuracy: 1, "the words are not on two lines")
+
+        let footer = ChatMessageMenuFooter(status: .delivered, text: "delivered on Wednesday, the 30th of September at 15:32")
+        let (_, noted) = try presentMenu(titles: ["Reply", "Delete"], footer: footer, width: 430)
+        XCTAssertGreaterThan(noted.bounds.width, ChatReactionPopup.menuCardWidth, "the line of delivery is not measured")
+    }
+
+    /// No item loses its words or runs over the edge of the card in any language, on the narrowest phone either. In a
+    /// card laid out twice as wide as it was, Save to Saved Messages ran over the edge in most of them.
+    func testTheWordsOfEveryItemStayInTheCardInEveryLanguage() throws {
+        let saved = [AppLanguage.storageKey, AppLanguage.systemLanguagesKey].map {
+            (key: $0, value: UserDefaults.standard.object(forKey: $0))
+        }
+        defer {
+            saved.forEach { UserDefaults.standard.set($0.value, forKey: $0.key) }
+            AppLanguage.applyAtLaunch()
+        }
+        for language in AppLanguage.supportedCodes {
+            AppLanguage.set(language)
+            for width in [320, 402] as [CGFloat] {
+                let (host, card) = try presentMenu(titles: ChatMessageMenuItem.allCases.map { $0.title }, footer: nil,
+                                                   width: width)
+                let room = card.convert(card.bounds, to: host)
+                XCTAssertGreaterThanOrEqual(room.minX, ChatContextMenuLayout.sideMargin, language)
+                XCTAssertLessThanOrEqual(room.maxX, width - ChatContextMenuLayout.sideMargin, language)
+                for row in card.descendants.compactMap({ $0 as? UIButton }) {
+                    let label = try XCTUnwrap(row.subviews.compactMap { $0 as? UILabel }.first)
+                    let what = "\(language), \(width) wide: \(label.text ?? "")"
+                    let place = label.convert(label.bounds, to: card)
+                    XCTAssertGreaterThanOrEqual(place.minX, KQSpace.x16 - 0.5, what)
+                    XCTAssertLessThanOrEqual(place.maxX, card.bounds.width - KQSpace.x16 + 0.5, what)
+                    // Two lines of Noto Naskh Arabic (Sindhi) stand 2 out of a row over and under it, their ink 3 in.
+                    XCTAssertLessThanOrEqual(label.bounds.height, row.bounds.height + 4, what)
+                    let open = CGRect(x: 0, y: 0, width: label.bounds.width, height: .greatestFiniteMagnitude)
+                    XCTAssertLessThanOrEqual(label.textRect(forBounds: open, limitedToNumberOfLines: 0).height,
+                                             label.bounds.height + 0.5, "\(what) is cut")
+                }
+            }
+        }
+    }
+
     /// The parts come in the state time of the tokens on a curve, not on a spring of their own.
     func testTheMenuComesOnTheTokens() throws {
         try XCTSkipIf(UIAccessibilityIsReduceMotionEnabled(), "Reduce Motion is on: testTheMotionOfTheMenu covers it")
@@ -743,8 +835,12 @@ final class ChatMessageMenuCardTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func presentMenu(titles: [String], footer: ChatMessageMenuFooter?) throws -> (UIView, UIView) {
-        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+    /// The host and the card of a menu with `titles`; the menu shown before it goes.
+    private func presentMenu(titles: [String], footer: ChatMessageMenuFooter?,
+                             width: CGFloat = 390) throws -> (UIView, UIView) {
+        popup?.dismiss(animated: false)
+        self.window?.isHidden = true
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: width, height: 844))
         let window = UIWindow(frame: host.frame)
         window.addSubview(host)
         window.isHidden = false

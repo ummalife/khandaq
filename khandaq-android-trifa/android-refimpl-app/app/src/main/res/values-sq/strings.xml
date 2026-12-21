@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Zgjimi push</string>
     <string name="notification_channel_fcm_wake_desc">Zgjon Khandaq kur mbërrin një mesazh</string>
     <string name="notification_fcm_wake_waiting">Një kontakt po përpiqet t’ju kontaktojë. Hapni aplikacionin për t’u lidhur.</string>
+    <string name="notification_open_to_receive">Hapni Khandaq për të marrë sërish mesazhe.</string>
     <string name="notification_channel_message_sound">Mesazh i ri</string>
     <string name="notification_channel_message_sound_vibrate">Mesazh i ri (tingull dhe dridhje)</string>
     <string name="notification_channel_message_vibrate">Mesazh i ri (dridhje)</string>

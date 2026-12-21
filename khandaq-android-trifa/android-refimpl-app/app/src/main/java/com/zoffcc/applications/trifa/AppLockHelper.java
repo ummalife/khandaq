@@ -650,6 +650,12 @@ public class AppLockHelper
                                   backgrounded_at_ms, (long) timeoutSec(c) * 1000L);
     }
 
+    /** Whether a screen of ours is open, the lock's own included; main thread only. */
+    static boolean screenOpen()
+    {
+        return started_count > 0;
+    }
+
     static void register(final Application app)
     {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks()
@@ -658,6 +664,7 @@ public class AppLockHelper
             public void onActivityStarted(final Activity a)
             {
                 started_count++;
+                StartNotice.opened(a);
                 // KHANDAQ (task 18, A9): back before the second space's interval passed: it stays open.
                 SpaceAutoLock.back();
                 // KHANDAQ (audit #8): nothing has been unlocked in this process yet — gate this screen,

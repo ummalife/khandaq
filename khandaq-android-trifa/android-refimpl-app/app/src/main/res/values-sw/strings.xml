@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Kuamsha kwa push</string>
     <string name="notification_channel_fcm_wake_desc">Huiamsha Khandaq ujumbe unapofika</string>
     <string name="notification_fcm_wake_waiting">Mwasiliani anajaribu kukufikia. Fungua programu ili uunganishwe.</string>
+    <string name="notification_open_to_receive">Fungua Khandaq ili upokee jumbe tena.</string>
     <string name="notification_channel_message_sound">Ujumbe mpya</string>
     <string name="notification_channel_message_sound_vibrate">Ujumbe mpya (sauti na mtetemo)</string>
     <string name="notification_channel_message_vibrate">Ujumbe mpya (mtetemo)</string>

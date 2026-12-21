@@ -16,10 +16,14 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Arrays;
 import java.util.Locale;
 
 import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
 
 /**
  * KHANDAQ (21.12.2026): what the tests of the versions of Android (org.khandaq.messenger.oldandroid, Gradle's
@@ -96,6 +100,14 @@ public final class OldAndroidProfile
                 orma.insertIntoGroupMessage(groupFile(number, direction, name));
             }
         }
+    }
+
+    /** What an earlier start of a profile leaves on the disk: its database, which nothing opens here, and its key. */
+    public static void leave(final Context app) throws IOException
+    {
+        Files.write(new File(app.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME).toPath(),
+                    new byte[1024]);
+        PreferenceManager.getDefaultSharedPreferences(app).edit().putString("kq_own_tox_pubkey", CONTACT).commit();
     }
 
     private static FriendList contact()

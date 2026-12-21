@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push نال جگاوݨا</string>
     <string name="notification_channel_fcm_wake_desc">سنیہا آوݨ اُتے Khandaq نوں جگاندا اے</string>
     <string name="notification_fcm_wake_waiting">کوئی رابطہ تہاڈے تک اپڑن دی کوشش کر رہیا اے۔ جڑن لئی ایپ کھولو۔</string>
+    <string name="notification_open_to_receive">سنیہے فیر توں لیݨ لئی Khandaq کھولو۔</string>
     <string name="notification_channel_message_sound">نواں سنیہا</string>
     <string name="notification_channel_message_sound_vibrate">نواں سنیہا (آواز تے وائبریشن)</string>
     <string name="notification_channel_message_vibrate">نواں سنیہا (وائبریشن)</string>

@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push oyatma</string>
     <string name="notification_channel_fcm_wake_desc">Mesaj gələndə Khandaq-ı oyadır</string>
     <string name="notification_fcm_wake_waiting">Kontakt sizinlə əlaqə saxlamağa çalışır. Qoşulmaq üçün tətbiqi açın.</string>
+    <string name="notification_open_to_receive">Yenidən mesaj almaq üçün Khandaq-ı açın.</string>
     <string name="notification_channel_message_sound">Yeni mesaj</string>
     <string name="notification_channel_message_sound_vibrate">Yeni mesaj (səs və vibrasiya)</string>
     <string name="notification_channel_message_vibrate">Yeni mesaj (vibrasiya)</string>

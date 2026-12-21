@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">プッシュによる起動</string>
     <string name="notification_channel_fcm_wake_desc">メッセージが届いたときにKhandaqを起動します</string>
     <string name="notification_fcm_wake_waiting">連絡先があなたに連絡しようとしています。アプリを開いて接続してください。</string>
+    <string name="notification_open_to_receive">メッセージを再び受け取るには、Khandaqを開いてください。</string>
     <string name="notification_channel_message_sound">新しいメッセージ</string>
     <string name="notification_channel_message_sound_vibrate">新しいメッセージ（サウンドとバイブレーション）</string>
     <string name="notification_channel_message_vibrate">新しいメッセージ（バイブレーション）</string>

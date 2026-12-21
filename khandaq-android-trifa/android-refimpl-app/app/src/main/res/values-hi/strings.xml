@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push वेक</string>
     <string name="notification_channel_fcm_wake_desc">मैसेज आने पर Khandaq को जगाता है</string>
     <string name="notification_fcm_wake_waiting">कोई संपर्क आपसे जुड़ने की कोशिश कर रहा है। कनेक्ट होने के लिए ऐप खोलें।</string>
+    <string name="notification_open_to_receive">फिर से मैसेज पाने के लिए Khandaq खोलें।</string>
     <string name="notification_channel_message_sound">नया मैसेज</string>
     <string name="notification_channel_message_sound_vibrate">नया मैसेज (आवाज़ और वाइब्रेशन)</string>
     <string name="notification_channel_message_vibrate">नया मैसेज (वाइब्रेशन)</string>

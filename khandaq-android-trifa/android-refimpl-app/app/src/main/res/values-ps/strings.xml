@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">د Push له لارې ویښول</string>
     <string name="notification_channel_fcm_wake_desc">کله چې پیغام راشي، Khandaq ویښوي</string>
     <string name="notification_fcm_wake_waiting">یوه اړیکه هڅه کوي چې تاسو ته ورسېږي. د نښلولو لپاره اپلیکېشن پرانیزئ.</string>
+    <string name="notification_open_to_receive">د دې لپاره چې بیا پیغامونه ترلاسه کړئ، Khandaq پرانیزئ.</string>
     <string name="notification_channel_message_sound">نوی پیغام</string>
     <string name="notification_channel_message_sound_vibrate">نوی پیغام (غږ او لړزه)</string>
     <string name="notification_channel_message_vibrate">نوی پیغام (لړزه)</string>

@@ -1055,6 +1055,8 @@ public class TrifaToxService extends Service
                 // ask for passes once is_tox_started is true, and this thread iterates and adds relays before its loop.
                 tox_thread_tasks.open();
                 is_tox_started = true;
+                // KHANDAQ (SYS-03): this profile is in use on this phone.
+                StartGate.toxRuns(getApplicationContext());
                 // KHANDAQ (NOT-03, docs/WAKE.md W9): the schedule of the wakes lives in memory: it starts again, and
                 // a contact whose texts still wait gets one wake for the last slot their newest reached.
                 WakeService.get().restart();

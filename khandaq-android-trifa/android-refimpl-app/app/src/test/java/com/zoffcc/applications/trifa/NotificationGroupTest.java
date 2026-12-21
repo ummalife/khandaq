@@ -645,7 +645,11 @@ public class NotificationGroupTest
         assertEquals(1, count(wakes, "NotificationGroup.builder("));
         assertEquals(1, count(wakes, "NotificationGroup.post("));
         assertEquals(1, count(wakes, "NotificationGroup.cancel("));
-        for (final String code : new String[]{messages, previews, wakes})
+        final String asks = code("StartNotice.java");
+        assertEquals(1, count(asks, "NotificationGroup.builder("));
+        assertEquals(1, count(asks, "NotificationGroup.post("));
+        assertEquals(1, count(asks, "NotificationGroup.cancel("));
+        for (final String code : new String[]{messages, previews, wakes, asks})
         {
             assertFalse(code.contains("new NotificationCompat.Builder("));
             assertFalse(code.contains(".notify("));

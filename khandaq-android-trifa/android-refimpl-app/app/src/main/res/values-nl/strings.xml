@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Wekken via push</string>
     <string name="notification_channel_fcm_wake_desc">Wekt Khandaq als er een bericht binnenkomt</string>
     <string name="notification_fcm_wake_waiting">Een contact probeert je te bereiken. Open de app om verbinding te maken.</string>
+    <string name="notification_open_to_receive">Open Khandaq om weer berichten te ontvangen.</string>
     <string name="notification_channel_message_sound">Nieuw bericht</string>
     <string name="notification_channel_message_sound_vibrate">Nieuw bericht (geluid en trillen)</string>
     <string name="notification_channel_message_vibrate">Nieuw bericht (trillen)</string>

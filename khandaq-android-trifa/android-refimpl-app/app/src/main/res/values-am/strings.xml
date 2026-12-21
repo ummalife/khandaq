@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">የPush ማንቂያ</string>
     <string name="notification_channel_fcm_wake_desc">መልእክት ሲደርስ Khandaqን ያነቃል</string>
     <string name="notification_fcm_wake_waiting">አንድ እውቂያ ሊያገኝዎ እየሞከረ ነው። ለመገናኘት መተግበሪያውን ይክፈቱ።</string>
+    <string name="notification_open_to_receive">መልእክቶችን እንደገና ለመቀበል Khandaqን ይክፈቱ።</string>
     <string name="notification_channel_message_sound">አዲስ መልእክት</string>
     <string name="notification_channel_message_sound_vibrate">አዲስ መልእክት (ድምፅ እና ንዝረት)</string>
     <string name="notification_channel_message_vibrate">አዲስ መልእክት (ንዝረት)</string>

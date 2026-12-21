@@ -1409,6 +1409,7 @@
   "Only {1} gets these messages. They are kept on this device, not in the group.": "これらのメッセージを受け取るのは{1}だけです。メッセージはグループではなく、この端末に保存されます。",
   "Open": "開く",
   "Open Khandaq again to finish.": "完了するには、Khandaqをもう一度開いてください。",
+  "Open Khandaq to receive messages again.": "メッセージを再び受け取るには、Khandaqを開いてください。",
   "Open Khandaq when you log in to the computer": "コンピュータにログインしたときにKhandaqを開く",
   "Open Requests": "「リクエスト」を開く",
   "Open Settings": "設定を開く",

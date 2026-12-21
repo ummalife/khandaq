@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push uyg‘otish</string>
     <string name="notification_channel_fcm_wake_desc">Xabar kelganda Khandaq’ni uyg‘otadi</string>
     <string name="notification_fcm_wake_waiting">Kontakt siz bilan bog‘lanmoqchi. Ulanish uchun ilovani oching.</string>
+    <string name="notification_open_to_receive">Qaytadan xabar olish uchun Khandaq’ni oching.</string>
     <string name="notification_channel_message_sound">Yangi xabar</string>
     <string name="notification_channel_message_sound_vibrate">Yangi xabar (tovush va tebranish)</string>
     <string name="notification_channel_message_vibrate">Yangi xabar (tebranish)</string>

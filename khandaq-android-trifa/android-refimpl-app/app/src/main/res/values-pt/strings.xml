@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Despertar por push</string>
     <string name="notification_channel_fcm_wake_desc">Desperta o Khandaq quando chega uma mensagem</string>
     <string name="notification_fcm_wake_waiting">Um contato está tentando falar com você. Abra o app para se conectar.</string>
+    <string name="notification_open_to_receive">Abra o Khandaq para voltar a receber mensagens.</string>
     <string name="notification_channel_message_sound">Nova mensagem</string>
     <string name="notification_channel_message_sound_vibrate">Nova mensagem (som e vibração)</string>
     <string name="notification_channel_message_vibrate">Nova mensagem (vibração)</string>

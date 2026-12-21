@@ -64,12 +64,20 @@ public class BootReceiver extends BroadcastReceiver
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     context.startActivity(i);
                     Log.i(TAG, "-- ON_BOOT -- :activity started");
+                    return;
                 }
             }
             catch (Exception e)
             {
                 Log.i(TAG, "-- ON_BOOT -- :EE01:" + e.getMessage());
             }
+            StartNotice.show(context);
+        }
+        else if (intent != null && Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction()))
+        {
+            // KHANDAQ (SYS-03): an update, which Google Play brings at night, ended the process and its Tox. A protected
+            // broadcast too.
+            StartNotice.show(context);
         }
     }
 }

@@ -170,8 +170,7 @@ final class MediaAlbumUi
         /** KHANDAQ (task 24): its caption was edited. */
         boolean captionEdited()
         {
-            return (caption instanceof Message) ? ((Message) caption).edited
-                                                : (caption instanceof GroupMessage) && ((GroupMessage) caption).edited;
+            return isEdited(caption);
         }
 
         /** The rows of the album: its items, its caption and the copies of its items. */
@@ -473,7 +472,12 @@ final class MediaAlbumUi
             return false;
         }
 
-        /** What changes the albums: the rows that may be of one, their states, and the rows around them. */
+        /**
+         * What changes the albums: the rows that may be of one, their states, and the rows around them. KHANDAQ (inbox
+         * #185): and which object each of them is. An edit, a reaction or a receipt puts a row read again in its place,
+         * and the album kept the one it was assembled from: it said the words its caption had before an edit, with no
+         * "edited", until the chat was opened again.
+         */
         @VisibleForTesting
         static long signatureOf(final List<?> list)
         {
@@ -490,16 +494,21 @@ final class MediaAlbumUi
                         // KHANDAQ (MED-25): and where its file lies: a photo or a video sent as media takes a media
                         // item's name once its copy is complete, and the album draws the rows of the list now.
                         sig = sig * 31 + m.id * 17 + id.hashCode() + m.state * 7L + (m.ft_accepted ? 3 : 0)
-                              + ((m.filedb_id > 0) ? 5 : 0) + java.util.Objects.hashCode(m.filename_fullpath);
+                              + ((m.filedb_id > 0) ? 5 : 0) + java.util.Objects.hashCode(m.filename_fullpath)
+                              + System.identityHashCode(m);
                     }
                 }
                 else if (o instanceof GroupMessage)
                 {
                     final GroupMessage g = (GroupMessage) o;
-                    final boolean tagged = (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value) && mayBeTag(g.msg_id_hash);
+                    final boolean file = g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value;
+                    final boolean tagged = file && mayBeTag(g.msg_id_hash);
+                    // Any text here may be a caption; a file without a tag is of no album, however often it is read
+                    // again as its bytes come.
                     sig = sig * 31 + g.id * (tagged ? 17 : 3) + (tagged ? g.msg_id_hash.hashCode() : 0)
                           + (ChatCaptionHelper.author_confirmed(g) ? 0 : 7)
-                          + (tagged ? java.util.Objects.hashCode(g.filename_fullpath) : 0);
+                          + (tagged ? java.util.Objects.hashCode(g.filename_fullpath) : 0)
+                          + ((tagged || !file) ? System.identityHashCode(g) : 0);
                 }
             }
             return sig;
@@ -1018,12 +1027,21 @@ final class MediaAlbumUi
         return null;
     }
 
-    /** What the anchor shows of a row of its album: its cell and its reactions, or a caption's words. */
+    private static boolean isEdited(final Object row)
+    {
+        return (row instanceof Message) ? ((Message) row).edited
+                                        : (row instanceof GroupMessage) && ((GroupMessage) row).edited;
+    }
+
+    /**
+     * What the anchor shows of a row of its album: its cell and its reactions, or a caption's words and whether it was
+     * edited (an edit may leave the words as they were).
+     */
     private static String drawnOf(final Context context, final boolean group, final Object row)
     {
         if (!isFile(row))
         {
-            return shownText(context, row) + "|" + reactionsOf(row);
+            return shownText(context, row) + "|" + isEdited(row) + "|" + reactionsOf(row);
         }
         final Cell cell = group ? Cell.ofGroup(context, (GroupMessage) row) : Cell.drawnDirect(context, (Message) row);
         // KHANDAQ (MED-25): the file it shows too, which a media item's name changes once its copy is complete.

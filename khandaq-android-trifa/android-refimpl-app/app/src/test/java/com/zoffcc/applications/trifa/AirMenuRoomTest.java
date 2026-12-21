@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
@@ -18,8 +19,13 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.zoffcc.applications.sorm.Message;
 
 import org.junit.After;
 import org.junit.Test;
@@ -36,6 +42,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -71,6 +78,11 @@ public class AirMenuRoomTest
     /** The least height of a row (kq_size_menu_row). */
     private static final int ROW = 54;
     private static final int MESSAGE = 60;
+    /** The id of the message held down. */
+    private static final long HELD = 7L;
+    /** The line of a day and the gap above the first message of a run. */
+    private static final int DAY = 31;
+    private static final int RUN = 12;
 
     private Chat chat;
     private View message;
@@ -324,6 +336,99 @@ public class AirMenuRoomTest
         assertShown("two turns");
     }
 
+    /**
+     * The first message of a day: the line of the day over it and the gap above it are its row's. Wherever in the row
+     * the finger was, the menu stands by the bubble, and there again once the phone was turned and turned back: it took
+     * its place from the view held down as it opened and from the whole row after a turn, 31dp higher.
+     */
+    @Test
+    public void the_menu_stands_by_the_message_and_not_by_its_row_as_it_opens_and_after_a_turn()
+    {
+        final String[] held = {"held by its words", "held by the row of its bubble", "held beside its bubble"};
+        for (int part = 0; part < held.length; part++)
+        {
+            RuntimeEnvironment.setQualifiers(PHONE);
+            chat = Robolectric.buildActivity(Chat.class).setup().get();
+            final RecyclerView log = new RecyclerView(chat);
+            final LinearLayoutManager newest = new LinearLayoutManager(chat);
+            newest.setStackFromEnd(true);
+            log.setLayoutManager(newest);
+            log.setAdapter(new FirstOfADay(chat));
+            chat.setContentView(log);
+            frames(5);
+            final View row = log.getChildAt(0);
+            final AirBubbleLayout bubble = AirMenuHighlightUi.shape(row);
+            assertEquals("the line of the day and the gap", DAY + RUN, at(bubble).top - at(row).top);
+
+            menuOf(new View[]{bubble.getChildAt(0), AirBubbleRow.of(row), row}[part], true);
+            assertEquals(held[part], at(bubble).top - GAP, at(view("column")).bottom);
+            final Rect opened = at(view("column"));
+
+            for (final int[] size : new int[][]{{891, 411}, {411, 891}})
+            {
+                resize(chat.getWindow().getDecorView(), size[0], size[1]);
+                turn(size[0], size[1]);
+            }
+            assertEquals(held[part] + ", turned and turned back", opened, at(view("column")));
+            assertShown(held[part]);
+            call("dismissNow");
+            menu = null;
+        }
+    }
+
+    /** A chat of one message, the first of its day, in a row of the chats: the line of the day, the gap, the bubble. */
+    private static final class FirstOfADay extends MessagelistAdapter
+    {
+        private final Context context;
+
+        FirstOfADay(final Context context)
+        {
+            super(context, new ArrayList<>(Collections.singletonList(message(HELD))));
+            this.context = context;
+        }
+
+        private static Message message(final long id)
+        {
+            final Message m = new Message();
+            m.id = id;
+            return m;
+        }
+
+        @Override
+        public int getItemViewType(final int position)
+        {
+            return 0;
+        }
+
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(final ViewGroup parent, final int viewType)
+        {
+            final LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(new View(context), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, DAY));
+            final View entry = BubbleRows.row(context, ViewGroup.LayoutParams.WRAP_CONTENT);
+            AirBubbleRow.of(entry).setGapAbove(RUN);
+            row.addView(entry);
+            return new RecyclerView.ViewHolder(row)
+            {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(final RecyclerView.ViewHolder holder, final int position)
+        {
+            menu_highlight.bound(holder, position);
+        }
+
+        @Override
+        public void onBindViewHolder(final RecyclerView.ViewHolder holder, final int position, final List payloads)
+        {
+            onBindViewHolder(holder, position);
+        }
+    }
+
     /** The window of the menu in its new size, as the system gives it when the phone is turned. */
     private void turn(final int width, final int height)
     {
@@ -360,14 +465,21 @@ public class AirMenuRoomTest
         log.addView(message, params);
         chat.setContentView(log);
         frames(5);
+        menuOf(message, ours);
+        assertEquals(room, 1f, view("column").getAlpha(), 0f);
+    }
+
+    /** The menu of a message held down at {@code heldAt}. */
+    private void menuOf(final View heldAt, final boolean ours)
+    {
         try
         {
             final Class<?> heldType = Class.forName(AirMessagePopup.class.getName() + "$Held");
             final Constructor<?> newHeld = heldType.getDeclaredConstructor();
             newHeld.setAccessible(true);
             final Object held = newHeld.newInstance();
-            set(held, "id", 7L);
-            set(held, "row", message);
+            set(held, "id", HELD);
+            set(held, "row", heldAt);
             set(held, "atEnd", ours);
             set(held, "canReact", true);
             set(held, "facts", facts());
@@ -386,7 +498,6 @@ public class AirMenuRoomTest
         }
         call("show");
         frames(40);
-        assertEquals(room, 1f, view("column").getAlpha(), 0f);
     }
 
     /** The longest menu of a text: ours, with a link, on a device that translates. */

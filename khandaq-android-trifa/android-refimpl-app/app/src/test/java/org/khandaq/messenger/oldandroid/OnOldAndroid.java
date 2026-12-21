@@ -208,7 +208,8 @@ public abstract class OnOldAndroid
 
     /**
      * System.err while a test runs. The app catches much and goes on, and prints what it caught: most of it comes of
-     * the native libraries that are not here, but a class or a method Android has only later is a fault all the same.
+     * the native libraries that are not here, but a class or a method Android has only later is a fault all the same,
+     * and so is an exception that comes from the row of a message.
      */
     private static final class CaughtFaults extends PrintStream
     {
@@ -217,6 +218,7 @@ public abstract class OnOldAndroid
                 + "|AbstractMethodError|RuntimeException: Stub!).*");
         final PrintStream before;
         final Set<String> found = Collections.synchronizedSet(new TreeSet<>());
+        private volatile Object thrown;
 
         CaughtFaults(final PrintStream before)
         {
@@ -233,9 +235,18 @@ public abstract class OnOldAndroid
             }
         }
 
+        /** A stack trace comes this way, the exception first, then its frames one by one. */
         @Override
         public void println(final Object line)
         {
+            if (line instanceof Throwable)
+            {
+                thrown = line;
+            }
+            else if (String.valueOf(line).contains("bindMessageList("))
+            {
+                found.add(thrown + " in a row" + line);
+            }
             look(String.valueOf(line));
             super.println(line);
         }

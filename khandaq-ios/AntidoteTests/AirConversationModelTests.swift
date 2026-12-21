@@ -1514,8 +1514,9 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(try menuHasReactionBar(pressing: theirs, in: screen), "a private message offers the quick reactions")
     }
 
-    /// A tap on the reactions under a message opens the bar for a member, and nothing for an observer or in a group left.
-    func testATapOnTheReactionsUnderAMessageOpensNoBarWhereOursCannotGo() throws {
+    /// The React action of a message (the item of its old menu) opens the bar for a member, and nothing for an
+    /// observer or in a group left.
+    func testTheReactActionOpensNoBarWhereOursCannotGo() throws {
         let (chat, _, groups, theirs) = try openGroup()
         let screen = try XCTUnwrap(self.screen)
 
@@ -1533,6 +1534,49 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
         screen.refreshGroupAir(animated: false)
         screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
         XCTAssertFalse(screen.reactionPopup.isVisible, "a tap in a group we left opened the bar")
+    }
+
+    /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on a chip toggles ours with its
+    /// emoji, as on Android: on the chip that holds ours it takes ours back, on another it gives ours that emoji; it
+    /// opens no bar. The tap of an observer and one in a group we left change nothing.
+    func testATapOnAChipTogglesOursWhereOursCanGo() throws {
+        let (chat, realmManager, groups, theirs) = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let theirsId = try XCTUnwrap(theirs.uniqueIdentifier)
+        let bilal = String(repeating: "B1", count: 32)
+        let reactions: [[String: Any]] = [["e": "👍", "p": [ChatReactionsFormat.ownActor, bilal]],
+                                          ["e": "❤️", "p": [bilal]]]
+        let json = try JSONSerialization.data(withJSONObject: reactions)
+        try inOneWrite(realmManager) {
+            theirs.reactionsJSON = String(data: json, encoding: .utf8)
+        }
+        screen.tableView.reloadData()
+        screen.tableView.layoutIfNeeded()
+
+        let chips = try shownChips(of: theirs, in: screen)
+        XCTAssertEqual(chips.chips.map { $0.emoji }, ["👍", "❤️"])
+        XCTAssertEqual(chips.chips.map { $0.own }, [true, false])
+        for plate in chips.shownPlates {
+            let chip = try XCTUnwrap(chips.chip(at: CGPoint(x: plate.frame.midX, y: plate.frame.midY)),
+                                     "a tap on a chip is on none")
+            chips.onChipTap?(chip)
+        }
+        XCTAssertEqual(groups.toggledReactions.map { $0.messageId }, [theirsId, theirsId])
+        XCTAssertEqual(groups.toggledReactions.map { $0.emoji }, ["👍", "❤️"],
+                       "a tap did not toggle the emoji of its chip")
+        XCTAssertFalse(screen.reactionPopup.isVisible, "a tap on a chip opened the bar")
+
+        try become(.observer, in: chat, groups)
+        let heart = try XCTUnwrap(chips.chips.last)
+        try shownChips(of: theirs, in: screen).onChipTap?(heart)
+        XCTAssertEqual(groups.toggledReactions.count, 2, "an observer's tap went")
+
+        try become(.user, in: chat, groups)
+        groups.leftChats.insert(chat.uniqueIdentifier)
+        screen.refreshGroupAir(animated: false)
+        try shownChips(of: theirs, in: screen).onChipTap?(heart)
+        XCTAssertEqual(groups.toggledReactions.count, 2, "a tap in a group we left went")
+        XCTAssertFalse(screen.reactionPopup.isVisible)
     }
 
     /// A pick in a bar opened while we were a member, made once we became an observer or left, changes nothing: toxcore
@@ -1554,11 +1598,11 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
         try pick(emoji, in: screen)
         XCTAssertEqual(groups.toggledReactions.count, 1, "a pick made once we became an observer went")
 
-        // The bar of a tap on the reactions under the message.
+        // The bar of the React action of the message.
         try become(.user, in: chat, groups)
         screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
         try pick(emoji, in: screen)
-        XCTAssertEqual(groups.toggledReactions.count, 2, "a member's pick from the reactions under the message did not go")
+        XCTAssertEqual(groups.toggledReactions.count, 2, "a member's pick from the bar of the React action did not go")
 
         screen.chatMovableDateCellReactPressed(try shownCell(of: theirs, in: screen))
         groups.leftChats.insert(chat.uniqueIdentifier)
@@ -1601,6 +1645,12 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
         screen.longPressOnGroupTable(HeldPress(at: table.convert(CGPoint(x: cell.bounds.midX, y: cell.bounds.midY), from: cell)))
         settle(for: 0.3)
         XCTAssertTrue(screen.reactionPopup.isVisible, "the menu did not open")
+    }
+
+    /// The chips the entry of `message` shows.
+    private func shownChips(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirReactionChipsView {
+        let cell = try shownCell(of: message, in: screen)
+        return try XCTUnwrap(AirReactionChipsView.shown(in: cell).first, "the entry shows no chips")
     }
 
     /// Whether the menu of a long press on `message` has the bar of the quick reactions. The menu is closed again.
@@ -1792,6 +1842,133 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
     private func shownChips(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirReactionChipsView {
         let cell = try shownCell(of: message, in: screen)
         return try XCTUnwrap(AirReactionChipsView.shown(in: cell).first, "the entry shows no chips")
+    }
+}
+
+/**
+ KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): in a chat with a person a tap on a chip
+ toggles ours with its emoji, as on Android: on the chip that holds ours it takes ours back, on another it gives ours
+ that emoji. It opens no bar of quick reactions, as it did.
+ */
+final class PersonChipTapTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testATapOnAChipTogglesOursWithItsEmoji() throws {
+        let (person, chats, messages) = try conversation()
+        let table = try XCTUnwrap(firstTable(in: person.view), "the chat has no log")
+        let popup = try XCTUnwrap(Mirror(reflecting: person).children.first { $0.label == "reactionPopup" }?.value
+                                  as? ChatReactionPopup, "the chat has no bar of quick reactions")
+        for emoji in ["👍", "❤️"] {
+            let shown = table.visibleCells.compactMap { AirReactionChipsView.shown(in: $0).first }
+            let chips = try XCTUnwrap(shown.first { $0.chips.first?.emoji == emoji }, "no entry shows \(emoji)")
+            let plate = try XCTUnwrap(chips.shownPlates.first)
+            let chip = try XCTUnwrap(chips.chip(at: CGPoint(x: plate.frame.midX, y: plate.frame.midY)),
+                                     "a tap on a chip is on none")
+            chips.onChipTap?(chip)
+        }
+        XCTAssertEqual(chats.toggled.map { $0.emoji }, ["👍", "❤️"], "a tap did not toggle the emoji of its chip")
+        XCTAssertEqual(chats.toggled.map { $0.messageId }, messages)
+        XCTAssertFalse(popup.isVisible, "a tap on a chip opened the bar")
+    }
+
+    // MARK: - Helpers
+
+    /// A chat with Amina, in a window of the app's scene: a text of hers that holds ours under 👍, then one under ❤️
+    /// that holds hers alone; the screen, its chats, and the two messages' ids.
+    private func conversation() throws -> (ChatPrivateController, PersonRecordingChats, [String]) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-chip-tap-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let start = Date().timeIntervalSince1970 - 60
+        let entries: [(words: String, reactions: [[String: Any]])] = [
+            ("Ours is on it", [["e": "👍", "p": [ChatReactionsFormat.ownActor, friend.publicKey]]]),
+            ("Only hers", [["e": "❤️", "p": [friend.publicKey]]]),
+        ]
+        var ids: [String] = []
+        for (index, entry) in entries.enumerated() {
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = entry.words
+            text.isDelivered = true
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.senderUniqueIdentifier = friend.uniqueIdentifier
+            message.dateInterval = start + TimeInterval(index)
+            message.sortTimestamp = start + TimeInterval(index)
+            message.messageText = text
+            let json = try JSONSerialization.data(withJSONObject: entry.reactions)
+            message.reactionsJSON = String(data: json, encoding: .utf8)
+            realmManager.add(message)
+            ids.append(message.uniqueIdentifier)
+        }
+        let realm: RLMRealm = realmManager.realm
+        let chats = PersonRecordingChats(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let person = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        // In the app's scene: a window of no scene never shows, and its screens never appear.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: person)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: 30.6)
+        return (person, chats, ids)
+    }
+
+    private func firstTable(in view: UIView) -> UITableView? {
+        for subview in view.subviews {
+            if let table = subview as? UITableView ?? firstTable(in: subview) {
+                return table
+            }
+        }
+        return nil
+    }
+}
+
+/// The chats of a test that keep each reaction toggled through them, with the id of its message.
+private final class PersonRecordingChats: OCTSubmanagerChatsMock {
+    private(set) var toggled: [(messageId: String, emoji: String)] = []
+
+    override func toggleReaction(onMessage message: OCTMessageAbstract!, emoji: String!) {
+        toggled.append((message?.uniqueIdentifier ?? "", emoji ?? ""))
     }
 }
 

@@ -1,8 +1,13 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- KHANDAQ (21.12.2026): the navigation bar of a screen that sets no bar of its own (values/styles.xml). -->
+    <style name="Base.AppTheme" parent="Base.Theme.KQ">
+        <item name="android:navigationBarColor">?attr/kqSurface</item>
+    </style>
+
     <!-- KHANDAQ (task 16, stage 2b): Base.Theme.KQ (kq_palettes.xml, generated) gives every colour role of the tokens
          as a theme attribute (?attr/kqInk), its colour resource; an activity puts the palette in force over it. -->
-    <style name="AppTheme" parent="Base.Theme.KQ">
+    <style name="AppTheme" parent="Base.AppTheme">
         <!-- KHANDAQ: keep system bars from overlapping content on Android 15+ (targetSdk 35 edge-to-edge enforcement); ignored on older OS -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <item name="colorPrimary">@color/colorPrimary</item>
@@ -55,7 +60,7 @@
         <item name="colorControlHighlight">#33FFFFFF</item>
     </style>
 
-    <style name="FullscreenTheme" parent="AppTheme">
+    <style name="FullscreenTheme" parent="AppTheme.PlatformNavigationBar">
         <item name="android:windowActionBarOverlay">true</item>
         <item name="android:windowBackground">@null</item>
         <item name="metaButtonBarStyle">?android:attr/buttonBarStyle</item>

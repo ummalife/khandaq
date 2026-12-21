@@ -14,6 +14,7 @@ import android.os.LocaleList;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 
 import com.zoffcc.applications.trifa.OldAndroidProfile;
 
@@ -46,6 +47,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.WindowCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import static org.junit.Assert.assertEquals;
@@ -288,6 +291,7 @@ public abstract class OnOldAndroid
             run.create().start().postCreate(null).resume().visible();
             idle(100);
             assertEquals(name + " speaks", languageOf(app()), languageOf(activity()));
+            buttonsCanBeSeen();
             stays();
         }
 
@@ -299,6 +303,17 @@ public abstract class OnOldAndroid
         private View decor()
         {
             return activity().getWindow().getDecorView();
+        }
+
+        /** The buttons of the navigation bar are dark on a light bar and light on a dark one. */
+        private void buttonsCanBeSeen()
+        {
+            final Window window = activity().getWindow();
+            // The theme sets the old flag up to Android 11, the app's own code (androidx) that one or the new one.
+            final boolean dark = (decor().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) != 0
+                                 || WindowCompat.getInsetsController(window, decor()).isAppearanceLightNavigationBars();
+            assertEquals(name + ", dark buttons on " + Integer.toHexString(window.getNavigationBarColor()),
+                         ColorUtils.calculateLuminance(window.getNavigationBarColor()) > 0.5, dark);
         }
 
         /** Nothing about the look or the language moved, so the screen has no reason to be made again. */

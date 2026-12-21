@@ -3,7 +3,7 @@
     <!-- KHANDAQ splash: the launcher's window. Launch, 18.12.2026: the app's tile on the kit's bg of the phone's light or
          dark (splash_bg); Android 12 and later draw the same in their launch screen, the tile inside the circle of an icon
          without a ground. -->
-    <style name="SplashTheme" parent="AppTheme">
+    <style name="SplashTheme" parent="AppTheme.PlatformNavigationBar">
         <item name="android:windowBackground">@drawable/splash_bg</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">?attr/kqBg</item>
         <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/launch_splash_icon</item>
@@ -62,9 +62,15 @@
         <item name="colorAccent">?attr/kqInk</item>
     </style>
 
+    <!-- KHANDAQ (21.12.2026): the navigation bar of a screen that sets no bar of its own is on the surface of the palette
+         in force, as its status bar; it was the platform's, black in the light theme too. values-night has the dark
+         theme's, values-v27 the light one's: the theme of Android 8.0 knows no dark buttons, so there the bar of the
+         light theme stays black, and its buttons can be seen. -->
+    <style name="Base.AppTheme" parent="Base.Theme.KQ" />
+
     <!-- KHANDAQ (task 16, stage 2b): Base.Theme.KQ (kq_palettes.xml, generated) gives every colour role of the tokens
          as a theme attribute (?attr/kqInk), its colour resource; an activity puts the palette in force over it. -->
-    <style name="AppTheme" parent="Base.Theme.KQ">
+    <style name="AppTheme" parent="Base.AppTheme">
         <!-- KHANDAQ: keep system bars from overlapping content on Android 15+ (targetSdk 35 edge-to-edge enforcement); ignored on older OS -->
         <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
         <item name="colorPrimary">@color/colorPrimary</item>
@@ -109,18 +115,30 @@
 
     </style>
 
+    <!-- KHANDAQ (21.12.2026): the windows whose navigation bar stays the platform's, black with light buttons: the launch
+         screen, a call until it paints its own, the photo viewer. -->
+    <style name="AppTheme.PlatformNavigationBar">
+        <item name="android:navigationBarColor">@null</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+    </style>
+
     <style name="SettingsTheme" parent="AppTheme">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:colorBackground">@android:color/white</item>
         <item name="android:textColorPrimary">@color/md_always_black_1000</item>
-        <item name="android:textColorSecondary">@color/gray</item>
     </style>
 
-    <style name="FullscreenTheme" parent="AppTheme">
+    <style name="FullscreenTheme" parent="AppTheme.PlatformNavigationBar">
         <item name="android:windowActionBarOverlay">true</item>
         <item name="android:windowBackground">@null</item>
         <item name="metaButtonBarStyle">?android:attr/buttonBarStyle</item>
         <item name="metaButtonBarButtonStyle">?android:attr/buttonBarButtonStyle</item>
+    </style>
+
+    <!-- KHANDAQ (21.12.2026): the crop of a photo (uCrop): the navigation bar goes on with the row of its tools, which is
+         dark in every theme. -->
+    <style name="KhandaqCropTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:navigationBarColor">@color/ucrop_color_widget_background</item>
     </style>
 
     <style name="KhandaqMediaTheme" parent="Theme.AppCompat.NoActionBar">
@@ -131,7 +149,7 @@
     <!-- KHANDAQ (inbox #92): the windows of the photo viewer (AppTheme) and the video viewer (KhandaqMediaTheme) are
          see-through, so the chat shows as the media is swiped away. The black behind the media is the layout's root,
          which MediaSwipeDismissLayout fades. -->
-    <style name="AppTheme.Viewer">
+    <style name="AppTheme.Viewer" parent="AppTheme.PlatformNavigationBar">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
     </style>

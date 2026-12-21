@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- KHANDAQ (21.12.2026): the navigation bar of a screen that sets no bar of its own, in the light theme
+         (values/styles.xml). -->
+    <style name="Base.AppTheme" parent="Base.Theme.KQ">
+        <item name="android:navigationBarColor">?attr/kqSurface</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+</resources>

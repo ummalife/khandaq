@@ -446,13 +446,13 @@
         <activity
             android:name="com.yalantis.ucrop.UCropActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.NoActionBar">
+            android:theme="@style/KhandaqCropTheme">
         </activity>
         <!-- KHANDAQ: uCrop subclass — edge-to-edge insets + big bottom confirm button. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AvatarCropActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.AppCompat.NoActionBar">
+            android:theme="@style/KhandaqCropTheme">
         </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.TrifaSetPatternActivity"

@@ -201,7 +201,7 @@ abstract class AirScreenActivity extends KqActivity
     /**
      * Both system bars on {@code ground}, their icons dark in the light theme and light in the dark one. A screen of
      * the app that cannot extend this one calls it itself (FriendSelectSingleActivity, a list activity): the theme
-     * leaves the navigation bar black.
+     * puts both on the surface, not on the ground of a page.
      */
     @SuppressWarnings("deprecation")
     static void styleBars(final Activity activity, @ColorInt final int ground)

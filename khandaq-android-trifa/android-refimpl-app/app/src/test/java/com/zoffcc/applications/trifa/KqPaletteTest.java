@@ -206,10 +206,15 @@ public class KqPaletteTest
         {
             assertEquals("@color/" + BubbleTokens.colorName(KqPaletteTokens.COLORS[role]), items.get(attributeName(role)));
         }
+        for (final String values : new String[]{"values", "values-v27", "values-night"})
+        {
+            assertTrue(values, BubbleTokens.read("src/main/res/" + values + "/styles.xml")
+                                          .contains("<style name=\"Base.AppTheme\" parent=\"Base.Theme.KQ\""));
+        }
         for (final String values : new String[]{"values", "values-night"})
         {
             assertTrue(values, BubbleTokens.read("src/main/res/" + values + "/styles.xml")
-                                          .contains("<style name=\"AppTheme\" parent=\"Base.Theme.KQ\">"));
+                                          .contains("<style name=\"AppTheme\" parent=\"Base.AppTheme\">"));
         }
 
         // A layout, a drawable, a colour list or a style names a token by its attribute, which the palette in force

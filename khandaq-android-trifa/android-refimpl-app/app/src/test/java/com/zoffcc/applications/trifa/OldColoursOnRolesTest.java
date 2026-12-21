@@ -356,7 +356,7 @@ public class OldColoursOnRolesTest
         for (final String values : new String[]{"values/styles.xml", "values-night/styles.xml"})
         {
             final String styles = xml(values);
-            final Matcher app = Pattern.compile("<style name=\"AppTheme\" parent=\"Base.Theme.KQ\">(.*?)</style>",
+            final Matcher app = Pattern.compile("<style name=\"AppTheme\" parent=\"Base.AppTheme\">(.*?)</style>",
                                                 Pattern.DOTALL).matcher(styles);
             assertTrue(values, app.find());
             assertTrue(values, app.group(1).contains("<item name=\"android:statusBarColor\">?attr/kqSurface</item>"));

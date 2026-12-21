@@ -3257,6 +3257,12 @@ calls) stay those of the side in every theme.
   (`KqPalette`: bubble fills, inks, meta, links, plates, the seen mark, the accent, the ground). The old `@color`
   names of the screens before Air keep Air's values until those screens move (listed in PARITY APP-01). A choice
   makes the activity again under the cross-fade, as a mode does.
+- **Android, the system bars (21.12.2026).** A screen that paints no bars of its own has both on the surface of the
+  palette in force, by day with dark buttons: the app's theme says so. Until then it said nothing of the navigation bar,
+  and the platform's was black under a light page: sharing, the search over all chats, the log for support, an old
+  conference, a contact's old page. The launch screen, a call and the photo viewer keep the platform's bar, and the crop
+  of a photo has it in the colour of the row of its tools, dark in both modes. A theme cannot ask Android 8.0 for dark
+  buttons, so there the light side keeps the black bar.
 - **Desktop.** `gen-design-tokens.py` writes the 18 palettes into `airtokens.h` next to today's two; `AirStyle` holds
   the palette in force (the base, the side, the person's derived roles), `AirStyle::color()` reads it and `changed()`
   repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.

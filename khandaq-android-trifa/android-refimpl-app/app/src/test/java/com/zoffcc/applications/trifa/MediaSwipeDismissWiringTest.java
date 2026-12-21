@@ -70,10 +70,13 @@ public class MediaSwipeDismissWiringTest
         for (final String name : new String[]{"AppTheme.Viewer", "KhandaqMediaTheme.Viewer"})
         {
             final Element style = style(styles, name);
-            assertFalse("the parent comes from the name", style.hasAttribute("parent"));
             assertEquals("true", item(style, "android:windowIsTranslucent"));
             assertEquals("@android:color/transparent", item(style, "android:windowBackground"));
         }
+        // The parent comes from the name; the photo viewer's is the app's theme with the platform's navigation bar.
+        assertFalse(style(styles, "KhandaqMediaTheme.Viewer").hasAttribute("parent"));
+        assertEquals("AppTheme.PlatformNavigationBar", style(styles, "AppTheme.Viewer").getAttribute("parent"));
+        assertFalse(style(styles, "AppTheme.PlatformNavigationBar").hasAttribute("parent"));
         assertNotNull("the photo viewer's own theme is still there", style(styles, "AppTheme"));
         assertNotNull(style(styles, "KhandaqMediaTheme"));
     }

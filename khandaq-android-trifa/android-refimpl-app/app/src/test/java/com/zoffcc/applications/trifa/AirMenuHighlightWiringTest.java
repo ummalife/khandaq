@@ -32,7 +32,6 @@ public class AirMenuHighlightWiringTest
     {
         final String popup = java("AirMessagePopup.java");
         assertEquals("{decor.addOnAttachStateChangeListener(decorGone);"
-                     + "decor.addOnLayoutChangeListener(resized);root.addOnLayoutChangeListener(resized);"
                      + "if(keyboardUp(decor)){keyboardWait=waitForKeyboard();hideKeyboard();}"
                      + "window.showAtLocation(decor,Gravity.NO_GRAVITY,0,0);ScreenshotGuard.mark(window);light();"
                      + "if(keyboardWait!=null){keyboardWait.start(KEYBOARD_WAIT_MS);}"

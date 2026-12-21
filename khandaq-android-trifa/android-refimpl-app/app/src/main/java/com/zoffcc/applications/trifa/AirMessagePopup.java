@@ -158,12 +158,13 @@ final class AirMessagePopup
     /** The full list of reactions once its button was tapped (AirReactionList), else null. */
     @Nullable
     private View fullList = null;
-    /** KHANDAQ (21.12.2026): the menu has its place by its message, which a turn of the phone changes (resized). */
-    private boolean placed = false;
-    /** The window of the menu, or the screen under it, got another size with the menu up: the phone was turned. */
+    /**
+     * KHANDAQ (21.12.2026): the window of the menu, or the screen under it, got another size once the menu had its
+     * place (placeAndEnter): the phone was turned.
+     */
     private final View.OnLayoutChangeListener resized =
             (view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                if (placed && (((right - left) != (oldRight - oldLeft)) || ((bottom - top) != (oldBottom - oldTop))))
+                if (((right - left) != (oldRight - oldLeft)) || ((bottom - top) != (oldBottom - oldTop)))
                 {
                     view.post(this::placeAgain);
                 }
@@ -563,8 +564,6 @@ final class AirMessagePopup
     private void show()
     {
         decor.addOnAttachStateChangeListener(decorGone);
-        decor.addOnLayoutChangeListener(resized);
-        root.addOnLayoutChangeListener(resized);
         // KHANDAQ (QA 20.12.2026): with the keyboard up, it goes first (waitForKeyboard).
         if (keyboardUp(decor))
         {
@@ -744,7 +743,8 @@ final class AirMessagePopup
             root.post(this::placeAndEnter);
             return;
         }
-        placed = true;
+        decor.addOnLayoutChangeListener(resized);
+        root.addOnLayoutChangeListener(resized);
         final int top = columnTop();
         column.setTranslationY(top);
         final int rowBottom = rowBottom();

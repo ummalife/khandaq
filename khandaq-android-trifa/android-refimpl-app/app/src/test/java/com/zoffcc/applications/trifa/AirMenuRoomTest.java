@@ -169,6 +169,7 @@ public class AirMenuRoomTest
         final AccessibilityNodeInfo node = view("cardShown").createAccessibilityNodeInfo();
         assertFalse(node.isScrollable());
         assertShown("a drag on a card that holds all");
+        assertEquals("laid out once", 0, ((FrameLayout.LayoutParams) view("column").getLayoutParams()).bottomMargin);
     }
 
     /** What TalkBack goes by: the card says that it scrolls, does, and the lines under the items are stops of their own. */
@@ -249,17 +250,41 @@ public class AirMenuRoomTest
         assertFalse(view("cardShown").canScrollVertically(1));
     }
 
+    /**
+     * The menu's window and the screen under it get their new sizes one after the other: once the screen has its own,
+     * the message stands elsewhere, and the menu goes by it. A menu that went leaves nothing on the screen.
+     */
+    @Test
+    public void the_menu_goes_by_its_message_once_the_screen_under_it_has_its_new_size()
+    {
+        open(PHONE, 0);
+        final int before = at(message).bottom;
+        assertEquals(before + GAP, at(view("column")).top);
+        ((FrameLayout.LayoutParams) message.getLayoutParams()).topMargin = 20;
+        resize(chat.getWindow().getDecorView(), 411, 880);
+        assertEquals(before + 20, at(message).bottom);
+        assertEquals("under its message", before + 20 + GAP, at(view("column")).top);
+        assertShown("the screen's new size");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(
+                ChatPinsTest.read("src/main/java/com/zoffcc/applications/trifa/AirMessagePopup.java"),
+                "private void onDismissed()")).contains("decor.removeOnLayoutChangeListener(resized);"));
+    }
+
     /** The window of the menu in its new size, as the system gives it when the phone is turned. */
     private void turn(final int width, final int height)
     {
-        final View window = view("root").getRootView();
+        resize(view("root").getRootView(), width, height);
+        assertEquals(width, view("root").getWidth());
+        assertEquals(height, view("root").getHeight());
+    }
+
+    private void resize(final View window, final int width, final int height)
+    {
         final WindowManager.LayoutParams size = (WindowManager.LayoutParams) window.getLayoutParams();
         size.width = width;
         size.height = height;
         chat.getWindowManager().updateViewLayout(window, size);
         frames(5);
-        assertEquals(width, view("root").getWidth());
-        assertEquals(height, view("root").getHeight());
     }
 
     // ---- the menu ----

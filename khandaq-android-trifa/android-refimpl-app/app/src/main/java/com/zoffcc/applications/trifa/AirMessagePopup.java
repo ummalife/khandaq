@@ -1234,10 +1234,8 @@ final class AirMessagePopup
 
     private String footerText()
     {
-        final AirMessageMenu.Words words = new AirMessageMenu.Words();
-        words.readToday = activity.getString(R.string.air_msg_read_today);
-        words.readYesterday = activity.getString(R.string.air_msg_read_yesterday);
-        words.readOn = activity.getString(R.string.air_msg_read_on);
+        final java.util.Locale locale = AirUi.locale(activity);
+        final AirMessageMenu.Words words = momentWords(activity, locale);
         // KHANDAQ (X-1): "read", never "seen"; "sent" for one check.
         words.readNoTime = activity.getString(R.string.air_msg_read);
         words.deliveredToday = activity.getString(R.string.air_msg_delivered_today);
@@ -1246,13 +1244,22 @@ final class AirMessagePopup
         words.deliveredNoTime = activity.getString(R.string.air_delivery_delivered);
         words.sent = activity.getString(R.string.air_delivery_sent);
         words.sending = activity.getString(R.string.air_delivery_sending);
-        // KHANDAQ (X-9, X-1 3.4): the system's clock in the language's pattern, the day in words, its digits.
-        final java.util.Locale locale = AirUi.locale(activity);
-        words.timePattern = MessageClock.timePattern(activity, locale);
-        words.dayPattern = MessageClock.dayPattern(locale, false);
-        words.dayYearPattern = MessageClock.dayPattern(locale, true);
         return AirUi.localDigits(activity, AirMessageMenu.footerText(held.footer, System.currentTimeMillis(),
                                                                      TimeZone.getDefault(), locale, words));
+    }
+
+    /** The words a moment is written in, a read's here and a version's in the history of an edit (AirEditHistory). */
+    static AirMessageMenu.Words momentWords(final Context context, final java.util.Locale locale)
+    {
+        final AirMessageMenu.Words words = new AirMessageMenu.Words();
+        words.readToday = context.getString(R.string.air_msg_read_today);
+        words.readYesterday = context.getString(R.string.air_msg_read_yesterday);
+        words.readOn = context.getString(R.string.air_msg_read_on);
+        // KHANDAQ (X-9, X-1 3.4): the system's clock in the language's pattern, the day in words, its digits.
+        words.timePattern = MessageClock.timePattern(context, locale);
+        words.dayPattern = MessageClock.dayPattern(locale, false);
+        words.dayYearPattern = MessageClock.dayPattern(locale, true);
+        return words;
     }
 
     /** KHANDAQ (MESSAGE-MENU version 3): a type the chat draws as a picture, a photo or a video. */
@@ -1516,9 +1523,9 @@ final class AirMessagePopup
 
     /**
      * The whole text, without the reply's header or the mention block, as Copy of the selection copies; or a link of
-     * it (owner task 1). {@code copied} is what the toast says.
+     * it (owner task 1); or the words of an earlier version (AirEditHistory). {@code copied} is what the toast says.
      */
-    private static void copy(final Context context, final String original, @StringRes final int copied)
+    static void copy(final Context context, final String original, @StringRes final int copied)
     {
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): without the removed emoji: Khandaq never hands one on.
         final String text = KhandaqEmojiShown.typed(original);

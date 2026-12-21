@@ -700,4 +700,8 @@
     <string name="air_join_how">Kikundi hupatikana mmoja wa wanachama wake akiwa mtandaoni. Ikiwa mwasiliani wako yuko miongoni mwao, Khandaq itamwomba akutumie mwaliko.</string>
     <string name="air_join_why_key">Ufunguo wa kikundi kwanza</string>
     <string name="air_reaction_who_reacted">Walioitikia</string>
+    <string name="air_edit_history_title">Historia ya uhariri</string>
+    <string name="air_edit_history_original">Ujumbe asili, %1$s</string>
+    <string name="air_edit_history_gap">Baadhi ya matoleo ya katikati hayakuhifadhiwa.</string>
+    <string name="air_edit_history_not_kept">Matoleo ya awali ya ujumbe huu hayakuhifadhiwa kwenye kifaa hiki.</string>
 </resources>

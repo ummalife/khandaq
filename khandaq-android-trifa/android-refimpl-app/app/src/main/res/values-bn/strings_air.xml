@@ -700,4 +700,8 @@
     <string name="air_join_how">গ্রুপের কোনো সদস্য অনলাইনে এলেই গ্রুপটি পাওয়া যাবে। তাঁদের মধ্যে আপনার কোনো কন্টাক্ট থাকলে Khandaq তাঁকে আপনাকে আমন্ত্রণ পাঠাতে বলবে।</string>
     <string name="air_join_why_key">আগে গ্রুপ-কি</string>
     <string name="air_reaction_who_reacted">কে প্রতিক্রিয়া জানিয়েছেন</string>
+    <string name="air_edit_history_title">সম্পাদনার ইতিহাস</string>
+    <string name="air_edit_history_original">মূল লেখা, %1$s</string>
+    <string name="air_edit_history_gap">মাঝের কিছু সংস্করণ রাখা হয়নি।</string>
+    <string name="air_edit_history_not_kept">এই মেসেজের আগের সংস্করণগুলো এই ডিভাইসে রাখা হয়নি।</string>
 </resources>

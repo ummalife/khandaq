@@ -714,4 +714,8 @@
     <string name="air_join_how">O grupo é encontrado assim que um dos membros dele estiver online. Se um contato seu estiver entre eles, o Khandaq pede que ele envie um convite para você.</string>
     <string name="air_join_why_key">Primeiro a chave do grupo</string>
     <string name="air_reaction_who_reacted">Quem reagiu</string>
+    <string name="air_edit_history_title">Histórico de edições</string>
+    <string name="air_edit_history_original">Versão original, %1$s</string>
+    <string name="air_edit_history_gap">Algumas versões intermediárias não foram mantidas.</string>
+    <string name="air_edit_history_not_kept">As versões anteriores desta mensagem não foram mantidas neste dispositivo.</string>
 </resources>

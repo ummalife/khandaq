@@ -700,4 +700,8 @@
     <string name="air_join_how">Guruh uning a’zolaridan biri onlayn bo‘lganda topiladi. Agar ular orasida kontaktingiz bo‘lsa, Khandaq undan sizga taklif yuborishni so‘raydi.</string>
     <string name="air_join_why_key">Avval guruh kaliti</string>
     <string name="air_reaction_who_reacted">Kim reaksiya bildirdi</string>
+    <string name="air_edit_history_title">Tahrirlash tarixi</string>
+    <string name="air_edit_history_original">Asl xabar, %1$s</string>
+    <string name="air_edit_history_gap">Oradagi ba’zi versiyalar saqlanmagan.</string>
+    <string name="air_edit_history_not_kept">Bu xabarning oldingi versiyalari shu qurilmada saqlanmagan.</string>
 </resources>

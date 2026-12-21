@@ -700,4 +700,8 @@
     <string name="air_join_how">جدوں ایہدا کوئی ممبر آن لائن ہووے گا، گروپ لبھ جاوے گا۔ جے اوہناں وچ تہاڈا کوئی رابطہ اے، تاں Khandaq اوہنوں تہانوں سدّا گھلݨ لئی کہے گا۔</string>
     <string name="air_join_why_key">پہلاں گروپ دی کنجی</string>
     <string name="air_reaction_who_reacted">کس نے ری ایکشن دتا</string>
+    <string name="air_edit_history_title">ایڈٹ ہسٹری</string>
+    <string name="air_edit_history_original">اصل سنیہا، %1$s</string>
+    <string name="air_edit_history_gap">وچکارلے کجھ ورژن نہیں رکھے گئے۔</string>
+    <string name="air_edit_history_not_kept">ایس سنیہے دے پہلاں والے ورژن ایس ڈیوائس اُتے نہیں رکھے گئے۔</string>
 </resources>

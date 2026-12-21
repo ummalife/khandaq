@@ -665,18 +665,24 @@ its rule in `tokens.json`):
     once, and their history holds the original alone. An edit that changes nothing (its words, its time) keeps
     nothing; a text changed before it left has no mark and no history, as nobody saw the words before.
   - **Bounded:** a message keeps at most 20 versions and 32 KiB of their words (UTF-8). Past either, the oldest go
-    first, but never the original nor the newest; a text is at most about 1.3 KB, so the 20 bind first, and the
-    32 KiB only for long notes of Saved Messages. Where versions in between went, the sheet says so in one line
-    in their place, "Some versions in between were not kept."
+    first, but never the original nor the newest. An edit over the wire holds at most 1300 bytes, so the 20 bind
+    first; the 32 KiB bind for the long texts, a first text that came in parts and the notes of Saved Messages, of
+    which the original and the newest stay whole. Where versions in between went, the sheet says so in one line in
+    their place, "Some versions in between were not kept."
   - **The sheet:** a tap on "edited" opens a sheet from below titled Edit history: the versions newest first, the
-    words as they are now at the top, each with its moment as the line under the menu writes it ("today at 07:00");
-    the last one, the first words, says Original. The words of a version are those its bubble showed (no header
-    of a reply, no block of mentions, no line of a forward), whole, in the text type; they can be selected. A
-    message edited before this version of the app has no versions kept: the sheet holds its words now and one line,
-    "Earlier versions of this message were not kept on this device."; the same line closes a list whose first
-    words were not kept. The sheet closes when its message goes.
-  - **The mark** takes a tap where it stands, grown to `size-target-android` (48) on Android without moving it;
-    TalkBack reads it as a button, "edited", whose action is Edit history. A long press on it is the message's.
+    words as they are now at the top, each under its moment as the line under the menu writes it ("today at
+    07:00"), in `caption` and `ink-2`; the last one, the first words, says Original before its moment. The words of
+    a version are those its bubble showed (no header of a reply, no block of mentions, no line of a forward; a place
+    by its coordinates), whole, however long, and drawn as the reader of a long text draws them: at the message
+    size, with their formatting, their emoji and their links. A long press on them copies them whole. A message
+    edited before this version of the app has no versions kept: the sheet holds its words now and one line, "Earlier
+    versions of this message were not kept on this device."; the same line closes a list whose first words were not
+    kept. The list scrolls under the title when it is long. The sheet closes when its message goes.
+  - **The mark** takes a tap where it stands, for the words of a text and of a caption, an album's too. Its target
+    is grown to the platform's (`size-target-android`, 48; `size-target-ios`, 44) within the row of its message and
+    moves nothing: what takes a tap of its own there keeps it, a link of the words, a reaction, a quote, a picture,
+    Read more. While messages are being selected a tap picks the message, as anywhere in its row. The screen reader
+    reads it as a button, "edited", with the hint Edit history. A long press on it is the message's.
   - **Every way a message goes takes its history with it.** The versions are rows of a table of the profile's
     database, beside the messages and named by the message's row, and a trigger of the database deletes them in
     the statement that deletes the row. So every way that deletes rows takes them, one message or a chat's

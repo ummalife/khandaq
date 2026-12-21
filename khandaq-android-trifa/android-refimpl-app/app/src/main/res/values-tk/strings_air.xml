@@ -700,4 +700,8 @@
     <string name="air_join_how">Topar onuň agzalarynyň biri onlaýn bolanda tapylýar. Olaryň arasynda kontaktyňyz bar bolsa, Khandaq ondan size çakylyk ibermegini soraýar.</string>
     <string name="air_join_why_key">Ilki toparyň açary</string>
     <string name="air_reaction_who_reacted">Kim reaksiýa bildirdi</string>
+    <string name="air_edit_history_title">Üýtgetmeleriň taryhy</string>
+    <string name="air_edit_history_original">Asyl habar, %1$s</string>
+    <string name="air_edit_history_gap">Aralykdaky käbir wersiýalar saklanmady.</string>
+    <string name="air_edit_history_not_kept">Bu habaryň öňki wersiýalary bu enjamda saklanmady.</string>
 </resources>

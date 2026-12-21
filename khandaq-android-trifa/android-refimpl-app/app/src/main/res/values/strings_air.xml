@@ -751,4 +751,11 @@
     <!-- KHANDAQ (inbox #172, 21.12.2026): the title of the sheet a long press on a reaction of a group's message
          opens (the members and their reactions); TalkBack says the long press on a chip with it. -->
     <string name="air_reaction_who_reacted">Who reacted</string>
+    <!-- KHANDAQ (inbox #185, 21.12.2026): the sheet a tap on the "edited" mark of a message opens: its title, which
+         TalkBack says of the mark too; the moment of the first words, "Original, today at 07:00"; the line where
+         versions in between went past what a message keeps; and the line for a message edited before this version. -->
+    <string name="air_edit_history_title">Edit history</string>
+    <string name="air_edit_history_original">Original, %1$s</string>
+    <string name="air_edit_history_gap">Some versions in between were not kept.</string>
+    <string name="air_edit_history_not_kept">Earlier versions of this message were not kept on this device.</string>
 </resources>

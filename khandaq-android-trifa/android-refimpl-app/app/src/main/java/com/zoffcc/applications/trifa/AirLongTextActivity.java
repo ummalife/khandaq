@@ -222,7 +222,26 @@ public final class AirLongTextActivity extends AirScreenActivity
         }
     }
 
-    /** The pieces of the text, each in the body face of an entry, at the size picked in the app's settings. */
+    /**
+     * A view for a piece of a text, in the body face of an entry, at the size picked in the app's settings; its links
+     * open after their question. The words of an earlier version of a message are drawn in it too (AirEditHistory).
+     */
+    static EmojiTextViewLinks pieceView(final Context context)
+    {
+        final EmojiTextViewLinks text = new EmojiTextViewLinks(context);
+        text.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        AirTranscript.bodyFace(text);
+        AirTranscript.bodySize(text, null);
+        text.setCustomRegex(TOXURL_PATTERN);
+        text.addAutoLinkMode(ChatLinkModes.words());
+        text.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
+        // KHANDAQ (X-6, section 5): a quote line in the second ink of the page, code on the plate of a bubble.
+        text.setFormatInks(AirUi.color(context, R.color.kq_ink_2), AirUi.color(context, R.color.kq_bubble_other_plate));
+        return text;
+    }
+
+    /** The pieces of the text ({@link #pieceView}). */
     private static final class Pieces extends RecyclerView.Adapter<PieceHolder>
     {
         private final List<String> parts = new ArrayList<>();
@@ -263,17 +282,8 @@ public final class AirLongTextActivity extends AirScreenActivity
 
         PieceHolder(final Context context)
         {
-            super(new EmojiTextViewLinks(context));
+            super(pieceView(context));
             text = (EmojiTextViewLinks) itemView;
-            text.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                               ViewGroup.LayoutParams.WRAP_CONTENT));
-            AirTranscript.bodyFace(text);
-            AirTranscript.bodySize(text, null);
-            text.setCustomRegex(TOXURL_PATTERN);
-            text.addAutoLinkMode(ChatLinkModes.words());
-            text.setAutoLinkOnClickListener((mode, matched) -> AirLinkQuestion.open(context, mode, matched));
-            // KHANDAQ (X-6, section 5): a quote line in the second ink of the page, code on the plate of a bubble.
-            text.setFormatInks(AirUi.color(context, R.color.kq_ink_2), AirUi.color(context, R.color.kq_bubble_other_plate));
         }
     }
 }

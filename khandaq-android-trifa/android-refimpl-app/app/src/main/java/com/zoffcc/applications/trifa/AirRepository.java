@@ -450,6 +450,7 @@ final class AirRepository
      */
     static void onFriendMessageDeleted(final String publicKey)
     {
+        AirEditHistory.messageGone(); // inbox #185: the sheet of its earlier words closes
         ChatListUiHelper.invalidate_unread_count_friend(publicKey);
         requestRefresh();
     }
@@ -462,6 +463,7 @@ final class AirRepository
      */
     static void onGroupMessageDeleted(final String groupId)
     {
+        AirEditHistory.messageGone(); // inbox #185, as above
         ChatListUiHelper.invalidate_group_last_message(groupId);
         ChatListUiHelper.invalidate_unread_count_group(groupId);
         requestRefresh();

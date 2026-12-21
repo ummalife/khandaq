@@ -447,6 +447,13 @@ final class AirMessageMenu
         }
     }
 
+    /** A moment alone, as the line of a read writes it: "today at 15:32", "12 Nov at 15:32"; empty for none. */
+    static String momentText(final long atMs, final long nowMs, final TimeZone zone, final Locale locale,
+                             final Words words)
+    {
+        return (atMs > 0L) ? footerText(new Footer(FooterKind.READ, atMs), nowMs, zone, locale, words) : "";
+    }
+
     private static String day(final long atMs, final long nowMs, final TimeZone zone, final Locale locale,
                               final Words words)
     {

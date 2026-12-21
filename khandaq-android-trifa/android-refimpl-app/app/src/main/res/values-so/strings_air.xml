@@ -700,4 +700,8 @@
     <string name="air_join_how">Kooxda waxaa la helaa marka mid ka mid ah xubnaheeda khadka ku jiro. Haddii xiriir kaa mid ah uu ku jiro, Khandaq wuxuu ka codsanayaa inuu kuu soo diro casuumaad.</string>
     <string name="air_join_why_key">Marka hore furaha kooxda</string>
     <string name="air_reaction_who_reacted">Cidda falcelisay</string>
+    <string name="air_edit_history_title">Taariikhda wax-ka-beddelka</string>
+    <string name="air_edit_history_original">Fariintii asalka ahayd, %1$s</string>
+    <string name="air_edit_history_gap">Qaar ka mid ah noocyadii dhexe lama kaydin.</string>
+    <string name="air_edit_history_not_kept">Noocyadii hore ee fariintan laguma kaydin qalabkan.</string>
 </resources>

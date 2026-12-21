@@ -949,6 +949,8 @@ final class MediaAlbumUi
         final String caption = album.captionText(context);
         // KHANDAQ (task 24): an edited caption says so.
         ChatCaptionHelper.show_caption(itemView, caption, album.captionEdited());
+        // KHANDAQ (inbox #185): a tap on "edited" shows what it said before.
+        AirEditHistory.bindCaption(itemView, album.caption);
         // KHANDAQ (15.12.2026, inbox #171): a forwarded album says whom it came from over its grid.
         final String said = album.forwardSaid(context);
         final Object first = album.present().isEmpty() ? null : album.present().get(0);

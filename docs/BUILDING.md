@@ -60,11 +60,13 @@ key, which `scripts/deploy-site.sh` publishes only once `scripts/site_apk.py` ha
 Khandaq installs from Android 8 on, and a phone a release is tried on is seldom that old. Three faults in a row closed
 the app, or left it unusable, on older versions alone: every screen was made again without end below Android 13 (#1874),
 a chat with a file under way closed the app below Android 14 (#1903), a fixed language closed it at each start on
-Android 9 and 10 (#1970). So before a build of Android goes anywhere, its commit passes this:
+Android 9 and 10 (#1970). So before a build of Android goes anywhere, its commit passes the first of these, and its APK
+the second:
 
 ```bash
 cd khandaq-android-trifa/android-refimpl-app
 ./gradlew :app:testOldAndroid
+python3 ../../tools/old-android/scan_apk.py <the APK of the release>
 ```
 
 - **`testOldAndroid`** starts the app on Android 8.1, 9, 10, 11 and 14 (API 27, 28, 29, 30 and 34) and opens the main
@@ -74,6 +76,10 @@ cd khandaq-android-trifa/android-refimpl-app
   from a later version on; the native libraries, the encrypted store, the drawing and the firmware of a phone are not in
   it. Its JVM is not that of the other tests (`app/old_android.gradle` says why), so it is a task of its own, which
   `testDebugUnitTest` leaves out. It takes about three minutes.
+- **`scan_apk.py`** reads the code of an APK, the libraries with it, and names what it takes from a later Android than
+  the oldest phone has, where nothing asks for the version first, with the way that code is reached. It exits with 0
+  when there is nothing but `tools/old-android/known.json` (what it cannot see the guard of in the libraries, each with
+  the reason; nothing of ours), with 1 when there is, and with 2 when it could not look.
 
 ## iOS (Antidote fork)
 

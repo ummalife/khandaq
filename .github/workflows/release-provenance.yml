@@ -253,6 +253,15 @@ jobs:
           ./gradlew --no-daemon :app:assembleRelease ${ARGS}
           find app/build/outputs/apk/release -name '*.apk'
 
+      # KHANDAQ (21.12.2026): what R8 made of our code and of the libraries, looked at before it is attested
+      # (docs/BUILDING.md).
+      - name: The APK must take nothing from Android that an older phone has not got
+        run: |
+          set -euo pipefail
+          for apk in khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/release/*.apk; do
+            python3 -I tools/old-android/scan_apk.py "$apk"
+          done
+
       # audit2 #2: belt and braces - if anything in the build graph ever rewrites the pins again, the artifact
       # we are about to sign was not built against the reviewed pin list, so stop before attesting.
       - name: Assert the dependency pins were not rewritten during the build

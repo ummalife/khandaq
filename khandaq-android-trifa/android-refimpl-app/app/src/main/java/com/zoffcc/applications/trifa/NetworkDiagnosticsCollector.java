@@ -8,6 +8,8 @@ import android.os.Build;
 import android.os.Process;
 import android.os.SystemClock;
 
+import androidx.annotation.WorkerThread;
+
 import org.khandaq.messenger.BuildConfig;
 
 import java.util.ArrayList;
@@ -30,7 +32,12 @@ final class NetworkDiagnosticsCollector
     {
     }
 
-    static String collect(final Context context)
+    /**
+     * Reads the node through JNI, which may wait for the tox thread a moment, so not on the main thread. One reader at a
+     * time: the connections of the last part are collected in lists of the process.
+     */
+    @WorkerThread
+    static synchronized String collect(final Context context)
     {
         sync_have_internet_connectivity(context);
 

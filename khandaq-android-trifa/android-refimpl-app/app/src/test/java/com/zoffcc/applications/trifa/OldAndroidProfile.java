@@ -16,6 +16,7 @@ import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 import androidx.annotation.NonNull;
@@ -276,6 +277,28 @@ public final class OldAndroidProfile
     public static Intent chatOfGroup(final Context from)
     {
         return new Intent(from, GroupMessageListActivity.class).putExtra("group_id", GROUP);
+    }
+
+    public static Intent networkLog(final Context from)
+    {
+        return new Intent(from, NetworkDiagnosticsActivity.class);
+    }
+
+    /** The log for support with {@code lines} of {@code length} characters each, "line 1" and so on in them. */
+    public static void fillNetworkLog(final int lines, final int length)
+    {
+        final char[] words = new char[length];
+        Arrays.fill(words, 'w');
+        for (int line = 1; line <= lines; line++)
+        {
+            NetworkDiagnosticsLog.log("test", new String(words) + " line " + line);
+        }
+    }
+
+    /** What the reader of the node holds while it reads (NetworkDiagnosticsCollector.collect). */
+    public static Object nodeReader()
+    {
+        return NetworkDiagnosticsCollector.class;
     }
 
     /** The tabs of the main screen, one tap after another, {@code shown} after each. */

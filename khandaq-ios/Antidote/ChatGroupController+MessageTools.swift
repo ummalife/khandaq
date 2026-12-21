@@ -1096,18 +1096,20 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     // MARK: Who reacted
 
     /// KHANDAQ (inbox #172): a screen reader offers Who reacted on an entry that shows reactions, as a long press on its
-    /// chips opens the list; nothing on an entry without.
+    /// chips opens the list; nothing on an entry without. It goes by the chips the row was given, not by what the row
+    /// shows: the table has not shown the row yet here (on the simulator a row with reactions showed none here, and
+    /// offered nothing).
     func offerWhoReacted(on row: UITableViewCell) {
         guard let cell = row as? ChatMovableDateCell else {
             return
         }
-        guard !AirReactionChipsView.shown(in: cell).isEmpty else {
+        guard let chipsView = cell.bubble?.reactionsView, !chipsView.chips.isEmpty else {
             cell.whoReactedAction = nil
             return
         }
         let name = String(localized: "air_reaction_who_reacted")
-        cell.whoReactedAction = UIAccessibilityCustomAction(name: name) { [weak self, weak cell] _ in
-            guard let self = self, let cell = cell, let chips = AirReactionChipsView.shown(in: cell).first?.chips else {
+        cell.whoReactedAction = UIAccessibilityCustomAction(name: name) { [weak self, weak chipsView] _ in
+            guard let self = self, let chips = chipsView?.chips, !chips.isEmpty else {
                 return false
             }
             self.presentWhoReacted(chips)

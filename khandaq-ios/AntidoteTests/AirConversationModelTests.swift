@@ -1728,6 +1728,21 @@ final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(list.rows.count, 7)
     }
 
+    /// The action goes by the chips the row was given, not by what the row shows: a row the table has not shown yet
+    /// offers it all the same (on the simulator the table gave a row with reactions that showed none, 21.12.2026).
+    func testARowNotShownYetOffersWhoReactedByItsChips() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let cell = try shownCell(of: theirs, in: screen)
+        cell.whoReactedAction = nil
+        cell.isHidden = true
+        defer {
+            cell.isHidden = false
+        }
+        screen.offerWhoReacted(on: cell)
+        XCTAssertNotNil(cell.whoReactedAction, "a row not shown yet offers no Who reacted")
+    }
+
     // MARK: - Helpers
 
     /// A group with Amina and Bilal, a text of ours without reactions, and a text of Bilal's: Amina, you and Bilal chose

@@ -4,6 +4,8 @@ import android.app.Application;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.Message;
 import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import org.junit.After;
@@ -143,6 +145,45 @@ public class EditHistoryBookTest
         EditHistoryBook.keep(null, "x");
         assertEquals(4, count());
         assertTrue(EditHistoryBook.versions(EditHistoryBook.PERSON, id + 1).isEmpty());
+    }
+
+    /**
+     * The words an edit is about to replace: the first ones under the moment their bubble says, those of an edit under
+     * the moment of that edit, and no longer the first.
+     */
+    @Test
+    public void the_words_before_an_edit_carry_the_moment_they_were_written_and_are_first_only_once()
+    {
+        final Message theirs = new Message();
+        theirs.id = 7L;
+        theirs.text = "See you at five";
+        theirs.sent_timestamp = T0;
+        theirs.rcvd_timestamp = T0 + 5_000L;
+        assertWas(EditHistoryBook.PERSON, 7L, "See you at five", T0, true, EditHistoryBook.was(theirs));
+        theirs.edited = true;
+        theirs.edited_timestamp = T0 / 1000L + 90L;
+        assertWas(EditHistoryBook.PERSON, 7L, "See you at five", T0 + 90_000L, false, EditHistoryBook.was(theirs));
+
+        final GroupMessage members = new GroupMessage();
+        members.id = 9L;
+        members.text = "Bring dates";
+        // A member's live text says no time of its own: when it came (docs/MESSAGE-TIME-AND-EDITS.md section 2.4).
+        members.sent_timestamp = T0;
+        members.rcvd_timestamp = T0 + 5_000L;
+        assertWas(EditHistoryBook.GROUP, 9L, "Bring dates", T0 + 5_000L, true, EditHistoryBook.was(members));
+        members.edited = true;
+        members.edited_timestamp = T0 / 1000L + 90L;
+        assertWas(EditHistoryBook.GROUP, 9L, "Bring dates", T0 + 90_000L, false, EditHistoryBook.was(members));
+    }
+
+    private static void assertWas(final int kind, final long id, final String words, final long writtenMs,
+                                  final boolean first, final EditHistoryBook.Was was)
+    {
+        assertEquals(kind, was.kind);
+        assertEquals(id, was.messageId);
+        assertEquals(words, was.words);
+        assertEquals(writtenMs, was.writtenMs);
+        assertEquals(first, was.first);
     }
 
     @Test

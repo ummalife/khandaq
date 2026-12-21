@@ -10,6 +10,11 @@
 @class OCTMessageFile;
 @class OCTMessageCall;
 
+/// KHANDAQ (inbox #185, 21.12.2026; design/DESIGN.md, "The history of an edit"): the most versions a message keeps, its
+/// first words among them, and the most bytes (UTF-8) their words take.
+extern const NSUInteger kOCTMostEarlierVersions;
+extern const NSUInteger kOCTMostEarlierVersionsBytes;
+
 /**
  * An abstract message that represents one chunk of chat history.
  *
@@ -156,6 +161,16 @@
 @property BOOL editPending;
 
 /**
+ * KHANDAQ (inbox #185, 21.12.2026; design/DESIGN.md, "The history of an edit"): the words the edits of this message
+ * replaced, as this device had them, the oldest first: [{"n":1,"t":"<words>","at":<Unix seconds>,"o":true},...]. "n" is
+ * the place of a version among all the message had (1, 2, 3 as they were kept; one is missing where it went past the
+ * bounds), "t" its words as they were stored (the header of a reply and a mention block included), "at" when they were
+ * written, and "o" stands on the message's first words. Never sent, and not in the profile backup. In the message's own
+ * row, so they go with it, whichever way it goes. Schema 53; nil while no edit replaced any.
+ */
+@property (nullable) NSString *earlierVersionsJSON;
+
+/**
  * Message has one of the following properties.
  */
 @property (nullable) OCTMessageText *messageText;
@@ -187,6 +202,21 @@
  * never later than it came (dateInterval); by dateInterval when it says nothing.
  */
 - (NSTimeInterval)shownDateInterval;
+
+/**
+ * KHANDAQ (inbox #185): the moment the words the message has now were written: the last edit's, or while nobody edited
+ * it, or the edit came without its time, the one the message is shown at (shownDateInterval).
+ */
+- (NSTimeInterval)wordsDateInterval;
+
+/**
+ * KHANDAQ (inbox #185): an edit of this text is stored, ours as it is made and another's as it comes: `text` takes the
+ * place of its words, and `editedAt`, the time its packet says, dates them. The words it replaced are kept
+ * (earlierVersionsJSON) with the moment they were written (wordsDateInterval). An edit that leaves the words as they
+ * were keeps nothing. Past the bounds (kOCTMostEarlierVersions, kOCTMostEarlierVersionsBytes) the oldest go, never the
+ * first words nor the newest. Call it in a write. A text changed before it left is no edit: nobody saw the words before.
+ */
+- (void)applyEditWithText:(nonnull NSString *)text editedAt:(NSTimeInterval)editedAt;
 
 /**
  * KHANDAQ (0.2.56): the order of a chat's messages, oldest first when ascending: by sortTimestamp, then by

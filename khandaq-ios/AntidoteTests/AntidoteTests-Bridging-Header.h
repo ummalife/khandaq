@@ -904,6 +904,10 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(nullable OCTTox *)tox friendMessage:(nonnull NSString *)message type:(OCTToxMessageType)type friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(nullable NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
 - (void)friendConnectionStatusChangeNotification:(nonnull NSNotification *)notification;
 - (void)resendUndeliveredMessagesToFriend:(nonnull OCTFriend *)friend;
+// KHANDAQ (inbox #185): a text of a friend edited and taken back by them, as toxcore's wrapper hands them on
+// (EditHistoryTests).
+- (void)tox:(nullable OCTTox *)tox friendMessageEditWithMsgv3Hash:(nonnull NSString *)msgv3HashHex newText:(nonnull NSString *)newText editTs:(uint32_t)editTs friendNumber:(OCTToxFriendNumber)friendNumber;
+- (void)tox:(nullable OCTTox *)tox friendMessageDeleteWithMsgv3Hash:(nonnull NSString *)msgv3HashHex friendNumber:(OCTToxFriendNumber)friendNumber;
 @end
 
 // KHANDAQ (task 18 R1): objcTox's check of a contact's push address, declared here so the tests can read which

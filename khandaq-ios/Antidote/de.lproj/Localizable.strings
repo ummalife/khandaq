@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "bearbeitet";
 
+"air_edit_history_title" = "Bearbeitungsverlauf";
+
+"air_edit_history_original" = "Ursprüngliche Fassung, %@";
+
+"air_edit_history_gap" = "Einige Fassungen dazwischen wurden nicht gespeichert.";
+
+"air_edit_history_not_kept" = "Frühere Fassungen dieser Nachricht wurden auf diesem Gerät nicht gespeichert.";
+
+"air_edit_history_copied" = "In die Zwischenablage kopiert";
+
 "group_msg_sender_unverified" = "Aus dem Verlauf übermittelt, Absender nicht verifiziert";
 
 /* Delete button */

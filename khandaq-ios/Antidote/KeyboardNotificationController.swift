@@ -56,6 +56,20 @@ class KeyboardNotificationController: UIViewController {
         }
     }
 
+    /// KHANDAQ (inbox #172, #185): presents `sheet`, which tells something of a message of the log, unless something is
+    /// over the log already; with the keyboard up, once it is down.
+    func presentOverLog(_ sheet: UIViewController) {
+        guard presentedViewController == nil else {
+            return
+        }
+        putKeyboardAway { [weak self] in
+            guard let self = self, self.view.window != nil, self.presentedViewController == nil else {
+                return
+            }
+            self.present(sheet, animated: true)
+        }
+    }
+
     @objc func keyboardWillShowNotification(_ notification: Notification) {
         handleNotification(notification, willShow: true)
     }

@@ -1579,6 +1579,32 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(screen.reactionPopup.isVisible)
     }
 
+    /// KHANDAQ (inbox #185, 21.12.2026): so does a tap on a chip under a photo and under an album, whose reaction stands
+    /// on its first item. Their entries had no delegate in a group, and the tap did nothing.
+    func testATapOnAChipUnderAPhotoAndUnderAnAlbumTogglesOurs() throws {
+        let (chat, realmManager) = try group()
+        let photo = try storePicture(of: amina, at: lastRead - 40, in: chat, realmManager,
+                                     id: String(repeating: "C7", count: 32))
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: false))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: amina, at: lastRead - 20 + TimeInterval(index), in: chat, realmManager, id: id)
+        }
+        let json = try JSONSerialization.data(withJSONObject: [["e": "👍", "p": [amina]]])
+        try inOneWrite(realmManager) {
+            [photo, items[0]].forEach { $0.reactionsJSON = String(data: json, encoding: .utf8) }
+        }
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.6)
+        for entry in [photo, items[0]] {
+            let chips = try shownChips(of: entry, in: screen)
+            chips.onChipTap?(try XCTUnwrap(chips.chips.first))
+        }
+        XCTAssertEqual(groups.toggledReactions.map { $0.messageId }, [photo, items[0]].compactMap { $0.uniqueIdentifier })
+        XCTAssertEqual(groups.toggledReactions.map { $0.emoji }, ["👍", "👍"])
+        XCTAssertFalse(screen.reactionPopup.isVisible, "a tap on a chip opened the bar")
+    }
+
     /// A pick in a bar opened while we were a member, made once we became an observer or left, changes nothing: toxcore
     /// would refuse the reaction, which would stand here as ours. A member's pick goes.
     func testAPickMadeOnceOursCannotGoChangesNothing() throws {
@@ -8040,6 +8066,406 @@ final class PersonCaptionEditTests: XCTestCase {
 
     private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
         return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+}
+
+/**
+ KHANDAQ (inbox #185, 21.12.2026; design/DESIGN.md, "The history of an edit"): in a group a tap on "edited" opens the
+ history of the words it stands under: of a text, of the caption of a photo and of an album's. And what the log of an open
+ group shows of an album once it changed: its caption edited, ours and a member's, and a reaction to one of its items; on
+ Android it kept the old ones until the group was opened again.
+ */
+final class GroupEditHistoryTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        window?.rootViewController?.presentedViewController?.dismiss(animated: false)
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testATapOnEditedOpensTheHistoryOfTheWordsItStandsUnder() throws {
+        let (chat, realmManager) = try group()
+        let text = try store("I will come", at: lastRead - 90, in: chat, realmManager, peer: 7, messageId: 61)
+        let photo = try storePicture(of: nil, at: lastRead - 60, in: chat, realmManager, peer: 0)
+        let caption = try store("At the lake", at: lastRead - 59, in: chat, realmManager, messageId: 51)
+        let album = try storeAlbum(captioned: "The garden", at: lastRead - 30, in: chat, realmManager, peer: 0)
+        try edit([text, caption, album.caption], realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        for (what, entry, words) in [("a text", text, text), ("a photo", photo, caption),
+                                     ("an album", album.items[0], album.caption)] {
+            let mark = try XCTUnwrap(try shownCell(of: entry, in: screen).editedMark, what)
+            XCTAssertTrue(mark.open(), what)
+            waitOnTheState("\(what): the history opens", within: 5) { self.shownHistory != nil }
+            let history = try XCTUnwrap(shownHistory, what).history
+            XCTAssertEqual(history, EditHistory(of: words), what)
+            XCTAssertEqual(history.lines.count, 2, what)
+            screen.dismiss(animated: false)
+            waitOnTheState("\(what): the history closes", within: 5) { screen.presentedViewController == nil }
+        }
+
+        // The words went while the row still drew them: nothing opens.
+        let cell = try shownCell(of: text, in: screen)
+        realmManager.delete(text)
+        _ = cell.editedMark?.open()
+        settle(for: 0.3)
+        XCTAssertNil(screen.presentedViewController)
+    }
+
+    func testAnEditOfTheCaptionOfAnAlbumShowsAtOnceForItsAuthorAndTheOthers() throws {
+        let (chat, realmManager) = try group()
+        let theirs = try storeAlbum(captioned: "Their garden", at: lastRead - 60, in: chat, realmManager, peer: 7)
+        let ours = try storeAlbum(captioned: "Our garden", at: lastRead - 30, in: chat, realmManager, peer: 0)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+
+        for (what, album) in [("theirs", theirs), ("ours", ours)] {
+            let before = try shownCell(of: album.items[0], in: screen)
+            XCTAssertFalse(drawnWords(of: before).contains { $0.hasPrefix(edited) }, what)
+            let height = before.bounds.height
+            try edit([album.caption], realmManager)
+            waitOnTheState("\(what): the new words are not on the log", within: 5) {
+                (try? self.shownCell(of: album.items[0], in: screen)).map { self.drawnWords(of: $0) }?
+                    .contains { $0.hasPrefix(self.newWords) } ?? false
+            }
+            let cell = try shownCell(of: album.items[0], in: screen)
+            XCTAssertTrue(drawnWords(of: cell).contains { $0.hasPrefix(edited) }, "\(what): no \"edited\"")
+            XCTAssertGreaterThan(cell.bounds.height, height + 20, "\(what): the longer caption has no room")
+        }
+    }
+
+    func testAReactionToAnItemOfAnAlbumShowsAtOnce() throws {
+        let (chat, realmManager) = try group()
+        let album = try storeAlbum(captioned: "The garden", at: lastRead - 30, in: chat, realmManager, peer: 7)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        XCTAssertNil(AirReactionChipsView.shown(in: try shownCell(of: album.items[0], in: screen)).first)
+        for (index, emoji) in ["👍", "🔥"].enumerated() {
+            let json = try JSONSerialization.data(withJSONObject: [["e": emoji, "p": [amina]]])
+            try inOneWrite(realmManager) {
+                album.items[index].reactionsJSON = String(data: json, encoding: .utf8)
+            }
+            waitOnTheState("the reaction to the item \(index) is not on the log", within: 5) {
+                (try? self.shownCell(of: album.items[0], in: screen))
+                    .flatMap { AirReactionChipsView.shown(in: $0).first }?.chips.contains { $0.emoji == emoji } ?? false
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private let newWords = "The garden behind the old house, where the two of them planted the first tree"
+
+    private var edited: String {
+        return String(localized: "message_edited_marker")
+    }
+
+    /// The history of a message over the screen, once UIKit shows it.
+    private var shownHistory: AirEditHistoryController? {
+        guard let shown = window?.rootViewController?.presentedViewController as? AirEditHistoryController,
+              !shown.isBeingPresented else {
+            return nil
+        }
+        return shown
+    }
+
+    /// The edit as objcTox stores one, ours as it goes and a member's as it comes.
+    private func edit(_ messages: [OCTMessageAbstract], _ realmManager: OCTRealmManager) throws {
+        try inOneWrite(realmManager) {
+            messages.forEach { $0.applyEdit(withText: self.newWords, editedAt: self.lastRead - 5) }
+        }
+    }
+
+    /// Two photos of one album and its caption.
+    private func storeAlbum(captioned words: String, at date: TimeInterval, in chat: OCTChat,
+                            _ realmManager: OCTRealmManager,
+                            peer: Int32) throws -> (items: [OCTMessageAbstract], caption: OCTMessageAbstract) {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let key = peer == 0 ? nil : amina
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try storePicture(of: key, at: date + TimeInterval(index), in: chat, realmManager, id: id, peer: peer)
+        }
+        let caption = peer == 0 ? try store(words, at: date + 2, in: chat, realmManager, messageId: 54)
+            : try storeWords(words, of: key, at: date + 2, in: chat, realmManager, peer: peer)
+        return (items, caption)
+    }
+
+    /// The cell of the entry of `message` as the table shows it.
+    private func shownCell(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> ChatMovableDateCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+        if table.cellForRow(at: indexPath) == nil {
+            table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        }
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "the entry is not on the screen")
+    }
+
+    private func drawnWords(of view: UIView) -> [String] {
+        guard !view.isHidden else {
+            return []
+        }
+        return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 } + view.subviews.flatMap(drawnWords)
+    }
+}
+
+/**
+ KHANDAQ (inbox #185, 21.12.2026; design/DESIGN.md, "The history of an edit"): the same in a chat with one person: a tap on
+ "edited" opens the history of the words it stands under, once the keyboard is down, and the open log shows an edit of an
+ album's caption, ours and theirs, and a reaction to one of its items at once.
+ */
+final class PersonEditHistoryTests: XCTestCase {
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private let start = Date().timeIntervalSince1970 - 120
+    private let newWords = "The garden behind the old house, where the two of them planted the first tree"
+
+    override func tearDown() {
+        window?.rootViewController?.presentedViewController?.dismiss(animated: false)
+        window?.rootViewController = nil
+        window?.isHidden = true
+        window = nil
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testATapOnEditedOpensTheHistoryOfTheWordsItStandsUnder() throws {
+        let world = try conversation()
+        let text = try store("I will come", at: 0, theirs: true, in: world)
+        let photo = try store(nil, at: 10, theirs: false, in: world)
+        let caption = try store("At the lake", at: 11, theirs: false, in: world)
+        let album = try storeAlbum(captioned: "The garden", at: 20, theirs: false, in: world)
+        try edit([text, caption, album.caption], in: world)
+        let screen = try open(world)
+
+        for (what, entry, words) in [("a text", text, text), ("a photo", photo, caption),
+                                     ("an album", album.items[0], album.caption)] {
+            let mark = try XCTUnwrap(try shownCell(of: entry, in: screen).editedMark, what)
+            XCTAssertTrue(mark.open(), what)
+            waitFor("\(what): the history opens") { self.shownHistory != nil }
+            XCTAssertEqual(try XCTUnwrap(shownHistory, what).history, EditHistory(of: words), what)
+            screen.dismiss(animated: false)
+            waitFor("\(what): the history closes") { screen.presentedViewController == nil }
+        }
+
+        // With the keyboard up the sheet comes once it is down; a second tap opens no second sheet.
+        let mark = try XCTUnwrap(try shownCell(of: text, in: screen).editedMark)
+        screen.keyboardWillShowNotification(Notification(name: .UIKeyboardWillShow))
+        XCTAssertTrue(mark.open())
+        XCTAssertNil(screen.presentedViewController, "the history opened under the keyboard")
+        screen.keyboardWillHideNotification(Notification(name: .UIKeyboardWillHide))
+        screen.keyboardDidHideNotification(Notification(name: .UIKeyboardDidHide))
+        waitFor("the history opens once the keyboard is down") { self.shownHistory != nil }
+        let sheet = shownHistory
+        _ = mark.open()
+        XCTAssertTrue(screen.presentedViewController === sheet)
+
+        // The message goes, and the sheet with it.
+        world.realmManager.delete(text)
+        waitFor("the history of a message that went closes") { screen.presentedViewController == nil }
+    }
+
+    func testAnEditOfTheCaptionOfAnAlbumShowsAtOnceForItsAuthorAndTheOther() throws {
+        let world = try conversation()
+        let theirs = try storeAlbum(captioned: "Their garden", at: 0, theirs: true, in: world)
+        let ours = try storeAlbum(captioned: "Our garden", at: 30, theirs: false, in: world)
+        let screen = try open(world)
+        let edited = String(localized: "message_edited_marker")
+
+        for (what, album) in [("theirs", theirs), ("ours", ours)] {
+            let before = try shownCell(of: album.items[0], in: screen)
+            XCTAssertFalse(drawnWords(of: before).contains { $0.hasPrefix(edited) }, what)
+            let height = before.bounds.height
+            try edit([album.caption], in: world)
+            waitFor("\(what): the new words are not on the log") {
+                (try? self.shownCell(of: album.items[0], in: screen)).map { self.drawnWords(of: $0) }?
+                    .contains { $0.hasPrefix(self.newWords) } ?? false
+            }
+            let cell = try shownCell(of: album.items[0], in: screen)
+            XCTAssertTrue(drawnWords(of: cell).contains { $0.hasPrefix(edited) }, "\(what): no \"edited\"")
+            XCTAssertGreaterThan(cell.bounds.height, height + 20, "\(what): the longer caption has no room")
+        }
+    }
+
+    func testAReactionToAnItemOfAnAlbumShowsAtOnce() throws {
+        let world = try conversation()
+        let album = try storeAlbum(captioned: "The garden", at: 0, theirs: true, in: world)
+        let screen = try open(world)
+        XCTAssertNil(AirReactionChipsView.shown(in: try shownCell(of: album.items[0], in: screen)).first)
+        for (index, emoji) in ["👍", "🔥"].enumerated() {
+            let json = try JSONSerialization.data(withJSONObject: [["e": emoji, "p": [world.friend.publicKey]]])
+            try write(in: world) {
+                album.items[index].reactionsJSON = String(data: json, encoding: .utf8)
+            }
+            waitFor("the reaction to the item \(index) is not on the log") {
+                (try? self.shownCell(of: album.items[0], in: screen))
+                    .flatMap { AirReactionChipsView.shown(in: $0).first }?.chips.contains { $0.emoji == emoji } ?? false
+            }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private struct World {
+        let realmManager: OCTRealmManager
+        let friend: OCTFriend
+        let chat: OCTChat
+    }
+
+    private func conversation() throws -> World {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("person-edit-history-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        kept.append(realmManager)
+        return World(realmManager: realmManager, friend: friend,
+                     chat: try XCTUnwrap(realmManager.getOrCreateChat(with: friend)))
+    }
+
+    /// A text, or with no `words` a photo, `second` seconds into the chat; `id`, the msgV3 id of a text and the id of a
+    /// file of an album.
+    private func store(_ words: String?, at second: TimeInterval, theirs: Bool, id: String? = nil,
+                       in world: World) throws -> OCTMessageAbstract {
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = world.chat.uniqueIdentifier
+        message.senderUniqueIdentifier = theirs ? world.friend.uniqueIdentifier : nil
+        message.dateInterval = start + second
+        message.sortTimestamp = start + second
+        if let words = words {
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = words
+            text.isDelivered = true
+            text.msgv3HashHex = id ?? String(repeating: "C4", count: 32)
+            message.messageText = text
+        }
+        else {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = "photo.jpg"
+            file.internalFilePath = "Documents/person-edit-history/photo.jpg"
+            file.fileType = .ready
+            file.fileIdHex = id
+            message.messageFile = file
+        }
+        world.realmManager.add(message)
+        return message
+    }
+
+    /// Two photos of one album and its caption.
+    private func storeAlbum(captioned words: String, at second: TimeInterval, theirs: Bool,
+                            in world: World) throws -> (items: [OCTMessageAbstract], caption: OCTMessageAbstract) {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try store(nil, at: second + TimeInterval(index), theirs: theirs, id: id, in: world)
+        }
+        return (items, try store(words, at: second + 2, theirs: theirs, id: plan.captionId, in: world))
+    }
+
+    private func write(in world: World, _ change: () -> Void) throws {
+        let realm: RLMRealm = world.realmManager.realm
+        realm.beginWriteTransaction()
+        change()
+        try realm.commitWriteTransaction()
+    }
+
+    /// The edit as objcTox stores one, ours as it goes and theirs as it comes.
+    private func edit(_ messages: [OCTMessageAbstract], in world: World) throws {
+        try write(in: world) {
+            messages.forEach { $0.applyEdit(withText: self.newWords, editedAt: self.start + 100) }
+        }
+    }
+
+    private func open(_ world: World) throws -> ChatPrivateController {
+        let realm: RLMRealm = world.realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: world.chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [chats, objects, files, user, delegate]
+        // In the app's scene: a window of no scene never shows, and its screens never appear.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        run(for: 0.6)
+        return screen
+    }
+
+    /// The cell of the entry of `message` as the table shows it.
+    private func shownCell(of message: OCTMessageAbstract, in screen: ChatPrivateController) throws -> ChatMovableDateCell {
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view), "the chat has no log")
+        let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+            screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+        }, "the chat has no such entry")
+        let indexPath = IndexPath(row: row, section: 0)
+        if table.cellForRow(at: indexPath) == nil {
+            table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        }
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "the entry is not on the screen")
+    }
+
+    /// The history of a message over the screen, once UIKit shows it.
+    private var shownHistory: AirEditHistoryController? {
+        guard let shown = window?.rootViewController?.presentedViewController as? AirEditHistoryController,
+              !shown.isBeingPresented else {
+            return nil
+        }
+        return shown
+    }
+
+    private func drawnWords(of view: UIView) -> [String] {
+        guard !view.isHidden else {
+            return []
+        }
+        return [(view as? UILabel)?.text, (view as? UITextView)?.text].compactMap { $0 } + view.subviews.flatMap(drawnWords)
+    }
+
+    private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
+        return (view as? T) ?? view.subviews.lazy.compactMap { self.find(type, in: $0) }.first
+    }
+
+    private func run(for seconds: TimeInterval) {
+        let ran = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: seconds + 30)
+    }
+
+    private func waitFor(_ what: String, _ condition: () -> Bool, file: StaticString = #file, line: UInt = #line) {
+        let bound = Date().addingTimeInterval(5)
+        while !condition(), Date() < bound {
+            run(for: 0.02)
+        }
+        XCTAssertTrue(condition(), what, file: file, line: line)
     }
 }
 

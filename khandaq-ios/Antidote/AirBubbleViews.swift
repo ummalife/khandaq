@@ -34,6 +34,17 @@ extension UIView {
     }
 }
 
+extension UILabel {
+    /// KHANDAQ (21.12.2026): puts the words at the side the reading starts from. For the title of a sheet as tall as what
+    /// it holds, which measures it before it comes into its window: a language picked in the app that runs the other way
+    /// than the phone's gives the views their direction only there (AppLanguage), and UIKit leaves the words of a label
+    /// measured before at the side it was measured at, so in Arabic the title stood at the left until the next start.
+    /// Called as the sheet is laid out.
+    func airAlignToStart() {
+        textAlignment = airRunsRightToLeft ? .right : .left
+    }
+}
+
 /// The images the bubbles are stretched from, one for each colour and shape. Main thread only.
 enum AirBubbleImages {
     private static let cache: NSCache<NSString, UIImage> = {

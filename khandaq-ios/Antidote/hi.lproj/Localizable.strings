@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "एडिट किया गया";
 
+"air_edit_history_title" = "एडिट हिस्ट्री";
+
+"air_edit_history_original" = "मूल मैसेज, %@";
+
+"air_edit_history_gap" = "बीच के कुछ वर्शन नहीं रखे गए।";
+
+"air_edit_history_not_kept" = "इस मैसेज के पहले के वर्शन इस डिवाइस पर नहीं रखे गए।";
+
+"air_edit_history_copied" = "क्लिपबोर्ड पर कॉपी हो गया";
+
 "group_msg_sender_unverified" = "हिस्ट्री से दूसरे सदस्यों के ज़रिए मिला, भेजने वाले की पुष्टि नहीं हुई";
 
 /* Delete button */

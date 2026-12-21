@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "disunting";
 
+"air_edit_history_title" = "Sejarah suntingan";
+
+"air_edit_history_original" = "Versi asal, %@";
+
+"air_edit_history_gap" = "Beberapa versi di antaranya tidak disimpan.";
+
+"air_edit_history_not_kept" = "Versi terdahulu mesej ini tidak disimpan pada peranti ini.";
+
+"air_edit_history_copied" = "Disalin ke papan keratan";
+
 "group_msg_sender_unverified" = "Disampaikan daripada sejarah, penghantar tidak disahkan";
 
 /* Delete button */

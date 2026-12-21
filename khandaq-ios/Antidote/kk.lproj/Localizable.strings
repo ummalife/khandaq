@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "өңделген";
 
+"air_edit_history_title" = "Өңдеу тарихы";
+
+"air_edit_history_original" = "Түпнұсқа, %@";
+
+"air_edit_history_gap" = "Аралықтағы кейбір нұсқалар сақталмаған.";
+
+"air_edit_history_not_kept" = "Бұл хабардың бұрынғы нұсқалары осы құрылғыда сақталмаған.";
+
+"air_edit_history_copied" = "Алмасу буферіне көшірілді";
+
 "group_msg_sender_unverified" = "Тарихтан басқалар арқылы алынды, жіберуші расталмаған";
 
 /* Delete button */

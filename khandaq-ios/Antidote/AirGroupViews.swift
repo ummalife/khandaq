@@ -1081,6 +1081,11 @@ final class AirWhoReactedController: UIViewController {
         scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor).isActive = true
     }
 
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        titleLabel.airAlignToStart()
+    }
+
     /// The title over the list, for the tests.
     var shownTitle: String? {
         return titleLabel.text

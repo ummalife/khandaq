@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "ویرایش‌شده";
 
+"air_edit_history_title" = "تاریخچهٔ ویرایش";
+
+"air_edit_history_original" = "متن اصلی، %@";
+
+"air_edit_history_gap" = "برخی نسخه‌های میانی نگه داشته نشده‌اند.";
+
+"air_edit_history_not_kept" = "نسخه‌های پیشین این پیام روی این دستگاه نگه داشته نشده‌اند.";
+
+"air_edit_history_copied" = "در کلیپ‌بورد کپی شد";
+
 "group_msg_sender_unverified" = "منتقل‌شده از تاریخچه، فرستنده تأیید نشده است";
 
 /* Delete button */

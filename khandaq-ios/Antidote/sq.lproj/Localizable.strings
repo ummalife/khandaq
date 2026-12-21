@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "redaktuar";
 
+"air_edit_history_title" = "Historiku i redaktimeve";
+
+"air_edit_history_original" = "Origjinali, %@";
+
+"air_edit_history_gap" = "Disa versione të ndërmjetme nuk u ruajtën.";
+
+"air_edit_history_not_kept" = "Versionet e mëparshme të këtij mesazhi nuk u ruajtën në këtë pajisje.";
+
+"air_edit_history_copied" = "U kopjua në kujtesën e fragmenteve";
+
 "group_msg_sender_unverified" = "Marrë nga historiku, dërguesi nuk është verifikuar";
 
 /* Delete button */

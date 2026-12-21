@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "guhertî";
 
+"air_edit_history_title" = "Dîroka guhertinan";
+
+"air_edit_history_original" = "Peyama resen, %@";
+
+"air_edit_history_gap" = "Hin guhertoyên di navberê de nehatine hilanîn.";
+
+"air_edit_history_not_kept" = "Guhertoyên berê yên vê peyamê li ser vê amûrê nehatine hilanîn.";
+
+"air_edit_history_copied" = "Li panoyê hate kopîkirin";
+
 "group_msg_sender_unverified" = "Ji dîrokê hat, şander nehatiye piştrastkirin";
 
 /* Delete button */

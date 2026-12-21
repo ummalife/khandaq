@@ -150,13 +150,12 @@ class OCTSubmanagerChatsMock: NSObject, OCTSubmanagerChats {
     }
 
     func editMessage(_ message: OCTMessageAbstract!, newText: String!) {
-        guard let realm = realm, let message = message, !message.isInvalidated, let text = message.messageText else {
+        guard let realm = realm, let message = message, !message.isInvalidated, message.messageText != nil,
+              let newText = newText else {
             return
         }
         realm.beginWriteTransaction()
-        text.text = newText
-        message.edited = true
-        message.editedTimestamp = Date().timeIntervalSince1970
+        message.applyEdit(withText: newText, editedAt: Date().timeIntervalSince1970)
         try? realm.commitWriteTransaction()
     }
 

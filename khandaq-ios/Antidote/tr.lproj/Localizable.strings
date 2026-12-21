@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "düzenlendi";
 
+"air_edit_history_title" = "Düzenleme geçmişi";
+
+"air_edit_history_original" = "Orijinal, %@";
+
+"air_edit_history_gap" = "Aradaki bazı sürümler saklanmadı.";
+
+"air_edit_history_not_kept" = "Bu mesajın önceki sürümleri bu cihazda saklanmadı.";
+
+"air_edit_history_copied" = "Panoya kopyalandı";
+
 "group_msg_sender_unverified" = "Geçmişten aktarıldı, gönderen doğrulanmadı";
 
 /* Delete button */

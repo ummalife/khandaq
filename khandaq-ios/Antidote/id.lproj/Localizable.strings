@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "diedit";
 
+"air_edit_history_title" = "Riwayat pengeditan";
+
+"air_edit_history_original" = "Versi asli, %@";
+
+"air_edit_history_gap" = "Beberapa versi di antaranya tidak disimpan.";
+
+"air_edit_history_not_kept" = "Versi sebelumnya dari pesan ini tidak disimpan di perangkat ini.";
+
+"air_edit_history_copied" = "Disalin ke papan klip";
+
 "group_msg_sender_unverified" = "Disampaikan ulang dari riwayat, pengirim belum terverifikasi";
 
 /* Delete button */

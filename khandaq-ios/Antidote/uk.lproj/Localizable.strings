@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "змінено";
 
+"air_edit_history_title" = "Історія змін";
+
+"air_edit_history_original" = "Оригінал, %@";
+
+"air_edit_history_gap" = "Частина проміжних версій не збереглася.";
+
+"air_edit_history_not_kept" = "Попередні версії цього повідомлення на цьому пристрої не збереглися.";
+
+"air_edit_history_copied" = "Скопійовано в буфер обміну";
+
 "group_msg_sender_unverified" = "Передано з історії, відправника не перевірено";
 
 /* Delete button */

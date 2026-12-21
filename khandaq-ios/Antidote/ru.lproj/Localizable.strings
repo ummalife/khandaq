@@ -292,6 +292,11 @@
 "chat_edit_gone" = "Это сообщение удалено. Ваш текст остался в поле, его можно отправить новым сообщением.";
 "chat_edit_bar_title" = "Редактирование";
 "message_edited_marker" = "изменено";
+"air_edit_history_title" = "История изменений";
+"air_edit_history_original" = "Оригинал, %@";
+"air_edit_history_gap" = "Часть промежуточных версий не сохранилась.";
+"air_edit_history_not_kept" = "Прежние версии этого сообщения на этом устройстве не сохранились.";
+"air_edit_history_copied" = "Скопировано в буфер обмена";
 "group_msg_sender_unverified" = "Получено из истории, отправитель не подтверждён";
 /* Delete button */
 "alert_delete" = "Удалить";

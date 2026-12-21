@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "modificato";
 
+"air_edit_history_title" = "Cronologia delle modifiche";
+
+"air_edit_history_original" = "Originale, %@";
+
+"air_edit_history_gap" = "Alcune versioni intermedie non sono state conservate.";
+
+"air_edit_history_not_kept" = "Le versioni precedenti di questo messaggio non sono state conservate su questo dispositivo.";
+
+"air_edit_history_copied" = "Copiato negli appunti";
+
 "group_msg_sender_unverified" = "Ricevuto dalla cronologia, mittente non verificato";
 
 /* Delete button */

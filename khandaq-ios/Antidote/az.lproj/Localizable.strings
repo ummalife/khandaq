@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "redaktə edilib";
 
+"air_edit_history_title" = "Redaktə tarixçəsi";
+
+"air_edit_history_original" = "Orijinal, %@";
+
+"air_edit_history_gap" = "Aradakı bəzi versiyalar saxlanılmayıb.";
+
+"air_edit_history_not_kept" = "Bu mesajın əvvəlki versiyaları bu cihazda saxlanılmayıb.";
+
+"air_edit_history_copied" = "Mübadilə buferinə kopyalandı";
+
 "group_msg_sender_unverified" = "Tarixçədən digər üzvlər ötürüb, göndərən təsdiqlənməyib";
 
 /* Delete button */

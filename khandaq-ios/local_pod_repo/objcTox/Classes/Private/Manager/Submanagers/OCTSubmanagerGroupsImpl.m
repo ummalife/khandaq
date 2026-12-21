@@ -7368,9 +7368,7 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // apply locally first (Realm notification refreshes the row)
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *m) {
-        m.messageText.text = trimmed;
-        m.edited = YES;
-        m.editedTimestamp = (NSTimeInterval)ts;
+        [m applyEditWithText:trimmed editedAt:(NSTimeInterval)ts];
     }];
 
     NSMutableData *pkt = [NSMutableData dataWithCapacity:16 + trimmed.length];
@@ -7447,9 +7445,7 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return YES; // last-write-wins
     }
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *m) {
-        m.messageText.text = newText;
-        m.edited = YES;
-        m.editedTimestamp = (NSTimeInterval)editTs;
+        [m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];
     }];
     // KHANDAQ (task 19 B): an edit that takes our key out takes the mention; one that puts it in makes one while the
     // message is not read yet (§2.2.5).

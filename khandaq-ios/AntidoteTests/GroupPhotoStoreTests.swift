@@ -162,7 +162,8 @@ final class GroupPhotoStoreTests: XCTestCase {
 
     // MARK: - The profile (rules 29 and 31)
 
-    /// A profile the app wrote before the photo (schema 51) opens at 52 with no photo on its groups, and keeps one then.
+    /// A profile the app wrote before the photo (schema 51) opens at the schema of today (53 since a message keeps the
+    /// words its edits replaced, EditHistoryTests) with no photo on its groups, and keeps one then.
     func testAProfileOfSchema51OpensWithNoPhoto() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("group-photo-51-\(UUID().uuidString)", isDirectory: true)
@@ -181,7 +182,7 @@ final class GroupPhotoStoreTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 52)
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 53)
         let chat = try XCTUnwrap(manager.chat(withGroupChatIdHex: chatIdHex), "the group of the profile of schema 51 is gone")
         XCTAssertEqual(chat.uniqueIdentifier, "chat-51")
         XCTAssertEqual(chat.groupPhotoSetAt, 0)

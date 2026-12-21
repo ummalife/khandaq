@@ -23,6 +23,8 @@ final class AirBubbleEntry {
     let meta = AirEntryMeta()
     /// KHANDAQ (tester 21.11, 8255): the author's tile of another member's entry in a group (AirAuthorTile).
     let authorTile = AirAuthorTileView()
+    /// KHANDAQ (inbox #185): "edited" as a button, whose tap opens the history of the entry's words.
+    private(set) lazy var editedMark = AirEditedMark(entry: self)
     /// The cell whose content view holds the row.
     private weak var cell: ChatMovableDateCell?
     private var model = ChatMovableDateCellModel()
@@ -52,6 +54,14 @@ final class AirBubbleEntry {
     func install(in cell: ChatMovableDateCell) {
         self.cell = cell
         [bubble, bubble.reactionsView, authorTile].forEach { cell.contentView.addSubview($0) }
+        editedMark.install(in: cell)
+    }
+
+    /// The pieces of the entry that are buttons of their own to VoiceOver now: the author's name while it opens the
+    /// member, "edited" while it opens the history.
+    var spokenButtons: [Any] {
+        let author: [Any] = authorLabel.opensMember ? [authorLabel] : []
+        return author + (editedMark.opens ? [editedMark.element] : [])
     }
 
     /// Whose the entry is and who wrote it.

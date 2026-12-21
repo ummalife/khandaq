@@ -100,6 +100,24 @@ enum AirBubbleFill: Equatable {
                 return KQColor.bubbleOther
         }
     }
+
+    /// The inks of the words in the bubble.
+    var textInks: AirTextInks {
+        return AirTextInks(ink: ink, quiet: meta, link: link, plate: plate)
+    }
+}
+
+/// KHANDAQ (inbox #185): what the words of a message are drawn in: their ink, the quieter one of a quote line and of
+/// "Emoji hidden", the ink of a link, and the plate under code.
+struct AirTextInks {
+    let ink: UIColor
+    let quiet: UIColor
+    let link: UIColor
+    let plate: UIColor
+
+    /// The words of a message out of its bubble, on a page or a sheet, as Android's reader of a long text has them.
+    static let page = AirTextInks(ink: KQColor.ink, quiet: KQColor.ink2, link: KQColor.accent,
+                                  plate: KQColor.bubbleOtherPlate)
 }
 
 // MARK: - Runs and shape

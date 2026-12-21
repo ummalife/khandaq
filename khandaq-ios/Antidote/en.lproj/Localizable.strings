@@ -293,6 +293,11 @@
 "chat_edit_gone" = "This message was deleted. Your words stay in the field to send as a new message.";
 "chat_edit_bar_title" = "Editing";
 "message_edited_marker" = "edited";
+"air_edit_history_title" = "Edit history";
+"air_edit_history_original" = "Original, %@";
+"air_edit_history_gap" = "Some versions in between were not kept.";
+"air_edit_history_not_kept" = "Earlier versions of this message were not kept on this device.";
+"air_edit_history_copied" = "Copied to clipboard";
 "group_msg_sender_unverified" = "Relayed from history, sender not verified";
 /* Delete button */
 "alert_delete" = "Delete";

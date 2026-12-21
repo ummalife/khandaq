@@ -97,6 +97,8 @@ final class AirEntryMeta: UIView {
         }
     }
     private var fontCategory: UIContentSizeCategory?
+    /// "edited" while the time says it, else nil.
+    private var editedWord: String?
     /// The sizes of the pieces and of the whole, measured once for what the meta shows.
     private var known: Measure?
 
@@ -128,7 +130,9 @@ final class AirEntryMeta: UIView {
     /// "edited 9:41", or "9:41". A tabular font has a fixed size: it is made again when the text size changed.
     func show(time: String, edited: Bool) {
         let category = UIApplication.shared.preferredContentSizeCategory
-        let text = edited ? String(localized: "message_edited_marker") + " " + time : time
+        let word = edited ? String(localized: "message_edited_marker") : nil
+        let text = word.map { $0 + " " + time } ?? time
+        editedWord = word
         guard category != fontCategory || text != timeLabel.text else {
             return
         }
@@ -139,6 +143,26 @@ final class AirEntryMeta: UIView {
         timeLabel.text = text
         invalidateIntrinsicContentSize()
         setNeedsLayout()
+    }
+
+    /// KHANDAQ (inbox #185): whether the meta says "edited" (AirEditedMark).
+    var saysEdited: Bool {
+        return editedWord != nil
+    }
+
+    /// Where "edited" stands, in the coordinates of the meta: at the end its own letters start from, the time after it;
+    /// nil while the meta does not say it.
+    var editedFrame: CGRect? {
+        guard let word = editedWord, let font = timeLabel.font else {
+            return nil
+        }
+        layoutIfNeeded()
+        let words = timeLabel.frame
+        let drawn = NSAttributedString(string: word, attributes: [.font: font])
+        let width = min(ceil(drawn.size().width), words.width)
+        let rightToLeft = AirTextDirection.paragraphRunsRightToLeft(
+            drawn, interfaceRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        return CGRect(x: rightToLeft ? words.maxX - width : words.minX, y: words.minY, width: width, height: words.height)
     }
 
     /// Takes `chips` in as the first piece of the meta, or gives up the ones it holds (nil); the bubble puts them back
@@ -587,7 +611,7 @@ final class AirEntryTextCell: ChatBaseTextCell {
     private var pendingStatus: AirEntryStatus?
     private var spokenLabel = ""
     private var spokenValue = ""
-    /// KHANDAQ (0.2.58): the entry for VoiceOver while the author is a button of its own.
+    /// KHANDAQ (0.2.58): the entry for VoiceOver while the author, or "edited", is a button of its own.
     private lazy var entryElement = UIAccessibilityElement(accessibilityContainer: self)
 
     var meta: AirEntryMeta {
@@ -601,11 +625,6 @@ final class AirEntryTextCell: ChatBaseTextCell {
 
     var authorTile: AirAuthorTileView {
         return row.authorTile
-    }
-
-    /// The author in the first bubble of a run, the member's button.
-    private var authorLabel: AirAuthorLabel {
-        return bubbleView.authorLabel
     }
 
     override func createViews() {
@@ -746,8 +765,8 @@ final class AirEntryTextCell: ChatBaseTextCell {
     }
 }
 
-// Accessibility: one entry; while the author opens the member (AirAuthorLabel), the entry, then the
-// author's button.
+// Accessibility: one entry; while the author opens the member (AirAuthorLabel) or "edited" the history (AirEditedMark),
+// the entry, then their buttons.
 extension AirEntryTextCell {
     override var accessibilityLabel: String? {
         get {
@@ -765,25 +784,26 @@ extension AirEntryTextCell {
 
     override var isAccessibilityElement: Bool {
         get {
-            return !authorLabel.opensMember
+            return row.spokenButtons.isEmpty
         }
         set {}
     }
 
     override var accessibilityElements: [Any]? {
         get {
-            guard authorLabel.opensMember else {
+            let buttons = row.spokenButtons
+            guard !buttons.isEmpty else {
                 return nil
             }
-            // Says what the row said as one element; a double tap taps its middle as it did (AirAuthorLabel
-            // takes no touch while VoiceOver runs).
+            // Says what the row said as one element; a double tap taps its middle as it did (AirAuthorLabel and
+            // AirEditedMark take no touch while VoiceOver runs).
             entryElement.accessibilityLabel = spokenLabel
             entryElement.accessibilityValue = spokenValue
             entryElement.accessibilityHint = accessibilityHint
             entryElement.accessibilityTraits = accessibilityTraits
             entryElement.accessibilityCustomActions = accessibilityCustomActions
             entryElement.accessibilityFrameInContainerSpace = bounds
-            return [entryElement, authorLabel]
+            return [entryElement] + buttons
         }
         set {}
     }

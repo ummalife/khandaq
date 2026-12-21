@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "таҳриршуда";
 
+"air_edit_history_title" = "Таърихи таҳрирҳо";
+
+"air_edit_history_original" = "Паёми аслӣ, %@";
+
+"air_edit_history_gap" = "Баъзе версияҳои мобайнӣ нигоҳ дошта нашудаанд.";
+
+"air_edit_history_not_kept" = "Версияҳои пештараи ин паём дар ин дастгоҳ нигоҳ дошта нашудаанд.";
+
+"air_edit_history_copied" = "Ба буфер нусха бардошта шуд";
+
 "group_msg_sender_unverified" = "Аз таърих тавассути аъзои дигар расид, фиристанда тасдиқ нашудааст";
 
 /* Delete button */

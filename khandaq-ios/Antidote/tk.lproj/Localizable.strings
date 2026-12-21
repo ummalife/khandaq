@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "üýtgedildi";
 
+"air_edit_history_title" = "Üýtgetmeleriň taryhy";
+
+"air_edit_history_original" = "Asyl habar, %@";
+
+"air_edit_history_gap" = "Aralykdaky käbir wersiýalar saklanmady.";
+
+"air_edit_history_not_kept" = "Bu habaryň öňki wersiýalary bu enjamda saklanmady.";
+
+"air_edit_history_copied" = "Göçürildi";
+
 "group_msg_sender_unverified" = "Taryhdan beýleki agzalar arkaly geldi, iberiji tassyklanmady";
 
 /* Delete button */

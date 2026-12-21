@@ -199,6 +199,8 @@
 		KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */; };
 		KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */; };
 		KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */; };
+		KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000004 /* EditHistoryTests.swift */; };
+		KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */; };
 		KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */; };
 		KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */; };
 		KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */; };
@@ -767,6 +769,7 @@
 		KHREPLY023A1B2C3D4E5F601 /* ChatReplyQuoteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY003A1B2C3D4E5F601 /* ChatReplyQuoteView.swift */; };
 		KHREPLY024A1B2C3D4E5F601 /* ChatReplyController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */; };
 		KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */; };
+		KQEDITHIST00000000000001 /* AirEditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000002 /* AirEditHistory.swift */; };
 		KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */; };
 		KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000002 /* ReplyHeads.swift */; };
 		KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000004 /* ChatBadgeJumps.swift */; };
@@ -1095,6 +1098,8 @@
 		KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageShotsTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedNoteEditTests.swift; sourceTree = "<group>"; };
+		KQEDITHIST00000000000004 /* EditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
+		KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirEditHistoryTests.swift; sourceTree = "<group>"; };
 		KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileReplyPacketTests.swift; sourceTree = "<group>"; };
 		KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileFromDesktopTests.swift; sourceTree = "<group>"; };
 		KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageEditInFieldTests.swift; sourceTree = "<group>"; };
@@ -1641,6 +1646,7 @@
 		KHREPLY003A1B2C3D4E5F601 /* ChatReplyQuoteView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplyQuoteView.swift; sourceTree = "<group>"; };
 		KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatReplyController.swift; sourceTree = "<group>"; };
 		KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMessageEditor.swift; sourceTree = "<group>"; };
+		KQEDITHIST00000000000002 /* AirEditHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirEditHistory.swift; sourceTree = "<group>"; };
 		KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyTargetMatcher.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000002 /* ReplyHeads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyHeads.swift; sourceTree = "<group>"; };
 		KQT19B041200000000000004 /* ChatBadgeJumps.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadgeJumps.swift; sourceTree = "<group>"; };
@@ -2211,6 +2217,8 @@
 				KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */,
 				KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */,
 				KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */,
+				KQEDITHIST00000000000004 /* EditHistoryTests.swift */,
+				KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */,
 				KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */,
 				KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */,
 				KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */,
@@ -2636,6 +2644,7 @@
 				KHREPLY003A1B2C3D4E5F601 /* ChatReplyQuoteView.swift */,
 				KHREPLY004A1B2C3D4E5F601 /* ChatReplyController.swift */,
 				KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */,
+				KQEDITHIST00000000000002 /* AirEditHistory.swift */,
 				KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */,
 				KQHEADS02120000000000002 /* ReplyHeads.swift */,
 				KQT19B041200000000000004 /* ChatBadgeJumps.swift */,
@@ -3639,6 +3648,7 @@
 				KHREPLY023A1B2C3D4E5F601 /* ChatReplyQuoteView.swift in Sources */,
 				KHREPLY024A1B2C3D4E5F601 /* ChatReplyController.swift in Sources */,
 				KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */,
+				KQEDITHIST00000000000001 /* AirEditHistory.swift in Sources */,
 				KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */,
 				KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */,
 				KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */,
@@ -3754,6 +3764,8 @@
 				KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */,
 				KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */,
 				KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */,
+				KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */,
+				KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */,
 				KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */,
 				KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */,
 				KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */,

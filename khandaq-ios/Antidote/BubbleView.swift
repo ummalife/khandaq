@@ -300,18 +300,10 @@ class BubbleView: UIView {
         // KHANDAQ (task 16, stage 4): message text at the person's size, weight and line spacing (KQTypeScale).
         let settings = drawsAtDefaultText ? AppearanceText() : ThemeAppearance.text
         let textTraits = drawsAtDefaultText ? UITraitCollection(preferredContentSizeCategory: .large) : traitCollection
-        var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: hiddenNote ? fill.meta : fill.ink]
-        if largeEmoji {
-            attributes[.font] = BubbleView.emojiFont()
-        } else {
-            attributes[.font] = KQTypeScale.messageFont(settings, traits: textTraits)
-            if settings.spacing != .normal {
-                let paragraph = NSMutableParagraphStyle()
-                paragraph.lineHeightMultiple = KQTypeScale.lineMultiple(settings.spacing)
-                attributes[.paragraphStyle] = paragraph
-            }
-        }
-        shown.addAttributes(attributes, range: NSRange(location: 0, length: shown.length))
+        let color = hiddenNote ? fill.meta : fill.ink
+        shown.addAttributes(largeEmoji ? [.foregroundColor: color, .font: BubbleView.emojiFont()]
+                                : BubbleView.messageType(settings, traits: textTraits, color: color),
+                            range: NSRange(location: 0, length: shown.length))
         var format: TextFormat.Shown?
         if formatted && !largeEmoji && !hiddenNote {
             let found = TextFormat.shown(text, links: WebAddress.find(in: text), mentions: mentions.map { $0.range },
@@ -319,7 +311,8 @@ class BubbleView: UIView {
             if found.any {
                 format = found
                 BubbleView.applyFormat(found, to: shown, regular: KQTypeScale.messageFont(settings, traits: textTraits),
-                                       bold: KQTypeScale.messageFont(settings, weight: 600, traits: textTraits), fill: fill)
+                                       bold: KQTypeScale.messageFont(settings, weight: 600, traits: textTraits),
+                                       inks: fill.textInks)
             }
         }
         if !mentions.isEmpty {
@@ -348,6 +341,21 @@ class BubbleView: UIView {
         isLargeEmoji = largeEmoji
         words = shown
         setNeedsText()
+    }
+
+    /// The type of a message's words in `color`: the person's size, weight and line spacing (KQTypeScale).
+    private static func messageType(_ settings: AppearanceText, traits: UITraitCollection,
+                                    color: UIColor) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [
+            .foregroundColor: color,
+            .font: KQTypeScale.messageFont(settings, traits: traits),
+        ]
+        if settings.spacing != .normal {
+            let paragraph = NSMutableParagraphStyle()
+            paragraph.lineHeightMultiple = KQTypeScale.lineMultiple(settings.spacing)
+            attributes[.paragraphStyle] = paragraph
+        }
+        return attributes
     }
 
     /// The type of a large emoji: `KQSize.emojiPhone`, in proportion with the message size.
@@ -656,8 +664,9 @@ class BubbleView: UIView {
     /// in the message font: bold at weight 600, italic in the face's italic or slanted where it has none, underline and
     /// strike in the colour of the words, code in IBM Plex Mono (Plex Sans Arabic after it) on the bubble's plate in its
     /// ink; a quote line in the bubble's meta colour, set first so that a link, a mention and code keep theirs.
+    /// KHANDAQ (inbox #185): by `inks`, the bubble's (AirBubbleFill.textInks) or those of the page (AirTextInks.page).
     static func applyFormat(_ format: TextFormat.Shown, to words: NSMutableAttributedString, regular: UIFont, bold: UIFont,
-                            fill: AirBubbleFill) {
+                            inks: AirTextInks) {
         let length = min(words.length, format.styles.count)
         var at = 0
         while at < length {
@@ -669,7 +678,7 @@ class BubbleView: UIView {
             while end < length && format.quote[end] {
                 end += 1
             }
-            words.addAttribute(.foregroundColor, value: fill.meta, range: NSRange(location: at, length: end - at))
+            words.addAttribute(.foregroundColor, value: inks.quiet, range: NSRange(location: at, length: end - at))
             at = end
         }
         at = 0
@@ -685,8 +694,8 @@ class BubbleView: UIView {
                 var font = styles.contains(.bold) ? bold : regular
                 if styles.contains(.code) {
                     font = monoFont(size: regular.pointSize, medium: styles.contains(.bold)) ?? font
-                    attributes[.backgroundColor] = fill.plate
-                    attributes[.foregroundColor] = fill.ink
+                    attributes[.backgroundColor] = inks.plate
+                    attributes[.foregroundColor] = inks.ink
                 }
                 if styles.contains(.italic) {
                     // The face's own italic where it has one (the system's), else slanted.
@@ -760,13 +769,16 @@ class BubbleView: UIView {
         return font.fontName == mono ? font : nil
     }
 
-    /// The key of the mention under `recognizer`'s touch, nil when the touch is on anything else.
-    fileprivate func mentionKey(at recognizer: UIGestureRecognizer) -> String? {
-        guard let text = textView.attributedText, text.length > 0 else {
-            return nil
-        }
-        let point = recognizer.location(in: textView)
-        guard let position = textView.closestPosition(to: point) else {
+    /// KHANDAQ (inbox #185): whether a tap at `point`, in the bubble's coordinates, is one of its words' own: on a link
+    /// or on a member it names (AirEditedMark leaves it to them).
+    func wordsTakeTap(at point: CGPoint) -> Bool {
+        return link(at: point) != nil || (onMentionTap != nil && mentionKey(at: convert(point, to: textView)) != nil)
+    }
+
+    /// The key of the mention under `point`, in the text view's coordinates, nil when it is on anything else.
+    fileprivate func mentionKey(at point: CGPoint) -> String? {
+        guard let text = textView.attributedText, text.length > 0,
+              let position = textView.closestPosition(to: point) else {
             return nil
         }
         let offset = textView.offset(from: textView.beginningOfDocument, to: position)
@@ -788,7 +800,7 @@ class BubbleView: UIView {
     }
 
     @objc fileprivate func handleMentionTap(_ recognizer: UITapGestureRecognizer) {
-        if let key = mentionKey(at: recognizer) {
+        if let key = mentionKey(at: recognizer.location(in: textView)) {
             onMentionTap?(key)
         }
     }
@@ -933,8 +945,33 @@ class BubbleView: UIView {
         let words = NSMutableAttributedString(string: text, attributes: [.font: font, .foregroundColor: fill.ink])
         let format = TextFormat.shown(text, links: WebAddress.find(in: text), mode: ChatWordsLook.textFormatting)
         if format.any {
-            applyFormat(format, to: words, regular: font, bold: bold, fill: fill)
+            applyFormat(format, to: words, regular: font, bold: bold, inks: fill.textInks)
             dropHidden(format, from: words)
+        }
+        alignParagraphs(of: words, rightToLeftInterface: rightToLeftInterface)
+        return words
+    }
+
+    /// KHANDAQ (inbox #185): the words of a version of a message out of its bubble (AirEditHistoryController), drawn as
+    /// a bubble draws a message's: in the person's type, formatted, with their links, each paragraph at its side, in the
+    /// inks of the page; `hiddenNote`, the line "Emoji hidden".
+    static func pageWords(_ text: String, hiddenNote: Bool, traits: UITraitCollection,
+                          rightToLeftInterface: Bool) -> NSAttributedString {
+        let settings = ThemeAppearance.text
+        let inks = AirTextInks.page
+        let type = messageType(settings, traits: traits, color: hiddenNote ? inks.quiet : inks.ink)
+        let words = NSMutableAttributedString(string: text, attributes: type)
+        if !hiddenNote {
+            // The links of the words as typed, before a hidden mark goes: what is set on the words moves with them.
+            for link in ChatMessageLinks.shown(in: text) where NSMaxRange(link.range) <= words.length {
+                words.addAttribute(.link, value: link.url, range: link.range)
+            }
+            let format = TextFormat.shown(text, links: WebAddress.find(in: text), mode: ChatWordsLook.textFormatting)
+            if format.any {
+                applyFormat(format, to: words, regular: KQTypeScale.messageFont(settings, traits: traits),
+                            bold: KQTypeScale.messageFont(settings, weight: 600, traits: traits), inks: inks)
+                dropHidden(format, from: words)
+            }
         }
         alignParagraphs(of: words, rightToLeftInterface: rightToLeftInterface)
         return words
@@ -1334,7 +1371,7 @@ extension BubbleView: UIGestureRecognizerDelegate {
         guard gestureRecognizer === mentionTapRecognizer else {
             return super.gestureRecognizerShouldBegin(gestureRecognizer)
         }
-        return onMentionTap != nil && mentionKey(at: gestureRecognizer) != nil
+        return onMentionTap != nil && mentionKey(at: gestureRecognizer.location(in: textView)) != nil
     }
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {

@@ -1,0 +1,176 @@
+<api version="3">
+ <sdk id="30" shortname="R-ext" name="R Extensions" reference="android/os/Build$VERSION_CODES$R" />
+ <sdk id="31" shortname="S-ext" name="S Extensions" reference="android/os/Build$VERSION_CODES$S" />
+ <sdk id="33" shortname="T-ext" name="T Extensions" reference="android/os/Build$VERSION_CODES$TIRAMISU" />
+ <sdk id="34" shortname="U-ext" name="U Extensions" reference="android/os/Build$VERSION_CODES$UPSIDE_DOWN_CAKE" />
+ <sdk id="35" shortname="V-ext" name="V Extensions" reference="android/os/Build$VERSION_CODES$VANILLA_ICE_CREAM" />
+ <sdk id="36" shortname="B-ext" name="B Extensions" reference="android/os/Build$VERSION_CODES$BAKLAVA" />
+ <sdk id="1000000" shortname="AD_SERVICES-ext" name="Ad Services Extensions" reference="android/os/ext/SdkExtensions$AD_SERVICES" />
+ <class name="android/app/Activity" since="1">
+  <extends name="android/view/ContextThemeWrapper" />
+  <implements name="android/content/ComponentCallbacks" removed="14" />
+  <implements name="android/content/ComponentCallbacks2" since="14" />
+  <implements name="android/view/KeyEvent$Callback" />
+  <implements name="android/view/LayoutInflater$Factory" removed="11" />
+  <implements name="android/view/LayoutInflater$Factory2" since="11" />
+  <implements name="android/view/View$OnCreateContextMenuListener" />
+  <implements name="android/view/Window$Callback" />
+  <method name="&lt;init&gt;()V" />
+  <method name="onTopResumedActivityChanged(Z)V" since="29" />
+ </class>
+ <class name="android/content/ComponentCallbacks" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/content/ComponentCallbacks2" since="14">
+  <extends name="java/lang/Object" />
+  <implements name="android/content/ComponentCallbacks" />
+ </class>
+ <class name="android/content/Context" since="1">
+  <extends name="java/lang/Object" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="android/content/ContextWrapper" since="1">
+  <extends name="android/content/Context" />
+  <method name="&lt;init&gt;(Landroid/content/Context;)V" />
+ </class>
+ <class name="android/graphics/ImageDecoder" since="28">
+  <extends name="java/lang/Object" />
+  <implements name="java/lang/AutoCloseable" />
+ </class>
+ <class name="android/graphics/drawable/Drawable$Callback" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/os/Build$VERSION" since="1">
+  <extends name="java/lang/Object" />
+  <method name="&lt;init&gt;()V" />
+  <field name="SDK_INT" since="4" />
+ </class>
+ <class name="android/os/Parcelable" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/ContextThemeWrapper" since="1">
+  <extends name="android/content/ContextWrapper" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="android/view/KeyEvent$Callback" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/LayoutInflater$Factory" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/LayoutInflater$Factory2" since="11">
+  <extends name="java/lang/Object" />
+  <implements name="android/view/LayoutInflater$Factory" />
+ </class>
+ <class name="android/view/View" since="1">
+  <extends name="java/lang/Object" />
+  <implements name="android/graphics/drawable/Drawable$Callback" />
+  <implements name="android/view/KeyEvent$Callback" />
+  <implements name="android/view/accessibility/AccessibilityEventSource" since="4" />
+  <method name="&lt;init&gt;(Landroid/content/Context;)V" />
+  <method name="getViewTreeObserver()Landroid/view/ViewTreeObserver;" />
+  <method name="onWindowVisibilityChanged(I)V" />
+  <method name="setAlpha(F)V" since="11" />
+  <method name="setTransitionAlpha(F)V" since="29" />
+ </class>
+ <class name="android/view/View$OnCreateContextMenuListener" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/ViewTreeObserver" since="1">
+  <extends name="java/lang/Object" />
+  <method name="addOnWindowVisibilityChangeListener(Landroid/view/ViewTreeObserver$OnWindowVisibilityChangeListener;)V" since="34" />
+ </class>
+ <class name="android/view/ViewTreeObserver$OnPreDrawListener" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/ViewTreeObserver$OnWindowVisibilityChangeListener" since="34">
+  <extends name="java/lang/Object" />
+  <method name="onWindowVisibilityChanged(I)V" />
+ </class>
+ <class name="android/view/Window$Callback" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/accessibility/AccessibilityEventSource" since="4">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="android/view/accessibility/AccessibilityNodeInfo$AccessibilityAction" since="21">
+  <extends name="java/lang/Object" />
+  <implements name="android/os/Parcelable" since="30" />
+  <field name="ACTION_DRAG_START" since="32" />
+ </class>
+ <class name="android/widget/TextView" since="1">
+  <extends name="android/view/View" />
+  <implements name="android/view/ViewTreeObserver$OnPreDrawListener" />
+  <method name="&lt;init&gt;(Landroid/content/Context;)V" />
+ </class>
+ <class name="android/window/OnBackInvokedCallback" since="33">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/io/Serializable" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/lang/Appendable" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/lang/AutoCloseable" since="19">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/lang/CharSequence" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/lang/Comparable" since="1">
+  <extends name="java/lang/Object" />
+ </class>
+ <class name="java/lang/Error" since="1">
+  <extends name="java/lang/Throwable" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/Exception" since="1">
+  <extends name="java/lang/Throwable" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/IncompatibleClassChangeError" since="1">
+  <extends name="java/lang/LinkageError" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/LinkageError" since="1">
+  <extends name="java/lang/Error" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/NoSuchMethodError" since="1">
+  <extends name="java/lang/IncompatibleClassChangeError" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/Object" since="1">
+  <method name="&lt;init&gt;()V" />
+  <method name="toString()Ljava/lang/String;" />
+ </class>
+ <class name="java/lang/Runnable" since="1">
+  <extends name="java/lang/Object" />
+  <method name="run()V" />
+ </class>
+ <class name="java/lang/RuntimeException" since="1">
+  <extends name="java/lang/Exception" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/String" since="1">
+  <extends name="java/lang/Object" />
+  <implements name="java/io/Serializable" />
+  <implements name="java/lang/CharSequence" />
+  <implements name="java/lang/Comparable" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/StringBuilder" since="1">
+  <extends name="java/lang/Object" />
+  <implements name="java/io/Serializable" />
+  <implements name="java/lang/Appendable" />
+  <implements name="java/lang/CharSequence" />
+  <implements name="java/lang/Comparable" since="34" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+ <class name="java/lang/Throwable" since="1">
+  <extends name="java/lang/Object" />
+  <implements name="java/io/Serializable" />
+  <method name="&lt;init&gt;()V" />
+ </class>
+</api>

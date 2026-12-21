@@ -101,6 +101,7 @@ final class LaunchTheme
 
     /** The launch theme of a choice, read as MainApplication.applyDarkModeFromPref reads it; none for the system's. */
     @StyleRes
+    @RequiresApi(Build.VERSION_CODES.S)
     static int styleOf(@NonNull final String choice)
     {
         switch (choice)

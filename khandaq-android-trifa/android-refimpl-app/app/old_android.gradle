@@ -1,0 +1,174 @@
+// KHANDAQ (21.12.2026): testOldAndroid, the app's own screens on Android 8.1, 9, 10, 11 and 14 (the tests of
+// org.khandaq.messenger.oldandroid). A gate of every release (docs/BUILDING.md):
+//
+//   ./gradlew :app:testOldAndroid
+//
+// It stands beside testDebugUnitTest because its JVM is another one: the tests of the suite have neither the app's
+// resources nor its manifest, and see every class of the newest Android whatever version they run on. Here
+//  - Robolectric gets the linked resources, the assets and the merged manifest of the debug build;
+//  - the android.jar behind the framework of the version under test has lost what came after the oldest Android the app
+//    installs on, so a class the phone does not have is missing in the test too (NoClassDefFoundError in #1903);
+//  - a class is looked for when the code that needs it runs, as on a phone: HotSpot's verifier asks sooner, for every
+//    class the methods of another one name;
+//  - each class of the tests has a JVM of its own.
+
+import groovy.transform.CompileStatic
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+/** The tests of the task, which the unit tests of the build types leave out. */
+def oldAndroidTests = 'org.khandaq.messenger.oldandroid'
+
+/** The packages Robolectric makes again, as @Config of OnOldAndroid names them. */
+def remadePackages = ['com/zoffcc/applications/', 'info/guardianproject/']
+
+/** Newer classes that Robolectric's own shadows name in their methods on older versions (ShadowNetworkCapabilities). */
+def namedByRobolectric = ['android/net/TransportInfo']
+
+/** The types in the signatures of the methods a class file declares. */
+@CompileStatic
+class DeclaredMethods {
+    static void addTypes(InputStream file, Set<String> types) {
+        def input = new DataInputStream(new BufferedInputStream(file))
+        input.skipNBytes(8L) // the magic and the version
+        int constants = input.readUnsignedShort()
+        String[] words = new String[constants]
+        for (int i = 1; i < constants; i++) {
+            int tag = input.readUnsignedByte()
+            if (tag == 1) {
+                words[i] = input.readUTF()
+            } else if (tag == 5 || tag == 6) { // a long and a double take two places
+                input.skipNBytes(8L)
+                i++
+            } else if (tag == 15) {
+                input.skipNBytes(3L)
+            } else if (tag == 7 || tag == 8 || tag == 16 || tag == 19 || tag == 20) {
+                input.skipNBytes(2L)
+            } else {
+                input.skipNBytes(4L)
+            }
+        }
+        input.skipNBytes(6L) // its access, itself and its parent
+        input.skipNBytes(2L * input.readUnsignedShort()) // its interfaces
+        members(input, words, null)
+        members(input, words, types)
+    }
+
+    private static void members(DataInputStream input, String[] words, Set<String> types) {
+        int count = input.readUnsignedShort()
+        for (int i = 0; i < count; i++) {
+            input.skipNBytes(4L) // its access and its name
+            String signature = words[input.readUnsignedShort()]
+            if (types != null) {
+                for (String part : signature.split(';')) {
+                    int start = part.indexOf('L')
+                    if (start >= 0) {
+                        types.add(part.substring(start + 1))
+                    }
+                }
+            }
+            int attributes = input.readUnsignedShort()
+            for (int k = 0; k < attributes; k++) {
+                input.skipNBytes(2L)
+                input.skipNBytes((long) input.readInt())
+            }
+        }
+    }
+}
+
+tasks.withType(Test).configureEach { task ->
+    if (task.name != 'testOldAndroid') {
+        task.exclude oldAndroidTests.replace('.', '/') + '/**'
+    }
+}
+
+afterEvaluate {
+    def platform = new File(android.sdkDirectory, "platforms/${android.compileSdkVersion}")
+    def oldest = android.defaultConfig.minSdkVersion.apiLevel
+    def prepared = layout.buildDirectory.dir('intermediates/old_android').get().asFile
+    def unitTests = tasks.named('testDebugUnitTest', Test)
+    def manifest = tasks.named('processDebugMainManifest').flatMap { it.mergedManifest }
+    def assets = tasks.named('mergeDebugAssets').flatMap { it.outputDir }
+    def resources = tasks.named('processDebugResources').map {
+        it.outputs.files.asFileTree.matching { include '**/*.ap_' }
+    }
+
+    def prepare = tasks.register('prepareOldAndroid') {
+        description = 'The android.jar and the resources testOldAndroid runs with.'
+        def api = new File(platform, 'data/api-versions.xml')
+        def jar = new File(platform, 'android.jar')
+        def libraries = unitTests.get().classpath.filter { it.name.endsWith('.jar') }
+        inputs.files(api, jar, libraries)
+        inputs.files(resources, assets, manifest)
+        inputs.property('kept', namedByRobolectric)
+        outputs.dir(prepared)
+        doLast {
+            // Robolectric looks for the static initializer of a class it made again (Class.getDeclaredMethod), which
+            // loads every type in the signatures of its methods; a phone does not. So a newer type of such a signature
+            // stays in the jar, an empty shell that throws at any call.
+            Set<String> kept = new HashSet<>(namedByRobolectric)
+            libraries.files.each { library ->
+                new ZipFile(library).withCloseable { zip ->
+                    zip.entries().each { entry ->
+                        if (entry.name.endsWith('.class') && remadePackages.any { entry.name.startsWith(it) }) {
+                            zip.getInputStream(entry).withCloseable { DeclaredMethods.addTypes(it, kept) }
+                        }
+                    }
+                }
+            }
+            def since = [:]
+            new groovy.xml.XmlSlurper().parse(api).'class'.each {
+                since[it.@name.text()] = (it.@since.text() ?: '1') as BigDecimal
+            }
+            prepared.mkdirs()
+            int left = 0
+            new ZipFile(jar).withCloseable { zip ->
+                new ZipOutputStream(new FileOutputStream(new File(prepared, 'android.jar'))).withCloseable { out ->
+                    out.setLevel(1)
+                    zip.entries().each { entry ->
+                        def name = entry.name - '.class'
+                        if (entry.name.endsWith('.class') && !(name in kept) && (since[name] ?: 1) > oldest) {
+                            left++
+                            return
+                        }
+                        out.putNextEntry(new ZipEntry(entry.name))
+                        zip.getInputStream(entry).withCloseable { out << it }
+                        out.closeEntry()
+                    }
+                }
+            }
+            if (left == 0) {
+                throw new GradleException("prepareOldAndroid: ${api} names no class newer than API ${oldest}")
+            }
+            def config = new Properties()
+            config.setProperty('android_resource_apk', resources.get().singleFile.path)
+            config.setProperty('android_merged_assets', assets.get().asFile.path)
+            config.setProperty('android_merged_manifest', manifest.get().asFile.path)
+            config.setProperty('android_custom_package', android.namespace)
+            def file = new File(prepared, 'config/com/android/tools/test_config.properties')
+            file.parentFile.mkdirs()
+            file.withOutputStream { config.store(it, null) }
+            logger.info("prepareOldAndroid: ${left} classes newer than API ${oldest} left out of android.jar; kept: " +
+                        kept.findAll { (since[it] ?: 1) > oldest }.sort())
+        }
+    }
+
+    tasks.register('testOldAndroid', Test) {
+        group = 'verification'
+        description = "The app's own screens on Android 8.1 to 14, a gate of every release."
+        dependsOn prepare
+        inputs.files(resources, assets, manifest)
+        testClassesDirs = unitTests.get().testClassesDirs
+        classpath = files(new File(prepared, 'config'), new File(prepared, 'android.jar')) +
+                    unitTests.get().classpath.filter { it.name != 'android.jar' }
+        // By the filter, not by include(): a filter that finds no test fails, an include would pass.
+        filter.includeTestsMatching "${oldAndroidTests}.*"
+        forkEvery = 1
+        maxParallelForks = Math.max(1, Math.min(6, Runtime.runtime.availableProcessors().intdiv(4)))
+        maxHeapSize = '3g'
+        systemProperty 'java.awt.headless', 'true'
+        systemProperty 'robolectric.alwaysIncludeVariantMarkersInTestName', 'true'
+        jvmArgs '-XX:+UnlockDiagnosticVMOptions', '-XX:-BytecodeVerificationRemote'
+    }
+}

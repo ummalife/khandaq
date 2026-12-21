@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -124,6 +125,7 @@ final class NotificationPermission
         prefs.edit().putBoolean(PREF_ASKED, true).apply();
     }
 
+    @SuppressLint("InlinedApi") // asksAtStart and wayOfTap ask for Android 13 first
     private static void request(@NonNull final Activity activity)
     {
         markAsked(activity);

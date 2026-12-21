@@ -36,6 +36,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 import androidx.annotation.StyleRes;
 import androidx.appcompat.app.ActionBar;
@@ -2183,27 +2184,32 @@ public class PinActivity extends AirScreenActivity
         final CancellationSignal cancel = new CancellationSignal();
         biometricCancel = cancel;
         builder.build().authenticate(new BiometricPrompt.CryptoObject(cipher), cancel, getMainExecutor(),
-                                     new BiometricPrompt.AuthenticationCallback()
-                                     {
-                                         @Override
-                                         public void onAuthenticationSucceeded(
-                                                 final BiometricPrompt.AuthenticationResult result)
-                                         {
-                                             biometricCancel = null;
-                                             final BiometricPrompt.CryptoObject crypto = result.getCryptoObject();
-                                             if (crypto != null && crypto.getCipher() != null && !isDestroyed())
-                                             {
-                                                 done.accept(crypto.getCipher());
-                                             }
-                                         }
+                                     answered(done));
+    }
 
-                                         @Override
-                                         public void onAuthenticationError(final int code, final CharSequence text)
-                                         {
-                                             biometricCancel = null;
-                                             promptEnded();
-                                         }
-                                     });
+    @RequiresApi(Build.VERSION_CODES.P)
+    private BiometricPrompt.AuthenticationCallback answered(final Consumer<Cipher> done)
+    {
+        return new BiometricPrompt.AuthenticationCallback()
+        {
+            @Override
+            public void onAuthenticationSucceeded(final BiometricPrompt.AuthenticationResult result)
+            {
+                biometricCancel = null;
+                final BiometricPrompt.CryptoObject crypto = result.getCryptoObject();
+                if (crypto != null && crypto.getCipher() != null && !isDestroyed())
+                {
+                    done.accept(crypto.getCipher());
+                }
+            }
+
+            @Override
+            public void onAuthenticationError(final int code, final CharSequence text)
+            {
+                biometricCancel = null;
+                promptEnded();
+            }
+        };
     }
 
     /** The prompt closed without an answer: the keypad stays at the lock; turning them on ends without them. */

@@ -208,11 +208,20 @@ jobs:
             exit 1
           fi
 
+      # KHANDAQ (21.12.2026): the app's own screens on Android 8.1 to 14 (docs/BUILDING.md). Three faults in a row
+      # closed the app only on versions older than the phones a release had been tried on.
+      - name: Open the app on older versions of Android
+        run: |
+          set -euo pipefail
+          cd khandaq-android-trifa/android-refimpl-app
+          ./gradlew --no-daemon :app:testOldAndroid
+
       # KHANDAQ (re-audit 2026-08-21, R-05): release lint was disabled outright — checkReleaseBuilds
       # false AND abortOnError false — so nothing on the signing path ever ran it. It is a gate again,
       # and deliberately a NARROW one: app/lint.xml demotes every category to warning and promotes
-      # Security to fatal, so lintVitalRelease (which by construction runs only fatal issues) is
-      # exactly a security gate. Turning the whole of lint on instead would have meant 2378 findings
+      # Security to fatal, and since 21.12.2026 what a phone older than the code thinks has not got
+      # (NewApi, InlinedApi), so lintVitalRelease (which by construction runs only fatal issues) is
+      # exactly a gate of these. Turning the whole of lint on instead would have meant 2378 findings
       # on this inherited codebase, and a gate that red on day one is a gate somebody disables again.
       #
       # It runs BEFORE assembleRelease, so nothing is built, signed or attested on a red gate.
@@ -220,7 +229,7 @@ jobs:
       # Proven by mutation on a real SDK: removing the one reviewed exclusion fails it, and injecting
       # android:debuggable="true" — a Security finding it was never told about — fails it too, while
       # the 52 pre-existing Fatal translation issues do not.
-      - name: Android security lint gate (release)
+      - name: Android security and API lint gate (release)
         run: |
           set -euo pipefail
           cd khandaq-android-trifa/android-refimpl-app
@@ -244,6 +253,15 @@ jobs:
           fi
           ./gradlew --no-daemon :app:assembleRelease ${ARGS}
           find app/build/outputs/apk/release -name '*.apk'
+
+      # KHANDAQ (21.12.2026): what R8 made of our code and of the libraries, looked at before it is attested
+      # (docs/BUILDING.md).
+      - name: The APK must take nothing from Android that an older phone has not got
+        run: |
+          set -euo pipefail
+          for apk in khandaq-android-trifa/android-refimpl-app/app/build/outputs/apk/release/*.apk; do
+            python3 -I tools/old-android/scan_apk.py "$apk"
+          done
 
       # audit2 #2: belt and braces - if anything in the build graph ever rewrites the pins again, the artifact
       # we are about to sign was not built against the reviewed pin list, so stop before attesting.

@@ -191,12 +191,13 @@ public class CallMediaTest
     {
         final int special = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         final int microphone = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-        assertEquals(special | microphone, CallAudioService.foregroundServiceTypes(30, true));
+        assertEquals(microphone, CallAudioService.foregroundServiceTypes(30, true));
         assertEquals(special | microphone, CallAudioService.foregroundServiceTypes(36, true));
+        // The special use is a type of Android 14 on; before it ServiceCompat left it out of what it told the system.
         // Without the microphone permission Android 14 refuses the microphone type: the service stays what it was.
         assertEquals(special, CallAudioService.foregroundServiceTypes(36, false));
         // Android 10 has no microphone type, and gives a foreground service the microphone anyway.
-        assertEquals(special, CallAudioService.foregroundServiceTypes(29, true));
+        assertEquals(0, CallAudioService.foregroundServiceTypes(29, true));
         assertEquals(0, CallAudioService.foregroundServiceTypes(26, true));
     }
 

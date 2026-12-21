@@ -24,7 +24,7 @@ import static org.robolectric.Shadows.shadowOf;
  * at once when the list attaches it again without binding it, or when its window is shown again.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+@Config(sdk = {28, 34})
 public class EntryRefreshOnScreenTest
 {
     private int drawn;
@@ -42,7 +42,7 @@ public class EntryRefreshOnScreenTest
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
         final FrameLayout list = new FrameLayout(screen);
         screen.setContentView(list);
-        row = new View(screen);
+        row = BubbleRows.row(BubbleTokens.context(screen, 1f), 100);
         list.addView(row, new FrameLayout.LayoutParams(100, 100));
         // The window manager shows the window of the chat (Robolectric leaves it hidden).
         appVisible(screen, true);

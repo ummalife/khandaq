@@ -134,7 +134,7 @@ public class GroupGroupAudioService extends Service
         ngc_nm3 = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         ngc_noti_and_builder = buildNotification(global_ngc_gas_status);
         int type = 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         {
             type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         }

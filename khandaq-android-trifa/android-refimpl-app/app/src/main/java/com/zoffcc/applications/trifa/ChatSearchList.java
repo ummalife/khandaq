@@ -65,8 +65,9 @@ final class ChatSearchList implements ChatSearchSession.Results
     private final RecyclerView view;
     private final Rows rows;
     /**
-     * What the list stands over (its siblings: the log) and how the screen reader took each before: while the list
-     * shows they are hidden from it, as they are from the eye.
+     * What the list stands over (its siblings: the log) and how each stood before: while the list shows they are not
+     * drawn and the screen reader does not reach them (a view under another is still in its tree), and they keep their
+     * place and their scroll.
      */
     private final List<View> covered = new ArrayList<>();
     private final List<Integer> coveredBefore = new ArrayList<>();
@@ -113,7 +114,10 @@ final class ChatSearchList implements ChatSearchSession.Results
         uncoverSiblings();
     }
 
-    /** The log under the list goes from the screen reader while the list shows. */
+    /**
+     * The log under the list goes from the eye and the screen reader while the list shows (invisible: it keeps its
+     * place and its scroll, so a message brought up behind the list stands there when the list goes).
+     */
     private void coverSiblings()
     {
         uncoverSiblings();
@@ -125,11 +129,11 @@ final class ChatSearchList implements ChatSearchSession.Results
         for (int i = 0; i < parent.getChildCount(); i++)
         {
             final View sibling = parent.getChildAt(i);
-            if (sibling != view)
+            if ((sibling != view) && (sibling.getVisibility() == View.VISIBLE))
             {
                 covered.add(sibling);
-                coveredBefore.add(sibling.getImportantForAccessibility());
-                sibling.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                coveredBefore.add(sibling.getVisibility());
+                sibling.setVisibility(View.INVISIBLE);
             }
         }
     }
@@ -138,7 +142,7 @@ final class ChatSearchList implements ChatSearchSession.Results
     {
         for (int i = 0; i < covered.size(); i++)
         {
-            covered.get(i).setImportantForAccessibility(coveredBefore.get(i));
+            covered.get(i).setVisibility(coveredBefore.get(i));
         }
         covered.clear();
         coveredBefore.clear();

@@ -911,14 +911,16 @@ its rule in `tokens.json`):
     character of the words that is no white space; when the first place of the query starts more than 24 characters
     after that (UTF-16 code units, as the places count), the line starts at the first word that begins in the 16
     before the place, at the place itself when none does, after an ellipsis, so the place is in view. A word begins
-    after white space. Line breaks are spaces on that line. The row the steps stand at is on `selected`.
+    after white space. Line breaks are spaces on that line. The row the steps stand at is on `selected`, where its
+    places keep their strong ink on the same tint.
   - **A tap on a row** takes the list away, the steps stand at its message (the counter says its number), and the
     log brings it up to the middle and it glows, as a step does. The arrows stay on the bar and step as before; a
     step while the list shows takes it away too and shows its message in the log.
   - **Back** takes the list away first, and the next Back closes the search as before; the search closing takes the
     list away with it.
-  - **The screen reader** hears a row as "name, words, day", the name isolated, and the button by its name; the log
-    under the list is hidden from it while the list shows.
+  - **The screen reader** hears a row as "name, words, day", the name isolated, and the button by its name. While the
+    list shows, the log under it is not drawn and the screen reader does not reach it (a view only covered is still
+    in its tree); the log keeps its place, so a message brought up behind the list stands there when the list goes.
   - **Android:** `ChatSearchList` (the list and its line, `air_message_row` as the list of chats),
     `ChatSearchSession` (what was found and who wrote it, the list's state, a tap on a row), the button
     `chat_search_list_toggle` in `chat_search_steps`, `ChatSearchBack` (the list goes first); the strings

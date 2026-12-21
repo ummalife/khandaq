@@ -225,14 +225,20 @@ public class ChatSearchListTest
 
     // ---- the list ----
 
+    /**
+     * Window r7 (21.12.2026): the log under the list, only covered, was still in the tree the screen reader and the
+     * walk read (a row's words were found in the bubble under it); it is invisible while the list shows.
+     */
     @Test
     public void the_list_stands_over_the_log_and_hides_it_from_the_screen_reader_while_it_shows()
     {
         final Context context = AirReactionFacesTest.appContext();
         final FrameLayout root = new FrameLayout(context);
         final View log = new View(context);
-        log.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         root.addView(log);
+        final View gone = new View(context);
+        gone.setVisibility(View.GONE);
+        root.addView(gone);
         final RecyclerView list = new RecyclerView(context);
         list.setId(R.id.chat_search_list);
         list.setVisibility(View.GONE);
@@ -245,15 +251,17 @@ public class ChatSearchListTest
         assertEquals(View.VISIBLE, list.getVisibility());
         assertEquals(1, list.getAdapter().getItemCount());
         assertEquals(7L, list.getAdapter().getItemId(0));
-        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, log.getImportantForAccessibility());
+        assertEquals(View.INVISIBLE, log.getVisibility());
+        assertEquals(View.GONE, gone.getVisibility());
         // It follows the query: nothing found, nothing listed, the log still hidden under it.
         results.show(Collections.emptyList(), "zzqxj", -1L);
         assertEquals(0, list.getAdapter().getItemCount());
-        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, log.getImportantForAccessibility());
+        assertEquals(View.INVISIBLE, log.getVisibility());
 
         results.hide();
         assertEquals(View.GONE, list.getVisibility());
-        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, log.getImportantForAccessibility());
+        assertEquals(View.VISIBLE, log.getVisibility());
+        assertEquals("what was gone stays gone", View.GONE, gone.getVisibility());
         // A screen without the list has none.
         assertNull(ChatSearchList.in(new FrameLayout(context), id -> {
         }));

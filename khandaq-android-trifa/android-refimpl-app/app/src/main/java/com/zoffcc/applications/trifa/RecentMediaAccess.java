@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -58,6 +59,7 @@ final class RecentMediaAccess
 
     /** The permissions that read the phone's photos and videos on Android {@code sdk}; any one of them is access. */
     @NonNull
+    @SuppressLint("InlinedApi") // sdk is the version of the phone
     static String[] readPermissions(final int sdk)
     {
         if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)

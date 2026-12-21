@@ -2073,7 +2073,7 @@ public class TrifaToxService extends Service
         HelperGeneric.logI(TAG, "start_me");
         notification2 = tox_notification_setup(this, nmn2);
         int type = 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
         {
             type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         }

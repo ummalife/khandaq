@@ -80,6 +80,8 @@ python3 ../../tools/old-android/scan_apk.py <the APK of the release>
   the oldest phone has, where nothing asks for the version first, with the way that code is reached. It exits with 0
   when there is nothing but `tools/old-android/known.json` (what it cannot see the guard of in the libraries, each with
   the reason; nothing of ours), with 1 when there is, and with 2 when it could not look.
+- **lint** holds the same in the sources: `NewApi` and `InlinedApi` are errors (`app/lint.xml`), so a release build
+  stops on them (`lintVitalRelease`).
 
 ## iOS (Antidote fork)
 

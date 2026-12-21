@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  KHANDAQ (re-audit 2026-08-21, R-05) — release lint is a gate again, and it gates on ONE thing.
+  KHANDAQ (re-audit 2026-08-21, R-05) — release lint is a gate again, and it gates on TWO things: security, and since
+  21.12.2026 what the oldest phone has not got.
 
   Release lint had been switched off wholesale (checkReleaseBuilds false, abortOnError false), so
   none of it ran on the signing path. Simply turning it back on is not an option: this is an
@@ -11,8 +12,9 @@
   So severity does the filtering. `all` and `Security` here are lint CATEGORY selectors, not issue
   ids: lint resolves a category name wherever an id is expected. Everything is demoted to warning,
   the Security category is promoted to fatal, and `lintVitalRelease` — which by construction runs
-  only fatal issues — becomes exactly a security gate and nothing else. No hand-maintained list of
-  security check ids to rot, and no 2 MB baseline snapshot that nobody has actually reviewed.
+  only fatal issues — becomes exactly a gate of security and of the two API checks, and nothing else.
+  No hand-maintained list of security check ids to rot, and no 2 MB baseline snapshot that nobody has
+  actually reviewed.
 
   Measured on this tree: the entire codebase has exactly ONE Security-category finding, the one
   excused below. Everything the re-audit worried lint would catch — exported components, cleartext
@@ -21,6 +23,16 @@
 <lint>
     <issue id="all" severity="warning" />
     <issue id="Security" severity="fatal" />
+
+    <!--
+      KHANDAQ (21.12.2026): what Android has only from a later version than the oldest the app installs on, used with
+      nothing that asks for the version first: a call or a class of it closes the app there (#1903), a constant asks
+      the phone for something it does not know. A place lint cannot follow says why beside it (@RequiresApi,
+      @SuppressLint, tools:targetApi); nothing is excused here. tools/old-android/scan_apk.py looks for the first of
+      the two in the APK, the libraries with it (docs/BUILDING.md).
+    -->
+    <issue id="NewApi" severity="fatal" />
+    <issue id="InlinedApi" severity="fatal" />
 
     <!--
       The one Security finding in the tree, and it is a decision rather than a defect.

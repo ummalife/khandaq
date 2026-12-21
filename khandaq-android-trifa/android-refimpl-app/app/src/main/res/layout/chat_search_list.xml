@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): the messages a search in a
+    conversation finds, as a list in the place of the log while the button of the bar of the steps asks for it
+    (ChatSearchList): the newest first, each the kit's row of a message found (air_message_row), on surface.
+-->
+<androidx.recyclerview.widget.RecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chat_search_list"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/kqSurface"
+    android:clipToPadding="false"
+    android:paddingTop="@dimen/kq_space_4"
+    android:paddingBottom="@dimen/kq_space_4"
+    android:scrollbars="vertical"
+    android:visibility="gone" />

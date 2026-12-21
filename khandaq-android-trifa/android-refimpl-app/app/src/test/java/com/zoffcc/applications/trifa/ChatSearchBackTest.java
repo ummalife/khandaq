@@ -42,11 +42,21 @@ public class ChatSearchBackTest
         final List<String> closed = new ArrayList<>();
         final OnBackPressedCallback back;
         boolean open;
+        /** KHANDAQ (inbox #181): the list of what the search found shows in the place of the log. */
+        boolean listShown;
 
         /** {@code closes} false: a search whose close does not close it. */
         Search(final boolean closes)
         {
             back = ChatSearchBack.attach(screen, () -> {
+                if (!listShown)
+                {
+                    return false;
+                }
+                closed.add("list");
+                listShown = false;
+                return true;
+            }, () -> {
                 closed.add("search");
                 if (closes)
                 {
@@ -90,6 +100,29 @@ public class ChatSearchBackTest
 
         search.dispatcher().onBackPressed();
         assertEquals("[search]", search.closed.toString());
+        assertTrue(search.screen.isFinishing());
+    }
+
+    /** KHANDAQ (inbox #181): Back takes the list of what the search found away first, the search staying open. */
+    @Test
+    public void back_takes_the_list_away_first_then_closes_the_search_then_leaves()
+    {
+        final Search search = new Search(true);
+        search.openIt();
+        search.listShown = true;
+
+        search.dispatcher().onBackPressed();
+        assertEquals("[list]", search.closed.toString());
+        assertTrue(search.open);
+        assertTrue(search.back.isEnabled());
+        assertFalse(search.screen.isFinishing());
+
+        search.dispatcher().onBackPressed();
+        assertEquals("[list, search]", search.closed.toString());
+        assertFalse(search.open);
+        assertFalse(search.screen.isFinishing());
+
+        search.dispatcher().onBackPressed();
         assertTrue(search.screen.isFinishing());
     }
 
@@ -158,7 +191,9 @@ public class ChatSearchBackTest
             final String source = read(JAVA + chat[0]);
             final String create = bare(body(source, "protected void onCreate(Bundle savedInstanceState)"));
             // Before the callbacks of what stands over the search: the panel's dossier, the drawer, a call's screen.
-            assertInOrder(create, "searchBack=ChatSearchBack.attach(this,this::closeSearchForTheField);", chat[1]);
+            // KHANDAQ (inbox #181): the list of what the search found goes first (ChatSearchSession.hideList).
+            assertInOrder(create, "searchBack=ChatSearchBack.attach(this,()->(chatSearch!=null)&&chatSearch.hideList(),"
+                                  + "this::closeSearchForTheField);", chat[1]);
             assertEquals(chat[0], 1, create.split("ChatSearchBack\\.attach\\(", -1).length - 1);
             if (chat[0].startsWith("Group"))
             {

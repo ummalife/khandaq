@@ -26,6 +26,11 @@ import java.util.concurrent.Executors;
  * search closing cancelling the one before; the words of each are kept until it changes. The bar that takes the place
  * of the field of the message steps through the messages found: up to an older one, down to a newer one, with "%1 of
  * %2" counted from the newest, or Nothing found at once.
+ *
+ * <p>KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): the button at the start of
+ * the bar shows the messages found as a list in the place of the log (Results, ChatSearchList), the newest first, each
+ * with who wrote it and when; a tap on one stands the steps at it and shows it in the log, as a step does. A step, Back
+ * and the search closing take the list away.
  */
 final class ChatSearchSession<M>
 {
@@ -58,6 +63,87 @@ final class ChatSearchSession<M>
 
         /** The query the rows on show highlight, null for none: the rows are drawn again. */
         void highlight(@Nullable String query);
+
+        /**
+         * KHANDAQ (inbox #181): who wrote the message, by a key the same for all their messages ("" for ours); its row
+         * in the list asks {@link #whoOf} once a key. Off the main thread.
+         */
+        default String authorOf(final M message)
+        {
+            return "";
+        }
+
+        /** KHANDAQ (inbox #181): who wrote the message, as its row in the list shows them; null for nobody known. */
+        @Nullable
+        default Who whoOf(final M message)
+        {
+            return null;
+        }
+
+        /** KHANDAQ (inbox #181): when the message was written, in ms, as its row in the list says it; 0 for unknown. */
+        default long timeOf(final M message)
+        {
+            return 0L;
+        }
+    }
+
+    /** KHANDAQ (inbox #181): who wrote a message found, as its row in the list shows them (ChatSearchList). */
+    static final class Who
+    {
+        /** Ours: our own tile, named You. */
+        final boolean ours;
+        /** The name of the row: You for ours, else theirs as the conversation names them. */
+        final String name;
+        /** The name the initials of the tile are made of (ours: our own name). */
+        final String tileName;
+        /** The tone of their tile (AirModel.Tone.index of their key); 0 for ours. */
+        final int tone;
+        /** The photo of the contact behind them, null for none. */
+        @Nullable
+        final ChatBubbleUiHelper.AvatarMeta photo;
+
+        Who(final boolean ours, final String name, final String tileName, final int tone,
+            @Nullable final ChatBubbleUiHelper.AvatarMeta photo)
+        {
+            this.ours = ours;
+            this.name = (name == null) ? "" : name;
+            this.tileName = (tileName == null) ? "" : tileName;
+            this.tone = tone;
+            this.photo = photo;
+        }
+    }
+
+    /** KHANDAQ (inbox #181): a message found, as the list shows it. */
+    static final class Hit
+    {
+        final long id;
+        /** The words it is found by, as they are (not folded); null for none. */
+        @Nullable
+        final String words;
+        @Nullable
+        final Who who;
+        final long timeMs;
+
+        Hit(final long id, @Nullable final String words, @Nullable final Who who, final long timeMs)
+        {
+            this.id = id;
+            this.words = words;
+            this.who = who;
+            this.timeMs = timeMs;
+        }
+    }
+
+    /** KHANDAQ (inbox #181): the list of the messages found, in the place of the log (ChatSearchList). */
+    interface Results
+    {
+        /**
+         * Shows {@code hits}, the newest first, the places of {@code query} marked, the row of {@code current} (an id,
+         * -1 for none) on the selected ground and in view.
+         */
+        void show(List<Hit> hits, @Nullable String query, long current);
+
+        /** Takes the list away: the log shows again. */
+        void hide();
     }
 
     /** The bar of the steps, where the field of the message stands while the search is open. */
@@ -70,9 +156,22 @@ final class ChatSearchSession<M>
         /** "%1$d of %2$d" and Nothing found, in the app's language (chat_search_counter_format, global_search_no_results). */
         final String counterFormat;
         final String nothing;
+        /** KHANDAQ (inbox #181): the button at the start of the bar, Show as list or Show in chat; null for none. */
+        @Nullable
+        final ImageButton list;
+        /** Its names: Show as list and Show in chat (chat_search_show_list, chat_search_show_chat). */
+        final String showList;
+        final String showChat;
 
         Bar(final View root, final TextView counter, final ImageButton older, final ImageButton newer,
             final String counterFormat, final String nothing)
+        {
+            this(root, counter, older, newer, counterFormat, nothing, null, "", "");
+        }
+
+        Bar(final View root, final TextView counter, final ImageButton older, final ImageButton newer,
+            final String counterFormat, final String nothing, @Nullable final ImageButton list, final String showList,
+            final String showChat)
         {
             this.root = root;
             this.counter = counter;
@@ -80,6 +179,10 @@ final class ChatSearchSession<M>
             this.newer = newer;
             this.counterFormat = counterFormat;
             this.nothing = nothing;
+            this.list = list;
+            this.showList = showList;
+            this.showChat = showChat;
+            showsList(false);
         }
 
         /** The bar in {@code root} (chat_search_steps), null when the layout has none. */
@@ -95,7 +198,21 @@ final class ChatSearchSession<M>
             return new Bar(bar, bar.findViewById(R.id.chat_search_counter), bar.findViewById(R.id.chat_search_older),
                            bar.findViewById(R.id.chat_search_newer),
                            context.getString(R.string.chat_search_counter_format),
-                           context.getString(R.string.global_search_no_results));
+                           context.getString(R.string.global_search_no_results),
+                           bar.findViewById(R.id.chat_search_list_toggle),
+                           context.getString(R.string.chat_search_show_list),
+                           context.getString(R.string.chat_search_show_chat));
+        }
+
+        /** The button says what a tap does: the list (its glyph) while the log shows, the log while the list does. */
+        void showsList(final boolean shown)
+        {
+            if (list == null)
+            {
+                return;
+            }
+            list.setImageResource(shown ? R.drawable.kq_ic_message_square : R.drawable.kq_ic_list);
+            list.setContentDescription(shown ? showChat : showList);
         }
 
         void show(final ChatSearch.Steps steps)
@@ -112,16 +229,19 @@ final class ChatSearchSession<M>
         }
     }
 
-    /** The words of a message folded, and what they were made of. */
+    /** The words of a message, as they are and folded, and what they were made of. */
     private static final class Kept
     {
         final String source;
         @Nullable
+        final String words;
+        @Nullable
         final String folded;
 
-        Kept(final String source, @Nullable final String folded)
+        Kept(final String source, @Nullable final String words, @Nullable final String folded)
         {
             this.source = source;
+            this.words = words;
             this.folded = folded;
         }
     }
@@ -131,6 +251,9 @@ final class ChatSearchSession<M>
     private final Executor matcher;
     @Nullable
     private final Bar bar;
+    /** KHANDAQ (inbox #181): the list of the messages found; null for none. */
+    @Nullable
+    private final Results results;
     /** The words of each message folded, by its id: read and written on the matcher only. */
     private final Map<Long, Kept> kept = new HashMap<>();
     private int keptLook = Integer.MIN_VALUE;
@@ -147,23 +270,43 @@ final class ChatSearchSession<M>
     private String query = null;
     /** The ids of the messages found, the newest first. */
     private long[] found = new long[0];
+    /** KHANDAQ (inbox #181): the same messages as the list shows them, the newest first. */
+    private List<Hit> hits = new ArrayList<>();
     private ChatSearch.Steps steps = ChatSearch.Steps.NONE;
+    /** KHANDAQ (inbox #181): whether the list shows in the place of the log. */
+    private boolean listShown = false;
 
     ChatSearchSession(final Host<M> host, final Handler main, @Nullable final Bar bar)
     {
-        this(host, main, MATCHER, bar);
+        this(host, main, MATCHER, bar, null);
+    }
+
+    ChatSearchSession(final Host<M> host, final Handler main, @Nullable final Bar bar, @Nullable final Results results)
+    {
+        this(host, main, MATCHER, bar, results);
     }
 
     ChatSearchSession(final Host<M> host, final Handler main, final Executor matcher, @Nullable final Bar bar)
+    {
+        this(host, main, matcher, bar, null);
+    }
+
+    ChatSearchSession(final Host<M> host, final Handler main, final Executor matcher, @Nullable final Bar bar,
+                      @Nullable final Results results)
     {
         this.host = host;
         this.main = main;
         this.matcher = matcher;
         this.bar = bar;
+        this.results = results;
         if (bar != null)
         {
             bar.older.setOnClickListener(v -> older());
             bar.newer.setOnClickListener(v -> newer());
+            if (bar.list != null)
+            {
+                bar.list.setOnClickListener(v -> toggleList());
+            }
         }
     }
 
@@ -172,6 +315,7 @@ final class ChatSearchSession<M>
     {
         open = true;
         typed = null;
+        takeListAway();
         forget();
         if (bar != null)
         {
@@ -229,18 +373,91 @@ final class ChatSearchSession<M>
         step(steps.newer());
     }
 
-    /** The search closes: nothing waits any more, nothing is highlighted, the bar goes. */
+    /** The search closes: nothing waits any more, nothing is highlighted, the bar and the list go. */
     void close()
     {
         open = false;
         typed = null;
         asked++;
         cancelWaiting();
+        takeListAway();
         forget();
         if (bar != null)
         {
             bar.root.setVisibility(View.GONE);
         }
+    }
+
+    /** KHANDAQ (inbox #181): the button of the bar: the list while the log shows, the log while the list does. */
+    void toggleList()
+    {
+        if (listShown)
+        {
+            hideList();
+        }
+        else
+        {
+            showList();
+        }
+    }
+
+    /** KHANDAQ (inbox #181): the list of the messages found takes the place of the log, while the search is open. */
+    void showList()
+    {
+        if (!open || (results == null))
+        {
+            return;
+        }
+        listShown = true;
+        results.show(hits, query, current());
+        if (bar != null)
+        {
+            bar.showsList(true);
+        }
+    }
+
+    /**
+     * KHANDAQ (inbox #181): the list goes and the log shows where the steps stand; true when it was showing, so Back
+     * takes it away first (ChatSearchBack).
+     */
+    boolean hideList()
+    {
+        if (!listShown)
+        {
+            return false;
+        }
+        takeListAway();
+        return true;
+    }
+
+    boolean listShown()
+    {
+        return listShown;
+    }
+
+    /**
+     * KHANDAQ (inbox #181): a tap on the row of {@code id} in the list: the list goes, the steps stand at that message,
+     * and the log brings it up and it glows, as a step does.
+     */
+    void goTo(final long id)
+    {
+        int at = -1;
+        for (int i = 0; i < found.length; i++)
+        {
+            if (found[i] == id)
+            {
+                at = i;
+                break;
+            }
+        }
+        if (at < 0)
+        {
+            return;
+        }
+        takeListAway();
+        steps = ChatSearch.Steps.at(found.length, at);
+        showSteps();
+        host.bringUp(id);
     }
 
     /** The query the rows highlight: the one the messages found were found by; null while there is none. */
@@ -305,18 +522,57 @@ final class ChatSearchSession<M>
             {
                 return;
             }
-            final int[] hits = ChatSearch.found(folded, typedNow, () -> asking != asked);
-            if (hits == null)
+            final int[] places = ChatSearch.found(folded, typedNow, () -> asking != asked);
+            if (places == null)
             {
                 return;
             }
-            final long[] foundIds = new long[hits.length];
-            for (int i = 0; i < hits.length; i++)
+            final long[] foundIds = new long[places.length];
+            for (int i = 0; i < places.length; i++)
             {
-                foundIds[i] = ids[hits[i]];
+                foundIds[i] = ids[places[i]];
             }
-            main.post(() -> answer(asking, ChatSearch.query(typedNow), foundIds));
+            final List<Hit> foundHits = hitsOf(messages, ids, places);
+            main.post(() -> answer(asking, ChatSearch.query(typedNow), foundIds, foundHits));
         });
+    }
+
+    /**
+     * KHANDAQ (inbox #181), on the matcher: the messages at {@code places} (indices of {@code ids}, the newest first) as
+     * the list shows them, who wrote each asked once a writer.
+     */
+    private List<Hit> hitsOf(final List<M> oldestFirst, final long[] ids, final int[] places)
+    {
+        final int n = oldestFirst.size();
+        final List<Hit> out = new ArrayList<>(places.length);
+        final Map<String, Who> whoByKey = new HashMap<>();
+        for (final int place : places)
+        {
+            final M message = oldestFirst.get(n - 1 - place);
+            final Kept known = kept.get(ids[place]);
+            Who who = null;
+            long time = 0L;
+            try
+            {
+                final String key = host.authorOf(message);
+                if (whoByKey.containsKey(key))
+                {
+                    who = whoByKey.get(key);
+                }
+                else
+                {
+                    who = host.whoOf(message);
+                    whoByKey.put(key, who);
+                }
+                time = host.timeOf(message);
+            }
+            catch (Throwable ignored)
+            {
+                // Who wrote it or when could not be read: the row still says the words.
+            }
+            out.add(new Hit(ids[place], (known == null) ? null : known.words, who, time));
+        }
+        return out;
     }
 
     /** On the matcher: the words of every message folded, the newest first, kept until a message changes. */
@@ -346,14 +602,14 @@ final class ChatSearchSession<M>
             }
             final String words = host.wordsOf(oldestFirst.get(n - 1 - i));
             final String fold = (words == null) ? null : ChatSearchFolding.fold(words);
-            kept.put(ids[i], new Kept(sources[i], fold));
+            kept.put(ids[i], new Kept(sources[i], words, fold));
             folded.add(fold);
         }
         return folded;
     }
 
     /** On the main thread: the messages a query found. The steps stay on their message when it is found again. */
-    private void answer(final int asking, @Nullable final String found, final long[] ids)
+    private void answer(final int asking, @Nullable final String found, final long[] ids, final List<Hit> foundHits)
     {
         if (!open || (asking != asked) || (found == null))
         {
@@ -375,9 +631,11 @@ final class ChatSearchSession<M>
         }
         query = found;
         this.found = ids;
+        hits = foundHits;
         steps = ChatSearch.Steps.at(ids.length, at);
         host.highlight(found);
         showSteps();
+        showListAgain();
         final long now = current();
         if ((now >= 0) && (!sameQuery || (now != before)))
         {
@@ -391,6 +649,8 @@ final class ChatSearchSession<M>
         {
             return;
         }
+        // KHANDAQ (inbox #181): a step shows its message in the log: the list goes.
+        takeListAway();
         steps = next;
         showSteps();
         final long now = current();
@@ -405,10 +665,36 @@ final class ChatSearchSession<M>
         final boolean highlighted = query != null;
         query = null;
         found = new long[0];
+        hits = new ArrayList<>();
         steps = ChatSearch.Steps.NONE;
         if (highlighted)
         {
             host.highlight(null);
+        }
+        showListAgain();
+    }
+
+    /** KHANDAQ (inbox #181): the list, while it shows, follows what the query finds now (nothing, for none). */
+    private void showListAgain()
+    {
+        if (listShown && (results != null))
+        {
+            results.show(hits, query, current());
+        }
+    }
+
+    /** KHANDAQ (inbox #181): the list goes, the log shows, and the button offers the list again. */
+    private void takeListAway()
+    {
+        final boolean wasShown = listShown;
+        listShown = false;
+        if (wasShown && (results != null))
+        {
+            results.hide();
+        }
+        if (bar != null)
+        {
+            bar.showsList(false);
         }
     }
 

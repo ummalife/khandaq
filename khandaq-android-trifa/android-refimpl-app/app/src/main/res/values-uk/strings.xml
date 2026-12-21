@@ -430,6 +430,8 @@
     <string name="chat_search_counter_format">%1$d з %2$d</string>
     <string name="chat_search_older">Попередній результат</string>
     <string name="chat_search_newer">Наступний результат</string>
+    <string name="chat_search_show_list">Показати списком</string>
+    <string name="chat_search_show_chat">Показати в чаті</string>
     <string name="pin_set_title">Встановіть PIN-код</string>
     <string name="chat_list_no_messages">Немає повідомлень</string>
     <string name="chat_list_preview_you">Ви: %1$s</string>

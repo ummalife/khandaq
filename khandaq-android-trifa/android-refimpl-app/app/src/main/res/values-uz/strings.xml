@@ -422,6 +422,8 @@
     <string name="chat_search_counter_format">%1$d / %2$d</string>
     <string name="chat_search_older">Oldingi natija</string>
     <string name="chat_search_newer">Keyingi natija</string>
+    <string name="chat_search_show_list">Ro‘yxat sifatida ko‘rsatish</string>
+    <string name="chat_search_show_chat">Chatda ko‘rsatish</string>
     <string name="pin_set_title">PIN-kod o‘rnating</string>
     <string name="chat_list_no_messages">Xabarlar yo‘q</string>
     <string name="chat_list_preview_you">Siz: %1$s</string>

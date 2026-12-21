@@ -432,7 +432,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         setSupportActionBar(toolbar);
         // KHANDAQ (MSG-13): Back closes an open search, after the screen of a group call that stands over it, whose
         // callback comes later (ChatSearchBack).
-        searchBack = ChatSearchBack.attach(this, this::closeSearchForTheField);
+        searchBack = ChatSearchBack.attach(this, () -> (chatSearch != null) && chatSearch.hideList(),
+                                           this::closeSearchForTheField);
         // KHANDAQ (redesign, E13): before the reply bar and the microphone are bound, both take the design's
         // colours from it.
         airPanel = new AirGroupPanel(this);
@@ -569,6 +570,34 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                 return ChatSearchWords.ofGroup(m);
             }
 
+            // KHANDAQ (inbox #181): who wrote a message found and when, for its row in the list (ChatSearchList).
+            @Override
+            public String authorOf(final GroupMessage m)
+            {
+                return AirTranscript.ours(m) ? "" : String.valueOf(m.tox_group_peer_pubkey);
+            }
+
+            @Override
+            public ChatSearchSession.Who whoOf(final GroupMessage m)
+            {
+                if (AirTranscript.ours(m))
+                {
+                    return new ChatSearchSession.Who(true, getString(R.string.air_you), AirReactionWho.ownName(), 0,
+                                                     null);
+                }
+                final String key = m.tox_group_peer_pubkey;
+                final String name = AirReactionWho.memberName(m.group_identifier, key);
+                return new ChatSearchSession.Who(false, name, name, AirModel.Tone.index(key),
+                                                 AirMemberContacts.photoOf(m.group_identifier, key));
+            }
+
+            /** The moment its bubble shows (MessageClock.shownMs). */
+            @Override
+            public long timeOf(final GroupMessage m)
+            {
+                return AirRepository.shownMs(m);
+            }
+
             @Override
             public void bringUp(final long id)
             {
@@ -592,7 +621,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
                     group_search_messages_text = query;
                 }
             }
-        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)));
+        }, new Handler(Looper.getMainLooper()), ChatSearchSession.Bar.in(findViewById(android.R.id.content)),
+                ChatSearchList.in(findViewById(android.R.id.content), id -> {
+                    if (chatSearch != null)
+                    {
+                        chatSearch.goTo(id);
+                    }
+                }));
 
         try
         {

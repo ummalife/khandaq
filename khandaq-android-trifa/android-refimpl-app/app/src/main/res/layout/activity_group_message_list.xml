@@ -680,6 +680,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     tools:layout="@layout/group_message_list_layout" />
+
+                <!-- KHANDAQ (inbox #181): what a search found, as a list in the place of the log (ChatSearchList). -->
+                <include layout="@layout/chat_search_list" />
             </FrameLayout>
 
             <LinearLayout

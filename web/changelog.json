@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T15:15:10Z",
+  "generated_at": "2026-12-21T16:26:52Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,23 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.117",
+      "date": "2026-12-21",
+      "title": "Khandaq opens again on Android 9 and 10",
+      "summary": "A fix for Android only. On Android 9 and 10 Khandaq closed right at the start when the app had a language of its own. Android gets 0.2.117, which is 0.2.116 with this one fix; the computer stays at 0.2.116.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "critical",
+          "title": "Android 9 and 10: Khandaq opens again",
+          "description": "In 0.2.114, 0.2.115 and 0.2.116 Khandaq closed right at the start on Android 9 and 10 when the app had a language of its own: one chosen in Settings, or the phone's language, which installs older than 0.2.100 took for good at their first start. An app that follows the phone could close as it came back after a change of the theme or the size of the text. The app named one language twice in its list of languages, and these versions of Android refuse such a list; now each stands in it once. It closed before it opened the profile: the chats and the files are as they were (#1970).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.116",
       "date": "2026-12-20",

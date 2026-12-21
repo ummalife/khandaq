@@ -3563,6 +3563,272 @@ final class GroupSearchStepsTests: XCTestCase, GroupScreenTesting {
     }
 }
 
+/**
+ KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): the button at the start of the
+ bar of the steps shows what the search of a group finds as a list in the place of the feed, the newest first: who wrote
+ each as the feed names them ("You" for ours), the moment its bubble shows, the row the steps stand at on `selected`. A
+ tap on a row stands the steps at its message, which glows in the feed, and takes the list away; so do a step, the
+ button again (Show in chat), VoiceOver's escape and Cancel, which closes the search with it. While the list shows the
+ feed is not drawn and VoiceOver reaches the band, the list and the steps alone. The list follows the query.
+ */
+final class GroupSearchListTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead: TimeInterval = 1_800_000_000
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    override func tearDown() {
+        UIView.setAnimationsEnabled(true)
+        if let search = screen?.messageSearchController, search.isActive {
+            search.isActive = false
+            settle(for: 0.6)
+        }
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testTheButtonShowsWhatTheSearchFoundAsAListTheNewestFirst() throws {
+        let (screen, messages) = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        let table = try XCTUnwrap(screen.tableView)
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+        XCTAssertTrue(list.isHidden, "the list shows before the button is tapped")
+        XCTAssertNil(list.superview, "the screen holds a second table while the feed shows")
+        XCTAssertEqual(steps.listButton.accessibilityLabel, String(localized: "chat_search_show_list"))
+        XCTAssertLessThan(steps.listButton.frame.maxX, steps.counterLabel.frame.minX, "the button is not before the counter")
+        XCTAssertEqual(steps.listButton.frame.minX, KQSpace.x4, accuracy: 0.5)
+        XCTAssertEqual(steps.counterLabel.frame.minX - steps.listButton.frame.maxX, KQSpace.x4, accuracy: 0.5)
+        let offset = table.contentOffset
+
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertFalse(list.isHidden, "the button shows no list")
+        XCTAssertEqual(steps.listButton.accessibilityLabel, String(localized: "chat_search_show_chat"))
+        XCTAssertEqual(steps.listButton.largeContentTitle, String(localized: "chat_search_show_chat"))
+        XCTAssertEqual(list.frame, table.frame, "the list does not stand in the place of the feed")
+        XCTAssertTrue(table.isHidden, "the feed is still drawn under the list")
+        let reached = try XCTUnwrap(screen.view.accessibilityElements, "VoiceOver still reaches everything").map { $0 as AnyObject }
+        XCTAssertTrue(reached.contains { $0 === list } && reached.contains { $0 === steps }
+                      && reached.contains { $0 === screen.groupTopStack }, "VoiceOver does not reach the list and the steps")
+        XCTAssertFalse(reached.contains { $0 === table }, "VoiceOver reaches the feed under the list")
+
+        let rows = (0..<list.count).compactMap { list.row?($0) }
+        XCTAssertEqual(rows.map { $0.words ?? "" },
+                       ["I will bring the tea.", "Green tea or black tea?", "Shall we have tea after maghrib?"])
+        XCTAssertEqual(rows.map { $0.name }, [String(localized: "air_you"), "Yusuf", "Maryam"])
+        if case .me = rows[0].tile {} else {
+            XCTFail("ours is not on our own tile: \(rows[0].tile)")
+        }
+        XCTAssertEqual(rows[2].tile, .person(initials: AirInitials.from("Maryam"),
+                                             tone: AirTone.index(for: AirGroupTranscript.toneKey(of: messages[0], name: "Maryam"))))
+        let times = [messages[2], messages[1], messages[0]].map {
+            ChatListContent.timeText(for: $0.shownDate(), timeFormatter: DateFormatter(type: .time),
+                                     dateFormatter: DateFormatter(type: .relativeDate))
+        }
+        XCTAssertEqual(rows.map { $0.time }, times, "a row does not say the moment its bubble shows")
+
+        // The row the steps stand at, the newest, on selected; VoiceOver hears it is.
+        list.table.layoutIfNeeded()
+        let cells = (0..<3).map { list.table.cellForRow(at: IndexPath(row: $0, section: 0)) }
+        XCTAssertEqual(list.current, 0)
+        XCTAssertEqual(cells.map { SearchListTestLooks.same($0?.backgroundColor, KQColor.selected) }, [true, false, false])
+        XCTAssertTrue(SearchListTestLooks.same(cells[1]?.backgroundColor, KQColor.surface))
+        XCTAssertNotEqual((cells[0]?.accessibilityTraits ?? 0) & UIAccessibilityTraitSelected, 0)
+        XCTAssertEqual(cells[1]?.accessibilityLabel,
+                       NameDisplay.spokenName("Yusuf") + ", Green tea or black tea?, " + times[1])
+
+        // The button again: the feed where it stood, the steps where they stood; nothing else is brought up.
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(list.isHidden, "Show in chat leaves the list")
+        XCTAssertNil(list.superview, "the list stays in the screen after it goes")
+        XCTAssertFalse(table.isHidden)
+        XCTAssertNil(screen.view.accessibilityElements, "VoiceOver still reaches only the list")
+        XCTAssertEqual(steps.listButton.accessibilityLabel, String(localized: "chat_search_show_list"))
+        XCTAssertEqual(steps.counterLabel.text, counter(1, of: 3))
+        XCTAssertEqual(table.contentOffset, offset, "the feed moved")
+    }
+
+    /// A tap on a row: the steps stand at its message, the feed brings it up and it glows, and the list goes; shown
+    /// again, it opens at that row.
+    func testATapOnARowStepsThereAndItsMessageGlowsInTheFeed() throws {
+        let (screen, _) = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        let table = try XCTUnwrap(screen.tableView)
+        let oldest = try XCTUnwrap(row(showing: "Shall we have tea after maghrib?", in: screen))
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+        steps.listButton.sendActions(for: .touchUpInside)
+
+        list.tableView(list.table, didSelectRowAt: IndexPath(row: 2, section: 0))
+        XCTAssertTrue(list.isHidden, "a tap on a row leaves the list")
+        XCTAssertFalse(table.isHidden)
+        XCTAssertEqual(steps.counterLabel.text, counter(3, of: 3))
+        XCTAssertFalse(steps.olderButton.isEnabled)
+        XCTAssertTrue(steps.newerButton.isEnabled)
+        waitOnTheState("the message of the row does not glow, or another one does") { glowingRows(in: table) == [oldest] }
+
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(list.current, 2, "the list does not open at the row the steps stand at")
+        list.table.layoutIfNeeded()
+        XCTAssertTrue((list.table.indexPathsForVisibleRows ?? []).contains(IndexPath(row: 2, section: 0)))
+        XCTAssertTrue(SearchListTestLooks.same(list.table.cellForRow(at: IndexPath(row: 2, section: 0))?.backgroundColor,
+                                               KQColor.selected), "the row the steps stand at is not on selected")
+    }
+
+    /// Up while the list shows: its message in the feed, the list gone.
+    func testAStepTakesTheListAwayAndShowsItsMessageInTheFeed() throws {
+        let (screen, _) = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        let table = try XCTUnwrap(screen.tableView)
+        let twice = try XCTUnwrap(row(showing: "Green tea or black tea?", in: screen))
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+        steps.listButton.sendActions(for: .touchUpInside)
+
+        steps.olderButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(list.isHidden, "a step leaves the list")
+        XCTAssertFalse(table.isHidden)
+        XCTAssertEqual(steps.counterLabel.text, counter(2, of: 3))
+        waitOnTheState("the message of the step does not glow, or another one does") { glowingRows(in: table) == [twice] }
+    }
+
+    /// VoiceOver's escape takes the list away first, and the search stays; Cancel closes the search and the list.
+    func testEscapeTakesTheListAwayFirstAndCancelClosesTheSearchWithIt() throws {
+        let (screen, _) = try openWithThreeMatches()
+        let search = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        let table = try XCTUnwrap(screen.tableView)
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(list.accessibilityPerformEscape(), "the escape in the list did nothing")
+        XCTAssertTrue(list.isHidden)
+        XCTAssertFalse(table.isHidden)
+        XCTAssertTrue(search.isActive, "the escape closed the search before the list")
+        XCTAssertFalse(steps.accessibilityPerformEscape(), "the escape takes away a list that is not there")
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(steps.accessibilityPerformEscape(), "the escape on the steps leaves the list")
+        XCTAssertTrue(list.isHidden)
+
+        steps.listButton.sendActions(for: .touchUpInside)
+        search.isActive = false
+        waitOnTheState("Cancel did not close the search") { !search.isActive && screen.messageSearchController == nil }
+        XCTAssertTrue(list.isHidden, "Cancel left the list")
+        XCTAssertFalse(table.isHidden, "the feed is not drawn once the search closed")
+        XCTAssertNil(screen.view.accessibilityElements)
+        XCTAssertFalse(screen.searchStepper.listShown)
+        XCTAssertEqual(steps.listButton.accessibilityLabel, String(localized: "chat_search_show_list"))
+    }
+
+    /// The list follows the query: what a new one finds, the newest the steps stand at; empty at once for a query of
+    /// white space alone, and empty with Nothing found for one that finds nothing, and it stays.
+    func testTheListFollowsTheQueryAndIsEmptyWhileItFindsNothing() throws {
+        let (screen, _) = try openWithThreeMatches()
+        let search = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        let list = screen.searchStepper.list
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+        steps.listButton.sendActions(for: .touchUpInside)
+
+        search.searchBar.text = "Line"
+        screen.updateSearchResults(for: search)
+        waitOnTheState("the list does not show what the new query finds") {
+            (0..<list.count).compactMap { list.row?($0)?.words } == ["Line 3", "Line 2", "Line 1"]
+        }
+        XCTAssertEqual(list.current, 0)
+        XCTAssertEqual(list.query, "Line")
+        XCTAssertFalse(list.isHidden)
+
+        search.searchBar.text = "   "
+        screen.updateSearchResults(for: search)
+        XCTAssertEqual(list.count, 0, "a query that looks for nothing lists")
+
+        search.searchBar.text = "zzqxj"
+        screen.updateSearchResults(for: search)
+        waitOnTheState("Nothing found is not said") {
+            steps.counterLabel.text == String(localized: "global_search_no_results")
+        }
+        XCTAssertEqual(list.count, 0)
+        XCTAssertFalse(list.isHidden, "the list goes by itself")
+        XCTAssertTrue(screen.searchStepper.listShown)
+    }
+
+    /// A tap on the pinned strip moves the feed: the list goes first, so the pinned message shows.
+    func testTheListGoesBeforeThePinnedStripMovesTheFeed() throws {
+        let (screen, messages) = try openWithThreeMatches()
+        _ = try openSearch(on: screen, query: "tea")
+        let steps = screen.searchStepper.bar
+        waitOnTheState("the counter does not stand at the newest of three") { steps.counterLabel.text == counter(1, of: 3) }
+        steps.listButton.sendActions(for: .touchUpInside)
+        XCTAssertTrue(screen.searchStepper.listShown)
+        // The pins the strip shows, as the screen keeps them while it is open; the store of the profile is not written.
+        screen.pins = ChatPins(ids: [try XCTUnwrap(messages[0].uniqueIdentifier)])
+        screen.pinnedBannerTapped()
+        XCTAssertFalse(screen.searchStepper.listShown, "the strip moved the feed under the list")
+        XCTAssertFalse(screen.tableView.isHidden)
+    }
+
+    /// Three messages of eight say "tea": the newest, ours; the fifth from it, Yusuf's, twice; the oldest, Maryam's. The
+    /// screen, and the three messages from the oldest.
+    private func openWithThreeMatches() throws -> (ChatGroupController, [OCTMessageAbstract]) {
+        let (chat, realmManager) = try group()
+        var found: [OCTMessageAbstract] = []
+        try inOneWrite(realmManager) {
+            let oldest = try store("Shall we have tea after maghrib?", at: lastRead - 3_600, in: chat, realmManager, peer: 7)
+            oldest.messageText?.groupPeerName = "Maryam"
+            try store("Where?", at: lastRead - 3_500, in: chat, realmManager, messageId: 40)
+            try store("At the hall", at: lastRead - 3_400, in: chat, realmManager, peer: 7)
+            let twice = try store("Green tea or black tea?", at: lastRead - 3_000, in: chat, realmManager, peer: 8)
+            twice.messageText?.groupPeerName = "Yusuf"
+            for line in 1...3 {
+                try store("Line \(line)", at: lastRead - 2_000 + TimeInterval(line * 60), in: chat, realmManager, peer: 7)
+            }
+            let newest = try store("I will bring the tea.", at: lastRead - 10, in: chat, realmManager, messageId: 41)
+            found = [oldest, twice, newest]
+        }
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        UIView.setAnimationsEnabled(false)
+        return (screen, found)
+    }
+
+    /// Opens the search as its button in the header does, and types `query` into its field.
+    private func openSearch(on screen: ChatGroupController, query: String) throws -> UISearchController {
+        screen.groupSearchButtonPressed()
+        settle(for: 0.8)
+        let search = try XCTUnwrap(screen.messageSearchController, "the button opened no search")
+        XCTAssertTrue(search.isActive, "the search did not open")
+        search.searchBar.text = query
+        screen.updateSearchResults(for: search)
+        settle(for: 0.3)
+        return search
+    }
+
+    /// "2 of 3" in the language of the app.
+    private func counter(_ match: Int, of count: Int) -> String {
+        return String(localized: "chat_search_counter_format", match, count)
+    }
+
+    /// The rows on screen that glow.
+    private func glowingRows(in table: UITableView) -> [Int] {
+        return table.visibleCells.filter { AirBubbleLight.glows(on: $0) }
+            .compactMap { table.indexPath(for: $0)?.row }
+            .sorted()
+    }
+
+    /// The row of the feed that shows the text `text`, among the messages it loaded.
+    private func row(showing text: String, in screen: ChatGroupController) -> Int? {
+        return (0..<screen.displayableRowCount()).first {
+            screen.messageEntry(atDisplayIndex: $0).message.messageText?.text == text
+        }
+    }
+}
+
 /// The group screen's delegate in a test: nothing to open.
 private final class QuietGroupScreenDelegate: ChatGroupControllerDelegate {
     func chatGroupControllerWillAppear(_ controller: ChatGroupController) {}
@@ -9788,6 +10054,157 @@ final class ChatSearchWordsTests: XCTestCase {
         let service = try text("Amina joined the group")
         service.groupSystemMessage = true
         XCTAssertNil(MessageSearchHighlighter.searchedWords(of: service))
+    }
+}
+
+// MARK: - The list of what a search found (inbox #181)
+
+/**
+ KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"; Android's ChatSearchListTest): the
+ line of a row of the list of what a search found. It starts at the first character of the words that is no white
+ space; when the first place of the query starts more than 24 UTF-16 units after that, it starts at the first word that
+ begins in the 16 before the place, at the place itself when none does, after an ellipsis; line breaks are spaces. The
+ places count in UTF-16 units, and a long line never ends in half a pair. The same words as Android's tests.
+ */
+final class ChatSearchLineTests: XCTestCase {
+    private func line(_ words: String?, _ query: String) -> ChatSearchLine {
+        return ChatSearchLine(words: words, places: words.flatMap { MessageSearchHighlighter.places(of: query, in: $0) })
+    }
+
+    private func places(_ line: ChatSearchLine) -> String {
+        return line.places.map { "\($0.location)+\($0.length)" }.joined(separator: " ")
+    }
+
+    func testAPlaceNearTheStartKeepsTheWordsFromTheirStart() {
+        let words = "Salam, are you coming?"
+        let shown = line(words, "are")
+        XCTAssertEqual(shown.text, words)
+        XCTAssertEqual(places(shown), "7+3")
+        XCTAssertFalse(shown.isCut)
+        XCTAssertEqual(shown.spoken, words)
+    }
+
+    func testTheLineStartsAtTheFirstCharacterThatIsNoWhiteSpaceAndBreaksAreSpaces() {
+        let shown = line(" \n\u{3000}Hello there\nand you", "you")
+        XCTAssertEqual(shown.text, "Hello there and you")
+        XCTAssertEqual(places(shown), "16+3")
+        XCTAssertFalse(shown.isCut)
+        XCTAssertEqual(line("one\r\ntwo\u{2028}three\u{85}four", "four").text, "one  two three four")
+    }
+
+    func testAPlaceFarInStartsTheLineAtTheFirstWordInThe16BeforeItBehindAnEllipsis() {
+        // "target" at 40: 40 past the start, more than 24; the first word that begins in 24..39 is "ffff" (25).
+        let shown = line("aaaa bbbb cccc dddd eeee ffff gggg hhhh target here, and target again", "target")
+        XCTAssertEqual(shown.text, "\u{2026}ffff gggg hhhh target here, and target again")
+        XCTAssertEqual(places(shown), "16+6 33+6")
+        XCTAssertTrue(shown.isCut)
+        XCTAssertEqual(shown.spoken, "ffff gggg hhhh target here, and target again", "the screen reader hears the ellipsis")
+    }
+
+    func testExactly24InStillStartsAtTheStart() {
+        let words = "123456789012345678901234target"
+        XCTAssertEqual(line(words, "target").text, words)
+        XCTAssertFalse(line(words, "target").isCut)
+        let moved = line("1234567890123456789012345target", "target")
+        XCTAssertEqual(moved.text, "\u{2026}target")
+        XCTAssertEqual(places(moved), "1+6")
+        // Counted from the first character that is no white space.
+        XCTAssertFalse(line("   123456789012345678901234target", "target").isCut)
+    }
+
+    func testWithNoWordBeginningBeforeItTheLineStartsAtThePlace() {
+        let shown = line("https://example.org/a/very/long/path/that/goes/on/and/on/target", "target")
+        XCTAssertEqual(shown.text, "\u{2026}target")
+        XCTAssertEqual(places(shown), "1+6")
+    }
+
+    func testThePlacesCountInUTF16UnitsAndALongLineNeverEndsInHalfAPair() {
+        // Arabic with its harakat, then the place: the units count, as the places do.
+        let words = "\u{0627}\u{0644}\u{0633}\u{0651}\u{064E}\u{0644}\u{0627}\u{0645}\u{064F} "
+            + "\u{0639}\u{064E}\u{0644}\u{064E}\u{064A}\u{0652}\u{0643}\u{064F}\u{0645}\u{0652} "
+            + "\u{0648}\u{064E}\u{0631}\u{064E}\u{062D}\u{0652}\u{0645}\u{064E}\u{0629}\u{064F} "
+            + "\u{0627}\u{0644}\u{0644}\u{0647} \u{0645}\u{0648}\u{0639}\u{062F}"
+        let shown = line(words, "\u{0645}\u{0648}\u{0639}\u{062F}")
+        XCTAssertTrue(shown.isCut)
+        XCTAssertTrue(shown.text.hasSuffix("\u{0627}\u{0644}\u{0644}\u{0647} \u{0645}\u{0648}\u{0639}\u{062F}"))
+        XCTAssertEqual(shown.places.first.map { (shown.text as NSString).substring(with: $0) },
+                       "\u{0645}\u{0648}\u{0639}\u{062F}")
+
+        // A face is two units: the 240th unit after the start would be the first half of one.
+        let faces = "a" + String(repeating: "\u{1F600}", count: 200)
+        let long = line(faces, "a")
+        XCTAssertEqual(long.text.utf16.count, ChatSearchLine.most - 1)
+        XCTAssertTrue(long.text.utf16.last.map { UTF16.isTrailSurrogate($0) } ?? false, "the line ends in half a pair")
+        XCTAssertFalse(long.text.contains("\u{FFFD}"))
+        // A place the 240 units leave out is not marked.
+        let late = "Tea " + String(repeating: "x", count: 300) + " tea"
+        XCTAssertEqual(places(line(late, "tea")), "0+3")
+    }
+
+    func testNoWordsNoLineAndAQueryThatLooksForNothingMarksNothing() {
+        XCTAssertEqual(ChatSearchLine(words: nil, places: nil).text, "")
+        let shown = ChatSearchLine(words: "Thanks, I will take a look", places: nil)
+        XCTAssertEqual(shown.text, "Thanks, I will take a look")
+        XCTAssertTrue(shown.places.isEmpty)
+        XCTAssertEqual(line("   ", "tea").text, "")
+    }
+
+    /// A row of the list (AirMessageCell, as the search of the list of chats draws one): who wrote it, the day, the
+    /// line with its places in the kit's mark, the row the steps stand at on `selected`, what VoiceOver hears.
+    func testARowSaysWhoWroteItTheDayAndTheLineWithThePlacesMarked() {
+        let words = "Sent you the route plan, the route is long"
+        let row = ChatSearchList.Row(name: "Bilal", tile: .person(initials: "B", tone: 3), photo: nil, time: "14.03.2025",
+                                     words: words)
+        let shown = line(words, "route")
+        let cell = AirMessageCell(style: .default, reuseIdentifier: AirMessageCell.reuseIdentifier)
+        cell.configure(found: row, line: shown, current: false)
+        XCTAssertEqual(cell.accessibilityLabel, NameDisplay.spokenName("Bilal") + ", " + words + ", 14.03.2025")
+        XCTAssertTrue(SearchListTestLooks.same(cell.backgroundColor, KQColor.surface))
+        XCTAssertEqual(cell.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        let labels = SearchListTestLooks.labels(in: cell)
+        XCTAssertTrue(labels.contains { $0.text == "Bilal" }, "the row does not name who wrote it")
+        XCTAssertTrue(labels.contains { $0.text == "14.03.2025" }, "the row does not say the day")
+        let marked = labels.first { $0.attributedText?.string == words }?.attributedText ?? NSAttributedString()
+        XCTAssertEqual(marked.string, words, "the row does not show its line")
+        for at in [13, 29] {
+            let mark = marked.attribute(NSAttributedStringKey.backgroundColor, at: at, effectiveRange: nil) as? UIColor
+            XCTAssertTrue(SearchListTestLooks.same(mark, KQColor.selected), "the place at \(at) is not marked")
+            let ink = marked.attribute(NSAttributedStringKey.foregroundColor, at: at, effectiveRange: nil) as? UIColor
+            XCTAssertTrue(SearchListTestLooks.same(ink, KQColor.ink), "the place at \(at) is not in ink")
+        }
+        let rest = marked.attribute(NSAttributedStringKey.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
+        XCTAssertTrue(SearchListTestLooks.same(rest, KQColor.ink2), "the words are not in the second ink")
+        XCTAssertNil(marked.attribute(NSAttributedStringKey.backgroundColor, at: 0, effectiveRange: nil))
+
+        cell.configure(found: row, line: shown, current: true)
+        XCTAssertTrue(SearchListTestLooks.same(cell.backgroundColor, KQColor.selected),
+                      "the row the steps stand at is not on selected")
+        XCTAssertNotEqual(cell.accessibilityTraits & UIAccessibilityTraitSelected, 0, "VoiceOver does not hear it is selected")
+
+        let cut = line("aaaa bbbb cccc dddd eeee ffff gggg hhhh target here", "target")
+        cell.configure(found: ChatSearchList.Row(name: "You", tile: .me(initials: "N"), photo: nil, time: "9:41",
+                                                 words: "aaaa bbbb cccc dddd eeee ffff gggg hhhh target here"),
+                       line: cut, current: false)
+        XCTAssertEqual(cell.accessibilityLabel, NameDisplay.spokenName("You") + ", ffff gggg hhhh target here, 9:41",
+                       "VoiceOver hears the ellipsis of a line that starts later")
+    }
+}
+
+/// The labels of a row of the list of what a search found, and its colours, for its tests.
+private enum SearchListTestLooks {
+    static func labels(in view: UIView) -> [UILabel] {
+        return ((view as? UILabel).map { [$0] } ?? []) + view.subviews.flatMap { labels(in: $0) }
+    }
+
+    /// `color` is `expected` in the light and in the dark.
+    static func same(_ color: UIColor?, _ expected: UIColor) -> Bool {
+        guard let color = color else {
+            return false
+        }
+        return [UIUserInterfaceStyle.light, .dark].allSatisfy {
+            let traits = UITraitCollection(userInterfaceStyle: $0)
+            return color.resolvedColor(with: traits).isEqual(expected.resolvedColor(with: traits))
+        }
     }
 }
 

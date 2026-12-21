@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Sonraki sonuç";
 
+"chat_search_show_list" = "Liste olarak göster";
+
+"chat_search_show_chat" = "Sohbette göster";
+
 "chat_reply_action" = "Yanıtla";
 
 "chat_forward_action" = "İlet";

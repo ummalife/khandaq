@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "كېيىنكى نەتىجە";
 
+"chat_search_show_list" = "تىزىملىك شەكلىدە كۆرسىتىش";
+
+"chat_search_show_chat" = "سۆھبەتتە كۆرسىتىش";
+
 "chat_reply_action" = "جاۋاب قايتۇرۇش";
 
 "chat_forward_action" = "ئۇلاپ يوللاش";

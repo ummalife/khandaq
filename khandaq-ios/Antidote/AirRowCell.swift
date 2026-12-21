@@ -796,6 +796,40 @@ final class AirMessageCell: UITableViewCell {
         accessibilityLabel = AirMessageCell.spokenText(for: hit)
     }
 
+    /// KHANDAQ (inbox #181; design/DESIGN.md, "The list of what a search found"): a row of the list of what a search in
+    /// a conversation found (ChatSearchList): the tile and the name of who wrote the message, the moment its bubble
+    /// shows, and its line with each place of the query in the kit's mark. The row the steps stand at is on `selected`,
+    /// where the places keep their strong ink on the same tint, and VoiceOver hears it is selected. VoiceOver hears a row
+    /// as "name, words, day", the name isolated.
+    func configure(found row: ChatSearchList.Row, line: ChatSearchLine, current: Bool) {
+        tile.configure(style: row.tile, photo: row.photo)
+        titleLabel.text = row.name
+        timeLabel.text = row.time
+        snippetLabel.attributedText = AirMessageCell.marked(line)
+        backgroundColor = current ? KQColor.selected : KQColor.surface
+        accessibilityLabel = [NameDisplay.spokenName(row.name), line.spoken, row.time]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityTraits = current ? UIAccessibilityTraitSelected : UIAccessibilityTraitNone
+    }
+
+    /// The line of a row of the list of what a search found: in the second ink, each of its places strong in ink on the
+    /// tint, as `highlighted` marks a match.
+    static func marked(_ line: ChatSearchLine) -> NSAttributedString {
+        let result = NSMutableAttributedString(string: line.text, attributes: [
+            NSAttributedStringKey.font: KQFont.font(.label, weight: 400),
+            NSAttributedStringKey.foregroundColor: KQColor.ink2,
+        ])
+        let length = result.length
+        for place in line.places where place.location >= 0 && place.location + place.length <= length {
+            result.addAttributes([
+                NSAttributedStringKey.font: KQFont.font(.label, weight: 600),
+                NSAttributedStringKey.foregroundColor: KQColor.ink,
+                NSAttributedStringKey.backgroundColor: KQColor.selected,
+            ], range: place)
+        }
+        return result
+    }
+
     /// A hit for VoiceOver: the name of its chat isolated, then its author in a group, the words and the time (UX-1,
     /// CNT-09).
     static func spokenText(for hit: AirMessageHit) -> String {

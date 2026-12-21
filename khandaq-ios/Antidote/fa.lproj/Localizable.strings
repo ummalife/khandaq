@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "نتیجهٔ بعدی";
 
+"chat_search_show_list" = "نمایش به صورت فهرست";
+
+"chat_search_show_chat" = "نمایش در گفت‌وگو";
+
 "chat_reply_action" = "پاسخ";
 
 "chat_forward_action" = "بازارسال";

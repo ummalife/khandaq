@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "পরের ফলাফল";
 
+"chat_search_show_list" = "তালিকা হিসেবে দেখান";
+
+"chat_search_show_chat" = "চ্যাটে দেখান";
+
 "chat_reply_action" = "উত্তর দিন";
 
 "chat_forward_action" = "ফরওয়ার্ড করুন";

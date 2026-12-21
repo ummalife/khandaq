@@ -612,6 +612,47 @@ extension ChatGroupController: ChatSearchStepperHost {
                                     closeSearch: nil)
     }
 
+    /// KHANDAQ (inbox #181): who wrote `message`, as the log names them (configureGroupEntry): you by your own tile and
+    /// "You"; an author nobody confirmed by that label and its tile; a member by their name and tone with the photo of
+    /// their contact where you exchanged IDs, one with no name by the label of a member.
+    func searchAuthor(of message: OCTMessageAbstract) -> ChatSearchAuthor {
+        if message.isOutgoing() {
+            let own = groupMembers.first(where: { $0.isSelf })?.name ?? NameDisplay.own(submanagerUser?.userName())
+            return ChatSearchAuthor(name: String(localized: "air_you"), tile: .me(initials: AirInitials.from(own)),
+                                    photo: nil)
+        }
+        if !submanagerGroups.isGroupMessageAttributable(message, in: chat) {
+            return ChatSearchAuthor(name: String(localized: "air_group_author_unconfirmed"), tile: .unconfirmed,
+                                    photo: nil)
+        }
+        guard let name = peerName(for: message) else {
+            return ChatSearchAuthor(name: String(localized: "air_group_author_unknown"), tile: .unconfirmed, photo: nil)
+        }
+        let key = AirGroupTranscript.authorKey(of: message).uppercased()
+        let tone = AirTone.index(for: AirGroupTranscript.toneKey(of: message, name: name))
+        return ChatSearchAuthor(name: name, tile: .person(initials: AirInitials.from(name), tone: tone),
+                                photo: groupMemberPhotos.photo(forMember: key))
+    }
+
+    /// KHANDAQ (inbox #181): while the list shows, the feed under it is not drawn and the screen reader reaches the band,
+    /// the pinned strip and the card over it, the list and the steps alone; once it goes, what the feed shows counts as
+    /// seen again.
+    func searchListShown(_ shown: Bool) {
+        let list = searchStepper.list
+        tableView?.isHidden = shown
+        if shown {
+            list.place(over: tableView, in: view)
+            let reached: [UIView?] = [groupTopStack, list, searchStepper.bar]
+            view.accessibilityElements = reached.compactMap { $0 }
+        }
+        else {
+            list.removeFromSuperview()
+            view.accessibilityElements = nil
+            badgeJumps?.scheduleSeenCheck()
+        }
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil)
+    }
+
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): the row that draws `message`, found by a search: its own;
     /// a caption merged into its file, its file's; an item or the caption of an album, the album's; the line of a
     /// forwarded file, the file's.

@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Келесі нәтиже";
 
+"chat_search_show_list" = "Тізім ретінде көрсету";
+
+"chat_search_show_chat" = "Чатта көрсету";
+
 "chat_reply_action" = "Жауап беру";
 
 "chat_forward_action" = "Қайта жіберу";

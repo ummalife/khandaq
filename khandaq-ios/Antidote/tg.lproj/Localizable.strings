@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Натиҷаи баъдӣ";
 
+"chat_search_show_list" = "Ҳамчун рӯйхат нишон додан";
+
+"chat_search_show_chat" = "Дар чат нишон додан";
+
 "chat_reply_action" = "Ҷавоб додан";
 
 "chat_forward_action" = "Бозфиристодан";

@@ -199,7 +199,8 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
         guard let tableView = tableView, let visible = tableView.indexPathsForVisibleRows, !visible.isEmpty else {
             return
         }
-        let onScreen = isOnScreen && tableView.window != nil && ChatBadgeJumps.appIsActive()
+        // KHANDAQ (inbox #181): a log under the list of what a search found is not drawn: nothing on it is seen.
+        let onScreen = isOnScreen && tableView.window != nil && !tableView.isHidden && ChatBadgeJumps.appIsActive()
         guard onScreen else {
             return
         }

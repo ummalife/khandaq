@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "اگلا نتیجہ";
 
+"chat_search_show_list" = "فہرست کی صورت میں دکھائیں";
+
+"chat_search_show_chat" = "چیٹ میں دکھائیں";
+
 "chat_reply_action" = "جواب دیں";
 
 "chat_forward_action" = "آگے بھیجیں";

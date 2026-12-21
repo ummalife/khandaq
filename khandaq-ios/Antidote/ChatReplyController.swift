@@ -402,7 +402,8 @@ final class ChatReplyController {
                 return
             }
             AirBubbleLight.glow(on: cell)
-            if UIAccessibilityIsVoiceOverRunning() {
+            // KHANDAQ (inbox #181): not from behind the list of what a search found, which keeps the screen reader.
+            if UIAccessibilityIsVoiceOverRunning(), !tableView.isHidden {
                 UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, cell)
             }
         }

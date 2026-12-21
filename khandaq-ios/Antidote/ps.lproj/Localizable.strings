@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "وروستنۍ پایله";
 
+"chat_search_show_list" = "د لېست په بڼه ښودل";
+
+"chat_search_show_chat" = "په چټ کې ښودل";
+
 "chat_reply_action" = "ځواب";
 
 "chat_forward_action" = "وړاندې لېږل";

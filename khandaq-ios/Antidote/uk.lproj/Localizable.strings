@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Наступний результат";
 
+"chat_search_show_list" = "Показати списком";
+
+"chat_search_show_chat" = "Показати в чаті";
+
 "chat_reply_action" = "Відповісти";
 
 "chat_forward_action" = "Переслати";

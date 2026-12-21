@@ -95,18 +95,142 @@ protocol ChatSearchStepperHost: AnyObject {
     /// Brings `message`, at `storageIndex` of the messages, to the middle of the log, loading the history down to it,
     /// and it glows (ChatReplyController.bringUp).
     func bringUpSearchMatch(_ message: OCTMessageAbstract, at storageIndex: Int)
+    /// KHANDAQ (inbox #181): who wrote `message`, as its row in the list of what the search found shows them.
+    func searchAuthor(of message: OCTMessageAbstract) -> ChatSearchAuthor
+    /// KHANDAQ (inbox #181): the list of what the search found shows in the place of the log, or goes. While it shows,
+    /// the log is not drawn and the screen reader does not reach it; the log keeps its place.
+    func searchListShown(_ shown: Bool)
+}
+
+/// KHANDAQ (inbox #181): who wrote a message found, as its row in the list shows them: the name ("You" for ours), the
+/// tile and the photo.
+struct ChatSearchAuthor {
+    let name: String
+    let tile: AirTileView.Style
+    let photo: UIImage?
+}
+
+/// KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"; Android's
+/// ChatSearchList.line): the line of a row of the list of what a search found. The words on one line, their line breaks
+/// spaces, from their first character that is no white space; when the first place of the query starts more than
+/// `leadFrom` UTF-16 units after that, the line starts at the first word that begins in the `lead` units before the
+/// place (at the place itself when none does), after an ellipsis, so the place is in view. A word begins after white
+/// space. The places that stand whole on the line move with it; the line holds at most `most` units after its start and
+/// never ends in half a pair.
+struct ChatSearchLine: Equatable {
+    /// A first place that starts more than this many UTF-16 units after the start of the words moves the line.
+    static let leadFrom = 24
+    /// The line then starts at the first word that begins in this many units before the place.
+    static let lead = 16
+    /// The line holds at most this many units after its start: the row cuts it at its end anyway.
+    static let most = 240
+    /// What stands before a line that does not start where the words do.
+    static let cut = "\u{2026}"
+
+    let text: String
+    /// The places of the query on the line, in its UTF-16 units.
+    let places: [NSRange]
+    /// The line starts after the start of the words, behind `cut`.
+    let isCut: Bool
+
+    /// The words of the line as the screen reader hears them: without the ellipsis before a cut line.
+    var spoken: String {
+        // By its UTF-16 unit: a mark that combines with what follows the ellipsis stays.
+        return isCut ? (text as NSString).substring(from: (ChatSearchLine.cut as NSString).length) : text
+    }
+
+    init(text: String, places: [NSRange], isCut: Bool) {
+        self.text = text
+        self.places = places
+        self.isCut = isCut
+    }
+
+    /// The line of `words` with `places`, the places of the query in them (MessageSearchHighlighter.places), in order.
+    init(words: String?, places: [NSRange]?) {
+        guard let words = words else {
+            self.init(text: "", places: [], isCut: false)
+            return
+        }
+        let units = words.utf16.map { ChatSearchLine.isLineBreak($0) ? 0x20 : $0 }
+        var begin = 0
+        while begin < units.count, ChatSearchLine.isWhiteSpace(units[begin]) {
+            begin += 1
+        }
+        var start = begin
+        var isCut = false
+        let places = places ?? []
+        if let first = places.first, first.location - begin > ChatSearchLine.leadFrom {
+            start = first.location
+            var at = max(begin + 1, first.location - ChatSearchLine.lead)
+            while at < first.location {
+                if ChatSearchLine.wordBegins(in: units, at: at) {
+                    start = at
+                    break
+                }
+                at += 1
+            }
+            isCut = true
+        }
+        start = min(start, units.count)
+        var end = min(units.count, start + ChatSearchLine.most)
+        if end < units.count, end > start, UTF16.isLeadSurrogate(units[end - 1]) {
+            end -= 1
+        }
+        let prefix = isCut ? ChatSearchLine.cut : ""
+        let shift = prefix.utf16.count - start
+        let shown = places.filter { $0.length > 0 && $0.location >= start && $0.location + $0.length <= end }
+            .map { NSRange(location: $0.location + shift, length: $0.length) }
+        // An unpaired surrogate decodes to one replacement character, one unit: the places keep their units.
+        self.init(text: prefix + String(decoding: units[start..<end], as: UTF16.self), places: shown, isCut: isCut)
+    }
+
+    /// A white space of the contract (MessageSearchHighlighter.whiteSpace): every one is a unit of its own.
+    private static func isWhiteSpace(_ unit: UInt16) -> Bool {
+        return !UTF16.isLeadSurrogate(unit) && !UTF16.isTrailSurrogate(unit)
+            && MessageSearchHighlighter.whiteSpace.contains(UInt32(unit))
+    }
+
+    /// A word begins at `at`: after white space, with no white space at it, and not in the middle of a pair.
+    private static func wordBegins(in units: [UInt16], at: Int) -> Bool {
+        guard at > 0, at < units.count, !UTF16.isTrailSurrogate(units[at]) else {
+            return false
+        }
+        return isWhiteSpace(units[at - 1]) && !isWhiteSpace(units[at])
+    }
+
+    private static func isLineBreak(_ unit: UInt16) -> Bool {
+        return unit == 0x0A || unit == 0x0D || unit == 0x0B || unit == 0x0C || unit == 0x85 || unit == 0x2028
+            || unit == 0x2029
+    }
 }
 
 /// KHANDAQ (inbox #53, 29.11.2026): the steps through the matches of a search in a conversation, on the bar that takes
 /// the place of the field of the message while the search is open. Up goes to an older match, loading the history the
 /// log has not loaded yet when the log shows no older one; down goes to a newer one; each match is brought to the
 /// middle of the log and glows, as the message a tap on a quote brings up.
+/// KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"): the button at the start of
+/// the bar shows what the query finds as a list in the place of the log, the newest first (`list`). A tap on a row, a
+/// step, the button again (Show in chat) and the search closing take it away; VoiceOver's escape takes it away first.
+/// iOS has no Back while the search is open: Cancel in its field closes the search and the list together.
 final class ChatSearchStepper {
     let bar = ChatSearchStepperBar()
+    /// KHANDAQ (inbox #181): the messages found as a list, in the place of the log while it shows.
+    let list = ChatSearchList()
     weak var host: ChatSearchStepperHost?
 
     /// The search is open: the bar stands where the field of the message was.
     private(set) var isOpen = false
+    /// KHANDAQ (inbox #181): the list shows in the place of the log.
+    private(set) var listShown = false
+    /// KHANDAQ (inbox #181): what the list shows: the storage indices of the messages a query found, the newest first,
+    /// with the words of every message they were found among (as many as the messages then), for that query. Kept
+    /// while a newer query is looked through, as Android keeps its rows; emptied at once by a query that looks for
+    /// nothing.
+    private var listed: (query: String, indices: [Int], words: [String?])?
+    /// The query of the rows the list showed last: a new one lists anew from the row the steps stand at.
+    private var listedQueryShown: String?
+    private lazy var timeFormatter = DateFormatter(type: .time)
+    private lazy var dateFormatter = DateFormatter(type: .relativeDate)
     /// The message found the steps stand at; nil for the newest one.
     private var stepped: OCTMessageAbstract?
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): the storage indices of the messages the query finds in the
@@ -124,9 +248,9 @@ final class ChatSearchStepper {
     private var ticket = 0
     /// How long the typing of a query rests before it is looked through.
     static let typingRest: TimeInterval = 0.25
-    /// The words of `corpus` (MessageSearchHighlighter.words) folded (ChatSearchFolding), once for their number: read
-    /// and written on `matcher` only.
-    private var foldedOnMatcher: (total: Int, words: [NSString?])?
+    /// The words of `corpus` (MessageSearchHighlighter.words), and the same folded (ChatSearchFolding), once for their
+    /// number: read and written on `matcher` only.
+    private var wordsOnMatcher: (total: Int, words: [String?], folded: [NSString?])?
 
     init() {
         bar.onOlder = { [weak self] in
@@ -135,6 +259,21 @@ final class ChatSearchStepper {
         bar.onNewer = { [weak self] in
             self?.stepNewer()
         }
+        bar.onList = { [weak self] in
+            self?.toggleList()
+        }
+        bar.onEscape = { [weak self] in
+            return self?.escapeList() ?? false
+        }
+        list.row = { [weak self] place in
+            return self?.listRow(at: place)
+        }
+        list.onTap = { [weak self] place in
+            self?.goTo(listPlace: place)
+        }
+        list.onEscape = { [weak self] in
+            return self?.escapeList() ?? false
+        }
     }
 
     func open() {
@@ -142,6 +281,8 @@ final class ChatSearchStepper {
         stepped = nil
         found = nil
         corpus = nil
+        listed = nil
+        takeListAway()
         refresh()
         // The words taken out and folded off the main thread as the search opens, so that the first query finds them
         // ready.
@@ -158,7 +299,9 @@ final class ChatSearchStepper {
         stepped = nil
         found = nil
         corpus = nil
+        listed = nil
         cancelPending()
+        takeListAway()
     }
 
     /// The query changed: once the typing rests (typingRest), the messages it finds are looked through off the main
@@ -181,6 +324,9 @@ final class ChatSearchStepper {
         }
         let query = host.searchQuery
         guard MessageSearchHighlighter.query(of: query) != nil else {
+            // KHANDAQ (inbox #181): a query that looks for nothing lists nothing, at once.
+            listed = nil
+            showListAgain()
             refresh()
             return
         }
@@ -192,14 +338,21 @@ final class ChatSearchStepper {
             guard let work = work else {
                 return
             }
-            let indices = self?.lookThroughOnMatcher(searched, query: query, cancelled: { work.isCancelled })
+            let result = self?.lookThroughOnMatcher(searched, query: query, cancelled: { work.isCancelled })
             DispatchQueue.main.async {
-                guard let self = self, self.ticket == mine, !work.isCancelled, let indices = indices, self.isOpen,
+                guard let self = self, self.ticket == mine, !work.isCancelled, let result = result, self.isOpen,
                       let host = self.host, host.searchQuery == query else {
                     return
                 }
+                let indices = result.indices
                 self.pending = nil
                 self.found = (query, searched.count, indices)
+                // KHANDAQ (inbox #181): the list, while it shows, follows what the query finds among the messages
+                // there are now; the newest is brought up behind it.
+                if searched.count == host.searchMessages.count {
+                    self.listed = (query, indices, result.words)
+                    self.showListAgain()
+                }
                 if bringUp, self.stepped == nil, let newest = indices.first,
                    let message = host.searchMessages.object(at: newest) {
                     self.go(to: message, at: newest, of: host)
@@ -211,6 +364,9 @@ final class ChatSearchStepper {
         }
         pending = work
         bar.show(steps)
+        if listShown {
+            list.markCurrent(listCurrent())
+        }
         if let work = work {
             matcher.asyncAfter(deadline: .now() + delay, execute: work)
         }
@@ -254,26 +410,31 @@ final class ChatSearchStepper {
     }
 
     /// On `matcher`: the words of each message taken out and folded once for their number, then the query looked for
-    /// in them; nil when cancelled.
+    /// in them: the messages it finds, with the words of every message (KHANDAQ, inbox #181: the lines of the list);
+    /// nil when cancelled.
     private func lookThroughOnMatcher(_ searched: [MessageSearchHighlighter.Searched?], query: String,
-                                      cancelled: () -> Bool) -> [Int]? {
-        if foldedOnMatcher?.total != searched.count {
+                                      cancelled: () -> Bool) -> (indices: [Int], words: [String?])? {
+        if wordsOnMatcher?.total != searched.count {
+            var words: [String?] = []
             var folded: [NSString?] = []
+            words.reserveCapacity(searched.count)
             folded.reserveCapacity(searched.count)
             for (index, one) in searched.enumerated() {
                 if index % 256 == 0, cancelled() {
                     return nil
                 }
+                let taken = one.map(MessageSearchHighlighter.words(of:))
+                words.append(taken)
                 // A string of Foundation's own, its UTF-16 kept, not a Swift string bridged at each look.
-                let words = one.map(MessageSearchHighlighter.words(of:))
-                folded.append(words.map { NSString(string: ChatSearchFolding.fold($0)) })
+                folded.append(taken.map { NSString(string: ChatSearchFolding.fold($0)) })
             }
-            foldedOnMatcher = (searched.count, folded)
+            wordsOnMatcher = (searched.count, words, folded)
         }
-        guard let folded = foldedOnMatcher?.words else {
+        guard let taken = wordsOnMatcher,
+              let indices = ChatSearchStepper.found(inFolded: taken.folded, query: query, cancelled: cancelled) else {
             return nil
         }
-        return ChatSearchStepper.found(inFolded: folded, query: query, cancelled: cancelled)
+        return (indices, taken.words)
     }
 
     /// The messages `query` finds among words folded already, the newest first; nil when cancelled on the way. Each
@@ -347,6 +508,9 @@ final class ChatSearchStepper {
             return
         }
         bar.show(steps)
+        if listShown {
+            list.markCurrent(listCurrent())
+        }
     }
 
     func stepOlder() {
@@ -366,6 +530,8 @@ final class ChatSearchStepper {
         guard place < indices.count, let message = host.searchMessages.object(at: indices[place]) else {
             return
         }
+        // KHANDAQ (inbox #181): a step shows its message in the log: the list goes.
+        takeListAway()
         go(to: message, at: indices[place], of: host)
     }
 
@@ -373,6 +539,115 @@ final class ChatSearchStepper {
         stepped = message
         host.bringUpSearchMatch(message, at: storageIndex)
         refresh()
+    }
+
+    // MARK: - The list of what the search found (inbox #181)
+
+    /// The button at the start of the bar: the list while the log shows, the log while the list does.
+    func toggleList() {
+        if listShown {
+            takeListAway()
+        }
+        else {
+            showList()
+        }
+    }
+
+    /// The messages the query finds take the place of the log as a list, with the row the steps stand at in view.
+    func showList() {
+        guard isOpen, !listShown, let host = host else {
+            return
+        }
+        listShown = true
+        bar.showsList(true)
+        list.isHidden = false
+        host.searchListShown(true)
+        showListAgain(scrollingToCurrent: true)
+    }
+
+    /// The list goes and the log shows where the steps stand; true when it was showing.
+    @discardableResult
+    func hideList() -> Bool {
+        guard listShown else {
+            return false
+        }
+        takeListAway()
+        return true
+    }
+
+    /// The list goes, the log shows, and the button offers the list again.
+    private func takeListAway() {
+        bar.showsList(false)
+        guard listShown else {
+            return
+        }
+        listShown = false
+        list.isHidden = true
+        host?.searchListShown(false)
+    }
+
+    /// VoiceOver's escape: the list goes first, and the button that brings it back holds the focus; false while the
+    /// list does not show, so the escape goes on as it did.
+    private func escapeList() -> Bool {
+        guard hideList() else {
+            return false
+        }
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, bar.listButton)
+        return true
+    }
+
+    /// The list, while it shows, lists what the query finds now: a new query from the row the steps stand at.
+    private func showListAgain(scrollingToCurrent: Bool = false) {
+        guard listShown else {
+            return
+        }
+        let query = listed?.query
+        let newQuery = query != listedQueryShown
+        listedQueryShown = query
+        list.reload(count: listed?.indices.count ?? 0, query: query ?? "", current: listCurrent(),
+                    scrollingToCurrent: scrollingToCurrent || newQuery)
+    }
+
+    /// The listed messages are those of the conversation now: the places of the list point at them.
+    private func listedIsCurrent(_ listed: (query: String, indices: [Int], words: [String?]),
+                                 of host: ChatSearchStepperHost) -> Bool {
+        return listed.words.count == host.searchMessages.count
+    }
+
+    /// The row the steps stand at among those listed; nil while the list is not what the steps count.
+    private func listCurrent() -> Int? {
+        guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), let found = found,
+              found.query == listed.query, found.total == listed.words.count else {
+            return nil
+        }
+        return steps.current
+    }
+
+    /// The row of the list at `place`: who wrote its message, the moment its bubble shows (as the list of chats writes
+    /// the time of a row), and the words it is found by; nil while the messages changed under the list.
+    private func listRow(at place: Int) -> ChatSearchList.Row? {
+        guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), place >= 0,
+              place < listed.indices.count, let message = host.searchMessages.object(at: listed.indices[place]),
+              !message.isInvalidated else {
+            return nil
+        }
+        let author = host.searchAuthor(of: message)
+        let time = ChatListContent.timeText(for: message.shownDate(), timeFormatter: timeFormatter,
+                                            dateFormatter: dateFormatter)
+        return ChatSearchList.Row(name: author.name, tile: author.tile, photo: author.photo, time: time,
+                                  words: listed.words[listed.indices[place]])
+    }
+
+    /// A tap on the row at `place`: the list goes, the steps stand at its message, and the log brings it up and it
+    /// glows, as a step does. A row of a query still being looked through, or of messages since changed, is no step.
+    private func goTo(listPlace place: Int) {
+        guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), let found = found,
+              found.query == listed.query, found.total == listed.words.count, place >= 0,
+              place < listed.indices.count, let message = host.searchMessages.object(at: listed.indices[place]) else {
+            return
+        }
+        takeListAway()
+        go(to: message, at: listed.indices[place], of: host)
     }
 
     /// Gives the bar the place of `field`, the views of the field of the message, or gives the place back: `pinLog`
@@ -404,13 +679,19 @@ final class ChatSearchStepper {
 }
 
 /// The bar of the steps through the matches of a search, in the place of the field of the message: the counter, and the
-/// buttons up to an older match and down to a newer one at the end where the thumb is.
+/// buttons up to an older match and down to a newer one at the end where the thumb is. KHANDAQ (inbox #181): at its
+/// start, before the counter, the button that shows what the search found as a list (Show as list) or takes the list
+/// away (Show in chat).
 final class ChatSearchStepperBar: UIView {
+    let listButton = AirIconButton(icon: "list", label: String(localized: "chat_search_show_list"))
     let counterLabel = UILabel()
     let olderButton = AirIconButton(icon: "chevron-down", label: String(localized: "chat_search_older"))
     let newerButton = AirIconButton(icon: "chevron-down", label: String(localized: "chat_search_newer"))
     var onOlder: (() -> Void)?
     var onNewer: (() -> Void)?
+    var onList: (() -> Void)?
+    /// VoiceOver's escape on the bar; true when it was handled (the list taken away).
+    var onEscape: (() -> Bool)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -425,6 +706,11 @@ final class ChatSearchStepperBar: UIView {
             $0.top.leading.trailing.equalToSuperview()
             $0.height.equalTo(KQStroke.hairline)
         }
+
+        // KHANDAQ (inbox #181): the kit's list glyph in the second ink on its 44 point target, 4 from the start.
+        listButton.accessibilityIdentifier = "chat.search.list.toggle"
+        listButton.addTarget(self, action: #selector(ChatSearchStepperBar.listTapped), for: .touchUpInside)
+        addSubview(listButton)
 
         counterLabel.font = KQFont.tabular(KQFont.font(.label))
         counterLabel.textColor = KQColor.ink2
@@ -449,8 +735,14 @@ final class ChatSearchStepperBar: UIView {
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x4)
             $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4)
         }
+        listButton.snp.makeConstraints {
+            $0.leading.equalToSuperview().offset(KQSpace.x4)
+            $0.centerY.equalToSuperview()
+            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x4)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4)
+        }
         counterLabel.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
+            $0.leading.equalTo(listButton.snp.trailing).offset(KQSpace.x4)
             $0.trailing.lessThanOrEqualTo(buttons.snp.leading).offset(-KQSpace.x8)
             $0.centerY.equalToSuperview()
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x8)
@@ -487,6 +779,24 @@ final class ChatSearchStepperBar: UIView {
         newerButton.accessibilityValue = steps.counterText
     }
 
+    /// KHANDAQ (inbox #181): the button says what a tap does: the list (its glyph) while the log shows, the log (the
+    /// kit's message-square) while the list does.
+    func showsList(_ shown: Bool) {
+        listButton.setIcon(shown ? "message-square" : "list")
+        listButton.accessibilityLabel = shown
+            ? String(localized: "chat_search_show_chat") : String(localized: "chat_search_show_list")
+        // The name the glyph shows large at the accessibility text sizes, as VoiceOver hears it.
+        listButton.largeContentTitle = listButton.accessibilityLabel
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        return onEscape?() ?? false
+    }
+
+    @objc private func listTapped() {
+        onList?()
+    }
+
     @objc private func olderTapped() {
         onOlder?()
     }
@@ -505,5 +815,144 @@ final class ChatSearchStepperBar: UIView {
             context.cgContext.rotate(by: .pi)
             image.draw(at: .zero)
         }.withRenderingMode(.alwaysTemplate)
+    }
+}
+
+/// KHANDAQ (inbox #181, 21.12.2026; design/DESIGN.md, "The list of what a search found"; Android's ChatSearchList): the
+/// messages a search in a conversation found, as a list in the place of the log, the newest first, on `surface`. A row
+/// is the kit's row of a message found, as the search of the list of chats draws one (AirMessageCell): the tile and the
+/// name of who wrote it, the moment its bubble shows, and one line of the words it is found by (ChatSearchLine), each
+/// place of the query in the kit's mark. The row the steps stand at is on `selected`. A tap on a row hands its place to
+/// the search (ChatSearchStepper), which takes the list away and shows the message in the log.
+final class ChatSearchList: UIView, UITableViewDataSource, UITableViewDelegate {
+    /// What a row shows: who wrote the message, when its bubble says it was, and the words it is found by.
+    struct Row {
+        let name: String
+        let tile: AirTileView.Style
+        let photo: UIImage?
+        let time: String
+        let words: String?
+    }
+
+    let table = UITableView(frame: .zero, style: .plain)
+    /// The row at a place of the list, made as it comes into view; nil while the messages changed under the list.
+    var row: ((Int) -> Row?)?
+    /// A tap on a row, by its place.
+    var onTap: ((Int) -> Void)?
+    /// VoiceOver's escape in the list; true when it was handled (the list taken away).
+    var onEscape: (() -> Bool)?
+
+    /// The rows, the query they mark and the row the steps stand at.
+    private(set) var count = 0
+    private(set) var query = ""
+    private(set) var current: Int?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isHidden = true
+        backgroundColor = KQColor.surface
+        accessibilityIdentifier = "chat.search.list"
+
+        table.dataSource = self
+        table.delegate = self
+        table.backgroundColor = KQColor.surface
+        table.separatorStyle = .none
+        table.rowHeight = UITableViewAutomaticDimension
+        table.estimatedRowHeight = KQSize.rowPhone
+        // 4 over the first row and under the last, as Android's list: the rows scroll through it.
+        table.contentInsetAdjustmentBehavior = .never
+        table.contentInset = UIEdgeInsets(top: KQSpace.x4, left: 0, bottom: KQSpace.x4, right: 0)
+        // As the log in its place: a drag puts the keyboard away with the finger.
+        table.keyboardDismissMode = .interactive
+        table.accessibilityIdentifier = "chat.search.list.rows"
+        table.register(AirMessageCell.self, forCellReuseIdentifier: AirMessageCell.reuseIdentifier)
+        addSubview(table)
+        table.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The list stands in the place of `log`, over it at the front of `view`, laid out for its first rows. It is there
+    /// only while it shows: a screen whose log shows has no other table in it.
+    func place(over log: UIView?, in view: UIView) {
+        guard let log = log else {
+            return
+        }
+        view.addSubview(self)
+        snp.remakeConstraints {
+            $0.edges.equalTo(log)
+        }
+        view.layoutIfNeeded()
+    }
+
+    /// Lists `count` rows found by `query`, `current` the row the steps stand at; `scrollingToCurrent` brings that row
+    /// into view (the first when none), as the list opens and as a new query lists anew.
+    func reload(count: Int, query: String, current: Int?, scrollingToCurrent: Bool) {
+        self.count = max(0, count)
+        self.query = query
+        self.current = current.flatMap { $0 >= 0 && $0 < self.count ? $0 : nil }
+        table.reloadData()
+        guard scrollingToCurrent else {
+            return
+        }
+        table.layoutIfNeeded()
+        table.setContentOffset(CGPoint(x: 0, y: -table.contentInset.top), animated: false)
+        if let current = self.current, current > 0 {
+            table.scrollToRow(at: IndexPath(row: current, section: 0), at: .middle, animated: false)
+        }
+    }
+
+    /// The steps stand at another row: only the rows that change are drawn again.
+    func markCurrent(_ current: Int?) {
+        let next = current.flatMap { $0 >= 0 && $0 < count ? $0 : nil }
+        guard next != self.current else {
+            return
+        }
+        let changed = [self.current, next].compactMap { $0 }.map { IndexPath(row: $0, section: 0) }
+        self.current = next
+        let shown = Set(table.indexPathsForVisibleRows ?? [])
+        let redraw = changed.filter { shown.contains($0) }
+        guard !redraw.isEmpty else {
+            return
+        }
+        UIView.performWithoutAnimation {
+            table.reloadRows(at: redraw, with: .none)
+        }
+    }
+
+    override func accessibilityPerformEscape() -> Bool {
+        return onEscape?() ?? false
+    }
+
+    // MARK: - UITableViewDataSource
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        return count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirMessageCell.reuseIdentifier, for: indexPath)
+        guard let row = row?(indexPath.row) else {
+            // The messages changed under the list: the row waits for the list of the new answer, which comes next.
+            let waiting = Row(name: "", tile: .unconfirmed, photo: nil, time: "", words: nil)
+            (cell as? AirMessageCell)?.configure(found: waiting, line: ChatSearchLine(words: nil, places: nil),
+                                                 current: false)
+            return cell
+        }
+        let line = ChatSearchLine(words: row.words,
+                                  places: row.words.flatMap { MessageSearchHighlighter.places(of: query, in: $0) })
+        (cell as? AirMessageCell)?.configure(found: row, line: line, current: indexPath.row == current)
+        return cell
+    }
+
+    // MARK: - UITableViewDelegate
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: false)
+        onTap?(indexPath.row)
     }
 }

@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "بعد والا نتیجہ";
 
+"chat_search_show_list" = "لسٹ وانگوں وکھاؤ";
+
+"chat_search_show_chat" = "چیٹ وچ وکھاؤ";
+
 "chat_reply_action" = "جواب دیو";
 
 "chat_forward_action" = "اگے گھلو";

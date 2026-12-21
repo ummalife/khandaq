@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Sonrakı nəticə";
 
+"chat_search_show_list" = "Siyahı kimi göstər";
+
+"chat_search_show_chat" = "Çatda göstər";
+
 "chat_reply_action" = "Cavab ver";
 
 "chat_forward_action" = "Yönləndir";

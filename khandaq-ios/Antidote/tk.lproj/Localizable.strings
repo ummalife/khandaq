@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Has giçki netije";
 
+"chat_search_show_list" = "Sanaw görnüşinde görkez";
+
+"chat_search_show_chat" = "Çatda görkez";
+
 "chat_reply_action" = "Jogap ber";
 
 "chat_forward_action" = "Ugrat";

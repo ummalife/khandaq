@@ -944,7 +944,8 @@ its rule in `tokens.json`):
     log brings it up to the middle and it glows, as a step does. The arrows stay on the bar and step as before; a
     step while the list shows takes it away too and shows its message in the log.
   - **Back** takes the list away first, and the next Back closes the search as before; the search closing takes the
-    list away with it.
+    list away with it. iOS has Cancel in the field of the search rather than a Back: Cancel closes the search and the
+    list together, and the screen reader's escape takes the list away first.
   - **The screen reader** hears a row as "name, words, day", the name isolated, and the button by its name. While the
     list shows, the log under it is not drawn and the screen reader does not reach it (a view only covered is still
     in its tree); the log keeps its place, so a message brought up behind the list stands there when the list goes.
@@ -952,7 +953,13 @@ its rule in `tokens.json`):
     `ChatSearchSession` (what was found and who wrote it, the list's state, a tap on a row), the button
     `chat_search_list_toggle` in `chat_search_steps`, `ChatSearchBack` (the list goes first); the strings
     `chat_search_show_list` and `chat_search_show_chat`; tests `ChatSearchListTest` and `ChatSearchSessionTest`.
-  - **iOS and the desktop:** iOS next, in the same round; the desktop later, the phones first (PARITY MSG-40).
+  - **iOS:** `ChatSearchStepper` (what was found, the list's state, a tap on a row), `ChatSearchList` (the list) and
+    `ChatSearchLine` (its line), each row the kit's row of a message found as the search of the list of chats draws
+    it (`AirMessageCell.configure(found:)`); the button `chat.search.list.toggle` on `ChatSearchStepperBar`; who wrote
+    a row as each screen names them (`searchAuthor(of:)`); a tap on the pinned strip over the list takes the list away
+    before it moves the log; the strings `chat_search_show_list` and `chat_search_show_chat`; tests
+    `ChatSearchLineTests`, `GroupSearchListTests`, `SearchCloseRowsTests` and the pictures of `ChatSearchSnapshotTest`.
+  - **The desktop:** later, the phones first (PARITY MSG-40).
 
 #### Motion
 

@@ -258,15 +258,22 @@ class LocalizationTest: XCTestCase {
     }
 
     // KHANDAQ (inbox #53, 29.11.2026): the counter of the steps of a search and the names of their buttons are in every
-    // language of the app.
+    // language of the app. KHANDAQ (inbox #181): with the button of the list of what the search found, in its two words.
     func testTheStepsOfASearchAreInEveryLanguage() {
         let expected = ["en": "2 of 12", "ru": "2 из 12", "ar": "٢ من ١٢", "zh": "第 2 条，共 12 条"]
         for (language, counter) in expected {
             use(language)
             XCTAssertEqual(ChatSearchSteps(count: 12, current: 1, mayFindOlder: false).counterText, counter, language)
-            for key in ["chat_search_older", "chat_search_newer", "global_search_no_results"] {
+            for key in ["chat_search_older", "chat_search_newer", "global_search_no_results", "chat_search_show_list",
+                        "chat_search_show_chat"] {
                 XCTAssertNotEqual(String(localized: key), key, "\(key) in \(language)")
             }
         }
+        use("ru")
+        XCTAssertEqual(String(localized: "chat_search_show_list"), "Показать списком")
+        XCTAssertEqual(String(localized: "chat_search_show_chat"), "Показать в чате")
+        use("en")
+        XCTAssertEqual(String(localized: "chat_search_show_list"), "Show as list")
+        XCTAssertEqual(String(localized: "chat_search_show_chat"), "Show in chat")
     }
 }

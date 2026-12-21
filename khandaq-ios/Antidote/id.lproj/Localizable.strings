@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Hasil berikutnya";
 
+"chat_search_show_list" = "Tampilkan sebagai daftar";
+
+"chat_search_show_chat" = "Tampilkan di chat";
+
 "chat_reply_action" = "Balas";
 
 "chat_forward_action" = "Teruskan";

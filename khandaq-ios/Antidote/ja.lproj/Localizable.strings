@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "次の結果";
 
+"chat_search_show_list" = "リストで表示";
+
+"chat_search_show_chat" = "チャットで表示";
+
 "chat_reply_action" = "返信";
 
 "chat_forward_action" = "転送";

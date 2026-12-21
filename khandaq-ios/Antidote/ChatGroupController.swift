@@ -893,6 +893,8 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (inbox #110): a tap brings up the message the strip shows, and the strip moves on to the pin before it.
     @objc func pinnedBannerTapped() {
         guard let id = pins.moveOn() else { return }
+        // KHANDAQ (inbox #181): the strip stands over the list of what a search found: the log it moves shows again.
+        searchStepper.hideList()
         refreshPinnedBanner()
         guard let tableView = tableView else { return }
         var storageIndex: Int?

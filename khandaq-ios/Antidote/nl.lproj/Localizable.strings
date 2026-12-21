@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Later resultaat";
 
+"chat_search_show_list" = "Tonen als lijst";
+
+"chat_search_show_chat" = "Tonen in de chat";
+
 "chat_reply_action" = "Beantwoorden";
 
 "chat_forward_action" = "Doorsturen";

@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "በኋላ ያለ ውጤት";
 
+"chat_search_show_list" = "እንደ ዝርዝር አሳይ";
+
+"chat_search_show_chat" = "በውይይት ውስጥ አሳይ";
+
 "chat_reply_action" = "መልስ";
 
 "chat_forward_action" = "አስተላልፍ";

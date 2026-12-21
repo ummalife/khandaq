@@ -741,6 +741,10 @@
 
 "chat_search_newer" = "Sakamakon da ke gaba";
 
+"chat_search_show_list" = "Nuna a matsayin jeri";
+
+"chat_search_show_chat" = "Nuna a cikin hira";
+
 "chat_reply_action" = "Amsa";
 
 "chat_forward_action" = "Tura";

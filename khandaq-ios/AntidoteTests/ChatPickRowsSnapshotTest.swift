@@ -124,11 +124,10 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
 
     // MARK: - People to choose from
 
-    /// The dot on the edge of a round tile, over a photo too, whole with its ring.
+    /// The search over the page and the contacts on one card: two online, one with a photo, and one seen days ago.
     func testNewCall() {
-        everySide { _, style in
-            let theme = Theme(palette: KQPalette(theme: "air", black: false), dark: style == .dark)
-            return (FriendSelectController(theme: theme, submanagerObjects: try contacts()), CGSize(width: 390, height: 180))
+        everySide { _, _ in
+            (FriendSelectController(submanagerObjects: try contacts()), CGSize(width: 390, height: 320))
         }
     }
 
@@ -192,6 +191,8 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
             friend.capabilities2 = ""
             friend.connectionStatus = person.isOnline ? .UDP : .none
             friend.isConnected = person.isOnline
+            // "3 d ago" whenever the picture is drawn.
+            friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 3.5 * 86_400
             if index == 1 {
                 friend.avatarData = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
             }

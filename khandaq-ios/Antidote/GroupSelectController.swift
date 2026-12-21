@@ -61,6 +61,13 @@ extension GroupSelectController {
     }
 }
 
+extension GroupSelectController: UIAdaptivePresentationControllerDelegate {
+    /// Swiped away: it leaves as Cancel does.
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        delegate?.groupSelectControllerCancel(self)
+    }
+}
+
 extension GroupSelectController: UITableViewDataSource {
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         return groups.count

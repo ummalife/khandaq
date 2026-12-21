@@ -1466,7 +1466,7 @@ extension ActiveSessionCoordinator: GroupSelectControllerDelegate {
     }
 
     func groupSelectControllerCancel(_ controller: GroupSelectController) {
-        rootViewController().dismiss(animated: true) { [unowned self] in
+        let forget = { [unowned self] in
             if let filePath = self.pendingOpenInFilePath {
                 _ = try? FileManager.default.removeItem(atPath: filePath)
             }
@@ -1478,6 +1478,12 @@ extension ActiveSessionCoordinator: GroupSelectControllerDelegate {
             self.pendingOpenInFilePath = nil
             self.isPresentingSharePicker = false
         }
+        // Swiped away, the list is gone already: there is no dismissal to wait for.
+        guard controller.presentingViewController != nil else {
+            forget()
+            return
+        }
+        rootViewController().dismiss(animated: true, completion: forget)
     }
 }
 
@@ -1517,7 +1523,10 @@ extension ActiveSessionCoordinator: FriendSelectControllerDelegate {
     }
 
     func friendSelectControllerCancel(_ controller: FriendSelectController) {
-        rootViewController().dismiss(animated: true, completion: nil)
+        // Swiped away, the list is gone already.
+        if controller.presentingViewController != nil {
+            rootViewController().dismiss(animated: true, completion: nil)
+        }
 
         guard let filePath = controller.userInfo as? String else {
             return
@@ -1988,21 +1997,28 @@ private extension ActiveSessionCoordinator {
     /// people offline too, no groups, no Saved Messages); the one chosen opens their conversation, which places the call
     /// (ChatPrivateController.startAudioCallWhenShown). Nothing is called before a person is chosen.
     func pickPersonToCall() {
-        let controller = FriendSelectController(theme: theme, submanagerObjects: toxManager.objects)
+        let controller = FriendSelectController(submanagerObjects: toxManager.objects, userInfo: AirNewCallPick())
         controller.delegate = self
         controller.title = String(localized: "air_call_new")
-        controller.userInfo = AirNewCallPick()
-        rootViewController().present(KhandaqNavigationController(rootViewController: controller), animated: true, completion: nil)
+        presentPicker(controller)
     }
 
     func sendFileToChats(_ filePath: String, fileName: String) {
-        let controller = FriendSelectController(theme: theme, submanagerObjects: toxManager.objects)
+        let controller = FriendSelectController(submanagerObjects: toxManager.objects, userInfo: filePath as AnyObject?)
         controller.delegate = self
         controller.title = String(localized: "file_send_to_contact")
-        controller.userInfo = filePath as AnyObject?
+        presentPicker(controller)
+    }
 
+    /// A list to choose a contact or a group from, a sheet over the tabs. KHANDAQ (21.12.2026): a swipe down is a Cancel
+    /// too, as of the app's other sheets. Nobody heard of it before: the file opened in Khandaq stayed on the device, and
+    /// after Send to group the app took its question for open still, so what was shared into Khandaq later was not asked
+    /// about until the next start.
+    func presentPicker(_ controller: UIViewController & UIAdaptivePresentationControllerDelegate) {
         let navigation = KhandaqNavigationController(rootViewController: controller)
-
+        navigation.modalPresentationStyle = .pageSheet
+        navigation.sheetPresentationController?.prefersGrabberVisible = true
+        navigation.presentationController?.delegate = controller
         rootViewController().present(navigation, animated: true, completion: nil)
     }
 
@@ -2018,9 +2034,7 @@ private extension ActiveSessionCoordinator {
         let controller = GroupSelectController(theme: theme, submanagerObjects: toxManager.objects)
         controller.delegate = self
         controller.title = String(localized: "file_send_to_group")
-
-        let navigation = KhandaqNavigationController(rootViewController: controller)
-        rootViewController().present(navigation, animated: true, completion: nil)
+        presentPicker(controller)
     }
 
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,

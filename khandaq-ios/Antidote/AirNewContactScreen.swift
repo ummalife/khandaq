@@ -1295,10 +1295,13 @@ struct AirContactPerson: Equatable {
             $0.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
         let locale = Locale(identifier: language)
-        return kept.sorted { first, second in
-            let order = first.name.compare(second.name, options: [.caseInsensitive], range: nil, locale: locale)
-            return order == .orderedSame ? first.publicKey < second.publicKey : order == .orderedAscending
-        }
+        return kept.sorted { precedes($0, $1, locale: locale) }
+    }
+
+    /// The order of two people by their names in the language of `locale`; of one name, by their keys.
+    static func precedes(_ first: AirContactPerson, _ second: AirContactPerson, locale: Locale) -> Bool {
+        let order = first.name.compare(second.name, options: [.caseInsensitive], range: nil, locale: locale)
+        return order == .orderedSame ? first.publicKey < second.publicKey : order == .orderedAscending
     }
 
     /// The people of the profile, from its contacts: with a conversation or without one, never a group or Saved

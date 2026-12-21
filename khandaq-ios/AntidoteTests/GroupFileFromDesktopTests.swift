@@ -582,6 +582,76 @@ final class GroupFileFromDesktopTests: XCTestCase {
         }
     }
 
+    // MARK: - What holds toxcore's pace (PWR-01, docs/POWER.md, step 4b)
+
+    /// The four packets of a file are its data: the SINGLE, the BEGIN, a CHUNK and a REQUEST, of v1 or of v2. A packet
+    /// with any other id is not: the history to us alone (01 01 to 01 04), or one this app does not know, as the 01 72 of
+    /// docs/DESIGN-online-badge.md, section 12, which a member who changed that setting sends at every join. Before the
+    /// fix every packet of version 1 was, and held toxcore's pace 30 s.
+    func testOnlyTheFourPacketsOfAFileAreItsData() throws {
+        let transfer = try Self.v2Transfer(directory: incoming.path, arrived: { _ in }, dropped: {})
+        var came = 0
+        transfer.fileDataCameBlock = { _ in came += 1 }
+        let isData: (Data) -> Bool = { packet in
+            let before = came
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey, data: packet)
+            return came > before
+        }
+
+        let note = Self.packets(name: "note.txt", data: Self.content(count: 16, multiplier: 7, offset: 3, modulus: 256))
+        let photo = Self.packets(name: "photo.jpg",
+                                 data: Self.content(count: 37001, multiplier: 31, offset: 11, modulus: 251))
+        let request = Self.head(type: 0x14) + Self.bigEndian(UInt32(0))
+        for (what, packet) in [("a SINGLE", note[0]), ("a BEGIN", photo[0]), ("a CHUNK", photo[1]), ("a REQUEST", request)] {
+            XCTAssertTrue(isData(packet), what)
+            // A later version has packets of its own.
+            var later = packet
+            later[6] = 0x03
+            XCTAssertFalse(isData(later), "\(what) of version 3")
+        }
+        let large = UInt64(LargeFileRules.v1GroupCapBytes) + 1
+        let largeId = Data(repeating: 0x5D, count: 32)
+        XCTAssertTrue(isData(Self.chunk(msgId: largeId, index: 0, size: large, version: 2, fill: 0)), "a CHUNK of v2")
+        var requestOfV2 = request
+        requestOfV2[6] = 0x02
+        XCTAssertTrue(isData(requestOfV2), "a REQUEST of v2")
+        // A file of one packet is never of v2.
+        var singleOfV2 = note[0]
+        singleOfV2[6] = 0x02
+        XCTAssertFalse(isData(singleOfV2), "a SINGLE of v2")
+
+        // Short, as 01 72 is, and long enough for every packet of a file.
+        for id in UInt8.min ... UInt8.max where !(0x11 ... 0x14).contains(id) {
+            for version in [UInt8(1), 2] {
+                for length in [1, 400] {
+                    let packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, version, id]) + Data(count: length)
+                    XCTAssertFalse(isData(packet), String(format: "%02X %02X of %d bytes", version, id, packet.count))
+                }
+            }
+        }
+        Self.drain(transfer)
+    }
+
+    /// The same through the groups submanager of the app, on the pace of a real OCTTox: a member's 01 72, to the group or
+    /// to us alone, and their request for the history leave the idle pace, the BEGIN of a file holds toxcore's own.
+    func testAPacketThatIsNotOfAFileLeavesTheIdlePace() throws {
+        let (bed, tox, groups) = try submanagerOfMembers()
+        bed.tox.idleIterationAllowed = true
+        XCTAssertEqual(bed.tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs)
+
+        let asksNotToBeShown = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x72, 0x01])
+        let asksForTheHistory = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x01])
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1, data: asksNotToBeShown)
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1, data: asksNotToBeShown)
+        groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1, data: asksForTheHistory)
+        XCTAssertEqual(bed.tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs, "no file came")
+
+        let photo = Self.content(count: 37001, multiplier: 31, offset: 11, modulus: 251)
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+                   data: Self.packets(name: "photo.jpg", data: photo)[0])
+        XCTAssertLessThan(bed.tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs, "a file comes")
+    }
+
     // MARK: - The caption of a member's photo
 
     /// KHANDAQ (inbox #77): Android (since #281) and the desktop (#323) send a photo with a caption as the photo's offer, its

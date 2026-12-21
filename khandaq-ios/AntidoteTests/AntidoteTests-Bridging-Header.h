@@ -306,6 +306,8 @@
 // KHANDAQ (task 14, part 2): a file a tap asked for given up with nothing of it here.
 @property (atomic, copy, nullable) void (^incomingNotSentAgainBlock)(uint32_t groupNumber, NSString *_Nullable senderPublicKeyHex, NSString *_Nonnull msgIdHex);
 @property (atomic, copy, nullable) void (^noticeNamedBlock)(uint32_t groupNumber, NSString *_Nonnull senderPublicKeyHex, NSData *_Nonnull noticeHash);
+// KHANDAQ (PWR-01 step 4b): a packet of a file came and is handled: it holds toxcore's pace.
+@property (atomic, copy, nullable) void (^fileDataCameBlock)(uint32_t groupNumber);
 // KHANDAQ (task 14, part 2): the time between two rounds of the NACK timer of a file that comes, 2.5 s in the app.
 @property (atomic, assign) uint64_t nackIntervalMs;
 // KHANDAQ (task 14, part 2): the sender of a file of ours over 200 MiB, as v2 behind its switch, with its notice for old

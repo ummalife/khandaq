@@ -197,8 +197,11 @@ public class TextFormatOnWordsTest
         {
             assertTrue(fragment, read(fragment).contains("if (words_look_drawn != ChatWordsLook.generation())"));
         }
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): read in AppSettings, as the main screen starts and
+        // each time it comes back.
         final String main = read("MainActivity.java");
-        assertEquals(2, main.split("ChatWordsLook\\.read\\(settings\\);", -1).length - 1);
+        assertEquals(2, main.split("AppSettings\\.load\\(this, settings\\);", -1).length - 1);
+        assertEquals(1, read("AppSettings.java").split("ChatWordsLook\\.read\\(settings\\);", -1).length - 1);
         final String settings = read("SettingsTabFragment.java");
         // Redesign v2 (C11 Chats): the three on one card, Text formatting between the other two (the contract's order).
         final int living = settings.indexOf("AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),\n");

@@ -6,7 +6,8 @@ it. Updates come often: 19 builds got Play notes from 1 to 21 December 2026
 mornings.
 
 **Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
-notification (§9), and of commit 2 the proxy, read first in every process (§5). The rest is not built.
+notification (§9), and commit 2, the settings read in one place with the proxy first in every process (§5, §8).
+The rest is not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -331,7 +332,7 @@ fault of the move shows itself before anything starts alone. Every commit brings
 | # | Commit | Files |
 |---|---|---|
 | 1 | The notification after an update or a restart, where the gate would start or notify. **Built** (§9) | new `StartGate.java`, `StartNotice.java`; `BootReceiver.java`, `AndroidManifest.xml` (one action more), `AppLockHelper.java` (the first screen takes it back), `TrifaToxService.java` and `NetworkKeepAliveWorker.java` (the day Tox ran), `res/values*`, the translation memory |
-| 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`) | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
+| 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`). **Built**: `AppSettings`, which the main screen reads as it did. A process without the screen has, as before, the proxy and, of the main screen's settings, only the notification switches and Hide emoji of living beings | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
 | 3 | What a running Tox needs is made without an activity (§1, second table) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
 | 4 | The file store opens with the database, off the main thread; only a person's start makes a new one | `ProfileStore.java`, `MainActivity.java` |
 | 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes | `MainActivity.java`, `TrifaToxService.java` |
@@ -388,7 +389,8 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
 **Plain JVM**
 
 - `StartGateTest`: every row of §2, alone and in its order (commit 1 brought it, with the rows it has).
-- `AppSettingsTest`: every setting of the two old blocks with its default (they agree today wherever both read one).
+- `AppSettingsTest`: every setting of the two old blocks with its default; they agreed wherever both read one (commit 2
+  brought it).
   `PushRoutesWiringTest` holds already that the proxy is read before anything can ask.
 - `ToxStartTest`, with a fake opener and a fake core: two callers at once give one open and one core; a failed open is
   not kept; Log out, an import and a crash allow the next start; a start by itself makes, counts and renames nothing.
@@ -458,7 +460,7 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 ## 14. Questions
 
 1 to 12 were decided by main on 21.12.2026, all as recommended; the owner is told and may change 1 to 6. 13 came with
-commit 1 and is open.
+commit 1 and was decided by main on 22.12.2026, as recommended.
 
 | Q | Question | Whose | Decided |
 |---|---|---|---|
@@ -474,4 +476,4 @@ commit 1 and is open.
 | 10 | Orbot that Khandaq can see, start and notice on Android 11 and later? | main | Yes, as a task of its own, tested with Orbot. |
 | 11 | The Play Console's text for `specialUse` says that the service also starts after an update and a restart? | main | Yes, before commit 8 ships; main looks at the text there. |
 | 12 | `START_STICKY` one release after the rest? | main | Yes: it can bring a crash back in a loop, and by then the counter of row 11 is proven. |
-| 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Open. Recommended: yes, no update should bring an app back to life that nobody opened for a month. |
+| 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Yes: no update should bring an app back to life that nobody opened for a month. |

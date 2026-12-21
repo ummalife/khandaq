@@ -177,11 +177,7 @@ public class MainApplication extends Application
             // Read the "hide living beings" setting BEFORE building the provider: the provider decides
             // which categories exist at install time, so installing first and loading the preference
             // afterwards left the unfiltered set in place until the switch was toggled again.
-            MainActivity.PREF__hide_living_being_emoji = android.preference.PreferenceManager
-                    .getDefaultSharedPreferences(this)
-                    .getBoolean("hide_living_being_emoji", false);
-            // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
-            KhandaqEmojiShown.setHidesLivingBeings(MainActivity.PREF__hide_living_being_emoji);
+            AppSettings.loadHideLivingBeings(PreferenceManager.getDefaultSharedPreferences(this));
             com.vanniktech.emoji.EmojiManager.install(new KhandaqGoogleEmojiProvider());
         }
         catch (Throwable ignored)

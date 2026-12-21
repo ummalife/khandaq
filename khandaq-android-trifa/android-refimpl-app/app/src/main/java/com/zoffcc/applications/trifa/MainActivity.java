@@ -230,14 +230,11 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_T
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.DELETE_SQL_AND_VFS_ON_ERROR;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.FRIEND_AVATAR_FILENAME;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_INIT_PLAY_DELAY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_MIN_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_MIN_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GROUP_ID_LENGTH;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.HIGHER_GLOBAL_AUDIO_BITRATE;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.LOWER_GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOWER_GLOBAL_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOWER_NGC_VIDEO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOWER_NGC_VIDEO_QUANTIZER;
@@ -245,7 +242,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.MAX_ALLOWED_INCOMING_FI
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_GROUP_SYNC_DOUBLE_INTERVAL_SECS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_SYNC_DOUBLE_INTERVAL_SECS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.NGC_AUDIO_BITRATE;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_ADD;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_HOST;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_PORT;
@@ -823,10 +819,7 @@ public class MainActivity extends KqActivity
         // The provider fixes its category list at install time, and the settings below are read after
         // this point — so the preference has to be loaded here or the filter stays off until the user
         // toggles the switch again (it looked like the setting had been forgotten across a restart).
-        PREF__hide_living_being_emoji = PreferenceManager.getDefaultSharedPreferences(this)
-                .getBoolean("hide_living_being_emoji", false);
-        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
-        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
+        AppSettings.loadHideLivingBeings(PreferenceManager.getDefaultSharedPreferences(this));
         EmojiManager.install(new KhandaqGoogleEmojiProvider());
         // EmojiManager.install(new com.vanniktech.emoji.twitter.TwitterEmojiProvider());
 
@@ -1012,104 +1005,9 @@ public class MainActivity extends KqActivity
         }
 
         // prefs ----------
-        PREF__UV_reversed = settings.getBoolean("video_uv_reversed", true);
-        PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
-        // KHANDAQ (sounds v2, 30.11): khandaq_vibration, made once from this old switch (docs/SOUNDS.md, rule 12).
-        KhandaqVibration.load(settings);
-        PREF__notification_level = NotificationPreference.level(settings);
-        PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
-        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
-        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
-        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting and Colored names in groups.
-        ChatWordsLook.read(settings);
-        PREF__notification = settings.getBoolean("notifications_new_message", true);
-        PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
-        PREF__fps_half = settings.getBoolean("fps_half", false);
-        PREF__h264_encoder_use_intra_refresh = settings.getBoolean("h264_encoder_use_intra_refresh", true);
-        PREF__U_keep_nospam = settings.getBoolean("U_keep_nospam", false);
-        PREF__set_fps = settings.getBoolean("set_fps", false);
-        PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
-        PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
-        PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
-        // KHANDAQ (NET-03, NET-04, batch 0.2.112): Use UDP, Use IPv6 and Find contacts on the local network, read by
-        // create_tox (jni-c-toxcore.c) as the core starts. Until this batch the library ran with UDP and the local
-        // network whenever no proxy was on, whatever the switches said; NetworkDefaults.takeSwitchesOnce puts both on
-        // once, as Khandaq ran (the migration khandaq_ngc_udp_tcp_v3 had written UDP off), before they are read.
-        NetworkDefaults.takeSwitchesOnce(settings);
-        PREF__local_discovery_enabled = settings.getBoolean(NetworkDefaults.LAN, true);
-        PREF__ipv6_enabled = settings.getBoolean(NetworkDefaults.IPV6, true);
-        PREF__force_udp_only = settings.getBoolean("force_udp_only", false);
-        PREF__use_incognito_keyboard = settings.getBoolean("use_incognito_keyboard", true);
-        PREF__speakerphone_tweak = settings.getBoolean("speakerphone_tweak", false);
-        PREF__mic_gain_factor_toggle = settings.getBoolean("mic_gain_factor_toggle", false);
-        PREF__window_security = settings.getBoolean("window_security", false);
-        PREF__send_read_receipts = settings.getBoolean("pref_send_read_receipts", true);
-        PREF__use_native_audio_play = settings.getBoolean("X_use_native_audio_play", true);
-        PREF__use_H264_hw_encoding = settings.getBoolean("use_H264_hw_encoding", false);
-
-        try
-        {
-            if (settings.getString("X_battery_saving_timeout", "15").compareTo("15") == 0)
-            {
-                PREF__X_battery_saving_timeout = 15;
-            }
-            else
-            {
-                PREF__X_battery_saving_timeout = Integer.parseInt(settings.getString("X_battery_saving_timeout", "15"));
-                HelperGeneric.logI(TAG, "PREF__X_battery_saving_timeout:1:=" + PREF__X_battery_saving_timeout);
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_battery_saving_timeout = 15;
-        }
-
-        // KHANDAQ (NET-03, batch 0.2.112): the library takes Use UDP as set (never through a proxy). NGC public-group
-        // discovery (the onion DHT announce-lookup a join by chat ID depends on) needs UDP, and pure-TCP discovery is an
-        // unsolved toxcore-level gap: with UDP off, or on a network that blocks it (HelperGroup.maybe_hint_udp_blocked),
-        // a join by ID cannot complete and an invitation from a contact is the way in. The migration
-        // khandaq_ngc_udp_tcp_v3 that wrote it off, when nothing read it, is taken back once (NetworkDefaults).
-        PREF__udp_enabled = settings.getBoolean(NetworkDefaults.UDP, true) ? 1 : 0;
-
-        try
-        {
-            // KHANDAQ: best-out-of-the-box default — HIGH video-call quality (was Med). Not exposed in the
-            // UI, so this is effectively the default for everyone. The network layer still caps the bitrate
-            // per connection (Wi-Fi/cellular/3G), so this only raises quality where the link can carry it.
-            PREF__video_call_quality = Integer.parseInt(settings.getString("video_call_quality", "2"));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__video_call_quality = 2;
-        }
-
-
-        try
-        {
-            // KHANDAQ: best-out-of-the-box default — HIGHEST voice-call audio quality (Opus 64 kbps, was
-            // ~20). Tiny bandwidth cost, clearly better call clarity.
-            PREF__higher_audio_quality = Integer.parseInt(settings.getString("higher_audio_quality", "2"));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__higher_audio_quality = 2;
-        }
-
-        if (PREF__higher_audio_quality == 2)
-        {
-            GLOBAL_AUDIO_BITRATE = HIGHER_GLOBAL_AUDIO_BITRATE;
-        }
-        else if (PREF__higher_audio_quality == 1)
-        {
-            GLOBAL_AUDIO_BITRATE = NORMAL_GLOBAL_AUDIO_BITRATE;
-        }
-        else
-        {
-            GLOBAL_AUDIO_BITRATE = LOWER_GLOBAL_AUDIO_BITRATE;
-        }
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): the settings, read in one place (AppSettings), as
+        // onResume reads them again.
+        AppSettings.load(this, settings);
 
         // ------- access the clipboard -------
         clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -1253,189 +1151,6 @@ public class MainActivity extends KqActivity
         HelperGeneric.logI(TAG, "PREF__UV_reversed:2=" + PREF__UV_reversed);
         HelperGeneric.logI(TAG, "PREF__notification_sound:2=" + PREF__notification_sound);
         HelperGeneric.logI(TAG, "PREF__notification_vibrate:2=" + PREF__notification_vibrate);
-
-        try
-        {
-            if (settings.getString("min_audio_samplingrate_out", "8000").compareTo("Auto") == 0)
-            {
-                PREF__min_audio_samplingrate_out = 8000;
-            }
-            else
-            {
-                PREF__min_audio_samplingrate_out = Integer.parseInt(
-                        settings.getString("min_audio_samplingrate_out", "" + MIN_AUDIO_SAMPLINGRATE_OUT));
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__min_audio_samplingrate_out = MIN_AUDIO_SAMPLINGRATE_OUT;
-        }
-
-        // ------- FIXED -------
-        PREF__min_audio_samplingrate_out = SAMPLE_RATE_FIXED;
-        // ------- FIXED -------
-
-        try
-        {
-            PREF__allow_screen_off_in_audio_call = settings.getBoolean("allow_screen_off_in_audio_call", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_screen_off_in_audio_call = true;
-        }
-
-        try
-        {
-            // KHANDAQ (SET-10, docs/LARGE-FILES.md section 2): the three older switches of Advanced go into the one
-            // choice, once, before it is read (AutoDownloadPreference.mergeOlderSwitchesOnce).
-            AutoDownloadPreference.mergeOlderSwitchesOnce(settings);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
-        try
-        {
-            PREF__attachment_download_mode = settings.getInt("attachment_download_mode", 2);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__attachment_download_mode = 2;
-        }
-
-        try
-        {
-            PREF__X_zoom_incoming_video = settings.getBoolean("X_zoom_incoming_video", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_zoom_incoming_video = false;
-        }
-
-        try
-        {
-            PREF__X_audio_recording_frame_size = Integer.parseInt(
-                    settings.getString("X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
-        }
-
-        // ------- FIXED -------
-        PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
-        // ------- FIXED -------
-
-        try
-        {
-            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 0));
-            if (PREF__video_cam_resolution > 1)
-            {
-                // KHANDAQ (calls, VI2): Full HD went; a saved one is HD, in the list of Settings too.
-                PREF__video_cam_resolution = 1;
-                settings.edit().putString("video_cam_resolution", "1").apply();
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__video_cam_resolution = 0;
-        }
-
-        HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
-
-        // KHANDAQ (task 16, stage 4): the text size belongs to the profile (ProfileAppearance); global_font_size is
-        // read once into it and never again. The older layouts take the old size nearest to the profile's.
-        PREF__global_font_size = KqTypeScale.androidStep(ProfileAppearance.messageSize());
-
-        PREF__camera_get_preview_format = settings.getString("camera_get_preview_format", "YV12");
-
-
-        try
-        {
-            PREF__compact_friendlist = settings.getBoolean("compact_friendlist", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__compact_friendlist = false;
-        }
-
-        try
-        {
-            PREF__allow_file_sharing_to_trifa_via_intent = settings.getBoolean("allow_file_sharing_to_trifa_via_intent",
-                                                                               true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_file_sharing_to_trifa_via_intent = true;
-        }
-
-        try
-        {
-            PREF__allow_open_encrypted_file_via_intent = settings.getBoolean("allow_open_encrypted_file_via_intent",
-                                                                             false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_open_encrypted_file_via_intent = false;
-        }
-
-        PREF__compact_chatlist = true;
-
-        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): the two old switches of third-party push relays (ntfy and
-        // UnifiedPush, Mozilla) turn nothing on any more; a value an older version or a restore left is removed.
-        PushUrlValidator.forgetOldThirdPartySwitches(settings);
-
-        try
-        {
-            PREF__use_push_service = PushServicePreference.load(settings);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__use_push_service = PushServicePreference.DEFAULT;
-        }
-
-        try
-        {
-            PREF__gainprocessing_active = settings.getBoolean("gainprocessing_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__gainprocessing_active = true;
-        }
-
-        try
-        {
-            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__rnnoise_active = true;
-        }
-
-        try
-        {
-            PREF__use_software_aec = settings.getBoolean("aec_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__use_software_aec = true;
-        }
-
-        //    PREF__use_camera_x = false;
 
         // prefs ----------
 
@@ -3975,148 +3690,19 @@ public class MainActivity extends KqActivity
 
         // prefs ----------
         SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(this);
-        PREF__UV_reversed = settings.getBoolean("video_uv_reversed", true);
-        PREF__notification_sound = settings.getBoolean("notifications_new_message_sound", true);
-        KhandaqVibration.load(settings);
-        PREF__notification_level = NotificationPreference.level(settings);
-        PREF__hide_living_being_emoji = settings.getBoolean("hide_living_being_emoji", false);
-        // KHANDAQ (task 27): what draws reads it there (docs/DESIGN-emoji.md).
-        KhandaqEmojiShown.setHidesLivingBeings(PREF__hide_living_being_emoji);
-        // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting and Colored names in groups.
-        ChatWordsLook.read(settings);
-        PREF__notification = settings.getBoolean("notifications_new_message", true);
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): the settings as onCreateContinue reads them, and
+        // those only this return reads.
+        AppSettings.load(this, settings);
+        AppSettings.loadOnResume(settings);
         if ((nmn3 != null) && (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O))
         {
             HelperMsgNotification.ensure_notification_channels(this, nmn3);
         }
-        PREF__software_echo_cancel = settings.getBoolean("software_echo_cancel", false);
-        PREF__fps_half = settings.getBoolean("fps_half", false);
-        PREF__h264_encoder_use_intra_refresh = settings.getBoolean("h264_encoder_use_intra_refresh", true);
-        PREF__U_keep_nospam = settings.getBoolean("U_keep_nospam", false);
-        PREF__set_fps = settings.getBoolean("set_fps", false);
-        PREF__conference_show_system_messages = settings.getBoolean("conference_show_system_messages", false);
-        PREF__X_battery_saving_mode = settings.getBoolean("X_battery_saving_mode", false);
-        PREF__X_misc_button_enabled = settings.getBoolean("X_misc_button_enabled", false);
-        // KHANDAQ (NET-03, NET-04, batch 0.2.112): Use UDP, Use IPv6 and Find contacts on the local network, read by
-        // create_tox (jni-c-toxcore.c) as the core starts. Until this batch the library ran with UDP and the local
-        // network whenever no proxy was on, whatever the switches said; NetworkDefaults.takeSwitchesOnce puts both on
-        // once, as Khandaq ran (the migration khandaq_ngc_udp_tcp_v3 had written UDP off), before they are read.
-        NetworkDefaults.takeSwitchesOnce(settings);
-        PREF__local_discovery_enabled = settings.getBoolean(NetworkDefaults.LAN, true);
-        PREF__ipv6_enabled = settings.getBoolean(NetworkDefaults.IPV6, true);
-        PREF__force_udp_only = settings.getBoolean("force_udp_only", false);
-        PREF__use_incognito_keyboard = settings.getBoolean("use_incognito_keyboard", true);
-        PREF__speakerphone_tweak = settings.getBoolean("speakerphone_tweak", false);
-        PREF__mic_gain_factor_toggle = settings.getBoolean("mic_gain_factor_toggle", false);
-        PREF__window_security = settings.getBoolean("window_security", false);
-        PREF__send_read_receipts = settings.getBoolean("pref_send_read_receipts", true);
-        PREF__use_native_audio_play = settings.getBoolean("X_use_native_audio_play", true);
-        PREF__tox_set_do_not_sync_av = settings.getBoolean("X_tox_set_do_not_sync_av", false);
-        PREF__use_H264_hw_encoding = settings.getBoolean("use_H264_hw_encoding", false);
 
         // reset trigger for throttled saving
         update_savedata_file_wrapper_throttled_last_trigger_ts = 0;
 
         remove_all_progressDialogs();
-
-        try
-        {
-            if (settings.getString("X_battery_saving_timeout", "15").compareTo("15") == 0)
-            {
-                PREF__X_battery_saving_timeout = 15;
-            }
-            else
-            {
-                PREF__X_battery_saving_timeout = Integer.parseInt(settings.getString("X_battery_saving_timeout", "15"));
-                HelperGeneric.logI(TAG, "PREF__X_battery_saving_timeout:2:=" + PREF__X_battery_saving_timeout);
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_battery_saving_timeout = 15;
-        }
-
-        try
-        {
-            PREF__X_eac_delay_ms = Integer.parseInt(settings.getString("X_eac_delay_ms_2", "80"));
-        }
-        catch (Exception e)
-        {
-            PREF__X_eac_delay_ms = 80;
-            e.printStackTrace();
-        }
-
-        try
-        {
-            int temp = Integer.parseInt(settings.getString("message_paging_num_msgs_per_page", "50"));
-
-            // HINT: sanity check pref value
-            if ((temp < 0) || (temp > 999))
-            {
-                temp = 50;
-            }
-
-            PREF__message_paging_num_msgs_per_page = temp;
-
-            if (PREF__message_paging_num_msgs_per_page == 0)
-            {
-                PREF__messageview_paging = false;
-            }
-            else
-            {
-                PREF__messageview_paging = true;
-            }
-        }
-        catch (Exception e)
-        {
-            PREF__message_paging_num_msgs_per_page = 50;
-            PREF__messageview_paging = true;
-            e.printStackTrace();
-        }
-
-        // HINT: disable paging for now!!!!!!!!!!!!
-        // HINT: disable paging for now!!!!!!!!!!!!
-        // HINT: disable paging for now!!!!!!!!!!!!
-        PREF__message_paging_num_msgs_per_page = 0;
-        PREF__messageview_paging = false;
-        // HINT: disable paging for now!!!!!!!!!!!!
-        // HINT: disable paging for now!!!!!!!!!!!!
-        // HINT: disable paging for now!!!!!!!!!!!!
-
-        try
-        {
-            PREF__X_audio_play_buffer_custom = Integer.parseInt(settings.getString("X_audio_play_buffer_custom", "0"));
-        }
-        catch (Exception e)
-        {
-            PREF__X_audio_play_buffer_custom = 0;
-            e.printStackTrace();
-        }
-
-
-        try
-        {
-            PREF_mic_gain_factor = (float) (settings.getInt("mic_gain_factor", 1));
-            HelperGeneric.logI(TAG, "PREF_mic_gain_factor:1=" + PREF_mic_gain_factor);
-            // PREF_mic_gain_factor = PREF_mic_gain_factor + 1.0f;
-
-            if (PREF_mic_gain_factor < 1.0f)
-            {
-                PREF_mic_gain_factor = 1.0f;
-            }
-            else if (PREF_mic_gain_factor > 30.0f)
-            {
-                PREF_mic_gain_factor = 30.0f;
-            }
-            HelperGeneric.logI(TAG, "PREF_mic_gain_factor:2=" + PREF_mic_gain_factor);
-        }
-        catch (Exception e)
-        {
-            PREF_mic_gain_factor = 1.0f;
-            HelperGeneric.logI(TAG, "PREF_mic_gain_factor:E=" + PREF_mic_gain_factor);
-            e.printStackTrace();
-        }
 
         if ((PREF__U_keep_nospam == true) && (top_imageview2 != null))
         {
@@ -4220,151 +3806,8 @@ public class MainActivity extends KqActivity
         {
         }
 
-
-        // KHANDAQ (NET-03, batch 0.2.112): the library takes Use UDP as set (never through a proxy). NGC public-group
-        // discovery (the onion DHT announce-lookup a join by chat ID depends on) needs UDP, and pure-TCP discovery is an
-        // unsolved toxcore-level gap: with UDP off, or on a network that blocks it (HelperGroup.maybe_hint_udp_blocked),
-        // a join by ID cannot complete and an invitation from a contact is the way in. The migration
-        // khandaq_ngc_udp_tcp_v3 that wrote it off, when nothing read it, is taken back once (NetworkDefaults).
-        PREF__udp_enabled = settings.getBoolean(NetworkDefaults.UDP, true) ? 1 : 0;
-
-        try
-        {
-            // KHANDAQ: best-out-of-the-box default — HIGH video-call quality (was Med). Not exposed in the
-            // UI, so this is effectively the default for everyone. The network layer still caps the bitrate
-            // per connection (Wi-Fi/cellular/3G), so this only raises quality where the link can carry it.
-            PREF__video_call_quality = Integer.parseInt(settings.getString("video_call_quality", "2"));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__video_call_quality = 2;
-        }
-
-        try
-        {
-            // KHANDAQ: best-out-of-the-box default — HIGHEST voice-call audio quality (Opus 64 kbps, was
-            // ~20). Tiny bandwidth cost, clearly better call clarity.
-            PREF__higher_audio_quality = Integer.parseInt(settings.getString("higher_audio_quality", "2"));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__higher_audio_quality = 2;
-        }
-
-        if (PREF__higher_audio_quality == 2)
-        {
-            GLOBAL_AUDIO_BITRATE = HIGHER_GLOBAL_AUDIO_BITRATE;
-        }
-        else if (PREF__higher_audio_quality == 1)
-        {
-            GLOBAL_AUDIO_BITRATE = NORMAL_GLOBAL_AUDIO_BITRATE;
-        }
-        else
-        {
-            GLOBAL_AUDIO_BITRATE = LOWER_GLOBAL_AUDIO_BITRATE;
-        }
-
-        try
-        {
-            if (settings.getString("min_audio_samplingrate_out", "8000").compareTo("Auto") == 0)
-            {
-                PREF__min_audio_samplingrate_out = 8000;
-            }
-            else
-            {
-                PREF__min_audio_samplingrate_out = Integer.parseInt(
-                        settings.getString("min_audio_samplingrate_out", "" + MIN_AUDIO_SAMPLINGRATE_OUT));
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__min_audio_samplingrate_out = MIN_AUDIO_SAMPLINGRATE_OUT;
-        }
-
-        // ------- FIXED -------
-        PREF__min_audio_samplingrate_out = SAMPLE_RATE_FIXED;
-        // ------- FIXED -------
-
-
         HelperGeneric.logI(TAG, "PREF__UV_reversed:2=" + PREF__UV_reversed);
         HelperGeneric.logI(TAG, "PREF__min_audio_samplingrate_out:2=" + PREF__min_audio_samplingrate_out);
-
-        try
-        {
-            PREF__allow_screen_off_in_audio_call = settings.getBoolean("allow_screen_off_in_audio_call", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_screen_off_in_audio_call = true;
-        }
-
-        try
-        {
-            // KHANDAQ (SET-10, docs/LARGE-FILES.md section 2): the three older switches of Advanced go into the one
-            // choice, once, before it is read (AutoDownloadPreference.mergeOlderSwitchesOnce).
-            AutoDownloadPreference.mergeOlderSwitchesOnce(settings);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
-        try
-        {
-            PREF__attachment_download_mode = settings.getInt("attachment_download_mode", 2);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__attachment_download_mode = 2;
-        }
-
-        try
-        {
-            PREF__X_zoom_incoming_video = settings.getBoolean("X_zoom_incoming_video", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_zoom_incoming_video = false;
-        }
-
-        try
-        {
-            PREF__X_audio_recording_frame_size = Integer.parseInt(
-                    settings.getString("X_audio_recording_frame_size", "" + FRAME_SIZE_FIXED));
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
-        }
-
-        // ------- FIXED -------
-        PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;
-        // ------- FIXED -------
-
-        try
-        {
-            PREF__video_cam_resolution = Integer.parseInt(settings.getString("video_cam_resolution", "" + 0));
-            if (PREF__video_cam_resolution > 1)
-            {
-                // KHANDAQ (calls, VI2): Full HD went; a saved one is HD, in the list of Settings too.
-                PREF__video_cam_resolution = 1;
-                settings.edit().putString("video_cam_resolution", "1").apply();
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__video_cam_resolution = 0;
-        }
-
-        HelperGeneric.applyGlobalVideoBitrateFromPrefs(this);
 
         // KHANDAQ (task 16, stage 2): the mode of the open profile (ProfileAppearance), not the shared preferences. Before
         // the profile opens it is left as it is: the profile's own comes in with its database.
@@ -4401,69 +3844,6 @@ public class MainActivity extends KqActivity
             }
         }
 
-        // KHANDAQ (task 16, stage 4): the text size belongs to the profile (ProfileAppearance); global_font_size is
-        // read once into it and never again. The older layouts take the old size nearest to the profile's.
-        PREF__global_font_size = KqTypeScale.androidStep(ProfileAppearance.messageSize());
-
-        PREF__camera_get_preview_format = settings.getString("camera_get_preview_format", "YV12");
-
-        try
-        {
-            PREF__compact_friendlist = settings.getBoolean("compact_friendlist", false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__compact_friendlist = false;
-        }
-
-        try
-        {
-            PREF__allow_file_sharing_to_trifa_via_intent = settings.getBoolean("allow_file_sharing_to_trifa_via_intent",
-                                                                               true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_file_sharing_to_trifa_via_intent = true;
-        }
-
-        try
-        {
-            PREF__allow_open_encrypted_file_via_intent = settings.getBoolean("allow_open_encrypted_file_via_intent",
-                                                                             false);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__allow_open_encrypted_file_via_intent = false;
-        }
-
-        PREF__compact_chatlist = true;
-
-        // KHANDAQ (NOT-03, docs/WAKE.md A3, 15.12.2026): the two old switches of third-party push relays (ntfy and
-        // UnifiedPush, Mozilla) turn nothing on any more; a value an older version or a restore left is removed.
-        PushUrlValidator.forgetOldThirdPartySwitches(settings);
-
-        try
-        {
-            PREF__use_push_service = PushServicePreference.load(settings);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__use_push_service = PushServicePreference.DEFAULT;
-        }
-
-        try
-        {
-            PREF__gainprocessing_active = settings.getBoolean("gainprocessing_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__gainprocessing_active = true;
-        }
         if (PREF__gainprocessing_active)
         {
             set_gainprocessing_active(1);
@@ -4471,26 +3851,6 @@ public class MainActivity extends KqActivity
         else
         {
             set_gainprocessing_active(0);
-        }
-
-        try
-        {
-            PREF__rnnoise_active = settings.getBoolean("rnnoise_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__rnnoise_active = true;
-        }
-
-        try
-        {
-            PREF__use_software_aec = settings.getBoolean("aec_active", true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            PREF__use_software_aec = true;
         }
         if (PREF__rnnoise_active)
         {

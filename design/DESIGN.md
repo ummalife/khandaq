@@ -650,6 +650,66 @@ its rule in `tokens.json`):
   marks on the plate keep their colours, the checks are `ink-2`. Android draws these larger already
   (`is_sticker_style_emoji_message`); iOS and the desktop take the same rule. There are no stickers on the
   wire; if they come, they follow this rule.
+- **The history of an edit (inbox #185, 21.12.2026).** A tester found the 48 hours to edit long and asked to see
+  what a message said before, as in Telegram. The 48 hours stay (MSG-03, docs/MESSAGE-TIME-AND-EDITS.md section 3);
+  a tap on "edited" shows the words the message had before.
+  - **What is kept:** each device keeps, for each message of its log, the words an edit replaced, each time one
+    does: an edit of ours as it is made (as the packet goes; a note of Saved Messages too), and one of theirs as it
+    comes, of a person, of a member and of a hidden member alike (their edits apply to what is stored,
+    docs/DESIGN-group-mentions-hidden.md section 3.3, rule 4). The words are kept once the edit is stored, never
+    for an edit that failed. With the words the moment they were written: the original's, the moment the bubble
+    dates the message by (docs/MESSAGE-TIME-AND-EDITS.md section 2.4); an earlier edit's, the time its packet said.
+    The versions are in the order they were kept, never sorted by their moments, which two clocks may disagree on.
+    An edit that came before its message keeps the message's own words as the original. Nothing goes over the
+    wire: the words are those this device held, so an edit made twice while the other side was away reaches them
+    once, and their history holds the original alone. An edit that changes nothing (its words, its time) keeps
+    nothing; a text changed before it left has no mark and no history, as nobody saw the words before.
+  - **Bounded:** a message keeps at most 20 versions and 32 KiB of their words (UTF-8). Past either, the oldest go
+    first, but never the original nor the newest. An edit over the wire holds at most 1300 bytes, so the 20 bind
+    first; the 32 KiB bind for the long texts, a first text that came in parts and the notes of Saved Messages, of
+    which the original and the newest stay whole. Where versions in between went, the sheet says so in one line in
+    their place, "Some versions in between were not kept."
+  - **The sheet:** a tap on "edited" opens a sheet from below titled Edit history: the versions newest first, the
+    words as they are now at the top, each under its moment as the line under the menu writes it ("today at
+    07:00"), in `caption` and `ink-2`; the last one, the first words, says Original before its moment. The words of
+    a version are those its bubble showed (no header of a reply, no block of mentions, no line of a forward; a place
+    by its coordinates), whole, however long, and drawn as the reader of a long text draws them: at the message
+    size, with their formatting, their emoji and their links. A long press on them copies them whole. A message
+    edited before this version of the app has no versions kept: the sheet holds its words now and one line, "Earlier
+    versions of this message were not kept on this device."; the same line closes a list whose first words were not
+    kept. The list scrolls under the title when it is long. The sheet closes when its message goes.
+  - **The mark** takes a tap where it stands, for the words of a text and of a caption, an album's too. Its target
+    is grown to the platform's (`size-target-android`, 48; `size-target-ios`, 44) within the row of its message and
+    moves nothing: what takes a tap of its own there keeps it, a link of the words, a reaction, a quote, a picture,
+    Read more. While messages are being selected a tap picks the message, as anywhere in its row. The screen reader
+    reads it as a button, "edited", with the hint Edit history. A long press on it is the message's.
+  - **Every way a message goes takes its history with it.** The versions are rows of a table of the profile's
+    database, beside the messages and named by the message's row, and a trigger of the database deletes them in
+    the statement that deletes the row. So every way that deletes rows takes them, one message or a chat's
+    thousands alike: Delete for me; Delete for everyone, ours as it goes and theirs as it comes, in a chat or a
+    group; the end of the auto-delete timer; Clear history; Delete chat; Delete contact, and Block, which takes the
+    chat as Delete contact does; Delete group (a group only left keeps its log until it is deleted, and the
+    versions with it); Remove system messages. The ways that delete no row
+    take the table: a profile imported over this one empties it with the messages; Delete profile and Erase
+    everything (the PIN's too) delete the database file it is in, and nothing of it is kept anywhere else (no
+    preferences, no files); a restore puts in place a database the backup builds, whose table starts empty; Delete
+    this space takes that space's database. A step of the database that builds a table of messages again drops
+    its trigger: each start sets the triggers again where missing, before anything is deleted, and deletes the
+    versions whose message is gone.
+  - **A message deleted for everyone never shows its earlier words:** Android deletes its row, and a reply to it
+    says only that it was deleted, so its versions went with it, and an open sheet of it closes. No way of Android
+    writes a service line over a message's words: the rows whose words change without an edit (the line of a file
+    as it comes, the parts a long text is cut into before it leaves, a text changed before it left) are no edited
+    text; they carry no mark and keep no versions.
+  - **Not in the profile backup.** The words an edit replaced are words their author took back, and the backup
+    keeps out what was taken back, as it keeps out a deleted message (docs/PROFILE-BACKUP.md section 5); they are
+    this device's record of what it saw replaced, not the same on two devices, as the place a chat was left at
+    is not; and the format three clients write and read stays as it is. A message restored keeps its "edited",
+    and its sheet says the one line.
+  - **Coming from the version before:** step 10258 of the database adds the table, empty. A message edited before
+    keeps its mark; its sheet holds its words now and the one line, until its next edit, after which it holds the
+    words that edit replaced over the line.
+  - **Where:** Android first (`EditHistoryBook`, `AirEditHistory`); iOS and the desktop next (PARITY MSG-42).
 
 #### Pictures, files, voice, calls, places
 

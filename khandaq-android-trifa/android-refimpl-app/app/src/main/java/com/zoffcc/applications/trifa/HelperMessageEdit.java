@@ -213,11 +213,14 @@ public class HelperMessageEdit
         }
         try
         {
+            // KHANDAQ (inbox #185): the words it replaces are kept on this device once it took (EditHistoryBook).
+            final EditHistoryBook.Was was = EditHistoryBook.was(m);
             orma.updateMessage().idEq(m.id).
                     text(newText).
                     edited(true).
                     edited_timestamp(editTs).
                     execute();
+            EditHistoryBook.keep(was, newText);
             m.text = newText;
             m.edited = true;
             m.edited_timestamp = editTs;
@@ -239,12 +242,15 @@ public class HelperMessageEdit
         try
         {
             final long editTs = System.currentTimeMillis() / 1000;
+            // KHANDAQ (inbox #185): the words it replaces are kept on this device once it took (EditHistoryBook).
+            final EditHistoryBook.Was was = EditHistoryBook.was(m);
             orma.updateMessage().idEq(m.id).
                     text(newText).
                     edited(true).
                     edited_timestamp(editTs).
                     edit_pending(true).
                     execute();
+            EditHistoryBook.keep(was, newText);
             m.text = newText;
             m.edited = true;
             m.edited_timestamp = editTs;
@@ -412,11 +418,14 @@ public class HelperMessageEdit
                 return;
             }
 
+            // KHANDAQ (inbox #185): the words it replaces are kept on this device, a hidden member's too.
+            final EditHistoryBook.Was was = EditHistoryBook.was(gm);
             orma.updateGroupMessage().idEq(gm.id).
                     text(newText).
                     edited(true).
                     edited_timestamp(editTs).
                     execute();
+            EditHistoryBook.keep(was, newText);
             gm.text = newText;
             gm.edited = true;
             gm.edited_timestamp = editTs;
@@ -436,12 +445,15 @@ public class HelperMessageEdit
         try
         {
             final long editTs = System.currentTimeMillis() / 1000;
+            // KHANDAQ (inbox #185): the words it replaces are kept on this device once it took (EditHistoryBook).
+            final EditHistoryBook.Was was = EditHistoryBook.was(gm);
             orma.updateGroupMessage().idEq(gm.id).
                     text(newText).
                     edited(true).
                     edited_timestamp(editTs).
                     edit_pending(true).
                     execute();
+            EditHistoryBook.keep(was, newText);
             gm.text = newText;
             gm.edited = true;
             gm.edited_timestamp = editTs;
@@ -1214,11 +1226,14 @@ public class HelperMessageEdit
         try
         {
             final long editTs = System.currentTimeMillis() / 1000;
+            // KHANDAQ (inbox #185): a note of Saved Messages keeps its words before too (EditHistoryBook).
+            final EditHistoryBook.Was was = EditHistoryBook.was(m);
             orma.updateMessage().idEq(m.id).
                     text(newText).
                     edited(true).
                     edited_timestamp(editTs).
                     execute();
+            EditHistoryBook.keep(was, newText);
             m.text = newText;
             m.edited = true;
             m.edited_timestamp = editTs;

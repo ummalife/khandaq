@@ -686,4 +686,8 @@
     <string name="air_join_how">A ó rí ẹgbẹ́ náà ní kété tí ọ̀kan nínú àwọn ọmọ ẹgbẹ́ rẹ̀ bá wà lórí ayélujára. Tí olùbásọ̀rọ̀ yín kan bá wà lára wọn, Khandaq yóò ní kí ó fi ìkésíni ránṣẹ́ sí yín.</string>
     <string name="air_join_why_key">Ẹ kọ́kọ́ tẹ kọ́kọ́rọ́ ẹgbẹ́</string>
     <string name="air_reaction_who_reacted">Àwọn tó fi àmì ìmọ̀lára sí i</string>
+    <string name="air_edit_history_title">Ìtàn àtúnṣe</string>
+    <string name="air_edit_history_original">Ìfiránṣẹ́ àkọ́kọ́, %1$s</string>
+    <string name="air_edit_history_gap">A kò tọ́jú àwọn ẹ̀yà kan tó wà láàárín.</string>
+    <string name="air_edit_history_not_kept">A kò tọ́jú àwọn ẹ̀yà ìṣáájú ti ìfiránṣẹ́ yìí sórí ẹ̀rọ yìí.</string>
 </resources>

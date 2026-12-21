@@ -700,4 +700,8 @@
     <string name="air_join_how">Grup, üyelerinden biri çevrimiçi olunca bulunur. Aralarında kişilerinizden biri varsa Khandaq ondan size davet göndermesini ister.</string>
     <string name="air_join_why_key">Önce grup anahtarı</string>
     <string name="air_reaction_who_reacted">Kim tepki verdi</string>
+    <string name="air_edit_history_title">Düzenleme geçmişi</string>
+    <string name="air_edit_history_original">Orijinal, %1$s</string>
+    <string name="air_edit_history_gap">Aradaki bazı sürümler saklanmadı.</string>
+    <string name="air_edit_history_not_kept">Bu mesajın önceki sürümleri bu cihazda saklanmadı.</string>
 </resources>

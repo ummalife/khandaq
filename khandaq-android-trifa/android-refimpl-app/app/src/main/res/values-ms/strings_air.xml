@@ -686,4 +686,8 @@
     <string name="air_join_how">Kumpulan akan ditemui sebaik sahaja salah seorang ahlinya dalam talian. Jika kenalan anda salah seorang daripada mereka, Khandaq meminta mereka menghantar jemputan kepada anda.</string>
     <string name="air_join_why_key">Kunci kumpulan dahulu</string>
     <string name="air_reaction_who_reacted">Siapa yang memberi reaksi</string>
+    <string name="air_edit_history_title">Sejarah suntingan</string>
+    <string name="air_edit_history_original">Versi asal, %1$s</string>
+    <string name="air_edit_history_gap">Beberapa versi di antaranya tidak disimpan.</string>
+    <string name="air_edit_history_not_kept">Versi terdahulu mesej ini tidak disimpan pada peranti ini.</string>
 </resources>

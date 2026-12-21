@@ -8,6 +8,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -75,6 +76,9 @@ public class AirBubbleRow extends LinearLayout
     private int margin;
     private int widest;
     private final Rect bubbleBox = new Rect();
+    /** Where a touch goes that came down in the target of the "edited" mark; null for every other touch. */
+    @Nullable
+    private TouchDelegate markTarget;
 
     public AirBubbleRow(final Context context)
     {
@@ -564,6 +568,36 @@ public class AirBubbleRow extends LinearLayout
     }
 
     // ---- the press ----
+
+    /**
+     * KHANDAQ (inbox #185): a touch that comes down in the target of the "edited" mark is the mark's until it lifts
+     * (AirEditHistory.targetAt). The row hands it over itself: the words around the mark take every touch on them, so a
+     * delegate of the row (View.setTouchDelegate), asked after its children, would never hear of it. In Select a tap
+     * there chooses the message, as anywhere in the row.
+     */
+    @Override
+    public boolean dispatchTouchEvent(final MotionEvent event)
+    {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN)
+        {
+            markTarget = AirBubbles.choosing(getContext())
+                         ? null : AirEditHistory.targetAt(this, (int) event.getX(), (int) event.getY());
+        }
+        if (markTarget == null)
+        {
+            return super.dispatchTouchEvent(event);
+        }
+        // A copy: the delegate moves the event it is given to the middle of the mark.
+        final MotionEvent handed = MotionEvent.obtain(event);
+        try
+        {
+            return markTarget.onTouchEvent(handed);
+        }
+        finally
+        {
+            handed.recycle();
+        }
+    }
 
     /** In Select a tap anywhere in the row chooses its message: no link, quote, reaction or Play in it takes the tap. */
     @Override

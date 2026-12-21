@@ -381,6 +381,22 @@ public class AirMessageMenuTest
                 nov, ZONE, Locale.US, en));
     }
 
+    /** KHANDAQ (inbox #185): a version in the history of an edit stands under its moment, written as a read's is. */
+    @Test
+    public void a_moment_alone_is_written_as_that_of_a_read_and_an_unknown_one_not_at_all()
+    {
+        final long now = at(2026, Calendar.DECEMBER, 21, 18, 0);
+        final AirMessageMenu.Words en = english();
+        assertEquals("today at 7:00 AM",
+                     AirMessageMenu.momentText(at(2026, Calendar.DECEMBER, 21, 7, 0), now, ZONE, Locale.US, en));
+        assertEquals("yesterday at 11:59 PM",
+                     AirMessageMenu.momentText(at(2026, Calendar.DECEMBER, 20, 23, 59), now, ZONE, Locale.US, en));
+        assertEquals("Dec 6 at 9:05 AM",
+                     AirMessageMenu.momentText(at(2026, Calendar.DECEMBER, 6, 9, 5), now, ZONE, Locale.US, en));
+        assertEquals("", AirMessageMenu.momentText(0L, now, ZONE, Locale.US, en));
+        assertEquals("", AirMessageMenu.momentText(-1L, now, ZONE, Locale.US, en));
+    }
+
     // ---- where it stands, how it moves ----
 
     @Test

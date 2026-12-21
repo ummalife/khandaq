@@ -729,6 +729,8 @@ final class AirTranscript
             views.edited.setText(R.string.message_edited_marker);
             views.edited.setVisibility(m.edited ? View.VISIBLE : View.GONE);
         }
+        // KHANDAQ (inbox #185): a tap on it shows what the message said before.
+        AirEditHistory.bindMark(views.edited, views.container, m);
         bindMore(views, cut, AirLongTextActivity.KIND_DIRECT, m.id);
 
         bindState(views, m);
@@ -1242,6 +1244,7 @@ final class AirTranscript
             views.edited.setText(R.string.message_edited_marker);
             views.edited.setVisibility(m.edited ? View.VISIBLE : View.GONE);
         }
+        AirEditHistory.bindMark(views.edited, views.container, m); // inbox #185, as in a conversation with one person
         bindMore(views, cut, AirLongTextActivity.KIND_GROUP, m.id);
         if (views.meta != null)
         {

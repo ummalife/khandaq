@@ -700,4 +700,8 @@
     <string name="air_join_how">ग्रुप तब मिलता है जब उसका कोई सदस्य ऑनलाइन हो। अगर उनमें आपका कोई संपर्क है, तो Khandaq उनसे आपको आमंत्रण भेजने को कहता है।</string>
     <string name="air_join_why_key">पहले ग्रुप की कुंजी</string>
     <string name="air_reaction_who_reacted">किसने रिएक्ट किया</string>
+    <string name="air_edit_history_title">एडिट हिस्ट्री</string>
+    <string name="air_edit_history_original">मूल मैसेज, %1$s</string>
+    <string name="air_edit_history_gap">बीच के कुछ वर्शन नहीं रखे गए।</string>
+    <string name="air_edit_history_not_kept">इस मैसेज के पहले के वर्शन इस डिवाइस पर नहीं रखे गए।</string>
 </resources>

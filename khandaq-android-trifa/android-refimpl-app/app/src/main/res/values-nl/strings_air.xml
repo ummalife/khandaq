@@ -700,4 +700,8 @@
     <string name="air_join_how">De groep wordt gevonden zodra een van de leden online is. Zit er een contact van jou bij, dan vraagt Khandaq die persoon om je een uitnodiging te sturen.</string>
     <string name="air_join_why_key">Eerst de groepssleutel</string>
     <string name="air_reaction_who_reacted">Wie heeft gereageerd</string>
+    <string name="air_edit_history_title">Bewerkingsgeschiedenis</string>
+    <string name="air_edit_history_original">Origineel, %1$s</string>
+    <string name="air_edit_history_gap">Sommige tussenliggende versies zijn niet bewaard.</string>
+    <string name="air_edit_history_not_kept">Eerdere versies van dit bericht zijn niet op dit apparaat bewaard.</string>
 </resources>

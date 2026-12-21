@@ -727,4 +727,8 @@
     <string name="air_join_how">只要有群组成员在线，就能找到这个群组。如果其中有你的联系人，Khandaq 会请对方给你发送邀请。</string>
     <string name="air_join_why_key">请先输入群组密钥</string>
     <string name="air_reaction_who_reacted">谁回应了</string>
+    <string name="air_edit_history_title">编辑历史</string>
+    <string name="air_edit_history_original">原文，%1$s</string>
+    <string name="air_edit_history_gap">中间的部分版本未保存。</string>
+    <string name="air_edit_history_not_kept">此消息的早期版本未保存在本设备上。</string>
 </resources>

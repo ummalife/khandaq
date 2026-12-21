@@ -198,10 +198,15 @@ public class AirMessageMenuWiringTest
         assertTrue(popup.contains("words.readNoTime=activity.getString(R.string.air_msg_read);"));
         assertFalse(popup.contains("R.string.air_delivery_seen"));
         assertTrue(popup.contains("words.sent=activity.getString(R.string.air_delivery_sent);"));
-        assertTrue(popup.contains("words.timePattern=MessageClock.timePattern(activity,locale);"
+        // KHANDAQ (inbox #185): a moment has its words and its patterns in one place, for the line of a read and for a
+        // version in the history of an edit (AirEditHistory).
+        assertTrue(popup.contains("words.timePattern=MessageClock.timePattern(context,locale);"
                                   + "words.dayPattern=MessageClock.dayPattern(locale,false);"
-                                  + "words.dayYearPattern=MessageClock.dayPattern(locale,true);"
-                                  + "returnAirUi.localDigits(activity,AirMessageMenu.footerText(held.footer,"));
+                                  + "words.dayYearPattern=MessageClock.dayPattern(locale,true);returnwords;}"));
+        assertInOrder(popup, "privateStringfooterText(){finaljava.util.Localelocale=AirUi.locale(activity);",
+                      "=momentWords(activity,locale);",
+                      "returnAirUi.localDigits(activity,AirMessageMenu.footerText(held.footer,",
+                      "staticAirMessageMenu.WordsmomentWords(");
         assertTrue(popup.contains("HelperMessageSeen.seenAt(m),deliveredAt(m,isText,isFile));"));
         assertTrue(popup.contains("finalbooleankept=(m.direction==1)&&(m.rcvd_timestamp>0L)&&((isText&&m.read)||isFile);"));
         assertTrue(popup.contains("caseCANCEL_SENDING:MediaAlbumActions.cancelSending(activity,held.album);end.run();"

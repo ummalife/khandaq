@@ -77,12 +77,12 @@ public class GroupPhotoWiringTest
     }
 
     @Test
-    public void the_step_of_the_database_makes_the_table_and_is_the_last()
+    public void the_step_of_the_database_makes_the_table()
     {
         final String main = bare(read(JAVA + "MainActivity.java"));
-        assertTrue(main.contains("finalstaticintORMA_CURRENT_DB_SCHEMA_VERSION=10257;"));
         assertTrue(main.contains("if(new_version==10257){run_multi_sql(GroupPhotoBook.SCHEMA_SQL);}"));
-        assertEquals(10257, AppSchemaForTest.version());
+        // Later steps may follow it (10258 adds EditHistoryBook's table).
+        assertTrue("the database has the step of the photo", AppSchemaForTest.version() >= 10257);
     }
 
     @Test

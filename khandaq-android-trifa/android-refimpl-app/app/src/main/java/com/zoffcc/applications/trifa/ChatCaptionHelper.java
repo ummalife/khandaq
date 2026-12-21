@@ -253,6 +253,8 @@ public class ChatCaptionHelper
                 final Message caption = caption_message_for_file(c, items, pos);
                 show_caption(holder.itemView, (caption == null) ? null : caption.text,
                              (caption != null) && caption.edited);
+                // KHANDAQ (inbox #185): a tap on "edited" shows what the caption said before.
+                AirEditHistory.bindCaption(holder.itemView, caption);
             }
             else
             {
@@ -428,6 +430,7 @@ public class ChatCaptionHelper
                 final GroupMessage caption = group_caption_message_for_file(c, items, pos);
                 show_caption(holder.itemView, (caption == null) ? null : caption.text,
                              (caption != null) && caption.edited);
+                AirEditHistory.bindCaption(holder.itemView, caption); // inbox #185
             }
             else
             {

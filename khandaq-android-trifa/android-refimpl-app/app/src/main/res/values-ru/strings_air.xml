@@ -769,4 +769,8 @@
     <string name="air_join_how">Группа найдётся, когда в сети будет кто-то из её участников. Если среди них есть ваш контакт, Khandaq попросит его прислать вам приглашение.</string>
     <string name="air_join_why_key">Сначала ключ группы</string>
     <string name="air_reaction_who_reacted">Кто отреагировал</string>
+    <string name="air_edit_history_title">История изменений</string>
+    <string name="air_edit_history_original">Оригинал, %1$s</string>
+    <string name="air_edit_history_gap">Часть промежуточных версий не сохранилась.</string>
+    <string name="air_edit_history_not_kept">Прежние версии этого сообщения на этом устройстве не сохранились.</string>
 </resources>

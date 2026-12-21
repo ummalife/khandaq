@@ -686,4 +686,8 @@
     <string name="air_join_how">Гурӯҳ вақте ёфт мешавад, ки яке аз аъзоёни он дар шабака бошад. Агар дар байни онҳо мухотаби шумо бошад, Khandaq аз ӯ хоҳиш мекунад, ки ба шумо даъватнома фиристад.</string>
     <string name="air_join_why_key">Аввал калиди гурӯҳ</string>
     <string name="air_reaction_who_reacted">Кӣ вокуниш нишон дод</string>
+    <string name="air_edit_history_title">Таърихи таҳрирҳо</string>
+    <string name="air_edit_history_original">Паёми аслӣ, %1$s</string>
+    <string name="air_edit_history_gap">Баъзе версияҳои мобайнӣ нигоҳ дошта нашудаанд.</string>
+    <string name="air_edit_history_not_kept">Версияҳои пештараи ин паём дар ин дастгоҳ нигоҳ дошта нашудаанд.</string>
 </resources>

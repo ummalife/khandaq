@@ -346,7 +346,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10257; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10258; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2932,6 +2932,13 @@ public class MainActivity extends KqActivity
         // the encrypted file store. The table starts empty: no group had a photo before.
         if (new_version == 10257) {
             run_multi_sql(GroupPhotoBook.SCHEMA_SQL);
+        }
+        // KHANDAQ (inbox #185, design/DESIGN.md "The history of an edit"): the words each edit of a message replaced,
+        // kept on this device (EditHistoryBook). The table starts empty: no edit before this version kept its words.
+        // Its triggers delete the versions of a message with its row; each start sets them again where missing.
+        if (new_version == 10258) {
+            run_multi_sql(EditHistoryBook.SCHEMA_SQL);
+            EditHistoryBook.setTriggers();
         }
     }
 

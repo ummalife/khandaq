@@ -700,4 +700,8 @@
     <string name="air_join_how">گروپ تب ملتا ہے جب اس کا کوئی رکن آن لائن ہو۔ اگر آپ کا کوئی رابطہ ان میں ہو تو Khandaq اس سے کہتا ہے کہ آپ کو دعوت بھیجے۔</string>
     <string name="air_join_why_key">پہلے گروپ کی کلید</string>
     <string name="air_reaction_who_reacted">کس نے ردعمل دیا</string>
+    <string name="air_edit_history_title">ترمیم کی ہسٹری</string>
+    <string name="air_edit_history_original">اصل پیغام، %1$s</string>
+    <string name="air_edit_history_gap">درمیان کے کچھ ورژن نہیں رکھے گئے۔</string>
+    <string name="air_edit_history_not_kept">اس پیغام کے پچھلے ورژن اس ڈیوائس پر نہیں رکھے گئے۔</string>
 </resources>

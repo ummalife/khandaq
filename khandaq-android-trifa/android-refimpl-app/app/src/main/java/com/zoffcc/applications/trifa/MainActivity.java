@@ -2935,9 +2935,10 @@ public class MainActivity extends KqActivity
         }
         // KHANDAQ (inbox #185, design/DESIGN.md "The history of an edit"): the words each edit of a message replaced,
         // kept on this device (EditHistoryBook). The table starts empty: no edit before this version kept its words.
-        // Its triggers, which delete the versions of a message with its row, are set at each start.
+        // Its triggers delete the versions of a message with its row; each start sets them again where missing.
         if (new_version == 10258) {
             run_multi_sql(EditHistoryBook.SCHEMA_SQL);
+            EditHistoryBook.setTriggers();
         }
     }
 

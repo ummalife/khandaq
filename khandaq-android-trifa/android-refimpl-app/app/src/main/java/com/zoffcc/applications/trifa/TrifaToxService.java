@@ -1262,11 +1262,12 @@ public class TrifaToxService extends Service
                 HelperGeneric.update_savedata_file_wrapper();
 
                 load_and_add_all_friends();
+                // KHANDAQ (inbox #185): the versions of edited messages go with their message (EditHistoryBook), from
+                // before the first deletion of this start.
+                EditHistoryBook.start();
                 // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 8): what ended while the app was not running
                 // goes now, and the next end is planned.
                 AutoDeleteFriend.start();
-                // KHANDAQ (inbox #185): the versions of edited messages go with their message (EditHistoryBook).
-                EditHistoryBook.start();
                 HelperFriend.sync_db_contacts_to_tox_core();
                 HelperFriend.repair_corrupt_friend_display_names();
                 remove_legacy_echobot_contact_if_present();

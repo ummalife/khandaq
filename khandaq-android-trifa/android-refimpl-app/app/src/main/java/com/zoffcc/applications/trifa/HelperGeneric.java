@@ -5353,6 +5353,7 @@ public class HelperGeneric
                 ChatBadgeBook.everythingGone(); // task 19 B: and the marks of the chat list
                 GroupPhotos.everythingGone(); // GROUP-PHOTO.md: and the photos of the groups
                 ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
+                EditHistoryBook.everythingGone(); // inbox #185: and the versions of edited messages
                 // PRF-02: and the pins and the played marks kept by row ids, which new rows take again
                 MessagePins.everythingGone(MessagePins.prefs(context));
                 CircleRows.everythingGone(context);

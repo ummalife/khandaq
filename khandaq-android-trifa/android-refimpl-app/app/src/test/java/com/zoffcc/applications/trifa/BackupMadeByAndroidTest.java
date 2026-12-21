@@ -213,6 +213,66 @@ public class BackupMadeByAndroidTest
         }
     }
 
+    /**
+     * KHANDAQ (inbox #185, design/DESIGN.md "The history of an edit"): the words each edit replaced, kept in the table
+     * EditHistory (a real SQLite file) for every row of the profile, stay out of a backup it makes: no line and no
+     * header holds them, and the edited message's line says only when it was edited. They are words their author took
+     * back; a restored message keeps its "edited" and no versions.
+     */
+    @Test
+    public void the_words_an_edit_replaced_stay_out_of_a_backup() throws Exception
+    {
+        final java.sql.Connection saved = com.zoffcc.applications.sorm.OrmaDatabase.sqldb;
+        final android.database.sqlite.SQLiteDatabase sql = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(
+                new File(folder.getRoot(), "main.db"), null);
+        try
+        {
+            com.zoffcc.applications.sorm.OrmaDatabase.sqldb = SqliteJdbcForTest.connection(sql, () -> {
+            });
+            for (final String one : EditHistoryBook.SCHEMA_SQL.split(";"))
+            {
+                sql.execSQL(one);
+            }
+            final String replaced = "See you at four, by the old gate";
+            for (long id = 1; id <= 12; id++)
+            {
+                EditHistoryBook.keep(EditHistoryBook.PERSON, id, replaced, T0, true, "x");
+                EditHistoryBook.keep(EditHistoryBook.GROUP, id, replaced, T0, true, "x");
+            }
+            final Context context = RuntimeEnvironment.getApplication();
+            rows(context);
+            final ByteArrayOutputStream file = new ByteArrayOutputStream();
+            final byte[] zeros = new byte[16];
+            final BackupV2.Writer writer = new BackupV2.Writer(file, PRIMITIVES, PASSWORD, zeros, zeros, 1, 8);
+            BackupExport.write(new Made(new AndroidBackupSource(context), save), new BackupExport.Choices(true, false),
+                               writer, null);
+            writer.close();
+            final Lines read = new Lines();
+            try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(file.toByteArray()),
+                                                              PRIMITIVES, PASSWORD))
+            {
+                BackupContent.read(reader, read);
+            }
+            int edited = 0;
+            for (final Map<String, Object> line : read.lines)
+            {
+                assertFalse(line.toString(), line.toString().contains("old gate"));
+                edited += line.containsKey("edited") ? 1 : 0;
+            }
+            for (final Map<String, Object> said : read.headers)
+            {
+                assertFalse(said.toString(), said.toString().contains("old gate"));
+            }
+            assertEquals("the edit's moment goes, its words before do not", 1, edited);
+            assertEquals("kept here", 1, EditHistoryBook.versions(EditHistoryBook.PERSON, 2L).size());
+        }
+        finally
+        {
+            com.zoffcc.applications.sorm.OrmaDatabase.sqldb = saved;
+            sql.close();
+        }
+    }
+
     /** The rows of the profile, as Android writes them when the messages come and go. */
     private void rows(final Context context) throws IOException
     {

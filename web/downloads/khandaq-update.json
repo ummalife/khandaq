@@ -20,20 +20,20 @@
           "version": "0.2.117"
         },
         "play": {
-          "build": 10990,
+          "build": 11000,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "الرسائل الموسومة «لم يُرسل» تُرسَل الآن من تلقاء نفسها عندما يعود الشخص إلى الاتصال. الصورة التي ترسلها لم تعد تبقى فارغة أو عالقة عند «جارٍ تجهيز الملف». «تحديد»: علامة دائرية بجانب كل رسالة، و«إعادة توجيه» و«نسخ» و«حذف» في شريط مكان حقل الكتابة. زر الرجوع يغلق البحث في المحادثة. قائمة الرسالة تنتظر حتى تختفي لوحة المفاتيح. على Android 14 وما بعده مع الوصول إلى بعض الصور فقط: مربع «اختيار المزيد» في الصور الأخيرة.",
-            "en": "Texts marked Not sent now go again by themselves when the person comes back online. A photo you send no longer stays blank or stuck on Preparing the file. Select: a round check by every message, and Forward, Copy and Delete in a bar in place of the message field. Back closes the search in a chat. The message menu waits for the keyboard to go. Android 14 and later with access to some photos only: a Select more tile in recent photos.",
-            "ru": "Сообщения с пометкой «Не отправлено» теперь уходят сами, когда собеседник снова в сети. Отправленное фото больше не остаётся пустым и не зависает на «Готовим файл». «Выделить»: круглая отметка у каждого сообщения, а «Переслать», «Копировать» и «Удалить» на панели вместо поля ввода. «Назад» закрывает поиск в чате. Меню сообщения ждёт, пока уйдёт клавиатура. Android 14 и новее с доступом только к части фото: плитка «Выбрать ещё» в недавних фото.",
-            "zh-Hans": "标记为“未发送”的消息现在会在对方重新上线时自动再次发送。你发送的照片不再空白，也不会卡在“正在准备文件”。“选择”：每条消息旁都有圆形勾选标记，“转发”“复制”“删除”位于取代输入框的栏中。返回键会关闭聊天内搜索。消息菜单会等键盘收起后再打开。Android 14 及更高版本仅允许访问部分照片时：最近照片中有“选择更多”方块。"
+            "ar": "يُفتح Khandaq من جديد على Android 9 و10، حيث كان قد يُغلق فور تشغيله. ثبّت التحديث فوق الإصدار القديم: محادثاتك وملفاتك في مكانها. الرسائل الموسومة «لم يُرسل» تُرسَل الآن من تلقاء نفسها عندما يعود الشخص إلى الاتصال. الصورة التي ترسلها لم تعد تبقى فارغة أو عالقة عند «جارٍ تجهيز الملف». «تحديد»: علامة دائرية بجانب كل رسالة، و«إعادة توجيه» و«نسخ» و«حذف» في شريط مكان حقل الكتابة. زر الرجوع يغلق البحث في المحادثة.",
+            "en": "Khandaq opens again on Android 9 and 10, where it could close right at the start. Install the update over the old version: your chats and files are in place. Texts marked Not sent now go again by themselves when the person comes back online. A photo you send no longer stays blank or stuck on Preparing the file. Select: a round check by every message, and Forward, Copy and Delete in a bar in place of the message field. Back closes the search in a chat.",
+            "ru": "Khandaq снова открывается на Android 9 и 10: там он мог закрываться сразу при запуске. Ставьте обновление поверх старой версии: ваши чаты и файлы на месте. Сообщения с пометкой «Не отправлено» теперь уходят сами, когда собеседник снова в сети. Отправленное фото больше не остаётся пустым и не зависает на «Готовим файл». «Выделить»: круглая отметка у каждого сообщения, а «Переслать», «Копировать» и «Удалить» на панели вместо поля ввода. «Назад» закрывает поиск в чате.",
+            "zh-Hans": "Khandaq 在 Android 9 和 10 上又能打开了，此前它可能一启动就关闭。请直接在旧版本上安装更新：你的聊天和文件都还在。标记为“未发送”的消息现在会在对方重新上线时自动再次发送。你发送的照片不再空白，也不会卡在“正在准备文件”。“选择”：每条消息旁都有圆形勾选标记，“转发”“复制”“删除”位于取代输入框的栏中。返回键会关闭聊天内搜索。"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.116"
+          "version": "0.2.117"
         }
       },
       "enabled": true
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797873502
+  "serial": 1797876106
 }

@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -75,6 +76,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * KHANDAQ (01.12.2026, inbox #102): the bubble of the message stands in its selected fill from the menu's coming to the
  * moment it begins to go, however it goes; an album whole (AirMenuHighlightUi). The scrim leaves the bubble out, in its
  * own shape, so it is not dimmed with the rest. A message that leaves the log takes its menu with it.
+ * <p>
+ * KHANDAQ (inbox #186, 21.12.2026): on Android 12 and later what the scrim dims is blurred as well, the bubble kept
+ * sharp in the same shape (AirMenuBlur); the blur follows the scrim's fade in and out, and goes with the window.
  */
 final class AirMessagePopup
 {
@@ -109,6 +113,14 @@ final class AirMessagePopup
     /** KHANDAQ (QA 20.12.2026): the wait of the menu for the keyboard to go, while it lasts (waitForKeyboard). */
     @Nullable
     private AirMenuAfterKeyboard keyboardWait = null;
+    /**
+     * KHANDAQ (inbox #186): the blur of what the scrim dims, from the message's light to the window's going; null
+     * before and after, and before Android 12 (AirMenuBlur.of).
+     */
+    @Nullable
+    private AirMenuBlur blur = null;
+    /** KHANDAQ (inbox #186): the blur follows the scrim on every frame of its fade, in and out. */
+    private final ValueAnimator.AnimatorUpdateListener blurFollowsDim = animation -> fadeBlur();
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
     {
         @Override
@@ -673,7 +685,8 @@ final class AirMessagePopup
         column.setAlpha(0f);
         column.setVisibility(View.VISIBLE);
         column.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
-        root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
+        root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).setUpdateListener(blurFollowsDim)
+            .start();
         column.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
     }
 
@@ -741,7 +754,8 @@ final class AirMessagePopup
         letGo();
         column.animate().cancel();
         root.animate().cancel();
-        root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow).start();
+        root.animate().alpha(0f).setDuration(motion.outMs).withEndAction(this::dismissNow)
+            .setUpdateListener(blurFollowsDim).start();
     }
 
     private void dismissNow()
@@ -760,11 +774,13 @@ final class AirMessagePopup
             // The activity went first.
             Log.i(TAG, "dismiss:EE:" + e.getMessage());
         }
+        endBlur();
     }
 
     private void onDismissed()
     {
         endKeyboardWait();
+        endBlur();
         decor.removeOnAttachStateChangeListener(decorGone);
         if (shown == this)
         {
@@ -787,6 +803,27 @@ final class AirMessagePopup
             ToolbarActionMode.clear_selection();
         }
         handled = true;
+    }
+
+    /** KHANDAQ (inbox #186): the blur, if any, as far as the scrim has come in or gone. */
+    private void fadeBlur()
+    {
+        final AirMenuBlur under = blur;
+        if (under != null)
+        {
+            under.fade(root.getAlpha());
+        }
+    }
+
+    /** KHANDAQ (inbox #186): the screen under the menu as it was, whichever way the menu went; a second time nothing. */
+    private void endBlur()
+    {
+        final AirMenuBlur under = blur;
+        blur = null;
+        if (under != null)
+        {
+            under.clear();
+        }
     }
 
     // ---- the message in the selected fill (inbox #102) ----
@@ -815,6 +852,8 @@ final class AirMessagePopup
                 lit.watch(changes);
                 decor.getViewTreeObserver().addOnPreDrawListener(follow);
                 root.getViewTreeObserver().addOnPreDrawListener(follow);
+                // KHANDAQ (inbox #186): what the scrim dims is blurred as well, the lit bubbles kept sharp (cutScrim).
+                blur = AirMenuBlur.of(activity, list);
             }
         }
         catch (Exception e)
@@ -892,8 +931,18 @@ final class AirMessagePopup
             final AirMenuHighlightUi.Cutout light = AirMenuHighlightUi.seen(list.getChildAt(i));
             if (light != null)
             {
-                lights.add(light.offset(decorAt[0] - rootAt[0], decorAt[1] - rootAt[1]));
+                lights.add(light);
             }
+        }
+        // KHANDAQ (inbox #186): the blur keeps the same shapes sharp, in the coordinates of the screen's window.
+        final AirMenuBlur under = blur;
+        if (under != null)
+        {
+            under.keepSharp(lights);
+        }
+        for (final AirMenuHighlightUi.Cutout light : lights)
+        {
+            light.offset(decorAt[0] - rootAt[0], decorAt[1] - rootAt[1]);
         }
         scrim.leaveOut(lights);
         // KHANDAQ (redesign v2, W1): the header stays as it is, undimmed, as the kit's: the dim starts under it.

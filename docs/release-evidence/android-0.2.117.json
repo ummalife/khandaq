@@ -1,0 +1,113 @@
+{
+  "_comment": [
+    "What was seen of Android 0.2.117 (11000) before its release, on 21 December 2026. 0.2.117 is v0.2.116 with one",
+    "fix (#1970). Emulators of the build Mac (arm64, 1080 wide), with no network. A phone of the same Android may",
+    "be slower. Facts and counts, not a plan."
+  ],
+  "release": {
+    "versionName": "0.2.117",
+    "versionCode": 11000,
+    "commit": "54da27b476fa41e675fe92a6c340d0f43d4f43e4",
+    "base": "v0.2.116",
+    "fix": {
+      "pullRequest": 1970,
+      "onTheHotfixBranch": "bbbcff5ac",
+      "onMaster": "d9425a208"
+    }
+  },
+  "fault": {
+    "what": "Khandaq died on every start, on its first screen and before the profile was opened, when the app had a language of its own: one chosen in Settings, or the phone's language, which installs older than 0.2.100 kept from their first start. The list of the app's languages named one language twice, and LocaleList refused it: IllegalArgumentException, list[1] is a repetition.",
+    "versions": "0.2.114 (10970), 0.2.115 (10980) and 0.2.116 (10990) were tried and died.",
+    "phones": "Android 9 and Android 10. On an emulator of Android 11 the app opened with a language of its own.",
+    "inTests": "On the classes of Android 8.1, 9, 10 and 11 (JVM tests) 0.2.116 dies with a language of its own, and with Match system too once the system has taken the first language of the app into the list all apps share. That death was not seen on the emulator of Android 11. The fix covers this case too."
+  },
+  "before": [
+    {
+      "phone": [
+        "Android 9 (API 28)",
+        "Android 10 (API 29)"
+      ],
+      "build": "0.2.114, 0.2.115 and 0.2.116, debug builds, the phone in English",
+      "seen": "With Russian of the app's own each of the three died at the start; 0.2.116 died with Arabic and English too. With Match system a cold start opened."
+    },
+    {
+      "phone": [
+        "Android 9 (API 28)",
+        "Android 10 (API 29)"
+      ],
+      "build": "0.2.116, debug build, Match system",
+      "seen": "10 returns to the app after the theme and the size of the text changed while it was away: it died in 6 of them, on both phones."
+    },
+    {
+      "phone": [
+        "Android 9 (API 28)"
+      ],
+      "build": "0.2.116 as released (the upload key)",
+      "seen": "Russian, English and Arabic of the app's own: died at the start. A clean install, which follows the phone, opened."
+    },
+    {
+      "phone": [
+        "Android 11 (API 30)"
+      ],
+      "build": "0.2.116, debug build",
+      "seen": "Opened with each of the languages tried, the phone in English and in Russian; none died."
+    }
+  ],
+  "after": [
+    {
+      "phone": [
+        "Android 9 (API 28)",
+        "Android 10 (API 29)"
+      ],
+      "build": "0.2.117, debug build, installed over 0.2.116 that died",
+      "seen": "Russian, Arabic, English and Match system: two starts each, all opened, with the same profile. All 37 languages of the app, one start each: all opened."
+    },
+    {
+      "phone": [
+        "Android 9 (API 28)",
+        "Android 10 (API 29)"
+      ],
+      "build": "0.2.117, debug build",
+      "seen": "50 returns on each phone after the theme and the size of the text changed while the app was away (36 on Match system, 14 on Russian): none died, the process was the same, the screen was made again each time."
+    },
+    {
+      "phone": [
+        "Android 9 (API 28)"
+      ],
+      "build": "0.2.117, debug build, the phone itself in Russian",
+      "seen": "Russian, English and Match system: two starts each, all opened. (The Android 10 image did not take another language of the phone.)"
+    }
+  ],
+  "updateFrom0.2.101": {
+    "seed": "A profile of 0.2.101 filled inside the app's own code: 30 contacts, 12045 messages, 5 groups with 8010 messages and 65 members, 20 files, 4 of them on their way, pinned and muted chats, a reaction. The database goes from schema 10250 to 10257 in seven steps.",
+    "runs": [
+      {
+        "phone": [
+          "Android 9 (API 28)"
+        ],
+        "build": "0.2.101 with a PIN and Russian, then 0.2.116, which died twice, then 0.2.117 over it, debug builds",
+        "seen": "The PIN page came 1.5 s after the start, a wrong PIN was refused, the right one opened the list: 37 chats in the same order. Every table has the same rows as before, compared row by row. A text written on 0.2.101 with no network waits in its chat. A second start and a restart of the phone opened. The seven steps took 41 ms, the whole opening of the database 165 ms."
+      },
+      {
+        "phone": [
+          "Android 11 (API 30)"
+        ],
+        "build": "0.2.101 without a lock and in Arabic, then 0.2.117 over it, debug builds",
+        "seen": "The list of chats stood on the screen 2.5 s after the first start (2.4 s for a usual start of 0.2.101, 2.3 s for the second start of 0.2.117). The database was held 131 ms in all, 42 ms at most in one piece, and the main thread never waited for it."
+      },
+      {
+        "phone": [
+          "Android 11 (API 30)"
+        ],
+        "build": "0.2.117 over the data of 0.2.101, the first start cut short",
+        "seen": "Killed in the steps to 10251, 10253, 10254 and 10256 and right after the database opened, and once by a power cut in a step: the next start opened, nothing was lost, and the schema is that of a new profile (180 tables and indexes)."
+      }
+    ],
+    "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on both phones; no screen was made in a loop."
+  },
+  "notLookedAt": [
+    "Android 8.0: by nothing. Android 8.1: by the tests alone, there is no image of it on the build Mac.",
+    "Android 12 to 15 on an emulator; in a test of the same code the LocaleList of Android 12.1, 13 and 14 drops the repeat and does not throw.",
+    "A real phone: every run was on an emulator."
+  ]
+}

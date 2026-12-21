@@ -482,44 +482,37 @@ final class OnlineDotListsTests: XCTestCase {
 
     // MARK: - New call and Send to a contact
 
-    /// The dot on the photo and the words while our own node is online, neither while it is not.
+    /// The dot on the tile and the words while our own node is online, neither while it is not.
     func testThePickerOfNewCallHasTheDotAndNothingWhileOurNodeIsAway() throws {
         let world = try makeWorld()
         try world.contact("Amina", key: aminaKey, connection: .UDP)
         let bilal = try world.contact("Bilal", key: bilalKey)
-        let screen = FriendSelectController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: world.objects)
+        let screen = FriendSelectController(submanagerObjects: world.objects)
         try show(UINavigationController(rootViewController: screen))
         settle(0.2)
-        let table = try XCTUnwrap(allViews(UITableView.self, in: screen.view).first)
-        func rows() -> [String: FriendListCell] {
-            table.layoutIfNeeded()
-            var rows: [String: FriendListCell] = [:]
-            for case let cell as FriendListCell in table.visibleCells {
-                rows[cell.accessibilityLabel ?? ""] = cell
-            }
-            return rows
+        func rows() -> [AirPersonPickCell] {
+            screen.table.layoutIfNeeded()
+            return screen.table.visibleCells.compactMap { $0 as? AirPersonPickCell }
         }
-        var shown = rows()
-        XCTAssertEqual(Set(shown.keys), ["Amina", "Bilal"])
-        XCTAssertEqual(shown["Amina"]?.onlineDot.isShown, true)
-        XCTAssertEqual(shown["Amina"]?.accessibilityValue, String(localized: "status_online"))
-        XCTAssertEqual(shown["Bilal"]?.onlineDot.isShown, false)
-        let dot = try XCTUnwrap(shown["Amina"]?.onlineDot)
-        XCTAssertEqual(dot.bounds.width - 2 * dot.layer.borderWidth, 10, accuracy: 0.01)
+        XCTAssertEqual(rows().map { $0.accessibilityLabel }, ["Amina", "Bilal"])
+        XCTAssertEqual(rows().map { $0.onlineDot.isShown }, [true, false])
+        XCTAssertEqual(rows().first?.accessibilityValue, String(localized: "air_reach_live"))
+        let dot = try XCTUnwrap(rows().first?.onlineDot)
+        XCTAssertEqual(dot.bounds.width - 2 * dot.layer.borderWidth, 11, accuracy: 0.01)
 
         try world.connect(bilal, .UDP)
-        runMainLoop(until: { rows()["Bilal"]?.onlineDot.isShown == true })
-        XCTAssertEqual(rows()["Bilal"]?.onlineDot.isShown, true)
+        runMainLoop(until: { rows().last?.onlineDot.isShown == true })
+        XCTAssertEqual(rows().map { $0.onlineDot.isShown }, [true, true])
 
         AirSelfNetwork.update(.offline)
-        shown = rows()
-        XCTAssertEqual(Set(shown.keys), ["Amina", "Bilal"])
-        for (name, row) in shown {
+        XCTAssertEqual(rows().map { $0.accessibilityLabel }, ["Amina", "Bilal"])
+        for row in rows() {
+            let name = row.accessibilityLabel ?? ""
             XCTAssertFalse(row.onlineDot.isShown, "\(name): a dot while our node is away")
             XCTAssertEqual(row.accessibilityValue, "", "\(name): a word of presence while our node is away")
         }
         AirSelfNetwork.update(.direct)
-        XCTAssertEqual(rows()["Amina"]?.onlineDot.isShown, true)
+        XCTAssertEqual(rows().map { $0.onlineDot.isShown }, [true, true])
     }
 
     // MARK: - Helpers

@@ -893,18 +893,21 @@ private final class AirSegment: UIControl {
 /// A confirmation on the phone (redesign stage 3, E21): a sheet from below that says what will happen
 /// in one sentence, with the verb on its button and Cancel apart.
 enum AirConfirm {
-    /// `source` anchors the sheet on an iPad (place).
+    /// `source` anchors the sheet on an iPad (place). `cancel` runs on Cancel and on a tap beside.
     static func sheet(title: String?,
                       message: String?,
                       verb: String,
                       style: UIAlertActionStyle = .destructive,
                       source: UIView?,
+                      cancel: (() -> Void)? = nil,
                       perform: @escaping () -> Void) -> UIAlertController {
         let sheet = UIAlertController(title: title, message: message, preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: verb, style: style) { _ in
             perform()
         })
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
+        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel) { _ in
+            cancel?()
+        })
         place(sheet, at: source)
         return sheet
     }

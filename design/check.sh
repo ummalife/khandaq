@@ -723,6 +723,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/DesignTokens.swift
   khandaq-ios/Antidote/EnterPinController.swift
   khandaq-ios/Antidote/ErrorHandling.swift
+  khandaq-ios/Antidote/FriendSelectController.swift
   khandaq-ios/Antidote/FriendsTabCoordinator.swift
   khandaq-ios/Antidote/GroupInfoController.swift
   khandaq-ios/Antidote/GroupPeerActionsPresenter.swift
@@ -744,6 +745,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/OCTSubmanagerGroupsMock.swift
   khandaq-ios/Antidote/OCTSubmanagerObjectsMock.swift
   khandaq-ios/Antidote/OCTSubmanagerUserMock.swift
+  khandaq-ios/Antidote/OpenedFile.swift
   khandaq-ios/Antidote/PinInputView.swift
   khandaq-ios/Antidote/ProfileAccess.swift
   khandaq-ios/Antidote/ProfileDetailsController.swift
@@ -798,8 +800,10 @@ CLIENT_FILES=(
   khandaq-ios/AntidoteTests/ChatIncomingFileCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/ChatOutgoingCallCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/ChatOutgoingFileCellSnapshotTest.swift
+  khandaq-ios/AntidoteTests/FriendSelectControllerTests.swift
   khandaq-ios/AntidoteTests/LocalizationTest.swift
   khandaq-ios/AntidoteTests/MediaScreensSnapshotTest.swift
+  khandaq-ios/AntidoteTests/OpenedFileTests.swift
   khandaq-ios/AntidoteTests/SettingsScreensSnapshotTest.swift
   khandaq-ios/AntidoteTests/VoiceRecordingLevelsTests.swift
   khandaq-ios/AntidoteTests/YouScreenSnapshotTest.swift

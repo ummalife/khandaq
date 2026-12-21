@@ -364,7 +364,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Screen | Decision | State |
 | --- | --- | --- |
 | Theme choice on iOS | System, light or dark in Settings; colours resolve per trait collection | in the iOS client |
-| Main screen (E1, E2) | Air, one list with sections by reachability, as the Chats tab; since the redesign v2 (owner, 16.12.2026) tabs at the bottom: Chats, Contacts, Calls, Settings | Air in the iOS and Android clients; the tabs on Android since 16.12.2026 (Chats and Settings, Contacts and Calls as their screens land), iOS next; the desktop keeps its columns |
+| Main screen (E1, E2) | Air, one list with sections by reachability, as the Chats tab; since the redesign v2 (owner, 16.12.2026) tabs at the bottom: Chats, Contacts, Calls, Settings | Air in the iOS and Android clients; the four tabs on Android since 17.12.2026 and on iOS since 18.12.2026; the desktop keeps its columns |
 | Conversation with one person (E5, E6, E7, E10, E16) | Bubbles since 01.12.2026 (a transcript before; see Bubbles), the In transit tray, the composer with its delivery hint, the dossier from the header | the transcript in every client; bubbles for 0.2.99 in all three |
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
@@ -402,7 +402,7 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   sections stand in a column of `text-measure` in the middle; a phone keeps them edge to edge. A conversation
   takes the whole width, and its bubbles keep the widest-bubble rule below (0.8 of the column, at most
   `bubble-measure`).
-- **Contacts** (redesign v2, Android since 17.12.2026, the kit's `contacts`): under the bar (the title, New
+- **Contacts** (redesign v2, Android since 17.12.2026, iOS since 18.12.2026, the kit's `contacts`): under the bar (the title, New
   contact) the search, Requests with their count and New contact on a plate, then the people by name on
   theirs, a hairline between two rows: the persons of the chat list, with a conversation or without one,
   no group and no Saved messages. A row has the chat list's tile with its online dot, the name, and the
@@ -412,6 +412,30 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   does, and while it has words the plate gives its place to what it finds; Back empties it first.
   Requests open the chat list's Requests; nothing is read or stored for the page, it shows the chat
   list's people.
+- **Calls** (redesign v2, Android since 17.12.2026, iOS since 18.12.2026, the kit's `calls`): the calls with
+  people, the newest first under their day, from the entries their conversations keep; nothing is stored for
+  the tab. A tap on a row opens the conversation. The bar's "+" is New call: the contacts to choose one from
+  (below), then the conversation with the one chosen, which places the call as its own button does.
+- **The contacts to choose one from** are one list on each phone: for New call, on iOS for Send to contact too
+  (a file opened in Khandaq), on Android for an invitation to a group too; on iOS in the new look since
+  21.12.2026. The kit's search field stays at the top of the page, 8 over it and under it, and the contacts
+  stand on one card with a hairline between two: the tile of a row (`tile-row` 44) with the online dot, the
+  name at 500 and under it the presence, "online" in `live` by either link, else in `ink-2` how long ago as
+  Contacts says it (on Android "offline"); nothing of it while our own node is not online. The list opens with
+  who is online first, then the rest; in each part a contact muted for good after the others, then the one seen
+  last first (on iOS ties go by name). While it is open no row moves: who comes online or goes says so where
+  they stand (docs/DESIGN-online-badge.md 12.6, rule 6), and a new contact comes last. The search finds any
+  part of a name, as Forward's does, and the keyboard comes only when the field is touched. A tap hands the
+  contact on, once; on iOS a swipe down is Cancel. On iOS the words of our search field begin at its glyph
+  whichever way the interface runs; with Arabic picked in the app on a phone in English they stood at the
+  other end of the field.
+- **A file opened in Khandaq from another app**, on iOS: over whatever is on the screen the question names the
+  file and offers to move a profile in (a `.tox`), Send to contact, Send to group, Cancel. The system hands the
+  app a copy of the file, in a folder where nothing else lies (`Documents/Inbox`). The copy is moved into the
+  chat that takes it, or leaves the phone as soon as the question is over: Cancel or a swipe down at any step,
+  a file the chat does not take, a profile that has moved in or did not. One left there by an app closed in the
+  middle of the question goes at a start a day later. Since 21.12.2026: before, a file that was not sent stayed
+  on the phone for good.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
@@ -1313,7 +1337,9 @@ what differs from iOS, or is particular to Android, is listed here.
   own picker needs no permission) as the kit's row, three square cells across, one row in sight and the
   others under it, its corners rounded (14), then the options in their order, each a round 48 plate of
   `selected` with the kit's glyph in `accent` and its word under it. While photos are chosen, "Chosen: N of
-  20" takes the title's place and "Send (N)" in `accent` stands before the close.
+  20" takes the title's place and "Send (N)" in `accent` stands before the close. On iOS the sheet has no recent
+  media, on purpose (21.12.2026): the system's picker needs no permission, and the app never sees the photos the
+  person did not pick; a row of recent ones would need the whole library read.
   The emoji panel (C04, W1) is the kit's: the emoji above, 8 across on a phone (the column by the width,
   air_emoji_grid.xml), the categories at the bottom with the backspace at their end, on `bg`, the
   categories in `ink-2` and the open one in `accent`; the emoji, their categories and the rules' filters

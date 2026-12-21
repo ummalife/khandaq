@@ -124,11 +124,12 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
 
     // MARK: - People to choose from
 
-    /// The dot on the edge of a round tile, over a photo too, whole with its ring.
+    /// The search over the page and the contacts on one card: two online, one with a photo, and one seen days ago. The
+    /// corners of the card are the masked ones of its first and its last row, which only the drawing of the hierarchy keeps.
     func testNewCall() {
-        everySide { _, style in
-            let theme = Theme(palette: KQPalette(theme: "air", black: false), dark: style == .dark)
-            return (FriendSelectController(theme: theme, submanagerObjects: try contacts()), CGSize(width: 390, height: 180))
+        usesDrawViewHierarchyInRect = true
+        everySide { _, _ in
+            (FriendSelectController(submanagerObjects: try contacts()), CGSize(width: 390, height: 390))
         }
     }
 
@@ -192,6 +193,8 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
             friend.capabilities2 = ""
             friend.connectionStatus = person.isOnline ? .UDP : .none
             friend.isConnected = person.isOnline
+            // "3 d ago" whenever the picture is drawn.
+            friend.lastSeenOnlineInterval = Date().timeIntervalSince1970 - 3.5 * 86_400
             if index == 1 {
                 friend.avatarData = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
             }
@@ -244,7 +247,16 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
     }
 
     private func show(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle) {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        let window: UIWindow
+        // The hierarchy is drawn in the style the window is given only in a window of the host's scene.
+        if usesDrawViewHierarchyInRect,
+           let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: size)
+        }
+        else {
+            window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        }
         window.overrideUserInterfaceStyle = style
         window.rootViewController = controller
         window.isHidden = false

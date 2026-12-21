@@ -172,7 +172,6 @@ class ActiveSessionCoordinator: NSObject {
 
     fileprivate var isPresentingSharePicker = false
     fileprivate var pendingSharePayload: ShareInboxPayload?
-    fileprivate var pendingOpenInFilePath: String?
 
     fileprivate let networkReachabilityMonitor = ToxNetworkReachabilityMonitor()
     fileprivate var qualityObserver: NSObjectProtocol?
@@ -719,6 +718,10 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         if !themeReloadOnly {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
                 self?.processPendingShareIfNeeded()
+                // KHANDAQ (21.12.2026): the copies of files opened in Khandaq that nobody needs any more.
+                if let objects = self?.toxManager?.objects {
+                    OpenedFileCopies.clean(objects: objects)
+                }
             }
         }
 
@@ -782,72 +785,35 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         NSLog("Khandaq: ignored deep link %@", url.absoluteString)
     }
 
+    /// KHANDAQ (21.12.2026): a file opened in Khandaq from another app: its question, the steps after it and the end of
+    /// its copy are OpenedFileQuestion's.
     private func handleNonKhandaqInboxURL(_ url: URL) {
-        let fileName = url.lastPathComponent
-        let filePath = url.path
-        let isToxFile = url.isProfileURL()
-
-        let style: UIAlertControllerStyle
-
-        switch InterfaceIdiom.current() {
-            case .iPhone:
-                style = .actionSheet
-            case .iPad:
-                style = .alert
-        }
-
-        let alert = UIAlertController(title: nil, message: fileName, preferredStyle: style)
-
         // KHANDAQ (task 18, S2): the second space imports no profile (OpenSpace.offersProfileActions); the file can
         // still be sent.
-        if ActiveSessionCoordinator.offersImport(isToxFile: isToxFile) {
-            alert.addAction(UIAlertAction(title: String(localized: "air_share_import_action"), style: .default) { [unowned self] _ -> Void in
-                self.confirmImport(url)
-            })
+        var moveIn: ((URL) -> Void)?
+        if ActiveSessionCoordinator.offersImport(isToxFile: url.isProfileURL()) {
+            moveIn = { [weak self] file in
+                self?.logout(importToxProfileFromURL: file)
+            }
         }
-
-        alert.addAction(UIAlertAction(title: String(localized: "file_send_to_contact"), style: .default) { [unowned self] _ -> Void in
-            self.sendFileToChats(filePath, fileName: fileName)
+        let answers = OpenedFileQuestion.Answers(moveIn: moveIn, toPerson: { [weak self] file, friend in
+            guard let self = self, let chat = self.toxManager.chats.getOrCreateChat(with: friend) else {
+                return
+            }
+            self.sendFile(file.path, toChat: chat)
+            self.askAgainOfShare()
+        }, toGroup: { [weak self] file, chat in
+            self?.sendOpenedFile(file.path, toGroup: chat)
+            self?.askAgainOfShare()
         })
-
-        alert.addAction(UIAlertAction(title: String(localized: "file_send_to_group"), style: .default) { [unowned self] _ -> Void in
-            self.sendFileToGroup(filePath, fileName: fileName)
-        })
-
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-
-        switch InterfaceIdiom.current() {
-            case .iPhone:
-                iPhone.tabs.present(alert, animated: true, completion: nil)
-            case .iPad:
-                iPad.splitController.present(alert, animated: true, completion: nil)
-        }
+        OpenedFileQuestion(file: url, objects: toxManager.objects, theme: theme, root: { [weak self] in
+            self?.rootViewController()
+        }, answers: answers).ask()
     }
 
     /// Whether a file opened in the app is offered as a profile to import: a Tox save, in the main space.
     static func offersImport(isToxFile: Bool) -> Bool {
         return isToxFile && OpenSpace.offersProfileActions
-    }
-
-    /// Moving a profile in from a file logs out of this one first: said before it happens (E21), in the
-    /// words of Settings > Transfer.
-    private func confirmImport(_ url: URL) {
-        let host: UIViewController
-        switch InterfaceIdiom.current() {
-            case .iPhone:
-                host = iPhone.tabs
-            case .iPad:
-                host = iPad.splitController
-        }
-        let message = ProfileDeviceKey.activeProfileHasKey ? "air_settings_import_message_device" : "air_settings_import_message"
-        let sheet = AirConfirm.sheet(title: String(localized: "import_profile"),
-                                     message: String(localized: message),
-                                     verb: String(localized: "air_share_import_verb"),
-                                     style: .default,
-                                     source: host.view) { [weak self] in
-            self?.logout(importToxProfileFromURL: url)
-        }
-        host.present(sheet, animated: true, completion: nil)
     }
 
     /// KHANDAQ (redesign stage 5): what another app shared through the extension waits in the app group's
@@ -1024,10 +990,22 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     /// on it when the step was put up after the question's state was let go.
     private func finishShare(_ payload: ShareInboxPayload) {
         ShareInboxStorage.clearPendingShare(payload)
+        shareQuestionClosed()
+    }
+
+    private func shareQuestionClosed() {
         pendingSharePayload = nil
         isPresentingSharePicker = false
         DispatchQueue.main.async { [weak self] in
             self?.processPendingShareIfNeeded()
+        }
+    }
+
+    /// KHANDAQ (21.12.2026): a file opened in Khandaq went to a chat, and all that stood over the tabs was closed for it.
+    /// Where the question of a share was among it, the share waits in the inbox still and gets its question again.
+    private func askAgainOfShare() {
+        if isPresentingSharePicker {
+            shareQuestionClosed()
         }
     }
 
@@ -1448,42 +1426,6 @@ extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
     }
 }
 
-extension ActiveSessionCoordinator: GroupSelectControllerDelegate {
-    func groupSelectController(_ controller: GroupSelectController, didSelectGroup chat: OCTChat) {
-        rootViewController().dismiss(animated: true) { [unowned self] in
-            guard let payload = self.pendingSharePayload else {
-                self.isPresentingSharePicker = false
-                return
-            }
-
-            self.sendSharePayload(payload, to: chat)
-            ShareInboxStorage.clearPendingShare(payload)
-            self.pendingSharePayload = nil
-            self.pendingOpenInFilePath = nil
-            self.isPresentingSharePicker = false
-            self.showChat(chat)
-        }
-    }
-
-    func groupSelectControllerCancel(_ controller: GroupSelectController) {
-        rootViewController().dismiss(animated: true) { [unowned self] in
-            if let filePath = self.pendingOpenInFilePath {
-                _ = try? FileManager.default.removeItem(atPath: filePath)
-            }
-
-            if let payload = self.pendingSharePayload {
-                ShareInboxStorage.clearPendingShare(payload)
-            }
-            self.pendingSharePayload = nil
-            self.pendingOpenInFilePath = nil
-            self.isPresentingSharePicker = false
-        }
-    }
-}
-
-/// KHANDAQ (redesign v2, C07): the mark of the contact picker opened by New call of the Calls tab.
-final class AirNewCallPick {}
-
 extension ActiveSessionCoordinator {
     /// The person chosen for New call: their conversation, which places an audio call once it is shown.
     func callFromCallsTab(_ friend: OCTFriend) {
@@ -1498,31 +1440,19 @@ extension ActiveSessionCoordinator {
     }
 }
 
+/// The contacts New call opens (pickPersonToCall).
 extension ActiveSessionCoordinator: FriendSelectControllerDelegate {
     func friendSelectController(_ controller: FriendSelectController, didSelectFriend friend: OCTFriend) {
-        if controller.userInfo is AirNewCallPick {
-            rootViewController().dismiss(animated: true) { [weak self] in
-                self?.callFromCallsTab(friend)
-            }
-            return
-        }
-        rootViewController().dismiss(animated: true) { [unowned self] in
-            guard let filePath = controller.userInfo as? String else {
-                return
-            }
-
-            let chat = self.toxManager.chats.getOrCreateChat(with: friend)
-            self.sendFile(filePath, toChat: chat!)
+        rootViewController().dismiss(animated: true) { [weak self] in
+            self?.callFromCallsTab(friend)
         }
     }
 
     func friendSelectControllerCancel(_ controller: FriendSelectController) {
-        rootViewController().dismiss(animated: true, completion: nil)
-
-        guard let filePath = controller.userInfo as? String else {
-            return
+        // Swiped away, the list is gone already.
+        if controller.presentingViewController != nil {
+            controller.dismiss(animated: true, completion: nil)
         }
-        _ = try? FileManager.default.removeItem(atPath: filePath)
     }
 }
 
@@ -1988,45 +1918,27 @@ private extension ActiveSessionCoordinator {
     /// people offline too, no groups, no Saved Messages); the one chosen opens their conversation, which places the call
     /// (ChatPrivateController.startAudioCallWhenShown). Nothing is called before a person is chosen.
     func pickPersonToCall() {
-        let controller = FriendSelectController(theme: theme, submanagerObjects: toxManager.objects)
+        let controller = FriendSelectController(submanagerObjects: toxManager.objects)
         controller.delegate = self
         controller.title = String(localized: "air_call_new")
-        controller.userInfo = AirNewCallPick()
-        rootViewController().present(KhandaqNavigationController(rootViewController: controller), animated: true, completion: nil)
+        rootViewController().present(AirPickSheet.around(controller), animated: true, completion: nil)
     }
 
-    func sendFileToChats(_ filePath: String, fileName: String) {
-        let controller = FriendSelectController(theme: theme, submanagerObjects: toxManager.objects)
-        controller.delegate = self
-        controller.title = String(localized: "file_send_to_contact")
-        controller.userInfo = filePath as AnyObject?
-
-        let navigation = KhandaqNavigationController(rootViewController: controller)
-
-        rootViewController().present(navigation, animated: true, completion: nil)
-    }
-
-    func sendFileToGroup(_ filePath: String, fileName: String) {
-        pendingOpenInFilePath = filePath
-        pendingSharePayload = ShareInboxPayload(
-            version: 1,
-            createdAt: Date().timeIntervalSince1970,
-            items: [ShareInboxItem(type: .file, text: nil, fileName: fileName, relativePath: nil)]
-        )
-        isPresentingSharePicker = true
-
-        let controller = GroupSelectController(theme: theme, submanagerObjects: toxManager.objects)
-        controller.delegate = self
-        controller.title = String(localized: "file_send_to_group")
-
-        let navigation = KhandaqNavigationController(rootViewController: controller)
-        rootViewController().present(navigation, animated: true, completion: nil)
+    /// A file opened in Khandaq goes to a group as a share of one file: refused over the group's cap, asked about when it
+    /// would take long, else as it is.
+    func sendOpenedFile(_ filePath: String, toGroup chat: OCTChat) {
+        let item = ShareInboxItem(type: .file, text: nil, fileName: (filePath as NSString).lastPathComponent, relativePath: nil)
+        let payload = ShareInboxPayload(version: 1, createdAt: Date().timeIntervalSince1970, items: [item])
+        sendSharePayload(payload, to: chat, openedFile: filePath)
+        showChat(chat)
     }
 
     /// Sends what was shared into `chat`: a group and a person through the calls of their composers,
     /// Saved Messages kept on this device, as its composer keeps it.
-    /// `playsSound`: false when a share goes to several chats, which play one sound for all of them.
-    func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat, playsSound: Bool = true) {
+    /// `playsSound`: false when a share goes to several chats, which play one sound for all of them. `openedFile`: the
+    /// file of an item that has no place in the inbox (sendOpenedFile).
+    func sendSharePayload(_ payload: ShareInboxPayload, to chat: OCTChat, playsSound: Bool = true,
+                          openedFile: String? = nil) {
         // KHANDAQ (sounds, 29.11.2026): one message_out for what was shared, however many items it holds.
         var handed = false
         var refusals: [String] = []
@@ -2061,7 +1973,7 @@ private extension ActiveSessionCoordinator {
                     }
 
                 case .file:
-                    let path = ShareInboxStorage.absolutePath(for: item) ?? pendingOpenInFilePath
+                    let path = ShareInboxStorage.absolutePath(for: item) ?? openedFile
                     guard var filePath = path else {
                         continue
                     }
@@ -2127,7 +2039,6 @@ private extension ActiveSessionCoordinator {
             }
         }
 
-        pendingOpenInFilePath = nil
         if !groupFiles.isEmpty {
             // KHANDAQ (task 24, D2, docs/LARGE-FILES.md section 3): to one group they ask first when they would take
             // more than 15 minutes to reach everyone, and the sound of the send comes when they go; a share to several

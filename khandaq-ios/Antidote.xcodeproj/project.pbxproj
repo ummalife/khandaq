@@ -310,6 +310,7 @@
 		1173F07A1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
 		1173F07B1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
 		11770D6A1CBC120C00D34D6E /* FriendSelectController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11770D691CBC120C00D34D6E /* FriendSelectController.swift */; };
+		KQOPENEDFILE000000000001 /* OpenedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOPENEDFILE000000000002 /* OpenedFile.swift */; };
 		11770D771CBC1C7A00D34D6E /* UIAlertControllerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11770D761CBC1C7A00D34D6E /* UIAlertControllerExtension.swift */; };
 		11771E2C1CA5C3F200EC259E /* AutomationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11771E2B1CA5C3F200EC259E /* AutomationCoordinator.swift */; };
 		11771E361CA5C6E900EC259E /* Reach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11771E351CA5C6E900EC259E /* Reach.swift */; };
@@ -587,6 +588,8 @@
 		KQBN00000000000000000007 /* InAppBandKindsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000008 /* InAppBandKindsSnapshotTest.swift */; };
 		KQCX00000000000000000001 /* ChatPickRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000002 /* ChatPickRowsTests.swift */; };
 		KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */; };
+		KQPICKPEOPLE000000000001 /* FriendSelectControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */; };
+		KQOPENEDFILE000000000003 /* OpenedFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOPENEDFILE000000000004 /* OpenedFileTests.swift */; };
 		KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000006 /* AttachSheetTests.swift */; };
 		KQCX00000000000000000007 /* AttachSheetSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */; };
 		KQGPUI000000000000000005 /* GroupPhotoDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */; };
@@ -1216,6 +1219,7 @@
 		B2BTBS010412000000000001 /* TestBundleStart.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TestBundleStart.swift; sourceTree = "<group>"; };
 		1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dark-theme.yaml"; sourceTree = "<group>"; };
 		11770D691CBC120C00D34D6E /* FriendSelectController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FriendSelectController.swift; sourceTree = "<group>"; };
+		KQOPENEDFILE000000000002 /* OpenedFile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenedFile.swift; sourceTree = "<group>"; };
 		11770D761CBC1C7A00D34D6E /* UIAlertControllerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UIAlertControllerExtension.swift; sourceTree = "<group>"; };
 		11771E2B1CA5C3F200EC259E /* AutomationCoordinator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutomationCoordinator.swift; sourceTree = "<group>"; };
 		11771E351CA5C6E900EC259E /* Reach.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Reach.swift; sourceTree = "<group>"; };
@@ -1493,6 +1497,8 @@
 		KQBN00000000000000000008 /* InAppBandKindsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandKindsSnapshotTest.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000002 /* ChatPickRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPickRowsTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPickRowsSnapshotTest.swift; sourceTree = "<group>"; };
+		KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FriendSelectControllerTests.swift; sourceTree = "<group>"; };
+		KQOPENEDFILE000000000004 /* OpenedFileTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenedFileTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000006 /* AttachSheetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttachSheetTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttachSheetSnapshotTest.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoDossierSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1950,6 +1956,8 @@
 				KQBN00000000000000000008 /* InAppBandKindsSnapshotTest.swift */,
 				KQCX00000000000000000002 /* ChatPickRowsTests.swift */,
 				KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */,
+				KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */,
+				KQOPENEDFILE000000000004 /* OpenedFileTests.swift */,
 				KQCX00000000000000000006 /* AttachSheetTests.swift */,
 				KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */,
 				KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */,
@@ -2669,6 +2677,7 @@
 				1193AB471C1F4164006AA9E5 /* FriendListController.swift */,
 				116634EB1C7B90F20072C980 /* FriendRequestController.swift */,
 				11770D691CBC120C00D34D6E /* FriendSelectController.swift */,
+				KQOPENEDFILE000000000002 /* OpenedFile.swift */,
 				9CEE6AA11C4E679100A1ECB5 /* PrimaryIpadController.swift */,
 				114962741C5CEB0B001E5435 /* ProfileDetailsController.swift */,
 				9C9A07001BE793BA0003D6C7 /* ProfileMainController.swift */,
@@ -3586,6 +3595,7 @@
 				11FA0EDA1BC584D900F3DA5B /* AppCoordinator.swift in Sources */,
 				9C19367E1D79CF7E005EA0B2 /* EnterPinController.swift in Sources */,
 				11770D6A1CBC120C00D34D6E /* FriendSelectController.swift in Sources */,
+				KQOPENEDFILE000000000001 /* OpenedFile.swift in Sources */,
 				1193AB421C1E2075006AA9E5 /* QRViewerController.swift in Sources */,
 				9CEE6B521C528AB600A1ECB5 /* SettingsAdvancedController.swift in Sources */,
 				KHNDQNETLOG003A1B2C3D4E5F6 /* NetworkDiagnosticsLog.swift in Sources */,
@@ -3944,6 +3954,8 @@
 				KQBN00000000000000000007 /* InAppBandKindsSnapshotTest.swift in Sources */,
 				KQCX00000000000000000001 /* ChatPickRowsTests.swift in Sources */,
 				KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */,
+				KQPICKPEOPLE000000000001 /* FriendSelectControllerTests.swift in Sources */,
+				KQOPENEDFILE000000000003 /* OpenedFileTests.swift in Sources */,
 				KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */,
 				KQCX00000000000000000007 /* AttachSheetSnapshotTest.swift in Sources */,
 				KQGPUI000000000000000005 /* GroupPhotoDossierSnapshotTest.swift in Sources */,

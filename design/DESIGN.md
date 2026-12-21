@@ -1929,7 +1929,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   whether the phone has internet and how the link goes. "Connect again" stands there only while the
   app connects with internet at hand, and a toast says it is on its way. The technical log for support
   is one row further; the screen itself shows no addresses and no probe codes. It follows the node
-  while it is open.
+  while it is open. The log's own screen on Android shows the end of the log and the start of the
+  snapshot, 4000 characters of each, and says how many lines it leaves out; Export log has all of both.
+  It reads and writes off the main thread (21.12.2026).
 - **In a conversation** the hint under the field speaks for your node while it is not connected
   ("Waits in transit: the app is connecting. It will go on its own"), whatever the other side's
   state. Nothing is refused; a message sent then waits In transit.

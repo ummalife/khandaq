@@ -394,7 +394,7 @@ public class PowerWiringTest
 
         assertTrue(bare(code("trifa/NetworkDiagnosticsActivity.java")).contains(
                 "refresh.setOnLongClickListener(v->{PowerSignals.toggle_economy_loop(this);refreshContent();returntrue;});"));
-        assertTrue(bare(body(code("trifa/NetworkDiagnosticsCollector.java"), "static String collect("))
+        assertTrue(bare(body(code("trifa/NetworkDiagnosticsCollector.java"), "static synchronized String collect("))
                            .contains("sb.append(PowerSignals.describe()).append('\\n');"));
         final String toggle = bare(body(signals, "static boolean toggle_economy_loop("));
         assertTrue(toggle.contains(".putBoolean(PREF_ECONOMY_LOOP,on).apply();pacer.setEnabled(on);"));

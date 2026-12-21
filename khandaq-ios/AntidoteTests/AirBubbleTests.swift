@@ -1517,6 +1517,55 @@ final class AirTileShapeTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (21.12.2026, main): a tile whose place names nothing has the kit's corners, 34 % of its side, and the
+    /// letters of the rows of that side. The rows that named nothing had the corners of a control (7) and the letters
+    /// of a caption, so a message found, a member of a group, a contact to invite, the rows of an ID in the command
+    /// line and your card in Settings stood squarer than the list of chats and Contacts.
+    func testATileWhosePlaceNamesNothingHasTheKitsCornersAndLetters() throws {
+        func letters(_ tile: AirTileView) throws -> CGFloat {
+            return try XCTUnwrap(tile.subviews.compactMap { $0 as? UILabel }.first).font.pointSize
+        }
+        let sizes: [(CGFloat, UIFont)] = [(KQSize.tileSender, KQFont.font(.caption, weight: 600)),
+                                          (KQSize.tileHeader, KQFont.font(.label, weight: 600)),
+                                          (KQSize.tileRow, KQFont.font(.label, weight: 600)),
+                                          (KQSize.tilePhone, KQFont.font(.body, weight: 600))]
+        for (side, font) in sizes {
+            let tile = AirTileView(side: side)
+            XCTAssertEqual(tile.currentCornerRadius, side * KQRatio.avatarCorner, accuracy: 0.001, "\(side)")
+            XCTAssertEqual(try letters(tile), font.pointSize, accuracy: 0.001, "\(side)")
+        }
+
+        let member = AirGroupMember(peerId: 1, name: "Amina", publicKey: "", role: .user, isOnline: true, lastSeen: 0,
+                                    isSelf: false)
+        let contact = AirInviteCandidate(friendNumber: 1, publicKey: "A", name: "Amina", isOnline: true,
+                                         isMember: false)
+        let chat = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+        let found = AirMessageCell(style: .default, reuseIdentifier: AirMessageCell.reuseIdentifier)
+        let person = AirContactPerson(publicKey: "A", name: "Amina", reach: .away(secondsAgo: 3600), avatarData: nil,
+                                      tone: 1)
+        // Each row beside the one that named its corners and letters before, of the same side.
+        let rows: [(String, UIView, UIView)] = [
+            ("a message found", found.contentView, chat.contentView),
+            ("a row of an ID", AirCommandIdRow(kind: .member), chat.contentView),
+            ("your card in Settings", AirSettingsProfileCard(), chat.contentView),
+            ("a member", AirGroupMemberRow(member: member, status: "online", opens: true),
+             AirContactRow(person: person, photo: nil)),
+            ("a contact to invite", AirInviteRow(candidate: contact), AirContactRow(person: person, photo: nil)),
+        ]
+        for (name, row, model) in rows {
+            let tile = try XCTUnwrap(AirTileShapeTests.tile(in: row), name)
+            let like = try XCTUnwrap(AirTileShapeTests.tile(in: model), name)
+            XCTAssertEqual(tile.intrinsicContentSize, like.intrinsicContentSize, "\(name): the side")
+            XCTAssertEqual(tile.currentCornerRadius, like.currentCornerRadius, accuracy: 0.001, "\(name): the corners")
+            XCTAssertEqual(try letters(tile), try letters(like), accuracy: 0.001, "\(name): the letters")
+        }
+    }
+
+    /// The first tile of a view.
+    static func tile(in view: UIView) -> AirTileView? {
+        return view.subviews.compactMap { $0 as? AirTileView ?? tile(in: $0) }.first
+    }
+
     /// Photos of every shape: taller than wide, wider than tall, smaller than a point and far larger than any tile.
     static let photosOfEveryShape: [(String, UIImage)] = [
         ("tall", picture(width: 60, height: 900)), ("wide", picture(width: 900, height: 60)),
@@ -1578,9 +1627,6 @@ final class AirTileShapeTests: XCTestCase {
             view.layoutIfNeeded()
             return size
         }
-        func tile(in view: UIView) -> AirTileView? {
-            return view.subviews.compactMap { $0 as? AirTileView ?? tile(in: $0) }.first
-        }
         let person = AirContactPerson(publicKey: "A", name: "AbdurRahman", reach: .away(secondsAgo: 3600),
                                       avatarData: nil, tone: 1)
         let member = AirGroupMember(peerId: 1, name: "AbdurRahman", publicKey: "", role: .user, isOnline: true,
@@ -1590,13 +1636,13 @@ final class AirTileShapeTests: XCTestCase {
         for (shape, photo) in AirTileShapeTests.photosOfEveryShape {
             let contact = AirContactRow(person: person, photo: photo)
             XCTAssertEqual(laidOut(contact).height, contactHeight, accuracy: 0.5, "Contacts, \(shape): its height")
-            let contactTile = try XCTUnwrap(tile(in: contact))
+            let contactTile = try XCTUnwrap(AirTileShapeTests.tile(in: contact))
             XCTAssertEqual(contactTile.frame.size.width, KQSize.tileRow, accuracy: 0.5, "Contacts, \(shape)")
             XCTAssertEqual(contactTile.frame.size.height, KQSize.tileRow, accuracy: 0.5, "Contacts, \(shape)")
 
             let memberRow = AirGroupMemberRow(member: member, status: "online", opens: true, photo: photo)
             XCTAssertEqual(laidOut(memberRow).height, memberHeight, accuracy: 0.5, "a member, \(shape): its height")
-            let memberTile = try XCTUnwrap(tile(in: memberRow))
+            let memberTile = try XCTUnwrap(AirTileShapeTests.tile(in: memberRow))
             XCTAssertEqual(memberTile.frame.size.height, KQSize.tileRow, accuracy: 0.5, "a member, \(shape)")
 
             let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
@@ -1606,7 +1652,7 @@ final class AirTileShapeTests: XCTestCase {
             cell.configure(with: entry, photo: photo)
             cell.frame = CGRect(x: 0, y: 0, width: 390, height: 77)
             cell.layoutIfNeeded()
-            let cellTile = try XCTUnwrap(tile(in: cell.contentView))
+            let cellTile = try XCTUnwrap(AirTileShapeTests.tile(in: cell.contentView))
             XCTAssertEqual(cellTile.frame.size.height, KQSize.tilePhone, accuracy: 0.5, "a chat row, \(shape)")
             XCTAssertEqual(cellTile.frame.size.width, KQSize.tilePhone, accuracy: 0.5, "a chat row, \(shape)")
         }

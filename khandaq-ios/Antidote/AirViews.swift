@@ -260,12 +260,15 @@ final class AirTileView: UIView {
         return bounds.width * shares.corner
     }
 
-    /// KHANDAQ (calls stage, 26.11): `initialsFont` and `cornerRadius` for a tile far larger than a row's,
-    /// such as the person on a call without video (R9); the tiles of rows keep their caption letters and
-    /// control corners.
-    init(side: CGFloat, initialsFont: UIFont = KQFont.font(.caption, weight: 600), cornerRadius: CGFloat = KQRadius.control) {
+    /// KHANDAQ (redesign v2, 21.12.2026): a tile whose place names neither has the kit's corners, `avatar-corner` of
+    /// its side, as Android's AirTileView, and the letters of its side (`letters(side:)`). Until then such a tile had
+    /// the corners of a control (7) and the letters of a caption: the rows that named nothing stood squarer than the
+    /// rest.
+    /// KHANDAQ (calls stage, 26.11): `initialsFont` and `cornerRadius` for a tile far larger than a row's, such as the
+    /// person on a call without video (R9).
+    init(side: CGFloat, initialsFont: UIFont? = nil, cornerRadius: CGFloat? = nil) {
         self.side = side
-        self.cornerRadius = cornerRadius
+        self.cornerRadius = cornerRadius ?? side * KQRatio.avatarCorner
         super.init(frame: CGRect(x: 0, y: 0, width: side, height: side))
 
         isAccessibilityElement = false
@@ -274,7 +277,7 @@ final class AirTileView: UIView {
         layer.addSublayer(fill)
 
         photoView.contentMode = .scaleAspectFill
-        photoView.layer.cornerRadius = cornerRadius
+        photoView.layer.cornerRadius = self.cornerRadius
         photoView.clipsToBounds = true
         // KHANDAQ (TestFlight 143044): a photo never sizes its tile. Pinned to the tile's edges, the image view asked
         // for the photo's own size with the priorities of any view's content, as strong as the tile's own side
@@ -286,7 +289,7 @@ final class AirTileView: UIView {
         }
         addSubview(photoView)
 
-        initialsLabel.font = initialsFont
+        initialsLabel.font = initialsFont ?? AirTileView.letters(side: side)
         initialsLabel.adjustsFontForContentSizeCategory = true
         // The tile keeps its size at every text size, so its letters stop growing where two of them
         // still fit: at the accessibility sizes they were cut to "...". The name beside it grows.
@@ -326,6 +329,15 @@ final class AirTileView: UIView {
 
     override var intrinsicContentSize: CGSize {
         return CGSize(width: side, height: side)
+    }
+
+    /// The letters of a tile of `side`: the nearest role of the type scale to the kit's 36.5 % of it (.portrait), 17 on
+    /// the 48 of the list of chats, 15 on the 44 of a row and the 40 of a header, 13 on the 32 beside a bubble.
+    static func letters(side: CGFloat) -> UIFont {
+        if side >= KQSize.tilePhone {
+            return KQFont.font(.body, weight: 600)
+        }
+        return side >= KQSize.tileHeader ? KQFont.font(.label, weight: 600) : KQFont.font(.caption, weight: 600)
     }
 
     func configure(style: Style, photo: UIImage?) {

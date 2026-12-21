@@ -11,7 +11,9 @@ import XCTest
  1.4.34). Now the reaction bar, the message lifted at its own width and the card of the actions stand one
  under another over the field and the keyboard, and a message taller than the room shows its beginning and fades out
  at its bottom. Short, medium and very long messages, the other person's and ours, with the keyboard down
- and up, in the light and in the dark. Where each part goes is ChatContextMenuLayoutTest's.
+ and up, in the light and in the dark. Where each part goes is ChatContextMenuLayoutTest's. KHANDAQ (inbox #186,
+ 21.12.2026): the screen under the dim is blurred, and only the message, the bar and the card are clear
+ (ChatMenuBlurTests).
  */
 final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     fileprivate struct Entry {
@@ -439,6 +441,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
     /// the system. The keyboard stands over the dim in a window of its own; here it stands over the screen.
     private func raiseTheKeyboard(over screen: Screen) {
         let bounds = screen.window.bounds
+        let blur = screen.host.subviews.compactMap { $0 as? AirMenuBlurView }.first
+        let blurred = blur?.blurred
         let height = ChatContextMenuSnapshotTest.keyboardHeight
         let keyboard = CGRect(x: 0, y: bounds.maxY - height, width: bounds.width, height: height)
         screen.field.frame = CGRect(x: 0, y: keyboard.minY - ChatContextMenuSnapshotTest.fieldHeight, width: bounds.width,
@@ -453,6 +457,12 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             UIKeyboardFrameEndUserInfoKey: NSValue(cgRect: keyboard),
             UIKeyboardAnimationDurationUserInfoKey: NSNumber(value: 0.25),
         ]))
+        // The field moved under the blur, and the blur is drawn again.
+        let end = Date().addingTimeInterval(5)
+        while blur?.blurred === blurred, Date() < end {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertFalse(blur?.blurred === blurred, "the field moved under a blur of it as it was")
         assertTheMenuStandsOverTheField(of: screen)
     }
 
@@ -471,6 +481,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             XCTFail("no menu of a message, a bar and a card", file: file, line: line)
             return
         }
+        XCTAssertTrue(screen.host.subviews.suffix(2).first is AirMenuBlurView, "the screen under the dim is not blurred",
+                      file: file, line: line)
         XCTAssertGreaterThanOrEqual(parts.bar.frame.minY, ChatContextMenuSnapshotTest.safeArea.top, file: file, line: line)
         XCTAssertLessThanOrEqual(parts.bar.frame.maxY, parts.message.frame.minY, file: file, line: line)
         XCTAssertLessThanOrEqual(parts.message.frame.maxY, parts.card.frame.minY, file: file, line: line)

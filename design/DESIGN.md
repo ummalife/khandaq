@@ -945,12 +945,18 @@ its rule in `tokens.json`):
     after the dim begins. As the menu begins to go, whichever way it goes (an item, a tap beside it, Back), the blur
     goes at once, as the light of its message does, and the dim goes only once the screen under it has drawn itself
     clear: then in the `tap` time, and at once after Back, as before. Where one window draws both (iOS), the radius
-    just follows the dim's alpha, in and out. Nothing moves for it. The log under it is the live log (a message
+    just follows the dim's alpha, in and out: the dim comes in the `state` time there too (it stood at once until
+    21.12.2026) and goes in the `tap` time. Nothing moves for it. The log under it is the live log (a message
     that comes, the keyboard going), and the shape kept sharp follows the message on every frame, as the cut-out of
     the scrim does; while the menu waits for the keyboard to go, unseen, nothing is blurred.
   - **Where:** Android 12 and later (`AirMenuBlur`: RenderEffect on the views under the dim, the bubble's shape
-    kept out of it); Android 11 and earlier keep the dim alone, as before, for they have no RenderEffect. The
-    desktop's menu dims nothing, so it blurs nothing. iOS next (PARITY MSG-41).
+    kept out of it); Android 11 and earlier keep the dim alone, as before, for they have no RenderEffect. iOS on
+    every version (`AirMenuBlurView`): between the screen and the dim stands a picture of that screen, one pixel a
+    point, through three boxes one after another, which make the same Gaussian; it is drawn again as soon as
+    something under the dim moves, and twice a second for what changes in its place (a tick, a reaction). The
+    lifted copy over the dim is the bubble kept sharp, and the header is out of the menu's view. The row of
+    reactions by itself (React of the system menu) leaves no message out of its dim, so it blurs nothing. The
+    desktop's menu dims nothing, so it blurs nothing either (PARITY MSG-41).
 - **On iOS** the menu is the app's own (`ChatReactionPopup`), because the system one has no room for the row of
   reactions: the lifted copy is the bubble in its own shape with the selected fill, with no plate under it,
   and the dim and the motion stay. If a screen shows the system menu, its preview (`UITargetedPreview`) is

@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import Accelerate
 import UIKit
 import SnapKit
 
@@ -1611,6 +1612,10 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
     /// How far the bottom of a message cut short fades into its bubble.
     private static let fadeHeight = KQSpace.x32
+    /// The dim under the menu, over all of the screen under the header.
+    private static let dim = UIColor.black.withAlphaComponent(0.28) // Telegram-style dim
+    /// KHANDAQ (inbox #186): the blur of what the dim of the menu of a message covers.
+    private var blur: AirMenuBlurView?
 
     var isVisible: Bool { return backdrop != nil }
 
@@ -1625,7 +1630,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
         let backdrop = UIView(frame: host.bounds)
         backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.28) // Telegram-style dim
+        backdrop.backgroundColor = ChatReactionPopup.dim
         backdrop.addGestureRecognizer(backdropTap())
         host.addSubview(backdrop)
         self.backdrop = backdrop
@@ -1656,7 +1661,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
     /// KHANDAQ (wave 1, 30.11.2026): the parts of the menu come as ChatMenuMotion says, on the out curve of the tokens;
     /// a message shown whole rises from where the log shows it (`messageFrom`). It replaces a spring of its own.
-    private static func appear(_ views: [UIView], message: UIView?, messageFrom: CGAffineTransform, completion: (() -> Void)?) {
+    /// KHANDAQ (inbox #186): the `dim` of the menu of a message comes with them, and the `blur` under it with the dim.
+    private static func appear(_ views: [UIView], message: UIView?, messageFrom: CGAffineTransform,
+                               dim: UIView? = nil, blur: AirMenuBlurView? = nil, completion: (() -> Void)?) {
         let motion = ChatMenuMotion.appearing(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
         let start = CGAffineTransform(scaleX: motion.startScale, y: motion.startScale)
         for view in views {
@@ -1666,6 +1673,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         if let message = message, motion.movesMessage {
             message.transform = messageFrom
         }
+        dim?.backgroundColor = ChatReactionPopup.dim.withAlphaComponent(0)
+        blur?.comeIn(over: motion.duration, on: KQMotion.easeOut)
         let animator = UIViewPropertyAnimator(duration: motion.duration, timingParameters: KQMotion.easeOut)
         animator.isUserInteractionEnabled = true
         animator.addAnimations {
@@ -1675,6 +1684,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             }
             message?.alpha = 1
             message?.transform = .identity
+            dim?.backgroundColor = ChatReactionPopup.dim
         }
         animator.addCompletion { _ in
             completion?()
@@ -1705,10 +1715,12 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
         let backdrop = UIView(frame: host.bounds)
         backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        backdrop.backgroundColor = UIColor.black.withAlphaComponent(0.28)
         backdrop.addGestureRecognizer(backdropTap())
         host.addSubview(backdrop)
         self.backdrop = backdrop
+        // KHANDAQ (inbox #186, 21.12.2026): under the menu only the message is clear: what the dim covers is blurred.
+        let blur = AirMenuBlurView(under: backdrop, in: host)
+        self.blur = blur
 
         // --- lifted bubble snapshot (Telegram-style): the message sits ABOVE the dim, un-dimmed, between
         // the reaction bar and the action card. Additive — if no snapshot is supplied the real (lightly
@@ -1770,6 +1782,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         ChatReactionPopup.appear([bar, card].compactMap { $0 },
                                  message: lifted,
                                  messageFrom: layout.isClipped ? .identity : CGAffineTransform(translationX: 0, y: rect.minY - layout.contentFrame.minY),
+                                 dim: backdrop, blur: blur,
                                  completion: {
             if rows?.isScrollEnabled == true {
                 rows?.flashScrollIndicators()
@@ -2297,6 +2310,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         dismissHandler = nil
         onDismiss?()
         let bd = backdrop
+        let blur = self.blur
         let b = bar
         let card = menuCard
         let lifted = self.lifted
@@ -2307,6 +2321,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             home = CGAffineTransform(translationX: 0, y: menuMessage.minY - layout.contentFrame.minY)
         }
         backdrop = nil
+        self.blur = nil
         bar = nil
         menuCard = nil
         menuRows = nil
@@ -2315,10 +2330,16 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         menuLayout = nil
         menuBottomLimit = nil
         // A menu without the bar (a private entry of a group) fades its card out the same way.
-        guard animated, b != nil || card != nil else { bd?.removeFromSuperview(); return }
+        guard animated, b != nil || card != nil else {
+            bd?.removeFromSuperview()
+            blur?.removeFromSuperview()
+            return
+        }
         // KHANDAQ (wave 1, 30.11.2026): the menu fades out as ChatMenuMotion says; with Reduce Motion the message does
         // not go back down either.
         let motion = ChatMenuMotion.going(reduceMotion: UIAccessibilityIsReduceMotionEnabled())
+        // KHANDAQ (inbox #186): the blur goes with the dim.
+        blur?.goOut(over: motion.duration)
         UIView.animate(withDuration: motion.duration, delay: 0, options: [.curveEaseOut], animations: {
             b?.alpha = 0
             card?.alpha = 0
@@ -2328,8 +2349,184 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             else {
                 lifted?.alpha = 0
             }
-            bd?.backgroundColor = .clear
-        }, completion: { _ in bd?.removeFromSuperview() })
+            bd?.backgroundColor = ChatReactionPopup.dim.withAlphaComponent(0)
+        }, completion: { _ in
+            bd?.removeFromSuperview()
+            blur?.removeFromSuperview()
+        })
+    }
+}
+
+/// KHANDAQ (inbox #186, 21.12.2026; design/DESIGN.md, "The menu, the choice, the light on a message"): under the menu of
+/// a message only the message is clear, as in Telegram and as Android's AirMenuBlur has it: what the menu's dim covers
+/// (the log with its wallpaper, the plates over it, the field) is blurred as well. This view stands under the dim, over
+/// the screen, with a picture of that screen through a Gaussian of 9.5 points, what Android's RenderEffect makes of its
+/// radius of space-16, its edges clamped. One window draws both, so the radius follows the dim's alpha, in and out. The
+/// message lifted over the dim stays sharp in its own shape, and the header, out of the menu's view, stays as it is. The
+/// log under the menu is the live log: the picture is drawn again as soon as something under the dim moves, and from
+/// time to time for what changes in its place. It has one pixel a point: the blur leaves nothing finer.
+final class AirMenuBlurView: UIView {
+    /// The Gaussian as three boxes one after another, by their side in pixels: a deviation of half the root of side² - 1,
+    /// so 9.49 at the whole of the radius, and about a third and two thirds of that on the way in and out, each picture
+    /// fading into the next.
+    static let boxes: [UInt32] = [7, 13, 19]
+    /// How often it looks whether something moved under the dim.
+    static let looksEvery: TimeInterval = 1.0 / 30
+    /// How soon the picture is drawn again though nothing moved: a tick, a reaction, a voice message played change in
+    /// their place.
+    static let drawnAgainAfter: TimeInterval = 0.5
+
+    /// The screen under the dim as it was drawn last: as it is, and blurred.
+    private(set) var sharp: CGImage?
+    private(set) var blurred: CGImage?
+    /// The menu's dim, over this view: the picture is of the screen without the two.
+    private weak var dim: UIView?
+    private var stood: [CGRect] = []
+    private var drawnAt: TimeInterval = 0
+    private var looking: Timer?
+
+    /// The blur of all of `host` under its `dim`, put under it there.
+    init(under dim: UIView, in host: UIView) {
+        self.dim = dim
+        super.init(frame: host.bounds)
+        autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        isUserInteractionEnabled = false
+        host.insertSubview(self, belowSubview: dim)
+        draw(host)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        looking?.invalidate()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        looking?.invalidate()
+        looking = nil
+        guard window != nil else {
+            return
+        }
+        // Not while a finger scrolls the card of the menu (the default mode alone): the drawing would hold it up.
+        looking = Timer.scheduledTimer(withTimeInterval: AirMenuBlurView.looksEvery, repeats: true) { [weak self] _ in
+            self?.look()
+        }
+    }
+
+    /// The radius comes with the dim, over `duration` on `curve`.
+    func comeIn(over duration: TimeInterval, on curve: UICubicTimingParameters) {
+        let (first, second) = (curve.controlPoint1, curve.controlPoint2)
+        ramp(coming: true, over: duration, on: CAMediaTimingFunction(controlPoints: Float(first.x), Float(first.y),
+                                                                     Float(second.x), Float(second.y)))
+    }
+
+    /// The radius goes with the dim, over `duration` on the system's out curve. The picture is not drawn again.
+    func goOut(over duration: TimeInterval) {
+        looking?.invalidate()
+        looking = nil
+        alpha = 0
+        ramp(coming: false, over: duration, on: CAMediaTimingFunction(name: kCAMediaTimingFunctionEaseOut))
+    }
+
+    /// The picture goes from the screen as it is through the steps of the radius to the whole of it, or back. It shows
+    /// in full from a quarter of the way: before that, at one pixel a point, it would be softer than the screen under it.
+    private func ramp(coming: Bool, over duration: TimeInterval, on curve: CAMediaTimingFunction) {
+        guard let sharp = sharp, let blurred = blurred, duration > 0 else {
+            return
+        }
+        let between = AirMenuBlurView.boxes.dropLast().compactMap { AirMenuBlurView.blurred(sharp, box: $0) }
+        let pictures = [sharp] + between + [blurred]
+        let radius = CAKeyframeAnimation(keyPath: "contents")
+        radius.values = coming ? pictures : Array(pictures.reversed())
+        let shown = CAKeyframeAnimation(keyPath: "opacity")
+        shown.values = coming ? [0, 1, 1] : [1, 1, 0]
+        shown.keyTimes = coming ? [0, 0.25, 1] : [0, 0.75, 1]
+        for (key, animation) in [("radius", radius), ("shown", shown)] {
+            animation.duration = duration
+            animation.timingFunction = curve
+            layer.add(animation, forKey: key)
+        }
+    }
+
+    /// Draws the screen again once something under the dim moved, or `drawnAgainAfter` since the last time; not in the
+    /// background, where nobody sees it.
+    private func look() {
+        guard let host = superview, UIApplication.shared.applicationState != .background else {
+            return
+        }
+        if standing(in: host) != stood || CACurrentMediaTime() - drawnAt >= AirMenuBlurView.drawnAgainAfter {
+            draw(host)
+        }
+    }
+
+    /// Where the parts of the screen under the dim stand, and how far each that scrolls is scrolled.
+    private func standing(in host: UIView) -> [CGRect] {
+        return host.subviews.filter { $0 !== self && $0 !== dim }.flatMap { part -> [CGRect] in
+            let scroll = part as? UIScrollView
+            return [part.frame, CGRect(origin: scroll?.contentOffset ?? .zero, size: scroll?.contentSize ?? .zero)]
+        }
+    }
+
+    /// Draws the screen of `host` as it is now, without this view and the dim, and blurs it. The two are hidden for the
+    /// drawing alone, in one transaction, so the display shows nothing of it. A circle being played stands in the
+    /// picture as its poster.
+    private func draw(_ host: UIView) {
+        stood = standing(in: host)
+        drawnAt = CACurrentMediaTime()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let over = [layer, dim?.layer].compactMap { $0 }
+        let screen = UIGraphicsImageRenderer(bounds: host.bounds, format: format).image { context in
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            over.forEach { $0.isHidden = true }
+            host.layer.render(in: context.cgContext)
+            over.forEach { $0.isHidden = false }
+            CATransaction.commit()
+        }
+        guard let picture = screen.cgImage, let box = AirMenuBlurView.boxes.last,
+              let through = AirMenuBlurView.blurred(picture, box: box) else {
+            return
+        }
+        sharp = picture
+        blurred = through
+        layer.contents = through
+    }
+
+    /// `picture` through three boxes of the side `box`, its edges clamped; nil without the memory for it. By the processor,
+    /// about 1.5 ms: a Gaussian of Core Image builds its programs at its first use, and the first menu would wait for
+    /// them (0.25 s on a Mac).
+    private static func blurred(_ picture: CGImage, box: UInt32) -> CGImage? {
+        guard let sRGB = CGColorSpace(name: CGColorSpace.sRGB) else {
+            return nil
+        }
+        var format = vImage_CGImageFormat(bitsPerComponent: 8, bitsPerPixel: 32, colorSpace: Unmanaged.passUnretained(sRGB),
+                                          bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                                          version: 0, decode: nil, renderingIntent: .defaultIntent)
+        let plain = vImage_Flags(kvImageNoFlags)
+        var from = vImage_Buffer()
+        var to = vImage_Buffer()
+        defer {
+            free(from.data)
+            free(to.data)
+        }
+        guard vImageBuffer_InitWithCGImage(&from, &format, nil, picture, plain) == kvImageNoError,
+              vImageBuffer_Init(&to, from.height, from.width, format.bitsPerPixel, plain) == kvImageNoError else {
+            return nil
+        }
+        for _ in 0..<3 {
+            guard vImageBoxConvolve_ARGB8888(&from, &to, nil, 0, 0, box, box, nil,
+                                             vImage_Flags(kvImageEdgeExtend)) == kvImageNoError else {
+                return nil
+            }
+            swap(&from, &to)
+        }
+        return vImageCreateCGImageFromBuffer(&from, &format, nil, nil, plain, nil)?.takeRetainedValue()
     }
 }
 

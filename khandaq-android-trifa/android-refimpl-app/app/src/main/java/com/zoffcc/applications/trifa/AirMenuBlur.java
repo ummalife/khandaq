@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.animation.TimeInterpolator;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.BlendMode;
@@ -37,17 +39,20 @@ import androidx.annotation.RequiresApi;
  * every part of the screen under the header (the log with its wallpaper, the plates, the bands, the field); the header
  * stays as it is. The bubble the scrim leaves out stays sharp in the same shape (AirMenuHighlightUi.Cutout), and
  * follows the message on every frame as the scrim does; the reactions and the card stand in the menu's own window,
- * over it all. The radius follows the dim's alpha as the menu comes in, at once when animations are off. As the menu
- * goes the blur goes at once, and the menu's window, its dim with it, only once the screen has drawn itself clear
- * (clearThen): the screen is another window, which draws in its own time, and is never seen blurred without its dim.
- * Android 12 and later (View.setRenderEffect); earlier versions keep the dim alone. Main thread only.
+ * over it all. The screen and the menu are two windows, and each draws in its own time, so the blur comes after the
+ * dim and goes before it, and the screen is never seen blurred without its dim: as the menu comes in, the blur comes
+ * as the dim does, at once when animations are off, but only once the menu's window is on the display (comeIn); as
+ * the menu goes the blur goes at once, and the menu's window, its dim with it, only once the screen has drawn itself
+ * clear (clearThen). Android 12 and later (View.setRenderEffect); earlier versions keep the dim alone. Main thread
+ * only.
  */
 final class AirMenuBlur
 {
     private static final String TAG = "trifa.AirMenuBlur";
     /**
-     * How long the menu waits at most for the screen under it to draw itself clear: a screen that draws nothing (not on
-     * the display any more) lets it go then.
+     * How long one window waits at most for the other: the menu for the screen under it to draw itself clear (one that
+     * draws nothing, not on the display any more, lets it go then), the blur for the menu's window to show (one that
+     * never takes the focus is there by then).
      */
     static final long DRAWN_LATEST_MS = 500L;
 
@@ -65,6 +70,12 @@ final class AirMenuBlur
          * AirMenuBlur#DRAWN_LATEST_MS} if it draws none; {@code then} is a {@link Once}: a second run does nothing.
          */
         void afterDrawn(View view, Runnable then);
+
+        /**
+         * {@code then} once the window of {@code view} is on the display with a frame drawn since: a window just added
+         * takes a few frames to show, whatever it draws. As {@link #afterDrawn} otherwise.
+         */
+        void afterShown(View view, Runnable then);
     }
 
     /** The parts of the screen under the dim that hold no message: blurred whole. */
@@ -80,6 +91,11 @@ final class AirMenuBlur
     private List<AirMenuHighlightUi.Cutout> sharp = Collections.emptyList();
     /** The menu went, or the blur failed: nothing is laid any more. */
     private boolean over = false;
+    /** The menu began to come in: the blur waits for its window, or comes in already. */
+    private boolean asked = false;
+    /** The blur coming in; null before. */
+    @Nullable
+    private ValueAnimator coming = null;
 
     AirMenuBlur(final List<View> plain, final View holder, final float full, final Effects effects)
     {
@@ -205,7 +221,52 @@ final class AirMenuBlur
         return shows;
     }
 
-    /** The dim stands at {@code alpha}, 0 to 1, as it comes in or goes: the blur follows it. */
+    /**
+     * The dim, in the window of {@code menu}, began to come in, {@code ms} long on {@code curve}: the blur comes the same
+     * way once that window is on the display. It shows a few frames after it is added, while the screen under it draws
+     * at once (QA 21.12: the log blurred for a frame before the dim). Later on the same curve, it is behind the dim
+     * all the way. A second time nothing.
+     */
+    void comeIn(final View menu, final long ms, final TimeInterpolator curve)
+    {
+        if (over || asked)
+        {
+            return;
+        }
+        asked = true;
+        final Runnable once = new Once(() -> start(ms, curve));
+        try
+        {
+            effects.afterShown(menu, once);
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "shown:EE:" + e.getMessage());
+            once.run();
+        }
+    }
+
+    private void start(final long ms, final TimeInterpolator curve)
+    {
+        if (over)
+        {
+            return;
+        }
+        coming = ValueAnimator.ofFloat(0f, 1f);
+        coming.setDuration(ms);
+        coming.setInterpolator(curve);
+        coming.addUpdateListener(animation -> fade((float) animation.getAnimatedValue()));
+        coming.start();
+    }
+
+    /** The blur coming in, as it goes on by itself; null before it began. */
+    @Nullable
+    ValueAnimator coming()
+    {
+        return coming;
+    }
+
+    /** The blur as far in as the dim is at {@code alpha}, 0 to 1. */
     void fade(final float alpha)
     {
         final float next = radius(full, alpha);
@@ -256,13 +317,17 @@ final class AirMenuBlur
     {
         over = true;
         radius = 0f;
+        if (coming != null)
+        {
+            coming.cancel();
+        }
         takeOff();
     }
 
     /**
      * The menu begins to go: every part as it was at once, as {@link #clear} leaves them, and {@code then} once the
-     * screen has drawn itself so; at once when nothing is blurred (the menu waited for the keyboard, the blur failed).
-     * The menu's window, and its dim with it, goes only then.
+     * screen has drawn itself so; at once when nothing is blurred (the menu went before the blur came, the blur
+     * failed). The menu's window, and its dim with it, goes only then.
      */
     void clearThen(final Runnable then)
     {
@@ -438,6 +503,42 @@ final class AirMenuBlur
             main.postDelayed(drawn, DRAWN_LATEST_MS);
             frames.registerFrameCommitCallback(drawn);
             view.invalidate();
+        }
+
+        /**
+         * From Android 12 on a window takes the focus only once its surface shows (InputDispatcher grants it to a
+         * visible window alone), so the frame it commits after that is seen. One that never takes it (a window of the
+         * system over it) is there by the latest time.
+         */
+        @Override
+        public void afterShown(final View view, final Runnable then)
+        {
+            final Runnable shows = new Once(() -> afterDrawn(view, then));
+            if (view.hasWindowFocus())
+            {
+                shows.run();
+                return;
+            }
+            final Handler main = new Handler(Looper.getMainLooper());
+            final ViewTreeObserver windows = view.getViewTreeObserver();
+            windows.addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener()
+            {
+                @Override
+                public void onWindowFocusChanged(final boolean hasFocus)
+                {
+                    if (!hasFocus)
+                    {
+                        return;
+                    }
+                    main.removeCallbacks(shows);
+                    if (windows.isAlive())
+                    {
+                        windows.removeOnWindowFocusChangeListener(this);
+                    }
+                    shows.run();
+                }
+            });
+            main.postDelayed(shows, DRAWN_LATEST_MS);
         }
 
         /** The shape of {@code cut} as a mask of alpha the size of its box, made once for each size and corners. */

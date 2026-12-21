@@ -1,6 +1,5 @@
 package com.zoffcc.applications.trifa;
 
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -78,8 +77,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PE
  * own shape, so it is not dimmed with the rest. A message that leaves the log takes its menu with it.
  * <p>
  * KHANDAQ (inbox #186, 21.12.2026): on Android 12 and later what the scrim dims is blurred as well, the bubble kept
- * sharp in the same shape (AirMenuBlur); the blur follows the scrim's fade in, goes at once as the menu begins to go,
- * and the window, its scrim with it, goes only once the screen under it has drawn itself clear (endBlurThen).
+ * sharp in the same shape (AirMenuBlur); the blur comes in as the scrim does, once the window is on the display
+ * (blurComes), goes at once as the menu begins to go, and the window, its scrim with it, goes only once the screen
+ * under it has drawn itself clear (endBlurThen).
  */
 final class AirMessagePopup
 {
@@ -120,8 +120,6 @@ final class AirMessagePopup
      */
     @Nullable
     private AirMenuBlur blur = null;
-    /** KHANDAQ (inbox #186): the blur follows the scrim on every frame of its fade in. */
-    private final ValueAnimator.AnimatorUpdateListener blurFollowsDim = animation -> fadeBlur();
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver()
     {
         @Override
@@ -702,8 +700,8 @@ final class AirMessagePopup
         column.setAlpha(0f);
         column.setVisibility(View.VISIBLE);
         column.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(motion.inMs).setInterpolator(out).start();
-        root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out).setUpdateListener(blurFollowsDim)
-            .start();
+        root.animate().alpha(1f).setDuration(motion.inMs).setInterpolator(out)
+            .setUpdateListener(dim -> blurComes(out)).start();
         column.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
     }
 
@@ -836,13 +834,16 @@ final class AirMessagePopup
         handled = true;
     }
 
-    /** KHANDAQ (inbox #186): the blur, if any, as far as the scrim has come in. */
-    private void fadeBlur()
+    /**
+     * KHANDAQ (inbox #186): the blur, if any, comes in as the scrim does, once the window is on the display with the
+     * scrim drawn in it (AirMenuBlur.comeIn).
+     */
+    private void blurComes(final Interpolator curve)
     {
         final AirMenuBlur under = blur;
-        if (under != null)
+        if ((under != null) && (root.getAlpha() > 0f))
         {
-            under.fade(root.getAlpha());
+            under.comeIn(root, motion.inMs, curve);
         }
     }
 

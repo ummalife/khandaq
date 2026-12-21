@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Bangun lewat push</string>
     <string name="notification_channel_fcm_wake_desc">Membangunkan Khandaq saat pesan masuk</string>
     <string name="notification_fcm_wake_waiting">Seorang kontak mencoba menghubungi Anda. Buka aplikasi untuk terhubung.</string>
+    <string name="notification_open_to_receive">Buka Khandaq untuk menerima pesan lagi.</string>
     <string name="notification_channel_message_sound">Pesan baru</string>
     <string name="notification_channel_message_sound_vibrate">Pesan baru (suara dan getar)</string>
     <string name="notification_channel_message_vibrate">Pesan baru (getar)</string>

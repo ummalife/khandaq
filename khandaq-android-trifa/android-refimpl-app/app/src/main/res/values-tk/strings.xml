@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push oýaryşy</string>
     <string name="notification_channel_fcm_wake_desc">Habar gelende Khandaq-y oýarýar</string>
     <string name="notification_fcm_wake_waiting">Bir kontakt size ýetmäge synanyşýar. Birikmek üçin programmany açyň.</string>
+    <string name="notification_open_to_receive">Täzeden habar almak üçin Khandaq-y açyň.</string>
     <string name="notification_channel_message_sound">Täze habar</string>
     <string name="notification_channel_message_sound_vibrate">Täze habar (ses we titreme)</string>
     <string name="notification_channel_message_vibrate">Täze habar (titreme)</string>

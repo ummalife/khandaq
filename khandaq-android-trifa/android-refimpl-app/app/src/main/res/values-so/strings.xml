@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Toosinta push</string>
     <string name="notification_channel_fcm_wake_desc">Wuxuu toosiyaa Khandaq marka fariin timaaddo</string>
     <string name="notification_fcm_wake_waiting">Xiriir ayaa isku dayaya inuu ku gaaro. Fur app-ka si aad ugu xirmato.</string>
+    <string name="notification_open_to_receive">Fur Khandaq si aad mar kale u hesho fariimaha.</string>
     <string name="notification_channel_message_sound">Fariin cusub</string>
     <string name="notification_channel_message_sound_vibrate">Fariin cusub (cod iyo gariir)</string>
     <string name="notification_channel_message_vibrate">Fariin cusub (gariir)</string>

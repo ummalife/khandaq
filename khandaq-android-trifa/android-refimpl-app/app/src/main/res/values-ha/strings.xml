@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Farkarwa ta push</string>
     <string name="notification_channel_fcm_wake_desc">Yana farkar da Khandaq idan saƙo ya iso</string>
     <string name="notification_fcm_wake_waiting">Wani abokin hulɗa yana ƙoƙarin kaiwa gare ku. Ku buɗe manhajar don haɗawa.</string>
+    <string name="notification_open_to_receive">Ku buɗe Khandaq don sake karɓar saƙonni.</string>
     <string name="notification_channel_message_sound">Sabon saƙo</string>
     <string name="notification_channel_message_sound_vibrate">Sabon saƙo (sauti da girgiza)</string>
     <string name="notification_channel_message_vibrate">Sabon saƙo (girgiza)</string>

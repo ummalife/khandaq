@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push buđenje</string>
     <string name="notification_channel_fcm_wake_desc">Budi Khandaq kad stigne poruka</string>
     <string name="notification_fcm_wake_waiting">Kontakt pokušava doći do vas. Otvorite aplikaciju da se povežete.</string>
+    <string name="notification_open_to_receive">Otvorite Khandaq da ponovo primate poruke.</string>
     <string name="notification_channel_message_sound">Nova poruka</string>
     <string name="notification_channel_message_sound_vibrate">Nova poruka (zvuk i vibracija)</string>
     <string name="notification_channel_message_vibrate">Nova poruka (vibracija)</string>

@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push-пробудження</string>
     <string name="notification_channel_fcm_wake_desc">Пробуджує Khandaq, коли надходить повідомлення</string>
     <string name="notification_fcm_wake_waiting">Контакт намагається з вами зв’язатися. Відкрийте застосунок, щоб підключитися.</string>
+    <string name="notification_open_to_receive">Відкрийте Khandaq, щоб знову отримувати повідомлення.</string>
     <string name="notification_channel_message_sound">Нове повідомлення</string>
     <string name="notification_channel_message_sound_vibrate">Нове повідомлення (звук і вібрація)</string>
     <string name="notification_channel_message_vibrate">Нове повідомлення (вібрація)</string>

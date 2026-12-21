@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">بیدارسازی push</string>
     <string name="notification_channel_fcm_wake_desc">وقتی پیامی می‌رسد Khandaq را بیدار می‌کند</string>
     <string name="notification_fcm_wake_waiting">یکی از مخاطبان سعی دارد با شما ارتباط بگیرد. برای اتصال، برنامه را باز کنید.</string>
+    <string name="notification_open_to_receive">برای اینکه دوباره پیام دریافت کنید، Khandaq را باز کنید.</string>
     <string name="notification_channel_message_sound">پیام جدید</string>
     <string name="notification_channel_message_sound_vibrate">پیام جدید (صدا و لرزش)</string>
     <string name="notification_channel_message_vibrate">پیام جدید (لرزش)</string>

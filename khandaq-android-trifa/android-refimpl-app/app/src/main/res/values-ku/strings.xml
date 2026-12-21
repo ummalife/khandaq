@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Şiyarkirina push</string>
     <string name="notification_channel_fcm_wake_desc">Gava peyamek bê Khandaq şiyar dike</string>
     <string name="notification_fcm_wake_waiting">Têkiliyek hewl dide ku bigihîje we. Ji bo girêdanê sepanê vekin.</string>
+    <string name="notification_open_to_receive">Ji bo ku hûn dîsa peyaman wergirin, Khandaq vekin.</string>
     <string name="notification_channel_message_sound">Peyama nû</string>
     <string name="notification_channel_message_sound_vibrate">Peyama nû (deng û lerzîn)</string>
     <string name="notification_channel_message_vibrate">Peyama nû (lerzîn)</string>

@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Ìjí push</string>
     <string name="notification_channel_fcm_wake_desc">Ó ń jí Khandaq nígbà tí ìfiránṣẹ́ bá dé</string>
     <string name="notification_fcm_wake_waiting">Olùbásọ̀rọ̀ kan ń gbìyànjú láti kàn sí yín. Ẹ ṣí áàpù náà láti sopọ̀.</string>
+    <string name="notification_open_to_receive">Ẹ ṣí Khandaq láti tún máa gba àwọn ìfiránṣẹ́.</string>
     <string name="notification_channel_message_sound">Ìfiránṣẹ́ tuntun</string>
     <string name="notification_channel_message_sound_vibrate">Ìfiránṣẹ́ tuntun (ìró àti gbígbọ̀n)</string>
     <string name="notification_channel_message_vibrate">Ìfiránṣẹ́ tuntun (gbígbọ̀n)</string>

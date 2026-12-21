@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Réveil push</string>
     <string name="notification_channel_fcm_wake_desc">Réveille Khandaq à l’arrivée d’un message</string>
     <string name="notification_fcm_wake_waiting">Un contact essaie de vous joindre. Ouvrez l’application pour vous connecter.</string>
+    <string name="notification_open_to_receive">Ouvrez Khandaq pour recevoir à nouveau des messages.</string>
     <string name="notification_channel_message_sound">Nouveau message</string>
     <string name="notification_channel_message_sound_vibrate">Nouveau message (son et vibration)</string>
     <string name="notification_channel_message_vibrate">Nouveau message (vibration)</string>

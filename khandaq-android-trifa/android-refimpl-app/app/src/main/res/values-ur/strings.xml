@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Push کے ذریعے جگانا</string>
     <string name="notification_channel_fcm_wake_desc">پیغام آنے پر Khandaq کو جگاتا ہے</string>
     <string name="notification_fcm_wake_waiting">کوئی رابطہ آپ تک پہنچنے کی کوشش کر رہا ہے۔ کنیکٹ ہونے کے لیے ایپ کھولیں۔</string>
+    <string name="notification_open_to_receive">دوبارہ پیغامات وصول کرنے کے لیے Khandaq کھولیں۔</string>
     <string name="notification_channel_message_sound">نیا پیغام</string>
     <string name="notification_channel_message_sound_vibrate">نیا پیغام (آواز اور وائبریشن)</string>
     <string name="notification_channel_message_vibrate">نیا پیغام (وائبریشن)</string>

@@ -93,6 +93,7 @@
     <string name="notification_channel_fcm_wake">Бедоркунии push</string>
     <string name="notification_channel_fcm_wake_desc">Ҳангоми омадани паём Khandaq-ро бедор мекунад</string>
     <string name="notification_fcm_wake_waiting">Мухотаб мехоҳад бо шумо тамос гирад. Барои пайвастшавӣ барномаро кушоед.</string>
+    <string name="notification_open_to_receive">Барои дубора гирифтани паёмҳо Khandaq-ро кушоед.</string>
     <string name="notification_channel_message_sound">Паёми нав</string>
     <string name="notification_channel_message_sound_vibrate">Паёми нав (садо ва ларзиш)</string>
     <string name="notification_channel_message_vibrate">Паёми нав (ларзиш)</string>

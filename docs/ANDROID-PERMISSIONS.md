@@ -23,7 +23,7 @@ because a matrix with no owner is a list, not an accountability.
 | `FOREGROUND_SERVICE` | all | The Tox connection is a foreground service | `ToxService` |
 | `FOREGROUND_SERVICE_SPECIAL_USE` | 34+ | Type declaration required from API 34 | `ToxService` |
 | `FOREGROUND_SERVICE_MICROPHONE` | 34+ | A call keeps its microphone when the app goes to the background: the call's service is a `microphone` service as well (the type from API 30, its permission from API 34) | `CallAudioService` |
-| `RECEIVE_BOOT_COMPLETED` | all | Reconnecting after a reboot | `BootReceiver` |
+| `RECEIVE_BOOT_COMPLETED` | all | After a restart of the phone: opening Khandaq (Android 8 and 9, with Start after a restart on), else a notification that asks to open it (SYS-03) | `BootReceiver` |
 | `SCHEDULE_EXACT_ALARM` | all | DHT keepalive/re-bootstrap | `ToxService` alarm |
 | `POST_NOTIFICATIONS` | 33+ | Message and call notifications: asked once on the device, never again after a refusal; Settings > Notifications > Allow notifications is the way back (PARITY NOT-10) | `NotificationPermission`, from `MainActivity` and `SettingsTabFragment` |
 | `ACCESS_FINE_LOCATION` | all | "Share my location" as a chat message | `ShareLocationHelper` |

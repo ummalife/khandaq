@@ -1084,6 +1084,7 @@ final class AirWhoReactedController: UIViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         titleLabel.airAlignToStart()
+        rowViews.forEach { $0.nameLabel.airAlignToStart() }
     }
 
     /// The title over the list, for the tests.
@@ -1111,7 +1112,7 @@ final class AirWhoReactedRow: UIView {
     let row: AirWhoReactedController.Row
     private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
                                    cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
-    private let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 2)
+    let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 2)
     private let emojiLabel = AirKit.label(.heading, lines: 1)
 
     init(row: AirWhoReactedController.Row) {

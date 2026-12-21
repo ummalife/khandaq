@@ -539,10 +539,11 @@ final class AirEditHistorySheetTests: SnapshotBaseTest {
         XCTAssertGreaterThanOrEqual(large.wordsView.bounds.height, needed - 0.5, "the words are cut")
     }
 
-    /// The title stands where the reading starts, here and in the list of who reacted, which is as tall as its rows too:
-    /// both measure it before they come into their window. With Arabic picked in the app on a phone in English UIKit gives
-    /// the views their direction only there, and leaves a label measured before at the left. The hand of the tests that
-    /// gives the direction in UIKit's place (TestViewDirection) turns such a label too, so the side it says is asked as well.
+    /// The title stands where the reading starts, here and in the other sheets as tall as what they hold: who reacted
+    /// with its names, Create with its rows, and the note under the card of a question. Each measures its words before
+    /// it comes into its window. With Arabic picked in the app on a phone in English UIKit gives the views their
+    /// direction only there, and leaves a label measured before at the left. The hand of the tests that gives the
+    /// direction in UIKit's place (TestViewDirection) turns such a label too, so the side it says is asked as well.
     func testTheTitleOfASheetStandsWhereTheReadingStarts() throws {
         let before = [TestViewDirection.views, TestViewDirection.tables]
         defer {
@@ -554,27 +555,36 @@ final class AirEditHistorySheetTests: SnapshotBaseTest {
         for rightToLeft in [true, false] {
             TestViewDirection.views = rightToLeft ? .forceRightToLeft : .forceLeftToRight
             TestViewDirection.tables = TestViewDirection.views
-            let sheets: [(String, UIViewController)] = [
-                ("Edit history", AirEditHistoryController(history: AirEditHistoryPictures.english, now: now)),
-                ("Who reacted", AirWhoReactedController(rows: [AirWhoReactedController.Row(face: face, emoji: "👍")])),
+            let create = AirCreateSheetController(actions: [
+                AirCreateSheetController.Action(title: "New contact", icon: "user-plus", identifier: "contact") {},
+                AirCreateSheetController.Action(title: "New group", icon: "users", identifier: "group") {},
+            ])
+            let block = AirConfirm.card(title: "Block Yusuf?", message: nil, verb: "Block", note: "Yusuf is not told.") {}
+            let sheets: [([String], UIViewController)] = [
+                (["Edit history"], AirEditHistoryController(history: AirEditHistoryPictures.english, now: now)),
+                (["Who reacted", "Amina"], AirWhoReactedController(rows: [AirWhoReactedController.Row(face: face, emoji: "👍")])),
+                (["Create", "New contact", "New group"], create),
+                (["Yusuf is not told."], block),
             ]
-            for (words, sheet) in sheets {
+            for (lines, sheet) in sheets {
                 let root = try show(UIViewController())
                 root.present(sheet, animated: false)
-                waitFor("\(words) is up") { sheet.view.window != nil && !sheet.isBeingPresented }
+                waitFor("\(lines) is up") { sheet.view.window != nil && !sheet.isBeingPresented }
                 sheet.view.layoutIfNeeded()
-                let title = try XCTUnwrap(label(words, in: sheet.view), words)
-                XCTAssertEqual(title.textAlignment, rightToLeft ? .right : .left, words)
-                let drawn = try XCTUnwrap(drawnColumns(title.bounds) { title.layer.render(in: $0) }, words)
-                XCTAssertGreaterThan(title.bounds.width, drawn.upperBound - drawn.lowerBound + 100, words)
-                if rightToLeft {
-                    XCTAssertEqual(drawn.upperBound, title.bounds.maxX, accuracy: 3, words)
-                }
-                else {
-                    XCTAssertEqual(drawn.lowerBound, title.bounds.minX, accuracy: 3, words)
+                for words in lines {
+                    let line = try XCTUnwrap(label(words, in: sheet.view), words)
+                    XCTAssertEqual(line.textAlignment, rightToLeft ? .right : .left, words)
+                    let drawn = try XCTUnwrap(drawnColumns(line.bounds) { line.layer.render(in: $0) }, words)
+                    XCTAssertGreaterThan(line.bounds.width, drawn.upperBound - drawn.lowerBound + 100, words)
+                    if rightToLeft {
+                        XCTAssertEqual(drawn.upperBound, line.bounds.maxX, accuracy: 3, words)
+                    }
+                    else {
+                        XCTAssertEqual(drawn.lowerBound, line.bounds.minX, accuracy: 3, words)
+                    }
                 }
                 root.dismiss(animated: false)
-                waitFor("\(words) is closed") { root.presentedViewController == nil }
+                waitFor("\(lines) is closed") { root.presentedViewController == nil }
             }
         }
     }

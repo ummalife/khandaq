@@ -1,0 +1,241 @@
+{
+  "version": "0.2.118",
+  "date": "2026-12-22",
+  "title": "A tap on edited shows what a message said before",
+  "summary": "Android gets 0.2.118. A tap on edited shows what a message said before, a search in a chat can show all it found as a list, photos on a reaction show who left it in a group, and every item of the menu of a message can be reached on a small screen. The computer stays at 0.2.116, and the iPhone app is not part of this release.",
+  "ru": {
+    "title": "Нажатие на «изменено» показывает, каким было сообщение",
+    "summary": "Android получает версию 0.2.118. Нажатие на «изменено» показывает, каким было сообщение, поиск в чате может показать всё найденное списком, фото на реакции в группе показывают, кто её поставил, а в меню сообщения на маленьком экране доступен каждый пункт. На компьютере остаётся 0.2.116, приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "medium",
+      "title": "Android: a tap on edited shows what a message said before",
+      "description": "A tap on the word edited on a message, on the caption of a photo or of an album opens Edit history: the words as they are now, then the earlier versions with their times, the newest first, the first one marked Original. A long press copies a version. Each phone keeps what an edit replaced, yours or the other side's, in a chat with a person, in a group and in Saved Messages, at most 20 versions and 32 KB of a message. Nothing is sent to anyone, the profile backup leaves the versions out, and they go when the message is deleted. A message edited before this version has none, and the sheet says so (#1959).",
+      "ru": {
+        "title": "Android: нажатие на «изменено» показывает, каким было сообщение",
+        "description": "Нажатие на слово «изменено» у сообщения, у подписи к фото или к альбому открывает «Историю изменений»: сначала текст, какой он сейчас, затем прежние версии с их временем, новые сверху, первая помечена «Оригинал». Долгое нажатие копирует версию. Каждый телефон сам хранит то, что заменила правка, ваша или собеседника, в переписке с человеком, в группе и в «Избранном»: до 20 версий и 32 КБ на сообщение. Никому ничего не отправляется, в резервную копию профиля версии не входят, а с удалением сообщения исчезают. У сообщений, изменённых до этой версии приложения, прежних версий нет, и панель об этом говорит (#1959)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: the language picked in Khandaq is on the phone at once",
+      "description": "Google Play gave a phone only the languages of its own settings. On Android 8 to 12 (we looked at 9 and 11) a person who picked another one in Khandaq went on reading English, for its words were not on the phone. Now every language of Khandaq comes with the app, even when the phone itself is in another language, and one you picked before is there after the update by itself (#1976).",
+      "ru": {
+        "title": "Android: язык, выбранный в Khandaq, есть на телефоне сразу",
+        "description": "Google Play отдавал телефону только языки из его собственных настроек. На Android с 8 по 12 (смотрели на 9 и 11) у того, кто выбирал в Khandaq другой язык, надписи оставались английскими: слов этого языка на телефоне не было. Теперь все языки Khandaq приходят вместе с приложением, даже если сам телефон на другом языке, а выбранный раньше после обновления появится сам (#1976)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android 15 and later: a photo can again be cropped before sending",
+      "description": "The check that ends a crop lay under the clock there and took no tap (we saw it on Android 16), so a photo could not be cropped before sending at all. Now the row with the cross and the check stands below the clock, and the tabs stand above the phone's own bar (#1986).",
+      "ru": {
+        "title": "Android 15 и новее: фото перед отправкой снова можно обрезать",
+        "description": "Галочка, которой заканчивают обрезку, лежала там под часами и не нажималась (увидели на Android 16), поэтому обрезать фото перед отправкой было нельзя совсем. Теперь строка с крестиком и галочкой стоит ниже часов, а вкладки внизу выше нижней полосы телефона (#1986)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a quiet reminder to open Khandaq after an update or a restart",
+      "description": "After an update, and after a restart of the phone if Khandaq did not open by itself, it is offline until you open it, and it did not say so. Now a quiet notification reminds you to open it; until then messages wait. It goes as soon as you open the app, and it is not shown when you have logged out or have not used Khandaq for more than 30 days (#1988).",
+      "ru": {
+        "title": "Android: тихое напоминание открыть Khandaq после обновления и перезагрузки",
+        "description": "После обновления и после перезагрузки телефона, если Khandaq не открылся сам, он не в сети, пока его не откроют, и раньше об этом молчал. Теперь тихое уведомление напоминает его открыть: до этого сообщения ждут. Оно исчезает, как только вы открыли приложение, и не показывается, если вы вышли из профиля или не пользовались Khandaq больше 30 дней (#1988)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: with Orbot or a proxy of your own, the requests of Khandaq no longer go past it",
+      "description": "At the start some of them left before it was read which proxy to go through. In a window that the system brought back from the recent apps, the check for updates goes through the proxy too. We found this by reading the code and did not measure it on a phone (#1987, #1990).",
+      "ru": {
+        "title": "Android: с Orbot или своим прокси запросы Khandaq больше не уходят мимо него",
+        "description": "При старте часть из них уходила раньше, чем было прочитано, через какой прокси идти. В окне, которое система вернула из недавних, проверка обновлений тоже идёт через прокси. Мы нашли это по коду, на телефоне не замеряли (#1987, #1990)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a search in a chat shows what it found as a list",
+      "description": "Show as list, a button on the bar of the search, shows every message found, the newest first: who wrote it, when, and the line with the words marked. A tap on a row brings the message up in the chat; Show in chat, the arrows and Back take the list away (#1953).",
+      "ru": {
+        "title": "Android: поиск в чате показывает найденное списком",
+        "description": "Кнопка «Показать списком» на панели поиска показывает все найденные сообщения, новые сверху: кто написал, когда, и строку с выделенными словами. Нажатие на строку открывает это сообщение в чате; «Показать в чате», стрелки и «Назад» убирают список (#1953)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: who reacted, in a group",
+      "description": "The photos of one to three members stand on a reaction in place of the count, yours first. A long press on a reaction opens Who reacted, with the name and the emoji of each. A tap still puts or takes your own (#1948).",
+      "ru": {
+        "title": "Android: кто отреагировал в группе",
+        "description": "На реакции вместо числа стоят фото участников, если их от одного до трёх, ваше первым. Долгое нажатие на реакцию открывает «Кто отреагировал» с именем и эмодзи каждого. Нажатие, как и раньше, ставит или снимает вашу (#1948)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: every item of the menu of a message can be reached",
+      "description": "On a small screen, on a phone turned on its side or with large text the last items of the menu, Select and Delete among them, had no room left and could not be tapped. Now the items scroll, and the reactions stay in sight above them (#1965).",
+      "ru": {
+        "title": "Android: в меню сообщения доступен каждый пункт",
+        "description": "На маленьком экране, на повёрнутом набок телефоне или с крупным текстом последним пунктам меню, в их числе «Выделить» и «Удалить», не хватало места, и нажать их было нельзя. Теперь пункты прокручиваются, а реакции остаются на виду над ними (#1965)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the menu of a message stays at its message",
+      "description": "On a phone turned on its side and on a tablet the menu ran from one side of the screen to the other. Now it is no wider than the full list of reactions and stands at the side of its message (#1967). The menu of the first message of a day moved up when the phone was turned; now it stays where it opened (#1969).",
+      "ru": {
+        "title": "Android: меню стоит у своего сообщения",
+        "description": "На повёрнутом набок телефоне и на планшете меню тянулось от одного края экрана до другого. Теперь оно не шире полного списка реакций и стоит у своего сообщения (#1967). Меню первого сообщения дня при повороте телефона уходило вверх; теперь оно остаётся там, где открылось (#1969)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: under the menu of a message only the message is clear",
+      "description": "On Android 12 and later everything behind the menu is blurred, and only the message it was opened on stays sharp; Android 11 and earlier dim the chat, as before (#1956).",
+      "ru": {
+        "title": "Android: под меню сообщения чётким остаётся только оно само",
+        "description": "На Android 12 и новее всё за меню размыто, чётким остаётся только само сообщение; на Android 11 и старше чат затемняется, как раньше (#1956)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the online dot in every list of people",
+      "description": "The dot of a person who is online stands on their photo in Forward, among the members of a group, in Invite, in New group and in the list of names for a mention, as in the list of chats, and follows them while the list is open (#1966).",
+      "ru": {
+        "title": "Android: точка «в сети» во всех списках людей",
+        "description": "Точка «в сети» стоит на фото человека в «Переслать», среди участников группы, в приглашении, в «Новой группе» и в списке имён для упоминания, как в списке чатов, и меняется, пока список открыт (#1966)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: a long press on a reaction opens the menu of the message",
+      "description": "In a chat with a person a long press on a reaction took yours away when the finger lifted; now it opens the menu of the message, and only a tap puts or takes a reaction (#1950).",
+      "ru": {
+        "title": "Android: долгое нажатие на реакцию открывает меню сообщения",
+        "description": "В переписке с человеком долгое нажатие на реакцию снимало вашу, когда вы отпускали палец; теперь оно открывает меню сообщения, а ставит и снимает реакцию только нажатие (#1950)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the date over the chat fades in and out",
+      "description": "While you scroll a chat, the date of its top message stands over it. It now fades in, and fades out a little over a second after the chat stops; it used to slide in from the top and leave at once (#1945).",
+      "ru": {
+        "title": "Android: дата над чатом плавно появляется и исчезает",
+        "description": "Пока вы листаете чат, над ним стоит дата верхнего сообщения. Теперь она плавно появляется и плавно исчезает чуть больше чем через секунду после остановки, а раньше выезжала сверху и сразу уходила (#1945)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: Attachments and Group settings above the members",
+      "description": "In the info of a group Attachments and Group settings stand right under Your role, above the members, so a long list of members no longer pushes them down (#1944).",
+      "ru": {
+        "title": "Android: «Вложения» и «Настройки группы» выше участников",
+        "description": "В сведениях о группе «Вложения» и «Настройки группы» стоят сразу под строкой «Ваша роль», выше участников, и длинный список участников больше не уводит их вниз (#1944)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: Invite and New call have the bars of their page",
+      "description": "Where you pick a person for a group or a call, the strip of the phone's buttons was black in the light theme too. Now it and the status bar have the color of the page, as on the other pages (#1968).",
+      "ru": {
+        "title": "Android: полосы телефона в «Пригласить» и «Новом звонке» под цвет страницы",
+        "description": "Там, где вы выбираете человека для группы или звонка, полоса с кнопками телефона была чёрной и в светлой теме. Теперь она и строка состояния одного цвета со страницей, как на остальных страницах (#1968)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: an album follows an edit of its caption at once",
+      "description": "After an edit of the caption of an album, or a reaction of the other side to one of its photos, the open chat showed the old until it was opened again; now it changes at once (#1959).",
+      "ru": {
+        "title": "Android: альбом сразу показывает правку подписи",
+        "description": "После правки подписи альбома или реакции собеседника на одно из его фото открытый чат показывал прежнее, пока его не открывали заново; теперь он меняется сразу (#1959)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the speed of a file is right after you come back to its chat",
+      "description": "On Android 8 to 13 a file whose transfer had stalled kept the speed and the time left from before you left the app until new data came. Now they are drawn again as soon as you come back, as on Android 14 and later (#1975).",
+      "ru": {
+        "title": "Android: скорость файла верна и после возвращения в чат",
+        "description": "На Android с 8 по 13 у файла, передача которого встала, после возвращения в приложение оставались прежние скорость и время до конца, пока не приходили новые данные. Теперь они обновляются сразу, как вы вернулись в чат, как и на Android 14 и новее (#1975)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the strip of the phone's buttons on the older pages",
+      "description": "In the light theme the strip of the phone's buttons was black on the older pages of the app: in what opens when you share into Khandaq, in Network diagnostics and on a few more. Now it has the color of the page there too, on Android 8.1 and later (#1982).",
+      "ru": {
+        "title": "Android: полоса с кнопками телефона на старых страницах",
+        "description": "В светлой теме полоса с кнопками телефона была чёрной на старых страницах приложения: при отправке в Khandaq из другой программы, в «Диагностике сети» и ещё на нескольких. Теперь на Android 8.1 и новее она и там одного цвета со страницей (#1982)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: Network diagnostics no longer hangs on a long log",
+      "description": "With a long log the page Network diagnostics could stop answering. Now it shows the end of the log and the start of what it knows of the network, and says how many lines it leaves out. Export log still holds all of both (#1985).",
+      "ru": {
+        "title": "Android: «Диагностика сети» не зависает на длинном журнале",
+        "description": "С длинным журналом страница «Диагностика сети» могла перестать отвечать. Теперь она показывает конец журнала и начало сведений о сети и пишет, сколько строк не показано. «Экспорт журнала» по-прежнему отдаёт всё (#1985)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

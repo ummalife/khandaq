@@ -1,8 +1,8 @@
 {
   "_comment": [
-    "What was seen of Android 0.2.117 (11000) before its release, on 21 December 2026. 0.2.117 is v0.2.116 with one",
-    "fix (#1970). Emulators of the build Mac (arm64, 1080 wide), with no network. A phone of the same Android may",
-    "be slower. Facts and counts, not a plan."
+    "What was seen of Android 0.2.117 (11000) on 21 December 2026: before its release and, where it says so, in the",
+    "hour after it. 0.2.117 is v0.2.116 with one fix (#1970). Emulators of the build Mac (arm64, 1080 wide), with no",
+    "network. A phone of the same Android may be slower. Facts and counts, not a plan."
   ],
   "release": {
     "versionName": "0.2.117",
@@ -17,7 +17,7 @@
   },
   "fault": {
     "what": "Khandaq died on every start, on its first screen and before the profile was opened, when the app had a language of its own: one chosen in Settings, or the phone's language, which installs older than 0.2.100 kept from their first start. The list of the app's languages named one language twice, and LocaleList refused it: IllegalArgumentException, list[1] is a repetition.",
-    "versions": "0.2.114 (10970), 0.2.115 (10980) and 0.2.116 (10990) were tried and died.",
+    "versions": "0.2.114 (10970), 0.2.115 (10980) and 0.2.116 (10990) were tried and died. The code behind it has been in the Android app since 0.2.103 (#998).",
     "phones": "Android 9 and Android 10. On an emulator of Android 11 the app opened with a language of its own.",
     "inTests": "On the classes of Android 8.1, 9, 10 and 11 (JVM tests) 0.2.116 dies with a language of its own, and with Match system too once the system has taken the first language of the app into the list all apps share. That death was not seen on the emulator of Android 11. The fix covers this case too."
   },
@@ -101,9 +101,23 @@
         ],
         "build": "0.2.117 over the data of 0.2.101, the first start cut short",
         "seen": "Killed in the steps to 10251, 10253, 10254 and 10256 and right after the database opened, and once by a power cut in a step: the next start opened, nothing was lost, and the schema is that of a new profile (180 tables and indexes)."
+      },
+      {
+        "phone": [
+          "Android 9 (API 28)"
+        ],
+        "build": "0.2.101 without a lock and in Arabic, then 0.2.117 over it, debug builds; in the hour after the release",
+        "seen": "The very first start by the icon had the list of chats on the screen after 2.5 s; the same start watched took 2.9 s (2.4 s for a usual start of 0.2.101). The database was held 171 ms in all, 63 ms at most in one piece, the whole opening of it took 154 ms and its seven steps 29 ms; the main thread never waited for it. The same four kills, the kill after the opening and the power cut: nothing lost, 37 chats in the same order, the schema of a new profile."
+      },
+      {
+        "phone": [
+          "Android 16 (API 36)"
+        ],
+        "build": "0.2.101 without a lock and in Arabic, then 0.2.117 over it, debug builds; in the hour after the release",
+        "seen": "The very first start by the icon had the list on the screen after 6.0 s, 0.2 s of it the opening of the database (the emulator beside it was at work); the same start watched took 3.7 s (3.9 s for a usual start of 0.2.101, 3.4 s for the second start of 0.2.117). The database was held 254 ms in all, 92 ms at most in one piece, and the main thread never waited for it. The same four kills and the kill after the opening: nothing lost, 37 chats in the same order, the schema of a new profile. A count of unread is written with Arabic digits now, where 0.2.101 wrote 7: Android 16 gives Arabic 0 to 9, and since 0.2.103 the digits are the language's (#998)."
       }
     ],
-    "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on both phones; no screen was made in a loop."
+    "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on every phone; no screen was made in a loop."
   },
   "signedBuild": {
     "phone": [
@@ -115,6 +129,14 @@
     "after": "0.2.117 installed over it: Russian, Arabic, English and Match system, two starts each, all opened, with the same profile. 16 returns on each phone after the theme and the size of the text changed: none died. A restart of the phone, then Russian: opened. A text written on 0.2.116 to the saved messages is there.",
     "clean": "A clean install of 0.2.117 follows the phone; a profile was made in it and it opened again.",
     "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on both phones."
+  },
+  "siteOverGooglePlay": {
+    "phone": [
+      "Android 9 (API 28)"
+    ],
+    "builds": "0.2.116 as Google Play gives it (its universal APK) and the APK of 0.2.117 khandaq.org serves, both with Google's app signing key; in the hour after the release.",
+    "before": "A profile made in 0.2.116, a contact by an ID and a text to them with no network, a text to the saved messages. With Russian of the app's own it then died on both starts.",
+    "after": "The site's APK installed over it, nothing deleted: it opened in Russian, the list on the screen after 1.5 s, the same profile. The text to the contact still waits to go, the saved one is there. A second start opened. FATAL, ANR and native crashes: 0."
   },
   "notLookedAt": [
     "Android 8.0: by nothing. Android 8.1: by the tests alone, there is no image of it on the build Mac.",

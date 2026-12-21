@@ -298,10 +298,14 @@ public class AirMessageMenuWiringTest
         assertTrue(popup.contains("ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet_phone));"));
         // KHANDAQ (redesign v2, C03 menu): the kit's rows, 14 by 10, the icon in the action colour 12 before the
         // words, a hairline between each two and none round the box.
-        final String card = bare(body(read(JAVA + "AirMessagePopup.java"), "private LinearLayout card()"));
-        assertFalse(card.contains("card.setPadding("));
-        assertTrue(card.contains("if(!first){card.addView(hairline(),hairlineParams());}first=false;"
-                                 + "card.addView(itemRow(item),"));
+        final String card = bare(body(read(JAVA + "AirMessagePopup.java"), "private ScrollView card()"));
+        assertFalse(card.contains(".setPadding("));
+        assertTrue(card.contains("if(!first){rows.addView(hairline(),hairlineParams());}first=false;"
+                                 + "rows.addView(itemRow(item),"));
+        // KHANDAQ (21.12.2026): the box is the one that scrolls its rows (AirMenuRoomTest), its ground stays.
+        assertTrue(card.contains("card.setBackground(ground);"));
+        assertTrue(card.contains("card.setClipToOutline(true);"));
+        assertTrue(card.contains("card.addView(rows,"));
         final String row = bare(body(read(JAVA + "AirMessagePopup.java"), "private View itemRow("));
         assertTrue(row.contains("finalintside=res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);"));
         assertTrue(row.contains("finalintvertical=res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));

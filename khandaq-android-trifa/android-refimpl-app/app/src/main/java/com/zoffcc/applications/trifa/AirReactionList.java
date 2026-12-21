@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -29,7 +30,8 @@ import org.khandaq.messenger.R;
  * dim beside it closes it. The list is the app's emoji panel (vanniktech's EmojiView, its categories filtered by the
  * rules in KhandaqGoogleEmojiProvider, its recents only what the set offers), without the backspace a keyboard has. It
  * stands as the card does, as wide as the room allows up to 400dp and five and a half rows of emoji high, so a half row
- * says that it scrolls.
+ * says that it scrolls. KHANDAQ (21.12.2026): lower in a room too short for that (a small phone on its side): its last
+ * row of emoji stood under the edge of the screen there.
  */
 final class AirReactionList
 {
@@ -89,7 +91,11 @@ final class AirReactionList
                 tabs.getChildAt(tabs.getChildCount() - 1).setVisibility(View.GONE);
             }
 
-            final FrameLayout plate = new FrameLayout(activity);
+            final float density = res.getDisplayMetrics().density;
+            final FrameLayout plate = plate(activity, height(
+                    Math.round(36 * density), Math.max(1, Math.round(density)),
+                    res.getDimensionPixelSize(R.dimen.emoji_grid_view_column_width),
+                    res.getDimensionPixelSize(R.dimen.emoji_grid_view_spacing), HALF_ROWS));
             final GradientDrawable ground = new GradientDrawable();
             ground.setColor(AirUi.color(activity, R.color.kq_surface));
             ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
@@ -106,12 +112,8 @@ final class AirReactionList
             ViewCompat.setAccessibilityPaneTitle(plate, activity.getString(R.string.chat_react_action));
             plate.addView(panel, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                               ViewGroup.LayoutParams.MATCH_PARENT));
-            final float density = res.getDisplayMetrics().density;
-            plate.setLayoutParams(new ViewGroup.LayoutParams(
-                    width(room, Math.round(MAX_WIDTH_DP * density)),
-                    height(Math.round(36 * density), Math.max(1, Math.round(density)),
-                           res.getDimensionPixelSize(R.dimen.emoji_grid_view_column_width),
-                           res.getDimensionPixelSize(R.dimen.emoji_grid_view_spacing), HALF_ROWS)));
+            plate.setLayoutParams(new ViewGroup.LayoutParams(width(room, Math.round(MAX_WIDTH_DP * density)),
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
             return plate;
         }
         catch (Exception e)
@@ -120,6 +122,20 @@ final class AirReactionList
             Log.i(TAG, "make:EE:" + e.getMessage());
             return null;
         }
+    }
+
+    /** The plate of the list, {@code high} high, or as high as it may be where that is less: the emoji scroll in it. */
+    static FrameLayout plate(final Context context, final int high)
+    {
+        return new FrameLayout(context)
+        {
+            @Override
+            protected void onMeasure(final int widthSpec, final int heightSpec)
+            {
+                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(resolveSize(high, heightSpec),
+                                                                       MeasureSpec.EXACTLY));
+            }
+        };
     }
 
     private static void picked(@Nullable final Emoji emoji, final Pick pick)

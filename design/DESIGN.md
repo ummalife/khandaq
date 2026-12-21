@@ -1347,7 +1347,10 @@ what differs from iOS, or is particular to Android, is listed here.
   row. In a room too short for all of its rows (the keyboard up, a small phone) it is lower and they scroll in it.
   iOS keeps to both since 21.12.2026: its rows were laid out twice as wide and as high as the card, so right to left
   they stood past it, Save to Saved Messages ran over its edge in most of the other languages, and the last rows
-  hung under a low card, where a tap closed the menu.
+  hung under a low card, where a tap closed the menu. Android keeps to the room since 21.12.2026: its rows ran out of
+  the card, so on a small phone, on a phone on its side and with large text the last of them (Delete, Select, the
+  line of delivery) had no height left and no way to them. The reactions stay whole over the card, the full list of
+  reactions is lower in such a room as well, and a phone turned with the menu open has it placed again by its message.
   Select (no mockup; iOS since 19.12.2026, ios-C03): in a person's chat the bar of the messages picked takes the
   place of the field and its look (`surface`, a hairline of `line` over it): Forward and Delete with the glyphs of
   the menu, Forward in `ink` and Delete in `danger`, and between them the count of the picked in the words of the

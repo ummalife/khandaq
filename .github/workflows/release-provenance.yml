@@ -208,6 +208,14 @@ jobs:
             exit 1
           fi
 
+      # KHANDAQ (21.12.2026): the app's own screens on Android 8.1 to 14 (docs/BUILDING.md). Three faults in a row
+      # closed the app only on versions older than the phones a release had been tried on.
+      - name: Open the app on older versions of Android
+        run: |
+          set -euo pipefail
+          cd khandaq-android-trifa/android-refimpl-app
+          ./gradlew --no-daemon :app:testOldAndroid
+
       # KHANDAQ (re-audit 2026-08-21, R-05): release lint was disabled outright — checkReleaseBuilds
       # false AND abortOnError false — so nothing on the signing path ever ran it. It is a gate again,
       # and deliberately a NARROW one: app/lint.xml demotes every category to warning and promotes

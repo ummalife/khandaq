@@ -573,3 +573,5 @@ apply from: 'gradle_witness_ng.gradle'
 apply from: 'native_pins.gradle'
 // KHANDAQ (task 25): resConfigs of the offered languages (docs/APP-LANGUAGES.md, 5, the gate).
 apply from: 'languages.gradle'
+// KHANDAQ (21.12.2026): testOldAndroid, the app's screens on the older versions of Android, a gate of every release.
+apply from: 'old_android.gradle'

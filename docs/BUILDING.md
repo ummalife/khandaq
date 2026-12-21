@@ -55,6 +55,26 @@ The APK on khandaq.org is not this one: it is Google Play's own APK of the relea
 key, which `scripts/deploy-site.sh` publishes only once `scripts/site_apk.py` has let it through
 ([UPDATES.md](UPDATES.md) section 12.6).
 
+### Older versions of Android
+
+Khandaq installs from Android 8 on, and a phone a release is tried on is seldom that old. Three faults in a row closed
+the app, or left it unusable, on older versions alone: every screen was made again without end below Android 13 (#1874),
+a chat with a file under way closed the app below Android 14 (#1903), a fixed language closed it at each start on
+Android 9 and 10 (#1970). So before a build of Android goes anywhere, its commit passes this:
+
+```bash
+cd khandaq-android-trifa/android-refimpl-app
+./gradlew :app:testOldAndroid
+```
+
+- **`testOldAndroid`** starts the app on Android 8.1, 9, 10, 11 and 14 (API 27, 28, 29, 30 and 34) and opens the main
+  screen with each of its tabs, a chat twice with files under way, and a chat of a group: in Russian, in Arabic and in
+  Persian at night, and in the language of the phone. Then every screen, service, receiver and content provider of the
+  manifest. It runs on Robolectric, with the app's own resources and manifest and without the classes Android has only
+  from a later version on; the native libraries, the encrypted store, the drawing and the firmware of a phone are not in
+  it. Its JVM is not that of the other tests (`app/old_android.gradle` says why), so it is a task of its own, which
+  `testDebugUnitTest` leaves out. It takes about three minutes.
+
 ## iOS (Antidote fork)
 
 **Build the vendored native libraries first.** `.gitignore` excludes `*.a`, so

@@ -752,11 +752,13 @@ under the deploy lock. `/2` must be live before the first client release that re
 **A release, in order:**
 
 1. The release pull request changes `config/updates/policy.json` (and the notes sources).
-2. Once the stores have the builds: `scripts/update-store-state.py --out /tmp/store-state.json`.
-3. Once Google Play has processed the bundle: its universal APK of the build, signed with the Play App Signing key, as
+2. Before a build of Android goes to a store: its commit passes `./gradlew :app:testOldAndroid`
+   ([BUILDING.md](BUILDING.md), Older versions of Android).
+3. Once the stores have the builds: `scripts/update-store-state.py --out /tmp/store-state.json`.
+4. Once Google Play has processed the bundle: its universal APK of the build, signed with the Play App Signing key, as
    `dist/android/khandaq-android.apk` (or `KHANDAQ_ANDROID_APK=<file>`); section 12.6.
-4. `KHANDAQ_STORE_STATE=/tmp/store-state.json scripts/deploy-site.sh`.
-5. The manifest and its signature are committed with the other `.sig` files (`khandaq-android.apk.sig` among them) in
+5. `KHANDAQ_STORE_STATE=/tmp/store-state.json scripts/deploy-site.sh`.
+6. The manifest and its signature are committed with the other `.sig` files (`khandaq-android.apk.sig` among them) in
    the post-release site pull request.
 
 ### 12.6 The APK on khandaq.org (SYS-07, 14.12.2026)

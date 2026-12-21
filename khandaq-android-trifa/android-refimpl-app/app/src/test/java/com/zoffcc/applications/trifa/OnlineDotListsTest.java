@@ -328,6 +328,9 @@ public class OnlineDotListsTest
         final List<View> stood = children(rows.plate);
         final View carim = stood.get(4);
         final Moves moves = new Moves(rows.plate);
+        final AirTileView face = (AirTileView) ((ViewGroup) carim).getChildAt(0);
+        // As once their photo is loaded.
+        face.showPhoto(true);
 
         // Two seconds later, nothing new: the same words, nothing drawn.
         assertEquals(0, rows.show(lines(NetworkState.DIRECT, me(), member(AMINA, true, 0L), bilal, dawud,
@@ -342,6 +345,7 @@ public class OnlineDotListsTest
         assertEquals(Collections.singletonList(carim), moves.taken);
         assertEquals(1, moves.added);
         assertEquals(Arrays.asList(false, true, true, false, false), dots(rows.plate));
+        assertEquals("the photo stays under the dot, not loaded again", View.VISIBLE, face.photoView().getVisibility());
         carim.performClick();
 
         // Offline again, in the same place: one row is drawn, none moves.

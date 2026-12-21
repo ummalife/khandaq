@@ -614,6 +614,7 @@
 "media_file_unavailable" = "Файл недоступен";
 
 "chat_react_action" = "Реакция";
+"air_reaction_who_reacted" = "Кто отреагировал";
 "settings_language" = "Язык";
 "settings_language_title" = "Язык приложения";
 /* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */

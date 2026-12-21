@@ -598,6 +598,7 @@
 "alert_create" = "إنشاء";
 "media_file_unavailable" = "الملف غير متاح";
 "chat_react_action" = "تفاعل";
+"air_reaction_who_reacted" = "من تفاعل";
 "settings_language" = "اللغة";
 "settings_language_title" = "لغة التطبيق";
 /* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */

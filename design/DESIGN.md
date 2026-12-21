@@ -815,7 +815,16 @@ its rule in `tokens.json`):
     string `air_reaction_who_reacted`; `ChatReactionsUiHelper.holdOpensMenu` (a person's chip hands its long press
     to `layout_message_container`); tests `AirReactionFacesTest` (which chips, the faces, the ring, the long press,
     a person's chat and its long press, the wiring) and `AirReactionWhoTest` (the order, hidden emoji, a row).
-  - **iOS and the desktop:** next (PARITY MSG-39).
+  - **iOS:** `AirReactionChipsView` (the faces on a chip: each face its tile on a ring of the chip's fill, which lies
+    over the face under it, the first one added last so that it lies over the others; `pressed(in:at:)`, the chips
+    under a long press), `AirReactionFace`, `ChatGroupController.facedChips` (the faces on the chips of a message, a
+    file and an album; an album's chips left out hidden members already), `ChatReactionsFormat.whoReacted` (the order
+    of the list), `AirWhoReactedController` and `AirWhoReactedRow` (the sheet). VoiceOver reads an entry as one
+    element and its chips as none, so Who reacted is an action of the entry wherever it shows reactions
+    (`ChatMovableDateCell.whoReactedAction`). The string `air_reaction_who_reacted`; tests `AirReactionFacesTests`
+    (the order, an album, the faces and their place, right to left, a press) and `GroupWhoReactedTests` (the faces,
+    the sheet on a long press, the menu beside the chips, the VoiceOver action).
+  - **The desktop:** next (PARITY MSG-39).
 
 #### Days, the unread mark, service lines
 

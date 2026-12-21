@@ -109,8 +109,8 @@ class AirReactionChipsTests: XCTestCase {
 
     func testTheChipsAreReadFromTheReactionsOfTheMessage() {
         let chips = ChatReactionsFormat.chips(from: json)
-        XCTAssertEqual(chips, [AirReactionChip(emoji: "❤️", count: 2, own: true),
-                               AirReactionChip(emoji: "✍️", count: 1, own: false)],
+        XCTAssertEqual(chips, [AirReactionChip(emoji: "❤️", count: 2, own: true, actors: ["a1", "-OWN-"]),
+                               AirReactionChip(emoji: "✍️", count: 1, own: false, actors: ["b2"])],
                        "an empty emoji or a reaction nobody holds makes a chip")
         XCTAssertEqual(ChatReactionsFormat.display(of: chips), "❤️ 2  ✍️")
         XCTAssertEqual(ChatReactionsFormat.display(from: json), "❤️ 2  ✍️")

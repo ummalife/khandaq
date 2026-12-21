@@ -110,14 +110,15 @@ final class GroupPacketCopiesTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(drawn, [[AirReactionChip(emoji: thumbsUp, count: 1, own: false)],
-                               [AirReactionChip(emoji: heart, count: 1, own: false)],
+        XCTAssertEqual(drawn, [[AirReactionChip(emoji: thumbsUp, count: 1, own: false, actors: [aminaKey])],
+                               [AirReactionChip(emoji: heart, count: 1, own: false, actors: [aminaKey])],
                                []])
         XCTAssertNotNil(row.reactionsJSON, "the time she took her reaction back with is not kept")
         XCTAssertNil(ChatReactionsFormat.display(from: row.reactionsJSON))
 
         world.groups.toggleReaction(onGroupMessage: row, emoji: fire, in: world.bed.chat)
-        XCTAssertEqual(ChatReactionsFormat.chips(from: row.reactionsJSON), [AirReactionChip(emoji: fire, count: 1, own: true)])
+        XCTAssertEqual(ChatReactionsFormat.chips(from: row.reactionsJSON),
+                       [AirReactionChip(emoji: fire, count: 1, own: true, actors: [ChatReactionsFormat.ownActor])])
         XCTAssertEqual(ChatReactionsFormat.ownEmoji(from: row.reactionsJSON), fire)
         XCTAssertEqual(times(of: row)[aminaKey], stamp + 9)
     }

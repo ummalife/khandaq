@@ -615,6 +615,8 @@
 "media_file_unavailable" = "File unavailable";
 
 "chat_react_action" = "React";
+/* KHANDAQ (inbox #172): the title of the sheet a long press on a reaction in a group opens, and the screen reader's action of an entry with reactions that opens it. */
+"air_reaction_who_reacted" = "Who reacted";
 "settings_language" = "Language";
 "settings_language_title" = "App language";
 /* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */

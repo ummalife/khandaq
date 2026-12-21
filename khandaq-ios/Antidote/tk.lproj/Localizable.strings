@@ -1011,6 +1011,9 @@
 
 "chat_react_action" = "Reaksiýa bildir";
 
+/* KHANDAQ (inbox #172): the title of the sheet a long press on a reaction in a group opens, and the screen reader's action of an entry with reactions that opens it. */
+"air_reaction_who_reacted" = "Kim reaksiýa bildirdi";
+
 "settings_language" = "Dil";
 
 "settings_language_title" = "Programmanyň dili";

@@ -1011,6 +1011,9 @@
 
 "chat_react_action" = "የስሜት ምላሽ";
 
+/* KHANDAQ (inbox #172): the title of the sheet a long press on a reaction in a group opens, and the screen reader's action of an entry with reactions that opens it. */
+"air_reaction_who_reacted" = "ማን የስሜት ምላሽ ሰጠ";
+
 "settings_language" = "ቋንቋ";
 
 "settings_language_title" = "የመተግበሪያ ቋንቋ";

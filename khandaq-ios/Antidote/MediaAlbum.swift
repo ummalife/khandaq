@@ -562,7 +562,9 @@ enum MediaAlbum {
     /// count per emoji, a person counted once for each emoji.
     static func mergedChips(_ reactionsJSONs: [String?], hiding: [String] = []) -> [AirReactionChip] {
         var order: [String] = []
-        var people: [String: Set<String>] = [:]
+        // KHANDAQ (inbox #172): each emoji's people in the order they first chose it on any item, each once.
+        var people: [String: [String]] = [:]
+        var counted: [String: Set<String>] = [:]
         for json in reactionsJSONs {
             guard let json = json, !json.isEmpty, let data = json.data(using: .utf8),
                   let entries = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else {
@@ -582,12 +584,17 @@ enum MediaAlbum {
                 if people[emoji] == nil {
                     order.append(emoji)
                 }
-                people[emoji, default: []].formUnion(actors)
+                for actor in actors {
+                    if counted[emoji, default: []].insert(actor).inserted {
+                        people[emoji, default: []].append(actor)
+                    }
+                }
             }
         }
         return order.map { emoji in
             let actors = people[emoji] ?? []
-            return AirReactionChip(emoji: emoji, count: actors.count, own: actors.contains(ChatReactionsFormat.ownActor))
+            return AirReactionChip(emoji: emoji, count: actors.count, own: actors.contains(ChatReactionsFormat.ownActor),
+                                   actors: actors)
         }
     }
 

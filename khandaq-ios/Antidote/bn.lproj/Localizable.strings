@@ -1011,6 +1011,9 @@
 
 "chat_react_action" = "প্রতিক্রিয়া জানান";
 
+/* KHANDAQ (inbox #172): the title of the sheet a long press on a reaction in a group opens, and the screen reader's action of an entry with reactions that opens it. */
+"air_reaction_who_reacted" = "কে প্রতিক্রিয়া জানিয়েছেন";
+
 "settings_language" = "ভাষা";
 
 "settings_language_title" = "অ্যাপের ভাষা";

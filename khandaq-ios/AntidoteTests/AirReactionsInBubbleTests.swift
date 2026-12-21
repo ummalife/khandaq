@@ -348,3 +348,149 @@ private extension AirReactionsInBubbleTests {
         return label.convert(CGPoint(x: 0, y: y), to: cell.contentView).y
     }
 }
+
+/// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): in a group a chip that at most three chose shows
+/// their faces in place of its count, you first, the first face over the others, each on a ring of the chip's fill, and
+/// a screen reader hears their names; from four on it shows its count. The chips keep who chose them, in the order they
+/// did, for the list of who reacted, which puts you on top; a chip read from a message has no faces (a chat with a
+/// person shows none).
+final class AirReactionFacesTests: XCTestCase {
+    private let amina = String(repeating: "A1", count: 32)
+    private let bilal = String(repeating: "B2", count: 32)
+    private let yusuf = String(repeating: "C3", count: 32)
+    private let omar = String(repeating: "D4", count: 32)
+    private let own = ChatReactionsFormat.ownActor
+
+    func testTheChipsKeepWhoChoseThemInTheOrderTheyDid() {
+        let json = #"[{"e":"👍","p":["\#(bilal)","-OWN-","\#(amina)"]},{"e":"❤️","p":["\#(yusuf)"]},"#
+            + #"{"e":"","p":[],"t":{"\#(amina)":1795867300}}]"#
+        let chips = ChatReactionsFormat.chips(from: json)
+        XCTAssertEqual(chips.map { $0.actors }, [[bilal, own, amina], [yusuf]])
+        XCTAssertEqual(chips.map { $0.count }, [3, 1])
+        XCTAssertTrue(chips.allSatisfy { $0.faces.isEmpty }, "a chip read from a message has faces")
+        XCTAssertEqual(chips.map { $0.shownText }, ["👍 3", "❤️"])
+
+        // A member hidden here (GRP-09) is neither counted nor listed.
+        let hiding = ChatReactionsFormat.chips(from: json, hiding: [bilal.lowercased()])
+        XCTAssertEqual(hiding.first?.actors, [own, amina])
+        XCTAssertEqual(hiding.first?.count, 2)
+    }
+
+    func testTheListPutsYouFirstThenTheOthersInTheOrderOfTheChips() {
+        let chips = [AirReactionChip(emoji: "👍", count: 3, own: true, actors: [bilal, own, amina]),
+                     AirReactionChip(emoji: "❤️", count: 2, own: false, actors: [yusuf, omar])]
+        let rows = ChatReactionsFormat.whoReacted(chips, isYou: { $0 == self.own })
+        XCTAssertEqual(rows.map { $0.actor }, [own, bilal, amina, yusuf, omar])
+        XCTAssertEqual(rows.map { $0.emoji }, ["👍", "👍", "👍", "❤️", "❤️"])
+
+        // Your key in the group is you as well; you under one emoji by the marker and by the key are one row.
+        let mine = String(repeating: "E5", count: 32)
+        let twice = [AirReactionChip(emoji: "👍", count: 3, own: true, actors: [amina, mine, own])]
+        let isYou: (String) -> Bool = { $0 == self.own || $0.caseInsensitiveCompare(mine) == .orderedSame }
+        XCTAssertEqual(ChatReactionsFormat.whoReacted(twice, isYou: isYou).map { $0.actor }, [mine, amina])
+    }
+
+    /// An album's chip counts each person once for its emoji and lists them in the order they first chose it.
+    func testAnAlbumKeepsEachPersonOnceInTheOrderTheyFirstChose() {
+        let first = #"[{"e":"👍","p":["\#(amina)","-OWN-"]}]"#
+        let second = #"[{"e":"👍","p":["\#(bilal)","\#(amina)"]},{"e":"❤️","p":["\#(yusuf)"]}]"#
+        let chips = MediaAlbum.mergedChips([first, nil, second])
+        XCTAssertEqual(chips.map { $0.emoji }, ["👍", "❤️"])
+        XCTAssertEqual(chips.map { $0.actors }, [[amina, own, bilal], [yusuf]])
+        XCTAssertEqual(chips.map { $0.count }, [3, 1])
+        XCTAssertEqual(chips.map { $0.own }, [true, false])
+    }
+
+    func testAChipWithFacesShowsThemInPlaceOfItsCountTheFirstOverTheOthers() throws {
+        let view = chipsView([faced, counted])
+        let plates = view.shownPlates
+        let labels = try plates.map { try XCTUnwrap($0.subviews.first as? UILabel) }
+        XCTAssertEqual(labels.map { $0.text }, ["👍", "❤️ 4"], "the faces stand in place of the count")
+        let names = [String(localized: "air_you"), NameDisplay.spokenName("Amina"), NameDisplay.spokenName("Bilal Hasan")]
+        XCTAssertEqual(view.spokenText, (["👍"] + names).joined(separator: ", ") + "  ❤️ 4",
+                       "a screen reader does not hear the names of the faces, yours as You, nor the count past three")
+        XCTAssertEqual(view.shownFaces.map { $0.count }, [3, 0])
+        XCTAssertEqual(view.shownFaces[0].map { $0.bounds.width }, [16, 16, 16], "a face is not 16 (icon-small)")
+
+        // A face is its ring less the ring's width all round.
+        let ring = AirReactionChipsView.faceRing
+        let faces = view.shownRings[0].map { $0.frame.insetBy(dx: ring, dy: ring) }
+        XCTAssertEqual(faces[0].minX, labels[0].frame.maxX + 4, accuracy: 0.5, "the faces do not stand 4 after the emoji")
+        XCTAssertEqual(faces[1].minX - faces[0].minX, 12, accuracy: 0.5, "a face is not 4 under the one before it")
+        XCTAssertEqual(faces[2].minX - faces[1].minX, 12, accuracy: 0.5)
+        XCTAssertEqual(plates[0].bounds.maxX - faces[2].maxX, AirReactionChipsView.insidePadding, accuracy: 0.5,
+                       "the chip's padding does not follow the last face")
+        XCTAssertTrue(faces.allSatisfy { abs($0.midY - plates[0].bounds.midY) <= 0.5 }, "the faces are not on the line")
+        XCTAssertTrue(plates[0].subviews.last === view.shownRings[0][0], "the first face is not over the others")
+        XCTAssertEqual(view.shownRings[0][0].frame.width, 16 + 2 * ring, accuracy: 0.1)
+        XCTAssertTrue(view.shownRings[0].allSatisfy { $0.backgroundColor == KQColor.selected },
+                      "a ring is not the fill of its chip")
+        XCTAssertEqual(plates[0].frame.height, plates[1].frame.height, accuracy: 0.5, "the faces made the chip taller")
+    }
+
+    /// From right to left the emoji starts at the right edge and the faces follow it to the left.
+    func testARightToLeftChipMirrorsItsFaces() throws {
+        let view = chipsView([faced], rightToLeft: true)
+        let plate = try XCTUnwrap(view.shownPlates.first)
+        let label = try XCTUnwrap(plate.subviews.first as? UILabel)
+        let ring = AirReactionChipsView.faceRing
+        let faces = view.shownRings[0].map { $0.frame.insetBy(dx: ring, dy: ring) }
+        XCTAssertEqual(label.frame.maxX, plate.bounds.maxX - AirReactionChipsView.insidePadding, accuracy: 0.5)
+        XCTAssertEqual(faces[0].maxX, label.frame.minX - 4, accuracy: 0.5)
+        XCTAssertEqual(faces[0].minX - faces[1].minX, 12, accuracy: 0.5, "the faces go to the right")
+        XCTAssertEqual(faces[2].minX, AirReactionChipsView.insidePadding, accuracy: 0.5)
+        XCTAssertTrue(plate.subviews.last === view.shownRings[0][0])
+    }
+
+    /// A long press finds the chips under its point, or the gap between two of them; nothing beside them, nor hidden ones.
+    func testAPressFindsTheChipsUnderItsPointAndNoneBesideThem() throws {
+        let row = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
+        let holder = UIView(frame: CGRect(x: 20, y: 30, width: 260, height: 60))
+        row.addSubview(holder)
+        let view = chipsView([faced, counted])
+        view.frame.origin = CGPoint(x: 10, y: 8)
+        holder.addSubview(view)
+        let plate = try XCTUnwrap(view.shownPlates.last)
+        let onPlate = plate.convert(CGPoint(x: plate.bounds.midX, y: plate.bounds.midY), to: row)
+        XCTAssertEqual(AirReactionChipsView.pressed(in: row, at: onPlate), [faced, counted])
+        let between = view.convert(CGPoint(x: plate.frame.minX - AirReactionChipsView.gap / 2, y: plate.frame.midY), to: row)
+        XCTAssertNotNil(AirReactionChipsView.pressed(in: row, at: between), "the gap between two chips is not theirs")
+        XCTAssertNil(AirReactionChipsView.pressed(in: row, at: CGPoint(x: 310, y: 110)))
+        view.isHidden = true
+        XCTAssertNil(AirReactionChipsView.pressed(in: row, at: onPlate), "hidden chips were pressed")
+    }
+
+    // MARK: - Helpers
+
+    /// Three chose it, you among them: their faces, yours first.
+    private var faced: AirReactionChip {
+        var chip = AirReactionChip(emoji: "👍", count: 3, own: true, actors: [amina, own, bilal])
+        chip.faces = [face(own, "Nadia", you: true), face(amina, "Amina"), face(bilal, "Bilal Hasan")]
+        return chip
+    }
+
+    /// Four chose it: its count.
+    private var counted: AirReactionChip {
+        return AirReactionChip(emoji: "❤️", count: 4, own: false, actors: [amina, bilal, yusuf, omar])
+    }
+
+    private func face(_ actor: String, _ name: String, you: Bool = false) -> AirReactionFace {
+        let initials = AirInitials.from(name)
+        return AirReactionFace(actor: actor, name: name, isYou: you,
+                               style: you ? .me(initials: initials) : .person(initials: initials, tone: AirTone.index(for: actor)),
+                               photo: nil)
+    }
+
+    /// The chips inside a bubble, in one line, laid out.
+    private func chipsView(_ chips: [AirReactionChip], rightToLeft: Bool = false) -> AirReactionChipsView {
+        let view = AirReactionChipsView()
+        if rightToLeft {
+            view.semanticContentAttribute = .forceRightToLeft
+        }
+        view.inside = true
+        view.bind(chips)
+        view.frame = CGRect(origin: .zero, size: view.intrinsicContentSize)
+        view.layoutIfNeeded()
+        return view
+    }
+}

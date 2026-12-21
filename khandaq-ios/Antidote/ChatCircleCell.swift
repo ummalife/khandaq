@@ -283,7 +283,8 @@ final class ChatCircleCell: ChatGenericFileCell {
         get {
             let elements = super.accessibilityElements ?? []
             if let first = elements.first as? UIAccessibilityElement {
-                first.accessibilityCustomActions = spokenActions()
+                // KHANDAQ (inbox #172): and Who reacted where the row offers it (ChatMovableDateCell.whoReactedAction).
+                first.accessibilityCustomActions = spokenActions() + (whoReactedAction.map { [$0] } ?? [])
             }
             return elements
         }

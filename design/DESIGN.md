@@ -866,6 +866,29 @@ its rule in `tokens.json`):
   picture is cut out of the menu's scrim on the phones and is not dimmed itself; on the desktop, whose menu
   dims nothing, it takes `scrim` over the picture (corrected on 01.12.2026). A large emoji takes the selected
   fill of its side under it, with radius `bubble`. Reactions, tile and the rest of the row stay as they are.
+- **Under the menu only the message is clear (inbox #186, 21.12.2026).** A tester asked for the message alone to be
+  seen, as in Telegram: under the dim alone the chat could still be read. On the phones what the menu's dim covers is
+  blurred as well, and only that: everything under the header (the log with its wallpaper, the floating day, the
+  pinned plate, the bands, the field); the header stays as it is, sharp and undimmed. The bubble the scrim leaves out
+  (its shape, an album whole, the plate under a large emoji) stays sharp in that same shape; its reactions and the
+  rest of its row are blurred with the log, as they are dimmed with it. The quick reactions, the card of the items
+  and the full list of reactions stand sharp over it all.
+  - **The blur** is a Gaussian of radius `space-16` as Android's RenderEffect takes a radius (16 dp, a standard
+    deviation of about 9.5 dp; the same deviation in points on iOS), its edges clamped: the pixels at an edge
+    extend, so no edge of the screen goes dark or clear under it.
+  - **It comes after the dim and goes before it:** the screen is never seen blurred without its dim. On Android the
+    menu is a window of its own over the screen's, and each draws in its own time (a slow phone, a long log), so
+    each waits for the other. As the menu comes in, the blur comes in the `state` time on the dim's own curve, at
+    once with reduced motion (animations off), but only once the menu's window is on the display, a few frames
+    after the dim begins. As the menu begins to go, whichever way it goes (an item, a tap beside it, Back), the blur
+    goes at once, as the light of its message does, and the dim goes only once the screen under it has drawn itself
+    clear: then in the `tap` time, and at once after Back, as before. Where one window draws both (iOS), the radius
+    just follows the dim's alpha, in and out. Nothing moves for it. The log under it is the live log (a message
+    that comes, the keyboard going), and the shape kept sharp follows the message on every frame, as the cut-out of
+    the scrim does; while the menu waits for the keyboard to go, unseen, nothing is blurred.
+  - **Where:** Android 12 and later (`AirMenuBlur`: RenderEffect on the views under the dim, the bubble's shape
+    kept out of it); Android 11 and earlier keep the dim alone, as before, for they have no RenderEffect. The
+    desktop's menu dims nothing, so it blurs nothing. iOS next (PARITY MSG-41).
 - **On iOS** the menu is the app's own (`ChatReactionPopup`), because the system one has no room for the row of
   reactions: the lifted copy is the bubble in its own shape with the selected fill, with no plate under it,
   and the dim and the motion stay. If a screen shows the system menu, its preview (`UITargetedPreview`) is

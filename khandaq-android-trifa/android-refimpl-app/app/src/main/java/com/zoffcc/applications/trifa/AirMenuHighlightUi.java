@@ -93,12 +93,30 @@ final class AirMenuHighlightUi
             return shown;
         }
 
+        /** KHANDAQ (inbox #186): the box of the whole shape, shown or not. Read only. */
+        Rect box()
+        {
+            return box;
+        }
+
+        /** KHANDAQ (inbox #186): the radii of its corners, as Path takes them. Read only. */
+        float[] radii()
+        {
+            return radii;
+        }
+
         /** The same in the coordinates of another window. */
         Cutout offset(final int dx, final int dy)
         {
             box.offset(dx, dy);
             shown.offset(dx, dy);
             return this;
+        }
+
+        /** KHANDAQ (inbox #186): a copy of it in the coordinates of another view; it stays as it is. */
+        Cutout moved(final int dx, final int dy)
+        {
+            return new Cutout(new Rect(box), new Rect(shown), radii).offset(dx, dy);
         }
 
         /** Adds to {@code out} what of its box lies beside its shape: the tips of its corners. */

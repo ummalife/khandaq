@@ -57,6 +57,9 @@
          drops 8 below it, and it is at least as wide as Telegram's. -->
     <dimen name="air_message_menu_elevation">@dimen/kq_space_8</dimen>
     <dimen name="air_message_menu_width">220dp</dimen>
+    <!-- Inbox #186 (21.12.2026): the blur of what the dim of that menu covers, as RenderEffect takes a radius
+         (design/DESIGN.md "The menu, the choice, the light on a message", AirMenuBlur). -->
+    <dimen name="air_message_menu_blur">@dimen/kq_space_16</dimen>
     <!-- KHANDAQ (26.11.2026): a row of the members "@" offers over the composer of a group, a 48dp target.
          KHANDAQ (redesign v2, C04): the kit's member row, a tile of 44 with 10 over and under it. -->
     <dimen name="group_mention_row_height">64dp</dimen>

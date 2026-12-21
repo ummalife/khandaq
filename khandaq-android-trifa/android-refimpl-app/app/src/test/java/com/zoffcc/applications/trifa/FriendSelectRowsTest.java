@@ -268,6 +268,16 @@ public class FriendSelectRowsTest
 
         assertFalse("a group", tile(adapter.getView(3, null, parent)).presenceShown());
         assertFalse("Saved Messages", tile(adapter.getView(4, null, parent)).presenceShown());
+        // Given the row of somebody online and in the group already, neither keeps their dot or what is said of them.
+        for (final int other : new int[]{3, 4})
+        {
+            assertSame(row, adapter.getView(2, row, parent));
+            assertTrue(tile(row).presenceShown());
+            assertNotNull(status(row).getContentDescription());
+            assertSame(row, adapter.getView(other, row, parent));
+            assertFalse("the dot of the row before, row " + other, tile(row).presenceShown());
+            assertNull("the words of the row before, row " + other, status(row).getContentDescription());
+        }
     }
 
     @Test

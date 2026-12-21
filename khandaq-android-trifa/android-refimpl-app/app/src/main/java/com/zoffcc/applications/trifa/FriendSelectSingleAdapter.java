@@ -235,6 +235,16 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         ImageView f_relay_icon = holder.relay_icon;
         FriendSelectSingle friend_entry = datalist.get(position);
         holder.contact = (friend_entry.getType() == 0) ? friend_entry : null;
+        if (holder.contact == null)
+        {
+            // KHANDAQ (PRS-01): a group and the saved chat have no dot; of a row that was a contact's, it is taken off
+            // with the words a screen reader had for it.
+            avatar.setPresence(false, AirAdapter.rowGround(context, false), false);
+            if (textViewStatus != null)
+            {
+                textViewStatus.setContentDescription(null);
+            }
+        }
         // KHANDAQ (redesign v2, C06 invite): the group glyph at the end says "in the group already", as the kit's row.
         final View member_glyph = view.findViewById(R.id.f_member_glyph);
         if (member_glyph != null)

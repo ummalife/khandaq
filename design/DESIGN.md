@@ -650,6 +650,35 @@ its rule in `tokens.json`):
   marks on the plate keep their colours, the checks are `ink-2`. Android draws these larger already
   (`is_sticker_style_emoji_message`); iOS and the desktop take the same rule. There are no stickers on the
   wire; if they come, they follow this rule.
+- **The history of an edit (inbox #185, 21.12.2026).** A tester found the 48 hours to edit long and asked to see
+  what a message said before, as in Telegram. The 48 hours stay (MSG-03, docs/MESSAGE-TIME-AND-EDITS.md section 3);
+  a tap on "edited" shows the words the message had before.
+  - **What is kept:** each device keeps, for each message of its log, the words an edit replaced, each time one
+    does: an edit of ours as it is made (as the packet goes; a note of Saved Messages too), and one of theirs as it
+    comes, of a person, of a member and of a hidden member alike (their edits apply to what is stored,
+    docs/DESIGN-group-mentions-hidden.md section 3.3, rule 4). With the words the moment they were written: the
+    original's, the moment the bubble dates the message by (docs/MESSAGE-TIME-AND-EDITS.md section 2.4); an earlier
+    edit's, the time its packet said. An edit that came before its message keeps the message's own words as the
+    original. Nothing goes over the wire: the words are those this device held, so an edit made twice while the
+    other side was away reaches them once, and their history holds the original alone. An edit that changes
+    nothing (its words, its time) keeps nothing; a text changed before it left has no mark and no history, as
+    nobody saw the words before.
+  - **The sheet:** a tap on "edited" opens a sheet from below titled Edit history: the versions newest first, the
+    words as they are now at the top, each with its moment as the line under the menu writes it ("today at 07:00");
+    the last one, the first words, says Original. The words of a version are those its bubble showed (no header
+    of a reply, no block of mentions, no line of a forward), whole, in the text type; they can be selected. A
+    message edited before this version of the app has no versions kept: the sheet holds its words now and one line,
+    "Earlier versions of this message were not kept on this device."
+  - **The mark** takes a tap where it stands, grown to `size-target-android` (48) on Android without moving it;
+    TalkBack reads it as a button, "edited", whose action is Edit history. A long press on it is the message's.
+  - **Deleting a message deletes its history**, whichever way it goes (for me, for everyone, by its author, by
+    auto-delete, with its chat): the versions go with the message's row in one step of the database, and a start
+    sweeps any left.
+  - **Not in the profile backup.** The words an edit replaced are words their author took back, and the backup
+    keeps out what was taken back, as it keeps out a deleted message (docs/PROFILE-BACKUP.md section 5); they are this
+    device's record of what it saw replaced, as the place a chat was left at; and the format three clients write
+    and read stays as it is. A message restored keeps its "edited", and its sheet says the one line.
+  - **Where:** Android first (`EditHistoryBook`, `AirEditHistory`); iOS and the desktop next (PARITY MSG-42).
 
 #### Pictures, files, voice, calls, places
 

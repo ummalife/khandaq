@@ -761,9 +761,12 @@ public class HelperMessage
         // KHANDAQ (#9): an edit for this incoming message may have raced its delivery — apply it now.
         try
         {
+            final String cameWith = m.text;
             if (row_id != -1 && HelperMessageEdit.consume_pending_edit(m))
             {
                 m.id = row_id;
+                // KHANDAQ (inbox #185): the words it came with are its first; the edit that waited for it replaced them.
+                EditHistoryBook.keep(EditHistoryBook.PERSON, row_id, cameWith, EditHistoryBook.firstMs(m), true, m.text);
                 orma.updateMessage().idEq(row_id).
                         text(m.text).
                         edited(true).

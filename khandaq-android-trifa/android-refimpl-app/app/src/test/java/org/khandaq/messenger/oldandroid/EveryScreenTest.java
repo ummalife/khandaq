@@ -1,16 +1,10 @@
 package org.khandaq.messenger.oldandroid;
 
-import android.app.KeyguardManager;
-import android.content.Context;
-import android.content.Intent;
 import android.content.pm.ComponentInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-import com.zoffcc.applications.trifa.OldAndroidProfile;
-
 import org.junit.Test;
-import org.robolectric.Shadows;
 
 import java.util.Map;
 import java.util.TreeMap;
@@ -51,28 +45,5 @@ public class EveryScreenTest extends OnOldAndroid
             }
         }
         none(failed);
-    }
-
-    /** An empty intent, or what a screen cannot do without: the app opens it with nothing else. */
-    private static Intent intentOf(final String name) throws ClassNotFoundException
-    {
-        final Class<?> type = Class.forName(name);
-        switch (type.getSimpleName())
-        {
-            case "GroupMessageListActivity":
-                return OldAndroidProfile.chatOfGroup(app());
-            case "ConferenceAudioActivity":
-            case "ConferenceMessageListActivity":
-                return new Intent(app(), type).putExtra("conf_id", "ab");
-            case "ImageviewerActivity":
-                return new Intent(app(), type).putExtra("image_filename", "/photo.jpg");
-            case "CallingActivity":
-                // A call that comes to a locked phone; Robolectric cannot unlock one that is open.
-                Shadows.shadowOf((KeyguardManager) app().getSystemService(Context.KEYGUARD_SERVICE))
-                       .setKeyguardLocked(true);
-                return new Intent(app(), type);
-            default:
-                return new Intent(app(), type);
-        }
     }
 }

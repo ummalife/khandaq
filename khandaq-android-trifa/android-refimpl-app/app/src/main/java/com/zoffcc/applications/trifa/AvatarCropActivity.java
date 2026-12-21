@@ -1,6 +1,5 @@
 package com.zoffcc.applications.trifa;
 
-import android.content.Context;
 import org.khandaq.messenger.R;
 
 import android.graphics.drawable.GradientDrawable;
@@ -9,44 +8,20 @@ import android.view.View;
 import android.widget.ImageButton;
 import android.widget.RelativeLayout;
 
-import com.yalantis.ucrop.UCropActivity;
-
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
-
 /**
- * KHANDAQ: the avatar crop screen ("Редактировать фото"). Stock uCrop, plus two fixes the stock
- * activity lacks:
- * <p>
- * 1. Edge-to-edge insets — targetSdk 35 draws behind the system bars and uCrop 2.2.8 predates
- * insets handling, so the toolbar (X / title / ✓) collided with the status-bar clock and the
- * bottom controls sat under the gesture bar. Pad them by the real system-bar insets (no-op on
- * devices where the decor already fits the system windows).
- * <p>
- * 2. A big round thumb-friendly confirm button above the bottom controls — the stock tiny ✓ in
- * the top-right corner is easy to miss and hard to reach one-handed. The top ✓ still works too.
+ * KHANDAQ: the crop of a profile or a group photo: {@link PhotoCropActivity} with a big round confirm button above
+ * the tabs, as the stock small check in the corner at the top is easy to miss and hard to reach with one hand. That
+ * check works too. A photo to send has no such button: its frame is dragged by its corners, and one of them would lie
+ * under it.
  */
-public class AvatarCropActivity extends UCropActivity
+public class AvatarCropActivity extends PhotoCropActivity
 {
-    /** KHANDAQ (task 16, stage 4): made in the interface size of the open profile (KqInterfaceSize). */
-    @Override
-    protected void attachBaseContext(final Context newBase)
-    {
-        super.attachBaseContext(Spaces.wrap(KqInterfaceSize.attach(newBase)));
-    }
-
     @Override
     public void onCreate(Bundle savedInstanceState)
     {
-        // KHANDAQ (task 16, stage 2b): the palette in force, before the first view (KqPalette).
-        KqPalette.apply(this);
         super.onCreate(savedInstanceState);
 
         final View root = findViewById(com.yalantis.ucrop.R.id.ucrop_photobox);
-        final View toolbar = findViewById(com.yalantis.ucrop.R.id.toolbar);
-        final View controls = findViewById(com.yalantis.ucrop.R.id.controls_wrapper);
-
         if (root instanceof RelativeLayout)
         {
             final float d = getResources().getDisplayMetrics().density;
@@ -70,24 +45,6 @@ public class AvatarCropActivity extends UCropActivity
             ((RelativeLayout) root).addView(confirm, lp);
 
             confirm.setOnClickListener(v -> cropAndSaveImage());
-        }
-
-        if (root != null)
-        {
-            ViewCompat.setOnApplyWindowInsetsListener(root, (v, wi) ->
-            {
-                final Insets sys = wi.getInsets(WindowInsetsCompat.Type.systemBars());
-                if (toolbar != null)
-                {
-                    toolbar.setPadding(toolbar.getPaddingLeft(), sys.top,
-                            toolbar.getPaddingRight(), toolbar.getPaddingBottom());
-                }
-                if (controls != null)
-                {
-                    controls.setPadding(0, 0, 0, sys.bottom);
-                }
-                return wi;
-            });
         }
     }
 }

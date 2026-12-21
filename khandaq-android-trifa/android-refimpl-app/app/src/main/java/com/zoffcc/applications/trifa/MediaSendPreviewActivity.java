@@ -638,6 +638,8 @@ public class MediaSendPreviewActivity extends KqActivity
                     .withMaxResultSize(2560, 2560)
                     .withOptions(options)
                     .getIntent(this);
+            // Clear of the system bars, which uCrop's own screen is not on Android 15 and later.
+            crop.setClass(this, PhotoCropActivity.class);
             startActivityForResult(crop, com.yalantis.ucrop.UCrop.REQUEST_CROP);
         }
         catch (Exception e)

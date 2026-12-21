@@ -3264,7 +3264,9 @@ calls) stay those of the side in every theme.
   and the platform's was black under a light page: sharing, the search over all chats, the log for support, an old
   conference, a contact's old page. The launch screen, a call and the photo viewer keep the platform's bar, and the crop
   of a photo has it in the colour of the row of its tools, dark in both modes. A theme cannot ask Android 8.0 for dark
-  buttons, so there the light side keeps the black bar.
+  buttons, so there the light side keeps the black bar. Android 15 and later draw a window behind both bars, so a screen
+  keeps its words and its buttons clear of them itself. The crop of a photo to send did not, until the same day: it was
+  uCrop's own screen, which knows no such bars, and its X and its check lay under the clock.
 - **Desktop.** `gen-design-tokens.py` writes the 18 palettes into `airtokens.h` next to today's two; `AirStyle` holds
   the palette in force (the base, the side, the person's derived roles), `AirStyle::color()` reads it and `changed()`
   repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.

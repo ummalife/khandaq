@@ -134,9 +134,9 @@ public class FrameworkWordsTest
     }
 
     /**
-     * Both crops of the app are uCrop's: the avatar's (AvatarCropActivity, profile and first launch) and a photo's to
-     * send (MediaSendPreviewActivity). Each word of it they show stands in ours, so the 26 languages it lacks (28 for
-     * the tabs) say ours, not English; none of them sets a title of its own past the library's word.
+     * Both crops of the app are uCrop's: a photo's to send (PhotoCropActivity, from MediaSendPreviewActivity) and the
+     * avatar's (AvatarCropActivity, on it). Each word of it they show stands in ours, so the 26 languages it lacks (28
+     * for the tabs) say ours, not English; none of them sets a title of its own past the library's word.
      */
     @Test
     public void the_photo_editor_says_our_words_where_ucrop_has_none() throws IOException
@@ -155,8 +155,10 @@ public class FrameworkWordsTest
         }
         assertEquals(new ArrayList<String>(), missing);
         final String trifa = JAVA + "com/zoffcc/applications/trifa/";
+        assertTrue(AppCompatWordsTest.read(trifa + "PhotoCropActivity.java")
+                                     .contains("public class PhotoCropActivity extends UCropActivity"));
         assertTrue(AppCompatWordsTest.read(trifa + "AvatarCropActivity.java")
-                                     .contains("public class AvatarCropActivity extends UCropActivity"));
+                                     .contains("public class AvatarCropActivity extends PhotoCropActivity"));
         assertTrue(AppCompatWordsTest.read(trifa + "MediaSendPreviewActivity.java")
                                      .contains("com.yalantis.ucrop.UCrop.of(source, dest)"));
         final List<String> titled = new ArrayList<>();

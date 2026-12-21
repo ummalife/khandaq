@@ -105,6 +105,17 @@
     ],
     "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on both phones; no screen was made in a loop."
   },
+  "signedBuild": {
+    "phone": [
+      "Android 9 (API 28)",
+      "Android 11 (API 30)"
+    ],
+    "builds": "0.2.116 as released and 0.2.117 as sent to Google Play, both with the upload key.",
+    "before": "A profile made in 0.2.116. On Android 9 it then died with Russian and with Arabic of the app's own, two starts of two each; on Android 11 it opened with both.",
+    "after": "0.2.117 installed over it: Russian, Arabic, English and Match system, two starts each, all opened, with the same profile. 16 returns on each phone after the theme and the size of the text changed: none died. A restart of the phone, then Russian: opened. A text written on 0.2.116 to the saved messages is there.",
+    "clean": "A clean install of 0.2.117 follows the phone; a profile was made in it and it opened again.",
+    "deaths": "FATAL, ANR and native crashes of 0.2.117: 0 on both phones."
+  },
   "notLookedAt": [
     "Android 8.0: by nothing. Android 8.1: by the tests alone, there is no image of it on the build Mac.",
     "Android 12 to 15 on an emulator; in a test of the same code the LocaleList of Android 12.1, 13 and 14 drops the repeat and does not throw.",

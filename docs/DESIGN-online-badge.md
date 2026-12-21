@@ -130,7 +130,8 @@ connection as today.
   because they say who gets a message (docs/MEMBERS.md); in a small group the count can tell who is online. The tray,
   delivery, calls: §5. What goes by the connection and what by the request, place by place: §12.6.
 - **Mutual (O3),** as in Telegram: who asks contacts (Nobody) sees the approximate words for every contact, and
-  who asks members (My contacts or Nobody) sees them for every member; the dot goes too.
+  who asks members (My contacts or Nobody) sees them for every member; the dot goes too. A contact connected to us
+  shows the same in a group as in the chat list (§12.6, rule 2).
 - **Exceptions (O4):** "never show to" and "always show to" lists of contacts are possible on the same packet (it goes
   to each contact separately); later, not in the first version.
 
@@ -147,7 +148,7 @@ connection as today.
   mentions.md §1): `66 77 88 11 34 35 01 72 <flags>`, 9 bytes, the same flags. Sent lossless by such a profile: as a
   private custom packet to each member as toxcore says they joined, at our own join too, and to the whole group when
   what members are asked changes (§12.2). The receiver keeps it on disk per group and member key, as a contact's, until
-  the group goes (§12.5); a member who never sent one is shown. `0x72` goes into the
+  the member or the group is gone (§12.5); a member who never sent one is shown. `0x72` goes into the
   registry of DESIGN-ngc-signed-history-sync.md §5.1 in the commit that brings it.
 
 ## 7. Edge cases
@@ -175,10 +176,10 @@ The same words on every client, in its own store; counts as "label: N".
 | choice | My contacts | Мои контакты | جهات اتصالي | 我的联系人 |
 | choice | Nobody | Никто | لا أحد | 没有人 |
 | the note | Khandaq apps of your contacts and group members won't show that you're online. Your contacts still see when their messages reach you, and older versions of Khandaq and other Tox apps may still show it. | Приложения Khandaq ваших контактов и участников групп не будут показывать, что вы в сети. Контакты всё равно видят, когда их сообщения до вас доходят, а старые версии Khandaq и другие приложения Tox могут это показывать. | لن تُظهر تطبيقات Khandaq لدى جهات اتصالك وأعضاء مجموعاتك أنك متصل. ومع ذلك ترى جهات اتصالك متى تصلك رسائلها، وقد تُظهر ذلك الإصدارات القديمة من Khandaq وتطبيقات Tox الأخرى. | 你的联系人和群成员的 Khandaq 应用不会显示你在线。但你的联系人仍能看到他们的消息何时送达给你，旧版 Khandaq 和其他 Tox 应用也可能仍会显示。 |
-| the note, its last sentence (*proposed*, §12.11) | It is mutual: you won't see when the people you hide it from are online either. | Это взаимно: вы тоже не увидите, когда в сети те, от кого вы это скрыли. | وهذا متبادل: لن ترى أنت أيضًا متى يكون من أخفيت ذلك عنهم متصلين. | 这是相互的：你向谁隐藏，就也看不到对方何时在线。 |
-| the filter Online under Nobody, title (*proposed*) | You don't see who is online | Вам не видно, кто в сети | لا ترى من هو متصل | 你看不到谁在线 |
-| its body (*proposed*) | In "Who sees that I'm online" you chose Nobody. It is mutual: you don't see who is online either. | В настройке «Кто видит, что я в сети» выбрано «Никто». Это взаимно: вы тоже не видите, кто в сети. | اخترت «لا أحد» في «من يرى أنني متصل». وهذا متبادل: أنت أيضًا لا ترى من هو متصل. | 你在“谁可以看到我在线”中选择了“没有人”。这是相互的：你也看不到谁在线。 |
-| its button (*proposed*) | Open the setting | Открыть настройку | فتح الإعداد | 打开设置 |
+| the note, its last sentence | It is mutual: you won't see when the people you hide it from are online either. | Это взаимно: вы тоже не увидите, когда в сети те, от кого вы это скрыли. | وهذا متبادل: لن ترى أنت أيضًا متى يكون من أخفيت ذلك عنهم متصلين. | 这是相互的：你向谁隐藏，就也看不到对方何时在线。 |
+| the filter Online under Nobody, title | You don't see who is online | Вам не видно, кто в сети | لا ترى من هو متصل | 你看不到谁在线 |
+| its body | In "Who sees that I'm online" you chose Nobody. It is mutual: you don't see who is online either. | В настройке «Кто видит, что я в сети» выбрано «Никто». Это взаимно: вы тоже не видите, кто в сети. | اخترت «لا أحد» في «من يرى أنني متصل». وهذا متبادل: أنت أيضًا لا ترى من هو متصل. | 你在“谁可以看到我在线”中选择了“没有人”。这是相互的：你也看不到谁在线。 |
+| its button | Open the setting | Открыть настройку | فتح الإعداد | 打开设置 |
 | last seen, hidden | last seen recently | был(а) недавно | آخر ظهور مؤخرًا | 最近上线 |
 | | last seen within a week | был(а) на этой неделе | آخر ظهور خلال أسبوع | 一周内上线 |
 | | last seen within a month | был(а) в этом месяце | آخر ظهور خلال شهر | 一个月内上线 |
@@ -197,7 +198,8 @@ client's code); `--check` runs in `design/check.sh`. Every client's test reads e
 | `sends` | an event (a contact online, their link moved, a member joined, a role given, a setting chosen) and the packets that go for it, as bytes, or none; the mark `changed` before and after |
 | `refused` | one contact step by step while toxcore takes or refuses 163: what is handed to it at each |
 | `packets` | bytes from a contact or a member: taken or dropped, and whether the sender asks before and after |
-| `approximate` | whose presence is approximate |
+| `kept` | where a member's request stands, step by step: in memory, on disk, nowhere |
+| `approximate` | whose presence is approximate, a member with a contact behind them among them |
 | `named` | whether a contact away is said to be online in a group |
 | `dot` | the tile, the link, our node, approximate or not: whether the dot shows, and with it the place under Online |
 | `words` | the approximate words at their edges (3, 7 and 30 days) |
@@ -251,8 +253,8 @@ everything): Android, then iOS, then the desktop.
 ## 12. The setting to the byte (PRS-02, 21.12.2026)
 
 Written before the first client's code, for both phones: Android first, then iOS, the desktop after them. The rules are
-the lead's decisions of 21.12.2026, but those marked *proposed*, which wait for a word (12.11). The reference and the
-cases are `tools/presence/` (§9): where this text and the vectors disagree, the vectors win and the text gets fixed.
+the lead's decisions of 21.12.2026 (12.11). The reference and the cases are `tools/presence/` (§9): where this text and
+the vectors disagree, the vectors win and the text gets fixed.
 
 **To ask** means here: to ask the other Khandaq apps not to show that we are online. The setting is `everyone` (asks
 nobody), `contacts` (My contacts: asks the members of groups) or `nobody` (asks contacts and members).
@@ -330,8 +332,12 @@ Read in the sources of the last releases before this section:
 
 1. **That a contact asks**, on disk, by their key, as their ID of packet 161 is. Each packet replaces it, and it goes
    with the contact.
-2. **That a member asks**, on disk, by the group and their key in it. Each packet replaces it, and it goes with the
-   group. It stays when the member goes offline, leaves, or is made an observer.
+2. **That a member asks**, on disk, by the group and their key in it, once the member has a row here (a *known* key,
+   docs/MEMBERS.md). Both phones write that row at every join: Android in the join itself, iOS with the read of the
+   peers it asks for, within a quarter of a second. A request that comes before it (12.2, rule 5) waits in memory and
+   goes to disk with the row, never without one: a stranger who comes with a new key each time adds nothing here beyond
+   the rows of members. Each packet replaces it. It stays while the member is offline or an observer. It goes when the
+   member is *gone* (left or removed) and with the group; one who comes back says it again.
 3. Only the request is written: `00` takes the record away, so one who never said anything and one who may be shown are
    the same.
 4. **Dates stay exact on disk.** What shows of somebody who asks is worked out at the moment it shows (12.7), after a
@@ -345,10 +351,12 @@ Read in the sources of the last releases before this section:
 
 1. **A contact's presence is approximate** when they ask; when we ask contacts (`nobody`): it is mutual (O3); or while
    all this device has of them is a time from before the profile was restored or imported (12.9, rule 3).
-2. **A member's presence is approximate** when they ask; when we ask members (`contacts` and `nobody`); or when they are
-   a contact of ours (the link of the group exchange) who asks contacts (*proposed*: Nobody covers members too, and the
-   packet of an observer cannot come, so one device would say "last seen recently" in the chat list and "online" in the
-   group).
+2. **A member's presence is approximate** when they ask, or when we ask members (`contacts` and `nobody`). Where a
+   contact of ours stands behind the member (the link of the group exchange), the contact is heard first:
+   - **while the link with that contact is up, the contact alone decides**, by rule 1. The member's own packet and what
+     we ask of members do not count then: else somebody who chose My contacts would be "online" in our chat list and
+     "last seen recently" in the group;
+   - **while it is not**, the careful rule: approximate when either of the two asks, or we do.
 3. Approximate changes what is shown and nothing of the connection:
 
 | The connection, as toxcore has it: no request changes it | What is shown: approximate for one who asks |
@@ -368,7 +376,8 @@ Read in the sources of the last releases before this section:
    Neither their link nor their time moves a row. In the chat list they stand under Offline. Which part of the member
    list a member stands in, the current ones or "Not seen for a long time", goes by the date still: it says no more than
    the words do.
-6. A packet, or a change of our own setting, shows at once in what is open.
+6. A packet, a change of our own setting, or the link of the contact behind a member coming up or going shows at once in
+   what is open.
 7. While our own node is not online nothing is said of anybody's presence, approximate or not (NET-01). Our own row in a
    member list never changes. A contact who has not answered our request keeps "waiting for a reply".
 
@@ -384,7 +393,7 @@ Read in the sources of the last releases before this section:
 The last millisecond of each belongs to it. 30 days are the edge of *recent* in docs/MEMBERS.md, so "last seen a long
 time ago" and the heading "Not seen for a long time" say the same.
 
-### 12.8 The chat list when we ask everybody (`nobody`), *proposed*
+### 12.8 The chat list when we ask everybody (`nobody`)
 
 By the mutual rule no contact's presence shows then, so nothing in the list may say Online or Offline:
 
@@ -400,36 +409,39 @@ the setting; until both phones have it the cases stand here (`list`).
 
 ### 12.9 The backup, a profile from a file, the second space
 
-1. **The setting is in the backup** (*proposed*): the optional key `onlineSeenBy` of the section `profile`
+1. **The setting is in the backup**: the optional key `onlineSeenBy` of the section `profile`
    (docs/PROFILE-BACKUP.md 4.3), `"everyone"`, `"contacts"` or `"nobody"`, written only with the mark `changed`. Read
    receipts and typing are left out there where a phone keeps them per phone; this setting is the profile's, and what
    others were told of it. Without the key a restored phone says Everyone in Settings to somebody who had chosen Nobody:
    those who keep the old request do not show them, whoever they meet from then on does. A reader keeps only these three
    values and leaves any other out; an older reader skips the key.
-2. **A restore, and the import of a Tox save, sets the mark `changed`** (*proposed*), whatever the file says, before
-   toxcore starts. What was said after the file was made nobody here knows: a contact may keep a request that Settings
-   no longer show, and only a packet corrects it.
+2. **A restore, and the import of a Tox save, sets the mark `changed`**, whatever the file says, before toxcore starts.
+   What was said after the file was made nobody here knows: a contact may keep a request that Settings no longer show,
+   and only a packet corrects it.
 3. **What others asked is not in the backup.** It comes again at the first connection with each. Until then one exact
    thing could show: the Tox save holds when each contact was last online, and iOS and the desktop read it. So a time
-   from before the restore or the import shows approximately, whoever it is of (*proposed*): what they asked nobody here
-   knows yet. Android keeps dates of its own, and a restored profile has none.
+   from before the restore or the import shows approximately, whoever it is of: what they asked nobody here knows yet.
+   Android keeps dates of its own, and a restored profile has none.
 4. **The second space** is a profile of its own (DESIGN-spaces.md 13.1): it begins with Everyone and without the mark,
    as any new profile, keeps its setting and what others asked in its own store, and is in no backup. Neither space
    shows or changes anything of the other's.
 
-### 12.10 One gap in toxcore, *proposed*
+### 12.10 One gap in toxcore
 
 When a member's app makes a new handshake while a `0x72` is on its way to them, the packet is lost, and no join is
 reported to send it again: they see us online until the next connection. toxcore sends again only the packets that
 `unsent_packet_goes_again()` names (`group_chats.c`, a rule of ours). `case 0x0172` belongs there: a copy does no harm
 (12.3). It goes in with the next change of toxcore, in all its copies at once, not for this alone.
 
-### 12.11 What waits for a word
+### 12.11 Decided on 21.12.2026
 
-| | Proposed | Else |
+The lead's word on what this section had left open:
+
+| | Decided | Where |
 |---|---|---|
-| P1 | the contact behind a member speaks for them (12.6, rule 2) | the member's own packet alone |
-| P2 | under Nobody one section, Chats, and the filter Online says why it is empty (12.8) | every row under Offline, "Nobody online" |
-| P3 | the setting is in the backup, a restore or an import sets the mark, and a time from before it shows approximately (12.9) | a restored phone says Everyone, what others keep stays as it was, and an iPhone shows the time the Tox save holds |
-| P4 | the note under the setting gains a sentence: it is mutual (§8) | somebody who chooses Nobody finds the dots gone, with no word why |
-| P5 | `0x0172` goes again after a new handshake (12.10) | it is lost now and then, until the next connection |
+| P1 | the contact behind a member speaks for them while that contact is connected to us; else either of the two, or we | 12.6, rule 2 |
+| P2 | under Nobody one section, Chats, and the filter Online says why it is empty | 12.8 |
+| P3 | the setting is in the backup; a restore or an import sets the mark, and a time from before it shows approximately | 12.9 |
+| P4 | the note under the setting says that it is mutual | §8 |
+| P5 | `0x0172` goes again after a new handshake, with the next change of toxcore, in all its copies | 12.10 |
+| P6 | a member's request goes to disk only with the row of the member | 12.5, rule 2 |

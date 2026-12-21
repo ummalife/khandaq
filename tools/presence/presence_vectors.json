@@ -783,6 +783,164 @@
     "after": false
    }
   ],
+  "kept": [
+   {
+    "name": "a member we know asks",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "and stays asking while offline, after our restart and as an observer",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "offline",
+      "stands": "disk"
+     },
+     {
+      "step": "restart",
+      "stands": "disk"
+     },
+     {
+      "step": "observer",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "and may be shown again",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "shown",
+      "stands": null
+     },
+     {
+      "step": "restart",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "asked before their join",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "row",
+      "stands": "disk"
+     },
+     {
+      "step": "restart",
+      "stands": "disk"
+     }
+    ]
+   },
+   {
+    "name": "asked before their join and took it back",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "shown",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "a stranger's key that asks and never joins",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "restart",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "a stranger's key that asks and is gone before it joins",
+    "steps": [
+     {
+      "step": "asks",
+      "stands": "memory"
+     },
+     {
+      "step": "gone",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     }
+    ]
+   },
+   {
+    "name": "left or removed, and back: they say it again",
+    "steps": [
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     },
+     {
+      "step": "gone",
+      "stands": null
+     },
+     {
+      "step": "row",
+      "stands": null
+     },
+     {
+      "step": "asks",
+      "stands": "disk"
+     }
+    ]
+   }
+  ],
   "approximate": [
    {
     "name": "a contact who does not ask",
@@ -790,6 +948,7 @@
     "setting": "everyone",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": false
    },
@@ -799,6 +958,7 @@
     "setting": "everyone",
     "asks": true,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -808,6 +968,7 @@
     "setting": "contacts",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": false
    },
@@ -817,6 +978,7 @@
     "setting": "contacts",
     "asks": true,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -826,6 +988,7 @@
     "setting": "nobody",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -835,6 +998,7 @@
     "setting": "nobody",
     "asks": true,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -844,6 +1008,7 @@
     "setting": "everyone",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": true,
     "approximate": true
    },
@@ -853,6 +1018,7 @@
     "setting": "everyone",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": false
    },
@@ -862,6 +1028,7 @@
     "setting": "everyone",
     "asks": true,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -871,6 +1038,7 @@
     "setting": "contacts",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
@@ -880,42 +1048,117 @@
     "setting": "nobody",
     "asks": false,
     "contactAsks": null,
+    "contactOnline": null,
     "dateFromFile": false,
     "approximate": true
    },
    {
-    "name": "a member who does not ask, nor does the contact behind them",
+    "name": "the contact is away, neither asks",
     "who": "member",
     "setting": "everyone",
     "asks": false,
     "contactAsks": false,
+    "contactOnline": false,
     "dateFromFile": false,
     "approximate": false
    },
    {
-    "name": "a member who does not ask, the contact behind them does",
-    "who": "member",
-    "setting": "everyone",
-    "asks": false,
-    "contactAsks": true,
-    "dateFromFile": false,
-    "approximate": true
-   },
-   {
-    "name": "a member who asks, the contact behind them does not",
+    "name": "the contact is away, the member asks",
     "who": "member",
     "setting": "everyone",
     "asks": true,
     "contactAsks": false,
+    "contactOnline": false,
     "dateFromFile": false,
     "approximate": true
    },
    {
-    "name": "a member, the contact behind them does not ask, we ask members",
+    "name": "the contact is away and asks, the member does not",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": true,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is away, neither asks, we ask members",
     "who": "member",
     "setting": "contacts",
     "asks": false,
     "contactAsks": false,
+    "contactOnline": false,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online, neither asks",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, the member does: they chose My contacts",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, we ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and does not ask, both of us ask members",
+    "who": "member",
+    "setting": "contacts",
+    "asks": true,
+    "contactAsks": false,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": false
+   },
+   {
+    "name": "the contact is online and asks, the member does not: an observer",
+    "who": "member",
+    "setting": "everyone",
+    "asks": false,
+    "contactAsks": true,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online and asks, the member too: they chose Nobody",
+    "who": "member",
+    "setting": "everyone",
+    "asks": true,
+    "contactAsks": true,
+    "contactOnline": true,
+    "dateFromFile": false,
+    "approximate": true
+   },
+   {
+    "name": "the contact is online and does not ask, we ask everybody",
+    "who": "member",
+    "setting": "nobody",
+    "asks": false,
+    "contactAsks": false,
+    "contactOnline": true,
     "dateFromFile": false,
     "approximate": true
    }

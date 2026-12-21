@@ -20,9 +20,14 @@ link moves between a relay and a direct one; a setting, the person chooses it.
 "packets": bytes that come from a contact or from a member, whether they are taken, and whether the sender asks before
 and after them.
 
+"kept": where the request of a member stands, step by step: "memory", "disk" or nowhere (null). The steps: "asks" and
+"shown", a packet with bit 0 set or not; "row", this device writes the row of the member as they join; "offline",
+"observer", "restart" (our app starts again); "gone", they left, were removed, or the group is left.
+
 "approximate": whether what a client shows of somebody's presence is approximate: "asks" is what their own packet said
-last (never one: false), "contactAsks" what the contact behind a member said last (null: no contact is known there),
-"dateFromFile" whether a contact is away and was last seen before this profile was restored or imported.
+last (never one: false), "contactAsks" what the contact behind a member said last and "contactOnline" whether the link
+with that contact is up (both null: no contact is known there), "dateFromFile" whether a contact is away and was last
+seen before this profile was restored or imported.
 
 "named": whether a contact who is away is said to be online in a group where a member stands for them (inbox #81).
 
@@ -129,16 +134,39 @@ def read(who, data):
     return (data[-1] & DO_NOT_SHOW) != 0
 
 
-def approximate(who, setting, asks, contact_asks, date_from_file=False):
-    """Section 12.6."""
+class Member:
+    """Section 12.5, rule 2: the request goes to disk with the row of the member, never without one."""
+
+    def __init__(self):
+        self.row = False
+        self.asks = False
+
+    def step(self, event):
+        if event in ("asks", "shown"):
+            self.asks = event == "asks"
+        elif event == "row":
+            self.row = True
+        elif event == "gone":
+            self.row = self.asks = False
+        elif event == "restart":
+            self.asks = self.asks and self.row
+        if not self.asks:
+            return None
+        return "disk" if self.row else "memory"
+
+
+def approximate(who, setting, asks, contact_asks=None, contact_online=False, date_from_file=False):
+    """Section 12.6, rules 1 and 2."""
     if who == "contact":
         return asks_contacts(setting) or asks or date_from_file
+    if contact_asks is not None and contact_online:
+        return asks_contacts(setting) or contact_asks
     return asks_members(setting) or asks or contact_asks is True
 
 
 def named(setting, contact_asks, member_asks):
-    """Section 12.6, rule 4: neither the contact nor the member who stands for them is approximate."""
-    return not (approximate("contact", setting, contact_asks, None)
+    """Section 12.6, rule 4: neither the contact, who is away, nor the member who stands for them is approximate."""
+    return not (approximate("contact", setting, contact_asks)
                 or approximate("member", setting, member_asks, contact_asks))
 
 
@@ -311,10 +339,32 @@ def packets_cases():
     return cases
 
 
+def kept_cases():
+    def one(name, *steps):
+        return {"name": name, "steps": [{"step": step, "stands": stands} for step, stands in steps]}
+
+    return [
+        one("a member we know asks", ("row", None), ("asks", "disk"), ("asks", "disk")),
+        one("and stays asking while offline, after our restart and as an observer", ("row", None), ("asks", "disk"),
+            ("offline", "disk"), ("restart", "disk"), ("observer", "disk")),
+        one("and may be shown again", ("row", None), ("asks", "disk"), ("shown", None), ("restart", None)),
+        one("asked before their join", ("asks", "memory"), ("row", "disk"), ("restart", "disk")),
+        one("asked before their join and took it back", ("asks", "memory"), ("shown", None), ("row", None)),
+        one("a stranger's key that asks and never joins", ("asks", "memory"), ("restart", None), ("row", None)),
+        one("a stranger's key that asks and is gone before it joins", ("asks", "memory"), ("gone", None),
+            ("row", None)),
+        one("left or removed, and back: they say it again", ("row", None), ("asks", "disk"), ("gone", None),
+            ("row", None), ("asks", "disk")),
+    ]
+
+
 def approximate_cases():
-    def one(name, who, setting, asks, expect, contact_asks=None, date_from_file=False):
+    def one(name, who, setting, asks, expect, contact_asks=None, contact_online=None, date_from_file=False):
         return {"name": name, "who": who, "setting": setting, "asks": asks, "contactAsks": contact_asks,
-                "dateFromFile": date_from_file, "approximate": expect}
+                "contactOnline": contact_online, "dateFromFile": date_from_file, "approximate": expect}
+
+    def linked(name, setting, asks, contact_asks, contact_online, expect):
+        return one(name, "member", setting, asks, expect, contact_asks=contact_asks, contact_online=contact_online)
 
     return [
         one("a contact who does not ask", "contact", "everyone", False, False),
@@ -329,14 +379,20 @@ def approximate_cases():
         one("a member who asks", "member", "everyone", True, True),
         one("a member, we ask members", "member", "contacts", False, True),
         one("a member, we ask everybody", "member", "nobody", False, True),
-        one("a member who does not ask, nor does the contact behind them", "member", "everyone", False, False,
-            contact_asks=False),
-        one("a member who does not ask, the contact behind them does", "member", "everyone", False, True,
-            contact_asks=True),
-        one("a member who asks, the contact behind them does not", "member", "everyone", True, True,
-            contact_asks=False),
-        one("a member, the contact behind them does not ask, we ask members", "member", "contacts", False, True,
-            contact_asks=False),
+        linked("the contact is away, neither asks", "everyone", False, False, False, False),
+        linked("the contact is away, the member asks", "everyone", True, False, False, True),
+        linked("the contact is away and asks, the member does not", "everyone", False, True, False, True),
+        linked("the contact is away, neither asks, we ask members", "contacts", False, False, False, True),
+        linked("the contact is online, neither asks", "everyone", False, False, True, False),
+        linked("the contact is online and does not ask, the member does: they chose My contacts", "everyone", True,
+               False, True, False),
+        linked("the contact is online and does not ask, we ask members", "contacts", False, False, True, False),
+        linked("the contact is online and does not ask, both of us ask members", "contacts", True, False, True, False),
+        linked("the contact is online and asks, the member does not: an observer", "everyone", False, True, True,
+               True),
+        linked("the contact is online and asks, the member too: they chose Nobody", "everyone", True, True, True,
+               True),
+        linked("the contact is online and does not ask, we ask everybody", "nobody", False, False, True, True),
     ]
 
 
@@ -497,8 +553,14 @@ def wrong_cases(cases):
         after = case["before"] if got is None else got
         if (got is not None, after) != (case["taken"], case["after"]):
             yield "packets %r: the reference says %r, %r" % (case["name"], got, after)
+    for case in cases["kept"]:
+        member = Member()
+        got = [member.step(step["step"]) for step in case["steps"]]
+        if got != [step["stands"] for step in case["steps"]]:
+            yield "kept %r: the reference says %r" % (case["name"], got)
     for case in cases["approximate"]:
-        got = approximate(case["who"], case["setting"], case["asks"], case["contactAsks"], case["dateFromFile"])
+        got = approximate(case["who"], case["setting"], case["asks"], case["contactAsks"], case["contactOnline"],
+                          case["dateFromFile"])
         if got != case["approximate"]:
             yield "approximate %r: the reference says %r" % (case["name"], got)
     for case in cases["named"]:
@@ -553,6 +615,7 @@ def build():
             "sends": sends_cases(),
             "refused": refused_cases(),
             "packets": packets_cases(),
+            "kept": kept_cases(),
             "approximate": approximate_cases(),
             "named": named_cases(),
             "dot": dot_cases(),

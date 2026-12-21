@@ -4,36 +4,36 @@
     "android": {
       "channels": {
         "direct": {
-          "build": 10980,
+          "build": 10990,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "على Android من 8 إلى 13، لم تعد المحادثة التي يُرسَل فيها ملف أو يُستقبَل تُغلق Khandaq. تُعدَّل الرسالة التي ما زالت في الطريق مباشرة في حقل الكتابة. لم يعد Khandaq يطلب الوصول إلى الصور عند البدء: لوحة المرفقات تطلبه عند الضغط على «عرض الصور الأخيرة». مظهر جديد لصفحات رمز PIN ومفتاح الاسترداد وأسئلة جهة الاتصال واختيار الحالة ورأس الإعدادات وأشرطة النظام. أحرف الأوزبكية بلا فراغات.",
-            "en": "On Android 8 to 13, a chat where a file is being sent or received no longer closes Khandaq. A message still on its way is edited right in the message field. Khandaq no longer asks for photos at start: the attach sheet asks when you tap Show recent photos. New look for the PIN and recovery key pages, contact questions, the status chooser, the Settings header and the system bars. Uzbek letters without gaps.",
-            "ru": "На Android с 8 по 13 чат, где файл отправляется или принимается, больше не закрывает Khandaq. Сообщение в пути правится прямо в поле ввода. Khandaq больше не спрашивает про фото при запуске: панель вложений спросит по плитке «Показать недавние фото». Новый вид у страниц PIN и ключа восстановления, вопросов о контакте, выбора статуса, шапки настроек и системных панелей. Узбекские буквы без пробелов.",
-            "zh-Hans": "在 Android 8 至 13 上，正在发送或接收文件的聊天不再让 Khandaq 关闭。仍在传送中的消息现在直接在输入框中编辑。Khandaq 启动时不再请求照片权限：附件面板会在你点按“显示最近的照片”时再询问。PIN 和恢复密钥页面、联系人询问、状态选择、设置标题栏和系统栏换上新外观。乌兹别克语字母不再有空隙。"
+            "ar": "الرسائل الموسومة «لم يُرسل» تُرسَل الآن من تلقاء نفسها عندما يعود الشخص إلى الاتصال. الصورة التي ترسلها لم تعد تبقى فارغة أو عالقة عند «جارٍ تجهيز الملف». «تحديد»: علامة دائرية بجانب كل رسالة، و«إعادة توجيه» و«نسخ» و«حذف» في شريط مكان حقل الكتابة. زر الرجوع يغلق البحث في المحادثة. قائمة الرسالة تنتظر حتى تختفي لوحة المفاتيح. على Android 14 وما بعده مع الوصول إلى بعض الصور فقط: مربع «اختيار المزيد» في الصور الأخيرة.",
+            "en": "Texts marked Not sent now go again by themselves when the person comes back online. A photo you send no longer stays blank or stuck on Preparing the file. Select: a round check by every message, and Forward, Copy and Delete in a bar in place of the message field. Back closes the search in a chat. The message menu waits for the keyboard to go. Android 14 and later with access to some photos only: a Select more tile in recent photos.",
+            "ru": "Сообщения с пометкой «Не отправлено» теперь уходят сами, когда собеседник снова в сети. Отправленное фото больше не остаётся пустым и не зависает на «Готовим файл». «Выделить»: круглая отметка у каждого сообщения, а «Переслать», «Копировать» и «Удалить» на панели вместо поля ввода. «Назад» закрывает поиск в чате. Меню сообщения ждёт, пока уйдёт клавиатура. Android 14 и новее с доступом только к части фото: плитка «Выбрать ещё» в недавних фото.",
+            "zh-Hans": "标记为“未发送”的消息现在会在对方重新上线时自动再次发送。你发送的照片不再空白，也不会卡在“正在准备文件”。“选择”：每条消息旁都有圆形勾选标记，“转发”“复制”“删除”位于取代输入框的栏中。返回键会关闭聊天内搜索。消息菜单会等键盘收起后再打开。Android 14 及更高版本仅允许访问部分照片时：最近照片中有“选择更多”方块。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "version": "0.2.115"
+          "version": "0.2.116"
         },
         "play": {
-          "build": 10980,
+          "build": 10990,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "على Android من 8 إلى 13، لم تعد المحادثة التي يُرسَل فيها ملف أو يُستقبَل تُغلق Khandaq. تُعدَّل الرسالة التي ما زالت في الطريق مباشرة في حقل الكتابة. لم يعد Khandaq يطلب الوصول إلى الصور عند البدء: لوحة المرفقات تطلبه عند الضغط على «عرض الصور الأخيرة». مظهر جديد لصفحات رمز PIN ومفتاح الاسترداد وأسئلة جهة الاتصال واختيار الحالة ورأس الإعدادات وأشرطة النظام. أحرف الأوزبكية بلا فراغات.",
-            "en": "On Android 8 to 13, a chat where a file is being sent or received no longer closes Khandaq. A message still on its way is edited right in the message field. Khandaq no longer asks for photos at start: the attach sheet asks when you tap Show recent photos. New look for the PIN and recovery key pages, contact questions, the status chooser, the Settings header and the system bars. Uzbek letters without gaps.",
-            "ru": "На Android с 8 по 13 чат, где файл отправляется или принимается, больше не закрывает Khandaq. Сообщение в пути правится прямо в поле ввода. Khandaq больше не спрашивает про фото при запуске: панель вложений спросит по плитке «Показать недавние фото». Новый вид у страниц PIN и ключа восстановления, вопросов о контакте, выбора статуса, шапки настроек и системных панелей. Узбекские буквы без пробелов.",
-            "zh-Hans": "在 Android 8 至 13 上，正在发送或接收文件的聊天不再让 Khandaq 关闭。仍在传送中的消息现在直接在输入框中编辑。Khandaq 启动时不再请求照片权限：附件面板会在你点按“显示最近的照片”时再询问。PIN 和恢复密钥页面、联系人询问、状态选择、设置标题栏和系统栏换上新外观。乌兹别克语字母不再有空隙。"
+            "ar": "الرسائل الموسومة «لم يُرسل» تُرسَل الآن من تلقاء نفسها عندما يعود الشخص إلى الاتصال. الصورة التي ترسلها لم تعد تبقى فارغة أو عالقة عند «جارٍ تجهيز الملف». «تحديد»: علامة دائرية بجانب كل رسالة، و«إعادة توجيه» و«نسخ» و«حذف» في شريط مكان حقل الكتابة. زر الرجوع يغلق البحث في المحادثة. قائمة الرسالة تنتظر حتى تختفي لوحة المفاتيح. على Android 14 وما بعده مع الوصول إلى بعض الصور فقط: مربع «اختيار المزيد» في الصور الأخيرة.",
+            "en": "Texts marked Not sent now go again by themselves when the person comes back online. A photo you send no longer stays blank or stuck on Preparing the file. Select: a round check by every message, and Forward, Copy and Delete in a bar in place of the message field. Back closes the search in a chat. The message menu waits for the keyboard to go. Android 14 and later with access to some photos only: a Select more tile in recent photos.",
+            "ru": "Сообщения с пометкой «Не отправлено» теперь уходят сами, когда собеседник снова в сети. Отправленное фото больше не остаётся пустым и не зависает на «Готовим файл». «Выделить»: круглая отметка у каждого сообщения, а «Переслать», «Копировать» и «Удалить» на панели вместо поля ввода. «Назад» закрывает поиск в чате. Меню сообщения ждёт, пока уйдёт клавиатура. Android 14 и новее с доступом только к части фото: плитка «Выбрать ещё» в недавних фото.",
+            "zh-Hans": "标记为“未发送”的消息现在会在对方重新上线时自动再次发送。你发送的照片不再空白，也不会卡在“正在准备文件”。“选择”：每条消息旁都有圆形勾选标记，“转发”“复制”“删除”位于取代输入框的栏中。返回键会关闭聊天内搜索。消息菜单会等键盘收起后再打开。Android 14 及更高版本仅允许访问部分照片时：最近照片中有“选择更多”方块。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.115"
+          "version": "0.2.116"
         }
       },
       "enabled": true
@@ -73,29 +73,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- Uzbek letters without gaps"
+            "en": "- Clearer rings and borders with Black background in the dark theme\n- Desktop: a reply stays with its message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "a99f5afd93e400ed0e4dda2c16053b789ba0a6d4ee7e14a202c6463b16000ed3",
-          "size": 43283064,
-          "version": "0.2.115"
+          "sha256": "69300c393bae1853a34f649c5c5d5d62ea4d0cb7eb8ad8e867bd4aa21769be86",
+          "size": 43285144,
+          "version": "0.2.116"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- Uzbek letters without gaps"
+            "en": "- Clearer rings and borders with Black background in the dark theme\n- Desktop: a reply stays with its message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "4d1e2e53f7c813c1067d3d649b7db75ee998e7f7e07d7808fd0bd2d0673b2098",
-          "size": 54709298,
-          "version": "0.2.115"
+          "sha256": "61163483394654ecb3791843f84bf98623e8174c12f792c42500b772fa22becb",
+          "size": 54709166,
+          "version": "0.2.116"
         }
       },
       "enabled": true
@@ -106,15 +106,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Uzbek letters without gaps"
+            "en": "- Clearer rings and borders with Black background in the dark theme\n- Desktop: a reply stays with its message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "762ce524ad1649cb4be890c6317dc3ec196c81687336b1fd332291092f7ff78f",
-          "size": 34179572,
-          "version": "0.2.115"
+          "sha256": "3911cc54a6e241646219f2a6e473576d526d94b83a580b0c6ee9491fab1aae5f",
+          "size": 34180703,
+          "version": "0.2.116"
         }
       },
       "enabled": true
@@ -125,34 +125,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- Uzbek letters without gaps"
+            "en": "- Clearer rings and borders with Black background in the dark theme\n- Desktop: a reply stays with its message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "e02d931a8e3dd4bf17649ccc1c48e7f6b7210044aed4f288cb731a5d2d2fd9d7",
-          "size": 21933884,
-          "version": "0.2.115"
+          "sha256": "3e86939177bc544958da1b23023969b7d07eeee183cf97490540c2296a00848b",
+          "size": 21937636,
+          "version": "0.2.116"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Uzbek letters without gaps"
+            "en": "- Clearer rings and borders with Black background in the dark theme\n- Desktop: a reply stays with its message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-20",
+          "released": "2026-12-21",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "db18dc138768fe43ab45ba7c938f80168a2698f540664524c6382ec68538930a",
-          "size": 30501718,
-          "version": "0.2.115"
+          "sha256": "e875b1bc12e8c5709b9a264f44dc09427e3baee7fbc9faa2ff15334b4680ac6e",
+          "size": 30499433,
+          "version": "0.2.116"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797737748
+  "serial": 1797860519
 }

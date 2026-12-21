@@ -201,6 +201,7 @@ client's code); `--check` runs in `design/check.sh`. Every client's test reads e
 | `kept` | where a member's request stands, step by step: in memory, on disk, nowhere |
 | `approximate` | whose presence is approximate, a member with a contact behind them among them |
 | `named` | whether a contact away is said to be online in a group |
+| `offered` | what stands before an act: as for somebody online, or as for somebody away |
 | `dot` | the tile, the link, our node, approximate or not: whether the dot shows, and with it the place under Online |
 | `words` | the approximate words at their edges (3, 7 and 30 days) |
 | `order` | the member list with some of its members approximate |
@@ -325,7 +326,7 @@ Read in the sources of the last releases before this section:
 | | Packet 163 | Packet `01 72` |
 |---|---|---|
 | Android 0.2.116 and 0.2.117 | toxcore drops it: the id has no callback (`MainActivity.register_khandaq_lossless_pktids` and `jni-c-toxcore.c`) | passes every check of the two group callbacks of `MainActivity` and ends there, with no line in the log |
-| iOS 1.4.43 | objcTox returns at the first id it does not know (`OCTTox.m`, `if (pktType != 181)`) | the log line of any custom packet, then `default: break` (`OCTNgcGroupFileTransfer`, and `OCTNgcGroupHistSync` for a private one). One side effect: `OCTNgcGroupFileTransfer` takes any packet of version 1 for the data of a file and holds toxcore's fast pace for 30 seconds (PWR-01, step 4b). The commit that brings the setting to iOS takes `0x72` out of that |
+| iOS 1.4.43 | objcTox returns at the first id it does not know (`OCTTox.m`, `if (pktType != 181)`) | the log line of any custom packet, then `default: break` (`OCTNgcGroupFileTransfer`, and `OCTNgcGroupHistSync` for a private one). One side effect, up to 1.4.43: `OCTNgcGroupFileTransfer` took any packet of version 1 for the data of a file and held toxcore's fast pace for 30 seconds. Since 21.12.2026 only the four packets of a file hold it (docs/POWER.md, step 4b), in a build that goes out before the first phone that sends `0x72` |
 | Desktop 0.2.116 | handed to toxext, which takes only packets that start with its own mark (`CoreExt::onLosslessPacket`) | ends in `Core::handleNgcFileTransferPacket`, which knows no such id |
 
 ### 12.5 What is kept
@@ -342,8 +343,13 @@ Read in the sources of the last releases before this section:
    the same.
 4. **Dates stay exact on disk.** What shows of somebody who asks is worked out at the moment it shows (12.7), after a
    restart too, and is exact again as soon as they say `00`.
-5. The setting, its mark and the requests stand in the profile's own encrypted store, beside its block list, not in the
-   settings of the phone or the computer: each profile has its own.
+5. The setting, its mark and the requests stand in the profile's own encrypted store, not in the settings of the phone or
+   the computer: each profile has its own.
+   - **Android:** the profile's database, beside its block list.
+   - **iOS:** the profile's Realm, which is open before toxcore starts. The setting, the mark and the time of a restore
+     stand in its table of keys and values, where the default of auto-delete is; a contact's request in their row, a
+     member's in theirs (schema 54). Not beside the block list: that is a sealed file of its own, which opens only once
+     toxcore runs.
 6. Somebody who asked while our app was not running is heard at the first connection of the two. Until then this device
    says what it has: of one away, the exact time from before they asked (§7).
 
@@ -365,7 +371,8 @@ Read in the sources of the last releases before this section:
 | files: what one waits for, who can send it | the words, wherever a person stands: those of 12.7 in place of "online", "connecting", away, busy and any time last seen |
 | calls | the order and the sections of lists (rule 5) |
 | invitations: what one waits for, whether the inviter is there | the filter Online of the chat list (12.8) |
-| the counts of a group, who gets a message now, what stops Send (docs/MEMBERS.md) | the row of the dossier on the direct link or the relay: not there |
+| what comes of an act: it waits, it did not go, they are not in the group now | what stands before an act, "gets the invitation once online" under a name in Invite among it: as for somebody online (rule 8) |
+| the counts of a group, who gets a message there now, what stops Send there (docs/MEMBERS.md) | the row of the dossier on the direct link or the relay: not there |
 | typing: it has a switch of its own | a note or a notification that somebody came online, "joined the group" of a member this device knew already among them: none |
 
    A screen reader says the words that show, and "online" of nobody approximate.
@@ -377,9 +384,29 @@ Read in the sources of the last releases before this section:
    list a member stands in, the current ones or "Not seen for a long time", goes by the date still: it says no more than
    the words do.
 6. A packet, a change of our own setting, or the link of the contact behind a member coming up or going shows at once in
-   what is open.
+   what is open. **A list open to choose from (Forward, Invite, New group) keeps its rows where they stand:** the dot and
+   the words change in place, as they do with presence itself, so that no row moves under a finger. The new order is
+   there when the list opens next.
 7. While our own node is not online nothing is said of anybody's presence, approximate or not (NET-01). Our own row in a
    member list never changes. A contact who has not answered our request keeps "waiting for a reply".
+8. **Before an act nothing tells it; what comes of the act does.** Whatever stands on the screen before a tap reads for
+   somebody approximate as for somebody online, only without that word: no line says that they are away, and no button
+   or item of a menu is dimmed or missing for it. Once the person has acted, the truth is said as ever: it waits in the
+   tray, it did not go, they are not in the group now. One rule for every client (the vectors: `offered`). The places
+   it changes:
+
+| Where | Of somebody away, as today | Of somebody approximate, connected or not |
+|---|---|---|
+| Invite and New group, the line under a name | "gets the invitation once online" | no such line. The toast after the tap counts the invitations that wait, and the note under the list names nobody: both stay |
+| the card of an invitation to a group | "You can join once Yusuf is online." | not on the card. Join says it when Yusuf is not there |
+| a private message to a member (iOS) | "Yusuf is offline: write when they are back", Send dimmed | no line, Send on. What did not go stays in the field and says so under it, as on Android for everybody |
+| the menu and the page of a member (docs/GROUP-SETTINGS.md section 7) | no Write privately, no change of role, no Remove | what a member toxcore lists has. When it does not list them as one is chosen, rule 4 there: "Yusuf is not in the group now" |
+| a file of theirs that stopped coming (docs/LARGE-FILES.md 11.2) | "Yusuf is offline. Download it again when they are back." | "Nothing came from Yusuf for a minute." (`silence`) |
+| joining a group by its ID (Android) | "2 contacts online will be asked to let you in", or "No contact is online to let you in yet" | not counted. When the count is 0 and one of the contacts is approximate, the words of the iPhone, which count nobody: "The group is found once one of its members is online…" (`air_join_how`) |
+| the card of a contact on the iPad | Call and Video call dimmed | both on. A call that cannot go says so after the tap |
+
+   Forward has nothing before the tap but the dot and the words of 12.7. In a chat the buttons of a call are on for
+   everybody already, and "Yusuf is offline: the call will not get through" comes after the tap, so that stays.
 
 ### 12.7 The approximate words
 
@@ -425,6 +452,24 @@ the setting; until both phones have it the cases stand here (`list`).
 4. **The second space** is a profile of its own (DESIGN-spaces.md 13.1): it begins with Everyone and without the mark,
    as any new profile, keeps its setting and what others asked in its own store, and is in no backup. Neither space
    shows or changes anything of the other's.
+5. **An iPhone restored from an iCloud or Finder backup** has the whole profile back as it was that day, the setting, its
+   mark and what others asked, and nothing says that it is not that day's. Somebody who chose Nobody later sees Everyone
+   in Settings, and without the mark their contacts keep the request for ever. So iOS puts a file into the folder of the
+   profile that those backups leave out (`isExcludedFromBackup`), then writes in the profile's store that it is there. At
+   each start, before toxcore starts:
+
+   | The store says that the file is there | It is | What it means | What iOS does |
+   |---|---|---|---|
+   | no | either way | a new profile, or one of a version before this rule: no restore | puts the file, writes it down, and nothing else |
+   | yes | there | the same iPhone | nothing |
+   | yes | not there | restored | sets the mark `changed` (rule 2), takes this moment for the time of the restore (rule 3), and puts the file again |
+
+   The file comes before the writing: an app killed between the two is no restore at its next start. A copy straight from
+   one iPhone to another is of that very moment; if the file stays behind there as well, the mark is set for nothing,
+   which does no harm. The second space is in no backup. Android's profile is in none and in no copy to another phone
+   (`allowBackup`, `data_extraction_rules.xml`), so it needs no such file.
+6. **On iOS an imported Tox save has no store yet:** it is made before the profile opens, as the restore of a backup
+   makes its own, so that the mark and the time are there before toxcore starts.
 
 ### 12.10 One gap in toxcore
 
@@ -445,3 +490,5 @@ The lead's word on what this section had left open:
 | P4 | the note under the setting says that it is mutual | §8 |
 | P5 | `0x0172` goes again after a new handshake, with the next change of toxcore, in all its copies | 12.10 |
 | P6 | a member's request goes to disk only with the row of the member | 12.5, rule 2 |
+| P7 | what stands before an act tells nothing of somebody approximate, by one rule for every such place | 12.6, rule 8 |
+| P8 | an iPhone back from an iCloud or Finder backup counts as restored | 12.9, rule 5 |

@@ -1207,6 +1207,32 @@
     "named": false
    }
   ],
+  "offered": [
+   {
+    "name": "somebody online",
+    "online": true,
+    "approximate": false,
+    "asOnline": true
+   },
+   {
+    "name": "somebody away",
+    "online": false,
+    "approximate": false,
+    "asOnline": false
+   },
+   {
+    "name": "somebody approximate, connected",
+    "online": true,
+    "approximate": true,
+    "asOnline": true
+   },
+   {
+    "name": "somebody approximate, away: nothing tells it before the act",
+    "online": false,
+    "approximate": true,
+    "asOnline": true
+   }
+  ],
   "dot": [
    {
     "name": "a person online",

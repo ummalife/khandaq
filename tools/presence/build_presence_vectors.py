@@ -31,6 +31,10 @@ seen before this profile was restored or imported.
 
 "named": whether a contact who is away is said to be online in a group where a member stands for them (inbox #81).
 
+"offered": whether what stands on the screen before an act with somebody (a line under their name or under the field, a
+button, an item of a menu) reads as for somebody online ("asOnline") or as for somebody away. "online" is their
+connection, as toxcore has it.
+
 "dot": on which tile the online dot shows. A person's row stands under the Online filter of the chat list exactly when
 its tile has the dot.
 
@@ -168,6 +172,11 @@ def named(setting, contact_asks, member_asks):
     """Section 12.6, rule 4: neither the contact, who is away, nor the member who stands for them is approximate."""
     return not (approximate("contact", setting, contact_asks)
                 or approximate("member", setting, member_asks, contact_asks))
+
+
+def offered_as_online(online, is_approximate):
+    """Section 12.6, rule 8: before an act nothing tells that somebody approximate is away."""
+    return online or is_approximate
 
 
 def dot(tile, online, own_node_online, is_approximate):
@@ -411,6 +420,18 @@ def named_cases():
     ]
 
 
+def offered_cases():
+    def one(name, online, quiet, expect):
+        return {"name": name, "online": online, "approximate": quiet, "asOnline": expect}
+
+    return [
+        one("somebody online", True, False, True),
+        one("somebody away", False, False, False),
+        one("somebody approximate, connected", True, True, True),
+        one("somebody approximate, away: nothing tells it before the act", False, True, True),
+    ]
+
+
 def dot_cases():
     def one(name, tile, expect, online=True, own=True, quiet=False):
         return {"name": name, "tile": tile, "online": online, "ownNodeOnline": own, "approximate": quiet,
@@ -567,6 +588,10 @@ def wrong_cases(cases):
         got = named(case["setting"], case["contactAsks"], case["memberAsks"])
         if got != case["named"]:
             yield "named %r: the reference says %r" % (case["name"], got)
+    for case in cases["offered"]:
+        got = offered_as_online(case["online"], case["approximate"])
+        if got != case["asOnline"]:
+            yield "offered %r: the reference says %r" % (case["name"], got)
     for case in cases["dot"]:
         got = dot(case["tile"], case["online"], case["ownNodeOnline"], case["approximate"])
         if case["tile"] not in TILES or got != case["shows"]:
@@ -618,6 +643,7 @@ def build():
             "kept": kept_cases(),
             "approximate": approximate_cases(),
             "named": named_cases(),
+            "offered": offered_cases(),
             "dot": dot_cases(),
             "words": words_cases(),
             "order": order_cases(),

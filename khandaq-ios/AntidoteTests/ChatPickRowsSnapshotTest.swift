@@ -124,10 +124,12 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
 
     // MARK: - People to choose from
 
-    /// The search over the page and the contacts on one card: two online, one with a photo, and one seen days ago.
+    /// The search over the page and the contacts on one card: two online, one with a photo, and one seen days ago. The
+    /// corners of the card are the masked ones of its first and its last row, which only the drawing of the hierarchy keeps.
     func testNewCall() {
+        usesDrawViewHierarchyInRect = true
         everySide { _, _ in
-            (FriendSelectController(submanagerObjects: try contacts()), CGSize(width: 390, height: 320))
+            (FriendSelectController(submanagerObjects: try contacts()), CGSize(width: 390, height: 390))
         }
     }
 
@@ -245,7 +247,16 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
     }
 
     private func show(_ controller: UIViewController, size: CGSize, style: UIUserInterfaceStyle) {
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        let window: UIWindow
+        // The hierarchy is drawn in the style the window is given only in a window of the host's scene.
+        if usesDrawViewHierarchyInRect,
+           let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            window = UIWindow(windowScene: scene)
+            window.frame = CGRect(origin: .zero, size: size)
+        }
+        else {
+            window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        }
         window.overrideUserInterfaceStyle = style
         window.rootViewController = controller
         window.isHidden = false

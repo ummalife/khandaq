@@ -25,6 +25,12 @@ class LoginCoordinator: NSObject {
     fileprivate var importing: ImportedFile?
     /// The page the import started from: another file starts over from there.
     fileprivate weak var importOrigin: UIViewController?
+    /// The copy the app was handed for the import, and the first of the pages about it. KHANDAQ (21.12.2026): once they
+    /// are left, or the file is no profile, it goes: a profile that was not moved in stayed on the device.
+    fileprivate var handedCopy: URL?
+    fileprivate weak var firstImportPage: UIViewController?
+    /// Whether that page has come onto the screen.
+    fileprivate var importIsShown = false
 
     /// A profile save is a few kilobytes, a large one a few megabytes: anything bigger is not one.
     fileprivate static let maxImportBytes = 16 * 1024 * 1024
@@ -87,6 +93,8 @@ extension LoginCoordinator: TopCoordinatorProtocol {
     /// A profile file opened in Khandaq from the share sheet, or chosen in Settings before logging out.
     func handleInboxURL(_ url: URL) {
         guard url.isProfileURL() else {
+            // KHANDAQ (21.12.2026): there is no chat to send another file to.
+            OpenedFileCopies.remove(url)
             return
         }
         importOrigin = navigationController.viewControllers.first
@@ -406,6 +414,10 @@ private extension LoginCoordinator {
     }
 
     func beginImport(_ url: URL) {
+        if url != handedCopy {
+            dropHandedCopy()
+        }
+        handedCopy = url
         // KHANDAQ (PRF-02): a backup is told by its first bytes, whatever its size or name.
         if url.isBackupURL() {
             beginRestore(url)
@@ -453,6 +465,8 @@ private extension LoginCoordinator {
         if let origin = importOrigin, let index = stack.firstIndex(of: origin) {
             stack = Array(stack.prefix(through: index))
         }
+        firstImportPage = page
+        importIsShown = false
         navigationController.setViewControllers(stack + [page], animated: true)
     }
 
@@ -500,6 +514,7 @@ private extension LoginCoordinator {
 
     func showImportProblem(_ problem: String, details: String?) {
         importing = nil
+        dropHandedCopy()
         let page = AirImportProblemController(problem: problem, details: details)
         page.onOtherFile = { [weak self] in
             self?.pickProfileFile(from: self?.importOrigin)
@@ -584,7 +599,7 @@ private extension LoginCoordinator {
             switch result {
                 case .opened(let manager):
                     ThemeAppearance.startNewProfile(manager.objects)
-                    self?.removeHandedCopy(file.url)
+                    OpenedFileCopies.remove(file.url)
                     self?.importing = nil
                     self?.enter(manager, profile: folder, password: secret)
                 case .failed(let failure):
@@ -718,7 +733,7 @@ private extension LoginCoordinator {
         open(folder, secret: outcome.secret) { [weak self, weak page] result in
             switch result {
                 case .opened(let manager):
-                    self?.removeHandedCopy(url)
+                    OpenedFileCopies.remove(url)
                     self?.enter(manager, profile: folder, password: outcome.secret)
                     ProfileBackupRestore.announce(outcome)
                 case .failed(let failure):
@@ -753,14 +768,13 @@ private extension LoginCoordinator {
 }
 
 private extension LoginCoordinator {
-    /// The copy the app was handed (the share sheet's Inbox, the picker's copy, the walk's file) goes
-    /// once its profile is in. Nothing outside the app's own container is ever removed.
-    func removeHandedCopy(_ url: URL) {
-        let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path + "/"
-        guard url.isFileURL, url.resolvingSymlinksInPath().path.hasPrefix(home) else {
-            return
+    /// The copy the app was handed (the share sheet's Inbox, the picker's copy, the walk's file) goes with nothing moved
+    /// in from it.
+    func dropHandedCopy() {
+        if let copy = handedCopy {
+            OpenedFileCopies.remove(copy)
         }
-        try? FileManager.default.removeItem(at: url)
+        handedCopy = nil
     }
 }
 
@@ -776,6 +790,22 @@ extension LoginCoordinator: UIDocumentPickerDelegate {
 
 // MARK: - UINavigationControllerDelegate
 extension LoginCoordinator: UINavigationControllerDelegate {
+    /// KHANDAQ (21.12.2026): back at the page the import started from, by its button or a swipe. A page shown before the
+    /// first one of this import came is one it replaces.
+    func navigationController(_ navigationController: UINavigationController, didShow viewController: UIViewController,
+                              animated: Bool) {
+        if let page = firstImportPage, navigationController.viewControllers.contains(page) {
+            importIsShown = true
+            return
+        }
+        guard importIsShown else {
+            return
+        }
+        importIsShown = false
+        importing = nil
+        dropHandedCopy()
+    }
+
     /// The pages slide in the direction of travel as every push does; with reduced motion they fade.
     func navigationController(_ navigationController: UINavigationController,
                               animationControllerFor operation: UINavigationControllerOperation,

@@ -571,6 +571,16 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (21.12.2026): the words begin at the search glyph. A field's natural side is the phone's, so with Arabic
+    /// picked in the app on an English phone they stood at the other end of the field until the next start.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let start: NSTextAlignment = airRunsRightToLeft ? .right : .left
+        if textField.textAlignment != start {
+            textField.textAlignment = start
+        }
+    }
+
     /// The words; set by the screen, they tell no one (onChange is for what is typed).
     var text: String {
         get {

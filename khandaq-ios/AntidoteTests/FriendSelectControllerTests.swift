@@ -399,8 +399,8 @@ private final class Answer: FriendSelectControllerDelegate, GroupSelectControlle
     }
 }
 
-/// A profile of the test's own, every object of the app's copy of its class (OwnCaptionOrderTests says why).
-private final class PickProfile {
+/// A profile of a test's own, every object of the app's copy of its class (OwnCaptionOrderTests says why).
+final class PickProfile {
     let directory: URL
     let objects: OCTSubmanagerObjectsMock
     private let realmManager: OCTRealmManager
@@ -428,6 +428,25 @@ private final class PickProfile {
         friend.lastSeenOnlineInterval = seen
         realmManager.add(friend)
         return friend
+    }
+
+    func addGroup(_ name: String) throws {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 1
+        chat.groupName = name
+        realmManager.add(chat)
+    }
+
+    /// A message with a file kept at `path`.
+    func addMessage(withFileAt path: String) throws {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = (path as NSString).lastPathComponent
+        file.internalFilePath = path
+        file.fileType = .ready
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.messageFile = file
+        realmManager.add(message)
     }
 
     func remove(_ friend: OCTFriend) {

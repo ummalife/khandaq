@@ -426,7 +426,16 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   last first (on iOS ties go by name). While it is open no row moves: who comes online or goes says so where
   they stand (docs/DESIGN-online-badge.md 12.6, rule 6), and a new contact comes last. The search finds any
   part of a name, as Forward's does, and the keyboard comes only when the field is touched. A tap hands the
-  contact on, once; on iOS a swipe down is Cancel.
+  contact on, once; on iOS a swipe down is Cancel. On iOS the words of our search field begin at its glyph
+  whichever way the interface runs; with Arabic picked in the app on a phone in English they stood at the
+  other end of the field.
+- **A file opened in Khandaq from another app**, on iOS: over whatever is on the screen the question names the
+  file and offers to move a profile in (a `.tox`), Send to contact, Send to group, Cancel. The system hands the
+  app a copy of the file, in a folder where nothing else lies (`Documents/Inbox`). The copy is moved into the
+  chat that takes it, or leaves the phone as soon as the question is over: Cancel or a swipe down at any step,
+  a file the chat does not take, a profile that has moved in or did not. One left there by an app closed in the
+  middle of the question goes at a start a day later. Since 21.12.2026: before, a file that was not sent stayed
+  on the phone for good.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

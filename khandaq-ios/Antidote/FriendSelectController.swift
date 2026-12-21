@@ -10,6 +10,18 @@ protocol FriendSelectControllerDelegate: class {
     func friendSelectControllerCancel(_ controller: FriendSelectController)
 }
 
+/// A list to choose a contact or a group from, as a sheet over the tabs. KHANDAQ (21.12.2026): a swipe down is a Cancel
+/// too, as of the app's other sheets, and `list` hears of it; nobody did before.
+enum AirPickSheet {
+    static func around(_ list: UIViewController & UIAdaptivePresentationControllerDelegate) -> UIViewController {
+        let sheet = KhandaqNavigationController(rootViewController: list)
+        sheet.modalPresentationStyle = .pageSheet
+        sheet.sheetPresentationController?.prefersGrabberVisible = true
+        sheet.presentationController?.delegate = list
+        return sheet
+    }
+}
+
 /// KHANDAQ (redesign v2, C07 New call; on Android FriendSelectSingleActivity.read_rows): a contact of a list to choose one
 /// from: what their row says, and what their place goes by as the list opens.
 struct AirPickPerson: Equatable {

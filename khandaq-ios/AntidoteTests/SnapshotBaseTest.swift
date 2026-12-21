@@ -115,8 +115,8 @@ enum IOS27Pictures {
     ///
     /// Those 54 points are the height of the status bar, and only a picture has them (window top1, 26.5 and 27.2). The
     /// window of a picture has no scene, and iOS 27 keeps that height free at its top however low it is, iOS 26 only in
-    /// a window as tall as a phone. In the app the list begins as far under the bar on both: 5 points in New call, 27.3
-    /// in Invite, 16 in New group.
+    /// a window as tall as a phone. In the app the list begins as far under the bar on both: 8 points in New call (its
+    /// search; window newcallb), 27.3 in Invite, 16 in New group.
     static let skipped: [String: Reason] = [
         "AirRowDensityTests.testTheCompactRowAtTheUsualAndTheLargestTextSize": .taller,
         "ChatListCellSnapshotTest.testAPinnedChatWithALongName": .taller,

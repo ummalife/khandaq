@@ -82,6 +82,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
             || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
+            || name.contains("NewCallRightToLeft")
         // Arabic picked in the app on a phone in English: the app turns itself, the system's direction stays (iOS 27).
         let pickedArabic = name.contains("ArabicPickedInTheApp")
         // And English picked in the app on a phone in Arabic, the other way round (20.12.2026).
@@ -93,8 +94,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         // The swipe to reply is looked at in the light and the dark theme, chosen in the app: a headless
         // simulator kept every app light whatever appearance it was given.
-        // So is Select in the list and in a conversation (redesign v2, C02 and C03).
-        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") {
+        // So are Select in the list and in a conversation (redesign v2, C02 and C03) and New call (C07).
+        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") || name.contains("NewCall") {
             app.launchArguments += ["-user-info/theme-preference", name.contains("Dark") ? "dark" : "light"]
         }
         if pickedEnglishOnArabic {
@@ -5063,6 +5064,63 @@ final class SwipeAndLanguageUITests: XCTestCase {
             sleep(2)
         }
         return screen
+    }
+
+    // MARK: - New call (redesign v2, C07)
+
+    /// KHANDAQ (redesign v2, C07 New call, main, 21.12.2026): the list New call opens over Calls. Its search finds a
+    /// contact, a drag down takes the list away, Calls opens it again, and Cancel leaves it too. Saves the frames to
+    /// $KHANDAQ_UITEST_ARTIFACTS/newcall-<lang>[-dark][-rtl]/.
+    func testNewCallWalkScreens() {
+        walkNewCall(dark: false, rightToLeft: false)
+    }
+
+    /// The same in the dark theme, chosen in the app (setUp).
+    func testNewCallDarkWalkScreens() {
+        walkNewCall(dark: true, rightToLeft: false)
+    }
+
+    /// The same in Arabic with the system's direction forced right to left (setUp).
+    func testNewCallRightToLeftWalkScreens() {
+        walkNewCall(dark: false, rightToLeft: true)
+    }
+
+    private func walkNewCall(dark: Bool, rightToLeft: Bool) {
+        let lang = rightToLeft ? "ar" : (ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en")
+        auditDir = Self.artifactsDir + "newcall-\(lang)" + (dark ? "-dark" : "") + (rightToLeft ? "-rtl" : "") + "/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
+            return
+        }
+        openAir()
+        XCTAssertTrue(waitForScreen(dark: dark), "the walk is not in the \(dark ? "dark" : "light") theme")
+        app.buttons["air.tab.calls"].tap()
+        let newCall = app.buttons["air.calls.new"]
+        XCTAssertTrue(newCall.waitForExistence(timeout: 5), "Calls has no New call")
+        let list = app.tables["air.pick.list"]
+        newCall.tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "New call opened no list. Screen was:\n\(app.debugDescription)")
+        auditShot("list")
+
+        let search = app.descendants(matching: .any)["air.pick.search"].textFields.firstMatch
+        XCTAssertTrue(search.exists, "the list has no search")
+        fill(search, with: people.bilal)
+        let rows = list.cells.matching(identifier: "air.pick.person")
+        XCTAssertTrue(waitFor(5) { rows.count == 1 }, "the search left \(rows.count) rows")
+        XCTAssertTrue(rows.firstMatch.label.contains(people.bilal), "the search found \(rows.firstMatch.label)")
+        auditShot("found")
+
+        let bar = app.navigationBars.containing(.button, identifier: "air.pick.cancel").firstMatch
+        let grip = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: 600)))
+        XCTAssertTrue(list.waitForNonExistence(timeout: 5), "a drag down did not take the list away")
+        auditShot("dragged-away")
+        newCall.tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "New call did not open the list again after a drag down")
+        app.buttons["air.pick.cancel"].tap()
+        XCTAssertTrue(list.waitForNonExistence(timeout: 5), "Cancel did not take the list away")
+        XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
     }
 
     // MARK: - The iPad (task 23)

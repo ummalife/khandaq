@@ -34,6 +34,16 @@ public class CallSettingsTest
         return value.group(1);
     }
 
+    /**
+     * KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): the code that reads the settings, AppSettings, which the
+     * main screen runs as it starts and again each time it comes back from Settings.
+     */
+    private static String settingsRead()
+    {
+        assertEquals(2, count(java("MainActivity.java"), "AppSettings.load(this, settings);"));
+        return java("AppSettings.java");
+    }
+
     private static int count(final String text, final String part)
     {
         int found = 0;
@@ -67,8 +77,9 @@ public class CallSettingsTest
         assertEquals("true", defaultOf(prefs, "gainprocessing_active"));
         final String main = java("MainActivity.java");
         // Read when the app starts and again when it comes back from Settings.
-        assertEquals(2, count(main, "PREF__use_software_aec = settings.getBoolean(\"aec_active\", true);"));
-        assertEquals(2, count(main, "PREF__rnnoise_active = settings.getBoolean(\"rnnoise_active\", true);"));
+        final String reads = settingsRead();
+        assertEquals(1, count(reads, "PREF__use_software_aec = settings.getBoolean(\"aec_active\", true);"));
+        assertEquals(1, count(reads, "PREF__rnnoise_active = settings.getBoolean(\"rnnoise_active\", true);"));
         assertTrue(main.contains("static boolean PREF__rnnoise_active = true;"));
         assertTrue(main.contains("static boolean PREF__use_software_aec = true;"));
         for (final String language : LANGUAGES)
@@ -86,8 +97,11 @@ public class CallSettingsTest
         assertTrue(main.contains("static int FRAME_SIZE_FIXED = 20;"));
         // Its start value; the saved value of the old debug row is overridden right after it is read, both times
         // it is read, and its fallback is the same.
-        assertEquals(5, count(main, "PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;"));
+        assertEquals(1, count(main, "PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;"));
+        final String reads = settingsRead();
+        assertEquals(2, count(reads, "PREF__X_audio_recording_frame_size = FRAME_SIZE_FIXED;"));
         assertFalse(main.contains("PREF__X_audio_recording_frame_size = 40;"));
+        assertFalse(reads.contains("PREF__X_audio_recording_frame_size = 40;"));
         // The recorder's buffer, and so each frame sent, is that many milliseconds of 16-bit samples.
         assertTrue(java("AudioRecording.java").contains(
                 "NativeAudio.n_rec_buf_size_in_bytes = ((sampling_rate * channel_count * 2) / 1000) * "
@@ -102,9 +116,9 @@ public class CallSettingsTest
         assertEquals(32, TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BITRATE);
         assertEquals(16, TRIFAGlobals.LOWER_GLOBAL_AUDIO_BITRATE);
         assertEquals("2", defaultOf(read(RES + "xml/pref_general.xml"), "higher_audio_quality"));
-        final String main = java("MainActivity.java");
-        assertEquals(2, count(main, "PREF__higher_audio_quality = "
-                                    + "Integer.parseInt(settings.getString(\"higher_audio_quality\", \"2\"));"));
+        final String reads = settingsRead();
+        assertEquals(1, count(reads, "PREF__higher_audio_quality = "
+                                     + "Integer.parseInt(settings.getString(\"higher_audio_quality\", \"2\"));"));
         final String entries = read(RES + "values/strings_air_settings.xml");
         final int list = entries.indexOf("name=\"air_pref_call_quality_entries\"");
         assertTrue(entries.substring(list, entries.indexOf("</string-array>", list))
@@ -143,10 +157,10 @@ public class CallSettingsTest
                 "int IMAGE_WIDTH = 640; int IMAGE_HEIGHT = 480; if (PREF__video_cam_resolution >= 1) "
                 + "{ IMAGE_WIDTH = 1280; IMAGE_HEIGHT = 720; }"));
         assertEquals("0", defaultOf(read(RES + "xml/pref_general.xml"), "video_cam_resolution"));
-        final String main = java("MainActivity.java");
-        assertEquals(2, count(main, "PREF__video_cam_resolution = "
-                                    + "Integer.parseInt(settings.getString(\"video_cam_resolution\", \"\" + 0));"));
-        assertEquals(2, count(main, "settings.edit().putString(\"video_cam_resolution\", \"1\").apply();"));
+        final String reads = settingsRead();
+        assertEquals(1, count(reads, "PREF__video_cam_resolution = "
+                                     + "Integer.parseInt(settings.getString(\"video_cam_resolution\", \"\" + 0));"));
+        assertEquals(1, count(reads, "settings.edit().putString(\"video_cam_resolution\", \"1\").apply();"));
         for (final String language : LANGUAGES)
         {
             assertEquals(language, 2, items(read(RES + language + "/strings_air_settings.xml"),

@@ -106,30 +106,27 @@ public class AutoDownloadPreferenceTest
         final String settings = read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
         assertTrue(settings.contains("final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, "
                                      + "R.string.settings_dl_always};"));
-        final String main = read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java");
+        final String main = read("src/main/java/com/zoffcc/applications/trifa/AppSettings.java");
         assertTrue(main.contains("settings.getInt(\"attachment_download_mode\", 2)"));
     }
 
     @Test
     public void the_merge_comes_before_the_choice_is_read_and_nothing_reads_the_switches()
     {
-        final String main = read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java");
-        int from = 0;
-        int starts = 0;
-        while (true)
-        {
-            final int merge = main.indexOf("AutoDownloadPreference.mergeOlderSwitchesOnce(settings);", from);
-            if (merge < 0)
-            {
-                break;
-            }
-            final int read = main.indexOf("settings.getInt(\"attachment_download_mode\", 2)", merge);
-            assertTrue("the merge comes before the choice is read", read > merge);
-            starts++;
-            from = read;
-        }
-        assertEquals("both starts of the main screen merge first", 2, starts);
-        for (final String file : new String[]{"MainActivity.java", "MainApplication.java", "HelperFiletransfer.java"})
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): both starts of the main screen read it in
+        // AppSettings.
+        final String main = read("src/main/java/com/zoffcc/applications/trifa/AppSettings.java");
+        final int merge = main.indexOf("AutoDownloadPreference.mergeOlderSwitchesOnce(settings);");
+        assertTrue("the merge comes before the choice is read",
+                   merge > 0 && main.indexOf("settings.getInt(\"attachment_download_mode\", 2)") > merge);
+        assertEquals(1, main.split("mergeOlderSwitchesOnce\\(", -1).length - 1);
+        assertEquals(1, main.split("\"attachment_download_mode\"", -1).length - 1);
+        final String activity = read("src/main/java/com/zoffcc/applications/trifa/MainActivity.java");
+        assertEquals("both starts of the main screen merge first", 2,
+                     activity.split("AppSettings\\.load\\(this, settings\\);", -1).length - 1);
+        assertFalse(activity.contains("\"attachment_download_mode\""));
+        for (final String file : new String[]{"MainActivity.java", "MainApplication.java", "HelperFiletransfer.java",
+                                              "AppSettings.java"})
         {
             final String code = read("src/main/java/com/zoffcc/applications/trifa/" + file);
             assertFalse(file, code.contains("PREF__auto_accept_image"));

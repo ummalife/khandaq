@@ -72,21 +72,26 @@ public class NetworkSwitchesTest
     @Test
     public void the_app_puts_them_on_before_it_reads_them_and_reads_each_with_its_default()
     {
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): read in AppSettings, which the main screen runs as
+        // it starts and again each time it comes back.
         final String main = java("MainActivity.java");
+        final String reads = java("AppSettings.java");
         final String take = "NetworkDefaults.takeSwitchesOnce(settings); "
                             + "PREF__local_discovery_enabled = settings.getBoolean(NetworkDefaults.LAN, true); "
                             + "PREF__ipv6_enabled = settings.getBoolean(NetworkDefaults.IPV6, true);";
         final String udp = "PREF__udp_enabled = settings.getBoolean(NetworkDefaults.UDP, true) ? 1 : 0;";
-        int sites = 0;
-        for (int at = main.indexOf(take); at >= 0; at = main.indexOf(take, at + 1))
+        assertEquals(1, count(reads, take));
+        assertTrue("UDP is read after the switches went on", reads.indexOf(udp) > reads.indexOf(take));
+        assertEquals(1, count(reads, udp));
+        assertEquals("onCreate and onResume read the preferences", 2, count(main, "AppSettings.load(this, settings);"));
+        assertFalse(main.contains("takeSwitchesOnce"));
+        assertFalse(main.contains("NetworkDefaults.UDP"));
+        for (final String code : new String[]{main, reads})
         {
-            assertTrue("UDP is read after the switches went on", main.indexOf(udp, at) > at);
-            sites++;
+            assertFalse("the migration that wrote UDP off is gone",
+                        code.contains("putBoolean(\"udp_enabled\", false)"));
+            assertFalse(code.contains("settings.getBoolean(\"local_discovery_enabled\""));
         }
-        assertEquals("onCreate and onResume read the preferences", 2, sites);
-        assertEquals(2, count(main, udp));
-        assertFalse("the migration that wrote UDP off is gone", main.contains("putBoolean(\"udp_enabled\", false)"));
-        assertFalse(main.contains("settings.getBoolean(\"local_discovery_enabled\""));
         assertTrue(main.contains("static int PREF__udp_enabled = 1;"));
         assertTrue(main.contains("static boolean PREF__local_discovery_enabled = true;"));
     }

@@ -140,10 +140,14 @@ public class BackgroundWorkRowTest
     @Test
     public void messages_per_page_has_no_row_as_the_app_turns_paging_off()
     {
-        final String main = java("MainActivity.java");
+        // KHANDAQ (docs/DESIGN-start-without-screen.md, commit 2): read where onResume reads it, in AppSettings.
+        final String main = body(java("AppSettings.java"),
+                                 "static void loadOnResume(final SharedPreferences settings)");
         final int read = main.indexOf("settings.getString(\"message_paging_num_msgs_per_page\", \"50\")");
         final int off = main.indexOf("PREF__message_paging_num_msgs_per_page = 0; PREF__messageview_paging = false;");
         assertTrue(read > 0 && off > read);
+        assertTrue(body(java("MainActivity.java"), "protected void onResume()").contains(
+                "AppSettings.loadOnResume(settings);"));
         final String settings = java("SettingsActivity.java");
         final String hidden = settings.substring(settings.indexOf("private static final String[] NOT_DRAWN_KEYS"));
         assertTrue(hidden.substring(0, hidden.indexOf("};")).contains("\"message_paging_num_msgs_per_page\""));

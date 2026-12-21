@@ -28,10 +28,15 @@ public class VibrationWiringTest
         final String app = flat(code("MainApplication.java"));
         assertTrue(app.indexOf("KhandaqVibration.load(sp);") > app.indexOf("SoundSet.load(sp);"));
         assertTrue(app.contains("if (KhandaqVibration.concerns(key)) { KhandaqVibration.load(sharedPreferences); }"));
-        // The running app reads it the one way, no longer the old boolean with two defaults.
+        // The running app reads it the one way, no longer the old boolean with two defaults: in AppSettings, as the
+        // main screen starts and each time it comes back (docs/DESIGN-start-without-screen.md, commit 2).
         final String main = code("MainActivity.java");
-        assertEquals(2, count(main, "KhandaqVibration.load(settings);"));
+        final String reads = code("AppSettings.java");
+        assertEquals(2, count(main, "AppSettings.load(this, settings);"));
+        assertEquals(1, count(reads, "KhandaqVibration.load(settings);"));
+        assertFalse(main.contains("KhandaqVibration.load("));
         assertFalse(main.contains("PREF__notification_vibrate = settings.getBoolean("));
+        assertFalse(reads.contains("PREF__notification_vibrate"));
     }
 
     @Test

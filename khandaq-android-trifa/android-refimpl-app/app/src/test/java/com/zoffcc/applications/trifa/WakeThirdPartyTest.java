@@ -181,10 +181,14 @@ public class WakeThirdPartyTest
         assertFalse(settings.contains("allow_push_server_sunup"));
         assertTrue(settings.contains("an_other_setting"));
 
-        // MainActivity forgets them each time it reads its settings, and keeps no switch of them.
+        // MainActivity forgets them each time it reads its settings (AppSettings.load, as it starts and each time it
+        // comes back), and keeps no switch of them.
         final String main = source("MainActivity.java");
+        final String reads = source("AppSettings.java");
         assertFalse(main.contains("PREF__allow_push_server"));
-        assertEquals(2, main.split("PushUrlValidator\\.forgetOldThirdPartySwitches\\(settings\\);", -1).length - 1);
+        assertFalse(reads.contains("PREF__allow_push_server"));
+        assertEquals(2, main.split("AppSettings\\.load\\(this, settings\\);", -1).length - 1);
+        assertEquals(1, reads.split("PushUrlValidator\\.forgetOldThirdPartySwitches\\(settings\\);", -1).length - 1);
     }
 
     @Test

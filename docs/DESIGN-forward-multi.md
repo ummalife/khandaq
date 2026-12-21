@@ -97,8 +97,9 @@ One picker for Forward and, on the phones, for sharing from another app (§7).
   the title; the keyboard does not come up by itself, so the list is seen at once. **Desktop:** the dialog of today
   (`AirDialog`), as tall as 8 rows (6 today, `airchatpicker.cpp:51`), with the search focused, so typing filters
   at once.
-- **A row** is the row of the chat list in its compact form: the tile (with the online dot once DESIGN-online-badge.md
-  lands), the title, one line under it, and at the end edge a round check (`badge` by `badge`, a ring of `strong` in
+- **A row** is the row of the chat list in its compact form: the tile (with the online dot of a person,
+  DESIGN-online-badge.md section 3; on Android since 21.12.2026, and it follows their presence while the picker is
+  open), the title, one line under it, and at the end edge a round check (`badge` by `badge`, a ring of `strong` in
   `line`; chosen: filled `ink` with an `on-ink` check). Height `row-desk-compact` on the desktop, 56 on a phone.
 - **Listed:** Saved Messages; every contact, those without a conversation too, and those who have not accepted our
   request yet (a text waits for them in transit, as from their chat); every group we are in, Khandaq Community

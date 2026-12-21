@@ -200,6 +200,8 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         people = new People();
         list.setLayoutManager(layout);
         list.setAdapter(people);
+        // A row that changed is drawn in its place, without a cross-fade.
+        list.setItemAnimator(null);
         list.addItemDecoration(new AirRowHairline(context));
         list.setClipToOutline(true);
         empty = view.findViewById(R.id.air_contacts_empty);
@@ -524,10 +526,13 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         void set(final List<AirModel.Entry> next, final Map<String, ChatBubbleUiHelper.AvatarMeta> nextPhotos,
                  final Map<String, AirRepository.Source> nextSources)
         {
+            final List<AirModel.Entry> before = items;
             items = next;
             photos = nextPhotos;
             sources = nextSources;
-            notifyDataSetChanged();
+            // KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): a snapshot comes at every change of anybody's
+            // presence; only the rows that read differently are drawn again.
+            AirAdapter.rowChanges(before, next).dispatchUpdatesTo(this);
         }
 
         @Override

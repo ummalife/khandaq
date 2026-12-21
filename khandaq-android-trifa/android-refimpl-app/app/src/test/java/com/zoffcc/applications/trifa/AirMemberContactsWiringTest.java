@@ -36,7 +36,9 @@ public class AirMemberContactsWiringTest
                 "AirMemberContacts.readNow(groupId);"));
         final String dossier = bare(code("AirGroupDossierActivity.java"));
         assertTrue(dossier.contains("AirMemberContacts.photoOf(groupId,member.publicKey)"));
-        assertTrue(dossier.contains("ChatBubbleUiHelper.show_member_photo(tile,photo);"));
+        // KHANDAQ (PRS-01): the rows of the members are AirMemberRows, kept by key and drawn where they changed.
+        assertTrue(bare(code("AirMemberRows.java")).contains(
+                "ChatBubbleUiHelper.show_member_photo(tile,line.photo);"));
         assertTrue(bare(code("ConferenceCustomDrawerPeerItem.java")).contains(
                 "ChatBubbleUiHelper.fill_drawer_peer_icon(icon,peer_pubkey,peer_display_name,is_self_peer,group_id);"));
 

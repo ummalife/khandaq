@@ -519,6 +519,10 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         groupMentionInputController = new GroupMentionInputController();
         groupMentionInputController.bind(this, ml_new_group_message, findViewById(R.id.emoji_bar),
                 () -> group_id);
+        if (airPanel != null)
+        {
+            airPanel.onShown = groupMentionInputController::showGroup;
+        }
 
         messageSearchView = ChatSearchField.bind(findViewById(R.id.group_search_view_messages));
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));

@@ -18,13 +18,14 @@ public class RowTokensTest
     @Test
     public void a_members_name_is_at_500_and_a_contacts_tile_is_the_tile_of_a_row()
     {
-        final String member = ChatPinsTest.bare(ChatPinsTest.body(
-                ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"), "private View memberRow("));
-        assertTrue(member.contains("finalTextViewnameView=AirScreenKit.text(this,"
+        final String member = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirMemberRows.java"));
+        assertTrue(member.contains("privatefinalTextViewname=AirScreenKit.text(context,"
                                    + "R.style.TextAppearance_KQ_Air_BodyMedium,R.color.kq_ink);"));
-        final String group = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirNewGroupActivity.java"));
-        assertTrue(group.contains("tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"
-                                  + "finalinttileSize=res.getDimensionPixelSize(R.dimen.kq_size_tile_row);"));
+        final String contact = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirInviteRow.java"));
+        assertTrue(contact.contains("tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"
+                                    + "finalinttileSize=res.getDimensionPixelSize(R.dimen.kq_size_tile_row);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirNewGroupActivity.java"))
+                               .contains("newAirInviteRow(this,shown.get(i),chosen,this::updateButton);"));
         assertEquals(44f, BubbleTokens.dimension("kq_size_tile_row"), 0f);
     }
 }

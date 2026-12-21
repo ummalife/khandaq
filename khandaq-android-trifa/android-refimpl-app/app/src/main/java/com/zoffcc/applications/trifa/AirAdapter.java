@@ -68,7 +68,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     /** KHANDAQ (CNT-07): a rebind of the marks of the chats chosen only, not of a row's photo and words. */
     private static final Object PAYLOAD_CHOICE = new Object();
 
-    private static final DiffUtil.ItemCallback<AirModel.Row> DIFF = new DiffUtil.ItemCallback<AirModel.Row>()
+    static final DiffUtil.ItemCallback<AirModel.Row> DIFF = new DiffUtil.ItemCallback<AirModel.Row>()
     {
         @Override
         public boolean areItemsTheSame(@NonNull final AirModel.Row first, @NonNull final AirModel.Row second)
@@ -82,6 +82,41 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             return first.sameContent(second);
         }
     };
+
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): what turns {@code before} into {@code after} in a list of
+     * people drawn from these entries (AirContactsPage): the rows that came, went, moved or read differently
+     * (AirModel.Entry.sameRow), and no other.
+     */
+    static DiffUtil.DiffResult rowChanges(final List<AirModel.Entry> before, final List<AirModel.Entry> after)
+    {
+        return DiffUtil.calculateDiff(new DiffUtil.Callback()
+        {
+            @Override
+            public int getOldListSize()
+            {
+                return before.size();
+            }
+
+            @Override
+            public int getNewListSize()
+            {
+                return after.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(final int oldPosition, final int newPosition)
+            {
+                return before.get(oldPosition).id.equals(after.get(newPosition).id);
+            }
+
+            @Override
+            public boolean areContentsTheSame(final int oldPosition, final int newPosition)
+            {
+                return before.get(oldPosition).sameRow(after.get(newPosition));
+            }
+        });
+    }
 
     private final Listener listener;
     private Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();

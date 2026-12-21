@@ -30,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * KHANDAQ (redesign, stage 3, E13): the group conversation's parts of the design, over the activity that
@@ -79,6 +80,9 @@ final class AirGroupPanel
     private final GroupPhotos.Listener photoListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
+    /** KHANDAQ (PRS-01): hears each read the header shows: the members "@" offers have their online dots from it. */
+    @androidx.annotation.Nullable
+    Consumer<Snapshot> onShown = null;
 
     /**
      * KHANDAQ (inbox #5, 27.11): what the last groups opened here showed, by group, main thread only. A group
@@ -684,6 +688,10 @@ final class AirGroupPanel
         }
         shown = s;
         LAST_SHOWN.put(s.groupId.toLowerCase(Locale.ROOT), s);
+        if (onShown != null)
+        {
+            onShown.accept(s);
+        }
         setText(name, s.title);
         bindTile(s.groupId, s.title, s.photo);
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, while we are in it.

@@ -772,6 +772,24 @@ final class AirForwardPicker
         list.setItemAnimator(null);
         // KHANDAQ (redesign v2, C03 forward): the kit's rule between two rows.
         list.addItemDecoration(new AirRowHairline(themed));
+        // KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the rows follow the presence of the people while they show; the
+        // chats are the ones Air read last, which can be long ago over a conversation.
+        rows.showReach(AirContactReach.unread(AirNetworkActivity.stateNow()));
+        final Consumer<AirContactReach> follow = rows::showReach;
+        list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener()
+        {
+            @Override
+            public void onViewAttachedToWindow(@NonNull final View view)
+            {
+                AirRepository.watchReach(follow);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull final View view)
+            {
+                AirRepository.unwatchReach(follow);
+            }
+        });
         return list;
     }
 
@@ -812,9 +830,14 @@ final class AirForwardPicker
      */
     static final class Rows extends RecyclerView.Adapter<Rows.Holder>
     {
+        /** The payload of a row whose presence alone changed ({@link #showReach}). */
+        private static final Object REACH = new Object();
+
         private final boolean marks;
         private final List<String> chosen;
         private final List<AirForwardTargets.Chat> chats = new ArrayList<>();
+        /** Who is online now; until {@link #showReach} the rows say the presence they came with. */
+        private AirContactReach reach = AirContactReach.unread(AirModel.NetworkState.DIRECT);
         Consumer<AirForwardTargets.Chat> onTap = chat -> {
         };
         Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();
@@ -831,6 +854,24 @@ final class AirForwardPicker
             chats.clear();
             chats.addAll(next);
             notifyDataSetChanged();
+        }
+
+        /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): the presence known now. The rows it changes say it in
+         * their places; no other is drawn again, and none moves while the person chooses.
+         */
+        void showReach(final AirContactReach now)
+        {
+            final AirContactReach before = reach;
+            reach = now;
+            for (int i = 0; i < chats.size(); i++)
+            {
+                final AirModel.Entry entry = chats.get(i).entry;
+                if (entry != null && !before.shown(entry).sameRow(now.shown(entry)))
+                {
+                    notifyItemChanged(i, REACH);
+                }
+            }
         }
 
         @NonNull
@@ -883,6 +924,18 @@ final class AirForwardPicker
         }
 
         @Override
+        public void onBindViewHolder(@NonNull final Holder holder, final int position,
+                                     @NonNull final List<Object> payloads)
+        {
+            if (payloads.isEmpty())
+            {
+                super.onBindViewHolder(holder, position, payloads);
+                return;
+            }
+            bindReach(holder, chats.get(position), true);
+        }
+
+        @Override
         public void onBindViewHolder(@NonNull final Holder holder, final int position)
         {
             final AirForwardTargets.Chat chat = chats.get(position);
@@ -893,26 +946,11 @@ final class AirForwardPicker
             holder.tile.setAlpha(dimmed ? 0.5f : 1f);
             holder.name.setText(chat.title);
             holder.name.setTextColor(AirUi.color(context, dimmed ? R.color.kq_ink_3 : R.color.kq_ink));
-            final String line;
-            if (chat.dimmed())
-            {
-                line = chat.refusal;
-            }
-            else if ((chat.entry == null) || (chat.kind == AirForwardTargets.Kind.SAVED))
-            {
-                line = "";
-            }
-            else
-            {
-                line = AirUi.reachText(context, chat.entry.reach);
-            }
-            holder.line.setText(line);
-            holder.line.setVisibility(TextUtils.isEmpty(line) ? View.GONE : View.VISIBLE);
+            bindReach(holder, chat, false);
             if (marks)
             {
                 AirUi.drawRoundCheck(context, holder.check, marked);
             }
-            holder.itemView.setContentDescription(TextUtils.isEmpty(line) ? chat.title : chat.title + ", " + line);
             holder.itemView.setAccessibilityDelegate(new View.AccessibilityDelegate()
             {
                 @Override
@@ -927,6 +965,40 @@ final class AirForwardPicker
                 }
             });
             holder.itemView.setOnClickListener(v -> onTap.accept(chat));
+        }
+
+        /**
+         * What the row says of presence: the online dot on a person's tile, its ring in the sheet's own ground, and the
+         * line under the name (of a group that takes no forward now, why). A screen reader hears the name and the line.
+         */
+        private void bindReach(final Holder holder, final AirForwardTargets.Chat chat, final boolean animate)
+        {
+            final Context context = holder.itemView.getContext();
+            final AirModel.Entry entry = chat.entry == null ? null : reach.shown(chat.entry);
+            final boolean dot = entry != null && entry.presenceDot();
+            holder.tile.setPresence(dot, AirUi.color(context, R.color.kq_raised), animate);
+            final String line;
+            if (chat.dimmed())
+            {
+                line = chat.refusal;
+            }
+            else if ((entry == null) || (chat.kind == AirForwardTargets.Kind.SAVED))
+            {
+                line = "";
+            }
+            else
+            {
+                line = AirUi.reachText(context, entry.reach);
+            }
+            holder.line.setText(line);
+            holder.line.setVisibility(TextUtils.isEmpty(line) ? View.GONE : View.VISIBLE);
+            String spoken = TextUtils.isEmpty(line) ? chat.title : chat.title + ", " + line;
+            if (dot && chat.dimmed())
+            {
+                // The line says why the chat is not taken: a screen reader hears what the dot alone shows then.
+                spoken += ", " + context.getString(R.string.air_reach_live);
+            }
+            holder.itemView.setContentDescription(spoken);
         }
 
         private void bindTile(final AirTileView tile, @Nullable final AirModel.Entry entry)

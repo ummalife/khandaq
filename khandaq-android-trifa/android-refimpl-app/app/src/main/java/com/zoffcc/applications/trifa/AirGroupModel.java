@@ -613,6 +613,12 @@ final class AirGroupModel
         {
             return !member && friendNumber >= 0;
         }
+
+        /** KHANDAQ (PRS-01): the contact with the presence known now. */
+        InviteCandidate withOnline(final boolean now)
+        {
+            return now == online ? this : new InviteCandidate(friendNumber, publicKey, name, now, member);
+        }
     }
 
     enum InviteNote

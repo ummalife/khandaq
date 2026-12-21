@@ -236,9 +236,9 @@ public class AirNamesIsolatedTest
         assertTrue(list.contains(
                 "itemView.setContentDescription(AirTranscript.spokenName(next.title)+\",\"+(next.author.isEmpty()?\"\""
                 + ":NameRules.isolate(next.author)+\",\")+next.snippet"));
-        final String dossier = source("AirGroupDossierActivity.java");
-        assertTrue(dossier.contains(
-                "row.setContentDescription((member.self?title:NameRules.isolate(member.name))+\",\"+status);"));
+        final String members = source("AirMemberRows.java");
+        assertTrue(members.contains(
+                "view.setContentDescription((member.self?title:NameRules.isolate(member.name))+\",\"+status);"));
         final String chat = source("AirChatPanel.java");
         // KHANDAQ (task 31): the name, isolated before our words of presence and of the auto-delete timer.
         assertTrue(chat.contains("finalStringBuilderspoken=newStringBuilder(spokenPresence.isEmpty()&&"
@@ -249,7 +249,10 @@ public class AirNamesIsolatedTest
         assertTrue(group.contains("finalStringBuildertitle=newStringBuilder(NameRules.isolate(s.title));"));
         assertTrue(group.contains("items[i]=askLine(activity,moderators.get(i),now);"));
         final String mentions = source("GroupMentionInputController.java");
-        assertTrue(mentions.contains("holder.itemView.setContentDescription(spokenMember(displayName,handle));"));
+        // KHANDAQ (PRS-01): and "online" after it while the dot stands on the tile.
+        assertTrue(mentions.contains("finalStringspoken=spokenMember(displayName(member,handle),handle);"
+                                     + "holder.itemView.setContentDescription(dot?spoken+\",\""
+                                     + "+context.getString(R.string.air_reach_live):spoken);"));
     }
 
     // ---- helpers ----

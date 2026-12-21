@@ -54,6 +54,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 import androidx.annotation.Nullable;
 
@@ -94,6 +95,16 @@ public class FriendSelectSingleActivity extends ListActivity
     private TextView none = null;
     private final AtomicBoolean group_members_read_queued = new AtomicBoolean(false);
     private volatile boolean destroyed = false;
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md): the rows follow the presence of the contacts while the list shows,
+     * each in its place: the order is the one read when the list opened.
+     */
+    private final Consumer<AirContactReach> follow_reach = now -> {
+        if (adapter != null)
+        {
+            adapter.show_reach(now, getListView());
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -154,6 +165,8 @@ public class FriendSelectSingleActivity extends ListActivity
         this.setListAdapter(adapter);
         ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
         ListView lv = getListView();
+        // KHANDAQ (PRS-01): with our own node offline nothing is said of the contacts' presence, from the first row on.
+        follow_reach.accept(AirContactReach.unread(AirNetworkActivity.stateNow()));
         // KHANDAQ (29.11.2026, inbox #70): an invite's list is shown once it is read who is in the group, so that
         // nobody in it can be chosen before (show_group_members); every list once its rows are read (show_rows).
         lv.setVisibility(View.INVISIBLE);
@@ -214,6 +227,20 @@ public class FriendSelectSingleActivity extends ListActivity
         });
 
         Log.i(TAG, "onCreate:010");
+    }
+
+    @Override
+    protected void onStart()
+    {
+        super.onStart();
+        AirRepository.watchReach(follow_reach);
+    }
+
+    @Override
+    protected void onStop()
+    {
+        AirRepository.unwatchReach(follow_reach);
+        super.onStop();
     }
 
     @Override

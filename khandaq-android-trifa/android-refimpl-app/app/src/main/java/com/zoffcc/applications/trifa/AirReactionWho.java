@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
  * KHANDAQ (inbox #172, 21.12.2026; design/DESIGN.md, "Who reacted"): a long press on any chip of a group's message lists
  * who reacted with what, on a sheet from below (AirSheet) titled Who reacted: one row a reaction, you on top, then the
  * others in the order of the chips and, under each emoji, in the order they reacted; each row the member's face (the
- * row's tile: initials in their tone, the photo of the contact behind them where there is one, ours in the accent), the
+ * row's tile, drawn as the rule of the tiles has it; the photo of the contact behind them where there is one), the
  * name ("You" for ours) and the emoji at the end. The members hidden here are on neither the chips nor the sheet (the
  * reactions it reads are those the chips show, GroupHiddenMembers.shownReactions). A tap on a chip still toggles that
  * reaction. A person's chat has no sheet: its chips say whose they are by their ground.

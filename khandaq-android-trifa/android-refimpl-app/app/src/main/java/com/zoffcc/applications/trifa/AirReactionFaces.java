@@ -25,8 +25,8 @@ import java.util.List;
 /**
  * KHANDAQ (inbox #172, 21.12.2026; design/DESIGN.md, "Who reacted"): in a group, the faces of the members who gave a
  * reaction, on its chip after the emoji in place of the count, while three at most gave it. The kit's faces
- * (AirTileView: initials in their tone, the photo of the contact behind a member where there is one, ours in the
- * accent) as high as a small icon, so the chip stays as high as it was; each one after the first 4 under the one before
+ * (AirTileView, drawn as the rule of the tiles has them; the photo of the contact behind a member where there is one)
+ * as high as a small icon, so the chip stays as high as it was; each one after the first 4 under the one before
  * it, with a ring of the chip's own ground cut around the one on top; you first, then the others in the order they
  * reacted. Four or more members: the chip keeps its count and shows no faces. A person's chat never shows faces
  * (ChatReactionsUiHelper.bind_reactions_row without a group).

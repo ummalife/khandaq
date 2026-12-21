@@ -784,23 +784,23 @@ its rule in `tokens.json`):
 - **Who reacted (groups, inbox #172, 21.12.2026).** In a group a chip says who gave its reaction, and a long press
   on it lists who reacted with what. In a chat with a person nothing of this: the chip keeps its emoji and count,
   and its ground already says whether it holds ours.
-  - **Faces on a chip.** A chip given by one, two or three members shows their faces after the emoji, 4 from it,
-    in place of the count. The faces are the kit's tiles (initials in the member's tone on its soft ground, the
-    photo of the contact behind the member where there is one, ours in `accent`), 16 square (`icon-small`, corners
-    by `avatar-corner`), each one after the first 4 under the one before it. You come first, then the others in
-    the order they reacted. The first face is on top: around each face a ring of `stroke-strong` is cut out of the
-    one under it, so the chip's own ground shows between them, ours or theirs. A chip given by four members or
-    more keeps its count and shows no faces. The faces are lower than the line of the words, so a chip stays 24
-    high and the meta keeps its height; the place of the chips does not change (inside the bubble before the
-    time, under it in the exceptions above). The screen reader hears the emoji and the names in the order of the
-    faces, "You" for ours.
-  - **Who reacted.** A long press on any chip of a group's message, with faces or with a count, opens a sheet
-    from below titled "Who reacted": one row per reaction, yours on top, then the others in the order of the
-    chips and, under one emoji, in the order they reacted. A row is the member's tile (`tile-row`), the name
-    ("You" for ours; a member as the author of their messages is named, else the label of the key, "Member
-    #A1B2C3") and the emoji at the end; it is at least a touch target high, and the screen reader hears "name,
-    emoji". A long list scrolls under the title. The members hidden here (PARITY GRP-09) are neither on the
-    chips nor on the sheet, and neither is an emoji the rules hide. The screen reader names the long press of a
+  - **Faces on a chip.** A chip given by one, two or three members shows their faces after the emoji, 4 from it, in
+    place of the count. The faces are the kit's tiles, drawn as the rule of the tiles has them (yours as your own
+    tile, a member's with the photo of the contact behind them where there is one), 16 square (`icon-small`, corners
+    by `avatar-corner`), each one after the first 4 under the one before it. You come first, then the others in the
+    order they reacted. The first face is on top: around each face a ring of `stroke-strong` is cut out of the one
+    under it, so the chip's own ground shows between them, ours or theirs. A chip given by four members or more
+    keeps its count and shows no faces. The faces are lower than the line of the words, so a chip stays 24 high and
+    the meta keeps its height; the place of the chips does not change (inside the bubble before the time, under it
+    in the exceptions above). The screen reader hears the emoji and the names in the order of the faces, "You" for
+    ours.
+  - **Who reacted.** A long press on any chip of a group's message, with faces or with a count, opens a sheet from
+    below titled "Who reacted": one row per reaction, yours on top, then the others in the order of the chips and,
+    under one emoji, in the order they reacted. A row is the member's tile (`tile-row`, drawn as the rule of the
+    tiles has it), the name ("You" for ours; a member as the author of their messages is named, else the label of
+    the key, "Member #A1B2C3") and the emoji at the end; it is at least a touch target high, and the screen reader
+    hears "name, emoji". A long list scrolls under the title. The members hidden here (PARITY GRP-09) are neither on
+    the chips nor on the sheet, and neither is an emoji the rules hide. The screen reader names the long press of a
     chip "Who reacted". A tap on a chip still toggles that reaction.
   - **Not part of it:** the chips at the bottom left of the bubble, as an iOS tester asked, is a question for the
     owner; the approved place stays.

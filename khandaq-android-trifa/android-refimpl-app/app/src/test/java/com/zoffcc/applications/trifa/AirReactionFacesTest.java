@@ -231,7 +231,7 @@ public class AirReactionFacesTest
             assertEquals(16, face.getWidth());
             assertEquals(16, face.getHeight());
         }
-        // Ours in the accent, theirs in their tone: the kit's faces.
+        // Yours as your own tile, theirs as a person's: the kit's faces.
         assertEquals(AirTileView.Kind.ME, ((AirTileView) three.getChildAt(0)).kind());
         assertEquals(AirTileView.Kind.PERSON, ((AirTileView) three.getChildAt(1)).kind());
         final AirReactionFaces one = faces(A);
@@ -260,9 +260,9 @@ public class AirReactionFacesTest
         layOut(two);
         final Bitmap bitmap = Bitmap.createBitmap(two.getWidth(), two.getHeight(), Bitmap.Config.ARGB_8888);
         two.draw(new Canvas(bitmap));
-        final int accent = AirUi.color(context, R.color.kq_accent);
-        // Ours, on top, in the accent, whole up to its right edge.
-        assertEquals(accent, bitmap.getPixel(14, 8) | 0xFF000000);
+        // Ours, on top, in the ground of your own tile (AirTileView.ground), whole up to its right edge.
+        final int own = AirTileView.ground(context, AirTileView.Kind.ME, 0);
+        assertEquals(own | 0xFF000000, bitmap.getPixel(14, 8) | 0xFF000000);
         assertEquals(255, Color.alpha(bitmap.getPixel(14, 8)));
         // The ring: what the second face had there is cut, the chip's ground shows through.
         assertEquals(0, Color.alpha(bitmap.getPixel(16, 8)));

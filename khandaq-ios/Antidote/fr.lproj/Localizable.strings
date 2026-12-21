@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "modifié";
 
+"air_edit_history_title" = "Historique des modifications";
+
+"air_edit_history_original" = "Version d’origine, %@";
+
+"air_edit_history_gap" = "Certaines versions intermédiaires n’ont pas été conservées.";
+
+"air_edit_history_not_kept" = "Les versions antérieures de ce message n’ont pas été conservées sur cet appareil.";
+
+"air_edit_history_copied" = "Copié dans le presse-papiers";
+
 "group_msg_sender_unverified" = "Reçu via l’historique, expéditeur non vérifié";
 
 /* Delete button */

@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "imehaririwa";
 
+"air_edit_history_title" = "Historia ya uhariri";
+
+"air_edit_history_original" = "Ujumbe asili, %@";
+
+"air_edit_history_gap" = "Baadhi ya matoleo ya katikati hayakuhifadhiwa.";
+
+"air_edit_history_not_kept" = "Matoleo ya awali ya ujumbe huu hayakuhifadhiwa kwenye kifaa hiki.";
+
+"air_edit_history_copied" = "Imenakiliwa kwenye ubao wa kunakili";
+
 "group_msg_sender_unverified" = "Umepitishwa na wanachama kutoka kwenye historia, mtumaji hajathibitishwa";
 
 /* Delete button */

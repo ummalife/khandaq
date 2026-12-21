@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "tahrirlangan";
 
+"air_edit_history_title" = "Tahrirlash tarixi";
+
+"air_edit_history_original" = "Asl xabar, %@";
+
+"air_edit_history_gap" = "Oradagi ba’zi versiyalar saqlanmagan.";
+
+"air_edit_history_not_kept" = "Bu xabarning oldingi versiyalari shu qurilmada saqlanmagan.";
+
+"air_edit_history_copied" = "Buferga nusxalandi";
+
 "group_msg_sender_unverified" = "Tarixdan boshqa a’zolar orqali kelgan, yuboruvchi tasdiqlanmagan";
 
 /* Delete button */

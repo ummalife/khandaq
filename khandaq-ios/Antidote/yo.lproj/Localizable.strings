@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "a ti ṣàtúnṣe";
 
+"air_edit_history_title" = "Ìtàn àtúnṣe";
+
+"air_edit_history_original" = "Ìfiránṣẹ́ àkọ́kọ́, %@";
+
+"air_edit_history_gap" = "A kò tọ́jú àwọn ẹ̀yà kan tó wà láàárín.";
+
+"air_edit_history_not_kept" = "A kò tọ́jú àwọn ẹ̀yà ìṣáájú ti ìfiránṣẹ́ yìí sórí ẹ̀rọ yìí.";
+
+"air_edit_history_copied" = "A ti ṣe ẹ̀dà sí pátákó ẹ̀dà";
+
 "group_msg_sender_unverified" = "Láti inú ìtàn tí àwọn mìíràn gbé wá, a kò jẹ́rìí sí olùfiránṣẹ́";
 
 /* Delete button */

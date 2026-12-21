@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "ایڈٹ کیتا";
 
+"air_edit_history_title" = "ایڈٹ ہسٹری";
+
+"air_edit_history_original" = "اصل سنیہا، %@";
+
+"air_edit_history_gap" = "وچکارلے کجھ ورژن نہیں رکھے گئے۔";
+
+"air_edit_history_not_kept" = "ایس سنیہے دے پہلاں والے ورژن ایس ڈیوائس اُتے نہیں رکھے گئے۔";
+
+"air_edit_history_copied" = "کلپ بورڈ اُتے کاپی ہو گیا";
+
 "group_msg_sender_unverified" = "ہسٹری وچوں دوجے ممبراں راہیں آیا، گھلݨ والے دی تصدیق نہیں ہوئی";
 
 /* Delete button */

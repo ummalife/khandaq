@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "bewerkt";
 
+"air_edit_history_title" = "Bewerkingsgeschiedenis";
+
+"air_edit_history_original" = "Origineel, %@";
+
+"air_edit_history_gap" = "Sommige tussenliggende versies zijn niet bewaard.";
+
+"air_edit_history_not_kept" = "Eerdere versies van dit bericht zijn niet op dit apparaat bewaard.";
+
+"air_edit_history_copied" = "Gekopieerd naar klembord";
+
 "group_msg_sender_unverified" = "Doorgegeven uit de geschiedenis, afzender niet geverifieerd";
 
 /* Delete button */

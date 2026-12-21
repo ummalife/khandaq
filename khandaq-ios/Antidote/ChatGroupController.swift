@@ -2357,6 +2357,8 @@ private extension ChatGroupController {
             ChatGroupController.waitForOwnNode(model, ownNode: AirSelfNetwork.state)
         }
 
+        // KHANDAQ (inbox #185): a tap on "edited" under the caption and one on a chip of a reaction go through it.
+        cell.delegate = self
         // KHANDAQ (#209): swipe-to-reply on group media/voice bubbles (delegate was text-only).
         cell.replySwipeDelegate = self
 

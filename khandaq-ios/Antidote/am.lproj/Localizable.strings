@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "ተስተካክሏል";
 
+"air_edit_history_title" = "የማስተካከያ ታሪክ";
+
+"air_edit_history_original" = "የመጀመሪያው፣ %@";
+
+"air_edit_history_gap" = "በመካከል ያሉ አንዳንድ ስሪቶች አልተቀመጡም።";
+
+"air_edit_history_not_kept" = "የዚህ መልእክት ቀደም ያሉ ስሪቶች በዚህ መሣሪያ ላይ አልተቀመጡም።";
+
+"air_edit_history_copied" = "ወደ ቅንጥብ ሰሌዳ ተቀድቷል";
+
 "group_msg_sender_unverified" = "ከታሪክ በሌሎች አባላት በኩል የደረሰ፣ ላኪው አልተረጋገጠም";
 
 /* Delete button */

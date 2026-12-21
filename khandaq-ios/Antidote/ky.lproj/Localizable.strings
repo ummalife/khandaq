@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "түзөтүлгөн";
 
+"air_edit_history_title" = "Түзөтүүлөр тарыхы";
+
+"air_edit_history_original" = "Түпнуска, %@";
+
+"air_edit_history_gap" = "Арадагы айрым версиялар сакталган эмес.";
+
+"air_edit_history_not_kept" = "Бул билдирүүнүн мурунку версиялары ушул түзмөктө сакталган эмес.";
+
+"air_edit_history_copied" = "Алмашуу буферине көчүрүлдү";
+
 "group_msg_sender_unverified" = "Тарыхтан башка мүчөлөр аркылуу келди, жөнөтүүчү текшерилген эмес";
 
 /* Delete button */

@@ -49,6 +49,14 @@ class ChatGenericFileCell: ChatMovableDateCell {
         return nil
     }
 
+    /// The elements VoiceOver reaches in the attachment, in the order they stand: the voice note and the transfer; the
+    /// tiles of an album.
+    var attachmentElements: [Any] {
+        // An audio file's row stands over its player (AirFileBodyView.rowFirst).
+        let parts: [UIView] = fileBody.rowFirst ? [fileRow, voiceMessageView] : [voiceMessageView, fileRow]
+        return parts.filter { !$0.isHidden }
+    }
+
     // KHANDAQ (#36): remembered after a full voice configure, so a refresh driven by the player (timer
     // or notification) changes the button and the wave without building the model again, which would
     // drop `onPlayTapped` after the first tick.
@@ -731,7 +739,7 @@ private extension ChatGenericFileCell {
 }
 
 // Accessibility: the entry, the author's button while it opens the member (AirAuthorLabel), then the
-// buttons of the voice note and of the transfer.
+// buttons of the voice note and of the transfer, then "edited" of the caption under them (AirEditedMark).
 extension ChatGenericFileCell {
     override var isAccessibilityElement: Bool {
         get {
@@ -745,17 +753,9 @@ extension ChatGenericFileCell {
             summaryElement.accessibilityFrameInContainerSpace = bounds
             // KHANDAQ (inbox #172): the entry offers what the row does (ChatMovableDateCell.whoReactedAction).
             summaryElement.accessibilityCustomActions = accessibilityCustomActions
-            var elements: [Any] = [summaryElement]
-            if entry.authorLabel.opensMember {
-                elements.append(entry.authorLabel)
-            }
-            // In the order they stand: an audio file's row over its player (AirFileBodyView.rowFirst).
-            var parts: [UIView] = [voiceMessageView, fileRow]
-            if fileBody.rowFirst {
-                parts.reverse()
-            }
-            elements.append(contentsOf: parts.filter { !$0.isHidden } as [Any])
-            return elements
+            let author: [Any] = entry.authorLabel.opensMember ? [entry.authorLabel] : []
+            let edited: [Any] = entry.editedMark.opens ? [entry.editedMark.element] : []
+            return [summaryElement] + author + attachmentElements + edited
         }
         set {}
     }

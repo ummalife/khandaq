@@ -672,10 +672,11 @@ its rule in `tokens.json`):
     for an edit that failed. With the words the moment they were written: the original's, the moment the bubble
     dates the message by (docs/MESSAGE-TIME-AND-EDITS.md section 2.4); an earlier edit's, the time its packet said.
     The versions are in the order they were kept, never sorted by their moments, which two clocks may disagree on.
-    An edit that came before its message keeps the message's own words as the original. Nothing goes over the
-    wire: the words are those this device held, so an edit made twice while the other side was away reaches them
-    once, and their history holds the original alone. An edit that changes nothing (its words, its time) keeps
-    nothing; a text changed before it left has no mark and no history, as nobody saw the words before.
+    An edit that came before its message keeps the message's own words as the original (iOS drops such an edit, as
+    it did, so the message stays as it was sent). Nothing goes over the wire: the words are those this device held,
+    so an edit made twice while the other side was away reaches them once, and their history holds the original
+    alone. An edit that changes nothing (its words, its time) keeps nothing; a text changed before it left has no
+    mark and no history, as nobody saw the words before.
   - **Bounded:** a message keeps at most 20 versions and 32 KiB of their words (UTF-8). Past either, the oldest go
     first, but never the original nor the newest. An edit over the wire holds at most 1300 bytes, so the 20 bind
     first; the 32 KiB bind for the long texts, a first text that came in parts and the notes of Saved Messages, of
@@ -707,12 +708,15 @@ its rule in `tokens.json`):
     preferences, no files); a restore puts in place a database the backup builds, whose table starts empty; Delete
     this space takes that space's database. A step of the database that builds a table of messages again drops
     its trigger: each start sets the triggers again where missing, before anything is deleted, and deletes the
-    versions whose message is gone.
-  - **A message deleted for everyone never shows its earlier words:** Android deletes its row, and a reply to it
-    says only that it was deleted, so its versions went with it, and an open sheet of it closes. No way of Android
-    writes a service line over a message's words: the rows whose words change without an edit (the line of a file
-    as it comes, the parts a long text is cut into before it leaves, a text changed before it left) are no edited
-    text; they carry no mark and keep no versions.
+    versions whose message is gone. On iOS the versions stand in the message's own row of the profile's database
+    (`OCTMessageAbstract.earlierVersionsJSON`), so whatever deletes the row takes them in the same write, with no
+    trigger and no sweep; Delete profile, Erase everything and Delete this space delete the folder the database is
+    in; a profile imported is one more profile, never put over another; and a restore builds a database of its own.
+  - **A message deleted for everyone never shows its earlier words:** Android and iOS delete its row, and a reply to
+    it says only that it was deleted, so its versions went with it, and an open sheet of it closes. Neither writes a
+    service line over a message's words: the rows whose words change without an edit (the line of a file as it
+    comes, the parts a long text is cut into before it leaves, a text changed before it left) are no edited text;
+    they carry no mark and keep no versions.
   - **Not in the profile backup.** The words an edit replaced are words their author took back, and the backup
     keeps out what was taken back, as it keeps out a deleted message (docs/PROFILE-BACKUP.md section 5); they are
     this device's record of what it saw replaced, not the same on two devices, as the place a chat was left at
@@ -720,8 +724,13 @@ its rule in `tokens.json`):
     and its sheet says the one line.
   - **Coming from the version before:** step 10258 of the database adds the table, empty. A message edited before
     keeps its mark; its sheet holds its words now and the one line, until its next edit, after which it holds the
-    words that edit replaced over the line.
-  - **Where:** Android first (`EditHistoryBook`, `AirEditHistory`); iOS and the desktop next (PARITY MSG-42).
+    words that edit replaced over the line. On iOS schema 53 adds the property to the messages, empty on each.
+  - **The open chat shows an edit at once,** for its author and for the others, of a text, of a caption and of an
+    album's caption alike, the words and "edited" together, and so it shows a reaction to an item of an album.
+  - **Where:** Android (`EditHistoryBook`, `AirEditHistory`) and iOS (`OCTMessageAbstract.applyEdit(withText:editedAt:)`
+    in objcTox, which every edit is stored through; `AirEditHistory.swift`: `EditHistory`, what the sheet says,
+    `AirEditedMark`, the mark, `AirEditHistoryController`, the sheet) since 21.12.2026; the desktop next (PARITY
+    MSG-42).
 
 #### Pictures, files, voice, calls, places
 

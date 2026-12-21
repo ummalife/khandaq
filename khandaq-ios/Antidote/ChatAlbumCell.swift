@@ -814,11 +814,7 @@ final class ChatAlbumCell: ChatGenericFileCell {
         return []
     }
 
-    override var accessibilityElements: [Any]? {
-        get {
-            let tiles = gridView.tiles.filter { !$0.isHidden }
-            return (super.accessibilityElements ?? []) + tiles + gridView.progressElements
-        }
-        set {}
+    override var attachmentElements: [Any] {
+        return super.attachmentElements + (gridView.tiles.filter { !$0.isHidden } as [Any]) + gridView.progressElements
     }
 }

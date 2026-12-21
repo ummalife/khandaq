@@ -852,6 +852,18 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: chat)
     }
 
+    /// KHANDAQ (inbox #185; design/DESIGN.md, "The history of an edit"): what the text of the row, or the caption under
+    /// its picture, an album's too, said before.
+    func chatMovableDateCellEditedTapped(_ cell: ChatMovableDateCell) {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message,
+              let edited = cell is ChatBaseTextCell ? shown : captionShown(under: shown),
+              let sheet = AirEditHistoryController(message: edited) else {
+            return
+        }
+        presentOverLog(sheet)
+    }
+
     // KHANDAQ (#208): edit an own group text message via an inline editor, then broadcast (NGC 0x41).
     func chatMovableDateCellEditPressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
@@ -1223,19 +1235,9 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         let rows = ChatReactionsFormat.whoReacted(chips, isYou: isYouInReactions).map {
             AirWhoReactedController.Row(face: reactionFace(for: $0.actor), emoji: $0.emoji)
         }
-        guard !rows.isEmpty, presentedViewController == nil else {
+        guard !rows.isEmpty else {
             return
         }
-        let list = AirWhoReactedController(rows: rows)
-        guard isKeyboardShown else {
-            present(list, animated: true)
-            return
-        }
-        putKeyboardAway { [weak self] in
-            guard let self = self, self.view.window != nil, self.presentedViewController == nil else {
-                return
-            }
-            self.present(list, animated: true)
-        }
+        presentOverLog(AirWhoReactedController(rows: rows))
     }
 }

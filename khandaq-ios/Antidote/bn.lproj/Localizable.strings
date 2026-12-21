@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "সম্পাদিত";
 
+"air_edit_history_title" = "সম্পাদনার ইতিহাস";
+
+"air_edit_history_original" = "মূল লেখা, %@";
+
+"air_edit_history_gap" = "মাঝের কিছু সংস্করণ রাখা হয়নি।";
+
+"air_edit_history_not_kept" = "এই মেসেজের আগের সংস্করণগুলো এই ডিভাইসে রাখা হয়নি।";
+
+"air_edit_history_copied" = "ক্লিপবোর্ডে কপি হয়েছে";
+
 "group_msg_sender_unverified" = "অন্য সদস্যদের মাধ্যমে ইতিহাস থেকে আসা, প্রেরক যাচাই করা হয়নি";
 
 /* Delete button */

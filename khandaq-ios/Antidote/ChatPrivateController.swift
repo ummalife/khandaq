@@ -2538,6 +2538,18 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
     }
 
+    /// KHANDAQ (inbox #185; design/DESIGN.md, "The history of an edit"): what the text of the row, or the caption under
+    /// its picture, an album's too, said before.
+    func chatMovableDateCellEditedTapped(_ cell: ChatMovableDateCell) {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message,
+              let edited = cell is ChatBaseTextCell ? shown : captionShown(under: shown),
+              let sheet = AirEditHistoryController(message: edited) else {
+            return
+        }
+        presentOverLog(sheet)
+    }
+
     func presentReactionPicker(for message: OCTMessageAbstract, sourceView: UIView) {
         showReactionBar(for: message, cell: sourceView)
     }

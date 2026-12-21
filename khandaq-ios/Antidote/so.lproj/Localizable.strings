@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "la beddelay";
 
+"air_edit_history_title" = "Taariikhda wax-ka-beddelka";
+
+"air_edit_history_original" = "Fariintii asalka ahayd, %@";
+
+"air_edit_history_gap" = "Qaar ka mid ah noocyadii dhexe lama kaydin.";
+
+"air_edit_history_not_kept" = "Noocyadii hore ee fariintan laguma kaydin qalabkan.";
+
+"air_edit_history_copied" = "Waa la koobiyeeyay";
+
 "group_msg_sender_unverified" = "Xubnaha kale ayaa ka keenay taariikhda, soo diraha lama xaqiijin";
 
 /* Delete button */

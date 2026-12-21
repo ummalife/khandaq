@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "uređeno";
 
+"air_edit_history_title" = "Historija uređivanja";
+
+"air_edit_history_original" = "Izvorna verzija, %@";
+
+"air_edit_history_gap" = "Neke verzije između nisu sačuvane.";
+
+"air_edit_history_not_kept" = "Ranije verzije ove poruke nisu sačuvane na ovom uređaju.";
+
+"air_edit_history_copied" = "Kopirano u međuspremnik";
+
 "group_msg_sender_unverified" = "Preneseno iz historije, pošiljalac nije provjeren";
 
 /* Delete button */

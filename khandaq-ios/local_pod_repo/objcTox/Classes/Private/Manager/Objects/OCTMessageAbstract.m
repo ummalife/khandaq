@@ -7,6 +7,18 @@
 #import "OCTMessageFile.h"
 #import "OCTMessageCall.h"
 
+const NSUInteger kOCTMostEarlierVersions = 20;
+const NSUInteger kOCTMostEarlierVersionsBytes = 32 * 1024;
+/// The most bytes a string of the database takes (Realm's Table::max_string_size): it throws past them, in the middle
+/// of the write. Only the versions of a note of Saved Messages of many megabytes come near.
+static const NSUInteger kMostBytesOfString = 0xFFFFF8 - 9;
+
+/// The keys of a version in earlierVersionsJSON.
+static NSString *const kVersionPlace = @"n";
+static NSString *const kVersionText = @"t";
+static NSString *const kVersionWritten = @"at";
+static NSString *const kVersionFirst = @"o";
+
 @interface OCTMessageAbstract ()
 
 @end
@@ -63,6 +75,24 @@
     return sent > 0 ? MIN(sent, came) : came;
 }
 
+- (NSTimeInterval)wordsDateInterval
+{
+    return (self.edited && self.editedTimestamp > 0) ? self.editedTimestamp : [self shownDateInterval];
+}
+
+- (void)applyEditWithText:(NSString *)text editedAt:(NSTimeInterval)editedAt
+{
+    NSString *replaced = self.messageText.text;
+
+    if (replaced.length > 0 && ! [replaced isEqualToString:text]) {
+        [self keepEarlierVersion:replaced];
+    }
+
+    self.messageText.text = text;
+    self.edited = YES;
+    self.editedTimestamp = editedAt;
+}
+
 + (NSArray<RLMSortDescriptor *> *)chatOrderSortDescriptorsAscending:(BOOL)ascending
 {
     return @[
@@ -86,6 +116,81 @@
     }
 
     return [NSString stringWithFormat:@"OCTMessageAbstract with date %@, %@", self.date, string];
+}
+
+#pragma mark -  Private
+
+/// Keeps `text`, the words the message has now, as its newest earlier version, within the bounds.
+- (void)keepEarlierVersion:(NSString *)text
+{
+    NSMutableArray<NSDictionary *> *versions = [[self earlierVersions] mutableCopy];
+    NSMutableDictionary *version = [NSMutableDictionary dictionary];
+
+    version[kVersionPlace] = @([versions.lastObject[kVersionPlace] integerValue] + 1);
+    version[kVersionText] = text;
+    version[kVersionWritten] = @([self wordsDateInterval]);
+    if (! self.edited) {
+        version[kVersionFirst] = @YES;
+    }
+    [versions addObject:version];
+
+    [versions removeObjectsAtIndexes:[OCTMessageAbstract indexesPastBoundsOfVersions:versions]];
+
+    NSData *json = [NSJSONSerialization dataWithJSONObject:versions options:0 error:nil];
+    while (json.length > kMostBytesOfString) {
+        [versions removeObjectAtIndex:0];
+        json = [NSJSONSerialization dataWithJSONObject:versions options:0 error:nil];
+    }
+
+    if (json) {
+        self.earlierVersionsJSON = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+    }
+}
+
+/// The versions kept, the oldest first; none for a value that is no list of them.
+- (NSArray<NSDictionary *> *)earlierVersions
+{
+    NSData *json = [self.earlierVersionsJSON dataUsingEncoding:NSUTF8StringEncoding];
+    NSArray *stored = json.length > 0 ? [NSJSONSerialization JSONObjectWithData:json options:0 error:nil] : nil;
+
+    if (! [stored isKindOfClass:[NSArray class]]) {
+        return @[];
+    }
+
+    NSPredicate *whole = [NSPredicate predicateWithBlock:^BOOL (id version, NSDictionary *bindings) {
+        return [version isKindOfClass:[NSDictionary class]]
+               && [version[kVersionPlace] isKindOfClass:[NSNumber class]]
+               && [version[kVersionText] isKindOfClass:[NSString class]];
+    }];
+    return [stored filteredArrayUsingPredicate:whole];
+}
+
+/// Which of `versions`, the oldest first, go so that the rest keep within kOCTMostEarlierVersions and
+/// kOCTMostEarlierVersionsBytes: the oldest go first, never the message's first words nor the newest.
++ (NSIndexSet *)indexesPastBoundsOfVersions:(NSArray<NSDictionary *> *)versions
+{
+    NSUInteger count = versions.count;
+    NSUInteger bytes = 0;
+
+    for (NSDictionary *version in versions) {
+        bytes += [version[kVersionText] lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+    }
+
+    NSMutableIndexSet *gone = [NSMutableIndexSet indexSet];
+
+    for (NSUInteger index = 0; index + 1 < versions.count; index++) {
+        if (count <= kOCTMostEarlierVersions && bytes <= kOCTMostEarlierVersionsBytes) {
+            break;
+        }
+        if ([versions[index][kVersionFirst] boolValue]) {
+            continue;
+        }
+        [gone addIndex:index];
+        count--;
+        bytes -= [versions[index][kVersionText] lengthOfBytesUsingEncoding:NSUTF8StringEncoding];
+    }
+
+    return gone;
 }
 
 @end

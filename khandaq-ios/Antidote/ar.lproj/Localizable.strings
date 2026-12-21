@@ -400,6 +400,11 @@
 "chat_edit_gone" = "حُذفت هذه الرسالة. بقي نصك في الحقل لترسله رسالة جديدة.";
 "chat_edit_bar_title" = "تعديل الرسالة";
 "message_edited_marker" = "معدلة";
+"air_edit_history_title" = "سجل التعديلات";
+"air_edit_history_original" = "النص الأصلي، %@";
+"air_edit_history_gap" = "لم تُحفظ بعض النسخ بينهما.";
+"air_edit_history_not_kept" = "لم تُحفظ النسخ السابقة من هذه الرسالة على هذا الجهاز.";
+"air_edit_history_copied" = "تم النسخ إلى الحافظة";
 "group_msg_sender_unverified" = "مُعاد من السجل، لم يتم التحقق من المرسل";
 "alert_ok" = "موافق";
 "video_send_preparing" = "جاري تحضير الفيديو...";

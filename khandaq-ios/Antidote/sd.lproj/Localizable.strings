@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "ترميم ٿيل";
 
+"air_edit_history_title" = "ترميم جو رڪارڊ";
+
+"air_edit_history_original" = "اصل پيغام، %@";
+
+"air_edit_history_gap" = "وچ وارا ڪجھ ورزن نه رکيا ويا.";
+
+"air_edit_history_not_kept" = "هن پيغام جا اڳوڻا ورزن هن ڊيوائس تي نه رکيا ويا.";
+
+"air_edit_history_copied" = "ڪلپ بورڊ تي ڪاپي ٿي ويو";
+
 "group_msg_sender_unverified" = "پراڻي رڪارڊ مان ٻين ميمبرن ذريعي مليو، موڪليندڙ جي تصديق ناهي";
 
 /* Delete button */

@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "editada";
 
+"air_edit_history_title" = "Histórico de edições";
+
+"air_edit_history_original" = "Versão original, %@";
+
+"air_edit_history_gap" = "Algumas versões intermediárias não foram mantidas.";
+
+"air_edit_history_not_kept" = "As versões anteriores desta mensagem não foram mantidas neste dispositivo.";
+
+"air_edit_history_copied" = "Copiado para a área de transferência";
+
 "group_msg_sender_unverified" = "Repassada do histórico, remetente não verificado";
 
 /* Delete button */

@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "編集済み";
 
+"air_edit_history_title" = "編集履歴";
+
+"air_edit_history_original" = "元のメッセージ、%@";
+
+"air_edit_history_gap" = "途中の一部のバージョンは保存されていません。";
+
+"air_edit_history_not_kept" = "このメッセージの以前のバージョンは、この端末に保存されていません。";
+
+"air_edit_history_copied" = "クリップボードにコピーしました";
+
 "group_msg_sender_unverified" = "履歴からほかのメンバー経由で受信、送信者は未確認";
 
 /* Delete button */

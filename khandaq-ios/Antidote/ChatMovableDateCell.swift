@@ -17,6 +17,9 @@ protocol ChatMovableDateCellDelegate: class {
     /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on the chip of `emoji` of the
     /// entry: ours with that emoji, or none where the chip holds ours, as a pick in the bar of quick reactions.
     func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String)
+    /// KHANDAQ (inbox #185; design/DESIGN.md, "The history of an edit"): a tap on "edited" of the entry: what the words
+    /// it stands under, a text's or a caption's, said before.
+    func chatMovableDateCellEditedTapped(_ cell: ChatMovableDateCell)
 }
 
 extension ChatMovableDateCellDelegate {
@@ -29,6 +32,8 @@ extension ChatMovableDateCellDelegate {
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {}
     // A screen without reactions takes no tap on a chip.
     func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String) {}
+    // A screen whose messages are never edited shows no "edited".
+    func chatMovableDateCellEditedTapped(_ cell: ChatMovableDateCell) {}
 }
 
 class ChatMovableDateCell: BaseCell {

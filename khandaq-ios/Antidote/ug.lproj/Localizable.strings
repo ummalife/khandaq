@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "تەھرىرلەنگەن";
 
+"air_edit_history_title" = "تەھرىرلەش خاتىرىسى";
+
+"air_edit_history_original" = "ئەسلى ئۇچۇر، %@";
+
+"air_edit_history_gap" = "ئارىلىقتىكى بەزى نەشرلەر ساقلانمىدى.";
+
+"air_edit_history_not_kept" = "بۇ ئۇچۇرنىڭ ئىلگىرىكى نەشرلىرى بۇ ئۈسكۈنىدە ساقلانمىدى.";
+
+"air_edit_history_copied" = "چاپلاش تاختىسىغا كۆچۈرۈلدى";
+
 "group_msg_sender_unverified" = "باشقا ئەزالار خاتىرىدىن يەتكۈزۈپ بەرگەن، يوللىغۇچى دەلىللەنمىگەن";
 
 /* Delete button */

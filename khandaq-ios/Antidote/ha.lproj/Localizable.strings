@@ -442,6 +442,16 @@
 
 "message_edited_marker" = "an gyara";
 
+"air_edit_history_title" = "Tarihin gyare-gyare";
+
+"air_edit_history_original" = "Asalin saƙon, %@";
+
+"air_edit_history_gap" = "Ba a ajiye wasu sigogin da ke tsakani ba.";
+
+"air_edit_history_not_kept" = "Ba a ajiye sigogin wannan saƙo na baya a wannan naʼura ba.";
+
+"air_edit_history_copied" = "An kwafi zuwa allon kwafi";
+
 "group_msg_sender_unverified" = "Membobi sun miƙo daga tarihi, ba a tantance mai aikawa ba";
 
 /* Delete button */

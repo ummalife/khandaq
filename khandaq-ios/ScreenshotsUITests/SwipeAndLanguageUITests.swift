@@ -4924,6 +4924,71 @@ final class SwipeAndLanguageUITests: XCTestCase {
         waitUntilGone(header, timeout: 3)
     }
 
+    // MARK: - The history of an edit (inbox #185)
+
+    /// KHANDAQ (inbox #185, 21.12.2026; design/DESIGN.md, "The history of an edit"): a note of Saved Messages is edited twice
+    /// from its menu, the second time from a press held on its "edited"; a tap on that word opens the sheet with the three
+    /// texts of the note, the newest first; a drag down takes the sheet away, and the word opens it again. Saves the frames
+    /// to $KHANDAQ_UITEST_ARTIFACTS/edit-history-<lang>/.
+    func testTheHistoryOfAnEditWalkScreens() {
+        let lang = ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en"
+        auditDir = Self.artifactsDir + "edit-history-\(lang)/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        openAir()
+        guard let saved = scrollToRow(app.airRow("saved")) else {
+            XCTFail("no row of Saved Messages")
+            return
+        }
+        saved.tap()
+        let texts = ["Bring the carpet", "Bring the carpet and the dates",
+                     "Bring the big carpet, the dates and the tea. We meet at the old gate, by the tree."]
+        send(texts[0])
+        guard let note = lowestTranscriptEntry() else {
+            XCTFail("no note in Saved Messages")
+            return
+        }
+        // Ours stand at the end: on the left in Arabic.
+        let onNote = CGVector(dx: lang == "ar" ? 0.15 : 0.85, dy: 0.75)
+        editNote(texts[0], to: texts[1], from: note.coordinate(withNormalizedOffset: onNote), lang)
+        let edited = app.descendants(matching: .any)["air.entry.edited"].firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 5),
+                      "an edited note has no \"edited\" to tap. Screen was:\n\(app.debugDescription)")
+        auditShot("edited")
+        editNote(texts[1], to: texts[2], from: edited.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), lang)
+        auditShot("edited-twice")
+
+        let sheet = app.descendants(matching: .any)["air.editHistory"]
+        edited.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5),
+                      "a tap on \"edited\" opened no history. Screen was:\n\(app.debugDescription)")
+        auditShot("history")
+        let words = app.textViews.matching(identifier: "air.editHistory.words").allElementsBoundByIndex
+        XCTAssertEqual(words.map { $0.value as? String ?? "" }, Array(texts.reversed()))
+        let title = app.staticTexts[appString("air_edit_history_title", lang)].firstMatch
+        XCTAssertTrue(title.exists, "the sheet has no title")
+        let grip = title.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: 500)))
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 5), "a drag down did not take the sheet away")
+        auditShot("closed")
+        edited.tap()
+        XCTAssertTrue(sheet.waitForExistence(timeout: 5), "\"edited\" did not open the history again")
+    }
+
+    /// Edits our note whose words are `before` from the menu a press held at `place` opens.
+    private func editNote(_ before: String, to after: String, from place: XCUICoordinate, _ lang: String) {
+        place.press(forDuration: 1.2)
+        let edit = app.buttons[appString("chat_edit_action", lang)].firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 3), "the menu of a note of ours offers no Edit")
+        edit.tap()
+        let field = app.textViews["air.chat.field"]
+        waitForKeyboardFocus(field)
+        XCTAssertEqual(field.value as? String, before, "Edit did not put the words into the field")
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: before.count) + after)
+        app.buttons["air.chat.send"].tap()
+        XCTAssertTrue(waitFor(5) { (field.value as? String ?? "") != after }, "the field still holds the edit")
+        XCTAssertTrue(shown(after).waitForExistence(timeout: 5), "the note does not say its new words")
+    }
+
     // MARK: - Swipe
 
     private func checkSwipeBetweenFilters() {

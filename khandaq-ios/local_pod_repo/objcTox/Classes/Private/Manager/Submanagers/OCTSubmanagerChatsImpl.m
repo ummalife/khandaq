@@ -3058,9 +3058,7 @@ serialize:
 
     // update the local row first so the UI reflects the edit immediately (Realm notification → reload)
     [realmManager updateObject:message withBlock:^(OCTMessageAbstract *m) {
-        m.messageText.text = trimmed;
-        m.edited = YES;
-        m.editedTimestamp = (NSTimeInterval)ts;
+        [m applyEditWithText:trimmed editedAt:(NSTimeInterval)ts];
         m.editPending = ! isSaved; // pending until delivered; nothing to deliver in Saved Messages
     }];
 
@@ -3147,9 +3145,7 @@ serialize:
         return;
     }
     [realmManager updateObject:found withBlock:^(OCTMessageAbstract *m) {
-        m.messageText.text = newText;
-        m.edited = YES;
-        m.editedTimestamp = (NSTimeInterval)editTs;
+        [m applyEditWithText:newText editedAt:(NSTimeInterval)editTs];
     }];
 }
 

@@ -47,6 +47,8 @@ extension ChatGroupController {
 
     func albumCell(for album: MediaAlbumLog.Album, dateText: String, indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: ChatAlbumCell.staticReuseIdentifier, for: indexPath) as! ChatAlbumCell
+        // KHANDAQ (inbox #185): a tap on "edited" under the caption and one on a chip of a reaction go through it.
+        cell.delegate = self
         cell.replySwipeDelegate = self
         let model = albumModel(album)
         model.dateString = dateText

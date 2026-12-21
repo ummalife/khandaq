@@ -252,11 +252,12 @@ class ChatGenericFileCell: ChatMovableDateCell {
         // KHANDAQ (#192): files, photos and voice notes take reactions too.
         canBeReacted = true
         bindReactions(fileModel.reactionChips)
-        bubbleView.onReactionsTap = { [weak self] in
+        // KHANDAQ (21.12.2026): a tap on a chip toggles ours with its emoji (the delegate).
+        bubbleView.onReactionTap = { [weak self] emoji in
             guard let cell = self else {
                 return
             }
-            cell.delegate?.chatMovableDateCellReactPressed(cell)
+            cell.delegate?.chatMovableDateCellReactionTapped(cell, emoji: emoji)
         }
 
         let status = entryStatus()

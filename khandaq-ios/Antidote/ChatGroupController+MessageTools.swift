@@ -780,8 +780,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
     }
 
     // KHANDAQ (#192): quick reaction bar for group messages (broadcasts KQ NGC packet 0x43).
-    // Reached from the reaction-chip tap (legacy delegate) — the long-press context menu calls
-    // presentGroupReactionPicker directly.
+    // Reached from the React item of the cell's system menu (reactAction); the long-press context menu calls
+    // presentGroupReactionPicker directly, and a tap on a chip toggles (chatMovableDateCellReactionTapped).
     func chatMovableDateCellReactPressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
         guard let shown = drawnEntry(of: cell)?.message else {
@@ -789,11 +789,26 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): an album's reaction anchors on its item 0.
         let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
-        // KHANDAQ (MSG-07): a tap on the reactions under a message opens no bar where ours cannot go.
+        // KHANDAQ (MSG-07): no bar where ours cannot go.
         guard offersQuickReactions(on: message) else {
             return
         }
         presentGroupReactionPicker(for: message, sourceView: cell)
+    }
+
+    /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on a chip toggles ours with its
+    /// emoji, as a pick in the bar does: ours with that emoji, or none where the chip holds ours; nothing where ours
+    /// cannot go (MSG-07: an observer, a group we left, a private message). An album's reaction anchors on its item 0.
+    func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String) {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return
+        }
+        let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+        guard !message.isInvalidated, offersQuickReactions(on: message) else {
+            return
+        }
+        submanagerGroups.toggleReaction(onGroupMessage: message, emoji: emoji, in: chat)
     }
 
     // KHANDAQ (#208): edit an own group text message via an inline editor, then broadcast (NGC 0x41).

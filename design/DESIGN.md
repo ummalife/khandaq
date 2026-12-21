@@ -780,7 +780,11 @@ its rule in `tokens.json`):
   - **iOS:** `AirEntryMeta.hold` (the chips are its first piece; `spansLines` when they wrap, `widest` the room
     they wrap in), `BubbleView.reactionsStandUnder` and `homeReactions` (the exceptions; the row keeps them under
     the bubble, `AirBubbleEntry`), `AirReactionChipsView.inside` (the look of a chip inside); tests
-    `AirReactionsInBubbleTests` (the cases above, a tap on a chip, chips that come later).
+    `AirReactionsInBubbleTests` (the cases above, a tap on a chip, chips that come later). A tap on a chip toggles
+    ours with its emoji since 21.12.2026, as on Android; until then it opened the bar of the quick reactions
+    (`AirReactionChipsView.chip(at:)`, the delegate's `chatMovableDateCellReactionTapped`; in a group only where ours
+    can go, PARITY MSG-07). A tap off every chip, or on a row being chosen, is the entry's. Tests
+    `AirReactionChipTapTests`, `PersonChipTapTests` and `GroupReactionRightTests`.
 - **Who reacted (groups, inbox #172, 21.12.2026).** In a group a chip says who gave its reaction, and a long press
   on it lists who reacted with what. In a chat with a person nothing of this: the chip keeps its emoji and count,
   its ground already says whether it holds ours, and a long press on it opens the menu of its message (below).

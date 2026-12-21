@@ -172,7 +172,8 @@ class BubbleView: UIView {
     fileprivate var mentionTapRecognizer: UITapGestureRecognizer?
     /// A tap on a member the text names (showText), with the member's key in the group.
     var onMentionTap: ((String) -> Void)?
-    var onReactionsTap: (() -> Void)?
+    /// KHANDAQ (21.12.2026): a tap on a chip of the reactions, with its emoji.
+    var onReactionTap: ((String) -> Void)?
     // KHANDAQ (#100): keep the quote view's tap handler in sync no matter the assignment order.
     // The cell sets onReplyQuoteTap AFTER calling bindReplyQuote, so without this didSet the quote's
     // onTap was left nil (set to the then-nil handler inside bindReplyQuote) and tapping a reply quote
@@ -1313,8 +1314,8 @@ class BubbleView: UIView {
         privateNoteRow.accessibilityIdentifier = "air.entry.privateNote"
 
         reactionsView.isHidden = true
-        reactionsView.onTap = { [weak self] in
-            self?.onReactionsTap?()
+        reactionsView.onChipTap = { [weak self] chip in
+            self?.onReactionTap?(chip.emoji)
         }
 
         [authorLabel, privateNoteRow, forwardedLabel, replyQuoteView, textView].forEach { addSubview($0) }
@@ -2400,8 +2401,9 @@ final class AirReactionChipsView: UIView {
     /// share of a large tile, AirCallStage.avatarInitialsShare, would give 6).
     static let faceInitials: CGFloat = 0.44
 
-    /// A tap anywhere on the chips.
-    var onTap: (() -> Void)?
+    /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on a chip, with the chip
+    /// (chip(at:)), which the screen toggles: ours with its emoji, or none where it holds ours.
+    var onChipTap: ((AirReactionChip) -> Void)?
     /// Whether each line of chips stands at the end edge: under a bubble of ours.
     var endAligned = false {
         didSet {
@@ -2429,12 +2431,15 @@ final class AirReactionChipsView: UIView {
     /// KHANDAQ (inbox #172): the faces of each chip, each a ring of the chip's fill holding the tile; none for a count.
     private var rings: [[UIView]] = []
     private var fontCategory = UIApplication.shared.preferredContentSizeCategory
+    /// The tap on a chip (tapped(_:)).
+    private let chipTap = UITapGestureRecognizer(target: nil, action: nil)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        chipTap.addTarget(self, action: #selector(tapped(_:)))
+        addGestureRecognizer(chipTap)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -2665,7 +2670,31 @@ final class AirReactionChipsView: UIView {
         return rings
     }
 
-    @objc private func tapped() {
-        onTap?()
+    /// KHANDAQ (21.12.2026): the chip a tap at `point` (in this view) is on: the one whose plate holds it, or the
+    /// half of the gap next to it; nil off every chip.
+    func chip(at point: CGPoint) -> AirReactionChip? {
+        let half = AirReactionChipsView.gap / 2
+        let under = plates.indices.first { plates[$0].frame.insetBy(dx: -half, dy: -half).contains(point) }
+        guard let index = under, index < chips.count else {
+            return nil
+        }
+        return chips[index]
+    }
+
+    /// KHANDAQ (21.12.2026): the chips take a tap on a chip only, and none on a row being chosen (Select): any other
+    /// tap goes on to the entry, which there chooses the row.
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard gestureRecognizer.view === self, gestureRecognizer is UITapGestureRecognizer else {
+            return super.gestureRecognizerShouldBegin(gestureRecognizer)
+        }
+        let row = sequence(first: self as UIView, next: { $0.superview }).first { $0 is UITableViewCell }
+        return (row as? UITableViewCell)?.isEditing != true && chip(at: gestureRecognizer.location(in: self)) != nil
+    }
+
+    @objc private func tapped(_ recognizer: UITapGestureRecognizer) {
+        guard let chip = chip(at: recognizer.location(in: self)) else {
+            return
+        }
+        onChipTap?(chip)
     }
 }

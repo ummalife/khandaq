@@ -494,3 +494,64 @@ final class AirReactionFacesTests: XCTestCase {
         return view
     }
 }
+
+/// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap is on the chip whose plate holds it,
+/// or on the one next to the half of the gap it falls in; off every chip it is on none. The screen toggles ours with
+/// the emoji of the chip (PersonChipTapTests, GroupReactionRightTests).
+final class AirReactionChipTapTests: XCTestCase {
+    func testATapIsOnTheChipUnderItOrNone() throws {
+        let thumbs = AirReactionChip(emoji: "👍", count: 2, own: true)
+        let heart = AirReactionChip(emoji: "❤️", count: 1, own: false)
+        let view = AirReactionChipsView()
+        view.inside = true
+        view.bind([thumbs, heart])
+        view.frame = CGRect(origin: .zero, size: view.intrinsicContentSize)
+        view.layoutIfNeeded()
+        let plates = view.shownPlates
+        XCTAssertEqual(plates.count, 2)
+        let line = plates[0].frame.midY
+        XCTAssertEqual(view.chip(at: CGPoint(x: plates[0].frame.midX, y: line)), thumbs)
+        XCTAssertEqual(view.chip(at: CGPoint(x: plates[1].frame.midX, y: line)), heart)
+        XCTAssertEqual(view.chip(at: CGPoint(x: plates[0].frame.maxX + 1, y: line)), thumbs,
+                       "the gap's first half is not the first chip's")
+        XCTAssertEqual(view.chip(at: CGPoint(x: plates[1].frame.minX - 1, y: line)), heart,
+                       "the gap's second half is not the second chip's")
+        XCTAssertNil(view.chip(at: CGPoint(x: plates[1].frame.maxX + AirReactionChipsView.gap, y: line)),
+                     "a tap past the chips is on one")
+    }
+
+    /// The chips take a tap on a chip only, and none on a row being chosen: there the row takes it and is chosen.
+    func testTheChipsTakeATapOnAChipOnlyAndNoneOnARowBeingChosen() throws {
+        let view = AirReactionChipsView()
+        view.inside = true
+        view.bind([AirReactionChip(emoji: "👍", count: 2, own: true)])
+        let row = UITableViewCell(style: .default, reuseIdentifier: nil)
+        row.frame = CGRect(x: 0, y: 0, width: 320, height: 60)
+        row.contentView.addSubview(view)
+        view.frame = CGRect(origin: CGPoint(x: 8, y: 8), size: view.intrinsicContentSize)
+        view.layoutIfNeeded()
+        let plate = try XCTUnwrap(view.shownPlates.first)
+        let tap = TapAtPoint(target: nil, action: nil)
+        view.addGestureRecognizer(tap)
+
+        tap.point = CGPoint(x: plate.frame.midX, y: plate.frame.midY)
+        XCTAssertTrue(view.gestureRecognizerShouldBegin(tap), "a tap on a chip is not the chips'")
+        tap.point = CGPoint(x: plate.frame.maxX + AirReactionChipsView.gap, y: plate.frame.midY)
+        XCTAssertFalse(view.gestureRecognizerShouldBegin(tap), "a tap off every chip is the chips'")
+
+        tap.point = CGPoint(x: plate.frame.midX, y: plate.frame.midY)
+        row.setEditing(true, animated: false)
+        XCTAssertFalse(view.gestureRecognizerShouldBegin(tap), "a tap on a row being chosen is the chips'")
+        row.setEditing(false, animated: false)
+        XCTAssertTrue(view.gestureRecognizerShouldBegin(tap))
+    }
+}
+
+/// A tap at `point`, wherever it is asked.
+private final class TapAtPoint: UITapGestureRecognizer {
+    var point = CGPoint.zero
+
+    override func location(in view: UIView?) -> CGPoint {
+        return point
+    }
+}

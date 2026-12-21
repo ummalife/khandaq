@@ -37,11 +37,12 @@ class ChatBaseTextCell: ChatMovableDateCell {
         shownLocationKey = nil
         bubbleView.bindReplyQuote(textModel.replyMeta, theme: theme, inGroup: textModel.inGroup)
         bubbleView.onReplyQuoteTap = textModel.onReplyQuoteTap
-        // KHANDAQ (#192): reaction chips + tap-to-toggle (opens the quick bar via the delegate)
+        // KHANDAQ (#192): reaction chips. KHANDAQ (21.12.2026): a tap on a chip toggles ours with its emoji (the
+        // delegate), as on Android; it opened the bar of quick reactions.
         bubbleView.bindReactions(textModel.reactionChips)
-        bubbleView.onReactionsTap = { [weak self] in
+        bubbleView.onReactionTap = { [weak self] emoji in
             guard let cell = self else { return }
-            cell.delegate?.chatMovableDateCellReactPressed(cell)
+            cell.delegate?.chatMovableDateCellReactionTapped(cell, emoji: emoji)
         }
 
         if textModel.hasLocation,

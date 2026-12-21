@@ -14,6 +14,9 @@ protocol ChatMovableDateCellDelegate: class {
     func chatMovableDateCellReactPressed(_ cell: ChatMovableDateCell)
     func chatMovableDateCellEditPressed(_ cell: ChatMovableDateCell)
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell)
+    /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on the chip of `emoji` of the
+    /// entry: ours with that emoji, or none where the chip holds ours, as a pick in the bar of quick reactions.
+    func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String)
 }
 
 extension ChatMovableDateCellDelegate {
@@ -24,6 +27,8 @@ extension ChatMovableDateCellDelegate {
     func chatMovableDateCellEditPressed(_ cell: ChatMovableDateCell) {}
     // KHANDAQ (#G5): default no-op so delegates without pin keep compiling
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {}
+    // A screen without reactions takes no tap on a chip.
+    func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String) {}
 }
 
 class ChatMovableDateCell: BaseCell {

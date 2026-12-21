@@ -2521,6 +2521,21 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         presentReactionPicker(for: message, sourceView: cell)
     }
 
+    /// KHANDAQ (21.12.2026; design/DESIGN.md, "Reactions inside the bubble"): a tap on a chip toggles ours with its
+    /// emoji, as a pick in the bar does: ours with that emoji, or none where the chip holds ours. An album's reaction
+    /// anchors on its item 0.
+    func chatMovableDateCellReactionTapped(_ cell: ChatMovableDateCell, emoji: String) {
+        // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
+        guard let shown = drawnEntry(of: cell)?.message else {
+            return
+        }
+        let message = (cell is ChatAlbumCell ? album(anchoredAt: shown)?.replyTarget : nil) ?? shown
+        guard !message.isInvalidated else {
+            return
+        }
+        submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
+    }
+
     func presentReactionPicker(for message: OCTMessageAbstract, sourceView: UIView) {
         showReactionBar(for: message, cell: sourceView)
     }

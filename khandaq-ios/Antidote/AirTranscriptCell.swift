@@ -781,6 +781,7 @@ extension AirEntryTextCell {
             entryElement.accessibilityValue = spokenValue
             entryElement.accessibilityHint = accessibilityHint
             entryElement.accessibilityTraits = accessibilityTraits
+            entryElement.accessibilityCustomActions = accessibilityCustomActions
             entryElement.accessibilityFrameInContainerSpace = bounds
             return [entryElement, authorLabel]
         }

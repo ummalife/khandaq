@@ -1633,6 +1633,154 @@ final class GroupReactionRightTests: XCTestCase, GroupScreenTesting {
 }
 
 /**
+ KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): in a group a reaction that at most three chose shows
+ their faces on its chip, yours first, and a screen reader hears their names; one that four chose shows its count. A
+ long press on the chips lists who reacted with what, under the title Who reacted, you on top, then the others in the
+ order of the chips, and opens no menu; beside the chips the long press opens the menu, as before. A screen reader
+ offers Who reacted on an entry with reactions, and on no other.
+ */
+final class GroupWhoReactedTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private let aminaKey = String(repeating: "3C", count: 32)
+    private let bilalKey = String(repeating: "B1", count: 32)
+    /// Four who are no members the group lists now.
+    private let gone = ["C1", "C2", "C3", "C4"].map { String(repeating: $0, count: 32) }
+    private var ours: OCTMessageAbstract?
+
+    override func tearDown() {
+        window?.rootViewController?.presentedViewController?.dismiss(animated: false)
+        screen?.reactionPopup.dismiss(animated: false)
+        closeGroupScreen()
+        ours = nil
+        super.tearDown()
+    }
+
+    func testAReactionOfUpToThreeShowsTheirFacesYoursFirstAndOneOfFourItsCount() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let chips = try shownChips(of: theirs, in: screen)
+        XCTAssertEqual(chips.chips.map { $0.emoji }, ["👍", "❤️"])
+        let faces = chips.chips[0].faces
+        XCTAssertEqual(faces.map { $0.isYou }, [true, false, false], "yours is not the first face")
+        XCTAssertEqual(faces.map { $0.actor }, [ChatReactionsFormat.ownActor, aminaKey, bilalKey])
+        XCTAssertEqual(faces.dropFirst().map { $0.name }, ["Amina", "Bilal"])
+        XCTAssertTrue(chips.chips[1].faces.isEmpty, "four faces on one chip")
+        XCTAssertEqual(chips.shownFaces.map { $0.count }, [3, 0])
+        let names = [String(localized: "air_you"), NameDisplay.spokenName("Amina"), NameDisplay.spokenName("Bilal")]
+        XCTAssertEqual(chips.spokenText, (["👍"] + names).joined(separator: ", ") + "  ❤️ 4")
+    }
+
+    func testALongPressOnTheChipsListsWhoReactedWithWhatYouOnTopAndOpensNoMenu() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let table = try XCTUnwrap(screen.tableView)
+        let chips = try shownChips(of: theirs, in: screen)
+        let plate = try XCTUnwrap(chips.shownPlates.last)
+        screen.longPressOnGroupTable(HeldPress(at: plate.convert(CGPoint(x: plate.bounds.midX, y: plate.bounds.midY), to: table)))
+        let list = try presentedList()
+        XCTAssertFalse(screen.reactionPopup.isVisible, "the menu opened with the list")
+
+        XCTAssertEqual(list.rows.map { $0.face.isYou }, [true] + Array(repeating: false, count: 6), "you are not on top")
+        XCTAssertEqual(list.rows.map { $0.emoji }, ["👍", "👍", "👍", "❤️", "❤️", "❤️", "❤️"])
+        XCTAssertEqual(list.rows.dropFirst().map { $0.face.name },
+                       ["Amina", "Bilal"] + gone.map { NameDisplay.member(raw: nil, publicKey: $0) })
+        list.loadViewIfNeeded()
+        XCTAssertEqual(list.shownTitle, String(localized: "air_reaction_who_reacted"))
+        XCTAssertEqual(list.rowViews.count, 7)
+        XCTAssertEqual(list.rowViews.first?.shownName, String(localized: "air_you"))
+        XCTAssertEqual(list.rowViews.first?.accessibilityLabel, String(localized: "air_you") + ", 👍")
+        XCTAssertEqual(list.rowViews.dropFirst().first?.shownName, "Amina")
+    }
+
+    func testALongPressBesideTheChipsOpensTheMenuAsBefore() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let table = try XCTUnwrap(screen.tableView)
+        let cell = try shownCell(of: theirs, in: screen)
+        let bubble = try XCTUnwrap((cell as? ChatEditable)?.menuTargetRect(), "the entry has no bubble")
+        let onWords = CGPoint(x: bubble.minX + KQSpace.x12, y: bubble.minY + KQSpace.x12)
+        XCTAssertNil(AirReactionChipsView.pressed(in: cell, at: onWords), "the words are under the chips")
+        screen.longPressOnGroupTable(HeldPress(at: table.convert(onWords, from: cell)))
+        settle(for: 0.3)
+        XCTAssertTrue(screen.reactionPopup.isVisible, "the menu did not open")
+        XCTAssertNil(window?.rootViewController?.presentedViewController, "the list opened beside the chips")
+    }
+
+    /// The entry is one element to a screen reader and its chips none: Who reacted is an action of the entry, on the
+    /// element it reads, and opens the list; an entry without reactions offers none.
+    func testAScreenReaderOffersWhoReactedOnAnEntryWithReactionsOnly() throws {
+        let theirs = try openGroup()
+        let screen = try XCTUnwrap(self.screen)
+        let cell = try shownCell(of: theirs, in: screen)
+        let action = try XCTUnwrap(cell.whoReactedAction, "the entry offers no Who reacted")
+        XCTAssertEqual(action.name, String(localized: "air_reaction_who_reacted"))
+        let read = (cell.accessibilityElements?.first as? NSObject) ?? cell
+        XCTAssertTrue(read.accessibilityCustomActions?.contains { $0 === action } ?? false,
+                      "the element a screen reader reads does not offer it")
+        XCTAssertNil(try shownCell(of: try XCTUnwrap(ours), in: screen).whoReactedAction, "an entry without reactions offers it")
+
+        XCTAssertTrue(action.actionHandler?(action) ?? false)
+        let list = try presentedList()
+        XCTAssertEqual(list.rows.count, 7)
+    }
+
+    // MARK: - Helpers
+
+    /// A group with Amina and Bilal, a text of ours without reactions, and a text of Bilal's: Amina, you and Bilal chose
+    /// 👍, four who left ❤️.
+    private func openGroup() throws -> OCTMessageAbstract {
+        let (chat, realmManager) = try group()
+        for (peerId, name, key) in [(Int32(3), "Amina", aminaKey), (Int32(7), "Bilal", bilalKey)] {
+            let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+            peer.chatUniqueIdentifier = chat.uniqueIdentifier
+            peer.peerId = peerId
+            peer.peerName = name
+            peer.peerPublicKeyHex = key
+            realmManager.add(peer)
+        }
+        ours = try store("See you at six", at: lastRead - 20, in: chat, realmManager, messageId: 41)
+        let theirs = try store("Fine by me", at: lastRead - 10, in: chat, realmManager, peer: 7, messageId: 42)
+        let reactions: [[String: Any]] = [["e": "👍", "p": [aminaKey, ChatReactionsFormat.ownActor, bilalKey]],
+                                          ["e": "❤️", "p": gone]]
+        let json = try JSONSerialization.data(withJSONObject: reactions)
+        try inOneWrite(realmManager) {
+            theirs.reactionsJSON = String(data: json, encoding: .utf8)
+        }
+        _ = try open(chat, realmManager, groups: OCTSubmanagerGroupsMock())
+        settle(for: 0.6)
+        return theirs
+    }
+
+    /// The list of who reacted, once UIKit shows it.
+    private func presentedList(file: StaticString = #file, line: UInt = #line) throws -> AirWhoReactedController {
+        waitOnTheState("the list of who reacted opens", within: 5, {
+            self.window?.rootViewController?.presentedViewController is AirWhoReactedController
+        }, file: file, line: line)
+        return try XCTUnwrap(window?.rootViewController?.presentedViewController as? AirWhoReactedController,
+                             file: file, line: line)
+    }
+
+    /// The cell of `message` as the table shows it.
+    private func shownCell(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> ChatMovableDateCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let indexPath = IndexPath(row: try row(of: message, in: screen).display, section: 0)
+        table.scrollToRow(at: indexPath, at: .middle, animated: false)
+        table.layoutIfNeeded()
+        return try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell, "the entry is not on the screen")
+    }
+
+    /// The chips the entry of `message` shows.
+    private func shownChips(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirReactionChipsView {
+        let cell = try shownCell(of: message, in: screen)
+        return try XCTUnwrap(AirReactionChipsView.shown(in: cell).first, "the entry shows no chips")
+    }
+}
+
+/**
  KHANDAQ (GRP-19, docs/GROUP-SETTINGS.md section 8, 14.12.2026): nothing goes from the chat of a group we left, as on
  Android (HelperGroup.group_takes_our_messages, #1510) and the desktop. Its menu offers no Reply, no Edit and no quick
  reaction, privately neither; a swipe and the other ways of Reply and Edit start nothing; Delete takes ours from this

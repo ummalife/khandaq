@@ -1605,6 +1605,8 @@ extension ChatGroupController: UITableViewDataSource {
         let cell = entryCell(entry, at: indexPath, in: tableView)
         // KHANDAQ (TF 143033): an action on the row finds its message again by this id (drawnEntry(of:)).
         noteDrawn(cell, as: entry.message.uniqueIdentifier)
+        // KHANDAQ (inbox #172): a screen reader offers Who reacted where the row shows reactions.
+        offerWhoReacted(on: cell)
         return cell
     }
 
@@ -1672,7 +1674,8 @@ extension ChatGroupController: UITableViewDataSource {
         model.dateSeparator = daySeparatorString(forDisplayIndex: indexPath.row)
         // KHANDAQ (ideas 1): the "Unread messages" band over the first unread message.
         model.unreadSeparator = unreadBand.marks(message.uniqueIdentifier)
-        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys)
+        // KHANDAQ (inbox #172): with the faces of up to three who chose a reaction (facedChips).
+        model.reactionChips = facedChips(ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys))
         // KHANDAQ (#208/#H2): «edited» is a small dim suffix drawn by the cell, not appended text.
         model.edited = message.edited
         model.timeText = dateText
@@ -2401,7 +2404,7 @@ private extension ChatGroupController {
         // KHANDAQ (redesign stage 3, E8): in the language chosen in the app, which ByteCountFormatter ignores.
         model.fileSize = AirByteSize.text(messageFile.fileSize)
         model.fileUTI = inferredFileUTI(for: messageFile)
-        model.reactionChips = ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys)
+        model.reactionChips = facedChips(ChatReactionsFormat.chips(from: message.reactionsJSON, hiding: hiddenKeys))
         // KHANDAQ (redesign stage 3, E8): the preview box takes its size before the image loads, so the
         // row sizes itself once; the bar starts where the transfer is.
         model.previewSize = inlinePreviewSize(for: message)

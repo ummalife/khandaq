@@ -598,6 +598,7 @@
 "alert_create" = "创建";
 "media_file_unavailable" = "文件不可用";
 "chat_react_action" = "回应";
+"air_reaction_who_reacted" = "谁回应了";
 "settings_language" = "语言";
 "settings_language_title" = "应用语言";
 /* KHANDAQ (task 19C, SET-07): the first choice of the language, as on Android and the desktop. */

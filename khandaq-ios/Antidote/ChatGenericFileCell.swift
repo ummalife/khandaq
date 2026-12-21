@@ -742,6 +742,8 @@ extension ChatGenericFileCell {
     override var accessibilityElements: [Any]? {
         get {
             summaryElement.accessibilityFrameInContainerSpace = bounds
+            // KHANDAQ (inbox #172): the entry offers what the row does (ChatMovableDateCell.whoReactedAction).
+            summaryElement.accessibilityCustomActions = accessibilityCustomActions
             var elements: [Any] = [summaryElement]
             if entry.authorLabel.opensMember {
                 elements.append(entry.authorLabel)

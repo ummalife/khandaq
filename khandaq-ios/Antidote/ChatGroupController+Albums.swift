@@ -76,8 +76,9 @@ extension ChatGroupController {
         }
         // KHANDAQ (task 24): an edited caption says so.
         model.captionEdited = album.caption?.edited ?? false
-        model.reactionChips = MediaAlbum.mergedChips((album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON },
-                                                     hiding: AirHiddenMembers.keys())
+        // KHANDAQ (inbox #172): with the faces of up to three who chose a reaction (facedChips).
+        let reactions = (album.itemsHere + (album.caption.map { [$0] } ?? [])).map { $0.reactionsJSON }
+        model.reactionChips = facedChips(MediaAlbum.mergedChips(reactions, hiding: AirHiddenMembers.keys()))
         // An album sent as a reply carries the reply on item 0 (section 5.1).
         let first = album.replyTarget
         model.replyMeta = MessageReplyHelper.namedHere(

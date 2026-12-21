@@ -998,3 +998,159 @@ final class AirOptionRow: UIControl {
         valueLabel.textAlignment = under ? .natural : (rightToLeft ? .left : .right)
     }
 }
+
+// MARK: - Who reacted
+
+/// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): who reacted to an entry of a group, and with what;
+/// a long press on its chips opens it, and a screen reader's Who reacted on the entry. The app's sheet (the grabber,
+/// radius `sheet`, on `raised`): the title "Who reacted", and under it one card with a row a reaction: yours first,
+/// then the others in the order of the chips and, under one emoji, in the order they chose it. A row is the kit's
+/// member row (the tile of a row, with their photo where the group shows one, else their initials in their tone; the
+/// name, "You" for yours) with the emoji at its end. A long list scrolls under the title. Nothing in it opens or
+/// changes anything; it closes as any sheet does.
+final class AirWhoReactedController: UIViewController {
+    struct Row: Equatable {
+        let face: AirReactionFace
+        let emoji: String
+    }
+
+    let rows: [Row]
+    /// The rows as the sheet shows them, in their order.
+    private(set) var rowViews: [AirWhoReactedRow] = []
+    private let titleLabel = AirKit.heading(String(localized: "air_reaction_who_reacted"))
+    private let scroll = UIScrollView()
+    private let card = AirKit.card()
+
+    init(rows: [Row]) {
+        self.rows = rows
+        super.init(nibName: nil, bundle: nil)
+
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = KQRadius.sheet
+            if #available(iOS 16.0, *) {
+                // As tall as the list, up to the large sheet; a longer list scrolls.
+                sheet.detents = [.custom { [weak self] context in
+                    return min(self?.fittingHeight() ?? context.maximumDetentValue, context.maximumDetentValue)
+                }, .large()]
+            }
+            else {
+                sheet.detents = [.medium(), .large()]
+            }
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.raised
+        view.accessibilityIdentifier = "air.group.reactions"
+
+        rowViews = rows.map { AirWhoReactedRow(row: $0) }
+        AirKit.addRowHairlines(rowViews)
+        let list = AirKit.column(rowViews, spacing: 0)
+        card.addSubview(list)
+        list.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+
+        scroll.alwaysBounceVertical = false
+        view.addSubview(titleLabel)
+        view.addSubview(scroll)
+        scroll.addSubview(card)
+        titleLabel.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x24)
+            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+        }
+        scroll.snp.makeConstraints {
+            $0.top.equalTo(titleLabel.snp.bottom).offset(KQSpace.x12)
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+        card.snp.makeConstraints {
+            $0.top.equalTo(scroll.contentLayoutGuide)
+            $0.bottom.equalTo(scroll.contentLayoutGuide).offset(-KQSpace.x24)
+            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+        }
+        // Nothing scrolls sideways.
+        scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor).isActive = true
+    }
+
+    /// The title over the list, for the tests.
+    var shownTitle: String? {
+        return titleLabel.text
+    }
+
+    /// The height of the title and the whole list with their margins, at the width of the sheet.
+    private func fittingHeight() -> CGFloat {
+        loadViewIfNeeded()
+        let sheetWidth = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+        let width = sheetWidth - view.safeAreaInsets.left - view.safeAreaInsets.right - 2 * KQSpace.x16
+        let fitting = CGSize(width: width, height: UILayoutFittingCompressedSize.height)
+        let titleHeight = titleLabel.systemLayoutSizeFitting(fitting, withHorizontalFittingPriority: .required,
+                                                             verticalFittingPriority: .fittingSizeLevel).height
+        let cardHeight = card.systemLayoutSizeFitting(fitting, withHorizontalFittingPriority: .required,
+                                                      verticalFittingPriority: .fittingSizeLevel).height
+        return KQSpace.x24 + titleHeight + KQSpace.x12 + cardHeight + KQSpace.x24
+    }
+}
+
+/// One reaction in the list of who reacted (AirWhoReactedController): the kit's member row, the row's 10 by 14, the tile
+/// of a row (44), the name of a person ("You" for yours), and the emoji at the end. VoiceOver hears "name, emoji".
+final class AirWhoReactedRow: UIView {
+    let row: AirWhoReactedController.Row
+    private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
+    private let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 2)
+    private let emojiLabel = AirKit.label(.heading, lines: 1)
+
+    init(row: AirWhoReactedController.Row) {
+        self.row = row
+        super.init(frame: .zero)
+        let face = row.face
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitStaticText
+        accessibilityIdentifier = face.isYou ? "air.group.reaction.self" : "air.group.reaction"
+
+        tile.configure(style: face.style, photo: face.photo)
+        nameLabel.text = face.isYou ? String(localized: "air_you") : face.name
+        nameLabel.lineBreakMode = .byTruncatingTail
+        nameLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        emojiLabel.text = row.emoji
+        emojiLabel.setContentHuggingPriority(.required, for: .horizontal)
+        emojiLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        accessibilityLabel = [nameLabel.text ?? "", row.emoji].joined(separator: ", ")
+
+        let line = UIStackView(arrangedSubviews: [tile, nameLabel, emojiLabel])
+        line.axis = .horizontal
+        line.alignment = .center
+        line.spacing = KQSpace.x12
+        line.isUserInteractionEnabled = false
+        addSubview(line)
+        line.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
+        }
+        tile.snp.makeConstraints {
+            $0.size.equalTo(KQSize.tileRow)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The name as the row says it, for the tests.
+    var shownName: String? {
+        return nameLabel.text
+    }
+}

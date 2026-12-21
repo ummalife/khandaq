@@ -865,6 +865,15 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         guard let shownMessage = drawnEntry(of: cell)?.message else {
             return
         }
+        // KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): a long press on the chips of the reactions
+        // says who reacted, with what; anywhere else on the entry it opens the menu, as before.
+        if let chips = AirReactionChipsView.pressed(in: cell, at: cell.convert(point, from: tableView)) {
+            if #available(iOS 10.0, *) {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            }
+            presentWhoReacted(chips)
+            return
+        }
         // KHANDAQ (media albums, DESIGN-media-albums.md 5.4): the menu of an album reacts on its item 0.
         let message = (cell is ChatAlbumCell ? albumLog.album(anchoredAt: shownMessage)?.replyTarget : nil) ?? shownMessage
         guard !message.groupSystemMessage else {
@@ -1082,5 +1091,93 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
             return
         }
         GroupReport(chat: chat, message: message, groups: submanagerGroups).present(from: self)
+    }
+
+    // MARK: Who reacted
+
+    /// KHANDAQ (inbox #172): a screen reader offers Who reacted on an entry that shows reactions, as a long press on its
+    /// chips opens the list; nothing on an entry without.
+    func offerWhoReacted(on row: UITableViewCell) {
+        guard let cell = row as? ChatMovableDateCell else {
+            return
+        }
+        guard !AirReactionChipsView.shown(in: cell).isEmpty else {
+            cell.whoReactedAction = nil
+            return
+        }
+        let name = String(localized: "air_reaction_who_reacted")
+        cell.whoReactedAction = UIAccessibilityCustomAction(name: name) { [weak self, weak cell] _ in
+            guard let self = self, let cell = cell, let chips = AirReactionChipsView.shown(in: cell).first?.chips else {
+                return false
+            }
+            self.presentWhoReacted(chips)
+            return true
+        }
+    }
+
+    /// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): `chips` with the faces of those who chose each,
+    /// on a chip that at most ChatReactionsFormat.facesAtMost chose; one more chose shows its count, as before.
+    func facedChips(_ chips: [AirReactionChip]) -> [AirReactionChip] {
+        return chips.map { chip in
+            guard (1...ChatReactionsFormat.facesAtMost).contains(chip.actors.count) else {
+                return chip
+            }
+            var faced = chip
+            var seen = Set<String>()
+            let faces = chip.actors.map { reactionFace(for: $0) }.filter { seen.insert($0.actor).inserted }
+            // You first, then the others in the order they chose it.
+            faced.faces = faces.filter { $0.isYou } + faces.filter { !$0.isYou }
+            return faced
+        }
+    }
+
+    /// Whether `actor` of a reaction here is you: our own marker, or your key in the group.
+    func isYouInReactions(_ actor: String) -> Bool {
+        if actor == ChatReactionsFormat.ownActor {
+            return true
+        }
+        guard let selfKey = AirGroupMembers.selfKey(in: groupMembers), !actor.isEmpty else {
+            return false
+        }
+        return actor.caseInsensitiveCompare(selfKey) == .orderedSame
+    }
+
+    /// The face of `actor` of a reaction here, as the dossier's members list draws them: you by your own tile; a member
+    /// by their name, with the photo of their contact where you exchanged IDs, else their initials in their tone; one
+    /// the group lists no more by the label of their key.
+    func reactionFace(for actor: String) -> AirReactionFace {
+        if isYouInReactions(actor) {
+            let name = groupMembers.first(where: { $0.isSelf })?.name ?? NameDisplay.own(submanagerUser?.userName())
+            return AirReactionFace(actor: ChatReactionsFormat.ownActor, name: name, isYou: true,
+                                   style: .me(initials: AirInitials.from(name)), photo: nil)
+        }
+        let key = actor.uppercased()
+        let member = groupMembers.first { !$0.publicKey.isEmpty && $0.publicKey.caseInsensitiveCompare(key) == .orderedSame }
+        let name = member?.name ?? NameDisplay.member(raw: nil, publicKey: key)
+        return AirReactionFace(actor: key, name: name, isYou: false,
+                               style: .person(initials: AirInitials.from(name), tone: AirTone.index(for: member?.toneKey ?? key)),
+                               photo: groupMemberPhotos.photo(forMember: key))
+    }
+
+    /// The list of who reacted to the entry whose chips are `chips`, with what (AirWhoReactedController): you on top,
+    /// then the others. With the keyboard up it goes down first.
+    func presentWhoReacted(_ chips: [AirReactionChip]) {
+        let rows = ChatReactionsFormat.whoReacted(chips, isYou: isYouInReactions).map {
+            AirWhoReactedController.Row(face: reactionFace(for: $0.actor), emoji: $0.emoji)
+        }
+        guard !rows.isEmpty, presentedViewController == nil else {
+            return
+        }
+        let list = AirWhoReactedController(rows: rows)
+        guard isKeyboardShown else {
+            present(list, animated: true)
+            return
+        }
+        putKeyboardAway { [weak self] in
+            guard let self = self, self.view.window != nil, self.presentedViewController == nil else {
+                return
+            }
+            self.present(list, animated: true)
+        }
     }
 }

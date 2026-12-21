@@ -2364,6 +2364,22 @@ private final class ChatMenuFadeView: UIView {
     }
 }
 
+/// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): one of those who chose a reaction in a group, as
+/// a chip and the list of who reacted show them: their name and their tile, with their photo where the group shows one.
+struct AirReactionFace: Equatable {
+    /// The actor in reactionsJSON: ChatReactionsFormat.ownActor for you, else the member's key, upper case.
+    let actor: String
+    let name: String
+    let isYou: Bool
+    let style: AirTileView.Style
+    let photo: UIImage?
+
+    static func == (lhs: AirReactionFace, rhs: AirReactionFace) -> Bool {
+        return lhs.actor == rhs.actor && lhs.name == rhs.name && lhs.isYou == rhs.isYou && lhs.style == rhs.style
+            && lhs.photo === rhs.photo
+    }
+}
+
 /// KHANDAQ (0.2.61): the reactions under an entry as chips: each emoji with its count once more than one person chose it,
 /// in the caption and ink. KHANDAQ (owner, 01.12.2026, bubbles): pills under the bubble without a line around them, on the
 /// fill of another person's bubble, ours on the fill of our own; from the start edge of the bubble, or at its end edge
@@ -2374,6 +2390,15 @@ final class AirReactionChipsView: UIView {
     static let insidePadding = KQSpace.x10
     static let verticalPadding = KQSpace.x4
     static let gap = KQSpace.x4
+    /// KHANDAQ (inbox #172): the side of a face on a chip (`icon-small`), whatever the text size, as a tile keeps its side.
+    static let faceSide = KQSize.iconSmall
+    /// The ring of the chip's fill around each face (`stroke-strong`), cut out of the face under it.
+    static let faceRing = KQStroke.strong
+    /// How far each face after the first lies under the one before it.
+    static let faceOverlap = KQSpace.x4
+    /// The letters of a face without a photo as a share of its side: 7 of 16, the least that still reads (the call's
+    /// share of a large tile, AirCallStage.avatarInitialsShare, would give 6).
+    static let faceInitials: CGFloat = 0.44
 
     /// A tap anywhere on the chips.
     var onTap: (() -> Void)?
@@ -2401,6 +2426,8 @@ final class AirReactionChipsView: UIView {
     private(set) var chips: [AirReactionChip] = []
     private var plates: [UIView] = []
     private var labels: [UILabel] = []
+    /// KHANDAQ (inbox #172): the faces of each chip, each a ring of the chip's fill holding the tile; none for a count.
+    private var rings: [[UIView]] = []
     private var fontCategory = UIApplication.shared.preferredContentSizeCategory
 
     override init(frame: CGRect) {
@@ -2426,7 +2453,7 @@ final class AirReactionChipsView: UIView {
 
     /// How tall one line of chips is: 0 with none.
     var lineHeight: CGFloat {
-        return labels.map { plateSize(for: $0).height }.max() ?? 0
+        return labels.indices.map { plateSize(at: $0).height }.max() ?? 0
     }
 
     func bind(_ newChips: [AirReactionChip]) {
@@ -2434,17 +2461,22 @@ final class AirReactionChipsView: UIView {
             plates.forEach { $0.removeFromSuperview() }
             plates = []
             labels = []
+            rings = []
             for chip in newChips {
                 let plate = UIView()
                 plate.isUserInteractionEnabled = false
                 let label = UILabel()
-                label.text = chip.text
+                label.text = chip.shownText
                 label.textAlignment = .center
                 label.isAccessibilityElement = false
                 plate.addSubview(label)
+                // KHANDAQ (inbox #172): the faces after the emoji, the first one over the others.
+                let faces = chip.faces.map(AirReactionChipsView.ring)
+                faces.reversed().forEach { plate.addSubview($0) }
                 addSubview(plate)
                 plates.append(plate)
                 labels.append(label)
+                rings.append(faces)
             }
             chips = newChips
             accessibilityLabel = spokenText
@@ -2468,7 +2500,7 @@ final class AirReactionChipsView: UIView {
     }
 
     private func flow(width: CGFloat) -> (frames: [CGRect], size: CGSize) {
-        return AirReactionFlow.layout(labels.map { plateSize(for: $0) },
+        return AirReactionFlow.layout(labels.indices.map { plateSize(at: $0) },
                                       width: width,
                                       gap: AirReactionChipsView.gap,
                                       endAligned: endAligned,
@@ -2478,12 +2510,30 @@ final class AirReactionChipsView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         let frames = flow(width: bounds.width).frames
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         for (index, frame) in frames.enumerated() where index < plates.count {
             let plate = plates[index]
             plate.frame = frame
             // A plain fill with a radius and nothing to clip: drawn in one pass.
             plate.layer.cornerRadius = min(KQRadius.round, frame.height / 2)
-            labels[index].frame = plate.bounds.insetBy(dx: padding, dy: 0)
+            let faces = rings[index]
+            guard !faces.isEmpty else {
+                labels[index].frame = plate.bounds.insetBy(dx: padding, dy: 0)
+                continue
+            }
+            // KHANDAQ (inbox #172): the emoji from the start edge, the faces 4 after it, centred on the line, each one
+            // 4 under the one before it, and the chip's padding after the last; a face's ring stands around it.
+            let emojiWidth = ceil(labels[index].intrinsicContentSize.width)
+            let label = CGRect(x: padding, y: 0, width: emojiWidth, height: frame.height)
+            labels[index].frame = AirReactionChipsView.mirrored(label, in: frame.width, rightToLeft)
+            let side = AirReactionChipsView.faceSide
+            let ring = AirReactionChipsView.faceRing
+            var x = padding + emojiWidth + AirReactionChipsView.gap
+            for face in faces {
+                let place = CGRect(x: x, y: ((frame.height - side) / 2).rounded(), width: side, height: side)
+                face.frame = AirReactionChipsView.mirrored(place, in: frame.width, rightToLeft).insetBy(dx: -ring, dy: -ring)
+                x += AirReactionChipsView.faceStep
+            }
         }
     }
 
@@ -2510,6 +2560,10 @@ final class AirReactionChipsView: UIView {
                 labels[index].textColor = KQColor.ink
             }
             labels[index].font = font
+            // KHANDAQ (inbox #172): the ring of a face is the fill of its chip.
+            if index < rings.count {
+                rings[index].forEach { $0.backgroundColor = plates[index].backgroundColor }
+            }
         }
         invalidateIntrinsicContentSize()
         setNeedsLayout()
@@ -2523,10 +2577,92 @@ final class AirReactionChipsView: UIView {
         return KQFont.tabular(inside ? KQTypeScale.font(.reactionCount) : KQFont.font(.caption))
     }
 
-    private func plateSize(for label: UILabel) -> CGSize {
-        let text = label.intrinsicContentSize
-        return CGSize(width: ceil(text.width) + 2 * padding,
-                      height: ceil(text.height) + 2 * AirReactionChipsView.verticalPadding)
+    private func plateSize(at index: Int) -> CGSize {
+        let text = labels[index].intrinsicContentSize
+        let height = ceil(text.height) + 2 * AirReactionChipsView.verticalPadding
+        let faces = index < rings.count ? rings[index].count : 0
+        guard faces > 0 else {
+            return CGSize(width: ceil(text.width) + 2 * padding, height: height)
+        }
+        // KHANDAQ (inbox #172): the emoji, 4, the faces each 4 under the one before it, the padding. The faces are lower
+        // than the line of the words, so the chip keeps its height; words smaller than a face give it the face's.
+        let side = AirReactionChipsView.faceSide
+        let faceRow = side + CGFloat(faces - 1) * AirReactionChipsView.faceStep
+        return CGSize(width: padding + ceil(text.width) + AirReactionChipsView.gap + faceRow + padding,
+                      height: max(height, side + 2 * AirReactionChipsView.verticalPadding))
+    }
+
+    /// How far each face stands after the one before it: its side less the 4 they share.
+    static var faceStep: CGFloat {
+        return faceSide - faceOverlap
+    }
+
+    /// The side of a face with its ring.
+    static var ringSide: CGFloat {
+        return faceSide + 2 * faceRing
+    }
+
+    /// A face of a chip: its tile, with the photo the group shows or the initials, on a ring of the chip's fill.
+    private static func ring(_ face: AirReactionFace) -> UIView {
+        let ring = UIView(frame: CGRect(x: 0, y: 0, width: ringSide, height: ringSide))
+        ring.isUserInteractionEnabled = false
+        ring.isAccessibilityElement = false
+        // Round the tile's corners (quarter circles at 34 % of its side, AirTileView.shape) at the width of the ring.
+        ring.layer.cornerRadius = faceSide * KQRatio.avatarCorner + faceRing
+        let tile = AirTileView(side: faceSide, cornerRadius: faceSide * KQRatio.avatarCorner)
+        tile.sideShares = (corner: KQRatio.avatarCorner, initials: faceInitials)
+        tile.configure(style: face.style, photo: face.photo)
+        tile.frame = CGRect(x: faceRing, y: faceRing, width: faceSide, height: faceSide)
+        tile.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        ring.addSubview(tile)
+        return ring
+    }
+
+    /// `rect` of a plate `width` wide as a right-to-left interface lays it out: mirrored.
+    private static func mirrored(_ rect: CGRect, in width: CGFloat, _ rightToLeft: Bool) -> CGRect {
+        guard rightToLeft else {
+            return rect
+        }
+        return CGRect(x: width - rect.maxX, y: rect.minY, width: rect.width, height: rect.height)
+    }
+
+    /// KHANDAQ (inbox #172): the chips shown in `view` (a row of the log): those of its chips views that are not hidden
+    /// and hold any; none for none.
+    static func shown(in view: UIView) -> [AirReactionChipsView] {
+        var found: [AirReactionChipsView] = []
+        var views: [UIView] = [view]
+        while let next = views.popLast() {
+            guard !next.isHidden, next.alpha > 0 else {
+                continue
+            }
+            if let chipsView = next as? AirReactionChipsView {
+                if !chipsView.chips.isEmpty {
+                    found.append(chipsView)
+                }
+                continue
+            }
+            views.append(contentsOf: next.subviews)
+        }
+        return found
+    }
+
+    /// KHANDAQ (inbox #172): the chips under `point` of `view` (in its coordinates): those of the chips shown in it whose
+    /// plate holds the point, or lies within the gap between two chips of it; nil elsewhere and for chips hidden.
+    static func pressed(in view: UIView, at point: CGPoint) -> [AirReactionChip]? {
+        return shown(in: view).first { chipsView in
+            let inside = view.convert(point, to: chipsView)
+            return chipsView.plates.contains { $0.frame.insetBy(dx: -gap, dy: -gap).contains(inside) }
+        }?.chips
+    }
+
+    /// The faces each chip shows, for the tests: the tiles in the order of the chip's faces.
+    var shownFaces: [[AirTileView]] {
+        return rings.map { $0.compactMap { $0.subviews.first as? AirTileView } }
+    }
+
+    /// The rings of the faces of each chip, for the tests.
+    var shownRings: [[UIView]] {
+        return rings
     }
 
     @objc private func tapped() {

@@ -52,6 +52,20 @@ class ChatMovableDateCell: BaseCell {
     // KHANDAQ (#208): gates the "Изменить" menu item; set for own outgoing text messages only
     var canBeEdited = false
 
+    /// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): Who reacted, which a screen reader offers on
+    /// an entry of a group with reactions, as a long press on its chips opens it (ChatGroupController.offerWhoReacted):
+    /// to a screen reader the entry is one element, and its chips no element of their own. Nil elsewhere.
+    var whoReactedAction: UIAccessibilityCustomAction? {
+        didSet {
+            // In place of the one before, beside any other action of the row.
+            var actions = (accessibilityCustomActions ?? []).filter { $0 !== oldValue }
+            if let action = whoReactedAction {
+                actions.append(action)
+            }
+            accessibilityCustomActions = actions.isEmpty ? nil : actions
+        }
+    }
+
     /// KHANDAQ (redesign stage 2): false for a transcript entry, which shows its time in its own column,
     /// so the pan that reveals the time and the permanent shift of "time on every message" do nothing.
     /// Set it in createViews of the subclass, before the constraints are installed.

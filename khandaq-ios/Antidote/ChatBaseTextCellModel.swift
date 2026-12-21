@@ -63,11 +63,40 @@ struct AirReactionChip: Equatable {
     let emoji: String
     let count: Int
     let own: Bool
+    /// KHANDAQ (inbox #172): who chose it, in the order they did (ChatReactionsFormat.ownActor for us, a member's key in a
+    /// group, the person's in a chat with them), as reactionsJSON keeps them, without those the rules hide here.
+    var actors: [String]
+    /// KHANDAQ (inbox #172): in a group, the faces of those who chose it while they are at most
+    /// ChatReactionsFormat.facesAtMost (ChatGroupController.facedChips); none in a chat with a person.
+    var faces: [AirReactionFace]
+
+    init(emoji: String, count: Int, own: Bool, actors: [String] = [], faces: [AirReactionFace] = []) {
+        self.emoji = emoji
+        self.count = count
+        self.own = own
+        self.actors = actors
+        self.faces = faces
+    }
 
     /// What the chip says: the emoji, with the count once more than one person chose it, in the digits of the app's
     /// language (UX-1, CNT-10).
     var text: String {
         return count > 1 ? "\(emoji) \(AppDigits.number(count))" : emoji
+    }
+
+    /// KHANDAQ (inbox #172): what a screen reader hears of the chip: its words, or with faces the emoji and the names of
+    /// the faces in their order, "You" for yours: "👍, You, Amina".
+    var spokenText: String {
+        guard !faces.isEmpty else {
+            return text
+        }
+        let names = faces.map { $0.isYou ? String(localized: "air_you") : NameDisplay.spokenName($0.name) }
+        return ([emoji] + names).joined(separator: ", ")
+    }
+
+    /// KHANDAQ (inbox #172): the words on the chip: the emoji alone where the faces stand in place of the count.
+    var shownText: String {
+        return faces.isEmpty ? text : emoji
     }
 }
 
@@ -95,8 +124,36 @@ enum ChatReactionsFormat {
             guard !actors.isEmpty else {
                 return nil
             }
-            return AirReactionChip(emoji: emoji, count: actors.count, own: actors.contains(ownActor))
+            return AirReactionChip(emoji: emoji, count: actors.count, own: actors.contains(ownActor), actors: actors)
         }
+    }
+
+    /// KHANDAQ (inbox #172; design/DESIGN.md, "Who reacted, in a group"): a chip of a group shows the faces of those who
+    /// chose it while they are this many at most; from one more on it shows its count.
+    static let facesAtMost = 3
+
+    /// KHANDAQ (inbox #172): who reacted with what, one pair a person and emoji, as the list of who reacted shows them:
+    /// you first (`isYou`: ownActor, or your key in the group), then the others in the order of the chips and, within a
+    /// chip, in the order they chose it. One person twice under one emoji (you by the marker and by your key) is one pair.
+    static func whoReacted(_ chips: [AirReactionChip], isYou: (String) -> Bool) -> [(actor: String, emoji: String)] {
+        var yours: [(actor: String, emoji: String)] = []
+        var others: [(actor: String, emoji: String)] = []
+        for chip in chips {
+            var seen = Set<String>()
+            for actor in chip.actors {
+                let you = isYou(actor)
+                guard seen.insert(you ? ownActor : actor.uppercased()).inserted else {
+                    continue
+                }
+                if you {
+                    yours.append((actor, chip.emoji))
+                }
+                else {
+                    others.append((actor, chip.emoji))
+                }
+            }
+        }
+        return yours + others
     }
 
     /// KHANDAQ (GRP-09): `actors` without the members in `hiding` (keys in any case).
@@ -107,9 +164,10 @@ enum ChatReactionsFormat {
         return actors.filter { actor in !hiding.contains { $0.caseInsensitiveCompare(actor) == .orderedSame } }
     }
 
-    /// The chips in words, "❤️ 2  👍"; nil for none.
+    /// The chips in words, "❤️ 2  👍"; nil for none. KHANDAQ (inbox #172): a chip with faces says their names
+    /// (AirReactionChip.spokenText).
     static func display(of chips: [AirReactionChip]) -> String? {
-        return chips.isEmpty ? nil : chips.map { $0.text }.joined(separator: "  ")
+        return chips.isEmpty ? nil : chips.map { $0.spokenText }.joined(separator: "  ")
     }
 
     static func display(from reactionsJSON: String?) -> String? {

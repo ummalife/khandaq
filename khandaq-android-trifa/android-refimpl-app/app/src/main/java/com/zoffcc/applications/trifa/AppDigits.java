@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.LocaleList;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,7 +12,9 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.NumberFormat;
 import java.util.IllformedLocaleException;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * KHANDAQ (task 25, batch 0; docs/APP-LANGUAGES.md 2.5, design/DESIGN.md "Digits"): the digits of our words, a fixed
@@ -22,6 +25,8 @@ import java.util.Locale;
  */
 final class AppDigits
 {
+    private static final String TAG = "trifa.AppDigits";
+
     private AppDigits()
     {
     }
@@ -78,7 +83,8 @@ final class AppDigits
      * Puts the numbering system of its language into the first locale of {@code resources}, the one
      * Resources.getString(id, args) and getQuantityString format with, and into the default locale when that is the
      * same language. Called after Lingver set the language (it puts the plain locale back each time it sets one):
-     * for the app, for every screen as it is made, and after a change of configuration a screen takes itself.
+     * for the app, for every screen as it is made, and after a change of configuration a screen takes itself. The
+     * digits are decoration, so nothing here stops a screen: whatever goes wrong, its locales stay as they were.
      */
     static void applyNumbering(@Nullable final Resources resources)
     {
@@ -86,6 +92,18 @@ final class AppDigits
         {
             return;
         }
+        try
+        {
+            numberFirstLocale(resources);
+        }
+        catch (RuntimeException e)
+        {
+            Log.w(TAG, "applyNumbering:EE:" + e.getMessage());
+        }
+    }
+
+    private static void numberFirstLocale(@NonNull final Resources resources)
+    {
         final Configuration configuration = resources.getConfiguration();
         final LocaleList locales = configuration.getLocales();
         if (locales.isEmpty())
@@ -98,14 +116,18 @@ final class AppDigits
         {
             return;
         }
-        final Locale[] all = new Locale[locales.size()];
-        all[0] = wanted;
-        for (int k = 1; k < all.length; k++)
+        // KHANDAQ (21.12.2026): each locale once, for LocaleList throws on a repeat up to Android 11. The numbered
+        // locale may stand further back already: the system puts the one of the app's resources into the default list,
+        // and Lingver lists that whole list behind the plain one (ru, ru-u-nu-latn, en-US). On Android 9 every screen
+        // of an app with a fixed language died here as it was made, so Khandaq did not open at all.
+        final Set<Locale> all = new LinkedHashSet<>();
+        all.add(wanted);
+        for (int k = 1; k < locales.size(); k++)
         {
-            all[k] = locales.get(k);
+            all.add(locales.get(k));
         }
         final Configuration updated = new Configuration(configuration);
-        updated.setLocales(new LocaleList(all));
+        updated.setLocales(new LocaleList(all.toArray(new Locale[0])));
         resources.updateConfiguration(updated, resources.getDisplayMetrics());
         if (AppLanguages.index(Locale.getDefault()) == AppLanguages.index(wanted))
         {

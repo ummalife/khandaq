@@ -699,4 +699,5 @@
     <string name="air_join_password_note">Топта құпиясөз болмаса, бос қалдырыңыз.</string>
     <string name="air_join_how">Топ оның қатысушыларының бірі желіге қосылғанда табылады. Олардың арасында контактіңіз болса, Khandaq одан сізге шақыру жіберуін сұрайды.</string>
     <string name="air_join_why_key">Алдымен топ кілті</string>
+    <string name="air_reaction_who_reacted">Кім реакция білдірді</string>
 </resources>

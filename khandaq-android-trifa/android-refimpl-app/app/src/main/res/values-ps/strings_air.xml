@@ -699,4 +699,5 @@
     <string name="air_join_password_note">که ګروپ پاسورډ نه لري، تش یې پرېږدئ.</string>
     <string name="air_join_how">ګروپ هغه وخت موندل کېږي چې یو غړی یې آنلاین وي. که ستاسو کومه اړیکه د هغوی په منځ کې وي، Khandaq له هغې غواړي چې تاسو ته بلنه درولېږي.</string>
     <string name="air_join_why_key">لومړی د ګروپ کیلي</string>
+    <string name="air_reaction_who_reacted">چا غبرګون وښود</string>
 </resources>

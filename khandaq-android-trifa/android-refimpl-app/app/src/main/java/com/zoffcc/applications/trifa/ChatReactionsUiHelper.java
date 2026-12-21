@@ -4,9 +4,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.khandaq.messenger.R;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * KHANDAQ (#192): renders the reaction chips row (R.id.reactions_row, included in the bubble
@@ -14,6 +19,10 @@ import org.khandaq.messenger.R;
  * when 1), the chip carrying the user's own reaction gets the highlighted background, tapping a
  * chip toggles the own reaction via the supplied callback. Since the bubbles (01.12.2026, #102) the chips stand under
  * the bubble (AirReactionsLayout) in the look of AirTranscript.styleReactionChip, whatever the message is.
+ *
+ * <p>KHANDAQ (inbox #172, 21.12.2026): in a group a chip given by three members at most shows their faces after the
+ * emoji in place of the count (AirReactionFaces), and a long press on any chip lists who reacted with what
+ * (AirReactionWho). A person's chat keeps the emoji and the count.
  */
 public class ChatReactionsUiHelper
 {
@@ -22,7 +31,12 @@ public class ChatReactionsUiHelper
         void onTap(String emoji);
     }
 
-    static void bind_reactions_row(final View itemView, final String reactionsJson, final OnChipTap cb)
+    /**
+     * The chips of a message from its reactions; {@code groupId}, the group's id for a group's message, null for a
+     * person's chat, which shows no faces and has no list of who reacted.
+     */
+    static void bind_reactions_row(final View itemView, final String reactionsJson, @Nullable final String groupId,
+                                   final OnChipTap cb)
     {
         try
         {
@@ -70,19 +84,49 @@ public class ChatReactionsUiHelper
                     }
                 }
 
+                // KHANDAQ (inbox #172): a group's chip given by three members at most shows their faces, no count.
+                final boolean faces = AirReactionFaces.shows(groupId, count);
                 final TextView chip = new TextView(row.getContext());
-                chip.setText(count > 1 ? (emoji + " " + count) : emoji);
+                chip.setText((count > 1 && !faces) ? (emoji + " " + count) : emoji);
                 AirTranscript.styleReactionChip(chip, own);
+                final View shown = faces ? AirReactionFaces.chip(chip, groupId, emoji,
+                                                                 AirReactionFaces.facesOf(actorsOf(actors)))
+                                         : chip;
                 if (cb != null)
                 {
-                    chip.setOnClickListener(v -> cb.onTap(emoji));
+                    shown.setOnClickListener(v -> cb.onTap(emoji));
                 }
-                row.addView(chip);
+                if (groupId != null && !groupId.isEmpty())
+                {
+                    AirReactionWho.holdToShow(shown, groupId, reactionsJson);
+                }
+                row.addView(shown);
             }
             row.setVisibility(row.getChildCount() > 0 ? View.VISIBLE : View.GONE);
         }
         catch (Exception ignored)
         {
         }
+    }
+
+    /** The chips of a message of a person's chat: the emoji and the count, no faces, no list of who reacted. */
+    static void bind_reactions_row(final View itemView, final String reactionsJson, final OnChipTap cb)
+    {
+        bind_reactions_row(itemView, reactionsJson, null, cb);
+    }
+
+    /** The keys of who gave a reaction, in the order they reacted. */
+    static List<String> actorsOf(final JSONArray actors)
+    {
+        final List<String> keys = new ArrayList<>();
+        for (int i = 0; i < actors.length(); i++)
+        {
+            final String key = actors.optString(i, "");
+            if (!key.isEmpty())
+            {
+                keys.add(key);
+            }
+        }
+        return keys;
     }
 }

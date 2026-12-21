@@ -699,4 +699,5 @@
     <string name="air_join_password_note">Laat leeg als de groep er geen heeft.</string>
     <string name="air_join_how">De groep wordt gevonden zodra een van de leden online is. Zit er een contact van jou bij, dan vraagt Khandaq die persoon om je een uitnodiging te sturen.</string>
     <string name="air_join_why_key">Eerst de groepssleutel</string>
+    <string name="air_reaction_who_reacted">Wie heeft gereageerd</string>
 </resources>

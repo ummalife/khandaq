@@ -699,4 +699,5 @@
     <string name="air_join_password_note">Lëreni bosh nëse grupi nuk ka.</string>
     <string name="air_join_how">Grupi gjendet sapo një nga anëtarët e tij të jetë në linjë. Nëse mes tyre është një kontakt i juaji, Khandaq i kërkon t’ju dërgojë një ftesë.</string>
     <string name="air_join_why_key">Më parë çelësi i grupit</string>
+    <string name="air_reaction_who_reacted">Kush reagoi</string>
 </resources>

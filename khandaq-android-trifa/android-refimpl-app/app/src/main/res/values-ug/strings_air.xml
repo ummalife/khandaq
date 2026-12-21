@@ -699,4 +699,5 @@
     <string name="air_join_password_note">گۇرۇپپىنىڭ پارولى بولمىسا، بوش قالدۇرۇڭ.</string>
     <string name="air_join_how">ئەزالىرىدىن بىرى تورغا چىققاندا گۇرۇپپا تېپىلىدۇ. ئەگەر ئۇلارنىڭ ئىچىدە ئالاقىداشلىرىڭىزدىن بىرى بولسا، Khandaq ئۇنىڭدىن سىزگە تەكلىپ يوللاشنى سورايدۇ.</string>
     <string name="air_join_why_key">ئالدى بىلەن گۇرۇپپا ئاچقۇچى</string>
+    <string name="air_reaction_who_reacted">كىم ئىنكاس بىلدۈردى</string>
 </resources>

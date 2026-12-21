@@ -699,4 +699,5 @@
     <string name="air_join_password_note">अगर ग्रुप का पासवर्ड नहीं है, तो इसे ख़ाली छोड़ दें।</string>
     <string name="air_join_how">ग्रुप तब मिलता है जब उसका कोई सदस्य ऑनलाइन हो। अगर उनमें आपका कोई संपर्क है, तो Khandaq उनसे आपको आमंत्रण भेजने को कहता है।</string>
     <string name="air_join_why_key">पहले ग्रुप की कुंजी</string>
+    <string name="air_reaction_who_reacted">किसने रिएक्ट किया</string>
 </resources>

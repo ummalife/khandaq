@@ -713,4 +713,5 @@
     <string name="air_join_password_note">Ostavite prazno ako grupa nema lozinku.</string>
     <string name="air_join_how">Grupa se pronalazi čim neki njen član bude na mreži. Ako je među njima neki vaš kontakt, Khandaq će ga zamoliti da vam pošalje pozivnicu.</string>
     <string name="air_join_why_key">Prvo ključ grupe</string>
+    <string name="air_reaction_who_reacted">Ko je reagovao</string>
 </resources>

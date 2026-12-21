@@ -699,4 +699,5 @@
     <string name="air_join_password_note">Qrupun parolu yoxdursa, boş saxlayın.</string>
     <string name="air_join_how">Qrup onun üzvlərindən biri onlayn olan kimi tapılır. Onların arasında kontaktınız varsa, Khandaq ondan sizə dəvət göndərməsini xahiş edir.</string>
     <string name="air_join_why_key">Əvvəlcə qrupun açarı</string>
+    <string name="air_reaction_who_reacted">Kim reaksiya verdi</string>
 </resources>

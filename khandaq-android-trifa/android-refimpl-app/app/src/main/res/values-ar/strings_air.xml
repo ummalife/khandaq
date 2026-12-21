@@ -796,4 +796,5 @@
     <string name="air_join_password_note">اتركه فارغًا إن لم تكن للمجموعة كلمة مرور.</string>
     <string name="air_join_how">يُعثر على المجموعة حين يكون أحد أعضائها متصلًا. وإن كان بينهم أحد جهات اتصالك، يطلب منه Khandaq أن يرسل إليك دعوة.</string>
     <string name="air_join_why_key">مفتاح المجموعة أولًا</string>
+    <string name="air_reaction_who_reacted">من تفاعل</string>
 </resources>

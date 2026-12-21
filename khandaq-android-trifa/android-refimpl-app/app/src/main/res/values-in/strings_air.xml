@@ -685,4 +685,5 @@
     <string name="air_join_password_note">Kosongkan jika grup tidak punya kata sandi.</string>
     <string name="air_join_how">Grup akan ditemukan begitu salah satu anggotanya online. Jika salah satu kontak Anda ada di antara mereka, Khandaq akan memintanya mengirimi Anda undangan.</string>
     <string name="air_join_why_key">Kunci grup dulu</string>
+    <string name="air_reaction_who_reacted">Siapa yang memberi reaksi</string>
 </resources>

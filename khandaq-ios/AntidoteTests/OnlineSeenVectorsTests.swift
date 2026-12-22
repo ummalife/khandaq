@@ -341,8 +341,8 @@ final class OnlineSeenVectorsTests: XCTestCase {
                                                 for: world.chat, at: testNow - 600)
         let store = try XCTUnwrap(GroupTestBed.appClass("OCTGroupContactStore", as: OCTGroupContactStore.Type.self)
             .init(realmManager: world.realmManager))
-        let link = try GroupTestBed.appClass("OCTGroupContactLink", as: OCTGroupContactLink.Type.self)
-            .init(contactPublicKeyHex: aminaKey, contactAddressHex: nil)
+        let link = try XCTUnwrap(GroupTestBed.appClass("OCTGroupContactLink", as: OCTGroupContactLink.Type.self)
+            .init(contactPublicKeyHex: aminaKey, contactAddressHex: nil))
         store.saveLink(link, forMember: yusufKey.lowercased(), inGroup: try XCTUnwrap(world.chat.groupChatIdHex).lowercased())
         kept += [store, link]
         var count = 0
@@ -743,7 +743,7 @@ final class OnlineSeenVectorsTests: XCTestCase {
         let amina = try XCTUnwrap(entry(aminaKey, in: source), "the list has no row of Amina")
         XCTAssertEqual(amina.reach, .approximate(.direct))
         XCTAssertFalse(AirRowCell.showsOnlineDot(amina))
-        list.applyFilter(.online)
+        try tapOnline(in: list)
         waitUntil { source.snapshot.emptyState != nil }
         XCTAssertNil(entry(aminaKey, in: source), "the filter Online lists Amina")
         XCTAssertEqual(source.snapshot.emptyState, .noOnline)
@@ -785,7 +785,7 @@ final class OnlineSeenVectorsTests: XCTestCase {
         let (list, source, requests) = try chatList(on: world)
         let amina = try XCTUnwrap(entry(aminaKey, in: source), "the list has no row of Amina")
         XCTAssertEqual(amina.reach, .approximate(.direct))
-        list.applyFilter(.online)
+        try tapOnline(in: list)
         let table = try XCTUnwrap(tables(in: list.view).first)
         waitUntil { table.tableFooterView is AirEmptyView }
         XCTAssertEqual(source.snapshot.emptyState, .presenceHidden)
@@ -1091,6 +1091,16 @@ final class OnlineSeenVectorsTests: XCTestCase {
 
     private func tables(in view: UIView) -> [UITableView] {
         return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap { tables(in: $0) }
+    }
+
+    /// A tap on the pill Online of the list, as a person makes it (ChatPinsTests).
+    private func tapOnline(in list: ChatListController) throws {
+        let online = try XCTUnwrap(pills(in: list.view).first { $0.filter == .online }, "the list has no pill Online")
+        online.sendActions(for: .touchUpInside)
+    }
+
+    private func pills(in view: UIView) -> [AirPillButton] {
+        return [view as? AirPillButton].compactMap { $0 } + view.subviews.flatMap { pills(in: $0) }
     }
 
     /// A backup of a profile whose setting is `onlineSeenBy` (nil: not in it) restored, and the rows of its store that keep

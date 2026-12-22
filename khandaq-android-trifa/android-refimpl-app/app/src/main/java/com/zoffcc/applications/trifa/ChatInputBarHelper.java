@@ -429,6 +429,16 @@ final class ChatInputBarHelper
         if (Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate)))
         {
             button.setBackgroundResource(sendMode ? AirChatPanel.SEND_PLATE : AirChatPanel.MIC_PLATE);
+            // A new plate starts in the item its list picks for no state (Send's: the disabled one, kqSunken) and
+            // fades out of it into the button's state. View.setBackground gives it the state before it becomes its
+            // callback, so that fade schedules no frame, and the disabled item stayed drawn over the action colour,
+            // under the on-accent glyph (window 42c, 22.12.2026). Attaching a button jumps the plates it has; this
+            // one turns on a button already on the screen.
+            final Drawable plate = button.getBackground();
+            if (plate != null)
+            {
+                plate.jumpToCurrentState();
+            }
         }
     }
 

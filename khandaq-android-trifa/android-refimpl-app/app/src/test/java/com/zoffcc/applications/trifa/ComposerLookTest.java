@@ -20,6 +20,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
@@ -277,10 +278,13 @@ public class ComposerLookTest
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper, "static void applyLook("))
                                .contains("finalbooleansendMode=isSendMode(button);applyIconTint(button,sendMode);"
                                          + "applyPlate(button,sendMode);"));
+        // The new plate jumps to the button's state: else Send's plate stays in its disabled item (window 42c).
         final String plate = ChatPinsTest.bare(ChatPinsTest.body(helper, "private static void applyPlate("));
         assertTrue(plate.contains("if(Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate))){"
                                   + "button.setBackgroundResource("
-                                  + "sendMode?AirChatPanel.SEND_PLATE:AirChatPanel.MIC_PLATE);}"));
+                                  + "sendMode?AirChatPanel.SEND_PLATE:AirChatPanel.MIC_PLATE);"
+                                  + "finalDrawableplate=button.getBackground();"
+                                  + "if(plate!=null){plate.jumpToCurrentState();}}"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper, "static void resetMicSendIcon("))
                                .contains("applyIconTint(micSendButton,false);applyPlate(micSendButton,false);"));
         final String update = ChatPinsTest.bare(ChatPinsTest.body(helper, "static void updateMicSendIcon("));
@@ -361,6 +365,12 @@ public class ComposerLookTest
 
                     ChatInputBarHelper.updateMicSendIcon(micSend, mic, AirChatPanel.sendIcon(context), false);
                     bare(look + ": the microphone after Send", draw(micSend, ground), ground, ink2);
+
+                    // The field typed in again: Send on its plate again.
+                    ChatInputBarHelper.updateMicSendIcon(micSend, mic, AirChatPanel.sendIcon(context), true);
+                    same(look + ": Send again", glyph,
+                         onPlate(look + ": Send again", draw(micSend, ground), ground,
+                                 BubbleTokens.color("kq_accent", dark), BubbleTokens.color("kq_on_accent", dark)));
                 }
             }
         }
@@ -450,6 +460,22 @@ public class ComposerLookTest
         }
         assertTrue(look + ": mirrored, " + asMirrored + " of " + strokes, asMirrored >= strokes * 0.9);
         assertTrue(look + ": not as left to right, " + asBefore + " of " + strokes, asBefore <= strokes * 0.7);
+    }
+
+    /** The glyph drawn again the same way: its strokes where they were. */
+    private static void same(final String look, final boolean[] before, final boolean[] again)
+    {
+        int strokes = 0;
+        int kept = 0;
+        for (int i = 0; i < before.length; i++)
+        {
+            if (before[i])
+            {
+                strokes++;
+                kept += again[i] ? 1 : 0;
+            }
+        }
+        assertTrue(look + ": the glyph as before, " + kept + " of " + strokes, kept >= strokes * 0.9);
     }
 
     private static void assertNear(final String what, final int expected, final int actual)
@@ -597,14 +623,19 @@ public class ComposerLookTest
                 return list;
             }
             case "selector":
+            {
+                // The framework's own list, each item with its states, and the fades the file gives: a new one starts
+                // in the item the empty state picks (the disabled plate of air_bg_accent_round) and fades out of it
+                // as on a phone, where Send's plate once stayed in it (window 42c, 22.12.2026).
+                final StateListDrawable list = new StateListDrawable();
+                list.setEnterFadeDuration(duration(element.getAttribute("android:enterFadeDuration")));
+                list.setExitFadeDuration(duration(element.getAttribute("android:exitFadeDuration")));
                 for (final Element item : children(element))
                 {
-                    if (!hasState(item))
-                    {
-                        return ofItem(item, dark);
-                    }
+                    list.addState(states(item), ofItem(item, dark));
                 }
-                throw new AssertionError("a selector with no item at rest");
+                return list;
+            }
             case "shape":
             {
                 final GradientDrawable shape = new GradientDrawable();
@@ -615,6 +646,10 @@ public class ComposerLookTest
                     if ("solid".equals(part.getTagName()))
                     {
                         shape.setColor(colour(part.getAttribute("android:color"), dark));
+                    }
+                    else if ("stroke".equals(part.getTagName()))
+                    {
+                        shape.setStroke(inset(part, "width"), colour(part.getAttribute("android:color"), dark));
                     }
                 }
                 return shape;
@@ -644,17 +679,53 @@ public class ComposerLookTest
         return value.isEmpty() ? 0 : Math.round(BubbleTokens.dimension(value.substring("@dimen/".length())));
     }
 
-    private static boolean hasState(final Element item)
+    /** A time of the files in ms: none, a number or a token's (@integer/kq_dur_tap). */
+    private static int duration(final String value)
     {
-        final NamedNodeMap attributes = item.getAttributes();
-        for (int i = 0; i < attributes.getLength(); i++)
+        if (value.isEmpty())
         {
-            if (attributes.item(i).getNodeName().startsWith("android:state_"))
+            return 0;
+        }
+        if (value.startsWith("@integer/"))
+        {
+            final String time = BubbleTokens.values("values/kq_dimens.xml").get(value.substring("@integer/".length()));
+            if (time == null)
             {
-                return true;
+                throw new AssertionError("no time " + value);
+            }
+            return Integer.parseInt(time);
+        }
+        return Integer.parseInt(value);
+    }
+
+    /** The states an item of a list asks for: android.R.attr.state_x where it is "true", its negative where "false". */
+    private static int[] states(final Element item)
+    {
+        final List<Integer> state = new ArrayList<>();
+        final NamedNodeMap attributes = item.getAttributes();
+        for (int a = 0; a < attributes.getLength(); a++)
+        {
+            final String name = attributes.item(a).getNodeName();
+            if (name.startsWith("android:state_"))
+            {
+                try
+                {
+                    final int attribute = android.R.attr.class.getField(name.substring("android:".length()))
+                                                               .getInt(null);
+                    state.add("true".equals(attributes.item(a).getNodeValue()) ? attribute : -attribute);
+                }
+                catch (ReflectiveOperationException e)
+                {
+                    throw new AssertionError(name, e);
+                }
             }
         }
-        return false;
+        final int[] set = new int[state.size()];
+        for (int s = 0; s < set.length; s++)
+        {
+            set[s] = state.get(s);
+        }
+        return set;
     }
 
     /** A colour list of the app (res/color): its items' states and the tokens of their colours. */
@@ -665,32 +736,8 @@ public class ComposerLookTest
         final int[] values = new int[items.size()];
         for (int i = 0; i < items.size(); i++)
         {
-            final Element item = items.get(i);
-            final List<Integer> state = new ArrayList<>();
-            final NamedNodeMap attributes = item.getAttributes();
-            for (int a = 0; a < attributes.getLength(); a++)
-            {
-                final String name = attributes.item(a).getNodeName();
-                if (name.startsWith("android:state_"))
-                {
-                    try
-                    {
-                        final int attribute = android.R.attr.class.getField(name.substring("android:".length()))
-                                                                   .getInt(null);
-                        state.add("true".equals(attributes.item(a).getNodeValue()) ? attribute : -attribute);
-                    }
-                    catch (ReflectiveOperationException e)
-                    {
-                        throw new AssertionError(name, e);
-                    }
-                }
-            }
-            states[i] = new int[state.size()];
-            for (int s = 0; s < state.size(); s++)
-            {
-                states[i][s] = state.get(s);
-            }
-            values[i] = colour(item.getAttribute("android:color"), dark);
+            states[i] = states(items.get(i));
+            values[i] = colour(items.get(i).getAttribute("android:color"), dark);
         }
         return new ColorStateList(states, values);
     }

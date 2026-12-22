@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTSubmanagerBootstrapImpl.h"
+#import "OCTBootstrapNameResolver.h"
 #import "OCTBootstrapPlanner.h"
 #import "OCTNode.h"
 #import "OCTTox.h"
@@ -65,24 +66,26 @@ static BOOL OCTBootstrapHasGlobalIPv6(void)
     return found;
 }
 
-/// The first address of a host name in one family, as an IP literal; nil when the lookup gives none. Blocks on DNS.
-static NSString *OCTBootstrapResolveHost(NSString *host, int family)
+/// The addresses of a host name in both families, as IP literals in the order the system gives them; empty when the
+/// lookup gives none. Blocks on DNS. KHANDAQ (task 45): one lookup for both families, where a name of the person's own
+/// nodes gives both (OCTBootstrapNameResolver).
+static NSArray<NSString *> *OCTBootstrapResolveHost(NSString *host)
 {
     struct addrinfo hints;
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = family;
+    hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_DGRAM;
 
     struct addrinfo *results = NULL;
 
     if ((getaddrinfo(host.UTF8String, NULL, &hints, &results) != 0) || ! results) {
-        return nil;
+        return @[];
     }
 
     char buffer[INET6_ADDRSTRLEN];
-    NSString *literal = nil;
+    NSMutableArray<NSString *> *literals = [NSMutableArray new];
 
-    for (struct addrinfo *result = results; result && ! literal; result = result->ai_next) {
+    for (struct addrinfo *result = results; result; result = result->ai_next) {
         const void *address = NULL;
 
         if (result->ai_family == AF_INET) {
@@ -93,30 +96,60 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         }
 
         if (address && inet_ntop(result->ai_family, address, buffer, sizeof(buffer))) {
-            literal = [NSString stringWithUTF8String:buffer];
+            [literals addObject:[NSString stringWithUTF8String:buffer]];
         }
     }
 
     freeaddrinfo(results);
 
-    return literal;
+    return [literals copy];
 }
+
+/// KHANDAQ (task 45): OCTSubmanagerBootstrap.h; made by collectOwnNodeReports: alone.
+@interface OCTOwnNodeReport ()
+
+- (instancetype)initWithLookup:(OCTOwnNodeLookup)lookup connected:(BOOL)connected unanswered:(NSUInteger)unanswered;
+
+@end
+
+@implementation OCTOwnNodeReport
+
+- (instancetype)initWithLookup:(OCTOwnNodeLookup)lookup connected:(BOOL)connected unanswered:(NSUInteger)unanswered
+{
+    self = [super init];
+
+    if (! self) {
+        return nil;
+    }
+
+    _lookup = lookup;
+    _connected = connected;
+    _unanswered = unanswered;
+
+    return self;
+}
+
+@end
 
 @interface OCTSubmanagerBootstrapImpl ()
 
-/// The nodes a caller added, with IP literals only. Guarded by nodesLock.
+/// The nodes a caller added, in order: IP literals, and KHANDAQ (task 45) names, which a pass looks up
+/// (nameResolver). Guarded by nodesLock.
 @property (strong, nonatomic) NSMutableArray<OCTNode *> *addedNodes;
 /// The nodes of nodes.json, in list order. Guarded by nodesLock.
 @property (copy, nonatomic) NSArray<OCTNode *> *predefinedNodes;
 /// nodes.json was read, whatever it held: a pass does not read it again. Guarded by nodesLock.
 @property (assign, nonatomic) BOOL predefinedNodesRead;
 @property (strong, nonatomic) NSObject *nodesLock;
+/// KHANDAQ (task 45, docs/NETWORK.md rule 57): the addresses of the names of a caller's nodes, looked up on
+/// resolverQueue when a pass needs them.
+@property (strong, nonatomic) OCTBootstrapNameResolver *nameResolver;
 
 /// KHANDAQ (RU wave 1): what each pass hands to toxcore, by the rules of docs/NETWORK.md.
 @property (strong, nonatomic) OCTBootstrapPlanner *planner;
 /// KHANDAQ (RU wave 1, C10): the last passes, for "Copy diagnostics".
 @property (strong, nonatomic) OCTBootstrapPassLog *passLog;
-/// Where a caller's host name is looked up: never the tox queue.
+/// Where a caller's host name is looked up (nameResolver): never the tox queue.
 @property (strong, nonatomic) dispatch_queue_t resolverQueue;
 /// KHANDAQ (RU wave 1, rule 7): the system's path, for whether it routes IPv4 at all.
 @property (strong, nonatomic) nw_path_monitor_t pathMonitor;
@@ -178,6 +211,10 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     _passLog = [OCTBootstrapPassLog new];
     atomic_init(&_stallsForgetDue, false);
     _resolverQueue = dispatch_queue_create("me.dvor.objcTox.OCTBootstrapResolverQueue", DISPATCH_QUEUE_SERIAL);
+    _nameResolver = [[OCTBootstrapNameResolver alloc] initWithQueue:_resolverQueue
+                                                             lookup:^NSArray<NSString *> *(NSString *name) {
+        return OCTBootstrapResolveHost(name);
+    }];
     _bootstrappingLock = [NSObject new];
 
     // KHANDAQ (RU wave 1, rule 7): on a path without an IPv4 route every node's IPv6 address is the way in. Until the
@@ -227,34 +264,42 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                    tcpPorts:(NSArray<NSNumber *> *)tcpPorts
                   publicKey:(NSString *)publicKey
 {
-    NSString *ipv4 = ipv4Host.length ? [OCTBootstrapPlanner canonicalIPLiteral:ipv4Host] : nil;
-    NSString *ipv6 = ipv6Host.length ? [OCTBootstrapPlanner canonicalIPLiteral:ipv6Host] : nil;
-    const BOOL ipv4IsName = ipv4Host.length && ! ipv4;
-    const BOOL ipv6IsName = ipv6Host.length && ! ipv6;
+    // KHANDAQ (task 45, docs/NETWORK.md rules 8 and 57): a name is kept as it is, and looked up when a pass needs it
+    // (passNodesLookingUp:), never on the tox queue, where every pass and tox_iterate would wait for it.
+    NSString *ipv4 = [self addedHostOf:ipv4Host];
+    NSString *ipv6 = [self addedHostOf:ipv6Host];
 
-    if (! ipv4IsName && ! ipv6IsName) {
-        [self storeAddedNodeWithIpv4:ipv4 ipv6:ipv6 udpPort:udpPort tcpPorts:tcpPorts publicKey:publicKey];
+    if (! ipv4 && ! ipv6) {
         return;
     }
 
-    // KHANDAQ (RU wave 1, rule 8): a name is looked up here, never on the tox queue, where every pass and tox_iterate
-    // would wait for it; the node joins the passes once it has an address.
-    __weak OCTSubmanagerBootstrapImpl *weakSelf = self;
-    dispatch_async(self.resolverQueue, ^{
-        NSString *resolved4 = ipv4IsName ? OCTBootstrapResolveHost(ipv4Host, AF_INET) : ipv4;
-        NSString *resolved6 = ipv6IsName ? OCTBootstrapResolveHost(ipv6Host, AF_INET6) : ipv6;
+    OCTNode *node = [[OCTNode alloc] initWithIpv4Host:ipv4
+                                             ipv6Host:ipv6
+                                              udpPort:udpPort
+                                             tcpPorts:tcpPorts
+                                            publicKey:publicKey];
 
-        if (! resolved4 && ! resolved6) {
-            OCTLogWarn(@"Bootstrap: no address for %@ / %@, node not added", ipv4Host ?: @"-", ipv6Host ?: @"-");
-            return;
+    @synchronized(self.nodesLock) {
+        if (! [self.addedNodes containsObject:node]) {
+            [self.addedNodes addObject:node];
         }
+    }
+}
 
-        [weakSelf storeAddedNodeWithIpv4:resolved4 ipv6:resolved6 udpPort:udpPort tcpPorts:tcpPorts publicKey:publicKey];
-    });
+- (void)removeAddedNodes
+{
+    @synchronized(self.nodesLock) {
+        [self.addedNodes removeAllObjects];
+    }
 }
 
 - (void)addPredefinedNodes
 {
+    // KHANDAQ (task 45): the person's own nodes only: nodes.json is never read.
+    if (self.ownNodesOnly) {
+        return;
+    }
+
     NSString *file = [[self objcToxBundle] pathForResource:@"nodes" ofType:@"json"];
     NSData *data = [NSData dataWithContentsOfFile:file];
 
@@ -279,6 +324,12 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 - (void)performKhandaqBootstrapBurst
 {
+    // KHANDAQ (task 45): its nodes are the fast set of nodes.json, which the person's own nodes only never take; the
+    // first pass of bootstrap takes their nodes at once.
+    if (self.ownNodesOnly) {
+        return;
+    }
+
     // KHANDAQ (RU wave 1, docs/NETWORK.md rule 9): the fast set of nodes.json, in place of the ten hand-picked nodes
     // (three of them down) and the four host names, whose DNS ran on the tox queue. The planner's caps and rests apply.
     OCTTox *tox = [self.dataSource managerGetTox];
@@ -298,6 +349,10 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
 
 - (void)startRelaysOverOnNewNetwork:(BOOL)newNetwork
 {
+    // KHANDAQ (task 45, docs/NETWORK.md rule 57): what the old network's resolver answered need not hold on this one.
+    if (newNetwork) {
+        [self.nameResolver forget];
+    }
     [self forgetRelayStalls];
     [self.planner startOverOnNewNetwork:newNetwork];
 }
@@ -374,7 +429,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         NSArray<OCTBootstrapRelayDiagnostics *> *relays = @[];
 
         if (strongSelf) {
-            relays = [OCTBootstrapPlanner relayDiagnosticsInReport:[tox connectedTCPRelaysReport] nodes:[strongSelf passNodes]];
+            relays = [OCTBootstrapPlanner relayDiagnosticsInReport:[tox connectedTCPRelaysReport]
+                                                             nodes:[strongSelf passNodesLookingUp:NO]];
         }
 
         NSArray<OCTBootstrapPassDiagnostics *> *passes = [passLog passes];
@@ -382,6 +438,73 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
             completion(relays, passes);
         });
     }];
+}
+
+- (void)collectOwnNodeReports:(void (^)(NSArray<OCTOwnNodeReport *> *reports))completion
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    __weak OCTSubmanagerBootstrapImpl *weakSelf = self;
+    void (^collect)(NSString *) = ^(NSString *report) {
+        NSArray<OCTOwnNodeReport *> *reports = [weakSelf ownNodeReportsWithRelaysReport:report] ?: @[];
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(reports);
+        });
+    };
+
+    if (! tox) {
+        collect(nil);
+        return;
+    }
+
+    [tox performBlockOnToxQueue:^{
+        collect([tox connectedTCPRelaysReport]);
+    }];
+}
+
+/// KHANDAQ (task 45, docs/NETWORK.md rule 58): what the passes know of each node a caller added, in order, against
+/// toxcore's report of its relays. No name is looked up here.
+- (NSArray<OCTOwnNodeReport *> *)ownNodeReportsWithRelaysReport:(nullable NSString *)report
+{
+    NSSet<NSString *> *connected = [NSSet setWithArray:[OCTBootstrapPlanner connectedHostsInReport:report]];
+    NSArray<OCTNode *> *added;
+
+    @synchronized(self.nodesLock) {
+        added = [self.addedNodes copy];
+    }
+
+    NSMutableArray<OCTOwnNodeReport *> *reports = [NSMutableArray new];
+
+    for (OCTNode *node in added) {
+        OCTOwnNodeLookup lookup = OCTOwnNodeLookupFound;
+        BOOL isConnected = NO;
+
+        for (NSString *host in @[node.ipv4Host ?: @"", node.ipv6Host ?: @""]) {
+            if (host.length == 0) {
+                continue;
+            }
+
+            NSString *literal = [OCTBootstrapPlanner canonicalIPLiteral:host];
+            NSArray<NSString *> *addresses = literal ?
+                                             @[literal] : [self.nameResolver addressesOfName:host at:0 lookUp:NO];
+
+            if (! literal) {
+                lookup = [self.nameResolver lookupOfName:host];
+            }
+
+            for (NSString *address in addresses) {
+                isConnected = isConnected || [connected containsObject:address];
+            }
+        }
+
+        const NSUInteger unanswered = [self.planner unansweredPassesOfKey:node.publicKey];
+
+        [reports addObject:[[OCTOwnNodeReport alloc] initWithLookup:lookup
+                                                          connected:isConnected
+                                                         unanswered:unanswered]];
+    }
+
+    return [reports copy];
 }
 
 - (void)rebootstrapOnNetworkChange
@@ -581,7 +704,7 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         }
     }
 
-    NSArray<OCTNode *> *nodes = [self passNodes];
+    NSArray<OCTNode *> *nodes = [self passNodesLookingUp:YES];
     const NSTimeInterval now = OCTBootstrapUptime();
     const BOOL online = (tox.connectionStatus != OCTToxConnectionStatusNone);
     // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 and 17): offline, a pass that runs, a slow one of the
@@ -600,10 +723,13 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         [self forgetRelayStallsIfDueOnTox:tox];
 
         NSArray<NSString *> *keys = [tox dropStalledTCPRelays];
+        NSSet<NSString *> *ownKeys = [self addedNodeKeys];
 
         dropped = (NSInteger)keys.count;
         for (NSString *key in keys) {
-            [droppedKeys addObject:[key substringToIndex:MIN((NSUInteger)8, key.length)]];
+            // KHANDAQ (task 45, docs/NETWORK.md rule 59): a node of the person's own is never named, by its key either.
+            [droppedKeys addObject:[ownKeys containsObject:key.uppercaseString] ?
+             kOCTBootstrapOwnLogName : [key substringToIndex:MIN((NSUInteger)8, key.length)]];
         }
         [self.planner dropped:keys ofNodes:nodes at:now startOversBefore:startOvers];
         report = [tox connectedTCPRelaysReport];
@@ -625,7 +751,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                 udpSent++;
             }
             else {
-                OCTLogWarn(@"trying to bootstrap... bootstrap failed with address %@, error %@", endpoint.address, error);
+                OCTLogWarn(@"trying to bootstrap... bootstrap failed with address %@, error %@",
+                           endpoint.logAddress, error);
             }
         }
     }
@@ -634,7 +761,8 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
         NSError *error = nil;
 
         if (! [tox addTCPRelayWithHost:endpoint.host port:endpoint.port publicKey:endpoint.publicKey error:&error]) {
-            OCTLogWarn(@"trying to bootstrap... tcp relay failed with address %@, error %@", endpoint.address, error);
+            OCTLogWarn(@"trying to bootstrap... tcp relay failed with address %@, error %@",
+                       endpoint.logAddress, error);
         }
     }
 
@@ -714,9 +842,23 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
                                              globalIPv6:globalIPv6];
 }
 
-/// The nodes of a pass: a caller's, then nodes.json, read now if nothing read it yet.
-- (NSArray<OCTNode *> *)passNodes
+/// The nodes of a pass: a caller's, then nodes.json, read now if nothing read it yet. KHANDAQ (task 45, docs/NETWORK.md
+/// rule 54): a caller's alone while the person enters through their own nodes only. With `lookUp` a name due for a
+/// lookup is looked up, for a later pass (callerNodesOf:lookingUp:).
+- (NSArray<OCTNode *> *)passNodesLookingUp:(BOOL)lookUp
 {
+    NSArray<OCTNode *> *added;
+
+    @synchronized(self.nodesLock) {
+        added = [self.addedNodes copy];
+    }
+
+    NSArray<OCTNode *> *callers = [self callerNodesOf:added lookingUp:lookUp];
+
+    if (self.ownNodesOnly) {
+        return callers;
+    }
+
     BOOL read;
 
     @synchronized(self.nodesLock) {
@@ -728,27 +870,106 @@ static NSString *OCTBootstrapResolveHost(NSString *host, int family)
     }
 
     @synchronized(self.nodesLock) {
-        return [self.addedNodes arrayByAddingObjectsFromArray:self.predefinedNodes];
+        return [callers arrayByAddingObjectsFromArray:self.predefinedNodes];
     }
 }
 
-- (void)storeAddedNodeWithIpv4:(nullable NSString *)ipv4
-                          ipv6:(nullable NSString *)ipv6
-                       udpPort:(OCTToxPort)udpPort
-                      tcpPorts:(NSArray<NSNumber *> *)tcpPorts
-                     publicKey:(NSString *)publicKey
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rules 56 and 57): a caller's nodes as a pass takes them. A name stands for what its
+ * lookups found, its first IPv4 and IPv6 address, and a node with nothing found yet is left out of this pass; through a
+ * proxy a name is neither looked up nor used, as the lookup would go past the proxy.
+ */
+- (NSArray<OCTNode *> *)callerNodesOf:(NSArray<OCTNode *> *)added lookingUp:(BOOL)lookUp
 {
-    OCTNode *node = [[OCTNode alloc] initWithIpv4Host:ipv4
-                                             ipv6Host:ipv6
-                                              udpPort:udpPort
-                                             tcpPorts:tcpPorts
-                                            publicKey:publicKey];
+    const BOOL proxied = self.proxied;
+    const NSTimeInterval now = OCTBootstrapClock();
+    NSMutableArray<OCTNode *> *nodes = [NSMutableArray new];
 
-    @synchronized(self.nodesLock) {
-        if (! [self.addedNodes containsObject:node]) {
-            [self.addedNodes addObject:node];
+    for (OCTNode *node in added) {
+        NSMutableArray<NSString *> *addresses = [NSMutableArray new];
+        BOOL named = NO;
+
+        for (NSString *host in @[node.ipv4Host ?: @"", node.ipv6Host ?: @""]) {
+            NSString *literal = (host.length > 0) ? [OCTBootstrapPlanner canonicalIPLiteral:host] : nil;
+
+            if (literal) {
+                [addresses addObject:literal];
+            }
+            else if (host.length > 0) {
+                named = YES;
+
+                if (! proxied) {
+                    [addresses addObjectsFromArray:[self.nameResolver addressesOfName:host at:now lookUp:lookUp]];
+                }
+            }
+        }
+
+        if (! named) {
+            [nodes addObject:node];
+            continue;
+        }
+
+        NSString *ipv4 = nil;
+        NSString *ipv6 = nil;
+
+        for (NSString *address in addresses) {
+            if ([address containsString:@":"]) {
+                ipv6 = ipv6 ?: address;
+            }
+            else {
+                ipv4 = ipv4 ?: address;
+            }
+        }
+
+        if (ipv4 || ipv6) {
+            [nodes addObject:[[OCTNode alloc] initWithIpv4Host:ipv4
+                                                      ipv6Host:ipv6
+                                                       udpPort:node.udpPort
+                                                      tcpPorts:node.tcpPorts
+                                                     publicKey:node.publicKey]];
         }
     }
+
+    return [nodes copy];
+}
+
+/// KHANDAQ (task 45): a host a caller gave, as it is kept: an IP literal in its canonical form, else a name in lower
+/// case, without spaces around it or a dot at its end; nil for none.
+- (nullable NSString *)addedHostOf:(nullable NSString *)host
+{
+    NSString *trimmed = [host stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+
+    if (trimmed.length == 0) {
+        return nil;
+    }
+
+    NSString *literal = [OCTBootstrapPlanner canonicalIPLiteral:trimmed];
+
+    if (literal) {
+        return literal;
+    }
+
+    if ([trimmed hasSuffix:@"."]) {
+        trimmed = [trimmed substringToIndex:trimmed.length - 1];
+    }
+
+    return (trimmed.length > 0) ? trimmed.lowercaseString : nil;
+}
+
+/// KHANDAQ (task 45): the keys of a caller's nodes, in upper case.
+- (NSSet<NSString *> *)addedNodeKeys
+{
+    NSMutableSet<NSString *> *keys = [NSMutableSet new];
+
+    @synchronized(self.nodesLock) {
+        for (OCTNode *node in self.addedNodes) {
+            if (node.publicKey) {
+                [keys addObject:node.publicKey.uppercaseString];
+            }
+        }
+    }
+
+    return [keys copy];
 }
 
 - (void)finishBootstrapping

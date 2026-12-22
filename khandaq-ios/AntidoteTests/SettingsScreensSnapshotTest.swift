@@ -543,7 +543,11 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         // KHANDAQ (NET-03, NET-04): Use IPv6 and Find contacts on the local network under Use UDP; taller to keep
         // Restore default network settings in the picture.
         let controller = SettingsAdvancedController(theme: theme)
-        host(controller, size: CGSize(width: 390, height: 720), style: .light)
+        // KHANDAQ (task 45, NET-08): Bootstrap nodes as a new profile has it, Built-in, not what the simulator keeps;
+        // 80 points taller for its card, so what the picture held under it stays in it.
+        controller.ownNodesStore = OwnNodesStore(support: FileManager.default.temporaryDirectory
+            .appendingPathComponent("no-own-nodes-\(UUID().uuidString)", isDirectory: true))
+        host(controller, size: CGSize(width: 390, height: 800), style: .light)
         verifyView(controller.view)
     }
 

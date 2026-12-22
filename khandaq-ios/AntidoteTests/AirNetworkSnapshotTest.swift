@@ -15,6 +15,10 @@ import XCTest
  */
 class AirNetworkSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
+    /// KHANDAQ (task 45, NET-08): no node of the person's, as a new profile, whatever the simulator keeps: the row of
+    /// Bootstrap nodes stays away.
+    private let noOwnNodes = OwnNodesStore(support: FileManager.default.temporaryDirectory
+        .appendingPathComponent("no-own-nodes-\(UUID().uuidString)", isDirectory: true))
 
     override func tearDown() {
         window?.isHidden = true
@@ -23,14 +27,14 @@ class AirNetworkSnapshotTest: SnapshotBaseTest {
     }
 
     func testNetworkWhileConnecting() {
-        let controller = AirNetworkController(theme: theme, state: { .connecting }, reconnect: {})
+        let controller = AirNetworkController(theme: theme, state: { .connecting }, reconnect: {}, ownNodes: noOwnNodes)
         host(controller, size: CGSize(width: 390, height: 600), style: .light)
         XCTAssertEqual(controller.report?.offersReconnect, true)
         verifyView(controller.view)
     }
 
     func testNetworkWithoutANetworkInTheDarkOnTheNarrowestPhone() {
-        let controller = AirNetworkController(theme: theme, state: { .offline }, reconnect: {})
+        let controller = AirNetworkController(theme: theme, state: { .offline }, reconnect: {}, ownNodes: noOwnNodes)
         host(controller, size: CGSize(width: 320, height: 600), style: .dark)
         XCTAssertEqual(controller.report?.isAlarm, true)
         FBSnapshotVerifyView(controller.view, identifier: "dark-320")
@@ -38,7 +42,7 @@ class AirNetworkSnapshotTest: SnapshotBaseTest {
 
     /// RU wave 1 (C5): the one hint of a restricted network, on the Network screen.
     func testNetworkOnARestrictedNetwork() {
-        let controller = AirNetworkController(theme: theme, state: { .restricted }, reconnect: {})
+        let controller = AirNetworkController(theme: theme, state: { .restricted }, reconnect: {}, ownNodes: noOwnNodes)
         host(controller, size: CGSize(width: 390, height: 600), style: .light)
         XCTAssertEqual(controller.report?.offersReconnect, true)
         verifyView(controller.view)

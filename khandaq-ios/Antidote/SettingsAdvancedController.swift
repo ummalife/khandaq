@@ -69,6 +69,17 @@ class SettingsAdvancedController: AirScrollController {
     /// After a change is kept: the network restarts with it (a test's own instead).
     var onProxySaved: (() -> Void)?
     private var networkObserver: NSObjectProtocol?
+    /// KHANDAQ (task 45, NET-08; docs/PARITY-settings.md "Network", row 6): Bootstrap nodes, whose value says whose
+    /// nodes the passes take, with the line of none answering under it while it is due (docs/NETWORK.md rule 58); it
+    /// opens their screen (AirOwnNodesController).
+    private(set) lazy var ownNodesRow = AirSettingRow(title: String(localized: "air_own_nodes_title"))
+    /// Where the person's nodes are kept (a test's own instead).
+    var ownNodesStore = OwnNodesStore.app
+    private lazy var ownNodesWatch = OwnNodesWatch { [weak self] in
+        self?.showOwnNodes()
+    }
+    /// The last read of the line of none answering: the answer of an older one is let go.
+    private var ownNodesRead = 0
 
     init(theme: Theme) {
         self.theme = theme
@@ -99,6 +110,7 @@ class SettingsAdvancedController: AirScrollController {
         networkObserver = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,
                                                                  queue: .main) { [weak self] _ in
             self?.updateConnection()
+            self?.showOwnNodes()
         }
 
         udpSwitch.isOn = userDefaults.UDPEnabled
@@ -111,6 +123,11 @@ class SettingsAdvancedController: AirScrollController {
         showSwitches()
 
         buildProxy()
+
+        ownNodesRow.accessibilityIdentifier = "settings.own-nodes"
+        ownNodesRow.addTarget(self, action: #selector(showOwnNodesScreen), for: .touchUpInside)
+        addSection(nil, rows: [ownNodesRow])
+        showOwnNodes()
 
         let connections = AirSettingRow(title: String(localized: "network_connections_title"), icon: "notebook-text")
         connections.accessibilityIdentifier = "settings.connections"
@@ -136,6 +153,12 @@ class SettingsAdvancedController: AirScrollController {
         updateConnection()
         showStoredProxy()
         showSwitches()
+        ownNodesWatch.start()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        ownNodesWatch.stop()
     }
 
     /// The restart question of a change of UDP, in its words.
@@ -172,6 +195,38 @@ private extension SettingsAdvancedController {
 
     @objc func showConnection() {
         navigationController?.pushViewController(AirNetworkController(theme: theme), animated: true)
+    }
+
+    // MARK: Bootstrap nodes (task 45, NET-08)
+
+    /// Row 6 as the list is now: its value, and the line of none answering while it is due.
+    func showOwnNodes() {
+        let kept = ownNodesStore.load()
+        ownNodesRow.setValue(kept.rowWords)
+        ownNodesRead += 1
+        let read = ownNodesRead
+        let online = AirSelfNetwork.state.isOnline
+        kept.noneAnswer(from: OwnNodes.sessionBootstrap, defaults: userDefaults, online: online) { [weak self] due in
+            guard let self = self, read == self.ownNodesRead else {
+                return
+            }
+            self.ownNodesRow.setDetail(due ? String(localized: OwnNodes.noneAnswersWordKey) : nil)
+        }
+    }
+
+    @objc func showOwnNodesScreen() {
+        navigationController?.pushViewController(AirOwnNodesController(store: ownNodesStore), animated: true)
+    }
+
+    /// Restore default network settings turns Only my nodes off and keeps the list (docs/NETWORK.md rule 54).
+    func restoreOwnNodes() {
+        var kept = ownNodesStore.load()
+        guard kept.onlyMine else {
+            return
+        }
+        kept.onlyMine = false
+        ownNodesStore.save(kept)
+        showOwnNodes()
     }
 
     // MARK: The own proxy (X-2: its rows on this screen)
@@ -444,7 +499,9 @@ private extension SettingsAdvancedController {
     /// names them, as on Android and the desktop.
     @objc func restoreDefaultsSettings() {
         // KHANDAQ (task 19C, NET-02): the own proxy goes back too; one that was on needs the restart as UDP off does.
-        guard NetworkSwitches.stored(userDefaults) != .newProfile || userDefaults.ownProxyEnabled else {
+        // KHANDAQ (task 45, NET-08): and so does Only my nodes, which goes off while the list stays.
+        let onlyMine = ownNodesStore.load().onlyMineInEffect
+        guard NetworkSwitches.stored(userDefaults) != .newProfile || userDefaults.ownProxyEnabled || onlyMine else {
             userDefaults.resetNetworkSwitches()
             userDefaults.resetOwnProxy()
             showSwitches()
@@ -458,6 +515,7 @@ private extension SettingsAdvancedController {
             }
             self.userDefaults.resetNetworkSwitches()
             self.userDefaults.resetOwnProxy()
+            self.restoreOwnNodes()
             self.proxyPending = false
             self.showStoredProxy()
             self.restartNetwork()

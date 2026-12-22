@@ -13,6 +13,7 @@ NSString *const kOCTBootstrapTierOther = @"other";
 NSString *const kOCTBootstrapTierHosting = @"hosting";
 NSString *const kOCTBootstrapTierOwn = @"own";
 NSString *const kOCTBootstrapTierUnlisted = @"unlisted";
+NSString *const kOCTBootstrapOwnLogName = @"custom";
 
 static const NSUInteger kMaxNewRelays = 6;
 static const NSUInteger kMaxNewRelaysPerASN = 2;
@@ -99,11 +100,20 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
     BOOL isIPv6 = [host rangeOfString:@":"].location != NSNotFound;
     _address = [NSString stringWithFormat:(isIPv6 ? @"[%@]:%u" : @"%@:%u"), host, (unsigned)port];
 
+    // KHANDAQ (task 45, docs/NETWORK.md rule 59): a node of the person's own by its port alone, as Android's log names
+    // it.
+    _logAddress = [tier isEqualToString:kOCTBootstrapTierOwn] ?
+                  [NSString stringWithFormat:@"%@:%u", kOCTBootstrapOwnLogName, (unsigned)port] : _address;
+
     return self;
 }
 
 - (NSString *)description
 {
+    // KHANDAQ (task 45, rule 59): never the address of a node of the person's own (logAddress).
+    if ([self.tier isEqualToString:kOCTBootstrapTierOwn]) {
+        return self.logAddress;
+    }
     return [NSString stringWithFormat:@"%@ %@", self.tier, self.address];
 }
 
@@ -312,6 +322,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 @property (assign, nonatomic) BOOL beyondEnough;
 /// Rule 11 took it, every relay resting: it rests again from the end of a handshake that did not connect.
 @property (assign, nonatomic) BOOL fallback;
+/// KHANDAQ (task 45): it rested since it last connected (unansweredPassesOfKey:).
+@property (assign, nonatomic) BOOL notResponding;
 
 @end
 
@@ -691,6 +703,8 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             // A relay in its handshake stays in it (rule 12): toxcore holds its key until it connects or times out.
             state.failedPasses = 0;
             state.restUntil = 0;
+            // KHANDAQ (task 45, rule 58): the passes in a row count again from none.
+            state.notResponding = NO;
         }
         self.startOverCount += 1;
     }
@@ -718,6 +732,15 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
 {
     @synchronized(self) {
         return self.startOverCount;
+    }
+}
+
+- (NSUInteger)unansweredPassesOfKey:(NSString *)key
+{
+    @synchronized(self) {
+        OCTBootstrapRelayState *state = self.relayStates[key.uppercaseString];
+
+        return state.notResponding ? kFailedPassesBeforeRest : state.failedPasses;
     }
 }
 
@@ -754,6 +777,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             state.settled = YES;
             state.failedPasses = 0;
             state.restUntil = now + kRestTime;
+            state.notResponding = YES;
         }
     }
 }
@@ -1012,6 +1036,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
             state.settled = YES;
             state.failedPasses = 0;
             state.restUntil = 0;
+            state.notResponding = NO;
         }
         else if (! state.settled && ((now - state.addedAt) >= kSettleTime)) {
             state.settled = YES;
@@ -1023,6 +1048,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 // Rule 11: whatever the connected count, the new rest hands the fallback to the next ones.
                 state.failedPasses = 0;
                 state.restUntil = now + kRestTime;
+                state.notResponding = YES;
             }
             else if (! state.beyondEnough) {
                 // One a pass of rule 10 added counts none: toxcore may have closed it although it works
@@ -1032,6 +1058,7 @@ static NSString *OCTCanonicalIPLiteral(id host, int *family)
                 if (state.failedPasses >= kFailedPassesBeforeRest) {
                     state.failedPasses = 0;
                     state.restUntil = now + kRestTime;
+                    state.notResponding = YES;
                 }
             }
         }

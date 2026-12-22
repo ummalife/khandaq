@@ -861,7 +861,9 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
     NSParameterAssert(host);
     NSParameterAssert(publicKey);
 
-    OCTLogInfo(@"bootstrap with host %@ port %d publicKey %@", host, port, publicKey);
+    // KHANDAQ (task 45, docs/NETWORK.md rule 59): neither the address nor the key: the node may be one of the person's
+    // own, which the logs never name (OCTSubmanagerBootstrapImpl says "custom:<port>" of it).
+    OCTLogInfo(@"bootstrap with port %d", port);
 
     const char *cAddress = host.UTF8String;
     uint8_t *cPublicKey = [OCTTox hexStringToBin:publicKey];
@@ -882,7 +884,8 @@ size_t xnet_unpack_u32(const uint8_t *bytes, uint32_t *v)
     NSParameterAssert(host);
     NSParameterAssert(publicKey);
 
-    OCTLogInfo(@"add TCP relay with host %@ port %d publicKey %@", host, port, publicKey);
+    // KHANDAQ (task 45, rule 59): as bootstrapFromHost:port:publicKey:error: logs it.
+    OCTLogInfo(@"add TCP relay with port %d", port);
 
     const char *cAddress = host.UTF8String;
     uint8_t *cPublicKey = [OCTTox hexStringToBin:publicKey];

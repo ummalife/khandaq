@@ -21,8 +21,11 @@ struct ToxFactory {
         }
 
         // KHANDAQ (NET-03, NET-04): the switches the core takes, in the connection log and the system's; never the
-        // address of a proxy.
-        let options = NetworkSwitches.summary(of: configuration.options)
+        // address of a proxy. KHANDAQ (task 45, docs/NETWORK.md rule 59): how many nodes of the person's and whether
+        // the core takes them alone, never their addresses.
+        let ownNodes = OwnNodesKept.optionsSummary(count: OwnNodesStore.app.load().nodes.count,
+                                                   onlyMine: configuration.ownNodesOnly)
+        let options = NetworkSwitches.summary(of: configuration.options) + " " + ownNodes
         NetworkDiagnosticsLog.log("tox_options", detail: options)
         NSLog("Khandaq: the core starts with %@", options)
         // KHANDAQ (NET-02, docs/NETWORK.md rule 51): a held network says so once per start, without the proxy's address.

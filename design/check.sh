@@ -696,6 +696,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/AirNewContactModel.swift
   khandaq-ios/Antidote/AirNewContactScreen.swift
   khandaq-ios/Antidote/AirNewGroup.swift
+  khandaq-ios/Antidote/AirOwnNodesScreen.swift
   khandaq-ios/Antidote/AirRowCell.swift
   khandaq-ios/Antidote/AirScreenKit.swift
   khandaq-ios/Antidote/AirSettingsScreens.swift
@@ -755,6 +756,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/OCTSubmanagerObjectsMock.swift
   khandaq-ios/Antidote/OCTSubmanagerUserMock.swift
   khandaq-ios/Antidote/OpenedFile.swift
+  khandaq-ios/Antidote/OwnNodes.swift
   khandaq-ios/Antidote/PinInputView.swift
   khandaq-ios/Antidote/ProfileAccess.swift
   khandaq-ios/Antidote/ProfileDetailsController.swift
@@ -815,6 +817,8 @@ CLIENT_FILES=(
   khandaq-ios/AntidoteTests/LocalizationTest.swift
   khandaq-ios/AntidoteTests/MediaScreensSnapshotTest.swift
   khandaq-ios/AntidoteTests/OpenedFileTests.swift
+  khandaq-ios/AntidoteTests/OwnNodesTests.swift
+  khandaq-ios/AntidoteTests/OwnNodesVectorsTests.swift
   khandaq-ios/AntidoteTests/SettingsScreensSnapshotTest.swift
   khandaq-ios/AntidoteTests/VoiceRecordingLevelsTests.swift
   khandaq-ios/AntidoteTests/YouScreenSnapshotTest.swift

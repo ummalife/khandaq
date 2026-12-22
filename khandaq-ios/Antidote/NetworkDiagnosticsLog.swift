@@ -162,6 +162,9 @@ enum NetworkDiagnosticsReport {
         /// Tox may use UDP; false: TCP only.
         var udp = true
         var proxy = "none"
+        /// KHANDAQ (task 45, docs/NETWORK.md rule 59): the person's own bootstrap nodes, as their count and Only my
+        /// nodes alone.
+        var ownNodes = OwnNodesKept.empty
         /// RestrictedNetworkMode.summary().
         var restricted = "no"
         var reconnectAttempt = 0
@@ -194,6 +197,7 @@ enum NetworkDiagnosticsReport {
         }
         snapshot.restricted = RestrictedNetworkMode.shared.summary()
         snapshot.reconnectAttempt = ReconnectBackoffCoordinator.shared.attempt
+        snapshot.ownNodes = OwnNodesStore.app.load()
 
         guard let manager = ActiveSessionCoordinator.sharedToxManagerForReconnect() else {
             completion(format(snapshot))
@@ -235,6 +239,7 @@ enum NetworkDiagnosticsReport {
         line(&out, "transport", snapshot.transport)
         line(&out, "udp", yesNo(snapshot.udp))
         line(&out, "proxy", snapshot.proxy)
+        out += snapshot.ownNodes.diagnostics + "\n"
         line(&out, "restricted", snapshot.restricted)
         line(&out, "reconnect_attempt", String(snapshot.reconnectAttempt))
 

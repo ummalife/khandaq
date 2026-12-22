@@ -73,6 +73,35 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
     OCTBootstrapPaceSkip,
 };
 
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rules 57 and 58): what the lookups of the address of a node the app added came to.
+ */
+typedef NS_ENUM(NSInteger, OCTOwnNodeLookup) {
+    /// An IP address, or a name whose last lookup found an address.
+    OCTOwnNodeLookupFound,
+    /// A name no lookup of which found anything yet, or none ended yet: not looked up through a proxy either.
+    OCTOwnNodeLookupPending,
+    /// A name whose last lookup found nothing.
+    OCTOwnNodeLookupNotFound,
+};
+
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rule 58): what the passes know of a node the app added, from which the app tells
+ * its state: never its address.
+ */
+@interface OCTOwnNodeReport : NSObject
+
+@property (assign, nonatomic, readonly) OCTOwnNodeLookup lookup;
+/// toxcore reports a relay at one of its addresses connected for our own connections.
+@property (assign, nonatomic, readonly) BOOL connected;
+/// How many passes in a row took the relay of its key without its connecting, since it last connected or the passes
+/// started over.
+@property (assign, nonatomic, readonly) NSUInteger unanswered;
+
+- (instancetype)init NS_UNAVAILABLE;
+
+@end
+
 @protocol OCTSubmanagerBootstrap <NSObject>
 
 /**
@@ -88,7 +117,10 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
  * and call `bootstrap` method.
  *
  * KHANDAQ (RU wave 1): a host name is looked up off the tox queue, and the node joins the passes, before the nodes of
- * nodes.json, once it has addresses.
+ * nodes.json, once it has addresses. KHANDAQ (task 45, docs/NETWORK.md rules 54 and 57): the nodes of the person's
+ * own, from the next pass. A name, in either field, is looked up when a pass needs it, for both families, and again
+ * 30 minutes after it was found and on another network; a pass never waits for it, and through a proxy no name is
+ * looked up and none is used. The logs never give the address of such a node.
  *
  * @param ipv4Host IPv4 hostname or an IP address of the node.
  * @param ipv6Host IPv6 hostname or an IP address of the node.
@@ -110,6 +142,13 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
  * and call `bootstrap` method.
  */
 - (void)addPredefinedNodes;
+
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rule 54): forgets every node added with
+ * addNodeWithIpv4Host:ipv6Host:udpPort:tcpPorts:publicKey:, so that the app adds the person's list again after a
+ * change: the next pass takes what is added then.
+ */
+- (void)removeAddedNodes;
 
 /**
  * You HAVE TO call this method on startup to connect to Tox network.
@@ -174,6 +213,13 @@ typedef NS_ENUM(NSInteger, OCTBootstrapPace) {
  */
 - (void)collectDiagnostics:(void (^)(NSArray<OCTBootstrapRelayDiagnostics *> *relays,
                                      NSArray<OCTBootstrapPassDiagnostics *> *passes))completion;
+
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rule 58): what the passes know of each node added with
+ * addNodeWithIpv4Host:ipv6Host:udpPort:tcpPorts:publicKey:, in the order they were added. It reads toxcore on the tox
+ * queue and looks no name up; `completion` runs on the main queue.
+ */
+- (void)collectOwnNodeReports:(void (^)(NSArray<OCTOwnNodeReport *> *reports))completion;
 
 @end
 

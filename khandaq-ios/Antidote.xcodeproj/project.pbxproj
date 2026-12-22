@@ -180,6 +180,8 @@
 		KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSEC05R2T1000000000000R /* PushRoutesTests.swift */; };
 		KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */; };
 		KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */; };
+		KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */; };
+		KQ45OWNNODES0000000B0004 /* OwnNodesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0004 /* OwnNodesTests.swift */; };
 		KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */; };
 		KQV6DDFEB16E8BF9D1B00000 /* AutoDeleteGroupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */; };
 		KQPM31A1B2C3D4E5F6B00000 /* GroupPrivateMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPM31A1B2C3D4E5F6R00000 /* GroupPrivateMenuTests.swift */; };
@@ -666,6 +668,8 @@
 		KQUPD00000000000000B0015 /* AirUpdateSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */; };
 		KQUPD00000000000000B0016 /* AirUpdateFrameTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0016 /* AirUpdateFrameTest.swift */; };
 		B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344287040630000000002 /* AirNetworkScreen.swift */; };
+		KQ45OWNNODES0000000B0001 /* OwnNodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0001 /* OwnNodes.swift */; };
+		KQ45OWNNODES0000000B0002 /* AirOwnNodesScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQ45OWNNODES0000000R0002 /* AirOwnNodesScreen.swift */; };
 		B3C344196753430000000003 /* AirCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753430000000002 /* AirCalls.swift */; };
 		D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000A02 /* AirCallsHistory.swift */; };
 		D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000E02 /* AirCallsPage.swift */; };
@@ -1097,6 +1101,8 @@
 		KQSEC05R2T1000000000000R /* PushRoutesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushRoutesTests.swift; sourceTree = "<group>"; };
 		KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRouteTests.swift; sourceTree = "<group>"; };
 		KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkSwitchesTests.swift; sourceTree = "<group>"; };
+		KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodesVectorsTests.swift; sourceTree = "<group>"; };
+		KQ45OWNNODES0000000R0004 /* OwnNodesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodesTests.swift; sourceTree = "<group>"; };
 		KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteBackupTests.swift; sourceTree = "<group>"; };
 		KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteGroupTests.swift; sourceTree = "<group>"; };
 		KQPM31A1B2C3D4E5F6R00000 /* GroupPrivateMenuTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPrivateMenuTests.swift; sourceTree = "<group>"; };
@@ -1588,6 +1594,8 @@
 		KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirUpdateSnapshotTest.swift; sourceTree = "<group>"; };
 		KQUPD00000000000000F0016 /* AirUpdateFrameTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirUpdateFrameTest.swift; sourceTree = "<group>"; };
 		B3C344287040630000000002 /* AirNetworkScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNetworkScreen.swift; sourceTree = "<group>"; };
+		KQ45OWNNODES0000000R0001 /* OwnNodes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnNodes.swift; sourceTree = "<group>"; };
+		KQ45OWNNODES0000000R0002 /* AirOwnNodesScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirOwnNodesScreen.swift; sourceTree = "<group>"; };
 		B3C344196753430000000002 /* AirCalls.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCalls.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000A02 /* AirCallsHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistory.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000E02 /* AirCallsPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPage.swift; sourceTree = "<group>"; };
@@ -2242,6 +2250,8 @@
 				KQSEC05R2T1000000000000R /* PushRoutesTests.swift */,
 				KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */,
 				KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */,
+				KQ45OWNNODES0000000R0003 /* OwnNodesVectorsTests.swift */,
+				KQ45OWNNODES0000000R0004 /* OwnNodesTests.swift */,
 				KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */,
 				KQV6DDFEB16E8BF9D1R00000 /* AutoDeleteGroupTests.swift */,
 				KQPM31A1B2C3D4E5F6R00000 /* GroupPrivateMenuTests.swift */,
@@ -2627,6 +2637,8 @@
 				KQUPD00000000000000F0007 /* UpdateFlow.swift */,
 				KQUPD00000000000000F0008 /* AirUpdateWindow.swift */,
 				B3C344287040630000000002 /* AirNetworkScreen.swift */,
+				KQ45OWNNODES0000000R0001 /* OwnNodes.swift */,
+				KQ45OWNNODES0000000R0002 /* AirOwnNodesScreen.swift */,
 				B3C344196753430000000002 /* AirCalls.swift */,
 				D5C0CA11A157000000000A02 /* AirCallsHistory.swift */,
 				D5C0CA11A157000000000E02 /* AirCallsPage.swift */,
@@ -3478,6 +3490,8 @@
 				KQUPD00000000000000B0007 /* UpdateFlow.swift in Sources */,
 				KQUPD00000000000000B0008 /* AirUpdateWindow.swift in Sources */,
 				B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */,
+				KQ45OWNNODES0000000B0001 /* OwnNodes.swift in Sources */,
+				KQ45OWNNODES0000000B0002 /* AirOwnNodesScreen.swift in Sources */,
 				B3C344196753430000000003 /* AirCalls.swift in Sources */,
 				D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */,
 				D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */,
@@ -3805,6 +3819,8 @@
 				KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */,
 				KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */,
 				KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */,
+				KQ45OWNNODES0000000B0003 /* OwnNodesVectorsTests.swift in Sources */,
+				KQ45OWNNODES0000000B0004 /* OwnNodesTests.swift in Sources */,
 				KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */,
 				KQV6DDFEB16E8BF9D1B00000 /* AutoDeleteGroupTests.swift in Sources */,
 				KQPM31A1B2C3D4E5F6B00000 /* GroupPrivateMenuTests.swift in Sources */,

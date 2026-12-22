@@ -80,19 +80,32 @@ final class AirNetworkController: AirScrollController {
     private var reconnectSection: UIStackView?
     private var observer: NSObjectProtocol?
     private(set) var report: AirNetworkReport?
+    /// KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 58): Bootstrap nodes while the person's list holds a node, as on
+    /// Android: the value of its row in Settings, the line of none answering under it while it is due; it opens their
+    /// screen (AirOwnNodesController).
+    private(set) lazy var ownNodesRow = AirSettingRow(title: String(localized: "air_own_nodes_title"))
+    private let ownNodesStore: OwnNodesStore
+    private lazy var ownNodesWatch = OwnNodesWatch { [weak self] in
+        self?.showOwnNodes()
+    }
+    /// The last read of the line of none answering: the answer of an older one is let go.
+    private var ownNodesRead = 0
 
     /// `state` reads our node now; `reconnect` asks for a reconnect at once; `diagnostics` reads the text of "Copy
-    /// diagnostics" and hands it on; `copy` puts a text on this phone's clipboard.
+    /// diagnostics" and hands it on; `copy` puts a text on this phone's clipboard; `ownNodes` keeps the person's
+    /// bootstrap nodes.
     init(theme: Theme,
          state: @escaping () -> AirNetworkState = { AirSelfNetwork.state },
          reconnect: @escaping () -> Void = { ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .manual, urgent: true) },
          diagnostics: @escaping (@escaping (String) -> Void) -> Void = NetworkDiagnosticsReport.collect,
-         copy: @escaping (String) -> Void = { AppPasteboard.current.string = $0 }) {
+         copy: @escaping (String) -> Void = { AppPasteboard.current.string = $0 },
+         ownNodes: OwnNodesStore = .app) {
         self.theme = theme
         self.stateProvider = state
         self.reconnect = reconnect
         self.collectDiagnostics = diagnostics
         self.copyText = copy
+        self.ownNodesStore = ownNodes
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "air_settings_network")
     }
@@ -120,7 +133,10 @@ final class AirNetworkController: AirScrollController {
 
         internetRow.accessibilityIdentifier = "air.network.internet"
         linkRow.accessibilityIdentifier = "air.network.link"
-        addSection(nil, rows: [internetRow, linkRow])
+        ownNodesRow.accessibilityIdentifier = "air.network.own-nodes"
+        ownNodesRow.addTarget(self, action: #selector(showOwnNodesScreen), for: .touchUpInside)
+        addSection(nil, rows: [internetRow, linkRow, ownNodesRow])
+        showOwnNodes()
 
         reconnectButton.accessibilityIdentifier = "air.network.reconnect"
         reconnectButton.addTarget(self, action: #selector(reconnectTapped), for: .touchUpInside)
@@ -137,8 +153,40 @@ final class AirNetworkController: AirScrollController {
 
         observer = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.refresh(animated: true)
+            self?.showOwnNodes()
         }
         refresh(animated: false)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        ownNodesWatch.start()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        ownNodesWatch.stop()
+    }
+
+    /// The row of Bootstrap nodes as the list is now, and the line of none answering while it is due.
+    func showOwnNodes() {
+        let kept = ownNodesStore.load()
+        ownNodesRow.isHidden = kept.nodes.isEmpty
+        ownNodesRow.setValue(kept.rowWords)
+        ownNodesRead += 1
+        let read = ownNodesRead
+        let online = stateProvider().isOnline
+        let defaults = UserDefaultsManager()
+        kept.noneAnswer(from: OwnNodes.sessionBootstrap, defaults: defaults, online: online) { [weak self] due in
+            guard let self = self, read == self.ownNodesRead else {
+                return
+            }
+            self.ownNodesRow.setDetail(due ? String(localized: OwnNodes.noneAnswersWordKey) : nil)
+        }
+    }
+
+    @objc private func showOwnNodesScreen() {
+        navigationController?.pushViewController(AirOwnNodesController(store: ownNodesStore), animated: true)
     }
 
     /// Shows the state now; a change cross-fades the words while the tile stays where it is.

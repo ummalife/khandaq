@@ -18,16 +18,30 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
 
     var passPace: ((Int) -> OCTBootstrapPace)?
 
+    /// What addNode was given since the last removeAddedNodes, in order (tests): ipv4Host, ipv6Host, udpPort,
+    /// tcpPorts and publicKey of each.
+    private(set) var addedNodes: [(ipv4Host: String?, ipv6Host: String?, udpPort: OCTToxPort, tcpPorts: [NSNumber],
+                                   publicKey: String)] = []
+    /// How many times the predefined nodes, the burst and a bootstrap were asked for (tests).
+    private(set) var predefinedCount = 0
+    private(set) var burstCount = 0
+    private(set) var bootstrapCount = 0
+
     func addNode(withIpv4Host ipv4Host: String?, ipv6Host: String?, udpPort: OCTToxPort, tcpPorts: [NSNumber], publicKey: String) {
-        // nop
+        addedNodes.append((ipv4Host: ipv4Host, ipv6Host: ipv6Host, udpPort: udpPort, tcpPorts: tcpPorts,
+                           publicKey: publicKey))
     }
     
     func addPredefinedNodes() {
-        // nop
+        predefinedCount += 1
+    }
+
+    func removeAddedNodes() {
+        addedNodes = []
     }
     
     func bootstrap() {
-        // nop
+        bootstrapCount += 1
     }
 
     func rebootstrapOnNetworkChange() {
@@ -35,7 +49,7 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
     }
 
     func performKhandaqBootstrapBurst() {
-        // nop
+        burstCount += 1
     }
 
     func forgetRelayFailures() {
@@ -55,5 +69,9 @@ class OCTSubmanagerBootstrapMock: NSObject, OCTSubmanagerBootstrap {
 
     func collectDiagnostics(_ completion: @escaping ([OCTBootstrapRelayDiagnostics], [OCTBootstrapPassDiagnostics]) -> Void) {
         completion([], [])
+    }
+
+    func collectOwnNodeReports(_ completion: @escaping ([OCTOwnNodeReport]) -> Void) {
+        completion([])
     }
 }

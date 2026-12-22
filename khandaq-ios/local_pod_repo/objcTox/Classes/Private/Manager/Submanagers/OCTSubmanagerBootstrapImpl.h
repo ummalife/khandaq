@@ -21,4 +21,10 @@
 /// no pass runs, whatever asks for one. NO until the manager sets it, before its first pass.
 @property (assign, atomic) BOOL networkHeld;
 
+/// KHANDAQ (task 45, OCTManagerConfiguration ownNodesOnly): the person enters the network through their own nodes
+/// only. A pass takes the nodes the app added (addNodeWithIpv4Host:ipv6Host:udpPort:tcpPorts:publicKey:) alone and
+/// never reads nodes.json; addPredefinedNodes and performKhandaqBootstrapBurst, whose nodes are those of nodes.json, do
+/// nothing. NO until the manager sets it, before its first pass.
+@property (assign, atomic) BOOL ownNodesOnly;
+
 @end

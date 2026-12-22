@@ -18,6 +18,9 @@ extern NSString *const kOCTBootstrapTierHosting;
 extern NSString *const kOCTBootstrapTierOwn;
 /// The tier "Copy diagnostics" gives a relay at an address of no node it knows.
 extern NSString *const kOCTBootstrapTierUnlisted;
+/// KHANDAQ (task 45, docs/NETWORK.md rule 59): what the logs call a node of the person's own: "custom:<port>" for an
+/// address of it, "custom" for its key.
+extern NSString *const kOCTBootstrapOwnLogName;
 
 /// The address families a pass uses (rule 7), by what the network routes now.
 typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
@@ -47,6 +50,9 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
 @property (copy, nonatomic, readonly) NSString *tier;
 /// "95.181.230.108:3389", "[2a03:c980:db:5d::]:3389".
 @property (copy, nonatomic, readonly) NSString *address;
+/// KHANDAQ (task 45, docs/NETWORK.md rule 59): what the logs say of it: its address, but "custom:<port>" for a node a
+/// caller added: the logs never name a node of the person's own.
+@property (copy, nonatomic, readonly) NSString *logAddress;
 
 - (instancetype)init NS_UNAVAILABLE;
 
@@ -217,6 +223,13 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
  * relays whose handshake completed.
  */
 + (NSArray<NSString *> *)connectedHostsInReport:(nullable NSString *)report;
+
+/**
+ * KHANDAQ (task 45, docs/NETWORK.md rule 58): how many passes in a row took the relay of the key without its
+ * connecting, since it last connected or the passes started over: 2 once it rested for it, or for being dropped by
+ * toxcore for stalling. 0 for a key no pass added.
+ */
+- (NSUInteger)unansweredPassesOfKey:(NSString *)key;
 
 @end
 

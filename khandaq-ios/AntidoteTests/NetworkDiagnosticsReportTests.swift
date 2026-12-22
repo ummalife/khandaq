@@ -165,6 +165,7 @@ final class NetworkDiagnosticsReportTests: XCTestCase {
             transport=cellular
             udp=no
             proxy=none
+            own_nodes=0 only_mine=off
             restricted=yes for=4m10s episodes=1 pace=slow next_pass_in=1m05s
             reconnect_attempt=3
             --- relays ---

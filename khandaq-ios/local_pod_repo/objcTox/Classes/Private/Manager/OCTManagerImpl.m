@@ -243,6 +243,8 @@
     // Rule 7: through a proxy a pass hands toxcore IPv4 first.
     bootstrap.proxied = (_currentConfiguration.options.proxyType != OCTToxProxyTypeNone);
     bootstrap.networkHeld = _currentConfiguration.networkHeld;
+    // KHANDAQ (task 45): the person's own nodes only: a pass takes the nodes the app adds, never those of nodes.json.
+    bootstrap.ownNodesOnly = _currentConfiguration.ownNodesOnly;
     bootstrap.dataSource = self;
     [bootstrap configure];
     _bootstrap = bootstrap;

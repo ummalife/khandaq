@@ -592,8 +592,8 @@ enum ProfileBackupRestore {
                     let key = header["key"]?.string ?? ""
                     let contact = OCTFriend()
                     contact.publicKey = key
-                    contact.nickname = header["alias"]?.string ?? ""
-                    contact.name = nil
+                    contact.nickname = header["alias"]?.string ?? "" // names: raw (stored as the backup has it, NAMES.md §5.4)
+                    contact.name = nil // names: raw (none until the contact tells it)
                     contact.friendNumber = kOCTToxFriendNumberFailure
                     realm.add(contact)
                     made.friends.add(contact)
@@ -909,7 +909,7 @@ enum ProfileBackupRestore {
                         // The id of a group's message is a uint32 of toxcore; objcTox keeps it in an int.
                         text.messageId = OCTToxMessageId(Int32(bitPattern: number))
                     }
-                    text.groupPeerName = row.name
+                    text.groupPeerName = row.name // names: raw (stored as the backup has it)
                     if !ours {
                         text.groupSenderPubkey = row.author?.uppercased()
                     }
@@ -930,7 +930,7 @@ enum ProfileBackupRestore {
                 file.replyHeader = reply
                 file.fileUTI = UTType(filenameExtension: (name as NSString).pathExtension)?.identifier
                 if kind == .group {
-                    file.groupPeerName = row.name
+                    file.groupPeerName = row.name // names: raw (stored as the backup has it)
                     if !ours {
                         file.groupSenderPubkey = row.author?.lowercased()
                     }

@@ -113,8 +113,8 @@ public class GroupFileNameMigrationTest
     }
 
     /**
-     * KHANDAQ (MSG-24): the sorm reads the column and writes it in its insert at a place of its own, the last one
-     * after written_timestamp (MSG-35).
+     * KHANDAQ (MSG-24): the sorm reads the column and writes it in its insert at a place of its own, right after
+     * written_timestamp (MSG-35); the columns of later steps follow it (GroupLiveSignatureMigrationTest).
      */
     @Test
     public void the_sorm_reads_and_writes_the_column()
@@ -137,7 +137,6 @@ public class GroupFileNameMigrationTest
         final int place = inserted.indexOf("file_name_came") + 1;
         assertEquals("message_id_tox", inserted.get(0));
         assertEquals(inserted.indexOf("written_timestamp") + 2, place);
-        assertEquals(inserted.size(), place);
         assertTrue(sorm.contains("+ \",?" + place + "\""));
         assertTrue(sorm.contains("insert_pstmt.setString(" + place + ", this.file_name_came);"));
         assertTrue(sorm.contains("public GroupMessage file_name_came(String file_name_came)"));

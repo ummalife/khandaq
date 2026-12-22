@@ -54,9 +54,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -165,6 +167,8 @@ public class GroupRelayedHistoryTest
         HelperMessageDelete.GROUP_TOMBSTONES = appTombstones;
         TrifaToxService.orma = null;
         Tox.reset(-1L, new byte[32]);
+        // The signatures that waited for their texts in this test go with it.
+        GroupLiveSignature.useForTest(null, null, null);
     }
 
     @Test
@@ -788,6 +792,119 @@ public class GroupRelayedHistoryTest
         assertEquals(1, rows(OTHER_ID).size());
     }
 
+    // ---- the author's signature of a text, 02 51 (task 40, DESIGN-ngc-signed-history-sync.md section 11) ----
+
+    @Test
+    public void a_text_that_came_live_keeps_its_authors_signature_which_a_serve_sends_as_the_authors_copy()
+    {
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        liveSignature(AUTHOR, TEXT_ID, ts, GOOD_SIGNATURE);
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(ts, row.author_sig_ts);
+        assertEquals(NgcHskStore.toHex(GOOD_SIGNATURE), row.author_sig);
+
+        // A serve of the row to a member sends the author's signed copy (right before the unsigned one, as the serves
+        // call it): the author's key, the id, the kept time and signature, the words and the name the 01 02 carries.
+        assertEquals(NgcSignedHistory.SIGNED_COPY_SENT, NgcSignedHistory.sendSignedTextTo(group, RELAY_KEY, row));
+        final List<Tox.Sent> copies = Tox.signedCopies();
+        assertEquals(1, copies.size());
+        assertEquals(RELAY, copies.get(0).peer);
+        final NgcHistSigParser.SignedText st = NgcHistSigParser.parseSignedText(copies.get(0).data,
+                                                                               copies.get(0).data.length);
+        assertNotNull(st);
+        assertArrayEquals(HelperGeneric.hex_to_bytes(AUTHOR_KEY), st.authorPub);
+        assertArrayEquals(bigEndian(TEXT_ID), st.msgId);
+        assertEquals(ts, st.timestamp);
+        assertArrayEquals(GOOD_SIGNATURE, st.signature);
+        assertEquals(WORDS, new String(st.textUtf8, StandardCharsets.UTF_8));
+        assertArrayEquals(Arrays.copyOf(HelperGroup.history_sync_name_field(HelperGroup.history_sync_author_name(row)),
+                                        NgcHistSigParser.PEERNAME_SIZE), st.peerNameRaw);
+        assertTrue(new String(st.peerNameRaw, StandardCharsets.UTF_8).startsWith("Amina"));
+
+        // A member's text that came without one has no signed copy to send, as before.
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+        assertEquals(NgcSignedHistory.SIGNED_COPY_NONE,
+                     NgcSignedHistory.sendSignedTextTo(group, RELAY_KEY, only(LEGACY_TEXT_ID)));
+        assertEquals(1, Tox.signedCopies().size());
+    }
+
+    @Test
+    public void a_text_a_member_serves_with_its_authors_kept_signature_is_named_here()
+    {
+        // On the member that serves it: the author's text with the signature the author sent with it.
+        final GroupMessage served = synced(AUTHOR_KEY, TEXT_ID, ts, WORDS);
+        served.author_sig_ts = ts;
+        served.author_sig = NgcHskStore.toHex(GOOD_SIGNATURE);
+        final byte[] copy = NgcSignedHistory.buildKeptSignedText(served);
+        assertNotNull(copy);
+
+        // Here: that member's signed copy, the author is away, then its unsigned copy with the time it received it.
+        NgcSignedHistory.handleIncomingSignedText(Tox.group, RELAY, copy, copy.length);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts + 3L, "Amina", WORDS);
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertTrue(NgcSignedHistory.isAuthorVerified(row));
+        assertFalse(GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, row));
+        assertTrue(GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(false, row, AUTHOR_KEY));
+    }
+
+    @Test
+    public void an_edit_drops_the_kept_signature_and_the_signature_of_the_new_words_is_kept_again()
+    {
+        final String edit = "Is the lesson at six?";
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        liveSignature(AUTHOR, TEXT_ID, ts, GOOD_SIGNATURE);
+        assertNotNull(only(TEXT_ID).author_sig);
+
+        editsLive(AUTHOR, TEXT_ID, ts + 60L, edit);
+        assertEquals(edit, only(TEXT_ID).text);
+        assertNull(only(TEXT_ID).author_sig);
+        assertEquals(0L, only(TEXT_ID).author_sig_ts);
+        // Until the signature of the new words comes, a serve sends the row unsigned, as before.
+        assertEquals(NgcSignedHistory.SIGNED_COPY_NONE,
+                     NgcSignedHistory.sendSignedTextTo(group, RELAY_KEY, only(TEXT_ID)));
+
+        liveSignature(AUTHOR, TEXT_ID, ts, GOOD_SIGNATURE);
+        assertEquals(ts, only(TEXT_ID).author_sig_ts);
+        assertEquals(NgcHskStore.toHex(GOOD_SIGNATURE), only(TEXT_ID).author_sig);
+        // An edit that leaves the words as they are keeps it.
+        editsLive(AUTHOR, TEXT_ID, ts + 120L, edit);
+        assertEquals(NgcHskStore.toHex(GOOD_SIGNATURE), only(TEXT_ID).author_sig);
+    }
+
+    @Test
+    public void a_signature_that_is_not_the_authors_of_that_text_is_not_kept()
+    {
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        comesLive(LEGACY, LEGACY_TEXT_ID, LEGACY_WORDS);
+        // One that does not check out.
+        liveSignature(AUTHOR, TEXT_ID, ts, BAD_SIGNATURE);
+        // The author's, sent by another member under a key of its own: no text of that member has the id.
+        final long now = System.currentTimeMillis();
+        HelperGeneric.set_g_opts(NgcHskDirectory.rowKey(group, RELAY_KEY),
+                                 NgcHskDirectory.encode(new NgcHskDirectory.Record(AUTHOR_HSK, now - 7_200_000L,
+                                                                                   now - 60_000L)));
+        liveSignature(RELAY, TEXT_ID, ts, GOOD_SIGNATURE);
+        // One of a member whose key this device never learned.
+        liveSignature(LEGACY, LEGACY_TEXT_ID, ts, GOOD_SIGNATURE);
+
+        assertNull(only(TEXT_ID).author_sig);
+        assertNull(only(LEGACY_TEXT_ID).author_sig);
+        assertEquals(NgcSignedHistory.SIGNED_COPY_NONE,
+                     NgcSignedHistory.sendSignedTextTo(group, RELAY_KEY, only(TEXT_ID)));
+    }
+
+    @Test
+    public void a_signature_that_came_before_its_text_is_kept_when_the_text_comes()
+    {
+        liveSignature(AUTHOR, TEXT_ID, ts, GOOD_SIGNATURE);
+        assertTrue(rows(TEXT_ID).isEmpty());
+
+        comesLive(AUTHOR, TEXT_ID, WORDS);
+        assertEquals(ts, only(TEXT_ID).author_sig_ts);
+        assertEquals(NgcHskStore.toHex(GOOD_SIGNATURE), only(TEXT_ID).author_sig);
+    }
+
     // ---- what the members send ----
 
     /** A text of the history, unsigned (0x01 0x02), as HelperGroup.send_ngch_syncmsg puts it together. */
@@ -817,6 +934,18 @@ public class GroupRelayedHistoryTest
                                                                text.getBytes(StandardCharsets.UTF_8), signature);
         assertNotNull(packet);
         NgcSignedHistory.handleIncomingSignedText(Tox.group, fromPeer, packet, packet.length);
+    }
+
+    /**
+     * The author's signature of a text (0x02 0x51), as GroupLiveSignature.afterText sends it, through the group's
+     * packet callback from the member toxcore names.
+     */
+    private static void liveSignature(final long fromPeer, final int msgId, final long tsSeconds,
+                                      final byte[] signature)
+    {
+        final byte[] packet = GroupLiveSignature.packet(bigEndian(msgId), tsSeconds, signature);
+        assertNotNull(packet);
+        MainActivity.android_tox_callback_group_custom_packet_cb_method(Tox.group, fromPeer, packet, packet.length);
     }
 
     /** A text that comes live (toxcore's group message callback) from the member toxcore names, with the id NGC gave it. */
@@ -1042,6 +1171,20 @@ public class GroupRelayedHistoryTest
             for (final Sent s : SENT)
             {
                 if (s.isReceipt())
+                {
+                    out.add(s);
+                }
+            }
+            return out;
+        }
+
+        /** The signed copies of texts (0x02 0x02) sent so far, in order. */
+        static List<Sent> signedCopies()
+        {
+            final List<Sent> out = new ArrayList<>();
+            for (final Sent s : SENT)
+            {
+                if (s.data.length >= 8 && s.data[6] == 0x02 && s.data[7] == 0x02)
                 {
                     out.add(s);
                 }

@@ -758,6 +758,9 @@ public final class MediaSendPreviewHelper
                 // after its row's time (its file's, for a caption) says that time, right after it; a part that waits
                 // says it when the queue sends it (HelperGroup).
                 GroupWrittenTime.afterText(groupId, message_id, first_sent_timestamp + i, System.currentTimeMillis());
+                // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and its signature; a part
+                // that waits has none now, and its own when the queue sends it.
+                GroupLiveSignature.afterText(groupId, message_id, first_sent_timestamp + i, msg);
                 // A part that waits for the group takes the parts after it along, so they go in order.
                 final int last = queued ? parts.size() - 1 : i;
                 for (int j = i; j <= last; j++)

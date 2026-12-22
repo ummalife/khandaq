@@ -338,7 +338,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10258; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10259; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2523,6 +2523,13 @@ public class MainActivity extends KqActivity
         if (new_version == 10258) {
             run_multi_sql(EditHistoryBook.SCHEMA_SQL);
             EditHistoryBook.setTriggers();
+        }
+        // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11): the signature a member's text came with (its
+        // author's 02 51, GroupLiveSignature), which a serve of the row sends as the author's 02 02. Rows from before
+        // came with none, hence 0 and null.
+        if (new_version == 10259) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN author_sig_ts INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN author_sig TEXT");
         }
     }
 
@@ -9517,6 +9524,13 @@ public class MainActivity extends KqActivity
         if (GroupWrittenTime.isWritten(data, length))
         {
             GroupWrittenTime.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11): a member's signature of a text it sent.
+        if (GroupLiveSignature.isLiveSignature(data, length))
+        {
+            GroupLiveSignature.onPacket(group_number, peer_id, data, length);
             return;
         }
 

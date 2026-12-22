@@ -420,15 +420,27 @@ public class HelperMessageEdit
 
             // KHANDAQ (inbox #185): the words it replaces are kept on this device, a hidden member's too.
             final EditHistoryBook.Was was = EditHistoryBook.was(gm);
-            orma.updateGroupMessage().idEq(gm.id).
+            // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 2): new words drop the signature the
+            // row kept of the old ones; the author's 02 51 of the new words, right after the edit, is kept again.
+            final boolean newWords = !newText.equals(gm.text);
+            final GroupMessage update = orma.updateGroupMessage().idEq(gm.id).
                     text(newText).
                     edited(true).
-                    edited_timestamp(editTs).
-                    execute();
+                    edited_timestamp(editTs);
+            if (newWords)
+            {
+                update.author_sig_ts(0).author_sig(null);
+            }
+            update.execute();
             EditHistoryBook.keep(was, newText);
             gm.text = newText;
             gm.edited = true;
             gm.edited_timestamp = editTs;
+            if (newWords)
+            {
+                gm.author_sig_ts = 0;
+                gm.author_sig = null;
+            }
             updateGroupMessageInUi(gm);
             // KHANDAQ (task 19 B): an edit may put our key into the message or take it out.
             ChatBadgeBook.groupMessageEdited(gm);
@@ -468,6 +480,9 @@ public class HelperMessageEdit
                 {
                     orma.updateGroupMessage().idEq(gm.id).edit_pending(false).execute();
                     gm.edit_pending = false;
+                    // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): the signature of the new
+                    // words right after the edit, under the same id and time.
+                    GroupLiveSignature.afterEdit(gm);
                 }
             }
             return true;

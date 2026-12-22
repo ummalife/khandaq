@@ -544,6 +544,8 @@ public class HelperGroup
         // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the written time of a member's text that came
         // before it.
         GroupWrittenTime.beforeInsert(m, System.currentTimeMillis());
+        // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11): and its author's signature (02 51).
+        GroupLiveSignature.beforeInsert(m, System.currentTimeMillis());
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3): a message of a member hidden here, whichever
         // way it came, is kept read and is not put into the log on screen; ChatBadgeBook makes no mark of it.
         final boolean hidden_author = GroupHiddenMembers.hides(m);
@@ -11051,6 +11053,9 @@ public class HelperGroup
                     // when it waited more than 10 s.
                     GroupWrittenTime.afterText(group_identifier, message_id, pending_msg.sent_timestamp,
                                                System.currentTimeMillis());
+                    // KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 1): and its signature.
+                    GroupLiveSignature.afterText(group_identifier, message_id, pending_msg.sent_timestamp,
+                                                 pending_msg.text);
                     // KHANDAQ (UX-1, 02.12.2026): the open chat and the chat list redraw the row, so its transit
                     // mark turns into the sent one as it goes. The header refresh below redraws no message: the row
                     // kept the mark it was drawn with until the chat was opened again.
@@ -13985,7 +13990,9 @@ public class HelperGroup
                                     // signed form would make our history vanish for everyone in the
                                     // field. Only our own rows can be signed at all — the signature
                                     // is the AUTHOR's, and a relayer cannot make it, which is the
-                                    // whole point of the finding.
+                                    // whole point of the finding. KHANDAQ (task 40, section 11): a
+                                    // relayer can carry it: a member's row whose author sent its
+                                    // signature with the text (02 51) goes with that signed copy.
                                     //
                                     // KHANDAQ (audit 2026-08-21, K-01): SIGNED FIRST, unsigned
                                     // second. The order used to be the other way round, and it has to
@@ -14009,7 +14016,8 @@ public class HelperGroup
                                     // KHANDAQ (task 31): the row's end before it.
                                     AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
                                     // KHANDAQ (0.2.56): a row whose signed copy did not go is sent again by the next
-                                    // serve (NgcHistoryServeLedger); a row without one (not ours) is queued as before.
+                                    // serve (NgcHistoryServeLedger); a row without one (a member's whose author's
+                                    // signature this device did not keep) is queued as before.
                                     final boolean signed_copy_not_sent =
                                             NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)
                                             == NgcSignedHistory.SIGNED_COPY_NOT_SENT;

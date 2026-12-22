@@ -2529,7 +2529,11 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return YES;
     }
 
-    if (self.signedHistory == nil || chat.groupNumber < 0) {
+    // KHANDAQ (22.12.2026, K-01, rule 28): a group left with its history (docs/GROUP-SETTINGS.md section 8) has no group
+    // number (-1), and it no longer stops the question here: the rows of such a group nobody proved showed under the name
+    // the relaying member put on them. Every proof below is kept by the group's ID, which the chat of a group left keeps,
+    // so a row proved while we were in the group keeps its name.
+    if (self.signedHistory == nil) {
         return YES;
     }
 

@@ -462,6 +462,12 @@ release. Nothing is listed as tested without a run.
 
 ## Not tested
 
+- GRP-07 and GRP-19 on iOS, who the rows of a group left with its history are named for (22.12.2026, K-01, rule 28
+  of docs/DESIGN-history-new-members.md): by unit tests only (GroupRelayedHistoryTests), not by hand. Left with its
+  history, a group has no group number (-1), and that stopped the question before any proof was asked: its rows
+  another member relayed showed under the name that member put on them. They now show "Author not confirmed" there
+  too unless a proof is recorded for them, and a row proved while we were in the group keeps its name: the proofs
+  are kept by the group's ID. Android and the desktop keep the mark on the row (type 3, K01U): nothing to change.
 - GRP-25 on Android by hand (22.12.2026): two emulators only (Practical testing), not a phone. The group's face in
   its call by its JVM tests only (GroupPhotoInItsCallTest), as no call was made in the windows; the description of
   the dossier's photo was read in a dump of the screen, not heard with TalkBack. Not used by hand: a member who

@@ -1152,7 +1152,10 @@ final class AirCallStageController
         tiles.swap();
         relayout();
         final View small = tiles.swapped() ? remote : selfBox;
-        small.announceForAccessibility(small.getContentDescription());
+        // KHANDAQ (accessibility A, docs/SPOKEN.md): the tap that swapped them was the person's own, and the small
+        // picture they moved takes the screen reader's focus, which says what it is; the picture tapped is the big one
+        // now, which a screen reader does not see. A finger with no screen reader moves no focus.
+        small.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS, null);
     }
 
     private boolean toggleEnlarged()

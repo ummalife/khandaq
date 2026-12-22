@@ -193,7 +193,7 @@ public class AirDialogEscapeWiringTest
     }
 
     /** Whether the offset is in a comment: a line of a block comment, or after // on its line. */
-    private static boolean inComment(final String source, final int at)
+    static boolean inComment(final String source, final int at)
     {
         final int lineStart = source.lastIndexOf('\n', at) + 1;
         final String before = source.substring(lineStart, at);
@@ -202,7 +202,7 @@ public class AirDialogEscapeWiringTest
     }
 
     /** Where the member of the class the offset is in starts: a method, a constructor, or one of a nested class. */
-    private static int memberStart(final String source, final int at)
+    static int memberStart(final String source, final int at)
     {
         int end = source.lastIndexOf('\n', at);
         while (end > 0)
@@ -220,14 +220,14 @@ public class AirDialogEscapeWiringTest
         throw new AssertionError("no member above " + lineOf(source, at));
     }
 
-    private static String memberName(final String source, final int start)
+    static String memberName(final String source, final int start)
     {
         final Matcher m = MEMBER.matcher(source.substring(start, source.indexOf('\n', start)));
         assertTrue(m.find());
         return m.group(1);
     }
 
-    private static int lineOf(final String source, final int at)
+    static int lineOf(final String source, final int at)
     {
         int line = 1;
         for (int i = 0; i < at; i++)

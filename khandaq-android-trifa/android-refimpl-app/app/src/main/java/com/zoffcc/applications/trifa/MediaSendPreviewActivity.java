@@ -77,6 +77,8 @@ public class MediaSendPreviewActivity extends KqActivity
     private EmojiEditText captionField;
     private EmojiPopup emojiPopup;
     private TextView counterView;
+    /** KHANDAQ (accessibility A, docs/SPOKEN.md): the counter's plate says a failed edit once, as it shows it. */
+    private SpokenOnce counterSpoken;
     private ViewPager2 pager;
     private RecyclerView thumbs;
     private ThumbnailAdapter thumbAdapter;
@@ -149,6 +151,7 @@ public class MediaSendPreviewActivity extends KqActivity
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): the caption takes no removed emoji, as the field of a chat.
         captionField.setFilters(new android.text.InputFilter[]{new KhandaqEmojiShown.FieldFilter()});
         counterView = findViewById(R.id.media_preview_counter);
+        counterSpoken = new SpokenOnce(counterView);
         pager = findViewById(R.id.media_preview_pager);
         thumbs = findViewById(R.id.media_preview_thumbs);
 
@@ -767,7 +770,8 @@ public class MediaSendPreviewActivity extends KqActivity
         final String words = getString(R.string.media_send_edit_failed);
         counterView.setText(words);
         counterView.setVisibility(View.VISIBLE);
-        counterView.announceForAccessibility(words);
+        // Said by the plate that shows the words, once: the counter that comes back after them is not said.
+        counterSpoken.say(words);
         counterView.postDelayed(restoreCounter, AirComposerNotice.SHOW_MS);
     }
 

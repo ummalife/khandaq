@@ -1,10 +1,5 @@
 package com.zoffcc.applications.trifa;
 
-import android.os.Handler;
-import android.os.Looper;
-import android.os.Message;
-import android.view.View;
-import android.view.accessibility.AccessibilityEvent;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -23,18 +18,16 @@ import androidx.annotation.NonNull;
  * are, because TalkBack lets frequent changes of a live region through by default and drops a phrase said again only
  * within a second: the next tick would have been "Connected" once more. Nothing of it outlives the line in its window:
  * its end comes with the line's leaving the window, and with the screen's end. All of it runs on the main thread, as
- * the line's text does.
+ * the line's text does. The saying is {@link SpokenOnce}'s, the way every line of the app says a change once
+ * (docs/SPOKEN.md section 4); this class knows when.
  */
 final class CallStateSpeech
 {
     /** How long the line is described as "Connected": past the first tick of the timer, which it holds back. */
-    static final long SAYING_MS = 2000L;
-    private static final int SAID = 1;
+    static final long SAYING_MS = SpokenOnce.SAYING_MS;
 
-    private final TextView line;
+    private final SpokenOnce spoken;
     private final CharSequence connected;
-    private final Gate gate = new Gate();
-    private final Handler main = new Handler(Looper.getMainLooper(), this::handle);
     private boolean notUpShown = false;
     private boolean upShown = false;
 
@@ -44,22 +37,8 @@ final class CallStateSpeech
      */
     CallStateSpeech(@NonNull final TextView line, @NonNull final CharSequence connected)
     {
-        this.line = line;
+        this.spoken = new SpokenOnce(line);
         this.connected = connected;
-        line.setAccessibilityDelegate(gate);
-        line.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener()
-        {
-            @Override
-            public void onViewAttachedToWindow(@NonNull final View view)
-            {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(@NonNull final View view)
-            {
-                end();
-            }
-        });
     }
 
     /**
@@ -81,20 +60,20 @@ final class CallStateSpeech
         upShown = true;
         if (notUpShown)
         {
-            say();
+            spoken.say(connected);
         }
     }
 
     /** Whether the line is described as "Connected" now. */
     boolean saying()
     {
-        return gate.holding;
+        return spoken.saying();
     }
 
     /** Whether the end of "Connected" waits on the main thread. */
     boolean waiting()
     {
-        return main.hasMessages(SAID);
+        return spoken.waiting();
     }
 
     /**
@@ -102,62 +81,6 @@ final class CallStateSpeech
      */
     void end()
     {
-        main.removeMessages(SAID);
-        if (!gate.holding)
-        {
-            return;
-        }
-        gate.holding = false;
-        // No live region first: the description taken off after it is no change a screen reader speaks.
-        line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);
-        line.setContentDescription(null);
-    }
-
-    private void say()
-    {
-        end();
-        gate.holding = true;
-        gate.told = false;
-        line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        // The one change that goes out, whenever it is sent: the line described as "Connected".
-        line.setContentDescription(connected);
-        main.sendEmptyMessageDelayed(SAID, SAYING_MS);
-    }
-
-    private boolean handle(@NonNull final Message message)
-    {
-        if (message.what != SAID)
-        {
-            return false;
-        }
-        end();
-        return true;
-    }
-
-    /**
-     * The line's delegate: while it says "Connected", the changes of its content are held back, but the first that
-     * tells its description. Known by what changed, not by when it comes: a framework that sends the change of a live
-     * region later than the change itself (posted, or throttled with the next tick) still has "Connected" go out.
-     */
-    private static final class Gate extends View.AccessibilityDelegate
-    {
-        boolean holding = false;
-        /** Whether the change that tells "Connected" went out in this time of holding. */
-        boolean told = false;
-
-        @Override
-        public void sendAccessibilityEventUnchecked(@NonNull final View host, @NonNull final AccessibilityEvent event)
-        {
-            if (holding && (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED))
-            {
-                if (told || ((event.getContentChangeTypes()
-                              & AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION) == 0))
-                {
-                    return;
-                }
-                told = true;
-            }
-            super.sendAccessibilityEventUnchecked(host, event);
-        }
+        spoken.end();
     }
 }

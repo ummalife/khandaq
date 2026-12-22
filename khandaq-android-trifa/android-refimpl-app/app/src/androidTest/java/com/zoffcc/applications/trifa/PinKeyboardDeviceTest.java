@@ -42,8 +42,9 @@ import static org.junit.Assert.fail;
 /**
  * KHANDAQ (accessibility, 22.12.2026; docs/DESIGN-spaces.md 7.4): the PIN screen on a device with a hardware keyboard
  * and with a screen reader. The keyboard's keys come through the window's input out of touch mode, as after a PIN typed
- * on a keyboard before; the screen reader is the test's own UiAutomation, which hears what the app announces. Each test
- * makes a lock of six digits and ends without a lock.
+ * on a keyboard before; the screen reader is the test's own UiAutomation, which hears what the app announces and the
+ * new titles of its panes, the way a step is said since accessibility A (docs/SPOKEN.md section 4). Each test makes a
+ * lock of six digits and ends without a lock.
  */
 @RunWith(AndroidJUnit4.class)
 public class PinKeyboardDeviceTest
@@ -233,12 +234,19 @@ public class PinKeyboardDeviceTest
         return view.getClass().getSimpleName() + (words == null ? "" : " '" + words + "'");
     }
 
-    /** The test hears the app's announcements as a screen reader does; the app knows that one listens. */
+    /**
+     * The test hears the app's announcements and the new titles of its panes as a screen reader does; the app knows
+     * that one listens.
+     */
     private void listen()
     {
         listening = instrumentation.getUiAutomation();
         listening.setOnAccessibilityEventListener(event -> {
-            if (event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT)
+            final boolean pane = (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
+                                 && ((event.getContentChangeTypes()
+                                      & (AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_APPEARED
+                                         | AccessibilityEvent.CONTENT_CHANGE_TYPE_PANE_TITLE)) != 0);
+            if ((event.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) || pane)
             {
                 synchronized (said)
                 {

@@ -32,7 +32,8 @@ import org.khandaq.messenger.R;
  * the chat, the sender in the label type, then up to two lines of text in the second ink. A tap opens
  * what it tells of; a drag moves it up only, and one past {@code air_band_dismiss_distance} puts it
  * away, a shorter one lets it settle back. For TalkBack it is one button that says the sender and the
- * text and what a tap opens, with "Put away" as its dismiss action.
+ * text and what a tap opens, with "Put away" as its dismiss action. Its words say the sender and the text once
+ * it came down ({@link #sayCome}, docs/SPOKEN.md section 4).
  */
 @SuppressLint("ViewConstructor")
 final class AirBandView extends LinearLayout
@@ -49,6 +50,13 @@ final class AirBandView extends LinearLayout
 
     private final Listener listener;
     private final AirTileView tile;
+    /** What TalkBack says of the band: the sender, then the text. */
+    private final String spoken;
+    /**
+     * KHANDAQ (accessibility A): the words of the band say it as it came. Not the band, a button with a hint: a live
+     * region is read with its role and its hint, which the words have not.
+     */
+    private final SpokenOnce wordsSpoken;
     private final int touchSlop;
     private final float dismissDistance;
     private float downY;
@@ -141,11 +149,18 @@ final class AirBandView extends LinearLayout
         closeParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_4));
         addView(close, closeParams);
 
-        // One element for TalkBack: the sender and the text, what a tap opens, and a way to put it away.
+        // One element for TalkBack: the sender and the text, what a tap opens, and a way to put it away. The words are
+        // an element only to say the band as it came (sayCome), with no text of their own: their lines are not read.
         setClickable(true);
         setFocusable(true);
-        words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        setContentDescription(content.spoken(SpokenJoin.of(context)));
+        words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        for (int i = 0; i < words.getChildCount(); i++)
+        {
+            words.getChildAt(i).setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+        wordsSpoken = new SpokenOnce(words);
+        spoken = content.spoken(SpokenJoin.of(context));
+        setContentDescription(spoken);
         final String hint = context.getString(content.hint);
         final String putAway = context.getString(R.string.air_band_dismiss);
         ViewCompat.setAccessibilityDelegate(this, new AccessibilityDelegateCompat()
@@ -173,6 +188,12 @@ final class AirBandView extends LinearLayout
                 return super.performAccessibilityAction(host, action, args);
             }
         });
+    }
+
+    /** The band came down and stands in sight: its words say the sender and the text, once. */
+    void sayCome()
+    {
+        wordsSpoken.say(spoken);
     }
 
     @SuppressLint("ClickableViewAccessibility")

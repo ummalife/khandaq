@@ -424,9 +424,11 @@ final class AirBand
                     return true;
                 }
                 view.setTranslationY(-outOfSight(view));
+                // KHANDAQ (accessibility A, docs/SPOKEN.md): said by its words once it came down: a screen reader
+                // reads them a moment after they are said, from the band as it is then, and above the screen it is
+                // not read. Put away before, it says nothing.
                 view.animate().translationY(0f).setDuration(AirUi.duration(host, R.integer.kq_dur_layout))
-                    .setInterpolator(new DecelerateInterpolator()).start();
-                view.announceForAccessibility(content.spoken(SpokenJoin.of(view.getContext())));
+                    .setInterpolator(new DecelerateInterpolator()).withEndAction(view::sayCome).start();
                 return true;
             }
         });

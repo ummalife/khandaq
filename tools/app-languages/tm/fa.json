@@ -889,6 +889,7 @@
   "Hide password": "پنهان کردن رمز عبور",
   "Hide the ID": "پنهان کردن ID",
   "Hide the marks": "پنهان کردن نشانه‌ها",
+  "Hide the member list": "پنهان کردن فهرست اعضا",
   "Hide the window on minimize": "پنهان کردن پنجره هنگام کوچک کردن",
   "Hide their messages": "پنهان کردن پیام‌های او",
   "Hide until the next start": "پنهان کردن تا اجرای بعدی",
@@ -1189,6 +1190,7 @@
   "Members this device has seen: {1}": "اعضایی که این دستگاه دیده است: {1}",
   "Members to mention": "اعضا برای اشاره",
   "Members whose messages you hide from a group's dossier appear here.": "اعضایی که پیام‌هایشان را از پروندهٔ یک گروه پنهان می‌کنید اینجا نشان داده می‌شوند.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "اعضا در فهرست فقط بنیان‌گذار و مدیران را خواهند دید. اعضایی که نسخهٔ قدیمی‌تر یا برنامهٔ دیگری دارند همچنان همه را می‌بینند. تا وقتی هیچ بنیان‌گذار یا مدیری آنلاین نباشد، ممکن است اعضای جدید فهرست را ببینند.",
   "Mentioned you:": "به شما اشاره کرد:",
   "Mentions this member in the message": "در پیام به این عضو اشاره می‌کند",
   "Mentions you": "به شما اشاره می‌کند",
@@ -2043,6 +2045,7 @@
   "The group is not connected right now. Try again once it is.": "گروه اکنون وصل نیست. وقتی وصل شد دوباره تلاش کنید.",
   "The group is not connected yet. Retry in a moment": "گروه هنوز وصل نشده است. کمی بعد دوباره تلاش کنید",
   "The group is not connected. You can change its photo once it connects.": "گروه متصل نیست. وقتی متصل شد می‌توانید عکس آن را تغییر دهید.",
+  "The group is not connected. You can change this once it connects.": "گروه متصل نیست. وقتی متصل شد می‌توانید این را تغییر دهید.",
   "The group is now by invitation only": "گروه اکنون فقط با دعوت است",
   "The group is now open to anyone with its key": "گروه اکنون برای هر کسی که کلید آن را دارد باز است",
   "The group key first": "اول کلید گروه",
@@ -2086,6 +2089,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "صفحهٔ بعدی رمز عبور پایگاه دادهٔ شما را به‌صورت خوانا نشان می‌دهد و می‌تواند بسته‌ای بنویسد که کلید خصوصی شما در آن است. هر کسی که صفحه یا فایل را بخواند، دسترسی کامل به این حساب پیدا می‌کند.",
   "The note stays only on this device": "یادداشت فقط روی این دستگاه می‌ماند",
   "The old password is wrong.": "رمز عبور فعلی اشتباه است.",
+  "The other members are hidden": "بقیهٔ اعضا پنهان هستند",
   "The password cannot be recovered": "رمز عبور قابل بازیابی نیست",
   "The password doesn't fit": "رمز عبور مناسب نیست",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "رمز عبور در مخزن اطلاعات ورود سیستم این کامپیوتر نگه داشته می‌شود و پروفایل هنگام اجرا بدون پرسش باز می‌شود. روی کامپیوتر مشترک این را روشن نکنید.",
@@ -2258,6 +2262,7 @@
   "This is your own key.": "این کلید خود شماست.",
   "This is your own link.": "این لینک خود شماست.",
   "This key is blocked on this device. Sending the request lifts the block.": "این کلید روی این دستگاه مسدود است. ارسال درخواست، مسدودی را برمی‌دارد.",
+  "This key is theirs in this group only and does not add them as a contact.": "این کلید فقط در این گروه متعلق به اوست و او را به مخاطبان اضافه نمی‌کند.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "این کلید فقط در این گروه متعلق به اوست و او را به مخاطبان اضافه نمی‌کند. از «افزودن به مخاطبان» استفاده کنید.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "این کلید فقط در این گروه متعلق به اوست: او را به مخاطبان اضافه نمی‌کند. از «افزودن به مخاطبان» استفاده کنید.",
   "This link needs a newer version of Khandaq. Update the app.": "این لینک به نسخهٔ جدیدتری از Khandaq نیاز دارد. برنامه را به‌روزرسانی کنید.",
@@ -2845,6 +2850,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} حذف خودکار را برای گفت‌وگوهای جدید روشن کرده است: پیام‌های جدید اینجا {2} پس از ارسال حذف می‌شوند.",
   "{1} has joined the group": "{1} به گروه پیوست",
   "{1} has left the group": "{1} گروه را ترک کرد",
+  "{1} hid the member list": "{1} فهرست اعضا را پنهان کرد",
   "{1} hours": {
    "one": "{1} ساعت",
    "other": "{1} ساعت"
@@ -2890,6 +2896,7 @@
   "{1} left": "{1} باقی مانده",
   "{1} left the group": "{1} گروه را ترک کرد",
   "{1} left the group ({2})": "{1} گروه را ترک کرد ({2})",
+  "{1} made the member list visible": "{1} فهرست اعضا را نمایان کرد",
   "{1} members": {
    "one": "{1} عضو",
    "other": "{1} عضو"

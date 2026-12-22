@@ -905,6 +905,7 @@
   "Hide password": "Құпиясөзді жасыру",
   "Hide the ID": "ID-ді жасыру",
   "Hide the marks": "Белгілерді жасыру",
+  "Hide the member list": "Қатысушылар тізімін жасыру",
   "Hide the window on minimize": "Жиыстырғанда терезені жасыру",
   "Hide their messages": "Оның хабарларын жасыру",
   "Hide until the next start": "Келесі іске қосылғанға дейін жасыру",
@@ -1205,6 +1206,7 @@
   "Members this device has seen: {1}": "Осы құрылғы көрген қатысушылар: {1}",
   "Members to mention": "Белгілейтін қатысушылар",
   "Members whose messages you hide from a group's dossier appear here.": "Хабарларын топ карточкасынан жасырған қатысушылар осында көрсетіледі.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Қатысушылар тізімде тек құрушы мен модераторларды көреді. Ескі нұсқасы немесе басқа қолданбасы бар қатысушылар бәрібір барлығын көреді. Желіде құрушы да, модератор да болмаған кезде жаңа қатысушылар тізімді көруі мүмкін.",
   "Mentioned you:": "Сізді белгіледі:",
   "Mentions this member in the message": "Хабарда осы қатысушыны белгілейді",
   "Mentions you": "Сізді белгілейді",
@@ -2058,6 +2060,7 @@
   "The group is not connected right now. Try again once it is.": "Топ қазір қосылмаған. Ол қосылғанда қайталап көріңіз.",
   "The group is not connected yet. Retry in a moment": "Топ әлі қосылмаған. Біраздан кейін қайталаңыз",
   "The group is not connected. You can change its photo once it connects.": "Топ қосылмаған. Қосылғанда оның фотосын өзгерте аласыз.",
+  "The group is not connected. You can change this once it connects.": "Топ қосылмаған. Қосылғанда мұны өзгерте аласыз.",
   "The group is now by invitation only": "Топқа енді тек шақыру бойынша қосылуға болады",
   "The group is now open to anyone with its key": "Топ енді кілті бар кез келген адамға ашық",
   "The group key first": "Алдымен топ кілті",
@@ -2101,6 +2104,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Келесі экран дерекқорыңыздың құпиясөзін оқылатын түрде көрсетеді және жеке кілтіңіз бар жинақты жаза алады. Экранды немесе файлды оқыған кез келген адам бұл аккаунтқа толық қол жеткізеді.",
   "The note stays only on this device": "Жазба тек осы құрылғыда қалады",
   "The old password is wrong.": "Ескі құпиясөз қате.",
+  "The other members are hidden": "Басқа қатысушылар жасырылған",
   "The password cannot be recovered": "Құпиясөзді қалпына келтіру мүмкін емес",
   "The password doesn't fit": "Құпиясөз сәйкес келмейді",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Құпиясөз осы компьютердің жүйелік тіркелгі деректері қоймасында сақталады, ал профиль іске қосылғанда сұраусыз ашылады. Мұны ортақ компьютерде қоспаңыз.",
@@ -2273,6 +2277,7 @@
   "This is your own key.": "Бұл сіздің өз кілтіңіз.",
   "This is your own link.": "Бұл сіздің өз сілтемеңіз.",
   "This key is blocked on this device. Sending the request lifts the block.": "Бұл кілт осы құрылғыда бұғатталған. Сұрауды жіберсеңіз, бұғат алынады.",
+  "This key is theirs in this group only and does not add them as a contact.": "Бұл кілт оған тек осы топта тиесілі және оны контакт ретінде қоспайды.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Бұл кілт оған тек осы топта тиесілі және оны контакт ретінде қоспайды. «Контактілерге қосу» әрекетін пайдаланыңыз.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Бұл кілт оған тек осы топта тиесілі: ол оны контакт ретінде қоспайды. «Контактілерге қосу» әрекетін пайдаланыңыз.",
   "This link needs a newer version of Khandaq. Update the app.": "Бұл сілтемеге Khandaq-тың жаңа нұсқасы керек. Қолданбаны жаңартыңыз.",
@@ -2858,6 +2863,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} жаңа чаттар үшін автоматты жоюды қосқан: мұндағы жаңа хабарлар жіберілгеннен кейін {2} өткен соң жойылады.",
   "{1} has joined the group": "{1} топқа қосылды",
   "{1} has left the group": "{1} топтан шықты",
+  "{1} hid the member list": "{1} қатысушылар тізімін жасырды",
   "{1} hours": {
    "one": "{1} сағат",
    "other": "{1} сағат"
@@ -2903,6 +2909,7 @@
   "{1} left": "{1} қалды",
   "{1} left the group": "{1} топтан шықты",
   "{1} left the group ({2})": "{1} топтан шықты ({2})",
+  "{1} made the member list visible": "{1} қатысушылар тізімін көрінетін етті",
   "{1} members": {
    "one": "{1} қатысушы",
    "other": "{1} қатысушы"

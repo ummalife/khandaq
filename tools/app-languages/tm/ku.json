@@ -895,6 +895,7 @@
   "Hide password": "Şîfreyê veşêrin",
   "Hide the ID": "ID-yê veşêrin",
   "Hide the marks": "Nîşanan veşêrin",
+  "Hide the member list": "Lîsteya endaman veşêrin",
   "Hide the window on minimize": "Dema biçûk dibe pencereyê veşêrin",
   "Hide their messages": "Peyamên wan veşêrin",
   "Hide until the next start": "Heta destpêkirina din veşêrin",
@@ -1195,6 +1196,7 @@
   "Members this device has seen: {1}": "Endamên ku vê amûrê dîtine: {1}",
   "Members to mention": "Endamên ji bo behskirinê",
   "Members whose messages you hide from a group's dossier appear here.": "Endamên ku hûn peyamên wan ji rûpela komekê vedişêrin li vir xuya dibin.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Endam dê di lîsteyê de tenê damezrîner û serperiştan bibînin. Endamên bi guhertoyeke kevn an sepaneke din dê hê jî her kesî bibînin. Heta ku tu damezrîner an serperişt serhêl nebe, dibe ku endamên nû lîsteyê bibînin.",
   "Mentioned you:": "Behsa we kir:",
   "Mentions this member in the message": "Behsa vî endamî di peyamê de dike",
   "Mentions you": "Behsa we dike",
@@ -2047,6 +2049,7 @@
   "The group is not connected right now. Try again once it is.": "Kom niha ne girêdayî ye. Gava girê bide dîsa biceribînin.",
   "The group is not connected yet. Retry in a moment": "Kom hîn ne girêdayî ye. Piştî demeke kurt dîsa biceribînin",
   "The group is not connected. You can change its photo once it connects.": "Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin wêneyê wê biguherin.",
+  "The group is not connected. You can change this once it connects.": "Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin vê biguherin.",
   "The group is now by invitation only": "Kom niha tenê bi vexwendinê ye",
   "The group is now open to anyone with its key": "Kom niha ji bo her kesê ku kilîla wê heye vekirî ye",
   "The group key first": "Pêşî kilîla komê",
@@ -2090,6 +2093,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Ekrana din şîfreya danegeha we bi rengekî xwendbar nîşan dide, û dikare pakêtekê ku kilîla we ya taybet dihewîne binivîse. Her kesê ku ekranê an pelê bixwîne, gihîştina temam a vî hesabî digire.",
   "The note stays only on this device": "Têbînî tenê li ser vê amûrê dimîne",
   "The old password is wrong.": "Şîfreya kevn şaş e.",
+  "The other members are hidden": "Endamên din veşartî ne",
   "The password cannot be recovered": "Şîfre nayê vegerandin",
   "The password doesn't fit": "Şîfre ne rast e",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Şîfre di embara nasnameyan a pergalê ya vê komputerê de tê hilanîn, û profîl di destpêkê de bê pirsîn vedibe. Li ser komputereke hevpar vê vênexin.",
@@ -2262,6 +2266,7 @@
   "This is your own key.": "Ev kilîla we bi xwe ye.",
   "This is your own link.": "Ev girêdana we bi xwe ye.",
   "This key is blocked on this device. Sending the request lifts the block.": "Ev kilîl li ser vê amûrê astengkirî ye. Şandina daxwazê astengiyê radike.",
+  "This key is theirs in this group only and does not add them as a contact.": "Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.",
   "This link needs a newer version of Khandaq. Update the app.": "Ev girêdan guhertoyeke nûtir a Khandaq dixwaze. Sepanê rojane bikin.",
@@ -2847,6 +2852,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} jêbirina xweber ji bo sohbetên nû vekiriye: {2}. Peyamên nû li vir piştî şandinê bi qasî vê demê têne jêbirin.",
   "{1} has joined the group": "{1} tevlî komê bû",
   "{1} has left the group": "{1} ji komê derket",
+  "{1} hid the member list": "{1} lîsteya endaman veşart",
   "{1} hours": {
    "one": "{1} saet",
    "other": "{1} saet"
@@ -2892,6 +2898,7 @@
   "{1} left": "{1} ma",
   "{1} left the group": "{1} ji komê derket",
   "{1} left the group ({2})": "{1} ji komê derket ({2})",
+  "{1} made the member list visible": "{1} lîsteya endaman xuya kir",
   "{1} members": {
    "one": "{1} endam",
    "other": "{1} endam"

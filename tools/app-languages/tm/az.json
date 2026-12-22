@@ -912,6 +912,7 @@
   "Hide password": "Parolu gizlət",
   "Hide the ID": "ID-ni gizlət",
   "Hide the marks": "İşarələri gizlət",
+  "Hide the member list": "Üzv siyahısını gizlət",
   "Hide the window on minimize": "Yığılanda pəncərəni gizlət",
   "Hide their messages": "Onun mesajlarını gizlət",
   "Hide until the next start": "Növbəti başlanğıca qədər gizlət",
@@ -1212,6 +1213,7 @@
   "Members this device has seen: {1}": "Bu cihazın gördüyü üzvlər: {1}",
   "Members to mention": "Qeyd ediləcək üzvlər",
   "Members whose messages you hide from a group's dossier appear here.": "Mesajlarını qrupun kartından gizlətdiyiniz üzvlər burada görünür.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Üzvlər siyahıda yalnız təsisçini və moderatorları görəcək. Köhnə versiyadan və ya başqa tətbiqdən istifadə edən üzvlər yenə də hamını görəcək. Təsisçi və ya moderator onlayn olmayanda yeni üzvlər siyahını görə bilər.",
   "Mentioned you:": "Sizi qeyd etdi:",
   "Mentions this member in the message": "Bu üzvü mesajda qeyd edir",
   "Mentions you": "Sizi qeyd edir",
@@ -2058,6 +2060,7 @@
   "The group is not connected right now. Try again once it is.": "Qrup hazırda qoşulmayıb. Qoşulandan sonra yenidən cəhd edin.",
   "The group is not connected yet. Retry in a moment": "Qrup hələ qoşulmayıb. Bir azdan yenidən cəhd edin",
   "The group is not connected. You can change its photo once it connects.": "Qrup qoşulmayıb. Qoşulduqdan sonra onun fotosunu dəyişə bilərsiniz.",
+  "The group is not connected. You can change this once it connects.": "Qrup qoşulmayıb. Qoşulduqdan sonra bunu dəyişə bilərsiniz.",
   "The group is now by invitation only": "Qrupa indi yalnız dəvətlə qoşulmaq olar",
   "The group is now open to anyone with its key": "Qrup indi açarı olan hər kəs üçün açıqdır",
   "The group key first": "Əvvəlcə qrupun açarı",
@@ -2101,6 +2104,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Növbəti ekran verilənlər bazanızın parolunu oxunaqlı şəkildə göstərir və gizli açarınızı ehtiva edən paket yaza bilər. Ekranı və ya faylı oxuyan hər kəs bu hesaba tam giriş əldə edir.",
   "The note stays only on this device": "Qeyd yalnız bu cihazda qalır",
   "The old password is wrong.": "Köhnə parol yanlışdır.",
+  "The other members are hidden": "Digər üzvlər gizlədilib",
   "The password cannot be recovered": "Parolu bərpa etmək mümkün deyil",
   "The password doesn't fit": "Parol uyğun gəlmir",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Parol bu kompüterin sistem açar anbarında saxlanılır və profil başlanğıcda soruşmadan açılır. Ümumi istifadə olunan kompüterdə bunu yandırmayın.",
@@ -2273,6 +2277,7 @@
   "This is your own key.": "Bu, sizin öz açarınızdır.",
   "This is your own link.": "Bu, sizin öz linkinizdir.",
   "This key is blocked on this device. Sending the request lifts the block.": "Bu açar bu cihazda bloklanıb. Sorğunu göndərsəniz, blok götürüləcək.",
+  "This key is theirs in this group only and does not add them as a contact.": "Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu açar ona yalnız bu qrupda aiddir: onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu link üçün Khandaq-ın daha yeni versiyası lazımdır. Tətbiqi yeniləyin.",
@@ -2851,6 +2856,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} yeni çatlar üçün avtomatik silməni yandırıb: {2}. Buradakı yeni mesajlar göndərildikdən bu qədər vaxt sonra silinir.",
   "{1} has joined the group": "{1} qrupa qoşuldu",
   "{1} has left the group": "{1} qrupu tərk etdi",
+  "{1} hid the member list": "{1} üzv siyahısını gizlətdi",
   "{1} hours": {
    "one": "{1} saat",
    "other": "{1} saat"
@@ -2896,6 +2902,7 @@
   "{1} left": "{1} qalıb",
   "{1} left the group": "{1} qrupu tərk etdi",
   "{1} left the group ({2})": "{1} qrupu tərk etdi ({2})",
+  "{1} made the member list visible": "{1} üzv siyahısını görünən etdi",
   "{1} members": {
    "one": "{1} üzv",
    "other": "{1} üzv"

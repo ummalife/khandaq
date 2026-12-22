@@ -904,6 +904,7 @@
   "Hide password": "Ɓoye kalmar sirri",
   "Hide the ID": "Ɓoye ID",
   "Hide the marks": "Ɓoye alamomin",
+  "Hide the member list": "Ɓoye jerin membobi",
   "Hide the window on minimize": "Ɓoye taga idan an rage shi",
   "Hide their messages": "Ɓoye saƙonninsa",
   "Hide until the next start": "Ɓoye har zuwa farawa na gaba",
@@ -1204,6 +1205,7 @@
   "Members this device has seen: {1}": "Membobin da wannan naʼura ta gani: {1}",
   "Members to mention": "Membobin da za a ambata",
   "Members whose messages you hide from a group's dossier appear here.": "Membobin da kuka ɓoye saƙonninsu daga katin rukuni suna bayyana a nan.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Membobi za su ga wanda ya kafa da masu kula kaɗai a cikin jerin. Membobin da ke da tsohuwar siga ko wata manhaja za su ci gaba da ganin kowa. Sababbin membobi za su iya ganin jerin a lokacin da babu wanda ya kafa ko mai kula a kan layi.",
   "Mentioned you:": "Ya ambace ku:",
   "Mentions this member in the message": "Yana ambaton wannan memba a cikin saƙon",
   "Mentions you": "Ya ambace ku",
@@ -2053,6 +2055,7 @@
   "The group is not connected right now. Try again once it is.": "Rukunin bai haɗu ba a yanzu. Ku sake gwadawa da zarar ya haɗu.",
   "The group is not connected yet. Retry in a moment": "Rukunin bai haɗu ba tukuna. Ku sake gwadawa nan da ɗan lokaci",
   "The group is not connected. You can change its photo once it connects.": "Rukunin bai haɗu ba. Za ku iya canza hotonsa da zarar ya haɗu.",
+  "The group is not connected. You can change this once it connects.": "Rukunin bai haɗu ba. Za ku iya canza wannan da zarar ya haɗu.",
   "The group is now by invitation only": "Rukunin yanzu ta gayyata kawai",
   "The group is now open to anyone with its key": "Rukunin yanzu a buɗe yake ga duk mai maɓallinsa",
   "The group key first": "Ku fara da maɓallin rukuni",
@@ -2096,6 +2099,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Allo na gaba yana nuna kalmar sirrin rumbun bayananku a fili, kuma zai iya rubuta kunshin da ke ɗauke da maɓallinku na sirri. Duk wanda ya karanta allon ko fayil ɗin zai samu cikakken iko kan wannan asusu.",
   "The note stays only on this device": "Bayanin zai zauna a wannan naʼura kawai",
   "The old password is wrong.": "Tsohuwar kalmar sirri ba daidai ba ce.",
+  "The other members are hidden": "An ɓoye sauran membobi",
   "The password cannot be recovered": "Ba za a iya dawo da kalmar sirri ba",
   "The password doesn't fit": "Kalmar sirri ba ta dace ba",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Ana ajiye kalmar sirri a maʼajiyar bayanan shiga ta tsarin wannan kwamfuta, kuma bayanan martaba suna buɗewa a farawa ba tare da tambaya ba. Kada ku kunna wannan a kwamfutar da ake amfani da ita tare.",
@@ -2268,6 +2272,7 @@
   "This is your own key.": "Wannan maɓallinku ne.",
   "This is your own link.": "Wannan mahaɗinku ne.",
   "This key is blocked on this device. Sending the request lifts the block.": "An toshe wannan maɓalli a wannan naʼura. Aika buƙatar zai cire toshewar.",
+  "This key is theirs in this group only and does not add them as a contact.": "Wannan maɓalli nasa ne a wannan rukuni kaɗai, kuma ba ya ƙara shi a matsayin abokin hulɗa.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Wannan maɓalli nasa ne a wannan rukuni kaɗai, kuma ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.",
   "This link needs a newer version of Khandaq. Update the app.": "Wannan mahaɗi yana buƙatar sabuwar sigar Khandaq. Ku sabunta manhajar.",
@@ -2849,6 +2854,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ya kunna gogewa da kanta don sababbin hirarraki: ana goge sababbin saƙonni a nan {2} bayan an aika su.",
   "{1} has joined the group": "{1} ya shiga rukunin",
   "{1} has left the group": "{1} ya fita daga rukunin",
+  "{1} hid the member list": "{1} ya ɓoye jerin membobi",
   "{1} hours": {
    "one": "awa {1}",
    "other": "awa {1}"
@@ -2894,6 +2900,7 @@
   "{1} left": "saura {1}",
   "{1} left the group": "{1} ya fita daga rukunin",
   "{1} left the group ({2})": "{1} ya fita daga rukunin ({2})",
+  "{1} made the member list visible": "{1} ya bayyana jerin membobi",
   "{1} members": {
    "one": "memba {1}",
    "other": "membobi {1}"

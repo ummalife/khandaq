@@ -897,6 +897,7 @@
   "Hide password": "Fi ọ̀rọ̀ aṣínà pamọ́",
   "Hide the ID": "Fi ID pamọ́",
   "Hide the marks": "Fi àwọn àmì pamọ́",
+  "Hide the member list": "Fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́",
   "Hide the window on minimize": "Fi fèrèsé pamọ́ nígbà tí a bá ká a kéré",
   "Hide their messages": "Fi ìfiránṣẹ́ wọn pamọ́",
   "Hide until the next start": "Fi pamọ́ títí di ìbẹ̀rẹ̀ tó kàn",
@@ -1191,6 +1192,7 @@
   "Members this device has seen: {1}": "Àwọn ọmọ ẹgbẹ́ tí ẹ̀rọ yìí ti rí: {1}",
   "Members to mention": "Àwọn ọmọ ẹgbẹ́ tí ẹ lè dárúkọ",
   "Members whose messages you hide from a group's dossier appear here.": "Àwọn ọmọ ẹgbẹ́ tí ẹ fi ìfiránṣẹ́ wọn pamọ́ láti inú àlàyé ẹgbẹ́ yóò hàn níbí.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Olùdásílẹ̀ àti àwọn olùṣàkóso nìkan ni àwọn ọmọ ẹgbẹ́ yóò rí nínú àkójọ náà. Àwọn ọmọ ẹgbẹ́ tó ní ẹ̀yà àtijọ́ tàbí áàpù mìíràn yóò ṣì máa rí gbogbo ènìyàn. Àwọn ọmọ ẹgbẹ́ tuntun lè rí àkójọ náà nígbà tí kò sí olùdásílẹ̀ tàbí olùṣàkóso kankan lórí ayélujára.",
   "Mentioned you:": "Ó dárúkọ yín:",
   "Mentions this member in the message": "Ó ń dárúkọ ọmọ ẹgbẹ́ yìí nínú ìfiránṣẹ́",
   "Mentions you": "Ó dárúkọ yín",
@@ -2040,6 +2042,7 @@
   "The group is not connected right now. Try again once it is.": "Ẹgbẹ́ kò sopọ̀ báyìí. Ẹ tún gbìyànjú ní kété tí ó bá sopọ̀.",
   "The group is not connected yet. Retry in a moment": "Ẹgbẹ́ kò tíì sopọ̀. Ẹ tún gbìyànjú láìpẹ́",
   "The group is not connected. You can change its photo once it connects.": "Ẹgbẹ́ náà kò sopọ̀. O lè yí fọ́tò rẹ̀ padà nígbà tí ó bá sopọ̀.",
+  "The group is not connected. You can change this once it connects.": "Ẹgbẹ́ náà kò sopọ̀. O lè yí èyí padà nígbà tí ó bá sopọ̀.",
   "The group is now by invitation only": "Ẹgbẹ́ náà jẹ́ ti ìkésíni nìkan báyìí",
   "The group is now open to anyone with its key": "Ẹgbẹ́ náà ti ṣí sílẹ̀ báyìí fún ẹnikẹ́ni tí ó ní kọ́kọ́rọ́ rẹ̀",
   "The group key first": "Ẹ kọ́kọ́ tẹ kọ́kọ́rọ́ ẹgbẹ́",
@@ -2083,6 +2086,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Ojú ìbòjú tó kàn yóò fi ọ̀rọ̀ aṣínà ibi ìpamọ́ dátà yín hàn ní ọ̀nà tí a lè kà, ó sì lè kọ àpò kan tí ó ní kọ́kọ́rọ́ àṣírí yín nínú. Ẹnikẹ́ni tí ó bá ka ojú ìbòjú náà tàbí fáìlì náà yóò ní àǹfààní kíkún sí àkọọ́lẹ̀ yìí.",
   "The note stays only on this device": "Àkọsílẹ̀ náà yóò wà lórí ẹ̀rọ yìí nìkan",
   "The old password is wrong.": "Ọ̀rọ̀ aṣínà àtijọ́ kò tọ̀nà.",
+  "The other members are hidden": "A ti fi àwọn ọmọ ẹgbẹ́ yòókù pamọ́",
   "The password cannot be recovered": "A kò lè gba ọ̀rọ̀ aṣínà náà padà",
   "The password doesn't fit": "Ọ̀rọ̀ aṣínà náà kò bá a mu",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "A ń tọ́jú ọ̀rọ̀ aṣínà sínú ibi ìpamọ́ ìwé ẹ̀rí sístẹ́mù kọ̀ǹpútà yìí, profáìlì náà yóò sì ṣí nígbà ìbẹ̀rẹ̀ láìbéèrè. Ẹ má ṣe tàn án lórí kọ̀ǹpútà tí ẹ ń pín pẹ̀lú àwọn mìíràn.",
@@ -2255,6 +2259,7 @@
   "This is your own key.": "Kọ́kọ́rọ́ tiyín nìyí.",
   "This is your own link.": "Ìjápọ̀ tiyín nìyí.",
   "This key is blocked on this device. Sending the request lifts the block.": "A ti dènà kọ́kọ́rọ́ yìí lórí ẹ̀rọ yìí. Fífi ìbéèrè ránṣẹ́ yóò mú ìdènà náà kúrò.",
+  "This key is theirs in this group only and does not add them as a contact.": "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan, kò sì fi wọ́n kún olùbásọ̀rọ̀.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan, kò sì fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.",
   "This link needs a newer version of Khandaq. Update the app.": "Ìjápọ̀ yìí nílò ẹ̀yà Khandaq tí ó tuntun jù. Ẹ ṣe ìmúdójúìwọ̀n áàpù náà.",
@@ -2813,6 +2818,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ti tan píparẹ́ láìfọwọ́yí fún àwọn ìjíròrò tuntun: a máa ń pa àwọn ìfiránṣẹ́ tuntun níbí rẹ́ ní {2} lẹ́yìn tí a fi wọ́n ránṣẹ́.",
   "{1} has joined the group": "{1} ti dara pọ̀ mọ́ ẹgbẹ́",
   "{1} has left the group": "{1} ti fi ẹgbẹ́ sílẹ̀",
+  "{1} hid the member list": "{1} fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́",
   "{1} hours": {
    "other": "wákàtí {1}"
   },
@@ -2855,6 +2861,7 @@
   "{1} left": "{1} ló kù",
   "{1} left the group": "{1} fi ẹgbẹ́ sílẹ̀",
   "{1} left the group ({2})": "{1} fi ẹgbẹ́ sílẹ̀ ({2})",
+  "{1} made the member list visible": "{1} jẹ́ kí àkójọ àwọn ọmọ ẹgbẹ́ hàn",
   "{1} members": {
    "other": "ọmọ ẹgbẹ́ {1}"
   },

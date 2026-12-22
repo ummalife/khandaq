@@ -896,6 +896,7 @@
   "Hide password": "Ficha nenosiri",
   "Hide the ID": "Ficha ID",
   "Hide the marks": "Ficha alama",
+  "Hide the member list": "Ficha orodha ya wanachama",
   "Hide the window on minimize": "Ficha dirisha linapopunguzwa",
   "Hide their messages": "Ficha jumbe zake",
   "Hide until the next start": "Ficha hadi Khandaq ianze tena",
@@ -1195,6 +1196,7 @@
   "Members this device has seen: {1}": "Wanachama walioonwa na kifaa hiki: {1}",
   "Members to mention": "Wanachama wa kutaja",
   "Members whose messages you hide from a group's dossier appear here.": "Wanachama ambao unaficha jumbe zao kutoka kwenye taarifa za kikundi huonekana hapa.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Wanachama wataona kwenye orodha mwanzilishi na wadhibiti pekee. Wanachama wenye toleo la zamani au programu nyingine wataendelea kuona kila mtu. Wanachama wapya wanaweza kuona orodha wakati hakuna mwanzilishi wala mdhibiti aliye mtandaoni.",
   "Mentioned you:": "Amekutaja:",
   "Mentions this member in the message": "Humtaja mwanachama huyu kwenye ujumbe",
   "Mentions you": "Inakutaja",
@@ -2048,6 +2050,7 @@
   "The group is not connected right now. Try again once it is.": "Kikundi hakijaunganishwa kwa sasa. Jaribu tena kikishaunganishwa.",
   "The group is not connected yet. Retry in a moment": "Kikundi bado hakijaunganishwa. Jaribu tena baada ya muda mfupi",
   "The group is not connected. You can change its photo once it connects.": "Kikundi hakijaunganishwa. Unaweza kubadilisha picha yake kikishaunganishwa.",
+  "The group is not connected. You can change this once it connects.": "Kikundi hakijaunganishwa. Unaweza kubadilisha hili kikishaunganishwa.",
   "The group is now by invitation only": "Sasa kikundi ni kwa mwaliko tu",
   "The group is now open to anyone with its key": "Sasa kikundi kiko wazi kwa yeyote mwenye ufunguo wake",
   "The group key first": "Ufunguo wa kikundi kwanza",
@@ -2091,6 +2094,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Skrini inayofuata huonyesha nenosiri la hifadhidata yako katika hali inayosomeka, na inaweza kuandika kifurushi chenye ufunguo wako binafsi. Yeyote anayesoma skrini au faili hupata ufikiaji kamili wa akaunti hii.",
   "The note stays only on this device": "Dokezo linabaki kwenye kifaa hiki tu",
   "The old password is wrong.": "Nenosiri la zamani si sahihi.",
+  "The other members are hidden": "Wanachama wengine wamefichwa",
   "The password cannot be recovered": "Nenosiri haliwezi kurejeshwa",
   "The password doesn't fit": "Nenosiri halifai",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Nenosiri huhifadhiwa kwenye hifadhi ya vitambulisho ya mfumo wa kompyuta hii, na wasifu hufunguka wakati wa kuanza bila kuuliza. Usiwashe hiki kwenye kompyuta inayotumiwa na watu wengine.",
@@ -2263,6 +2267,7 @@
   "This is your own key.": "Huu ni ufunguo wako mwenyewe.",
   "This is your own link.": "Hiki ni kiungo chako mwenyewe.",
   "This key is blocked on this device. Sending the request lifts the block.": "Ufunguo huu umezuiwa kwenye kifaa hiki. Kutuma ombi kunaondoa kizuizi.",
+  "This key is theirs in this group only and does not add them as a contact.": "Ufunguo huu ni wake kwenye kikundi hiki tu na haumwongezi kama mwasiliani.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ufunguo huu ni wake kwenye kikundi hiki tu na haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.",
   "This link needs a newer version of Khandaq. Update the app.": "Kiungo hiki kinahitaji toleo jipya zaidi la Khandaq. Sasisha programu.",
@@ -2850,6 +2855,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} amewasha kufuta kiotomatiki kwa gumzo mpya: jumbe mpya hapa zinafutwa {2} baada ya kutumwa.",
   "{1} has joined the group": "{1} amejiunga na kikundi",
   "{1} has left the group": "{1} ameondoka kwenye kikundi",
+  "{1} hid the member list": "{1} ameficha orodha ya wanachama",
   "{1} hours": {
    "one": "saa {1}",
    "other": "saa {1}"
@@ -2895,6 +2901,7 @@
   "{1} left": "Imebaki {1}",
   "{1} left the group": "{1} ameondoka kwenye kikundi",
   "{1} left the group ({2})": "{1} ameondoka kwenye kikundi ({2})",
+  "{1} made the member list visible": "{1} ameonyesha orodha ya wanachama",
   "{1} members": {
    "one": "mwanachama {1}",
    "other": "wanachama {1}"

@@ -893,6 +893,7 @@
   "Hide password": "Сырсөздү жашыруу",
   "Hide the ID": "ID’ни жашыруу",
   "Hide the marks": "Белгилерди жашыруу",
+  "Hide the member list": "Мүчөлөрдүн тизмесин жашыруу",
   "Hide the window on minimize": "Кичирейткенде терезени жашыруу",
   "Hide their messages": "Анын билдирүүлөрүн жашыруу",
   "Hide until the next start": "Кийинки ачылганга чейин жашыруу",
@@ -1193,6 +1194,7 @@
   "Members this device has seen: {1}": "Бул түзмөк көргөн мүчөлөр: {1}",
   "Members to mention": "Эскериле турган мүчөлөр",
   "Members whose messages you hide from a group's dossier appear here.": "Топтун маалымат барагынан билдирүүлөрүн жашырган мүчөлөр бул жерде көрүнөт.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Мүчөлөр тизмеде негиздөөчү менен модераторлорду гана көрүшөт. Эски версиясы же башка колдонмосу бар мүчөлөр баарын мурдагыдай эле көрүшөт. Онлайнда негиздөөчү да, модератор да жок кезде жаңы мүчөлөр тизмени көрүшү мүмкүн.",
   "Mentioned you:": "Сизди эскерди:",
   "Mentions this member in the message": "Бул мүчөнү билдирүүдө эскерет",
   "Mentions you": "Сизди эскерет",
@@ -2048,6 +2050,7 @@
   "The group is not connected right now. Try again once it is.": "Топ азыр туташкан эмес. Ал туташкандан кийин кайра аракет кылыңыз.",
   "The group is not connected yet. Retry in a moment": "Топ азырынча туташа элек. Бир аздан кийин кайра аракет кылыңыз",
   "The group is not connected. You can change its photo once it connects.": "Топ туташкан эмес. Туташканда анын сүрөтүн өзгөртө аласыз.",
+  "The group is not connected. You can change this once it connects.": "Топ туташкан эмес. Туташканда муну өзгөртө аласыз.",
   "The group is now by invitation only": "Топко эми чакыруу менен гана кошулууга болот",
   "The group is now open to anyone with its key": "Топ эми анын ачкычы бар ар бир адамга ачык",
   "The group key first": "Адегенде топтун ачкычы",
@@ -2091,6 +2094,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Кийинки экран маалымат базаңыздын сырсөзүн окула турган түрдө көрсөтөт жана жеке ачкычыңыз камтылган топтомду жаза алат. Экранды же файлды окуган ар бир адам бул аккаунтка толук кирүү мүмкүнчүлүгүн алат.",
   "The note stays only on this device": "Жазма ушул түзмөктө гана калат",
   "The old password is wrong.": "Эски сырсөз туура эмес.",
+  "The other members are hidden": "Башка мүчөлөр жашырылган",
   "The password cannot be recovered": "Сырсөздү калыбына келтирүү мүмкүн эмес",
   "The password doesn't fit": "Сырсөз туура келбейт",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Сырсөз бул компьютердин системалык кирүү маалыматтары сактагычында сакталат жана Khandaq ачылганда профиль сырсөз суралбастан ачылат. Жалпы колдонулган компьютерде муну күйгүзбөңүз.",
@@ -2263,6 +2267,7 @@
   "This is your own key.": "Бул өзүңүздүн ачкычыңыз.",
   "This is your own link.": "Бул өзүңүздүн шилтемеңиз.",
   "This key is blocked on this device. Sending the request lifts the block.": "Бул ачкыч ушул түзмөктө бөгөттөлгөн. Сурам жөнөтсөңүз, бөгөт алынат.",
+  "This key is theirs in this group only and does not add them as a contact.": "Бул ачкыч анын ушул топто гана колдонгон ачкычы жана аны контакт катары кошпойт.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Бул ачкыч анын ушул топто гана колдонгон ачкычы жана аны контакт катары кошпойт. «Контакттарга кошуу» дегенди колдонуңуз.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Бул ачкыч анын ушул топто гана колдонгон ачкычы: ал аны контакт катары кошпойт. «Контакттарга кошуу» дегенди колдонуңуз.",
   "This link needs a newer version of Khandaq. Update the app.": "Бул шилтеме үчүн Khandaq’тын жаңыраак версиясы керек. Колдонмону жаңыртыңыз.",
@@ -2848,6 +2853,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} жаңы маектер үчүн автоматтык өчүрүүнү күйгүзгөн: бул жердеги жаңы билдирүүлөр жөнөтүлгөндөн {2} өткөндө өчүрүлөт.",
   "{1} has joined the group": "{1} топко кошулду",
   "{1} has left the group": "{1} топтон чыкты",
+  "{1} hid the member list": "{1} мүчөлөрдүн тизмесин жашырды",
   "{1} hours": {
    "one": "{1} саат",
    "other": "{1} саат"
@@ -2893,6 +2899,7 @@
   "{1} left": "{1} калды",
   "{1} left the group": "{1} топтон чыкты",
   "{1} left the group ({2})": "{1} топтон чыкты ({2})",
+  "{1} made the member list visible": "{1} мүчөлөрдүн тизмесин көрүнүктүү кылды",
   "{1} members": {
    "one": "{1} мүчө",
    "other": "{1} мүчө"

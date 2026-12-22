@@ -899,6 +899,7 @@
   "Hide password": "پاسورډ پټول",
   "Hide the ID": "ID پټول",
   "Hide the marks": "نښې پټول",
+  "Hide the member list": "د غړو لېست پټول",
   "Hide the window on minimize": "د کوچني کولو پر مهال کړکۍ پټول",
   "Hide their messages": "د هغوی پیغامونه پټول",
   "Hide until the next start": "تر بل پیل پورې پټول",
@@ -1199,6 +1200,7 @@
   "Members this device has seen: {1}": "هغه غړي چې دې وسیلې لیدلي: {1}",
   "Members to mention": "د یادونې لپاره غړي",
   "Members whose messages you hide from a group's dossier appear here.": "هغه غړي چې د ګروپ له دوسیې څخه یې پیغامونه پټوئ، دلته ښکاري.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "غړي به په لېست کې یوازې بنسټګر او مدیران وویني. هغه غړي چې زړه نسخه یا بل اپلیکېشن لري، لا هم ټول ویني. تر هغه چې هېڅ بنسټګر یا مدیر آنلاین نه وي، کېدای شي نوي غړي لېست وویني.",
   "Mentioned you:": "ستاسو یادونه یې وکړه:",
   "Mentions this member in the message": "په پیغام کې دا غړی یادوي",
   "Mentions you": "تاسو یادوي",
@@ -2051,6 +2053,7 @@
   "The group is not connected right now. Try again once it is.": "ګروپ همدا اوس نه دی نښلول شوی. کله چې ونښلي، بیا هڅه وکړئ.",
   "The group is not connected yet. Retry in a moment": "ګروپ لا نه دی نښلول شوی. یوه شېبه وروسته بیا هڅه وکړئ",
   "The group is not connected. You can change its photo once it connects.": "ګروپ نه دی وصل. کله چې وصل شي، د هغه انځور بدلولای شئ.",
+  "The group is not connected. You can change this once it connects.": "ګروپ نه دی وصل. کله چې وصل شي، دا بدلولای شئ.",
   "The group is now by invitation only": "ګروپ اوس یوازې د بلنې له لارې دی",
   "The group is now open to anyone with its key": "ګروپ اوس د هغه د کیلي لرونکي هر چا ته پرانیستی دی",
   "The group key first": "لومړی د ګروپ کیلي",
@@ -2094,6 +2097,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "بل سکرین ستاسو د ډیټابېس پاسورډ د لوستلو وړ بڼه ښيي، او داسې بسته لیکلی شي چې ستاسو پټه کیلي لري. هر څوک چې سکرین یا فایل ولولي، دې حساب ته بشپړ لاسرسی ترلاسه کوي.",
   "The note stays only on this device": "یادښت یوازې په دې وسیله کې پاتې کېږي",
   "The old password is wrong.": "زوړ پاسورډ ناسم دی.",
+  "The other members are hidden": "نور غړي پټ دي",
   "The password cannot be recovered": "پاسورډ بېرته نشي ترلاسه کېدای",
   "The password doesn't fit": "پاسورډ ونه منل شو",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "پاسورډ د دې کمپیوټر د سیسټم د ننوتلو معلوماتو په زېرمه کې ساتل کېږي، او پروفایل د پیل پر مهال له پوښتنې پرته پرانیستل کېږي. دا په ګډ کمپیوټر کې مه فعالوئ.",
@@ -2266,6 +2270,7 @@
   "This is your own key.": "دا ستاسو خپله کیلي ده.",
   "This is your own link.": "دا ستاسو خپل لینک دی.",
   "This key is blocked on this device. Sending the request lifts the block.": "پر دې کیلي په دې وسیله کې بندیز لګېدلی. د غوښتنې لېږل بندیز لرې کوي.",
+  "This key is theirs in this group only and does not add them as a contact.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده: هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.",
   "This link needs a newer version of Khandaq. Update the app.": "دا لینک د Khandaq نوې نسخې ته اړتیا لري. اپلیکېشن تازه کړئ.",
@@ -2850,6 +2855,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} د نویو چټونو لپاره اتومات ړنګول فعال کړي دي: {2}. دلته نوي پیغامونه له لېږلو دومره وخت وروسته ړنګېږي.",
   "{1} has joined the group": "{1} په ګروپ کې ګډون وکړ",
   "{1} has left the group": "{1} ګروپ پرېښود",
+  "{1} hid the member list": "{1} د غړو لېست پټ کړ",
   "{1} hours": {
    "one": "{1} ساعت",
    "other": "{1} ساعته"
@@ -2895,6 +2901,7 @@
   "{1} left": "{1} پاتې",
   "{1} left the group": "{1} ګروپ پرېښود",
   "{1} left the group ({2})": "{1} ګروپ پرېښود ({2})",
+  "{1} made the member list visible": "{1} د غړو لېست ښکاره کړ",
   "{1} members": {
    "one": "{1} غړی",
    "other": "{1} غړي"

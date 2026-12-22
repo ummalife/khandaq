@@ -889,6 +889,7 @@
   "Hide password": "পাসওয়ার্ড লুকান",
   "Hide the ID": "ID লুকান",
   "Hide the marks": "চিহ্ন লুকান",
+  "Hide the member list": "সদস্য তালিকা লুকান",
   "Hide the window on minimize": "মিনিমাইজ করলে উইন্ডো লুকান",
   "Hide their messages": "তাঁর মেসেজ লুকান",
   "Hide until the next start": "পরের বার চালু হওয়া পর্যন্ত লুকান",
@@ -1189,6 +1190,7 @@
   "Members this device has seen: {1}": "এই ডিভাইস যে সদস্যদের দেখেছে: {1}",
   "Members to mention": "কাকে উল্লেখ করবেন",
   "Members whose messages you hide from a group's dossier appear here.": "গ্রুপের তথ্য প্যানেল থেকে যে সদস্যদের মেসেজ লুকাবেন, তাঁরা এখানে দেখা যাবেন।",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "সদস্যরা তালিকায় শুধু প্রতিষ্ঠাতা ও মডারেটরদের দেখবেন। পুরোনো সংস্করণ বা অন্য অ্যাপ ব্যবহারকারী সদস্যরা তবুও সবাইকে দেখবেন। কোনো প্রতিষ্ঠাতা বা মডারেটর অনলাইনে না থাকলে নতুন সদস্যরা তালিকাটি দেখতে পারেন।",
   "Mentioned you:": "আপনাকে উল্লেখ করেছেন:",
   "Mentions this member in the message": "মেসেজে এই সদস্যকে উল্লেখ করে",
   "Mentions you": "আপনাকে উল্লেখ করেছে",
@@ -2041,6 +2043,7 @@
   "The group is not connected right now. Try again once it is.": "গ্রুপ এখন সংযুক্ত নয়। সংযুক্ত হলে আবার চেষ্টা করুন।",
   "The group is not connected yet. Retry in a moment": "গ্রুপ এখনো সংযুক্ত হয়নি। একটু পরে আবার চেষ্টা করুন",
   "The group is not connected. You can change its photo once it connects.": "গ্রুপটি সংযুক্ত নয়। সংযুক্ত হলে এর ছবি বদলাতে পারবেন।",
+  "The group is not connected. You can change this once it connects.": "গ্রুপটি সংযুক্ত নয়। সংযুক্ত হলে এটি বদলাতে পারবেন।",
   "The group is now by invitation only": "গ্রুপটিতে এখন শুধু আমন্ত্রণে যোগ দেওয়া যায়",
   "The group is now open to anyone with its key": "গ্রুপটি এখন গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত",
   "The group key first": "আগে গ্রুপ-কি",
@@ -2084,6 +2087,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "পরের স্ক্রিনে আপনার ডেটাবেসের পাসওয়ার্ড পড়ার মতো রূপে দেখানো হয়, এবং সেখান থেকে আপনার প্রাইভেট কি-সহ একটি বান্ডল লেখা যায়। যে কেউ স্ক্রিন বা ফাইলটি পড়লে এই অ্যাকাউন্টে পুরো প্রবেশাধিকার পেয়ে যাবেন।",
   "The note stays only on this device": "নোটটি শুধু এই ডিভাইসেই থাকবে",
   "The old password is wrong.": "পুরোনো পাসওয়ার্ড ভুল।",
+  "The other members are hidden": "অন্য সদস্যরা লুকানো আছেন",
   "The password cannot be recovered": "পাসওয়ার্ড পুনরুদ্ধার করা যায় না",
   "The password doesn't fit": "পাসওয়ার্ড মিলছে না",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "পাসওয়ার্ড এই কম্পিউটারের সিস্টেম ক্রেডেনশিয়াল স্টোরে রাখা হয়, আর চালু হওয়ার সময় প্রোফাইল জিজ্ঞেস না করেই খোলে। শেয়ার করা কম্পিউটারে এটি চালু করবেন না।",
@@ -2256,6 +2260,7 @@
   "This is your own key.": "এটি আপনার নিজের পাবলিক কি।",
   "This is your own link.": "এটি আপনার নিজের লিংক।",
   "This key is blocked on this device. Sending the request lifts the block.": "এই কি-টি এই ডিভাইসে ব্লক করা আছে। অনুরোধ পাঠালে ব্লক উঠে যাবে।",
+  "This key is theirs in this group only and does not add them as a contact.": "এই কি-টি শুধু এই গ্রুপেই তাঁর, এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না।",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "এই কি-টি শুধু এই গ্রুপেই তাঁর, এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "এই কি-টি শুধু এই গ্রুপেই তাঁর: এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না। “কন্টাক্টে যোগ করুন” ব্যবহার করুন।",
   "This link needs a newer version of Khandaq. Update the app.": "এই লিংকের জন্য Khandaq-এর নতুন সংস্করণ দরকার। অ্যাপটি আপডেট করুন।",
@@ -2842,6 +2847,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} নতুন চ্যাটের জন্য স্বয়ংক্রিয়ভাবে মোছা চালু রেখেছেন: এখানে নতুন মেসেজ পাঠানোর {2} পরে মুছে যায়।",
   "{1} has joined the group": "{1} গ্রুপে যোগ দিয়েছেন",
   "{1} has left the group": "{1} গ্রুপ ছেড়ে গেছেন",
+  "{1} hid the member list": "{1} সদস্য তালিকা লুকিয়েছেন",
   "{1} hours": {
    "one": "{1} ঘণ্টা",
    "other": "{1} ঘণ্টা"
@@ -2887,6 +2893,7 @@
   "{1} left": "{1} বাকি",
   "{1} left the group": "{1} গ্রুপ ছেড়ে গেছেন",
   "{1} left the group ({2})": "{1} গ্রুপ ছেড়ে গেছেন ({2})",
+  "{1} made the member list visible": "{1} সদস্য তালিকা দৃশ্যমান করেছেন",
   "{1} members": {
    "one": "{1} জন সদস্য",
    "other": "{1} জন সদস্য"

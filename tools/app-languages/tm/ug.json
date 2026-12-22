@@ -879,6 +879,7 @@
   "Hide password": "پارولنى يوشۇرۇش",
   "Hide the ID": "ID نى يوشۇرۇش",
   "Hide the marks": "بەلگىلەرنى يوشۇرۇش",
+  "Hide the member list": "ئەزالار تىزىملىكىنى يوشۇرۇش",
   "Hide the window on minimize": "كىچىكلەتكەندە كۆزنەكنى يوشۇرۇش",
   "Hide their messages": "ئۇنىڭ ئۇچۇرلىرىنى يوشۇرۇش",
   "Hide until the next start": "كېيىنكى قوزغىلىشقىچە يوشۇرۇش",
@@ -1181,6 +1182,7 @@
   "Members this device has seen: {1}": "بۇ ئۈسكۈنە كۆرگەن ئەزالار: {1}",
   "Members to mention": "تىلغا ئالىدىغان ئەزالار",
   "Members whose messages you hide from a group's dossier appear here.": "گۇرۇپپىنىڭ تەپسىلات تاختىسىدىن ئۇچۇرلىرىنى يوشۇرغان ئەزالار بۇ يەردە كۆرۈنىدۇ.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "ئەزالار تىزىملىكتە پەقەت قۇرغۇچى ۋە نازارەتچىلەرنىلا كۆرىدۇ. كونا نەشرى ياكى باشقا ئەپ ئىشلىتىدىغان ئەزالار يەنىلا ھەممەيلەننى كۆرىدۇ. توردا ھېچقانداق قۇرغۇچى ياكى نازارەتچى بولمىغان ۋاقىتتا يېڭى ئەزالار تىزىملىكنى كۆرۈشى مۇمكىن.",
   "Mentioned you:": "سىزنى تىلغا ئالدى:",
   "Mentions this member in the message": "بۇ ئەزانى ئۇچۇردا تىلغا ئالىدۇ",
   "Mentions you": "سىزنى تىلغا ئالىدۇ",
@@ -2038,6 +2040,7 @@
   "The group is not connected right now. Try again once it is.": "گۇرۇپپا ھازىر ئۇلانمىغان. ئۇلانغاندا قايتا سىناڭ.",
   "The group is not connected yet. Retry in a moment": "گۇرۇپپا تېخى ئۇلانمىدى. سەل تۇرۇپ قايتا سىناڭ",
   "The group is not connected. You can change its photo once it connects.": "گۇرۇپپا ئۇلانمىغان. ئۇلانغاندىن كېيىن ئۇنىڭ سۈرىتىنى ئۆزگەرتەلەيسىز.",
+  "The group is not connected. You can change this once it connects.": "گۇرۇپپا ئۇلانمىغان. ئۇلانغاندىن كېيىن بۇنى ئۆزگەرتەلەيسىز.",
   "The group is now by invitation only": "گۇرۇپپىغا ئەمدى پەقەت تەكلىپ بىلەنلا قوشۇلغىلى بولىدۇ",
   "The group is now open to anyone with its key": "گۇرۇپپا ئەمدى ئاچقۇچى بار ھەممە ئادەمگە ئوچۇق",
   "The group key first": "ئالدى بىلەن گۇرۇپپا ئاچقۇچى",
@@ -2081,6 +2084,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "كېيىنكى ئېكران ساندان پارولىڭىزنى ئوقۇغىلى بولىدىغان شەكىلدە كۆرسىتىدۇ ۋە مەخپىي ئاچقۇچىڭىز بار بوغچا يازالايدۇ. ئېكراننى ياكى ھۆججەتنى ئوقۇغان ھەر قانداق كىشى بۇ ھېساباتقا تولۇق ئېرىشىدۇ.",
   "The note stays only on this device": "خاتىرە پەقەت بۇ ئۈسكۈنىدىلا قالىدۇ",
   "The old password is wrong.": "كونا پارول خاتا.",
+  "The other members are hidden": "باشقا ئەزالار يوشۇرۇلغان",
   "The password cannot be recovered": "پارولنى ئەسلىگە كەلتۈرگىلى بولمايدۇ",
   "The password doesn't fit": "پارول ماس كەلمىدى",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "پارول بۇ كومپيۇتېرنىڭ سىستېما ئىسپات ساقلىغۇچىدا ساقلىنىدۇ، ئارخىپ قوزغىلىشتا سورىماي ئېچىلىدۇ. ئورتاق ئىشلىتىلىدىغان كومپيۇتېردا بۇنى ئاچماڭ.",
@@ -2253,6 +2257,7 @@
   "This is your own key.": "بۇ ئۆز ئاچقۇچىڭىز.",
   "This is your own link.": "بۇ ئۆز ئۇلانمىڭىز.",
   "This key is blocked on this device. Sending the request lifts the block.": "بۇ ئاچقۇچ بۇ ئۈسكۈنىدە چەكلەنگەن. ئىلتىماس يوللىسىڭىز، چەكلەش بىكار قىلىنىدۇ.",
+  "This key is theirs in this group only and does not add them as a contact.": "بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە، ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە، ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ. «ئالاقىداشلارغا قوشۇش» بۇيرۇقىنى ئىشلىتىڭ.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە: ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ. «ئالاقىداشلارغا قوشۇش» بۇيرۇقىنى ئىشلىتىڭ.",
   "This link needs a newer version of Khandaq. Update the app.": "بۇ ئۇلانما ئۈچۈن Khandaq نىڭ يېڭىراق نەشرى كېرەك. ئەپنى يېڭىلاڭ.",
@@ -2843,6 +2848,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} يېڭى سۆھبەتلەر ئۈچۈن ئاپتوماتىك ئۆچۈرۈشنى ئاچقان: بۇ يەردىكى يېڭى ئۇچۇرلار يوللانغاندىن {2} ئۆتكەندە ئۆچۈرۈلىدۇ.",
   "{1} has joined the group": "{1} گۇرۇپپىغا قوشۇلدى",
   "{1} has left the group": "{1} گۇرۇپپىدىن چېكىندى",
+  "{1} hid the member list": "{1} ئەزالار تىزىملىكىنى يوشۇردى",
   "{1} hours": {
    "one": "{1} سائەت",
    "other": "{1} سائەت"
@@ -2888,6 +2894,7 @@
   "{1} left": "{1} قالدى",
   "{1} left the group": "{1} گۇرۇپپىدىن چېكىندى",
   "{1} left the group ({2})": "{1} گۇرۇپپىدىن چېكىندى ({2})",
+  "{1} made the member list visible": "{1} ئەزالار تىزىملىكىنى كۆرسەتتى",
   "{1} members": {
    "one": "{1} ئەزا",
    "other": "{1} ئەزا"

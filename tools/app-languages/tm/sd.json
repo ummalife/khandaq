@@ -881,6 +881,7 @@
   "Hide password": "پاسورڊ لڪايو",
   "Hide the ID": "ID لڪايو",
   "Hide the marks": "نشان لڪايو",
+  "Hide the member list": "ميمبرن جي لسٽ لڪايو",
   "Hide the window on minimize": "ننڍو ڪرڻ تي ونڊو لڪايو",
   "Hide their messages": "سندن پيغام لڪايو",
   "Hide until the next start": "ايندڙ شروعات تائين لڪايو",
@@ -1183,6 +1184,7 @@
   "Members this device has seen: {1}": "هن ڊيوائس جا ڏٺل ميمبر: {1}",
   "Members to mention": "ذڪر لاءِ ميمبر",
   "Members whose messages you hide from a group's dossier appear here.": "جن ميمبرن جا پيغام اوهان ڪنهن گروپ جي تفصيل واري صفحي مان لڪايو، اهي هتي نظر ايندا.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "ميمبر لسٽ ۾ صرف باني ۽ نگران ڏسندا. پراڻي ورزن يا ٻي ايپ وارا ميمبر اڃا به سڀني کي ڏسندا. جيستائين ڪو باني يا نگران آن لائين نه هجي، تيستائين نوان ميمبر لسٽ ڏسي سگهن ٿا.",
   "Mentioned you:": "اوهان جو ذڪر ڪيو:",
   "Mentions this member in the message": "پيغام ۾ هن ميمبر جو ذڪر ڪري ٿو",
   "Mentions you": "اوهان جو ذڪر ڪري ٿو",
@@ -2038,6 +2040,7 @@
   "The group is not connected right now. Try again once it is.": "گروپ هن وقت ڪنيڪٽ ناهي. ڪنيڪٽ ٿيڻ تي ٻيهر ڪوشش ڪريو.",
   "The group is not connected yet. Retry in a moment": "گروپ اڃا ڪنيڪٽ ناهي. ٿوري دير ۾ ٻيهر ڪوشش ڪريو",
   "The group is not connected. You can change its photo once it connects.": "گروپ ڳنڍيل ناهي. ڳنڍجڻ کان پوءِ توهان ان جي تصوير بدلائي سگهو ٿا.",
+  "The group is not connected. You can change this once it connects.": "گروپ ڳنڍيل ناهي. ڳنڍجڻ کان پوءِ توهان هي بدلائي سگهو ٿا.",
   "The group is now by invitation only": "هاڻي گروپ ۾ صرف دعوت سان شامل ٿي سگھجي ٿو",
   "The group is now open to anyone with its key": "هاڻي گروپ ان جي ڪنجي رکندڙ هر ڪنهن لاءِ کليل آهي",
   "The group key first": "پهريان گروپ جي ڪنجي",
@@ -2081,6 +2084,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "ايندڙ اسڪرين اوهان جي ڊيٽابيس جو پاسورڊ پڙهڻ جوڳي صورت ۾ ڏيکاري ٿي، ۽ اهڙو بنڊل لکي سگھي ٿي جنهن ۾ اوهان جي ڳجھي ڪنجي هجي. جيڪو به اسڪرين يا فائل پڙهي، ان کي هن اڪائونٽ تائين پوري رسائي ملي ٿي.",
   "The note stays only on this device": "نوٽ صرف هن ڊيوائس تي رهي ٿو",
   "The old password is wrong.": "پراڻو پاسورڊ غلط آهي.",
+  "The other members are hidden": "ٻيا ميمبر لڪيل آهن",
   "The password cannot be recovered": "پاسورڊ واپس نٿو ملي سگھي",
   "The password doesn't fit": "پاسورڊ ٺيڪ ناهي",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "پاسورڊ هن ڪمپيوٽر جي سسٽم جي پاسورڊ خاني ۾ رکيو ويندو آهي، ۽ پروفائل شروع ٿيڻ تي پڇڻ کانسواءِ کلي ٿو. گڏيل ڪمپيوٽر تي هي چالو نه ڪريو.",
@@ -2253,6 +2257,7 @@
   "This is your own key.": "هي اوهان جي پنهنجي ڪنجي آهي.",
   "This is your own link.": "هيءَ اوهان جي پنهنجي لنڪ آهي.",
   "This key is blocked on this device. Sending the request lifts the block.": "هيءَ ڪنجي هن ڊيوائس تي بلاڪ ٿيل آهي. درخواست موڪلڻ سان بلاڪ ختم ٿي ويندو.",
+  "This key is theirs in this group only and does not add them as a contact.": "هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي ۽ ان سان هو رابطي طور شامل نٿا ٿين.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي ۽ ان سان هو رابطي طور شامل نٿا ٿين. “رابطن ۾ شامل ڪريو” استعمال ڪريو.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي: ان سان هو رابطي طور شامل نٿا ٿين. “رابطن ۾ شامل ڪريو” استعمال ڪريو.",
   "This link needs a newer version of Khandaq. Update the app.": "هن لنڪ لاءِ Khandaq جو نئون ورزن گھرجي. ايپ اپڊيٽ ڪريو.",
@@ -2842,6 +2847,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} نين چيٽن لاءِ خودڪار ميٽڻ چالو رکيو آهي: {2}. هتي نوان پيغام موڪلڻ کان ايتري وقت پوءِ ميٽجي وڃن ٿا.",
   "{1} has joined the group": "{1} گروپ ۾ شامل ٿيا",
   "{1} has left the group": "{1} گروپ ڇڏي ويا",
+  "{1} hid the member list": "{1} ميمبرن جي لسٽ لڪائي",
   "{1} hours": {
    "one": "{1} ڪلاڪ",
    "other": "{1} ڪلاڪ"
@@ -2887,6 +2893,7 @@
   "{1} left": "{1} باقي",
   "{1} left the group": "{1} گروپ ڇڏي ويا",
   "{1} left the group ({2})": "{1} گروپ ڇڏي ويا ({2})",
+  "{1} made the member list visible": "{1} ميمبرن جي لسٽ ڏيکاري",
   "{1} members": {
    "one": "{1} ميمبر",
    "other": "{1} ميمبر"

@@ -892,6 +892,7 @@
   "Hide password": "パスワードを隠す",
   "Hide the ID": "IDを隠す",
   "Hide the marks": "記号を隠す",
+  "Hide the member list": "メンバー一覧を非表示",
   "Hide the window on minimize": "最小化したらウィンドウを隠す",
   "Hide their messages": "このメンバーのメッセージを非表示",
   "Hide until the next start": "次回の起動まで非表示",
@@ -1188,6 +1189,7 @@
   "Members this device has seen: {1}": "この端末で確認したメンバー：{1}",
   "Members to mention": "メンションできるメンバー",
   "Members whose messages you hide from a group's dossier appear here.": "グループ情報からメッセージを非表示にしたメンバーが、ここに表示されます。",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "メンバーには、一覧に創設者とモデレーターだけが表示されます。古いバージョンやほかのアプリを使っているメンバーには、引き続き全員が表示されます。創設者やモデレーターが誰もオンラインでない間は、新しいメンバーに一覧が表示されることがあります。",
   "Mentioned you:": "あなたをメンションしました：",
   "Mentions this member in the message": "メッセージでこのメンバーをメンションします",
   "Mentions you": "あなたへのメンション",
@@ -2038,6 +2040,7 @@
   "The group is not connected right now. Try again once it is.": "現在グループに接続されていません。接続されてから、もう一度お試しください。",
   "The group is not connected yet. Retry in a moment": "グループにまだ接続されていません。少ししてから再試行してください",
   "The group is not connected. You can change its photo once it connects.": "グループに接続されていません。接続されると写真を変更できます。",
+  "The group is not connected. You can change this once it connects.": "グループに接続されていません。接続されると変更できます。",
   "The group is now by invitation only": "このグループは、招待された人だけが参加できるようになりました",
   "The group is now open to anyone with its key": "このグループは、公開鍵を持つ人なら誰でも参加できるようになりました",
   "The group key first": "まずグループの公開鍵を入力",
@@ -2081,6 +2084,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "次の画面では、データベースのパスワードが読める形で表示され、秘密鍵を含むファイルを書き出すこともできます。画面やファイルを見た人は、このアカウントに完全にアクセスできるようになります。",
   "The note stays only on this device": "メモはこの端末にのみ保存されます",
   "The old password is wrong.": "現在のパスワードが違います。",
+  "The other members are hidden": "ほかのメンバーは非表示です",
   "The password cannot be recovered": "パスワードは復元できません",
   "The password doesn't fit": "パスワードが条件を満たしていません",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "パスワードはこのコンピュータのシステムの資格情報ストアに保管され、起動時に確認なしでプロファイルが開きます。共有のコンピュータではオンにしないでください。",
@@ -2253,6 +2257,7 @@
   "This is your own key.": "これはあなた自身の公開鍵です。",
   "This is your own link.": "これはあなた自身のリンクです。",
   "This key is blocked on this device. Sending the request lifts the block.": "この公開鍵はこの端末でブロックされています。リクエストを送信すると、ブロックが解除されます。",
+  "This key is theirs in this group only and does not add them as a contact.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。",
   "This link needs a newer version of Khandaq. Update the app.": "このリンクを開くには、新しいバージョンのKhandaqが必要です。アプリをアップデートしてください。",
@@ -2816,6 +2821,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1}は新しいチャットで自動削除をオンにしています：ここでの新しいメッセージは送信から{2}後に削除されます。",
   "{1} has joined the group": "{1}がグループに参加しました",
   "{1} has left the group": "{1}がグループを退出しました",
+  "{1} hid the member list": "{1}がメンバー一覧を非表示にしました",
   "{1} hours": {
    "other": "{1}時間"
   },
@@ -2858,6 +2864,7 @@
   "{1} left": "残り{1}",
   "{1} left the group": "{1}がグループを退出しました",
   "{1} left the group ({2})": "{1}がグループを退出しました（{2}）",
+  "{1} made the member list visible": "{1}がメンバー一覧を表示するようにしました",
   "{1} members": {
    "other": "メンバー{1}人"
   },

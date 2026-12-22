@@ -892,6 +892,7 @@
   "Hide password": "የይለፍ ቃል ደብቅ",
   "Hide the ID": "IDውን ደብቅ",
   "Hide the marks": "ምልክቶቹን ደብቅ",
+  "Hide the member list": "የአባላትን ዝርዝር ደብቅ",
   "Hide the window on minimize": "ሲያሳንሱ መስኮቱን ደብቅ",
   "Hide their messages": "መልእክቶቻቸውን ደብቅ",
   "Hide until the next start": "እስከሚቀጥለው ጅምር ደብቅ",
@@ -1191,6 +1192,7 @@
   "Members this device has seen: {1}": "ይህ መሣሪያ ያያቸው አባላት፦ {1}",
   "Members to mention": "የሚጠቀሱ አባላት",
   "Members whose messages you hide from a group's dossier appear here.": "ከቡድን የመረጃ ገጽ መልእክቶቻቸውን የሚደብቋቸው አባላት እዚህ ይታያሉ።",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "አባላት በዝርዝሩ ውስጥ መሥራቹን እና አወያዮችን ብቻ ያያሉ። የቆየ ስሪት ወይም ሌላ መተግበሪያ ያላቸው አባላት አሁንም ሁሉንም ያያሉ። መሥራች ወይም አወያይ መስመር ላይ በሌለበት ጊዜ አዲስ አባላት ዝርዝሩን ሊያዩ ይችላሉ።",
   "Mentioned you:": "እርስዎን ጠቅሰዋል፦",
   "Mentions this member in the message": "ይህን አባል በመልእክቱ ውስጥ ይጠቅሳል",
   "Mentions you": "እርስዎን ይጠቅሳል",
@@ -2043,6 +2045,7 @@
   "The group is not connected right now. Try again once it is.": "ቡድኑ አሁን አልተገናኘም። ሲገናኝ እንደገና ይሞክሩ።",
   "The group is not connected yet. Retry in a moment": "ቡድኑ ገና አልተገናኘም። ትንሽ ቆይተው እንደገና ይሞክሩ",
   "The group is not connected. You can change its photo once it connects.": "ቡድኑ አልተገናኘም። ሲገናኝ ፎቶውን መቀየር ይችላሉ።",
+  "The group is not connected. You can change this once it connects.": "ቡድኑ አልተገናኘም። ሲገናኝ ይህን መቀየር ይችላሉ።",
   "The group is now by invitation only": "ቡድኑ አሁን በግብዣ ብቻ ነው",
   "The group is now open to anyone with its key": "ቡድኑ አሁን ቁልፉ ላለው ሁሉ ክፍት ነው",
   "The group key first": "መጀመሪያ የቡድኑ ቁልፍ",
@@ -2086,6 +2089,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "የሚቀጥለው ማያ ገጽ የውሂብ ጎታዎን የይለፍ ቃል በሚነበብ መልኩ ያሳያል፣ የግል ቁልፍዎን የያዘ ጥቅልም ሊጽፍ ይችላል። ማያ ገጹን ወይም ፋይሉን የሚያነብ ማንኛውም ሰው ይህን መለያ ሙሉ በሙሉ ይቆጣጠራል።",
   "The note stays only on this device": "ማስታወሻው በዚህ መሣሪያ ላይ ብቻ ይቆያል",
   "The old password is wrong.": "የድሮው የይለፍ ቃል የተሳሳተ ነው።",
+  "The other members are hidden": "ሌሎቹ አባላት ተደብቀዋል",
   "The password cannot be recovered": "የይለፍ ቃሉን መልሶ ማግኘት አይቻልም",
   "The password doesn't fit": "የይለፍ ቃሉ አልተዛመደም",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "የይለፍ ቃሉ በዚህ ኮምፒውተር የስርዓት የመግቢያ መረጃ ማከማቻ ውስጥ ይቀመጣል፣ መገለጫውም ሲጀመር ሳይጠይቅ ይከፈታል። በጋራ ኮምፒውተር ላይ ይህን አያብሩ።",
@@ -2258,6 +2262,7 @@
   "This is your own key.": "ይህ የራስዎ ቁልፍ ነው።",
   "This is your own link.": "ይህ የራስዎ አገናኝ ነው።",
   "This key is blocked on this device. Sending the request lifts the block.": "ይህ ቁልፍ በዚህ መሣሪያ ላይ ታግዷል። ጥያቄውን መላክ እገዳውን ያነሳል።",
+  "This key is theirs in this group only and does not add them as a contact.": "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም።",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።",
   "This link needs a newer version of Khandaq. Update the app.": "ይህ አገናኝ አዲስ የKhandaq ስሪት ይፈልጋል። መተግበሪያውን ያዘምኑ።",
@@ -2842,6 +2847,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ለአዲስ ውይይቶች በራስ-ሰር መሰረዝን አብርተዋል፦ እዚህ ያሉ አዲስ መልእክቶች ከተላኩ ከ{2} በኋላ ይሰረዛሉ።",
   "{1} has joined the group": "{1} ቡድኑን ተቀላቅለዋል",
   "{1} has left the group": "{1} ከቡድኑ ወጥተዋል",
+  "{1} hid the member list": "{1} የአባላትን ዝርዝር ደብቀዋል",
   "{1} hours": {
    "one": "{1} ሰዓት",
    "other": "{1} ሰዓታት"
@@ -2887,6 +2893,7 @@
   "{1} left": "{1} ቀርቷል",
   "{1} left the group": "{1} ከቡድኑ ወጥተዋል",
   "{1} left the group ({2})": "{1} ከቡድኑ ወጥተዋል ({2})",
+  "{1} made the member list visible": "{1} የአባላትን ዝርዝር እንዲታይ አድርገዋል",
   "{1} members": {
    "one": "{1} አባል",
    "other": "{1} አባላት"

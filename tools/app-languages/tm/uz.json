@@ -903,6 +903,7 @@
   "Hide password": "Parolni yashirish",
   "Hide the ID": "ID’ni yashirish",
   "Hide the marks": "Belgilarni yashirish",
+  "Hide the member list": "A’zolar ro‘yxatini yashirish",
   "Hide the window on minimize": "Yig‘ilganda oynani yashirish",
   "Hide their messages": "Uning xabarlarini yashirish",
   "Hide until the next start": "Keyingi ishga tushishgacha yashirish",
@@ -1203,6 +1204,7 @@
   "Members this device has seen: {1}": "Bu qurilma ko‘rgan a’zolar: {1}",
   "Members to mention": "Eslatib o‘tiladigan a’zolar",
   "Members whose messages you hide from a group's dossier appear here.": "Guruh kartochkasidan xabarlarini yashirgan a’zolaringiz shu yerda chiqadi.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "A’zolar ro‘yxatda faqat asoschi va moderatorlarni ko‘radi. Eski versiya yoki boshqa ilovadan foydalanadigan a’zolar hamon hammani ko‘radi. Onlayn asoschi yoki moderator bo‘lmagan paytda yangi a’zolar ro‘yxatni ko‘rishi mumkin.",
   "Mentioned you:": "Sizni eslatib o‘tdi:",
   "Mentions this member in the message": "Xabarda bu a’zoni eslatib o‘tadi",
   "Mentions you": "Sizni eslatib o‘tadi",
@@ -2053,6 +2055,7 @@
   "The group is not connected right now. Try again once it is.": "Guruh hozir ulanmagan. Ulangandan keyin qayta urinib ko‘ring.",
   "The group is not connected yet. Retry in a moment": "Guruh hali ulanmagan. Birozdan keyin qayta urinib ko‘ring",
   "The group is not connected. You can change its photo once it connects.": "Guruh ulanmagan. Ulangach, uning rasmini o‘zgartirishingiz mumkin.",
+  "The group is not connected. You can change this once it connects.": "Guruh ulanmagan. Ulangach, buni o‘zgartirishingiz mumkin.",
   "The group is now by invitation only": "Guruhga endi faqat taklif orqali qo‘shilish mumkin",
   "The group is now open to anyone with its key": "Guruh endi kaliti bor har kim uchun ochiq",
   "The group key first": "Avval guruh kaliti",
@@ -2096,6 +2099,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Keyingi ekran ma’lumotlar bazasi parolingizni o‘qiladigan shaklda ko‘rsatadi va maxfiy kalitingiz bor to‘plamni yozishi mumkin. Ekranni yoki faylni o‘qigan har kim bu akkauntga to‘liq kirish huquqini oladi.",
   "The note stays only on this device": "Qayd faqat shu qurilmada qoladi",
   "The old password is wrong.": "Eski parol noto‘g‘ri.",
+  "The other members are hidden": "Boshqa a’zolar yashirilgan",
   "The password cannot be recovered": "Parolni tiklab bo‘lmaydi",
   "The password doesn't fit": "Parol mos kelmadi",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Parol bu kompyuterning tizim hisob ma’lumotlari omborida saqlanadi va profil ishga tushganda so‘ramasdan ochiladi. Umumiy kompyuterda buni yoqmang.",
@@ -2268,6 +2272,7 @@
   "This is your own key.": "Bu o‘z kalitingiz.",
   "This is your own link.": "Bu o‘z havolangiz.",
   "This key is blocked on this device. Sending the request lifts the block.": "Bu kalit ushbu qurilmada bloklangan. So‘rov yuborsangiz, blok olib tashlanadi.",
+  "This key is theirs in this group only and does not add them as a contact.": "Bu kalit unga faqat shu guruhda tegishli va uni kontakt sifatida qo‘shmaydi.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Bu kalit unga faqat shu guruhda tegishli va uni kontakt sifatida qo‘shmaydi. «Kontaktlarga qo‘shish»dan foydalaning.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qo‘shmaydi. «Kontaktlarga qo‘shish»dan foydalaning.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu havola uchun Khandaq’ning yangiroq versiyasi kerak. Ilovani yangilang.",
@@ -2853,6 +2858,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} yangi chatlar uchun avtomatik o‘chirishni yoqqan: bu yerdagi yangi xabarlar yuborilganidan {2} o‘tgach o‘chiriladi.",
   "{1} has joined the group": "{1} guruhga qo‘shildi",
   "{1} has left the group": "{1} guruhni tark etdi",
+  "{1} hid the member list": "{1} a’zolar ro‘yxatini yashirdi",
   "{1} hours": {
    "one": "{1} soat",
    "other": "{1} soat"
@@ -2898,6 +2904,7 @@
   "{1} left": "{1} qoldi",
   "{1} left the group": "{1} guruhni tark etdi",
   "{1} left the group ({2})": "{1} guruhni tark etdi ({2})",
+  "{1} made the member list visible": "{1} a’zolar ro‘yxatini ko‘rinadigan qildi",
   "{1} members": {
    "one": "{1} a’zo",
    "other": "{1} a’zo"

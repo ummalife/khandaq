@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ቀረጻን ለአፍታ አቁም";
 
 "voice_recording_resume" = "ቀረጻን ቀጥል";
+
 "voice_recording_lock" = "ቆልፍ";
 
 "voice_recording_slide_hint" = "‹ ይቅር   ⌃ ቆልፍ";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "ድምፅ";
 
 "attachments_empty" = "እዚህ እስካሁን ምንም የለም";
+
 "chat_gallery_tab_media" = "ፎቶዎች እና ቪዲዮዎች";
+
 "chat_gallery_tab_voice" = "የድምፅ መልእክቶች";
+
 "chat_gallery_read_failed" = "አባሪዎቹን ማንበብ አልተቻለም።";
+
 "chat_gallery_show_in_chat" = "በውይይት ውስጥ አሳይ";
 
 "attachments_not_downloaded" = "ይህ ፋይል ገና አልወረደም።";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "እንደገና መስመር ላይ";
 
 "air_filter_all" = "ሁሉም";
+
 "air_filter_online" = "መስመር ላይ";
 
 "air_filter_requests" = "ጥያቄዎች";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "በመንገድ ላይ";
 
 "air_section_live" = "አሁን መስመር ላይ";
-
 
 "air_section_saved" = "ለእርስዎ ብቻ";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "እስካሁን ተወዳጆች የሉም";
 
 "air_empty_no_favorites_body" = "ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።";
+
 "air_empty_no_online_title" = "ማንም መስመር ላይ የለም";
+
 "air_empty_no_online_body" = "እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።";
 
 "air_empty_show_all" = "ሁሉንም ውይይቶች አሳይ";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d ባይት ቀርቷል";
 
 "air_compose_bytes_over" = "ከገደቡ በ%d ባይት በልጧል";
+
 "air_compose_emoji" = "ኢሞጂ";
 
 "air_compose_hint_saved" = "ማስታወሻው በዚህ መሣሪያ ላይ ብቻ ይቆያል";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "እስከ %d ውይይቶችን መሰካት ይችላሉ";
 
 "air_pinned_a11y" = "ተሰክቷል";
+
 "air_row_muted" = "ማሳወቂያ ጠፍቷል";
 
 "air_presence_away_days" = "ለ%d ቀናት ከመስመር ውጭ";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "የዚህ ውይይት ታሪክ ይጽዳ?";
 
 "air_dossier_clear_history_message" = "መልእክቶቹ እና ፋይሎቻቸው የሚወገዱት ከዚህ መሣሪያ ብቻ ነው፤ ሌላው ሰው የራሱን ይዞ ይቆያል።";
+
 "air_dossier_page_title" = "የእውቂያ መገለጫ";
 
 "air_group_settings" = "የቡድን ቅንብሮች";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "በዚህ ቡድን ውስጥ ያለ ቁልፍ";
 
 "air_group_member_key_note" = "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።";
+
 "air_group_member_kept_link" = "ይህ አባል ከእውቂያዎችዎ ከአንዱ ጋር ተያይዞ ነበር። ያ እውቂያ የዘመነ Khandaq ላይ ሲያረጋግጠው ግንኙነቱ ይመለሳል።";
 
 "air_group_contact_accept_message_format" = "ከ«%@» ቡድን የላኩትን ጥያቄ ተቀብያለሁ";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "በዚህ ስም እውቂያ የለም";
 
 "air_invite_search" = "እውቂያ ይፈልጉ";
+
 "air_contacts_search" = "ፈልግ";
 
 "air_new_group_title" = "አዲስ ቡድን";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) በጣም ትልቅ ነው፦ ፋይል እስከ %3$@ ሊሆን ይችላል።";
 
 "air_file_too_large_unnamed_format" = "ፋይሉ በጣም ትልቅ ነው፦ ፋይል እስከ %@ ሊሆን ይችላል።";
+
 "air_file_their_limit_format" = "የእነሱ Khandaq እስከ %@ የሚደርሱ ፋይሎችን ይቀበላል።";
+
 "air_file_no_space_format" = "በቂ ቦታ የለም፦ %1$@ %2$@ ያስፈልገዋል፣ %3$@ ነፃ ነው።";
+
 "air_file_keep_open" = "ፋይሉ እስኪላክ ድረስ Khandaqን ክፍት ያድርጉት";
 
 "air_video_not_small_enough_format" = "ቪዲዮውን ከ%@ በታች ማሳነስ አልተቻለም። አጠር ያለ ቪዲዮ ይላኩ።";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "ወጪ ጥሪ";
 
 "air_calls_empty" = "እስካሁን ጥሪዎች የሉም";
+
 "air_call_new" = "አዲስ ጥሪ";
 
 "air_call_ended" = "ጥሪው አብቅቷል";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "ከቪዲዮ ጋር";
 
 "air_call_end" = "ጨርስ";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "አሳንስ";
+
 "air_group_video_stop_name" = "የቡድን ቪዲዮ አቁም";
+
 "air_group_video_next" = "ቀጣይ ቪዲዮ";
 
 "air_call_mic" = "ማይክሮፎን";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "መደበኛ";
 
 "air_settings_notify_level_note" = "«ያለ ጽሑፍ» ማን እንደጻፈ ያሳያል፣ ቃላቱን ግን አያሳይም። «ያለ ላኪ ስም» ቃላቱን ያለ ስሙ፣ ያለ ቡድኑ ወይም ያለ ፎቶው ያሳያል፣ ምንም እንኳ ቃላቱ ራሳቸው ማን እንደጻፋቸው ሊያሳዩ ቢችሉም። «ጠፍቷል» ለዚህ መገለጫ ምንም አያሳይም።";
-
 
 "air_settings_chat_sounds" = "በውይይት ውስጥ ድምፆች";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "የእርስዎ ID ዝግጁ ነው";
 
 "air_first_id_body" = "የእርስዎን ID መጻፍ ለሚፈልጓቸው ሰዎች ይላኩ፣ ወይም QR ኮዱን ያሳዩዋቸው።";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "አጋራ";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "ገና በዚህ መሣሪያ ላይ ያልደረሱ ፋይሎችን ማስተላለፍ አይቻልም";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "ወደ «የተቀመጡ መልእክቶች» አስቀምጥ";
 
 "air_msg_saved_to_saved" = "ወደ «የተቀመጡ መልእክቶች» ተቀምጧል";
+
 "air_file_save" = "በስልኩ ላይ አስቀምጥ";
+
 "air_file_export_title" = "ቅጂ በስልኩ ላይ ይቀመጥ?";
+
 "air_file_export_message" = "ቅጂው ከKhandaq ውጭ ይቀመጣል፣ አልተመሰጠረም።";
+
 "air_file_export_action" = "አስቀምጥ";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "የእርስዎ ነባሪ ሰዓት ቆጣሪ እዚህ ይሠራል፦ በዚህ ቡድን ውስጥ ያሉ መልእክቶችዎ ከተላኩ ከ%@ በኋላ ይሰረዛሉ።";
 
-"air_autodelete_days" = "%d ቀናት";
-
-"air_autodelete_hours" = "%d ሰዓታት";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d ደቂቃ";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d ሰዓታት";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d ቀናት";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d ሳምንታት";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d ወራት";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d መልእክቶች በራስ-ሰር ተሰርዘው ነበር።";
-
-"air_autodelete_weeks" = "%d ሳምንታት";

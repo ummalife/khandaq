@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Dakatar da naɗi";
 
 "voice_recording_resume" = "Ci gaba da naɗi";
+
 "voice_recording_lock" = "Kulle";
 
 "voice_recording_slide_hint" = "‹ soke   ⌃ kulle";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Murya";
 
 "attachments_empty" = "Babu komai a nan tukuna";
+
 "chat_gallery_tab_media" = "Hotuna da bidiyo";
+
 "chat_gallery_tab_voice" = "Saƙonnin murya";
+
 "chat_gallery_read_failed" = "Ba a iya karanta abubuwan da aka haɗa ba.";
+
 "chat_gallery_show_in_chat" = "Nuna a cikin hira";
 
 "attachments_not_downloaded" = "Ba a sauke wannan fayil ba tukuna.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "An dawo kan layi";
 
 "air_filter_all" = "Duka";
+
 "air_filter_online" = "Kan layi";
 
 "air_filter_requests" = "Buƙatu";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Kan hanya";
 
 "air_section_live" = "Kan layi yanzu";
-
 
 "air_section_saved" = "Domin ku kawai";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Babu waɗanda aka fi so tukuna";
 
 "air_empty_no_favorites_body" = "Ku yi wa hira alama a menu ɗinta, kuma za ta kasance a nan.";
+
 "air_empty_no_online_title" = "Babu kowa a kan layi";
+
 "air_empty_no_online_body" = "Abokan hulɗa suna bayyana a nan muddin suna kan layi.";
 
 "air_empty_show_all" = "Nuna dukkan hirarraki";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "sauran baiti %d";
 
 "air_compose_bytes_over" = "baiti %d sun wuce iyaka";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bayanin zai zauna a wannan naʼura kawai";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "Kuna iya kafe hirarraki har %d";
 
 "air_pinned_a11y" = "An kafe";
+
 "air_row_muted" = "sanarwa a kashe";
 
 "air_presence_away_days" = "ba a kan layi tsawon kwana %d";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "A share tarihin wannan hira?";
 
 "air_dossier_clear_history_message" = "Za a cire saƙonnin da fayilolinsu daga wannan naʼura kaɗai; ɗayan yana riƙe nasa.";
+
 "air_dossier_page_title" = "Bayanan martabar abokin hulɗa";
 
 "air_group_settings" = "Saitunan rukuni";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "Maɓalli a wannan rukuni";
 
 "air_group_member_key_note" = "Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.";
+
 "air_group_member_kept_link" = "An haɗa wannan memba da ɗaya daga cikin abokan hulɗarku. Haɗin zai dawo idan wannan abokin hulɗa ya tabbatar da shi a sabuwar sigar Khandaq.";
 
 "air_group_contact_accept_message_format" = "Na karɓi buƙatarku daga rukunin “%@”";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "Babu abokin hulɗa mai wannan suna";
 
 "air_invite_search" = "Nemo abokin hulɗa";
+
 "air_contacts_search" = "Bincike";
 
 "air_new_group_title" = "Sabon rukuni";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ya yi girma da yawa: fayil zai iya kai %3$@ kawai.";
 
 "air_file_too_large_unnamed_format" = "Fayil ɗin ya yi girma da yawa: fayil zai iya kai %@ kawai.";
+
 "air_file_their_limit_format" = "Khandaq ɗinsa yana karɓar fayiloli har zuwa %@.";
+
 "air_file_no_space_format" = "Babu isasshen wuri: %1$@ yana buƙatar %2$@, akwai %3$@.";
+
 "air_file_keep_open" = "Ku bar Khandaq a buɗe har sai an aika fayil ɗin";
 
 "air_video_not_small_enough_format" = "Ba a iya rage bidiyon ƙasa da %@ ba. Ku aika gajere.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "Kira mai fita";
 
 "air_calls_empty" = "Babu kira tukuna";
+
 "air_call_new" = "Sabon kira";
 
 "air_call_ended" = "Kira ya ƙare";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "Da bidiyo";
 
 "air_call_end" = "Kashe";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Rage";
+
 "air_group_video_stop_name" = "Dakatar da bidiyon rukuni";
+
 "air_group_video_next" = "Bidiyo na gaba";
 
 "air_call_mic" = "Makirufo";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "Na alʼada";
 
 "air_settings_notify_level_note" = "“Babu rubutu” yana faɗin wanda ya rubuta kuma yana ɓoye kalmomin. “Babu sunan mai aikawa” yana nuna kalmomin ba tare da suna, rukuni ko hoto ba, ko da yake kalmomin kansu za su iya nuna wanda ya rubuta su. “A kashe” ba ya nuna komai ga waɗannan bayanan martaba.";
-
 
 "air_settings_chat_sounds" = "Sautuka a hira";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID ɗinku ya shirya";
 
 "air_first_id_body" = "Ku aika ID ɗinku ga mutanen da kuke son rubuta musu, ko ku nuna musu QR code.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Raba";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "Ba za a iya tura fayilolin da ba su iso wannan naʼura ba tukuna";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Ajiye a “Saƙonnin da aka adana”";
 
 "air_msg_saved_to_saved" = "An ajiye a “Saƙonnin da aka adana”";
+
 "air_file_save" = "Ajiye a waya";
+
 "air_file_export_title" = "A ajiye kwafi a waya?";
+
 "air_file_export_message" = "Ana ajiye kwafin a wajen Khandaq, kuma ba a ɓoye yake ba.";
+
 "air_file_export_action" = "Ajiye";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Mai ƙidayar lokacinku na asali yana aiki a nan: ana goge saƙonninku a wannan rukuni %@ bayan an aika su.";
 
-"air_autodelete_days" = "kwana %d";
-
-"air_autodelete_hours" = "awa %d";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "minti %d";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "awa %d";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "kwana %d";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "mako %d";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "wata %d";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "An riga an goge saƙonni %d da kansu.";
-
-"air_autodelete_weeks" = "mako %d";

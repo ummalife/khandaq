@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Pauzo regjistrimin";
 
 "voice_recording_resume" = "Vazhdo regjistrimin";
+
 "voice_recording_lock" = "Kyç";
 
 "voice_recording_slide_hint" = "‹ anulo   ⌃ kyç";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Mesazhet zanore";
 
 "attachments_empty" = "Ende asgjë këtu";
+
 "chat_gallery_tab_media" = "Foto dhe video";
+
 "chat_gallery_tab_voice" = "Mesazhet zanore";
+
 "chat_gallery_read_failed" = "Bashkëngjitjet nuk u lexuan dot.";
+
 "chat_gallery_show_in_chat" = "Shfaqe në bisedë";
 
 "attachments_not_downloaded" = "Ky skedar ende nuk është shkarkuar.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Sërish në linjë";
 
 "air_filter_all" = "Të gjitha";
+
 "air_filter_online" = "Në linjë";
 
 "air_filter_requests" = "Kërkesat";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Në tranzit";
 
 "air_section_live" = "Në linjë tani";
-
 
 "air_section_saved" = "Vetëm për ju";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Ende pa të preferuara";
 
 "air_empty_no_favorites_body" = "Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.";
+
 "air_empty_no_online_title" = "Askush në linjë";
+
 "air_empty_no_online_body" = "Kontaktet shfaqen këtu sa kohë që janë në linjë.";
 
 "air_empty_show_all" = "Shfaq të gjitha bisedat";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "Mbeten %d bajtë";
 
 "air_compose_bytes_over" = "%d bajtë mbi kufi";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Shënimi mbetet vetëm në këtë pajisje";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "Mund të fiksoni deri në %d biseda";
 
 "air_pinned_a11y" = "E fiksuar";
+
 "air_row_muted" = "në heshtje";
 
 "air_presence_away_days" = "jashtë linje prej %d ditësh";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "Të pastrohet historiku i kësaj bisede?";
 
 "air_dossier_clear_history_message" = "Mesazhet dhe skedarët e tyre hiqen vetëm nga kjo pajisje; personi tjetër i mban të vetat.";
+
 "air_dossier_page_title" = "Profili i kontaktit";
 
 "air_group_settings" = "Cilësimet e grupit";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "Çelësi në këtë grup";
 
 "air_group_member_key_note" = "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.";
+
 "air_group_member_kept_link" = "Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.";
 
 "air_group_contact_accept_message_format" = "E pranova kërkesën tuaj nga grupi „%@“";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "Asnjë kontakt me këtë emër";
 
 "air_invite_search" = "Gjej një kontakt";
+
 "air_contacts_search" = "Kërko";
 
 "air_new_group_title" = "Grup i ri";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) është shumë i madh: një skedar mund të jetë deri në %3$@.";
 
 "air_file_too_large_unnamed_format" = "Skedari është shumë i madh: një skedar mund të jetë deri në %@.";
+
 "air_file_their_limit_format" = "Khandaq i personit pranon skedarë deri në %@.";
+
 "air_file_no_space_format" = "Nuk ka hapësirë të mjaftueshme: %1$@ kërkon %2$@, të lira janë %3$@.";
+
 "air_file_keep_open" = "Mbajeni Khandaq të hapur derisa skedari të dërgohet";
 
 "air_video_not_small_enough_format" = "Videoja nuk mund të zvogëlohej nën %@. Dërgoni një më të shkurtër.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "Thirrje dalëse";
 
 "air_calls_empty" = "Ende pa thirrje";
+
 "air_call_new" = "Thirrje e re";
 
 "air_call_ended" = "Thirrja përfundoi";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "Me video";
 
 "air_call_end" = "Përfundo";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Minimizo";
+
 "air_group_video_stop_name" = "Ndalo videon në grup";
+
 "air_group_video_next" = "Videoja tjetër";
 
 "air_call_mic" = "Mikrofoni";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "Normale";
 
 "air_settings_notify_level_note" = "„Pa tekst“ tregon kush shkroi, pa fjalët. „Pa emrin e dërguesit“ shfaq fjalët pa emrin, grupin apo foton, megjithëse vetë fjalët mund të tregojnë kush i shkroi. „Joaktiv“ nuk shfaq asgjë për këtë profil.";
-
 
 "air_settings_chat_sounds" = "Tingujt në bisedë";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID-ja juaj është gati";
 
 "air_first_id_body" = "Dërgoni ID-në tuaj te njerëzit të cilëve doni t’u shkruani, ose lërini të skanojnë kodin QR.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Ndaj";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "Skedarët që ende nuk janë në këtë pajisje nuk mund të përcillen";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Ruaje te „Mesazhet e ruajtura“";
 
 "air_msg_saved_to_saved" = "U ruajt te „Mesazhet e ruajtura“";
+
 "air_file_save" = "Ruaj në telefon";
+
 "air_file_export_title" = "Të ruhet një kopje në telefon?";
+
 "air_file_export_message" = "Kopja ruhet jashtë Khandaq dhe nuk është e enkriptuar.";
+
 "air_file_export_action" = "Ruaj";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Këtu vlen kohëmatësi juaj i parazgjedhur: %@. Mesazhet tuaja në këtë grup fshihen pas kësaj kohe nga dërgimi.";
 
-"air_autodelete_days" = "%d ditë";
-
-"air_autodelete_hours" = "%d orë";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d minuta";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d orë";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d ditë";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d javë";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d muaj";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d mesazhe ishin fshirë tashmë automatikisht.";
-
-"air_autodelete_weeks" = "%d javë";

@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ئۈن ئېلىشنى توختىتىپ تۇرۇش";
 
 "voice_recording_resume" = "ئۈن ئېلىشنى داۋاملاشتۇرۇش";
+
 "voice_recording_lock" = "قۇلۇپلاش";
 
 "voice_recording_slide_hint" = "‹ بىكار قىلىش   ⌃ قۇلۇپلاش";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "ئاۋازلىق ئۇچۇرلار";
 
 "attachments_empty" = "بۇ يەردە تېخى ھېچنېمە يوق";
+
 "chat_gallery_tab_media" = "سۈرەت ۋە سىنلار";
+
 "chat_gallery_tab_voice" = "ئاۋازلىق ئۇچۇرلار";
+
 "chat_gallery_read_failed" = "قوشۇمچە ھۆججەتلەرنى ئوقۇغىلى بولمىدى.";
+
 "chat_gallery_show_in_chat" = "سۆھبەتتە كۆرسىتىش";
 
 "attachments_not_downloaded" = "بۇ ھۆججەت تېخى چۈشۈرۈلمىدى.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "قايتا توردا";
 
 "air_filter_all" = "ھەممىسى";
+
 "air_filter_online" = "توردا";
 
 "air_filter_requests" = "ئىلتىماسلار";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "يولدا";
 
 "air_section_live" = "ھازىر توردا";
-
 
 "air_section_saved" = "پەقەت سىز ئۈچۈن";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "تېخى سۆيۈملۈكلەر يوق";
 
 "air_empty_no_favorites_body" = "سۆھبەتنى ئۇنىڭ تىزىملىكىدە بەلگىلىسىڭىز، ئۇ بۇ يەردە بولىدۇ.";
+
 "air_empty_no_online_title" = "ھېچكىم توردا يوق";
+
 "air_empty_no_online_body" = "ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.";
 
 "air_empty_show_all" = "ھەممە سۆھبەتلەرنى كۆرسىتىش";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d بايت قالدى";
 
 "air_compose_bytes_over" = "چەكتىن %d بايت ئېشىپ كەتتى";
+
 "air_compose_emoji" = "ئېموجى";
 
 "air_compose_hint_saved" = "خاتىرە پەقەت بۇ ئۈسكۈنىدىلا قالىدۇ";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "ئەڭ كۆپ %d سۆھبەتنى مىقلىيالايسىز";
 
 "air_pinned_a11y" = "مىقلانغان";
+
 "air_row_muted" = "ئۇقتۇرۇش تاقاق";
 
 "air_presence_away_days" = "%d كۈندىن بېرى تورسىز";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "بۇ سۆھبەتنىڭ خاتىرىسىنى تازىلامسىز؟";
 
 "air_dossier_clear_history_message" = "ئۇچۇرلار ۋە ئۇلارنىڭ ھۆججەتلىرى پەقەت بۇ ئۈسكۈنىدىنلا ئۆچۈرۈلىدۇ؛ قارشى تەرەپتە ئۇنىڭكى قالىدۇ.";
+
 "air_dossier_page_title" = "ئالاقىداشنىڭ ئارخىپى";
 
 "air_group_settings" = "گۇرۇپپا تەڭشەكلىرى";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "بۇ گۇرۇپپىدىكى ئاچقۇچى";
 
 "air_group_member_key_note" = "بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە: ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ. «ئالاقىداشلارغا قوشۇش» بۇيرۇقىنى ئىشلىتىڭ.";
+
 "air_group_member_kept_link" = "بۇ ئەزا ئالاقىداشلىرىڭىزنىڭ بىرى بىلەن باغلانغان ئىدى. شۇ ئالاقىداش يېڭى نەشرلىك Khandaq تا ئۇنى جەزملىگەندە، باغلىنىش قايتىدۇ.";
 
 "air_group_contact_accept_message_format" = "«%@» گۇرۇپپىسىدىن كەلگەن ئىلتىماسىڭىزنى قوبۇل قىلدىم";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "بۇ ئىسىمدا ئالاقىداش يوق";
 
 "air_invite_search" = "ئالاقىداش ئىزدەش";
+
 "air_contacts_search" = "ئىزدەش";
 
 "air_new_group_title" = "يېڭى گۇرۇپپا";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) بەك چوڭ: ھۆججەتنىڭ چوڭلۇقى ئەڭ كۆپ %3$@ بولالايدۇ.";
 
 "air_file_too_large_unnamed_format" = "ھۆججەت بەك چوڭ: ھۆججەتنىڭ چوڭلۇقى ئەڭ كۆپ %@ بولالايدۇ.";
+
 "air_file_their_limit_format" = "ئۇنىڭ Khandaq ئەپى قوبۇل قىلىدىغان ھۆججەتنىڭ چوڭلۇقى ئەڭ كۆپ %@.";
+
 "air_file_no_space_format" = "بوشلۇق يېتىشمەيدۇ: %1$@ ئۈچۈن %2$@ كېرەك، %3$@ بوش.";
+
 "air_file_keep_open" = "ھۆججەت يوللانغۇچە Khandaq نى ئوچۇق قويۇڭ";
 
 "air_video_not_small_enough_format" = "سىننى %@ دىن كىچىك قىلغىلى بولمىدى. قىسقىراق سىن يوللاڭ.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "چىقىش چاقىرىقى";
 
 "air_calls_empty" = "تېخى چاقىرىق يوق";
+
 "air_call_new" = "يېڭى چاقىرىق";
 
 "air_call_ended" = "چاقىرىق ئاخىرلاشتى";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "سىن بىلەن";
 
 "air_call_end" = "تۈگىتىش";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "كىچىكلىتىش";
+
 "air_group_video_stop_name" = "گۇرۇپپا سىنىنى توختىتىش";
+
 "air_group_video_next" = "كېيىنكى سىن";
 
 "air_call_mic" = "مىكروفون";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "ئادەتتىكى";
 
 "air_settings_notify_level_note" = "«تېكىستسىز» كىمنىڭ يازغانلىقىنى كۆرسىتىدۇ، سۆزلەرنى كۆرسەتمەيدۇ. «يوللىغۇچى ئىسمىسىز» سۆزلەرنى ئىسىم، گۇرۇپپا ياكى سۈرەتسىز كۆرسىتىدۇ، گەرچە سۆزلەرنىڭ ئۆزى كىمنىڭ يازغانلىقىنى بىلدۈرۈپ قويۇشى مۇمكىن. «تاقاق» بۇ ئارخىپ ئۈچۈن ھېچنېمە كۆرسەتمەيدۇ.";
-
 
 "air_settings_chat_sounds" = "سۆھبەتتىكى ئاۋازلار";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID ڭىز تەييار";
 
 "air_first_id_body" = "ID ڭىزنى سىز يازماقچى بولغان كىشىلەرگە يوللاڭ ياكى ئۇلارغا QR كودنى كۆرسىتىڭ.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "ئورتاقلىشىش";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "بۇ ئۈسكۈنىدە تېخى يوق ھۆججەتلەرنى ئۇلاپ يوللىغىلى بولمايدۇ";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاش";
 
 "air_msg_saved_to_saved" = "«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاندى";
+
 "air_file_save" = "تېلېفونغا ساقلاش";
+
 "air_file_export_title" = "تېلېفونغا نۇسخىسىنى ساقلامسىز؟";
+
 "air_file_export_message" = "نۇسخا Khandaq نىڭ سىرتىدا ساقلىنىدۇ ۋە شىفىرلانمايدۇ.";
+
 "air_file_export_action" = "ساقلاش";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "بۇ يەردە كۆڭۈلدىكى ۋاقىت ساناققۇچىڭىز ئىناۋەتلىك: بۇ گۇرۇپپىدىكى ئۇچۇرلىرىڭىز يوللانغاندىن %@ ئۆتكەندە ئۆچۈرۈلىدۇ.";
 
-"air_autodelete_days" = "%d كۈن";
-
-"air_autodelete_hours" = "%d سائەت";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d مىنۇت";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d سائەت";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d كۈن";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d ھەپتە";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d ئاي";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d ئۇچۇر ئاللىبۇرۇن ئاپتوماتىك ئۆچۈرۈلگەن ئىدى.";
-
-"air_autodelete_weeks" = "%d ھەپتە";

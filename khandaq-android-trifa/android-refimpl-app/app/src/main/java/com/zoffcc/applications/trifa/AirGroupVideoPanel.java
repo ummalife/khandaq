@@ -187,4 +187,19 @@ final class AirGroupVideoPanel
         ChatBubbleUiHelper.show_member_photo(face, null);
         face.bind(AirTileView.Kind.GROUP, "", AirModel.Tone.index(groupId));
     }
+
+    /**
+     * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34, Q7): the photo of the header's read (AirGroupPanel.Snapshot.photo,
+     * read off the main thread) on a group's face that showGroupFace drew: a photo set, changed or removed while the
+     * call goes on shows there at once, its initials for none. Khandaq Community keeps its logo.
+     */
+    static void showGroupPhoto(@Nullable final AirTileView face, final String groupId,
+                               @Nullable final ChatBubbleUiHelper.AvatarMeta photo)
+    {
+        if ((face == null) || KhandaqCommunity.isCommunity(groupId))
+        {
+            return;
+        }
+        ChatBubbleUiHelper.show_member_photo(face, photo);
+    }
 }

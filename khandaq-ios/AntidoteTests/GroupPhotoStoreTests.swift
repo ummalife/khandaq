@@ -182,7 +182,9 @@ final class GroupPhotoStoreTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 53)
+        // 53 since a message keeps the words its edits replaced (EditHistoryTests), 54 since a contact and a member keep
+        // whether they ask not to be shown online (OnlineSeenVectorsTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 54)
         let chat = try XCTUnwrap(manager.chat(withGroupChatIdHex: chatIdHex), "the group of the profile of schema 51 is gone")
         XCTAssertEqual(chat.uniqueIdentifier, "chat-51")
         XCTAssertEqual(chat.groupPhotoSetAt, 0)

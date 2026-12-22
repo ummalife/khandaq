@@ -78,6 +78,27 @@ enum ProfileBackupExport {
 
     // MARK: - Writing
 
+    /// The section "profile" of `snapshot` (docs/PROFILE-BACKUP.md 4.3), its keys in the order they are written.
+    static func profileSection(_ snapshot: Snapshot) -> KQJSONObject {
+        var section = KQJSONObject([("blocked", .array(snapshot.blocked.map { .string($0) }))])
+        if snapshot.autoDeleteDefault > 0 {
+            section["autoDeleteDefault"] = ProfileBackup.integer(snapshot.autoDeleteDefault)
+        }
+        if snapshot.communityHintSeen {
+            section["communityHintSeen"] = .bool(true)
+        }
+        if let setting = snapshot.onlineSeenBy {
+            section[OnlineSeenBy.backupKey] = .string(setting.rawValue)
+        }
+        return section
+    }
+
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rule 1): who sees that the person is online as a backup of
+    /// `user` keeps it: only once the profile changed it (its mark `changed`), nil otherwise.
+    static func onlineSeenBy(of user: OCTSubmanagerUser) -> OnlineSeenBy? {
+        return user.onlineSeenByChanged ? OnlineSeenBy.of(user.onlineSeenBy) : nil
+    }
+
     /// Writes the backup of `snapshot` into `sink` under `password`. `progress` gets the share done (0 to 1) and says
     /// whether to go on; false stops the writing with `cancelled`. The salt and the prefix are drawn here unless given
     /// (the tests give them, and a cost of their own).
@@ -160,17 +181,7 @@ enum ProfileBackupExport {
                                           counts: counts)
         try put(.meta, meta, needed: true)
         try put(.identity, snapshot.save, needed: true)
-        var profileSection = KQJSONObject([("blocked", .array(snapshot.blocked.map { .string($0) }))])
-        if snapshot.autoDeleteDefault > 0 {
-            profileSection["autoDeleteDefault"] = ProfileBackup.integer(snapshot.autoDeleteDefault)
-        }
-        if snapshot.communityHintSeen {
-            profileSection["communityHintSeen"] = .bool(true)
-        }
-        if let setting = snapshot.onlineSeenBy {
-            profileSection[OnlineSeenBy.backupKey] = .string(setting.rawValue)
-        }
-        try put(.profile, ProfileBackup.jsonBytes(.object(profileSection)),
+        try put(.profile, ProfileBackup.jsonBytes(.object(profileSection(snapshot))),
                 needed: false)
         if let avatar = snapshot.avatar, ProfileBackup.pictureKind(avatar) != nil, avatar.count <= ProfileBackup.avatarMaxBytes {
             try put(.avatar, avatar, needed: false)

@@ -194,8 +194,7 @@ class ActiveSessionCoordinator: NSObject {
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6 and 12.9): what this profile chose of who sees it online, and
         // when it was last restored, before any screen shows somebody's presence. Each session sets it as it starts: the
         // one before may go only after this one came.
-        OnlineSeenNow.update(setting: OnlineSeenBy.of(toxManager.user.onlineSeenBy),
-                             restoredAt: toxManager.user.onlineSeenRestoredAt)
+        OnlineSeenNow.update(from: toxManager.user)
 
         // KHANDAQ (redesign v2, the tabs): the phone's tabs Chats and Settings are stacks of their own; New contact and
         // My profile push onto the stack of Chats, the Air screen at its root.

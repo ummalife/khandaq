@@ -222,7 +222,7 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
                 return
             }
             user.onlineSeenBy = setting.rawValue
-            OnlineSeenNow.update(setting: OnlineSeenBy.of(user.onlineSeenBy), restoredAt: user.onlineSeenRestoredAt)
+            OnlineSeenNow.update(from: user)
         }
         return privacy
     }

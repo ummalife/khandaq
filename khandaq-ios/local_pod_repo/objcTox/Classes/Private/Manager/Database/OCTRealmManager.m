@@ -3558,6 +3558,9 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
             @"publicKeyHex" : publicKeyHex,
             @"role" : hasRole ? oldObject[@"peerRole"] : @(OCTToxGroupRoleUser),
             @"lastSeenDateInterval" : hasLastSeen ? oldObject[@"peerLastSeenDateInterval"] : @0,
+            // KHANDAQ (PRS-02): a row made in a migration has every property of today's schema, the ones added after 46
+            // too (a dynamic Realm has no defaults).
+            @"hidesOnline" : @NO,
         }];
 
         if (name.length > 0) {

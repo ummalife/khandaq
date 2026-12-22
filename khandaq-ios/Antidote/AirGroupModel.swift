@@ -34,6 +34,12 @@ struct AirGroupMember: Equatable {
         return isOnline && !approximate
     }
 
+    /// The online dot on the member's tile (PRS-01; PRS-02, docs/DESIGN-online-badge.md 12.6): shown as online, and
+    /// never on your own tile.
+    var showsDot: Bool {
+        return showsOnline && !isSelf
+    }
+
     /// When the member was last seen as the list orders them: none of somebody approximate.
     var shownLastSeen: TimeInterval {
         return approximate ? 0 : lastSeen

@@ -22,6 +22,11 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenNobody;
 FOUNDATION_EXPORT NSNotificationName const kOCTOnlineSeenChangedNotification;
 FOUNDATION_EXPORT NSString *const kOCTOnlineSeenBeforeKey;
 FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
+/// KHANDAQ (PRS-02, 12.5 rule 5): the rows of the profile's table of keys and values that keep the setting, its mark
+/// `changed` ("1") and the time of the last restore (seconds since 1970, as text).
+FOUNDATION_EXPORT NSString *const kOCTOnlineSeenSettingKey;
+FOUNDATION_EXPORT NSString *const kOCTOnlineSeenChangedKey;
+FOUNDATION_EXPORT NSString *const kOCTOnlineSeenRestoredKey;
 
 /**
  * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 12; on Android OnlineSeenBy and OnlineAsks): who sees
@@ -39,34 +44,35 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
 @interface OCTOnlineSeen : NSObject
 
 /// The setting kept as `value`: one of the three values exactly, Everyone for anything else.
-+ (NSString *)settingOf:(nullable id)value;
++ (NSString *)settingOf:(nullable id)value NS_SWIFT_NAME(setting(of:));
 /// Whether contacts are asked under `setting` (Nobody).
-+ (BOOL)asksContacts:(NSString *)setting;
++ (BOOL)asksContacts:(NSString *)setting NS_SWIFT_NAME(asksContacts(_:));
 /// Whether the members of groups are (My contacts and Nobody).
-+ (BOOL)asksMembers:(NSString *)setting;
++ (BOOL)asksMembers:(NSString *)setting NS_SWIFT_NAME(asksMembers(_:));
 
 /// The packet to a contact under `setting`.
-+ (NSData *)contactPacketForSetting:(NSString *)setting;
++ (NSData *)contactPacketForSetting:(NSString *)setting NS_SWIFT_NAME(contactPacket(setting:));
 /// The packet to a member, or to a whole group, under `setting`.
-+ (NSData *)memberPacketForSetting:(NSString *)setting;
++ (NSData *)memberPacketForSetting:(NSString *)setting NS_SWIFT_NAME(memberPacket(setting:));
 /// Whether the contact who sent these bytes asks not to be shown online; nil for a packet that is dropped.
-+ (nullable NSNumber *)contactAsksFromBytes:(nullable const uint8_t *)bytes length:(size_t)length;
-+ (nullable NSNumber *)contactAsksFromData:(nullable NSData *)data;
++ (nullable NSNumber *)contactAsksFromBytes:(nullable const uint8_t *)bytes length:(size_t)length
+    NS_SWIFT_NAME(contactAsks(bytes:length:));
++ (nullable NSNumber *)contactAsksFromData:(nullable NSData *)data NS_SWIFT_NAME(contactAsks(data:));
 /// The same of a member of a group.
-+ (nullable NSNumber *)memberAsksFromData:(nullable NSData *)data;
++ (nullable NSNumber *)memberAsksFromData:(nullable NSData *)data NS_SWIFT_NAME(memberAsks(data:));
 
 /// The setting of the profile; Everyone until it was chosen.
-+ (NSString *)settingIn:(OCTRealmManager *)realmManager;
++ (NSString *)settingIn:(OCTRealmManager *)realmManager NS_SWIFT_NAME(setting(in:));
 /// Whether the setting of the profile was ever changed, or the profile restored (the mark `changed`): a profile without
 /// it sends neither packet to anybody, and its backup leaves the setting out.
-+ (BOOL)changedIn:(OCTRealmManager *)realmManager;
++ (BOOL)changedIn:(OCTRealmManager *)realmManager NS_SWIFT_NAME(changed(in:));
 /// When the profile was last restored from a backup or a Tox save moved in (12.9, rule 3), in seconds since 1970; 0
 /// when never.
-+ (NSTimeInterval)restoredAtIn:(OCTRealmManager *)realmManager;
++ (NSTimeInterval)restoredAtIn:(OCTRealmManager *)realmManager NS_SWIFT_NAME(restoredAt(in:));
 
 /// Keeps `setting` as the choice of the profile, with the mark `changed`, and returns the one before it; nil when it is
 /// the one kept already, which changes nothing, the mark included.
-+ (nullable NSString *)choose:(NSString *)setting in:(OCTRealmManager *)realmManager;
++ (nullable NSString *)choose:(NSString *)setting in:(OCTRealmManager *)realmManager NS_SWIFT_NAME(choose(_:in:));
 
 /**
  * 12.9, rules 1 and 2: a restored backup, or a Tox save moved in, before toxcore starts. Writes `setting` (nil: what
@@ -77,7 +83,7 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
     NS_SWIFT_NAME(restore(setting:at:in:));
 
 /// The mark `changed` and `date` as the time of the restore, written through the profile's realm manager.
-+ (void)markRestoredAt:(NSDate *)date in:(OCTRealmManager *)realmManager;
++ (void)markRestoredAt:(NSDate *)date in:(OCTRealmManager *)realmManager NS_SWIFT_NAME(markRestored(at:in:));
 
 /**
  * 12.9, rule 6: a Tox save moved into the new folder `directory` before its profile first opens. Its store is made
@@ -87,7 +93,8 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
 
 /// As the profile in `directory` opens, before toxcore starts: a Tox save moved in there sets the mark and the time of
 /// the restore it noted, and its file goes. Returns whether one was there.
-+ (BOOL)takeImportIn:(OCTRealmManager *)realmManager directory:(NSString *)directory;
++ (BOOL)takeImportIn:(OCTRealmManager *)realmManager directory:(NSString *)directory
+    NS_SWIFT_NAME(takeImport(in:directory:));
 
 /**
  * 12.9, rule 5, at each start before toxcore starts: an iPhone back from an iCloud or Finder backup has the profile of
@@ -95,7 +102,8 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
  * that it is there: when the store says so and the file is not there, the profile came back from such a backup, so the
  * mark is set, `now` is the time of the restore, and the file goes back. Returns whether it found a restore.
  */
-+ (BOOL)checkBackupRestoreIn:(OCTRealmManager *)realmManager directory:(NSString *)directory now:(NSDate *)now;
++ (BOOL)checkBackupRestoreIn:(OCTRealmManager *)realmManager directory:(NSString *)directory now:(NSDate *)now
+    NS_SWIFT_NAME(checkBackupRestore(in:directory:now:));
 
 @end
 

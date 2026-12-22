@@ -29,9 +29,7 @@ extension ProfileBackupExport {
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community.
         snapshot.communityHintSeen = store.communityHintSeen
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rule 1): the setting, only once the profile changed it.
-        if manager.user.onlineSeenByChanged {
-            snapshot.onlineSeenBy = OnlineSeenBy.of(manager.user.onlineSeenBy)
-        }
+        snapshot.onlineSeenBy = onlineSeenBy(of: manager.user)
         gatherAppearance(into: &snapshot, choice: choice)
 
         let pins = ChatPinsStore.current

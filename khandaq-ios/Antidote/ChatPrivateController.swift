@@ -5584,9 +5584,11 @@ extension ChatPrivateController {
 
     /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
+        // Apart, so the type checker has a short literal to solve.
+        let approximately: String = content.approximately.map { "~" + $0 } ?? ""
         return [content.name, content.statusMessage, content.linkText, content.notifications, content.notifyValue,
                 content.verification, String(content.photo != nil), content.copy.text, content.wallpaper ?? "",
-                content.autoDelete ?? "", content.autoDeleteNote ?? "", content.approximately.map { "~" + $0 } ?? ""]
+                content.autoDelete ?? "", content.autoDeleteNote ?? "", approximately]
             .joined(separator: "|")
     }
 

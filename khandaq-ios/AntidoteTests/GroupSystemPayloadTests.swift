@@ -152,8 +152,9 @@ final class GroupSystemPayloadTests: XCTestCase {
         // row a backup restored is marked (ProfileBackupHistoryTests), a new property false on these rows; 51 since a
         // message keeps its end (AutoDeleteEngineTests), new properties 0 on these rows; 52 since a group keeps its photo
         // (GroupPhotoStoreTests), new properties of a chat; 53 since a message keeps the words its edits replaced
-        // (EditHistoryTests), a new property nil on these rows.
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 53)
+        // (EditHistoryTests), a new property nil on these rows; 54 since a contact and a member keep whether they ask not to
+        // be shown online (OnlineSeenVectorsTests), new properties of a contact and a member.
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 54)
         let row = try XCTUnwrap(Self.systemRows(of: "chat-47", in: manager).first, "the system row of the profile of schema 47 is gone")
         XCTAssertEqual(row.messageText?.text, words)
         XCTAssertNil(row.messageText?.groupSystemPayload)

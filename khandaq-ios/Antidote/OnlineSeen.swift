@@ -220,6 +220,12 @@ enum OnlineSeenNow {
         NotificationCenter.default.post(name: didChange, object: nil)
     }
 
+    /// What `user`, the profile open now, keeps: read from its database as the session starts, before anybody said
+    /// anything again, and at each change of the choice.
+    static func update(from user: OCTSubmanagerUser) {
+        update(setting: OnlineSeenBy.of(user.onlineSeenBy), restoredAt: user.onlineSeenRestoredAt)
+    }
+
     /// Rule 1 of 12.6 for this contact now: they ask, we ask contacts, or all this device has of them is a time from
     /// before the profile was restored or imported, read from the Tox save (12.9, rule 3). A contact linked now is past
     /// that: what they ask comes with the link.

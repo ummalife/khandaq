@@ -20,9 +20,9 @@ NSString *const kOCTOnlineSeenBeforeKey = @"before";
 NSString *const kOCTOnlineSeenAfterKey = @"after";
 
 /// The rows of the profile's table of keys and values (12.5, rule 5): the setting, its mark and the time of a restore.
-static NSString *const kOCTOnlineSeenSettingKey = @"kqonline_seen";
-static NSString *const kOCTOnlineSeenChangedKey = @"kqonline_changed";
-static NSString *const kOCTOnlineSeenRestoredKey = @"kqonline_restored";
+NSString *const kOCTOnlineSeenSettingKey = @"kqonline_seen";
+NSString *const kOCTOnlineSeenChangedKey = @"kqonline_changed";
+NSString *const kOCTOnlineSeenRestoredKey = @"kqonline_restored";
 /// 12.9, rule 5: the store says that the file below stands in the folder of the profile.
 static NSString *const kOCTOnlineSeenFileKey = @"kqonline_file";
 static NSString *const kOCTOnlineSeenFileName = @"kq-online-seen-here";

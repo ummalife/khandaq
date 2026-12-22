@@ -691,7 +691,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 /**
  * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5, rule 2): whether this member asks the Khandaq apps not to show
- * that they are online (their 0x72), kept on their row or, before it is written, in memory. NO for an observer.
+ * that they are online (their 0x72), kept on their row or, before it is written, in memory. It stays while they are
+ * offline or an observer, and goes when they are gone.
  */
 - (BOOL)groupMemberHidesOnlineWithPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat
     NS_SWIFT_NAME(groupMemberHidesOnline(withPublicKeyHex:in:));

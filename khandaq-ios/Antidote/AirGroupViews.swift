@@ -265,7 +265,7 @@ final class AirGroupMemberRow: UIControl {
                            photo: photo)
         }
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): no dot on somebody whose presence shows approximately.
-        dot.show(member.showsOnline && !member.isSelf, animated: previous != nil)
+        dot.show(member.showsDot, animated: previous != nil)
         let name = member.isSelf ? String(localized: "air_group_member_you_format", NameDisplay.isolate(member.name)) : member.name
         if nameLabel.text != name {
             nameLabel.text = name

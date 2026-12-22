@@ -4,6 +4,7 @@ import android.app.Application;
 import android.content.Context;
 import android.preference.PreferenceManager;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -23,11 +24,20 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -36,17 +46,25 @@ import static org.junit.Assert.fail;
  * the main screen is made. The sign-in opens it and MainActivity takes it (the auto-key path and the password path);
  * a running session opens nothing (the "VFS already mounted" path); a start the system makes after the process died
  * opens once and makes the main screen again at most once; an open that fails goes the way it went before. The
- * database itself is not opened here: an opener stands in for SQLCipher and counts.
+ * database itself is not opened here: an opener stands in for SQLCipher and counts. SYS-03: the file store opens with
+ * the database, on one thread that lasts, and only a person's start makes a new one; a stand-in for IOCipher counts
+ * its steps.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
 public class ProfileStoreTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String TESTS = "src/test/java/com/zoffcc/applications/trifa/";
     private static final String KEY = "0123456789abcdef";
 
     private final List<String> opened = new ArrayList<>();
+    /** What an open did, in its order: the database, the profile's mode, the steps of the file store. */
+    private final List<String> steps = Collections.synchronizedList(new ArrayList<>());
     private ProfileStore.Opener realOpener;
+    private ProfileStore.Files realFiles;
+    private StandInFiles store;
+    private volatile Thread databaseThread;
     private Context context;
     private ProfileAppearanceTest.Row row;
 
@@ -57,10 +75,30 @@ public class ProfileStoreTest
         realOpener = ProfileStore.opener;
         ProfileStore.opener = (path, key) -> {
             opened.add(key);
+            steps.add("database");
+            databaseThread = Thread.currentThread();
             TrifaToxService.orma = new InMemoryOrma();
         };
+        realFiles = ProfileStore.files;
+        store = new StandInFiles(steps);
+        ProfileStore.files = store;
         row = new ProfileAppearanceTest.Row(null);
-        ProfileStore.appearance = row;
+        ProfileStore.appearance = new ProfileAppearance.Store()
+        {
+            @Nullable
+            @Override
+            public String read()
+            {
+                steps.add("mode");
+                return row.read();
+            }
+
+            @Override
+            public void write(@NonNull final String json)
+            {
+                row.write(json);
+            }
+        };
         ProfileStore.takeHandedOver();
         TrifaToxService.orma = null;
         ProfileAppearance.close();
@@ -71,6 +109,7 @@ public class ProfileStoreTest
     public void tearDown()
     {
         ProfileStore.opener = realOpener;
+        ProfileStore.files = realFiles;
         ProfileStore.appearance = null;
         ProfileStore.takeHandedOver();
         TrifaToxService.orma = null;
@@ -89,7 +128,7 @@ public class ProfileStoreTest
     {
         existingDatabase();
         row.json = "{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"dark\"}";
-        final ProfileStore.Opened signIn = ProfileStore.open(context, KEY);
+        final ProfileStore.Opened signIn = ProfileStore.open(context, KEY, true);
         assertEquals(ProfileAppearance.DARK, signIn.choice);
         assertFalse(signIn.newProfile);
         ProfileStore.handOver(signIn.key);
@@ -141,7 +180,7 @@ public class ProfileStoreTest
         existingDatabase();
         row.json = "{\"format\":\"khandaq-appearance\",\"version\":1,\"mode\":\"dark\"}";
         assertTrue(ProfileStore.mustOpen(ProfileStore.takeHandedOver(), false, false));
-        final ProfileStore.Opened restored = ProfileStore.open(context, KEY);
+        final ProfileStore.Opened restored = ProfileStore.open(context, KEY, true);
         // The phone is light: the window made before the open is light, the profile's is dark.
         assertTrue(ProfileStore.recreates(restored.choice, false, false));
         ProfileStore.handOver(restored.key);
@@ -158,7 +197,7 @@ public class ProfileStoreTest
         assertTrue(ProfileStore.recreates(ProfileAppearance.LIGHT, true, true));
 
         final String create = bare(body(code("MainActivity.java"), "protected void onCreate(Bundle savedInstanceState)"));
-        assertBefore(create, "opened=ProfileStore.open(MainActivity.this,PREF__DB_secrect_key);",
+        assertBefore(create, "opened=ProfileStore.open(MainActivity.this,PREF__DB_secrect_key,true);",
                      "if(ProfileStore.applyRecreates(MainActivity.this,opened))");
         assertBefore(create, "if(ProfileStore.applyRecreates(MainActivity.this,opened))", "return;}onCreateContinue(");
     }
@@ -168,14 +207,14 @@ public class ProfileStoreTest
     {
         PreferenceManager.getDefaultSharedPreferences(context).edit()
                          .putString(ProfileAppearance.LEGACY_KEY, ProfileAppearance.DARK).commit();
-        final ProfileStore.Opened made = ProfileStore.open(context, KEY);
+        final ProfileStore.Opened made = ProfileStore.open(context, KEY, true);
         assertTrue(made.newProfile);
         assertEquals("nothing of the phone's old mode", ProfileAppearance.SYSTEM, made.choice);
         ProfileAppearance.close();
 
         existingDatabase();
         row.json = null;
-        final ProfileStore.Opened before = ProfileStore.open(context, KEY);
+        final ProfileStore.Opened before = ProfileStore.open(context, KEY, true);
         assertFalse(before.newProfile);
         assertEquals("what the phone showed", ProfileAppearance.DARK, before.choice);
     }
@@ -190,7 +229,7 @@ public class ProfileStoreTest
         };
         try
         {
-            ProfileStore.open(context, KEY);
+            ProfileStore.open(context, KEY, true);
             fail("an open that fails throws");
         }
         catch (RuntimeException expected)
@@ -199,6 +238,7 @@ public class ProfileStoreTest
         }
         assertNull(ProfileStore.takeHandedOver());
         assertFalse("no profile's mode", ProfileAppearance.isOpen());
+        assertEquals("no file store without its database", Collections.emptyList(), this.steps);
 
         // The same steps as before, from the sign-in as from MainActivity.
         final String steps = bare(body(code("ProfileStore.java"), "static void notOpened("));
@@ -231,8 +271,214 @@ public class ProfileStoreTest
                 throw new IllegalStateException("no row");
             }
         };
-        assertEquals(ProfileAppearance.SYSTEM, ProfileStore.open(context, KEY).choice);
+        assertEquals(ProfileAppearance.SYSTEM, ProfileStore.open(context, KEY, true).choice);
         assertEquals(1, opened.size());
+        assertEquals("the file store opens all the same", Arrays.asList("database", "take", mount()), steps);
+    }
+
+    // ---- the file store opens with the database (SYS-03) ----
+
+    /**
+     * The file store opens after the database and the profile's mode, the order of before, with the database's key,
+     * where the rest of the app looks for it. It opens on one thread that lasts as long as the process, as the main
+     * thread did, not on the thread of the open (the sign-in's, the main screen's), which ends: IOCipher closes a mount
+     * when the thread that made it ends (ProfileStore.FILES_THREAD).
+     */
+    @Test
+    public void the_file_store_opens_with_the_database_on_a_thread_that_lasts() throws Exception
+    {
+        existingDatabase();
+        final Thread open = openOn("kq-open");
+        assertEquals(Arrays.asList("database", "mode", "take", mount()), steps);
+        assertSame("the database's thread", open, databaseThread);
+        final Thread files = store.thread;
+        assertNotSame("not the open's", open, files);
+        assertEquals("kq-files", files.getName());
+        assertFalse(open.isAlive());
+        assertTrue("it lasts after the open", files.isAlive());
+        assertTrue(store.mounted);
+
+        // An open that finds the store not mounted mounts it on the same thread.
+        store.mounted = false;
+        steps.clear();
+        openOn("kq-open-again");
+        assertEquals(Arrays.asList("database", "mode", "take", mount()), steps);
+        assertSame(files, store.thread);
+
+        final File folder = new File(context.getDir("vfs", Context.MODE_PRIVATE), MainActivity.MAIN_VFS_NAME);
+        assertEquals("where DbRekeyHelper, the export and the photos look", folder.getAbsoluteFile(),
+                     new File(ProfileStore.filesPath(context)).getAbsoluteFile());
+        assertTrue("its folder is made", folder.getParentFile().isDirectory());
+    }
+
+    /**
+     * An interrupt does not cut an open short: it waits for its store, as the main thread did, and the open's thread is
+     * still interrupted after.
+     */
+    @Test
+    public void an_interrupted_open_waits_for_its_file_store() throws Exception
+    {
+        existingDatabase();
+        store.inMount = new CountDownLatch(1);
+        store.holdMount = new CountDownLatch(1);
+        final AtomicReference<Object> result = new AtomicReference<>();
+        final AtomicBoolean interrupted = new AtomicBoolean();
+        final Thread open = new Thread(() -> {
+            try
+            {
+                result.set(ProfileStore.open(context, KEY, true));
+            }
+            catch (Throwable t)
+            {
+                result.set(t);
+            }
+            interrupted.set(Thread.currentThread().isInterrupted());
+        }, "kq-open");
+        open.start();
+        assertTrue(store.inMount.await(30, TimeUnit.SECONDS));
+        open.interrupt();
+        open.join(300);
+        assertTrue("the open waits for the store", open.isAlive());
+        store.holdMount.countDown();
+        open.join(TimeUnit.SECONDS.toMillis(30));
+        assertTrue(String.valueOf(result.get()), result.get() instanceof ProfileStore.Opened);
+        assertTrue("the interrupt is kept", interrupted.get());
+        assertTrue(store.mounted);
+    }
+
+    /** What the store throws reaches the open as it was thrown, an error too, as on the main thread before. */
+    @Test
+    public void an_error_of_the_file_store_reaches_the_open_as_it_was() throws Exception
+    {
+        existingDatabase();
+        final Error error = new UnsatisfiedLinkError("iocipher2");
+        store.takeThrows = error;
+        try
+        {
+            ProfileStore.open(context, KEY, true);
+            fail("the error reaches the open");
+        }
+        catch (UnsatisfiedLinkError expected)
+        {
+            assertSame(error, expected);
+        }
+        assertNull(ProfileStore.takeHandedOver());
+    }
+
+    /** A running process, after Log out and in again: the store is mounted already, and it is taken as it is. */
+    @Test
+    public void a_mounted_file_store_is_not_mounted_again() throws Exception
+    {
+        existingDatabase();
+        store.mounted = true;
+        ProfileStore.open(context, KEY, true);
+        assertEquals(Arrays.asList("database", "mode", "take"), steps);
+    }
+
+    @Test
+    public void a_mount_that_throws_is_tried_once_more() throws Exception
+    {
+        existingDatabase();
+        store.mountsThatThrow = 1;
+        assertFalse(ProfileStore.open(context, KEY, true).newProfile);
+        assertEquals(Arrays.asList("database", "mode", "take", mount(), mount()), steps);
+        assertTrue(store.mounted);
+    }
+
+    /**
+     * A new profile has no store yet, and IOCipher does not mount a path that is not there ("does not exist or is not
+     * readable", its native library): a person's start makes the store and mounts it, as the main screen did.
+     */
+    @Test
+    public void a_file_store_that_does_not_mount_is_made_by_a_persons_start() throws Exception
+    {
+        store.mountsThatThrow = 2;
+        assertTrue(ProfileStore.open(context, KEY, true).newProfile);
+        assertEquals(Arrays.asList("database", "mode", "take", mount(), mount(), "take",
+                                   "new " + ProfileStore.filesPath(context) + " " + KEY, "mount " + KEY), steps);
+        assertTrue(store.mounted);
+    }
+
+    /** A start by itself never makes a file store (docs/DESIGN-start-without-screen.md, section 6): it fails. */
+    @Test
+    public void a_start_by_itself_makes_no_file_store() throws Exception
+    {
+        existingDatabase();
+        store.mountsThatThrow = 2;
+        try
+        {
+            ProfileStore.open(context, KEY, false);
+            fail("a store that does not mount fails a start by itself");
+        }
+        catch (IllegalArgumentException expected)
+        {
+            assertEquals("Could not mount " + ProfileStore.filesPath(context), expected.getMessage());
+        }
+        assertEquals(Arrays.asList("database", "mode", "take", mount(), mount()), steps);
+        assertFalse(store.mounted);
+        assertNull(ProfileStore.takeHandedOver());
+    }
+
+    /** A store that is not made either fails the open, and the caller goes where a store that failed went before. */
+    @Test
+    public void a_file_store_that_is_not_made_fails_the_open_as_before() throws Exception
+    {
+        store.mountsThatThrow = 2;
+        store.makingThrows = true;
+        try
+        {
+            ProfileStore.open(context, KEY, true);
+            fail("a store that is not made fails the open");
+        }
+        catch (IllegalArgumentException expected)
+        {
+            assertEquals("not made", expected.getMessage());
+        }
+        assertNull(ProfileStore.takeHandedOver());
+
+        // The main screen's thread and the sign-in's send it to ProfileStore.notOpened, where the main screen sent a
+        // store that did not open (show_profile_not_opened).
+        final String create =
+            bare(body(code("MainActivity.java"), "protected void onCreate(Bundle savedInstanceState)"));
+        assertBefore(create,
+                     "opened=ProfileStore.open(MainActivity.this,PREF__DB_secrect_key,true);}catch(Exceptione){",
+                     "show_profile_not_opened();");
+        assertBefore(bare(body(code("CheckPasswordActivity.java"), "private void openStore(")),
+                     "opened=ProfileStore.openForSignIn(app);}catch(Exceptione){", "failed=true;");
+    }
+
+    /**
+     * Only the thread that opens the database opens the store, and both who open it are a person's start: the main
+     * screen opens none of its own any more, nor on the main thread.
+     */
+    @Test
+    public void the_store_opens_only_where_the_database_does_as_a_persons_start() throws Exception
+    {
+        final String main = bare(code("MainActivity.java"));
+        for (final String step : new String[]{"VirtualFileSystem", ".mount(", "createNewContainer(", "initVFS",
+                                              "openFiles("})
+        {
+            assertFalse(step, main.contains(step));
+        }
+        assertFalse(Pattern.compile("(?<![\\w.])vfs=").matcher(main).find());
+
+        final String create =
+            bare(body(code("MainActivity.java"), "protected void onCreate(Bundle savedInstanceState)"));
+        assertBefore(create, "newThread(newRunnable(){@Overridepublicvoidrun(){finalProfileStore.Openedopened;try{",
+                     "opened=ProfileStore.open(MainActivity.this,PREF__DB_secrect_key,true);");
+        assertTrue(bare(body(code("ProfileStore.java"), "static Opened openForSignIn("))
+                       .contains("returnopen(context,key==null?\"\":key,true);"));
+        final String signIn = bare(body(code("CheckPasswordActivity.java"), "private void openStore("));
+        assertBefore(signIn, "newThread(()->{", "ProfileStore.openForSignIn(app);");
+        assertTrue(signIn.endsWith("},\"kq-open\").start();"));
+
+        final String open = bare(body(code("ProfileStore.java"), "static Opened open("));
+        assertBefore(open, "opener.open(path,key);", "ProfileAppearance.open(");
+        assertBefore(open, "ProfileAppearance.open(", "openFiles(context,key,byPerson);");
+        assertBefore(open, "openFiles(context,key,byPerson);", "returnnewOpened(key,newProfile,choice);");
+        // The tests of the versions of Android open it as the sign-in does.
+        assertTrue(bare(read(TESTS + "OldAndroidProfile.java"))
+                       .contains("ProfileStore.openFiles(RuntimeEnvironment.getApplication(),\"akey\",true);"));
     }
 
     // ---- the screens before a profile ----
@@ -291,9 +537,20 @@ public class ProfileStoreTest
         Files.write(database.toPath(), new byte[1024]);
     }
 
+    /** The step of the store's mount, with the store's place and the database's key. */
+    private String mount()
+    {
+        return "mount " + ProfileStore.filesPath(context) + " " + KEY;
+    }
+
     private static String code(final String name) throws IOException
     {
-        return AntispamOnRequestTest.code(new String(Files.readAllBytes(new File(JAVA + name).toPath()),
+        return read(JAVA + name);
+    }
+
+    private static String read(final String path) throws IOException
+    {
+        return AntispamOnRequestTest.code(new String(Files.readAllBytes(new File(path).toPath()),
                                                      StandardCharsets.UTF_8));
     }
 
@@ -307,10 +564,107 @@ public class ProfileStoreTest
         return PowerWiringTest.body(text, head);
     }
 
+    /** Opens the profile on a thread of that name, as the sign-in does, and waits for it to end. */
+    private Thread openOn(final String name) throws InterruptedException
+    {
+        final AtomicReference<Object> result = new AtomicReference<>();
+        final Thread open = new Thread(() -> {
+            try
+            {
+                result.set(ProfileStore.open(context, KEY, true));
+            }
+            catch (Throwable t)
+            {
+                result.set(t);
+            }
+        }, name);
+        open.start();
+        open.join(TimeUnit.SECONDS.toMillis(30));
+        assertTrue(String.valueOf(result.get()), result.get() instanceof ProfileStore.Opened);
+        return open;
+    }
+
     private static void assertBefore(final String text, final String first, final String then)
     {
         final int at = text.indexOf(first);
         assertTrue(first + " not found", at >= 0);
         assertTrue(then + " not found after " + first, text.indexOf(then, at + first.length()) >= 0);
+    }
+
+    /** Stands in for IOCipher, which a unit test cannot load: its steps in their order, and the thread it ran on. */
+    private static final class StandInFiles implements ProfileStore.Files
+    {
+        private final List<String> steps;
+        volatile Thread thread;
+        boolean mounted = false;
+        int mountsThatThrow = 0;
+        boolean makingThrows = false;
+        Error takeThrows = null;
+        /** When set, the first mount says so and waits to be let go. */
+        CountDownLatch inMount = null;
+        CountDownLatch holdMount = null;
+
+        StandInFiles(final List<String> steps)
+        {
+            this.steps = steps;
+        }
+
+        @Override
+        public void take()
+        {
+            steps.add("take");
+            thread = Thread.currentThread();
+            if (takeThrows != null)
+            {
+                throw takeThrows;
+            }
+        }
+
+        @Override
+        public boolean isMounted()
+        {
+            return mounted;
+        }
+
+        @Override
+        public void mount(@NonNull final String path, @NonNull final String key)
+        {
+            steps.add("mount " + path + " " + key);
+            if (inMount != null)
+            {
+                inMount.countDown();
+                try
+                {
+                    assertTrue(holdMount.await(30, TimeUnit.SECONDS));
+                }
+                catch (InterruptedException e)
+                {
+                    throw new IllegalStateException(e);
+                }
+            }
+            if (mountsThatThrow > 0)
+            {
+                mountsThatThrow--;
+                throw new IllegalArgumentException("Could not mount " + path);
+            }
+            mounted = true;
+        }
+
+        @Override
+        public void createNewContainer(@NonNull final String path, @NonNull final String key)
+        {
+            steps.add("new " + path + " " + key);
+            if (makingThrows)
+            {
+                throw new IllegalArgumentException("not made");
+            }
+        }
+
+        @Override
+        public void mount(@NonNull final String key)
+        {
+            steps.add("mount " + key);
+            mounted = true;
+        }
     }
 }

@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Nur meine Knoten";
 
-"air_own_nodes_only_mine_line" = "Khandaq gelangt nur über Ihre Knoten ins Netzwerk, nie über die integrierten. Antwortet keiner Ihrer Knoten, bleibt Khandaq offline. Gilt ab dem nächsten Start von Khandaq.";
+"air_own_nodes_only_mine_detail" = "Khandaq gelangt nur über Ihre Knoten ins Netzwerk, nie über die integrierten. Antwortet keiner Ihrer Knoten, bleibt Khandaq offline.";
 
 "air_own_nodes_add" = "Knoten hinzufügen";
 

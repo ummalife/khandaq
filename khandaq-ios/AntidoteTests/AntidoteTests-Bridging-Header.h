@@ -1204,6 +1204,30 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
     NS_SWIFT_NAME(dropStalledTCPRelays(intoKeys:room:));
 @end
 
+// KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 55, 57 and 58): the save without the nodes of the last run, the
+// lookups of the names of a person's own nodes (on a queue and a lookup of the tests', handed to the bootstrap
+// submanager by key, nameResolver) and the passes in a row a relay did not answer, declared here so the tests can run
+// them on the shared vectors and on a stand-in for toxcore. objcTox is unchanged by these declarations.
+@interface OCTToxSaveSections : NSObject
+@property (class, nonatomic, readonly, nonnull) NSArray<NSNumber *> *networkTypes;
++ (nullable NSData *)dataWithoutNetworkSections:(nullable NSData *)data parsed:(nullable BOOL *)parsed
+    NS_SWIFT_NAME(withoutNetworkSections(_:parsed:));
+@end
+
+@interface OCTBootstrapNameResolver : NSObject
+@property (class, nonatomic, readonly) NSTimeInterval freshTime;
+- (nonnull instancetype)initWithQueue:(nonnull dispatch_queue_t)queue
+                               lookup:(NSArray<NSString *> *_Nonnull (^_Nonnull)(NSString *_Nonnull name))lookup;
+- (nonnull NSArray<NSString *> *)addressesOfName:(nonnull NSString *)name at:(NSTimeInterval)now lookUp:(BOOL)lookUp
+    NS_SWIFT_NAME(addresses(ofName:at:lookUp:));
+- (OCTOwnNodeLookup)lookupOfName:(nonnull NSString *)name NS_SWIFT_NAME(lookup(ofName:));
+- (void)forget;
+@end
+
+@interface OCTBootstrapPlanner (OwnNodes)
+- (NSUInteger)unansweredPassesOfKey:(nonnull NSString *)key NS_SWIFT_NAME(unansweredPasses(ofKey:));
+@end
+
 // KHANDAQ (#48 packet copies): a copy of a group custom packet that toxcore hands over again, after a restart too:
 // the times of the reactions, the offers answered here, and the texts the history brings again
 // (GroupPacketCopiesTests). objcTox is unchanged by these declarations.

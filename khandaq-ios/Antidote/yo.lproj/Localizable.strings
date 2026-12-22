@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mi nìkan";
 
-"air_own_nodes_only_mine_line" = "Khandaq ń wọ nẹ́tíwọ́ọ̀kì nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín nìkan, kì í ṣe nípasẹ̀ àwọn ti àtilẹ̀wá láé. Tí kò bá sí ọ̀kankan nínú tiyín tí ó dáhùn, Khandaq kò ní sopọ̀. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.";
+"air_own_nodes_only_mine_detail" = "Khandaq ń wọ nẹ́tíwọ́ọ̀kì nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín nìkan, kì í ṣe nípasẹ̀ àwọn ti àtilẹ̀wá láé. Tí kò bá sí ọ̀kankan nínú tiyín tí ó dáhùn, Khandaq kò ní sopọ̀.";
 
 "air_own_nodes_add" = "Ṣàfikún ẹ̀rọ nẹ́tíwọ́ọ̀kì";
 

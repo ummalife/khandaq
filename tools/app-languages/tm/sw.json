@@ -1073,6 +1073,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq imeshindwa kufungua kumbukumbu za gumzo zako, kwa hiyo zitazimwa.",
   "Khandaq crashed": "Khandaq imeacha kufanya kazi",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq huingia kwenye mtandao wa Tox kupitia vituo vyako (vituo vya bootstrap vya Tox) kabla ya vile vilivyojengwa ndani. Ikishaingia, huwasiliana na vituo vingine na vituo vya kupitisha vya waasiliani wako, kama Tox inavyofanya.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq huingia kwenye mtandao kupitia vituo vyako tu, kamwe si kupitia vile vilivyojengwa ndani. Ikiwa hakuna hata kimoja chako kinachojibu, Khandaq hubaki nje ya mtandao.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq huingia kwenye mtandao kupitia vituo vyako tu, kamwe si kupitia vile vilivyojengwa ndani. Ikiwa hakuna hata kimoja chako kinachojibu, Khandaq hubaki nje ya mtandao. Hutumika Khandaq itakapoanza tena.",
   "Khandaq icon": "Aikoni ya Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq imejengwa juu ya qTox, iliyoundwa na wachangiaji wa qTox.",

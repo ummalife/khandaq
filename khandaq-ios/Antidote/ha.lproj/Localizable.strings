@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Naʼurorina kawai";
 
-"air_own_nodes_only_mine_line" = "Khandaq yana shiga hanyar sadarwa ta naʼurorinku kawai, ba ta naʼurori na asali ba kwata-kwata. Idan babu ko ɗaya daga cikin naku da ta amsa, Khandaq zai kasance ba a kan layi ba. Yana fara aiki lokacin da Khandaq ya sake farawa.";
+"air_own_nodes_only_mine_detail" = "Khandaq yana shiga hanyar sadarwa ta naʼurorinku kawai, ba ta naʼurori na asali ba kwata-kwata. Idan babu ko ɗaya daga cikin naku da ta amsa, Khandaq zai kasance ba a kan layi ba.";
 
 "air_own_nodes_add" = "Ƙara naʼura";
 

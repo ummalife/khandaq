@@ -1072,6 +1072,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq nikarîbû qeydên sohbeta we veke, ew ê werin neçalakkirin.",
   "Khandaq crashed": "Khandaq têk çû",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq berî girêkên sepanê bi rêya girêkên we (girêkên bootstrap ên Tox) dikeve tora Tox. Piştî ketinê, wek ku Tox dike, bi girêkên din û navbeynkarên têkiliyên we re pêwendiyê datîne.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq tenê bi rêya girêkên we dikeve torê, qet bi rêya girêkên sepanê na. Heke yek ji girêkên we jî bersiv nede, Khandaq ne serhêl dimîne.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq tenê bi rêya girêkên we dikeve torê, qet bi rêya girêkên sepanê na. Heke yek ji girêkên we jî bersiv nede, Khandaq ne serhêl dimîne. Cara din ku Khandaq dest pê bike derbasdar dibe.",
   "Khandaq icon": "Îkona Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq li ser bingeha qTox e, ku ji aliyê beşdarên qTox ve hatiye çêkirin.",

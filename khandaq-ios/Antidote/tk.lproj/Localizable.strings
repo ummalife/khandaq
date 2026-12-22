@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Diňe meniň düwünlerim";
 
-"air_own_nodes_only_mine_line" = "Khandaq tora hiç haçan içki düwünler arkaly däl-de, diňe siziň düwünleriňiz arkaly girýär. Düwünleriňiziň hiç biri jogap bermese, Khandaq oflaýn galýar. Khandaq indiki gezek açylanda güýje girýär.";
+"air_own_nodes_only_mine_detail" = "Khandaq tora hiç haçan içki düwünler arkaly däl-de, diňe siziň düwünleriňiz arkaly girýär. Düwünleriňiziň hiç biri jogap bermese, Khandaq oflaýn galýar.";
 
 "air_own_nodes_add" = "Düwün goş";
 

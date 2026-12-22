@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "独自のノードのみ";
 
-"air_own_nodes_only_mine_line" = "Khandaqは独自のノードだけを経由してネットワークに入り、内蔵ノードは経由しません。独自のノードがどれも応答しない場合、Khandaqはオフラインのままです。次回Khandaqを起動したときに適用されます。";
+"air_own_nodes_only_mine_detail" = "Khandaqは独自のノードだけを経由してネットワークに入り、内蔵ノードは経由しません。独自のノードがどれも応答しない場合、Khandaqはオフラインのままです。";
 
 "air_own_nodes_add" = "ノードを追加";
 

@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Yalnızca düğümlerim";
 
-"air_own_nodes_only_mine_line" = "Khandaq ağa yalnızca sizin düğümleriniz üzerinden girer, hiçbir zaman yerleşik düğümler üzerinden girmez. Düğümlerinizden hiçbiri yanıt vermezse Khandaq çevrimdışı kalır. Ayar, Khandaq’ın bir sonraki açılışında geçerli olur.";
+"air_own_nodes_only_mine_detail" = "Khandaq ağa yalnızca sizin düğümleriniz üzerinden girer, hiçbir zaman yerleşik düğümler üzerinden girmez. Düğümlerinizden hiçbiri yanıt vermezse Khandaq çevrimdışı kalır.";
 
 "air_own_nodes_add" = "Düğüm ekle";
 

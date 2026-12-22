@@ -277,9 +277,10 @@ writes `tools/own-nodes/own_nodes_vectors.json`, which the tests of the phones r
     node, leaves the built-in list out: no node of it reaches toxcore, for UDP or as a relay, in any pass (a full
     one, the restricted mode's, a group join's, a wake's, the fallback of rule 9), and the save's nodes of the last
     run are not loaded (rule 55). Turned on, it leaves the built-in list out of the next pass; toxcore keeps what it
-    was given until the next start, from which it holds whole, as its line says. A node added or changed is used
-    from the next pass. Deleting the last node asks first and turns Only my nodes off. Restore default network
-    settings turns Only my nodes off and keeps the list.
+    was given until the next start, from which it holds whole: Android's line says so, and iOS asks the question of
+    Use UDP and starts the network again at once, its line saying no time. A node added or changed is used from the
+    next pass. Deleting the last node asks first and turns Only my nodes off. Restore default network settings turns
+    Only my nodes off and keeps the list.
 55. **The save.** toxcore keeps in the save the DHT nodes (section 2), the TCP relays (section 10, 8 at most) and the
     onion path nodes (section 11) of the last run, and goes to them as its loop starts, before any pass: under Only
     my nodes those may be built-in nodes. While Only my nodes is on, the client hands toxcore the save without

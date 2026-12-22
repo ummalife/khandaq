@@ -5,12 +5,14 @@
 #import "OCTManagerFactory.h"
 #import "OCTManagerImpl.h"
 #import "OCTManagerConfiguration.h"
+#import "OCTLogging.h"
 #import "OCTOnlineSeen.h"
 #import "OCTRealmManager.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTTox.h"
 #import "OCTToxEncryptSave.h"
 #import "OCTToxEncryptSaveConstants.h"
+#import "OCTToxSaveSections.h"
 
 typedef NS_ENUM(NSInteger, OCTDecryptionErrorFileType) {
     OCTDecryptionErrorFileTypeDatabaseKey,
@@ -112,6 +114,22 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
 
         if (! savedData) {
             return;
+        }
+
+        // KHANDAQ (task 45, docs/NETWORK.md rule 55): through the person's own nodes only, toxcore starts without
+        // the DHT nodes, TCP relays and onion path nodes of the last run, which it would go to before any pass and
+        // which may be built-in nodes. The file keeps them until toxcore saves again.
+        if (configuration.ownNodesOnly) {
+            BOOL parsed = NO;
+            NSData *cut = [OCTToxSaveSections dataWithoutNetworkSections:savedData parsed:&parsed];
+            NSString *outcome = @"does not read as sections: toxcore gets it as it is";
+
+            if (parsed) {
+                outcome = (cut.length < savedData.length) ? @"starts without the nodes of the last run" :
+                          @"holds no nodes of the last run";
+            }
+            OCTLogInfo(@"own nodes only: the save %@", outcome);
+            savedData = cut;
         }
 
         toxSave = savedData;

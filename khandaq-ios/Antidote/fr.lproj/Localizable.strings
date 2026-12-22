@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Mes nœuds uniquement";
 
-"air_own_nodes_only_mine_line" = "Khandaq entre dans le réseau uniquement via vos nœuds, jamais via les nœuds intégrés. Si aucun des vôtres ne répond, Khandaq reste hors ligne. S’applique au prochain démarrage de Khandaq.";
+"air_own_nodes_only_mine_detail" = "Khandaq entre dans le réseau uniquement via vos nœuds, jamais via les nœuds intégrés. Si aucun des vôtres ne répond, Khandaq reste hors ligne.";
 
 "air_own_nodes_add" = "Ajouter un nœud";
 

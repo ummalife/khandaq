@@ -152,6 +152,8 @@ class ReconnectBackoffCoordinatorTest: XCTestCase {
 
         func addPredefinedNodes() {}
 
+        func removeAddedNodes() {}
+
         func bootstrap() {}
 
         func rebootstrapOnNetworkChange() {}
@@ -169,5 +171,7 @@ class ReconnectBackoffCoordinatorTest: XCTestCase {
         func collectWakeDiagnostics(_ completion: @escaping (Int, OCTToxIterateTimes) -> Void) {}
 
         func collectDiagnostics(_ completion: @escaping ([OCTBootstrapRelayDiagnostics], [OCTBootstrapPassDiagnostics]) -> Void) {}
+
+        func collectOwnNodeReports(_ completion: @escaping ([OCTOwnNodeReport]) -> Void) {}
     }
 }

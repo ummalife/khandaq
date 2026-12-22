@@ -45,6 +45,7 @@ static NSString *const kDefaultBaseDirectory = @"me.dvor.objcTox";
     configuration.importToxSaveFromPath = [self.importToxSaveFromPath copy];
     configuration.useFauxOfflineMessaging = self.useFauxOfflineMessaging;
     configuration.networkHeld = self.networkHeld;
+    configuration.ownNodesOnly = self.ownNodesOnly;
 
     return configuration;
 }

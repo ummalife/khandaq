@@ -59,6 +59,15 @@
 @property (assign, nonatomic) BOOL networkHeld;
 
 /**
+ * KHANDAQ (task 45, docs/NETWORK.md rules 54 and 55, Only my nodes): the person enters the network through their own
+ * nodes only. toxcore starts from the save without the nodes of the last run (OCTToxSaveSections), and the bootstrap
+ * passes take only the nodes the app adds (OCTSubmanagerBootstrapImpl ownNodesOnly), never those of nodes.json.
+ *
+ * Default value: NO.
+ */
+@property (assign, nonatomic) BOOL ownNodesOnly;
+
+/**
  * This is default configuration for manager.
  * Each property of OCTManagerConfiguration has "Default value" field. This method returns configuration
  * with those default values set.

@@ -53,6 +53,19 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
         else {
             super.init(theme: theme)
         }
+        // KHANDAQ (task 45, NET-08): Bootstrap nodes asks for its restart from Settings > Network and from the network
+        // screen the chat list opens alike.
+        NotificationCenter.default.addObserver(self, selector: #selector(ownNodesRestartRequested),
+                                               name: .khandaqOwnNodesRestart, object: nil)
+    }
+
+    /// KHANDAQ (task 45, NET-08): the restart that applies Only my nodes, as Use UDP's: the network starts again and
+    /// Settings > Network is in front. One already on its way is not asked for twice.
+    @objc func ownNodesRestartRequested() {
+        guard !ToxOptionsRestartScheduler.isRestartInProgress else {
+            return
+        }
+        ToxOptionsRestartScheduler.requestRestart(from: makeAdvancedController(), delegate: self)
     }
 
     override func startWithOptions(_ options: CoordinatorOptions?) {

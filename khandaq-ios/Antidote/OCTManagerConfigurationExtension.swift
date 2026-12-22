@@ -6,8 +6,10 @@ import Foundation
 
 extension OCTManagerConfiguration {
     /// KHANDAQ (task 18, I8): `temporaryDirectory` is the second space's own; the app's temporary folder for the rest.
+    /// KHANDAQ (task 45): `ownNodes`, where the person's own bootstrap nodes are kept.
     static func configurationWithBaseDirectory(_ baseDirectory: String,
-                                               temporaryDirectory: String = NSTemporaryDirectory()) -> OCTManagerConfiguration? {
+                                               temporaryDirectory: String = NSTemporaryDirectory(),
+                                               ownNodes: OwnNodesStore = .app) -> OCTManagerConfiguration? {
         var isDirectory: ObjCBool = false
         let exists = FileManager.default.fileExists(atPath: baseDirectory, isDirectory:&isDirectory)
 
@@ -30,6 +32,9 @@ extension OCTManagerConfiguration {
             .apply(to: configuration.options, throughProxy: proxy != nil || held)
         proxy?.apply(to: configuration.options)
         configuration.networkHeld = held
+        // KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 54 and 55): Only my nodes, while the list holds a node: the
+        // passes take the person's nodes alone, and toxcore starts without the nodes of the last run.
+        configuration.ownNodesOnly = ownNodes.load().onlyMineInEffect
 
         configuration.fileStorage = OCTDefaultFileStorage(baseDirectory: baseDirectory, temporaryDirectory: temporaryDirectory)
 

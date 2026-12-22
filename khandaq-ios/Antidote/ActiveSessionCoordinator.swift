@@ -333,6 +333,9 @@ class ActiveSessionCoordinator: NSObject {
                 RestrictedNetworkMode.shared.pace(connectedRelays: connectedRelays)
             }
         }
+        // KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 54): the person's own nodes, first in every pass from the
+        // first one on; under Only my nodes the passes take them alone (OCTManagerConfiguration ownNodesOnly).
+        OwnNodesStore.app.load().hand(to: toxManager.bootstrap)
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(ActiveSessionCoordinator.restrictedNetworkModeChanged),
                                                name: RestrictedNetworkMode.didChange,

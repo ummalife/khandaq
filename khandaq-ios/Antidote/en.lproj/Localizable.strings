@@ -1486,7 +1486,7 @@
 "air_own_nodes_value_yours_only" = "Yours only";
 "air_own_nodes_note" = "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.";
 "air_own_nodes_only_mine" = "Only my nodes";
-"air_own_nodes_only_mine_line" = "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.";
+"air_own_nodes_only_mine_detail" = "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.";
 "air_own_nodes_add" = "Add a node";
 "air_own_nodes_address" = "Address";
 "air_own_nodes_address_hint" = "IPv4, IPv6 or a name";

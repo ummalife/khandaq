@@ -1081,6 +1081,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq bai iya buɗe rajistar hirarrakinku ba, don haka za a kashe su.",
   "Khandaq crashed": "Khandaq ya faɗi",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq yana shiga hanyar sadarwa ta Tox ta naʼurorinku (naʼurorin bootstrap na Tox) kafin naʼurori na asali. Da zarar ya shiga, yana sadarwa da wasu naʼurori da kuma masu isarwa na abokan hulɗarku, kamar yadda Tox ke yi.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq yana shiga hanyar sadarwa ta naʼurorinku kawai, ba ta naʼurori na asali ba kwata-kwata. Idan babu ko ɗaya daga cikin naku da ta amsa, Khandaq zai kasance ba a kan layi ba.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq yana shiga hanyar sadarwa ta naʼurorinku kawai, ba ta naʼurori na asali ba kwata-kwata. Idan babu ko ɗaya daga cikin naku da ta amsa, Khandaq zai kasance ba a kan layi ba. Yana fara aiki lokacin da Khandaq ya sake farawa.",
   "Khandaq icon": "Alamar Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "An gina Khandaq a kan qTox, wanda masu ba da gudummawar qTox suka yi.",

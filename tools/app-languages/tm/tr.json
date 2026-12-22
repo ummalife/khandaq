@@ -1068,6 +1068,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq sohbet günlüklerinizi açamadı; günlükler devre dışı bırakılacak.",
   "Khandaq crashed": "Khandaq çöktü",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq, Tox ağına yerleşik düğümlerden önce sizin düğümleriniz (Tox bootstrap düğümleri) üzerinden girer. Ağa girdikten sonra, Tox’ta olduğu gibi diğer düğümlerle ve kişilerinizin aktarıcılarıyla iletişim kurar.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq ağa yalnızca sizin düğümleriniz üzerinden girer, hiçbir zaman yerleşik düğümler üzerinden girmez. Düğümlerinizden hiçbiri yanıt vermezse Khandaq çevrimdışı kalır.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq ağa yalnızca sizin düğümleriniz üzerinden girer, hiçbir zaman yerleşik düğümler üzerinden girmez. Düğümlerinizden hiçbiri yanıt vermezse Khandaq çevrimdışı kalır. Ayar, Khandaq’ın bir sonraki açılışında geçerli olur.",
   "Khandaq icon": "Khandaq simgesi",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq, qTox katkıcılarının geliştirdiği qTox’a dayanır.",

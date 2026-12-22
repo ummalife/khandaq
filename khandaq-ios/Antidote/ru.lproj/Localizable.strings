@@ -1481,7 +1481,7 @@
 "air_own_nodes_value_yours_only" = "Только ваши";
 "air_own_nodes_note" = "Khandaq входит в сеть Tox через ваши узлы (bootstrap-узлы Tox) раньше, чем через встроенные. Войдя, он связывается с другими узлами и с ретрансляторами ваших контактов, как это устроено в Tox.";
 "air_own_nodes_only_mine" = "Только мои узлы";
-"air_own_nodes_only_mine_line" = "Khandaq входит в сеть только через ваши узлы и никогда через встроенные. Если ни один из ваших не отвечает, Khandaq остаётся не в сети. Действует со следующего запуска Khandaq.";
+"air_own_nodes_only_mine_detail" = "Khandaq входит в сеть только через ваши узлы и никогда через встроенные. Если ни один из ваших не отвечает, Khandaq остаётся не в сети.";
 "air_own_nodes_add" = "Добавить узел";
 "air_own_nodes_address" = "Адрес";
 "air_own_nodes_address_hint" = "IPv4, IPv6 или имя";

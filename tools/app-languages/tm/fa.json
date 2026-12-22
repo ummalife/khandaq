@@ -1066,6 +1066,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq نتوانست گزارش‌های گفت‌وگوی شما را باز کند؛ این گزارش‌ها غیرفعال می‌شوند.",
   "Khandaq crashed": "Khandaq از کار افتاد",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq از طریق گره‌های شما (گره‌های bootstrap در Tox) پیش از گره‌های داخلی وارد شبکهٔ Tox می‌شود. پس از ورود، همان‌طور که Tox کار می‌کند، با گره‌های دیگر و رله‌های مخاطبانتان ارتباط برقرار می‌کند.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq فقط از طریق گره‌های شما وارد شبکه می‌شود و هرگز از گره‌های داخلی استفاده نمی‌کند. اگر هیچ‌کدام از گره‌های شما پاسخ ندهد، Khandaq آفلاین می‌ماند.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq فقط از طریق گره‌های شما وارد شبکه می‌شود و هرگز از گره‌های داخلی استفاده نمی‌کند. اگر هیچ‌کدام از گره‌های شما پاسخ ندهد، Khandaq آفلاین می‌ماند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.",
   "Khandaq icon": "نماد Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq بر پایهٔ qTox ساخته شده است که مشارکت‌کنندگان qTox آن را ساخته‌اند.",

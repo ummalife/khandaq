@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Tenê girêkên min";
 
-"air_own_nodes_only_mine_line" = "Khandaq tenê bi rêya girêkên we dikeve torê, qet bi rêya girêkên sepanê na. Heke yek ji girêkên we jî bersiv nede, Khandaq ne serhêl dimîne. Cara din ku Khandaq dest pê bike derbasdar dibe.";
+"air_own_nodes_only_mine_detail" = "Khandaq tenê bi rêya girêkên we dikeve torê, qet bi rêya girêkên sepanê na. Heke yek ji girêkên we jî bersiv nede, Khandaq ne serhêl dimîne.";
 
 "air_own_nodes_add" = "Girêkekê zêde bikin";
 

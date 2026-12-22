@@ -1132,6 +1132,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq konnte Ihre Chatprotokolle nicht öffnen, sie werden deaktiviert.",
   "Khandaq crashed": "Khandaq ist abgestürzt",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq gelangt über Ihre Knoten (Tox-Bootstrap-Knoten) vor den integrierten ins Tox-Netzwerk. Im Netzwerk kommuniziert Khandaq dann wie bei Tox üblich mit anderen Knoten und mit den Relays Ihrer Kontakte.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq gelangt nur über Ihre Knoten ins Netzwerk, nie über die integrierten. Antwortet keiner Ihrer Knoten, bleibt Khandaq offline.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq gelangt nur über Ihre Knoten ins Netzwerk, nie über die integrierten. Antwortet keiner Ihrer Knoten, bleibt Khandaq offline. Gilt ab dem nächsten Start von Khandaq.",
   "Khandaq icon": "Khandaq-Symbol",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq basiert auf qTox, entwickelt von den Mitwirkenden an qTox.",

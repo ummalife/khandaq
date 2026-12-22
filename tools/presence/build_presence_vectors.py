@@ -44,7 +44,8 @@ its tile has the dot.
 approximate: the current ones and those not seen for a long time, by name.
 
 "list": the chat list under a setting: whether its rows stand by presence (Online now and Offline) or in one section,
-Chats, and what the Online filter says when it has no row to show.
+Chats, and what the Online filter says when it has no row to show. Since 22.12.2026 they never stand by presence
+(docs/DESIGN-online-badge.md section 4): All has the same sections whatever the setting and our node.
 
 "backupWrites", "backupReads": the setting and its mark, and the key of the section "profile" of a backup
 (docs/PROFILE-BACKUP.md 4.3) they are written as; and what a restore makes of that section.
@@ -214,8 +215,9 @@ def ordered(members):
 
 
 def chat_list(setting, own_node_online, searching):
-    """Section 12.8: (whether the rows stand by presence, what the Online filter without a row says)."""
-    by_presence = own_node_online and not asks_contacts(setting)
+    """Sections 4 and 12.8: (whether the rows stand by presence, what the Online filter without a row says). They never
+    do since 22.12.2026: presence shows by the dot and the Online filter, so no row moves as somebody comes online."""
+    by_presence = False
     if searching:
         return by_presence, "noMatch"
     if asks_contacts(setting):
@@ -513,14 +515,15 @@ def list_cases():
         return {"name": name, "setting": setting, "ownNodeOnline": own, "searching": searching,
                 "byPresence": by_presence, "emptyOnline": empty_online}
 
+    # Until 22.12.2026 the rows of "everyone", "my contacts" and "a search that finds nothing" stood by presence.
     return [
-        one("everyone", "everyone", True, "noOnline"),
-        one("my contacts: what we see of contacts is exact", "contacts", True, "noOnline"),
+        one("everyone", "everyone", False, "noOnline"),
+        one("my contacts: what we see of contacts is exact", "contacts", False, "noOnline"),
         one("nobody: we do not see who is online either", "nobody", False, "presenceHidden"),
         one("everyone, our node is not online", "everyone", False, "presenceUnknown", own=False),
         one("nobody, our node is not online: it would not help if it were", "nobody", False, "presenceHidden",
             own=False),
-        one("a search that finds nothing", "everyone", True, "noMatch", searching=True),
+        one("a search that finds nothing", "everyone", False, "noMatch", searching=True),
         one("nobody, a search that finds nothing", "nobody", False, "noMatch", searching=True),
     ]
 

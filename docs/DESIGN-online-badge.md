@@ -82,14 +82,23 @@ Both settings stand on a server that knows the presence and decides who gets it.
 ## 4. The row of the list (decision O1)
 
 With the dot on the tile, the dot and the word beside the name say the same twice. Decided (O1): they go, and a row says
-nothing more of presence; "5 min ago" is said by the line under the name in the chat (task 19 A), as in Telegram. The
-sections Online now and Offline stay as they are: they belong to the task on sorting the list by presence, and this
-task does not move a row.
+nothing more of presence; "5 min ago" is said by the line under the name in the chat (task 19 A), as in Telegram.
 
+**No section by presence (O5, 22.12.2026).** All has the sections it had while our own node was not online, whatever
+anybody's presence: Pinned, Requests, Chats, and Just for you (Saved Messages, once unpinned); the rows of Chats by
+their last activity, as before. The sections Online now and Offline are gone, on every client: as a phone came online,
+its contacts came up one after another and moved between them one by one, and the whole list jumped (the owner's task
+36). Who is online shows by the dot and by the filter Online (docs/DESIGN-chatlist-online-filter.md), whose rows stand
+under Online now as before. iOS first, then Android, the desktop later.
+
+- **A change of presence moves nothing:** no row moves, none comes or goes, no row changes its height; the dot comes or
+  goes on its tile, in place, and our own node coming online or going changes no section either. The first seconds
+  after our node comes online, while toxcore reports one contact after another, are shown at once: the dots of that
+  moment come together, not one by one.
 - **Cost:** a change of one person's presence repaints the tile of that row and nothing else: the dot reads what the
   list already holds, no query is added. Without the words a row has nothing that ages by the minute, so the 60 s and
-  30 s refreshes of the list are no longer needed for its rows (for the sorting task to take). A test on each client:
-  one contact going online changes one row (counted binds or paints) beyond what the sections move.
+  30 s refreshes of the list are no longer needed for its rows. A test on each client: one contact going online
+  changes one row (counted binds or paints) and moves none.
 
 ## 5. What Tox shows, whatever a setting says
 
@@ -205,7 +214,7 @@ client's code); `--check` runs in `design/check.sh`. Every client's test reads e
 | `dot` | the tile, the link, our node, approximate or not: whether the dot shows, and with it the place under Online |
 | `words` | the approximate words at their edges (3, 7 and 30 days) |
 | `order` | the member list with some of its members approximate |
-| `list` | the chat list under a setting: by presence or in one section, and what the empty filter Online says |
+| `list` | the chat list under a setting: never by presence since 22.12.2026 (§4), and what the empty filter Online says |
 | `backupWrites`, `backupReads` | the key of the backup |
 
 Every case of `packets` that toxcore carries was sent from one node of our toxcore to another, two processes on one
@@ -222,10 +231,11 @@ O2, a fake contact's packet hides the dot and the words.
 |---|---|---|---|---|---|---|
 | PRS-01 | The online dot on the tile of a person, in the list, the Forward picker and a group's members; no presence words in a row (DESIGN-online-badge.md) | no | part | part | part | part |
 | PRS-02 | Who sees that I'm online: Everyone, My contacts, Nobody, honoured by Khandaq apps; what Tox still shows is said under it (DESIGN-online-badge.md) | no | no | no | no | no |
+| PRS-03 | All of the chat list without sections by presence; who is online shows by the dot and the filter Online, and a change of presence moves no row (DESIGN-online-badge.md) | no | no | no | no | no |
 
 PRS-01 is `part` on iOS and the desktop for their members' dots; Android has the dot in the words. PRS-02 was decided on
-04.12.2026 (O2). A prefix of their own, so that no id of the task 19 branches is taken twice. They go into
-`docs/PARITY.md` with the first client commit.
+04.12.2026 (O2), PRS-03 on 22.12.2026 (O5). A prefix of their own, so that no id of the task 19 branches is taken
+twice. They go into `docs/PARITY.md` with the first client commit; PRS-03 with this contract.
 
 ## 11. Decisions (04.12.2026)
 
@@ -239,6 +249,7 @@ are the setting and its packets (an exception list would ride the same packet 16
 | O2 | The setting the owner asked for | yes, as a request Khandaq apps honour, with the note of §6 that says plainly what it cannot hide | no setting: Tox shows the connection anyway, the dot for everyone |
 | O3 | Mutual, as Telegram | yes | no: hiding mine does not hide theirs |
 | O4 | Exceptions per contact | later | in the first version, lists of contacts |
+| O5 | The sections Online now and Offline of All (22.12.2026, the owner's task 36: the rows jumped as a phone connected) | they go on every client; presence shows by the dot and the filter Online (§4) | they stay, and the rows move between them |
 
 **design/DESIGN.md changes with O2.** Task 19 A (branch `t19a/desktop-presence`, not on master on 04.12.2026) writes
 there: "Tox shows the connection to every friend anyway, so there is no setting to hide presence." That sentence
@@ -380,9 +391,9 @@ Read in the sources of the last releases before this section:
    member who stands for them in that group is approximate.
 5. **Order.** Wherever people stand by presence (the member list, the list of `@`, moderators to write to, Invite, New
    group, sharing), somebody approximate stands as somebody offline without a date: after those with one, by name.
-   Neither their link nor their time moves a row. In the chat list they stand under Offline. Which part of the member
-   list a member stands in, the current ones or "Not seen for a long time", goes by the date still: it says no more than
-   the words do.
+   Neither their link nor their time moves a row. The chat list stands by presence nowhere (§4), and under its filter
+   Online they are not. Which part of the member list a member stands in, the current ones or "Not seen for a long
+   time", goes by the date still: it says no more than the words do.
 6. A packet, a change of our own setting, or the link of the contact behind a member coming up or going shows at once in
    what is open. **A list open to choose from (Forward, Invite, New group) keeps its rows where they stand:** the dot and
    the words change in place, as they do with presence itself, so that no row moves under a finger. The new order is
@@ -424,7 +435,7 @@ time ago" and the heading "Not seen for a long time" say the same.
 
 By the mutual rule no contact's presence shows then, so nothing in the list may say Online or Offline:
 
-1. **All:** one section, Chats, in the usual order, as while our own node is not online; not every row under Offline.
+1. **All:** the sections of every setting (§4), with no dot on any tile.
 2. **The filter Online:** the pill stays where it is, so that no other pill moves and a kept filter needs no case of its
    own. It shows no row and says why, in an empty state of its own, `presenceHidden` (the words: §8), never "Nobody
    online". Its button opens the setting. It says so while our own node is offline too, since waiting would not help.

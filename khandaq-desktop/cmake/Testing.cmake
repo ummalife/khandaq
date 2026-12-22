@@ -44,6 +44,10 @@ auto_test(core coregroupfile "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (GRP-24): the packets that start a file of ours, byte for byte against the vectors.
 target_compile_definitions(test_coregroupfile PRIVATE
   KHANDAQ_LARGE_FILE_VECTORS="${CMAKE_SOURCE_DIR}/../tools/large-files/large_file_vectors.json")
+# KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 43): every packet of a group's photo, dropped on both paths.
+auto_test(core coregroupphoto "${${PROJECT_NAME}_RESOURCES}" "mock_library")
+target_compile_definitions(test_coregroupphoto PRIVATE
+  KHANDAQ_GROUP_PHOTO_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/group_photo_vectors.json")
 auto_test(core coregroupjoin "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 auto_test(core coregroupselfname "${${PROJECT_NAME}_RESOURCES}" "mock_library")
 # KHANDAQ (parity GRP-05): the settings the founder changes, on toxcore.

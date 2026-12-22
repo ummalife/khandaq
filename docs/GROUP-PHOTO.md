@@ -250,8 +250,8 @@ Java `byte` reads them as the same positive number.
 
 43. The owner's rule of 15.12.2026 is "phones first": Android and iOS get this contract first. The desktop gets, in this
     wave, **only** what rule 41 says it does already: it drops the three packets without a word, a log line or a
-    crash. A desktop test feeds each packet of the vectors to both of its paths and checks that nothing changes
-    (section 12).
+    crash. A desktop test (`test_coregroupphoto`) feeds each packet of the vectors to both of its paths and checks that
+    nothing changes (section 12).
 44. **Why not show the photo on the desktop now:** it is not cheap. Showing alone needs the reading of rules 14, 17 and
     23, the asks and their waits (rule 21), the answers (rule 22, as any member asked must answer), the store of
     rule 29 with the encryption of the photos of contacts, and drawing: `AirTile::paintFace` draws no photo for a

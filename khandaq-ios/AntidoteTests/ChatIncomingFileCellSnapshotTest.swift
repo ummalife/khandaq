@@ -168,10 +168,68 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
         model.authorTile = AirAuthorTile(style: .person(initials: "B", tone: 4), shows: true, onTap: nil)
         verifyFileCell(ChatIncomingFileCell(), model: model, preview: image)
     }
+
+    // MARK: KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the box of their video, before its bytes and once here.
+
+    /// A video before its bytes that waits for its tap: Play in the middle of its box.
+    func testAVideoBeforeItsBytesWaitsForItsTap() {
+        verifyFileCell(ChatIncomingFileCell(), model: videoBox(.waitingConfirmation))
+    }
+
+    /// One on its way: the ring of the share that came, as the bar under it.
+    func testAVideoBeforeItsBytesComes() {
+        verifyFileCell(ChatIncomingFileCell(), model: videoBox(.loading), progress: 0.43)
+    }
+
+    /// One that stopped coming: Download again.
+    func testAVideoBeforeItsBytesStopped() {
+        verifyFileCell(ChatIncomingFileCell(), model: videoBox(.cancelled))
+    }
+
+    /// A video that is here, no frame of which could be read: Play on the plate of a video.
+    func testAVideoThatIsHereWithNoFrame() {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "lesson.mp4", bytes: 48_000_000,
+                              uti: "public.mpeg-4")
+        model.previewSize = CGSize(width: 4, height: 3)
+        verifyVideo(model, frame: nil)
+    }
+
+    /// A video that is here over a light frame, as the owner's of 22.12.2026 was: Play stands out on it, its length in
+    /// its corner.
+    func testAVideoThatIsHereOverALightFrame() throws {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "lesson.mp4", bytes: 48_000_000,
+                              uti: "public.mpeg-4")
+        model.previewSize = CGSize(width: 360, height: 416)
+        verifyVideo(model, frame: UIImage(cgImage: try ChatPhotoTests.scene(360, 416, light: true)))
+    }
 }
 
 private extension ChatIncomingFileCellSnapshotTest {
     func verify(_ state: ChatGenericFileCellModel.State, progress: Float? = nil) {
         verifyFileCell(ChatIncomingFileCell(), model: fileEntry(ChatIncomingFileCellModel(), state: state), progress: progress)
+    }
+
+    /// A video of theirs of 48 MB before its bytes, in the box of a video (section 11.1).
+    func videoBox(_ state: ChatGenericFileCellModel.State) -> ChatIncomingFileCellModel {
+        let model = fileEntry(ChatIncomingFileCellModel(), state: state, name: "lesson.mp4", bytes: 48_000_000,
+                              uti: "public.mpeg-4")
+        model.placeholder = .video
+        model.previewSize = LargeFileRules.boxBeforeShape(of: .video)
+        return model
+    }
+
+    /// DIAG (35b, the pictures before): a video that is here as master's chat draws it: Play and its length come with
+    /// its frame alone.
+    func verifyVideo(_ model: ChatGenericFileCellModel, frame: UIImage?, file: StaticString = #filePath, line: UInt = #line) {
+        verifyRow({
+            let cell = ChatIncomingFileCell()
+            cell.setupWithTheme(theme, model: model)
+            if let frame = frame {
+                cell.setButtonImage(frame)
+                cell.setVideoPlayOverlay()
+                cell.setVideoDurationLabel(String(timeInterval: 12))
+            }
+            return cell
+        }, file: file, line: line)
     }
 }

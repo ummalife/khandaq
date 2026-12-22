@@ -409,6 +409,7 @@ public class TransitEntriesTest
         words.photo = "Photo";
         words.video = "Video";
         words.size = bytes -> bytes + " bytes";
+        words.join = SpokenJoin.ENGLISH;
         words.album = new MediaAlbum.Words()
         {
             @Override

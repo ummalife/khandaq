@@ -173,7 +173,7 @@ final class AirPinnedMessageBar
         text.setText(line);
         arrange(bar.findViewById(R.id.air_pinned_words), text,
                 KqInterfaceSize.systemScale(context.getResources()) >= AirTranscript.TILE_COLUMN_FONT_SCALE);
-        bar.setContentDescription(title + ". " + line);
+        bar.setContentDescription(title + SpokenJoin.of(context).sentences + line);
         bar.setOnClickListener(v -> {
             final int position = positionOf(log, plate.tap(pins));
             if (position >= 0)

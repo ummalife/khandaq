@@ -68,7 +68,7 @@ public class AirFileSpokenTest
         final String entry = read(JAVA + "AirFileEntry.java");
         assertTrue(bare(body(entry, "private static void describe(final Context context, final Views v, final Entry e)"))
                            .contains("append(sentence,spokenWhat(context.getString(R.string.air_voice_spoken),"
-                                     + "e.voiceNote,e.voice&&visible(v.player),e.fileName,e.name));"));
+                                     + "e.voiceNote,e.voice&&visible(v.player),e.fileName,e.name),join);"));
         assertTrue(bare(entry).contains("e.voiceNote=HelperFiletransfer.isVoiceMessage(m);"));
         assertTrue(bare(entry).contains("e.voiceNote=HelperFiletransfer.isGroupVoiceMessage(m);"));
     }

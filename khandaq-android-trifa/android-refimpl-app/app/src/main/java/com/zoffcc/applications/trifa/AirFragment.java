@@ -653,7 +653,8 @@ public class AirFragment extends Fragment
         }
         if (nameChanged || network != boundDescriptionNetwork)
         {
-            you.setContentDescription(getString(R.string.air_you) + ", " + name + ", "
+            final String comma = SpokenJoin.of(context).parts;
+            you.setContentDescription(getString(R.string.air_you) + comma + name + comma
                                       + AirUi.networkText(context, network));
             boundDescriptionNetwork = network;
         }
@@ -1460,7 +1461,8 @@ public class AirFragment extends Fragment
                 pill.count.setVisibility(View.GONE);
                 pill.count.setCount(0, shown, false);
             }
-            pill.root.setContentDescription(pill.title.getText() + (count > 0 ? ", " + shown : ""));
+            pill.root.setContentDescription(pill.title.getText() + (count > 0 ? SpokenJoin.of(context).parts + shown
+                                                                               : ""));
         }
     }
 
@@ -2449,7 +2451,7 @@ public class AirFragment extends Fragment
             holder.note.setText(note);
             holder.note.setTextColor(AirUi.color(context, failed ? R.color.kq_danger : R.color.kq_ink_3));
             bindTile(holder.tile);
-            holder.itemView.setContentDescription(title + ", " + note);
+            holder.itemView.setContentDescription(title + SpokenJoin.of(context).parts + note);
         }
 
         /** What the tile of a group we are in shows of its row in the list: "" for none. */

@@ -197,7 +197,7 @@ public class AirRowPreviewTest
         assertTrue(line.contains("new GlyphSpan(drawn, size, AirUi.color(context, R.color.kq_ink_2))"));
         assertEquals(" \u00B7 ", AirRowPreview.AUTHOR_DOT);
         assertTrue(java("AirAdapter.java").contains("preview.setText(AirRowPreview.line(context, next));"));
-        assertTrue(java("AirUi.java").contains("append(text, AirRowPreview.spoken(context, entry));"));
+        assertTrue(java("AirUi.java").contains("append(text, AirRowPreview.spoken(context, entry), join);"));
     }
 
     // ---- the row keeps its parts ----

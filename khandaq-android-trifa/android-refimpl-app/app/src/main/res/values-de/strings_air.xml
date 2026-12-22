@@ -710,4 +710,7 @@
     <string name="air_edit_history_original">Ursprüngliche Fassung, %1$s</string>
     <string name="air_edit_history_gap">Einige Fassungen dazwischen wurden nicht gespeichert.</string>
     <string name="air_edit_history_not_kept">Frühere Fassungen dieser Nachricht wurden auf diesem Gerät nicht gespeichert.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

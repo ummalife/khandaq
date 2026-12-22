@@ -115,9 +115,10 @@ public class AirContactsPageTest
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.away(5L)));
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.PENDING));
         assertFalse(AirContactsPage.saysOnline(AirModel.Reach.OWN_NODE));
-        assertEquals(NameRules.isolate("Amina") + ", online", AirContactsPage.spoken("Amina", "online"));
+        assertEquals(NameRules.isolate("Amina") + ", online",
+                     AirContactsPage.spoken("Amina", "online", SpokenJoin.ENGLISH));
         // While our own node is not online nothing of presence is known: the name alone.
-        assertEquals(NameRules.isolate("Amina"), AirContactsPage.spoken("Amina", ""));
+        assertEquals(NameRules.isolate("Amina"), AirContactsPage.spoken("Amina", "", SpokenJoin.ENGLISH));
     }
 
     @Test

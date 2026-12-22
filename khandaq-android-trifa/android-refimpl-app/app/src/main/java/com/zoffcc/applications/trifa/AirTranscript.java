@@ -272,7 +272,7 @@ final class AirTranscript
         if (retry != null)
         {
             AirUi.markAsButton(retry);
-            retry.setContentDescription(context.getString(R.string.air_failed_retry) + ". "
+            retry.setContentDescription(context.getString(R.string.air_failed_retry) + SpokenJoin.of(context).sentences
                                         + context.getString(R.string.air_failed_retry_hint));
         }
     }
@@ -795,7 +795,7 @@ final class AirTranscript
     {
         final CharSequence words = views.text.getText();
         return views.forward == null || views.forward.getVisibility() != View.VISIBLE
-               ? words : views.forward.getText() + ", " + words;
+               ? words : views.forward.getText() + SpokenJoin.of(views.forward.getContext()).parts + words;
     }
 
     /**
@@ -1150,15 +1150,16 @@ final class AirTranscript
                          final CharSequence text, final boolean edited, final AirConversationModel.EntryStatus status)
     {
         final StringBuilder sentence = new StringBuilder();
-        append(sentence, spokenName(author));
-        append(sentence, time == null ? "" : time.toString());
-        append(sentence, quote);
-        append(sentence, text == null ? "" : text.toString());
+        final SpokenJoin join = SpokenJoin.of(context);
+        append(sentence, spokenName(author), join);
+        append(sentence, time == null ? "" : time.toString(), join);
+        append(sentence, quote, join);
+        append(sentence, text == null ? "" : text.toString(), join);
         if (edited)
         {
-            append(sentence, context.getString(R.string.message_edited_marker));
+            append(sentence, context.getString(R.string.message_edited_marker), join);
         }
-        append(sentence, statusWord(context, status));
+        append(sentence, statusWord(context, status), join);
         return sentence.toString();
     }
 
@@ -1176,6 +1177,7 @@ final class AirTranscript
         }
         // KHANDAQ (inbox #115): as the quote names its author.
         final String name = MessageReplyHelper.shownName(reply);
+        final String comma = SpokenJoin.of(context).parts;
         final String author;
         if (reply.authorIsSelf)
         {
@@ -1188,17 +1190,17 @@ final class AirTranscript
         }
         else
         {
-            author = context.getString(R.string.chat_reply_header_message) + ", "
+            author = context.getString(R.string.chat_reply_header_message) + comma
                      + MessageReplyHelper.shownAuthor(context, reply);
         }
         // KHANDAQ (inbox #10, 27.11): as the quote shows it, of a message deleted here.
         // KHANDAQ (B1): what it says now, as the quote shows it.
-        return author + ", " + (reply.targetDeleted ? context.getString(R.string.chat_reply_deleted)
+        return author + comma + (reply.targetDeleted ? context.getString(R.string.chat_reply_deleted)
                                 : MessageReplyHelper.quoteForDisplay(context, MessageReplyHelper.shownWords(context, reply),
                                                                      160));
     }
 
-    private static void append(final StringBuilder sentence, final String part)
+    private static void append(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -1206,7 +1208,7 @@ final class AirTranscript
         }
         if (sentence.length() > 0)
         {
-            sentence.append(", ");
+            sentence.append(join.parts);
         }
         sentence.append(part);
     }
@@ -1606,11 +1608,11 @@ final class AirTranscript
                            m.edited, outgoingStatus(m, entry)));
             if (!TextUtils.isEmpty(entry.privateNote))
             {
-                append(spokenText, entry.privateNote);
+                append(spokenText, entry.privateNote, SpokenJoin.of(context));
             }
             if (entry.mentionsYou && m.direction != 1)
             {
-                append(spokenText, context.getString(R.string.air_group_mentions_you));
+                append(spokenText, context.getString(R.string.air_group_mentions_you), SpokenJoin.of(context));
             }
             views.container.setContentDescription(spokenText.toString());
         }

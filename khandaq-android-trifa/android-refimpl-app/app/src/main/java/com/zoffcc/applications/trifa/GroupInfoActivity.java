@@ -918,7 +918,7 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             groupCounts.setText(line);
         }
-        groupRow.setContentDescription(NameRules.isolate(group.title) + ", " + line);
+        groupRow.setContentDescription(NameRules.isolate(group.title) + SpokenJoin.of(this).parts + line);
         final String shows = group.title + "\n" + AirGroupPhoto.identity(s.photo);
         if (!shows.equals(groupTileShows))
         {
@@ -1726,7 +1726,8 @@ public class GroupInfoActivity extends AirScreenActivity
         row.setFocusable(false);
         ViewCompat.setAccessibilityDelegate(row, null);
         ViewCompat.setScreenReaderFocusable(row, true);
-        row.setContentDescription(TextUtils.isEmpty(words) ? title : title + ". " + words);
+        row.setContentDescription(TextUtils.isEmpty(words) ? title
+                                                           : title + SpokenJoin.of(row.getContext()).sentences + words);
     }
 
     /**

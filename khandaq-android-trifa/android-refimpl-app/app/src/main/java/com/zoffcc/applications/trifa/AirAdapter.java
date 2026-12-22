@@ -494,7 +494,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             title.setText(sectionTitle(row.section));
             // The number rolls only when it changes under the same heading, not when a holder is reused.
             count.setCount(row.count, AirUi.countText(context, row.count), sameSection);
-            itemView.setContentDescription(title.getText() + ", " + AirUi.countText(context, row.count));
+            itemView.setContentDescription(title.getText() + SpokenJoin.of(context).parts
+                                           + AirUi.countText(context, row.count));
         }
 
         private int sectionTitle(final AirModel.SectionKind kind)
@@ -967,9 +968,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             }
             snippet.setText(styled);
             // KHANDAQ (UX-1): the chat's name isolated before the words found (docs/NAMES.md §6.2).
-            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", "
-                                           + (next.author.isEmpty() ? "" : NameRules.isolate(next.author) + ", ")
-                                           + next.snippet + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
+            final String comma = SpokenJoin.of(context).parts;
+            itemView.setContentDescription(AirTranscript.spokenName(next.title) + comma
+                                           + (next.author.isEmpty() ? "" : NameRules.isolate(next.author) + comma)
+                                           + next.snippet + (next.timeText.isEmpty() ? "" : comma + next.timeText));
         }
     }
 
@@ -1242,7 +1244,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         {
             holder.note.setText(note);
             holder.itemView.setContentDescription(
-                    holder.itemView.getContext().getString(R.string.air_cmd_new_contact) + ", " + note);
+                    holder.itemView.getContext().getString(R.string.air_cmd_new_contact)
+                    + SpokenJoin.of(holder.itemView.getContext()).parts + note);
         }
 
         final class Holder extends RecyclerView.ViewHolder

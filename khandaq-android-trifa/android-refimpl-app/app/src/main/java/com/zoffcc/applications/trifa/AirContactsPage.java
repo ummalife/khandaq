@@ -508,11 +508,14 @@ public final class AirContactsPage extends Fragment implements AirTabPage
                                  : AirUi.reachText(context, reach);
     }
 
-    /** What TalkBack says of a row: the name isolated, then the words of the reach when there are any. */
-    static String spoken(final String name, final String reach)
+    /**
+     * What TalkBack says of a row: the name isolated, then the words of the reach when there are any, after the
+     * separator of the language ({@code join}).
+     */
+    static String spoken(final String name, final String reach, final SpokenJoin join)
     {
         final String said = AirTranscript.spokenName(name);
-        return reach.isEmpty() ? said : said + ", " + reach;
+        return reach.isEmpty() ? said : said + join.parts + reach;
     }
 
     // ---- the list ----
@@ -603,7 +606,7 @@ public final class AirContactsPage extends Fragment implements AirTabPage
             reach.setCompoundDrawablesRelativeWithIntrinsicBounds(saysOnline(entry.reach) ? R.drawable.air_bg_dot : 0,
                                                                   0, 0, 0);
             reach.setVisibility(words.isEmpty() ? View.GONE : View.VISIBLE);
-            itemView.setContentDescription(spoken(entry.title, words));
+            itemView.setContentDescription(spoken(entry.title, words, SpokenJoin.of(context)));
         }
     }
 }

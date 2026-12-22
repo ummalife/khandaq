@@ -710,4 +710,7 @@
     <string name="air_edit_history_original">اصلي پیغام، %1$s</string>
     <string name="air_edit_history_gap">په منځ کې ځینې نسخې نه دي ساتل شوې.</string>
     <string name="air_edit_history_not_kept">د دې پیغام پخوانۍ نسخې په دې وسیله کې نه دي ساتل شوې.</string>
+    <string name="air_spoken_parts_format">%1$s، %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

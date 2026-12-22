@@ -620,45 +620,46 @@ final class AirUi
     {
         // KHANDAQ (UX-1): the name isolated before the words said of it (docs/NAMES.md §6.2).
         final StringBuilder text = new StringBuilder(AirTranscript.spokenName(entry.title));
+        final SpokenJoin join = SpokenJoin.of(context);
         // KHANDAQ (wave 1, 30.11.2026): TalkBack says what the pin shows.
         if (entry.showsPin())
         {
-            append(text, context.getString(R.string.air_row_pinned));
+            append(text, context.getString(R.string.air_row_pinned), join);
         }
         // KHANDAQ (redesign v2, C02): what the bell off shows, as the kit's says it.
         if (entry.muted)
         {
-            append(text, context.getString(R.string.air_row_muted));
+            append(text, context.getString(R.string.air_row_muted), join);
         }
-        append(text, reachText(context, entry.reach));
-        append(text, deliveryWord(context, entry.lastDelivery));
-        append(text, AirRowPreview.spoken(context, entry));
+        append(text, reachText(context, entry.reach), join);
+        append(text, deliveryWord(context, entry.lastDelivery), join);
+        append(text, AirRowPreview.spoken(context, entry), join);
         if (entry.transitCount > 0)
         {
-            append(text, context.getString(R.string.air_transit_format, entry.transitCount));
+            append(text, context.getString(R.string.air_transit_format, entry.transitCount), join);
         }
         if (entry.unreadCount > 0)
         {
-            append(text, context.getString(R.string.air_unread_a11y, entry.unreadCount));
+            append(text, context.getString(R.string.air_unread_a11y, entry.unreadCount), join);
         }
         // KHANDAQ (task 19 B): what the marks of the row show, with their counts (docs/DESIGN-chatlist-badges.md §3).
         if (entry.reactionCount > 0)
         {
-            append(text, context.getString(R.string.air_badge_reactions_a11y, entry.reactionCount));
+            append(text, context.getString(R.string.air_badge_reactions_a11y, entry.reactionCount), join);
         }
         if (entry.mentionCount > 0)
         {
-            append(text, context.getString(R.string.air_badge_mentions_a11y, entry.mentionCount));
+            append(text, context.getString(R.string.air_badge_mentions_a11y, entry.mentionCount), join);
         }
-        append(text, entry.timeText);
+        append(text, entry.timeText, join);
         return text.toString();
     }
 
-    private static void append(final StringBuilder text, final String part)
+    private static void append(final StringBuilder text, final String part, final SpokenJoin join)
     {
         if (part != null && !part.isEmpty())
         {
-            text.append(", ").append(part);
+            text.append(join.parts).append(part);
         }
     }
 }

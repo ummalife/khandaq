@@ -240,8 +240,9 @@ public class AirPageKitTest
         final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
         assertTrue("the hero tile is a picture only", kit.contains(
                 "tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);"));
-        assertTrue("the ID card reads as one, title then the groups",
-                   kit.contains("card.setContentDescription(title + \": \" + AirConversationModel.keyLines(id, 0));"));
+        assertTrue("the ID card reads as one, title then the groups", kit.contains(
+                "card.setContentDescription(title + SpokenJoin.of(context).label"
+                + " + AirConversationModel.keyLines(id, 0));"));
         assertTrue("the digits run left to right in every language",
                    kit.contains("digits.setTextDirection(View.TEXT_DIRECTION_LTR);"));
         assertTrue("a field's label names it for TalkBack", kit.contains("view.setLabelFor(field.getId());"));

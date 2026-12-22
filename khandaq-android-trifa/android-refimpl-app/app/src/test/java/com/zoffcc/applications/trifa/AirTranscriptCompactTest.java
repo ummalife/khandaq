@@ -357,7 +357,7 @@ public class AirTranscriptCompactTest
         assertTrue(group.contains(bare("views.frame.setTextBody(true);")));
         // What is spoken stays: author, time, quote, text, edited, status.
         assertTrue(bare(body(transcript, "static String spoken(")).contains(
-                bare("append(sentence, context.getString(R.string.message_edited_marker));")));
+                bare("append(sentence, context.getString(R.string.message_edited_marker), join);")));
     }
 
     // ---- no "sender not verified" ----
@@ -392,8 +392,9 @@ public class AirTranscriptCompactTest
         assertFalse(transcript.contains("unverified"));
         // Nor in what TalkBack says for it: the sentence of a group entry names the private note and a mention only.
         final String state = bare(body(transcript, "private static void bindGroupState("));
-        assertTrue(state.contains(bare("append(spokenText, entry.privateNote);")));
-        assertTrue(state.contains(bare("append(spokenText, context.getString(R.string.air_group_mentions_you));")));
+        assertTrue(state.contains(bare("append(spokenText, entry.privateNote, SpokenJoin.of(context));")));
+        assertTrue(state.contains(bare("append(spokenText, context.getString(R.string.air_group_mentions_you), "
+                                       + "SpokenJoin.of(context));")));
     }
 
     @Test

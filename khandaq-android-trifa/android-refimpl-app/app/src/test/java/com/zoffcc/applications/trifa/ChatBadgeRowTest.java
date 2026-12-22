@@ -136,7 +136,7 @@ public class ChatBadgeRowTest
         final int unread = ui.indexOf("context.getString(R.string.air_unread_a11y, entry.unreadCount)");
         final int reactions = ui.indexOf("context.getString(R.string.air_badge_reactions_a11y, entry.reactionCount)");
         final int mentions = ui.indexOf("context.getString(R.string.air_badge_mentions_a11y, entry.mentionCount)");
-        final int time = ui.indexOf("append(text, entry.timeText);", unread);
+        final int time = ui.indexOf("append(text, entry.timeText, join);", unread);
         assertTrue(unread > 0 && reactions > unread && mentions > reactions && time > mentions);
     }
 

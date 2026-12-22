@@ -523,7 +523,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             photoTile.photoView().setImageBitmap(kept);
             photoTile.showPhoto(true);
         }
-        photoButton.setContentDescription(getString(R.string.air_you_photo) + ". "
+        photoButton.setContentDescription(getString(R.string.air_you_photo) + SpokenJoin.of(this).sentences
                                           + getString(kept == null ? R.string.air_first_photo_add
                                                                    : R.string.air_you_photo_hint));
     }
@@ -856,7 +856,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             name.setTextColor(AirUi.color(this, R.color.kq_ink_3));
         }
         name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        name.setContentDescription(getString(R.string.air_import_name) + ": " + name.getText());
+        name.setContentDescription(getString(R.string.air_import_name) + SpokenJoin.of(this).label + name.getText());
         importColumn.addView(name, named ? spaced(R.dimen.kq_space_8) : AirScreenKit.matchWidth());
         importColumn.addView(AirScreenKit.pageBody(this, getString(R.string.air_import_preview_body)),
                              spaced(R.dimen.kq_space_8));

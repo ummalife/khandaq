@@ -1085,7 +1085,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         switch (item.state)
         {
             case PREPARING:
-                return join(getString(R.string.air_file_preparing), percentText(item));
+                return join(SpokenJoin.of(this), getString(R.string.air_file_preparing), percentText(item));
             case WAITING:
                 return getString(R.string.air_file_accept);
             case COMING:
@@ -1129,7 +1129,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         return ((ms == null) || (ms <= 0)) ? null : AirUi.localDigits(this, MediaAlbum.videoLength(ms));
     }
 
-    private static String join(final String... parts)
+    private static String join(final SpokenJoin separators, final String... parts)
     {
         final StringBuilder out = new StringBuilder();
         for (final String part : parts)
@@ -1140,7 +1140,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             }
             if (out.length() > 0)
             {
-                out.append(", ");
+                out.append(separators.parts);
             }
             out.append(part);
         }
@@ -1362,7 +1362,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         }
         tile.corners(entry.topStart, entry.topEnd, entry.bottomStart, entry.bottomEnd);
         final boolean isHere = item.state == ChatGallery.State.HERE;
-        final String spoken = join(kindWords(item), stateWords(item),
+        final String spoken = join(SpokenJoin.of(this), kindWords(item), stateWords(item),
                                    item.preview ? getString(R.string.air_history_preview_only) : null,
                                    entry.day, item.time);
         tile.show(item, isHere, isHere ? null : percentText(item), spoken);
@@ -1570,8 +1570,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                 shownMeta = words.toString();
             }
             meta.setText(shownMeta);
-            row.setContentDescription(join(kindWords(item), stateWords(item), file ? item.kindAndSize : length,
-                                           entry.day, item.time, item.author));
+            row.setContentDescription(join(SpokenJoin.of(row.getContext()), kindWords(item), stateWords(item),
+                                           file ? item.kindAndSize : length, entry.day, item.time, item.author));
         }
     }
 
@@ -1751,7 +1751,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             lengthFits = true;
             length.setText(lengthLabel);
             length.setVisibility((lengthLabel != null) ? View.VISIBLE : View.GONE);
-            setContentDescription((lengthLabel == null) ? spokenBase : spokenBase + ", " + lengthLabel);
+            setContentDescription((lengthLabel == null) ? spokenBase
+                                                        : spokenBase + SpokenJoin.of(getContext()).parts + lengthLabel);
             requestLayout();
         }
 

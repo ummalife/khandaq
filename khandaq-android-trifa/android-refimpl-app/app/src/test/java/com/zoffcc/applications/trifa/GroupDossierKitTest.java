@@ -84,7 +84,7 @@ public class GroupDossierKitTest
         assertTrue(row.contains("chevron.setVisibility(line.opens?View.VISIBLE:View.GONE);"));
         // TalkBack still hears the role and the presence, in the words the line said them before.
         assertTrue(row.contains("finalStringstatus=AirGroupPanel.statusLine(context,member,nowMs);"));
-        assertTrue(row.contains("+\",\"+status);"));
+        assertTrue(row.contains("+SpokenJoin.of(context).parts+status);"));
         final String panel = new String(Files.readAllBytes(Paths.get(JAVA + "AirGroupPanel.java")),
                                         StandardCharsets.UTF_8);
         assertTrue(panel.contains("final String presence = presenceLine(context, member, nowMs);"));

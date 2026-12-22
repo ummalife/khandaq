@@ -622,9 +622,9 @@ public class OnlineDotListsTest
         final RecyclerView list = list(adapter);
         assertEquals(Arrays.asList(true, false, false), dots(list));
         final String amina = GroupMentionInputController.spokenMember(
-                "Amina", GroupMentionHelper.handleOf(handles, members.get(0)));
+                "Amina", GroupMentionHelper.handleOf(handles, members.get(0)), SpokenJoin.ENGLISH);
         final String carim = GroupMentionInputController.spokenMember(
-                "Carim", GroupMentionHelper.handleOf(handles, members.get(2)));
+                "Carim", GroupMentionHelper.handleOf(handles, members.get(2)), SpokenJoin.ENGLISH);
         assertEquals(amina + ", " + words(R.string.air_reach_live), spoken(list, 0));
         assertEquals(carim, spoken(list, 2));
 

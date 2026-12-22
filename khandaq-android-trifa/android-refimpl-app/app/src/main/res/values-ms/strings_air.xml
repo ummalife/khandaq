@@ -696,4 +696,7 @@
     <string name="air_edit_history_original">Versi asal, %1$s</string>
     <string name="air_edit_history_gap">Beberapa versi di antaranya tidak disimpan.</string>
     <string name="air_edit_history_not_kept">Versi terdahulu mesej ini tidak disimpan pada peranti ini.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

@@ -172,7 +172,7 @@ final class AirYouScreen
         AirScreenKit.veilPhoto(photo, photoSide);
         photoButton.setClickable(true);
         photoButton.setFocusable(true);
-        photoButton.setContentDescription(context.getString(R.string.air_you_photo) + ". "
+        photoButton.setContentDescription(context.getString(R.string.air_you_photo) + SpokenJoin.of(context).sentences
                                           + context.getString(R.string.air_you_photo_hint));
         AirUi.markAsButton(photoButton);
         photoButton.setOnClickListener(v -> {
@@ -449,7 +449,8 @@ final class AirYouScreen
         qrCard.setEnabled(ready);
         qrCard.hint.setText(ready ? R.string.air_you_qr_scan : R.string.myid_not_ready);
         qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);
-        qrCard.setContentDescription(context.getString(R.string.air_you_qr_title) + ". " + qrCard.hint.getText());
+        qrCard.setContentDescription(context.getString(R.string.air_you_qr_title) + SpokenJoin.of(context).sentences
+                                     + qrCard.hint.getText());
     }
 
     /**
@@ -537,7 +538,8 @@ final class AirYouScreen
         presenceButton.setContentDescription(presence.getText());
         connectionPart.setText(AirNetworkActivity.linkOf(network));
         ((View) connectionPart.getParent()).setContentDescription(
-                context.getString(R.string.air_you_connection) + ": " + connectionPart.getText());
+                context.getString(R.string.air_you_connection) + SpokenJoin.of(context).label
+                + connectionPart.getText());
         final GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(color);
@@ -886,7 +888,8 @@ final class AirYouScreen
             return;
         }
         value.setText(AirConversationModel.keyLines(digits, 4));
-        value.setContentDescription(context.getString(title) + ": " + AirConversationModel.keyLines(digits, 0));
+        value.setContentDescription(context.getString(title) + SpokenJoin.of(context).label
+                                    + AirConversationModel.keyLines(digits, 0));
     }
 
     // ---- the rules of the arrangement, without views (tests) ----

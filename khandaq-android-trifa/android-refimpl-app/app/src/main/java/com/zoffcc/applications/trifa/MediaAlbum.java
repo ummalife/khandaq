@@ -1192,10 +1192,11 @@ final class MediaAlbum
 
     /**
      * QA 01.12: what TalkBack says of an album: its author (in a group), its time, "Album: 4 photos, 1 video" as the
-     * list of chats says it, and its caption. The entry it stands on said its first photo only.
+     * list of chats says it, and its caption, by the separator of the language ({@code join}). The entry it stands on
+     * said its first photo only.
      */
     static String spoken(final String author, final CharSequence time, final int count, final int videos,
-                         final String caption, final Words words)
+                         final String caption, final Words words, final SpokenJoin join)
     {
         final StringBuilder said = new StringBuilder();
         for (final CharSequence part : new CharSequence[]{author, time, albumText(count, videos, words), caption})
@@ -1206,7 +1207,7 @@ final class MediaAlbum
             }
             if (said.length() > 0)
             {
-                said.append(", ");
+                said.append(join.parts);
             }
             said.append(part);
         }

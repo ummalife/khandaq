@@ -284,9 +284,12 @@ final class MediaAlbumPlates
         return false;
     }
 
-    /** What TalkBack says of a cell: what it is, and its state where it has one, which a plate may hide. */
-    static String spoken(final String kind, @Nullable final String state)
+    /**
+     * What TalkBack says of a cell: what it is, and its state where it has one, which a plate may hide, after the
+     * separator of the language ({@code join}).
+     */
+    static String spoken(final String kind, @Nullable final String state, final SpokenJoin join)
     {
-        return (state == null) ? kind : kind + ", " + state;
+        return (state == null) ? kind : kind + join.parts + state;
     }
 }

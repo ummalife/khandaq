@@ -250,7 +250,8 @@ final class AirReactionWho
         line.setPaddingRelative(0, vertical, 0, vertical);
         line.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
         line.setFocusable(true);
-        line.setContentDescription(AirTranscript.spokenName(row.name) + ", " + row.person.emoji);
+        line.setContentDescription(AirTranscript.spokenName(row.name) + SpokenJoin.of(context).parts
+                                   + row.person.emoji);
 
         final AirTileView tile = new AirTileView(context);
         if (row.person.you())

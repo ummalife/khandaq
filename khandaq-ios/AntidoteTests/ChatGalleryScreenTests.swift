@@ -165,18 +165,22 @@ final class ChatGalleryScreenTests: XCTestCase {
                        "the day before is no plain grid")
 
         // In Arabic the layout stands its first tile at the right: a gallery opened then. Turning one view right to
-        // left under a layout already made does not turn the layout (it reads the direction of the app).
+        // left under a layout already made does not turn the layout (it reads the direction of the app). Measured
+        // where a person sees the tiles, in the window: a cell's frame keeps the layout's numbers from the left, the
+        // big tile's 16 to 254 of 390, while it stands at 136 to 374 on the screen (window w4where, 22.12.2026).
         window?.isHidden = true
         AppLanguage.set("ar")
         let (arabic, _) = try host(chat: chat, objects: objects)
         let mirrored = try XCTUnwrap(arabic.collectionView)
         mirrored.layoutIfNeeded()
+        let screen = mirrored.convert(mirrored.bounds, to: nil)
         func mirroredTile(_ item: Int) throws -> CGRect {
-            return try XCTUnwrap(mirrored.cellForItem(at: IndexPath(item: item, section: 0)), "no tile \(item)").frame
+            let cell = try XCTUnwrap(mirrored.cellForItem(at: IndexPath(item: item, section: 0)), "no tile \(item)")
+            return cell.convert(cell.bounds, to: nil)
         }
-        XCTAssertEqual(try mirroredTile(0).maxX, mirrored.bounds.width - KQSpace.x16, accuracy: 0.5,
+        XCTAssertEqual(try mirroredTile(0).maxX, screen.maxX - KQSpace.x16, accuracy: 0.5,
                        "the big tile is not at the right")
-        XCTAssertEqual(try mirroredTile(1).minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(try mirroredTile(1).minX, screen.minX + KQSpace.x16, accuracy: 0.5)
     }
 
     // MARK: - The viewer

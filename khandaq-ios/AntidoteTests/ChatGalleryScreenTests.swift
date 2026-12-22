@@ -124,6 +124,61 @@ final class ChatGalleryScreenTests: XCTestCase {
         XCTAssertTrue(grid.indexPathsForVisibleItems.contains(last), "the last day's last photo is not on the screen")
     }
 
+    /// KHANDAQ (redesign v2, C05; section 5): the newest day stands as the kit's mosaic, its first tile over two columns
+    /// and two rows, the day before it as the plain grid; from the right in an app turned right to left. It takes the
+    /// mosaic with its third photo.
+    func testTheNewestDayStandsAsTheMosaic() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let path = try picture("sea.png")
+        func photo(_ name: String, at date: TimeInterval) throws -> OCTMessageAbstract {
+            return try file(in: chat, from: amina, name: name, path: path, at: date)
+        }
+        try add(to: realm, try (0..<3).map { try photo("yesterday_\($0).png", at: start - 86_400 + TimeInterval($0)) }
+            + (0..<2).map { try photo("today_\($0).png", at: start + TimeInterval($0)) })
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        let grid = try XCTUnwrap(gallery.collectionView)
+        func tile(_ item: Int, _ day: Int) throws -> CGRect {
+            return try XCTUnwrap(grid.cellForItem(at: IndexPath(item: item, section: day)), "no tile \(item) of day \(day)").frame
+        }
+        XCTAssertEqual(try tile(0, 0).size, try tile(1, 0).size, "two photos stand as a mosaic")
+
+        try add(to: realm, try (2..<5).map { try photo("today_\($0).png", at: start + TimeInterval($0)) })
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while gallery.entries.count < 8, Date() < deadline {
+            spin(0.05)
+        }
+        grid.layoutIfNeeded()
+        XCTAssertEqual(gallery.shown.map { $0.items.count }, [5, 3])
+        let gap = KQSpacing.mediaGap
+        let small = try tile(1, 0)
+        let big = try tile(0, 0)
+        XCTAssertEqual(big.width, 2 * small.width + gap, accuracy: 0.5)
+        XCTAssertEqual(big.height, 2 * small.height + gap, accuracy: 0.5)
+        XCTAssertEqual(big.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(small.minX, big.maxX + gap, accuracy: 0.5)
+        XCTAssertEqual(try tile(2, 0).maxY, big.maxY, accuracy: 0.5)
+        let wide = try tile(4, 0)
+        XCTAssertEqual(wide.maxX, small.maxX, accuracy: 0.5)
+        XCTAssertEqual(wide.width, big.width, accuracy: 0.5)
+        XCTAssertEqual(wide.height, small.height, accuracy: 0.5)
+        XCTAssertEqual(try (0..<3).map { try tile($0, 1).size }, try (0..<3).map { _ in try tile(0, 1).size },
+                       "the day before is no plain grid")
+
+        // In Arabic the layout stands its first tile at the right: a gallery opened then. Turning one view right to
+        // left under a layout already made does not turn the layout (it reads the direction of the app).
+        window?.isHidden = true
+        AppLanguage.set("ar")
+        let (arabic, _) = try host(chat: chat, objects: objects)
+        let mirrored = try XCTUnwrap(arabic.collectionView)
+        mirrored.layoutIfNeeded()
+        func mirroredTile(_ item: Int) throws -> CGRect {
+            return try XCTUnwrap(mirrored.cellForItem(at: IndexPath(item: item, section: 0)), "no tile \(item)").frame
+        }
+        XCTAssertEqual(try mirroredTile(0).maxX, mirrored.bounds.width - KQSpace.x16, accuracy: 0.5,
+                       "the big tile is not at the right")
+        XCTAssertEqual(try mirroredTile(1).minX, KQSpace.x16, accuracy: 0.5)
+    }
+
     // MARK: - The viewer
 
     /// Section 6, item 1 (tester 19.12.2026, "the attachments cannot be paged"): a photo opened from the gallery pages
@@ -355,6 +410,9 @@ final class ChatGalleryScreenTests: XCTestCase {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
         window.rootViewController = navigation
         window.isHidden = false
+        // The direction of the language, as the app gives its windows (AppLanguage.applyDirection) and as
+        // ChatGallerySnapshotTest does: the grid lays its tiles out by the window's, a gallery in Arabic from the right.
+        AppLanguage.applyDirection(to: window)
         self.window = window
         navigation.view.layoutIfNeeded()
         let deadline = Date(timeIntervalSinceNow: 5)

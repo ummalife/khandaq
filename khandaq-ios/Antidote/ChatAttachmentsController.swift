@@ -206,16 +206,19 @@ private extension ChatAttachmentsController {
         }
     }
 
-    /// Three tiles to a row, 3 apart, for Photos and videos; one row the width of the column for the others; each day
-    /// under its mark.
+    /// Three tiles to a row, 3 apart, for Photos and videos, the newest day the kit's mosaic; one row the width of the
+    /// column for the others; each day under its mark.
     func makeLayout() -> UICollectionViewLayout {
-        return UICollectionViewCompositionalLayout { [weak self] _, environment in
+        return UICollectionViewCompositionalLayout { [weak self] day, environment in
             let header = NSCollectionLayoutBoundarySupplementaryItem(
                 layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1), heightDimension: .estimated(44)),
                 elementKind: UICollectionElementKindSectionHeader, alignment: .top)
             let width = max(1, environment.container.effectiveContentSize.width - 2 * KQSpace.x16)
             let section: NSCollectionLayoutSection
-            if (self?.shownTab ?? .media) == .media {
+            if let mosaic = self?.mosaic(ofDay: day, width: width, scale: environment.traitCollection.displayScale) {
+                section = NSCollectionLayoutSection(group: mosaic)
+            }
+            else if (self?.shownTab ?? .media) == .media {
                 let gap = KQSpacing.mediaGap
                 let columns = CGFloat(ChatGalleryLayout.columns)
                 let side = ((width - gap * (columns - 1)) / columns).rounded(.down)
@@ -238,6 +241,26 @@ private extension ChatAttachmentsController {
             section.boundarySupplementaryItems = [header]
             return section
         }
+    }
+
+    /// KHANDAQ (redesign v2, C05): the newest day of Photos and videos as one group, each tile in its place of the
+    /// mosaic; nil for a day that is a plain grid and for the rows of the other tabs.
+    func mosaic(ofDay day: Int, width: CGFloat, scale: CGFloat) -> NSCollectionLayoutGroup? {
+        let places = self.places(ofDay: day)
+        guard shownTab == .media, places.contains(where: { $0.rows > 1 }) else {
+            return nil
+        }
+        let frames = ChatGalleryLayout.frames(of: places, width: width, scale: scale)
+        let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1),
+                                          heightDimension: .absolute(frames.map { $0.maxY }.max() ?? 0))
+        return NSCollectionLayoutGroup.custom(layoutSize: size) { _ in
+            frames.map { NSCollectionLayoutGroupCustomItem(frame: $0) }
+        }
+    }
+
+    /// Where the tiles of a day stand; the days go newest first.
+    func places(ofDay day: Int) -> [ChatGalleryLayout.Place] {
+        return shown.indices.contains(day) ? ChatGalleryLayout.places(count: shown[day].items.count, newest: day == 0) : []
     }
 
     @objc func tabChanged() {
@@ -704,7 +727,10 @@ extension ChatAttachmentsController: UICollectionViewDataSource, UICollectionVie
         if shownTab == .media {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ChatGalleryTileCell.reuseIdentifier,
                                                           for: indexPath) as! ChatGalleryTileCell
-            cell.configure(entry, corners: ChatGalleryLayout.corners(index: indexPath.item, count: items.count), day: day)
+            let corners = ChatGalleryLayout.corners(
+                index: indexPath.item, in: places(ofDay: indexPath.section),
+                rightToLeft: collectionView.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+            cell.configure(entry, corners: corners, day: day)
             cell.accessibilityCustomActions = [showInChatAction(for: entry)]
             return cell
         }

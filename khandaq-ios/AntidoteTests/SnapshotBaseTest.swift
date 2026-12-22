@@ -140,6 +140,7 @@ enum IOS27Pictures {
         "ChatGallerySnapshotTest.testFilesAndVoiceMessages": .otherwise,
         "ChatGallerySnapshotTest.testInArabic": .otherwise,
         "ChatGallerySnapshotTest.testPhotosAndVideos": .otherwise,
+        "ChatGallerySnapshotTest.testTheNewestDayAsAMosaic": .otherwise,
         "ChatPickRowsSnapshotTest.testNewCall": .otherwise,
         "ChatPickRowsSnapshotTest.testTheContactsToInvite": .otherwise,
         "ChatPickRowsSnapshotTest.testTheForwardPicker": .otherwise,

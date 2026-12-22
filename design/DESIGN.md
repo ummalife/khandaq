@@ -1398,19 +1398,21 @@ what differs from iOS, or is particular to Android, is listed here.
   the card, so on a small phone, on a phone on its side and with large text the last of them (Delete, Select, the
   line of delivery) had no height left and no way to them. The reactions stay whole over the card, the full list of
   reactions is lower in such a room as well, and a phone turned with the menu open has it placed again by its message.
-  Select (no mockup; iOS since 19.12.2026, ios-C03): in a person's chat the bar of the messages picked takes the
-  place of the field and its look (`surface`, a hairline of `line` over it): Forward and Delete with the glyphs of
-  the menu, Forward in `ink` and Delete in `danger`, and between them the count of the picked in the words of the
-  list's Select (`label` 600, `ink`); a picked bubble has its selected fill and its row the check at the start edge
-  on `switch-on`, as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). Forward
-  and Delete wait for a message, and taking back the last one picked ends Select, as in the list (CNT-07) and on
-  Android. The list's Select (ios-C02) keeps the navigation bar with Cancel, the count and Delete, Delete in
-  `danger` 600 (the bar's other words stay in `accent`). A group's bar (C06-group, iOS since 19.12.2026) is the same
-  with Copy after Forward (the menu's copy glyph in `ink`), and a blank twin of Copy before Delete keeps the count in
-  the middle of the bar; over the log the group's title gives way to the way back and Cancel, as a person's gives
-  way to Delete all and Cancel.
-  On Android since 20.12.2026 (C03 Select) the bar is the group's in both chats, so Copy, which the action mode at
-  the top had, stays in a person's chat too (iOS's bar there has none yet: docs/PARITY.md MSG-09), on the composer's
+  Select (no mockup; iOS since 19.12.2026, ios-C03 and C06-group): in a chat with a person and in a group the bar of
+  the messages picked takes the place of the field and its look (`surface`, a hairline of `line` over it): Forward,
+  Copy and Delete with the glyphs of the menu, Forward and Copy in `ink` and Delete in `danger`, and between them the
+  count of the picked in the words of the list's Select (`label` 600, `ink`), which a blank twin of Copy before Delete
+  keeps in the middle; a picked bubble has its selected fill and its row the check at the start edge on `switch-on`,
+  as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). The buttons wait for a
+  message, and taking back the last one picked ends Select, as in the list (CNT-07) and on Android. A person's bar
+  has Copy since 21.12.2026: it copies the words of the messages picked, each on lines of its own, the oldest first
+  whatever order they were picked in, as on Android, and a group's does too (it took them as they were picked): a
+  photo and an album give their caption, a file without one what it is, a call nothing. The list's Select (ios-C02)
+  keeps the navigation bar with Cancel, the count and Delete, Delete in `danger` 600 (the bar's other words stay in
+  `accent`). Over the log a group's title gives way to the way back and Cancel, as a person's gives way to Delete all
+  and Cancel.
+  On Android since 20.12.2026 (C03 Select) the bar is the same in both chats, so Copy, which the action mode at
+  the top had, stays in a person's chat too, on the composer's
   ground with no rule over it, as the kit draws the composer there (chat_select_bar, AirSelectBar). Each button is a
   48 target that says its word to TalkBack; the count is said politely as it changes and wraps rather than being cut
   (at 360 with the font at 1.3 every language stands whole, on two lines at most); the bar turns over with the

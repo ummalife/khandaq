@@ -1137,6 +1137,21 @@ extension ChatPrivateController {
         }
     }
 
+    /// KHANDAQ (21.12.2026): the words of the messages picked, as a group's Select and Android take them
+    /// (ChatSelectCopy). Where none has words the clipboard keeps what it holds.
+    @objc func editMessagesCopyButtonPressed() {
+        // The messages picked that are still here, wherever their rows are now (pickedEntries()).
+        let picked = pickedEntries()
+        guard !picked.isEmpty else {
+            return
+        }
+        if let text = ChatSelectCopy.text(of: picked, albums: albumLog,
+                                          caption: { self.captionMessage(forFileAtStorageIndex: $0) }) {
+            menuPasteboard.string = text
+        }
+        toggleTableViewEditing(false, animated: true)
+    }
+
     @objc func deleteAllMessagesButtonPressed(_ barButtonItem: UIBarButtonItem) {
         toggleTableViewEditing(false, animated: true)
 
@@ -3073,10 +3088,13 @@ private extension ChatPrivateController {
 
     func createEditMessageToolbar() {
         // KHANDAQ (#G3): Forward for the selected messages besides Delete. KHANDAQ (redesign v2, C03 Select): the kit's
-        // nearest, the count of the picked between them (ChatSelectBar).
+        // nearest, the count of the picked between them (ChatSelectBar). KHANDAQ (21.12.2026): with Copy, as a group's
+        // bar and Android's.
         editMessagesToolbar = ChatSelectBar(target: self,
                                             forward: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)),
-                                            delete: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)))
+                                            copy: #selector(ChatPrivateController.editMessagesCopyButtonPressed),
+                                            delete: #selector(ChatPrivateController.editMessagesDeleteButtonPressed(_:)),
+                                            identifiers: "chat.select")
         editMessagesToolbar.isHidden = true
         // It lies over the composer, edge to edge (installConstraints): it takes the composer's height and
         // never sets it. Hugging its 44 points at the default priority, it pressed the hint under the

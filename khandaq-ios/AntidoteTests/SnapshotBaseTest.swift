@@ -135,8 +135,6 @@ enum IOS27Pictures {
         "AirGroupScreensSnapshotTest.testThePasswordRefusedFromBelow": .otherwise,
         "ChatEditingBarSnapshotTest.testTheSelectBar": .otherwise,
         "ChatEditingBarSnapshotTest.testTheSelectBarInArabic": .otherwise,
-        "ChatEditingBarSnapshotTest.testTheSelectBarOfAGroup": .otherwise,
-        "ChatEditingBarSnapshotTest.testTheSelectBarOfAGroupInArabic": .otherwise,
         "ChatGallerySnapshotTest.testFilesAndVoiceMessages": .otherwise,
         "ChatGallerySnapshotTest.testInArabic": .otherwise,
         "ChatGallerySnapshotTest.testPhotosAndVideos": .otherwise,

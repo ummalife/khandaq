@@ -18,8 +18,8 @@ extension ChatGroupController {
         // Copy in the link colour.
         editMessagesToolbar = ChatSelectBar(target: self,
                                             forward: #selector(ChatGroupController.editMessagesForwardButtonPressed),
-                                            delete: #selector(ChatGroupController.editMessagesDeleteButtonPressed),
                                             copy: #selector(ChatGroupController.editMessagesCopyButtonPressed),
+                                            delete: #selector(ChatGroupController.editMessagesDeleteButtonPressed),
                                             identifiers: "group.select")
         editMessagesToolbar.isHidden = true
         // Over the composer, edge to edge: it takes the composer's height and never sets it (as in a person's chat).
@@ -466,18 +466,11 @@ extension ChatGroupController {
             return
         }
 
-        let parts = picked.compactMap { entry -> String? in
-            let message = entry.message
-            // KHANDAQ (media albums): an album says its caption, else what it holds, in the words of this device (task
-            // 25: the quote of a reply is written in the words every client reads, a copy in the person's own).
-            if let album = albumLog.album(anchoredAt: message) {
-                return album.captionText ?? MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
-            }
-            return quoteText(for: message)
+        // KHANDAQ (21.12.2026): the oldest first, a photo by its caption, as in a chat with a person (ChatSelectCopy).
+        if let text = ChatSelectCopy.text(of: picked, albums: albumLog,
+                                          caption: { self.captionMessage(forFileAtStorageIndex: $0) }) {
+            menuPasteboard.string = text
         }
-
-        // KHANDAQ (task 27): without the removed emoji (EmojiRules.typed): Khandaq never hands one on.
-        menuPasteboard.string = EmojiRules.typed(parts.joined(separator: "\n"))
         toggleTableViewEditing(false, animated: true)
     }
 

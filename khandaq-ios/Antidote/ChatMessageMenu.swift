@@ -388,6 +388,40 @@ enum ChatMessageCopy: Equatable {
     }
 }
 
+/// KHANDAQ (redesign v2, C03 Select; 21.12.2026): what Copy of the Select bar takes from the messages picked, in a chat
+/// with a person as in a group: the words of each on lines of their own, in the order of the log, the oldest first,
+/// whatever order they were picked in (Android's copy_selected_messages and copy_selected_group_messages). A group took
+/// them as they were picked, and of a photo with a caption the word "Photo" alone.
+enum ChatSelectCopy {
+    /// `caption` gives what the log draws under the file at a storage index (captionMessage(forFileAtStorageIndex:)).
+    /// Nil when none of the messages has words.
+    static func text(of picked: [(message: OCTMessageAbstract, storageIndex: Int)], albums: MediaAlbumLog,
+                     caption: (Int) -> OCTMessageAbstract?) -> String? {
+        let words = ChatPrivateController.oldestFirst(picked).compactMap { entry in
+            self.words(of: entry.message, album: albums.album(anchoredAt: entry.message), caption: caption(entry.storageIndex))
+        }
+        // KHANDAQ (task 27): without the removed emoji (EmojiRules.typed): Khandaq never hands one on.
+        let text = EmojiRules.typed(words.joined(separator: "\n"))
+        return EmojiRules.isBlank(text) ? nil : text
+    }
+
+    /// The words of a text without its reply and its mentions; the caption of a file or of an album, as Copy Text of
+    /// their menu; without one, what the file is ("Photo", "Voice message", its name) and what the album holds. Nil for
+    /// an entry with no words, a call.
+    private static func words(of message: OCTMessageAbstract, album: MediaAlbumLog.Album?,
+                              caption: OCTMessageAbstract?) -> String? {
+        if let album = album {
+            // KHANDAQ (task 25): in the words of this device; the quote of a reply is written in those every client reads.
+            return album.captionText ?? MediaAlbum.title(count: album.grid.shape.count, videos: album.grid.shape.videos)
+        }
+        if message.messageFile != nil, let caption = caption,
+           case .text(let words) = ChatMessageCopy.of(message, caption: caption, fileUTI: nil) {
+            return words
+        }
+        return MessageReplyHelper.previewText(for: message)
+    }
+}
+
 /// KHANDAQ (01.12.2026): the links of the words of a message, for Copy Link: what the bubble shows as a link
 /// (ChatMessageLinks.shown: a web address, an e-mail address, an address of another scheme), and a link written as Markdown,
 /// "[label](address)", which iOS shows as it is written: a press on its label takes its address. A link is copied as

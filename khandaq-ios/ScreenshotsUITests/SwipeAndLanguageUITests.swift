@@ -4668,9 +4668,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// KHANDAQ (redesign v2, C02 and C03, client only: no mockup, the registry's ios-C02 and ios-C03): the list with its
     /// pinned rows; Select in the list from the menu of a row, a second chat chosen by a tap: the bar counts them and
     /// offers Delete, Cancel ends it; Select in a conversation from the menu of a message, a second one chosen by a tap:
-    /// the bar over the field offers Forward and Delete and counts them, and taking back the last one ends Select, as in
-    /// the list and on Android; the same in a group, whose bar has Copy after Forward (C06-group); the encryption card
-    /// of a conversation with nothing in it yet. Saves the frames to
+    /// the bar over the field offers Forward, Copy and Delete and counts them, and taking back the last one ends Select,
+    /// as in the list and on Android; the same in a group; the encryption card of a conversation with nothing in it yet.
+    /// Saves the frames to
     /// $KHANDAQ_UITEST_ARTIFACTS/choose-<lang>[-dark][-rtl]/.
     func testChooseInTheListAndTheConversationWalkScreens() {
         walkChoose(dark: false, rightToLeft: false)
@@ -4728,7 +4728,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // Select in a conversation: Select in the menu of its lowest message, a tap on the one above it.
         XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
         checkSelectInTheLog(lang, counted: counted, identifiers: "chat.select", shot: "chat")
-        // The same in a group, with Copy after Forward.
+        // The same in a group.
         XCTAssertTrue(openGroup(named: groups.founderGroup), "no group \(groups.founderGroup)")
         checkSelectInTheLog(lang, counted: counted, identifiers: "group.select", shot: "group")
 
@@ -4750,9 +4750,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
     }
 
     /// In the open conversation: Select in the menu of its lowest message, a tap on the one above it. The bar of the
-    /// messages picked (`identifiers`: "chat.select" of a person, "group.select" of a group) offers Forward and Delete,
-    /// a group's Copy as well and no other button, and counts them in the words `counted` begins with; taking back one
-    /// changes the count, taking back the last one ends Select. The frames are <shot>-select and <shot>-select-ended.
+    /// messages picked (`identifiers`: "chat.select" of a person, "group.select" of a group) offers Forward, Copy and
+    /// Delete and no other button, and counts them in the words `counted` begins with; taking back one changes the count,
+    /// taking back the last one ends Select. The frames are <shot>-select and <shot>-select-ended.
     private func checkSelectInTheLog(_ lang: String, counted: String, identifiers: String, shot: String) {
         guard let lowest = lowestTranscriptEntry() else {
             XCTFail("no message in the \(shot)")
@@ -4780,15 +4780,14 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let messagesCount = app.staticTexts[identifiers + ".count"]
         _ = messagesCount.waitForExistence(timeout: 3)
         auditShot("\(shot)-select")
-        XCTAssertTrue(forward.exists && delete.exists, "the bar of Select in the \(shot) has no Forward or Delete")
+        XCTAssertTrue(forward.exists && app.buttons[identifiers + ".copy"].exists && delete.exists,
+                      "the bar of Select in the \(shot) has no Forward, Copy or Delete")
         XCTAssertTrue(messagesCount.exists && messagesCount.label.hasPrefix(counted),
                       "the bar of Select in the \(shot) does not count the messages chosen: \(messagesCount.label)")
         // The buttons that can be pressed on the line of the count: the bar's own, the blank twin of Copy no button.
-        let group = identifiers.hasPrefix("group")
-        XCTAssertEqual(app.buttons[identifiers + ".copy"].exists, group, "Copy on the bar of Select in the \(shot)")
         let line = messagesCount.frame.midY
         let onTheBar = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && abs($0.frame.midY - line) < 22 }
-        XCTAssertEqual(onTheBar.count, group ? 3 : 2,
+        XCTAssertEqual(onTheBar.count, 3,
                        "the bar of Select in the \(shot) has other buttons: \(onTheBar.map { $0.identifier })")
         // Cancel stands in the bar over the log, in sight: iOS 27 had put a group's behind its "⋯".
         let cancel = app.navigationBars.buttons[appString("alert_cancel", lang)].firstMatch

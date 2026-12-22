@@ -1193,6 +1193,21 @@ final class AirFileEntry
         // KHANDAQ (task 26): a circle before its bytes is its own tile (CircleTileView), never the box of a video.
         e.before = (!circle && !e.outgoing && e.state != State.DONE && e.state != State.PREPARING && !e.voice)
                    ? beforeBytes(e.fileName) : null;
+        // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): Accept (not Show in Khandaq Community) and
+        // Download again of a video of theirs before its bytes, on its row or on its box, ask for it: TalkBack hears
+        // once it is all here (TheirVideosAskedFor).
+        if (e.before == LargeFileRules.TheirFileKind.VIDEO)
+        {
+            final String asked = TheirVideosAskedFor.keyOf(e.group, e.rowId);
+            if (e.accept != null && !e.community)
+            {
+                e.accept = TheirVideosAskedFor.asking(asked, e.accept);
+            }
+            if (e.retry != null)
+            {
+                e.retry = TheirVideosAskedFor.asking(asked, e.retry);
+            }
+        }
         if (v.preview != null && e.before != null)
         {
             showBefore(context, v, e);
@@ -1351,6 +1366,13 @@ final class AirFileEntry
         stand(v, e.fill, e.status);
 
         describe(context, v, e);
+        // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a video of theirs asked for before its bytes
+        // is said to TalkBack once it is all here while its bubble is on the screen.
+        if (v.root != null)
+        {
+            TheirVideosAskedFor.drawn(v.root, (!e.outgoing && e.video) ? TheirVideosAskedFor.keyOf(e.group, e.rowId)
+                                                                       : null, e.state);
+        }
     }
 
     /**
@@ -1865,10 +1887,22 @@ final class AirFileEntry
             ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(
                     AirUi.color(context, poster != null ? R.color.kq_fixed_white : e.fill.meta)));
         }
-        final View.OnClickListener first = e.accept != null ? e.accept : e.retry;
+        final View.OnClickListener first = e.accept != null ? e.accept : e.retry != null ? e.retry : asksAlone(e);
         preview.setOnClickListener(first);
         preview.setClickable(first != null);
         preview.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a tap on the box of a video of theirs on its way
+     * (under way, waiting for its connection or its sender, paused) asks for it alone, as on iOS: TalkBack hears once
+     * it is here (TheirVideosAskedFor). Null for the box of a photo and of one that stopped.
+     */
+    @Nullable
+    private static View.OnClickListener asksAlone(final Entry e)
+    {
+        return (e.before == LargeFileRules.TheirFileKind.VIDEO && e.state != State.FAILED)
+               ? TheirVideosAskedFor.asking(TheirVideosAskedFor.keyOf(e.group, e.rowId), null) : null;
     }
 
     private static void box(final Views v, final Entry e)

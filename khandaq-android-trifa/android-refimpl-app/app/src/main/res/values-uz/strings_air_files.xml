@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq yopilganda yuklab olish to‘xtadi.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s oflayn. U qaytganda faylni qayta yuklab oling.</string>
     <string name="air_file_stopped_silence_format">%1$s tomonidan bir daqiqa davomida hech narsa kelmadi.</string>
+    <string name="air_file_video_downloaded">Video yuklab olindi</string>
     <string name="air_file_send_title">Fayl yuborilsinmi?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

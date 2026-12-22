@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Unduhan terhenti saat Khandaq ditutup.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s sedang offline. Unduh lagi saat ia kembali online.</string>
     <string name="air_file_stopped_silence_format">Tidak ada data dari %1$s selama satu menit.</string>
+    <string name="air_file_video_downloaded">Video sudah diunduh</string>
     <string name="air_file_send_title">Kirim file?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

@@ -135,16 +135,16 @@ public class TheirFileBeforeBytesTest
         // The box: its kind by the name it came with, the plate, the mark, the first action on a tap, the box of its
         // kind and never one read from a part of the file.
         // KHANDAQ (task 26): a circle before its bytes is its own tile, never this box.
-        assertTrue(entry.contains("e.before=(!circle&&!e.outgoing&&e.state!=State.DONE&&e.state!=State.PREPARING"
-                                  + "&&!e.voice)?beforeBytes(e.fileName):null;if(v.preview!=null&&e.before!=null){showBefore("
-                                  + "context,v,e);}"));
+        assertInOrder(entry, "e.before=(!circle&&!e.outgoing&&e.state!=State.DONE&&e.state!=State.PREPARING"
+                             + "&&!e.voice)?beforeBytes(e.fileName):null;",
+                      "if(v.preview!=null&&e.before!=null){showBefore(context,v,e);}");
         // KHANDAQ (task 24, D1): the box of its kind unless the tail of its BEGIN gave its shape (BeginTailTest).
         assertInOrder(entry, "if(pictured&&e.before!=null){finalBeginTail.Tailtail=toldTail(e);"
                              + "size(v.frame,v.preview,", ":LargeFileRules.boxBeforeShape(e.before));",
                       "elseif(pictured){box(v,e);}");
         assertInOrder(bare(body(read(JAVA + "AirFileEntry.java"), "private static void showBefore(")),
                       "R.drawable.kq_ic_video:R.drawable.kq_ic_image", "finalView.OnClickListenerfirst=e.accept!=null?"
-                                                                    + "e.accept:e.retry;",
+                                                                    + "e.accept:e.retry!=null?e.retry:asksAlone(e);",
                       "preview.setOnClickListener(first);", "preview.setVisibility(View.VISIBLE);");
         assertTrue(entry.contains("e.fileName=m.file_name;"));
         assertTrue(entry.contains("e.fileName=directFileName(m);"));
@@ -266,16 +266,17 @@ public class TheirFileBeforeBytesTest
         row.addView(body);
         final GroupMessage m = new GroupMessage();
         m.direction = 0;
-        m.file_name = "clip.mp4";
-        m.text = "clip.mp4";
-        m.filename_fullpath = new File(context.getFilesDir(), "clip.mp4").getAbsolutePath();
+        m.file_name = "harbour.jpg";
+        m.text = "harbour.jpg";
+        m.filename_fullpath = new File(context.getFilesDir(), "harbour.jpg").getAbsolutePath();
         m.filesize = 48_000_000L;
         m.msg_id_hash = "7A1C0E5B9D3F4A2E8B6C1D0F3E5A7B9C2D4F6E8A0B1C3D5E7F9A2B4C6D8E0F1A";
         m.group_identifier = "039203739b2bffc883e555daffff338d256b804833621728ff59de88f7d93a78";
         final int mode = MainActivity.PREF__attachment_download_mode;
         try
         {
-            // Under way: the box does nothing, Cancel of its row stops it.
+            // Under way: the box of a photo does nothing (a video's asks for it alone: TheirVideosAskedForTest),
+            // Cancel of its row stops it.
             AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
                     ChatTransferProgressHelper.Phase.TRANSFERRING, 9_000_000L, m.filesize, 18, 0f, false, true));
             assertEquals(View.VISIBLE, preview.getVisibility());
@@ -373,7 +374,7 @@ public class TheirFileBeforeBytesTest
     }
 
     /** The app's words (GroupRelayedHistoryTest.AppStrings) and its colours and sizes (BubbleTokens) in one context. */
-    private static Context appResources(final Context base)
+    static Context appResources(final Context base)
     {
         final Resources words = new GroupRelayedHistoryTest.AppStrings(base).getResources();
         final Context tokens = BubbleTokens.context(base, 1f);

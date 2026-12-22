@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Soo dejintu way istaagtay markii Khandaq la xiray.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s khadka kama jiro. Mar kale soo deji marka uu soo laabto.</string>
     <string name="air_file_stopped_silence_format">Daqiiqo ayaan waxba ka iman %1$s.</string>
+    <string name="air_file_video_downloaded">Fiidiyowga waa la soo dejiyay</string>
     <string name="air_file_send_title">Ma dirtaa faylka?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

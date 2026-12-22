@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.animation.ValueAnimator;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
@@ -8,14 +9,17 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.activity.ComponentDialog;
 import androidx.annotation.ColorInt;
 import androidx.annotation.IntegerRes;
 import androidx.annotation.Nullable;
@@ -314,6 +318,7 @@ final class AirUi
     static void showDialog(final Context context, final androidx.appcompat.app.AlertDialog dialog,
                            final boolean destructive)
     {
+        escapeIsBack(dialog);
         dialog.show();
         final Button positive = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
         if (positive != null)
@@ -336,6 +341,68 @@ final class AirUi
         if (destructive)
         {
             startOnCancel(negative);
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-58, design/DESIGN.md "Esc closes a dialog as Back does"): Esc of a hardware keyboard
+     * closes the dialog as Back does, on every version: one Back however long the key is held, none for a release whose
+     * press the dialog did not see or that the system cancelled, and a dialog that Back leaves up
+     * (setCancelable(false)) stays. The app takes the system's Back itself (android:enableOnBackInvokedCallback), and
+     * from Android 13 on only the Back key then goes back in a dialog: Dialog.onKeyUp hands Esc on to onBackPressed
+     * only below 13, so Esc closed no dialog. A dialog of a builder has no onKeyUp of the app's (a sheet's is
+     * AirSheet.escapeIsBack): its key listener takes Esc, before the views of the dialog and before the dialog itself,
+     * which below 13 would go back a second time. The listener sees a key before the window tracks it, so it tracks the
+     * press on the window's own dispatcher state, as PopupWindow does for Back. No dialog sets a key listener of its
+     * own (AirDialogEscapeWiringTest).
+     */
+    static void escapeIsBack(final Dialog dialog)
+    {
+        dialog.setOnKeyListener((shown, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_ESCAPE)
+            {
+                return false;
+            }
+            final Window window = dialog.getWindow();
+            final View decor = window == null ? null : window.peekDecorView();
+            final KeyEvent.DispatcherState keys = decor == null ? null : decor.getKeyDispatcherState();
+            if (keys == null)
+            {
+                return false;
+            }
+            if (event.getAction() == KeyEvent.ACTION_DOWN)
+            {
+                if (event.getRepeatCount() == 0)
+                {
+                    keys.startTracking(event, dialog);
+                }
+                return true;
+            }
+            if (event.getAction() != KeyEvent.ACTION_UP)
+            {
+                return false;
+            }
+            keys.handleUpEvent(event);
+            if (event.isTracking() && !event.isCanceled())
+            {
+                back(dialog);
+            }
+            return true;
+        });
+    }
+
+    /** Back on a dialog: the callbacks of a ComponentDialog first, and a cancel only where Back may close it. */
+    @SuppressWarnings("deprecation")
+    private static void back(final Dialog dialog)
+    {
+        if (dialog instanceof ComponentDialog)
+        {
+            ((ComponentDialog) dialog).getOnBackPressedDispatcher().onBackPressed();
+        }
+        else
+        {
+            // The platform's own Back of a dialog: it cancels the dialog unless the dialog is held open.
+            dialog.onBackPressed();
         }
     }
 

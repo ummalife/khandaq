@@ -2419,6 +2419,29 @@
 
 "air_emoji_hidden" = "ایموجی پنهان شد";
 
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "اخیر";
+
+"air_emoji_smileys" = "شکلک‌ها و افراد";
+
+"air_emoji_animals" = "حیوانات و طبیعت";
+
+"air_emoji_food" = "غذا و نوشیدنی";
+
+"air_emoji_activities" = "فعالیت‌ها";
+
+"air_emoji_travel" = "سفر و مکان‌ها";
+
+"air_emoji_objects" = "اشیاء";
+
+"air_emoji_symbols" = "نمادها";
+
+"air_emoji_flags" = "پرچم‌ها";
+
+"air_emoji_recent_empty" = "هنوز از هیچ ایموجی‌ای استفاده نکرده‌اید.";
+
+"air_emoji_all" = "همه ایموجی‌ها";
+
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "اعلان پیام‌های جدید";
 

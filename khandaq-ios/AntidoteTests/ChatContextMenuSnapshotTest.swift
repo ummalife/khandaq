@@ -242,8 +242,10 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             try expandTheBar(of: screen)
             let panel = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: EmojiKeyboardView.self, in: screen.host).first,
                                       "no list")
-            let grid = try XCTUnwrap(ChatContextMenuSnapshotTest.views(of: UICollectionView.self, in: panel).first)
-            let rose = try XCTUnwrap(panel.emojis.firstIndex(of: "🌹"))
+            // 22.12.2026: the rose on the page of its category, as a tab and a tap give it.
+            panel.show(.animalsAndNature)
+            let grid = panel.grid(of: .animalsAndNature)
+            let rose = try XCTUnwrap(panel.pages[EmojiCategory.animalsAndNature.rawValue].firstIndex(of: "🌹"))
             grid.delegate?.collectionView?(grid, didSelectItemAt: IndexPath(item: rose, section: 0))
             XCTAssertEqual(picked, ["🌹"])
             RunLoop.current.run(until: Date().addingTimeInterval(0.6))

@@ -2419,6 +2419,29 @@
 
 "air_emoji_hidden" = "Emoji imefichwa";
 
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Za hivi karibuni";
+
+"air_emoji_smileys" = "Vicheshi na watu";
+
+"air_emoji_animals" = "Wanyama na mazingira";
+
+"air_emoji_food" = "Vyakula na vinywaji";
+
+"air_emoji_activities" = "Shughuli";
+
+"air_emoji_travel" = "Safari na maeneo";
+
+"air_emoji_objects" = "Vitu";
+
+"air_emoji_symbols" = "Alama";
+
+"air_emoji_flags" = "Bendera";
+
+"air_emoji_recent_empty" = "Bado hujatumia emoji yoyote.";
+
+"air_emoji_all" = "Emoji zote";
+
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Arifu kuhusu jumbe mpya";
 

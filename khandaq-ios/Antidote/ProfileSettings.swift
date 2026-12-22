@@ -14,6 +14,7 @@ private struct Constants {
     static let LockTimeoutKey = "LockTimeoutKey"
     static let LockTimeoutChosenKey = "LockTimeoutChosenKey"
     static let AppearanceKey = "AppearanceKey"
+    static let EmojiRecentsKey = "EmojiRecentsKey"
 }
 
 class ProfileSettings: NSObject, NSCoding {
@@ -59,12 +60,18 @@ class ProfileSettings: NSObject, NSCoding {
     /// until the profile first opens with this version.
     var appearance: String?
 
+    /// KHANDAQ (C04, 22.12.2026; docs/DESIGN-emoji.md 5): the emoji picked last in the panel of the composer, the newest
+    /// first (EmojiRecents). Kept here, in the profile's own database, so that each space has its own and nothing of
+    /// them is in UserDefaults; Export profile's backup leaves them out.
+    var emojiRecents: [String]
+
     required override init() {
         unlockPinCode = nil
         useTouchID = false
         lockTimeout = .Immediately
         lockTimeoutChosen = false
         appearance = nil
+        emojiRecents = []
 
         super.init()
     }
@@ -82,6 +89,7 @@ class ProfileSettings: NSObject, NSCoding {
             lockTimeoutChosen = rawTimeout != nil && rawTimeout != LockTimeout.Immediately.rawValue
         }
         appearance = aDecoder.decodeObject(forKey: Constants.AppearanceKey) as? String
+        emojiRecents = aDecoder.decodeObject(forKey: Constants.EmojiRecentsKey) as? [String] ?? []
 
         super.init()
     }
@@ -92,5 +100,6 @@ class ProfileSettings: NSObject, NSCoding {
         aCoder.encode(lockTimeout.rawValue, forKey: Constants.LockTimeoutKey)
         aCoder.encode(lockTimeoutChosen, forKey: Constants.LockTimeoutChosenKey)
         aCoder.encode(appearance, forKey: Constants.AppearanceKey)
+        aCoder.encode(emojiRecents, forKey: Constants.EmojiRecentsKey)
     }
 }

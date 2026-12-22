@@ -90,7 +90,7 @@ void call_dsp_destroy(CallDsp *dsp);
  *   agc            the gain control, with a limiter behind it
  *   aec_delay_ms   the canceller's starting guess of the speaker-to-microphone delay
  */
-void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, size_t samples, int aec, int ns,
+void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far_queue, int16_t *pcm, size_t samples, int aec, int ns,
                               int agc, int aec_delay_ms);
 
 #endif

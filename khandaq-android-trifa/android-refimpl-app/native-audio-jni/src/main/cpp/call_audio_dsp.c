@@ -418,11 +418,11 @@ static int16_t to_sample(float v)
  * canceller ran with no reference at all, and the gain control behind it made the echo louder. With or
  * without the canceller, a far end that is playing holds the gain control.
  */
-static void feed_far_end(CallDsp *dsp, CallFarQueue *far, int aec)
+static void feed_far_end(CallDsp *dsp, CallFarQueue *far_queue, int aec)
 {
     for (;;)
     {
-        const size_t taken = call_far_queue_take(far, dsp->far_scratch, FAR_TAKE_SAMPLES, CALL_DSP_BLOCK);
+        const size_t taken = call_far_queue_take(far_queue, dsp->far_scratch, FAR_TAKE_SAMPLES, CALL_DSP_BLOCK);
         if (taken == 0)
         {
             return;
@@ -589,7 +589,7 @@ static void control_gain(CallDsp *dsp, int16_t *block)
     call_limiter_apply(&dsp->limiter, block, CALL_DSP_BLOCK, 1, powf(10.0f, gain_db / 20.0f));
 }
 
-void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, size_t samples, int aec, int ns,
+void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far_queue, int16_t *pcm, size_t samples, int aec, int ns,
                               int agc, int aec_delay_ms)
 {
     if ((dsp == NULL) || (pcm == NULL) || (samples == 0) || (samples % CALL_DSP_BLOCK != 0) ||
@@ -598,7 +598,7 @@ void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, siz
         return;
     }
 
-    feed_far_end(dsp, far, aec);
+    feed_far_end(dsp, far_queue, aec);
 
     for (size_t offset = 0; offset < samples; offset += CALL_DSP_BLOCK)
     {

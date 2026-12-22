@@ -481,11 +481,13 @@ release. Nothing is listed as tested without a run.
   read by a speaker of each.
 - GRP-31 on the desktop (23.12.2026): by its unit tests only (test_airgrouphiddenlist, every vector;
   test_grouphiddenlistservice, over a fake core; test_airgroup, test_airsystemrow, test_airgroupviews,
-  test_groupsystemrows, test_history), not by hand: no desktop took the state from another member, and the dossier's list, its search, the @mentions, a
-  member's menu and page, a key typed in New contact and on the line over the list, a private conversation, the
-  switch and the lines of rules 23 and 26 were not seen with the list hidden; nor with Android or iOS. The two packet
-  paths of the core and its sends were read, not run against toxcore. The words in the 36 languages other than
-  English were not read by a speaker of each.
+  test_groupsystemrows, test_history), not by hand: no desktop took the state from another member, and the dossier's
+  list, its search, the @mentions, a member's menu and page, a key typed in New contact and on the line over the list, a
+  private conversation, the switch and the lines of rules 23 and 26 were not seen with the list hidden; nor with Android
+  or iOS. The two packet paths of the core and its sends were read, not run against toxcore. The authors that an
+  ordinary member's @mentions offer while the list is hidden are read from the history once at each "@" typed, by two
+  SELECTs over the chat's index that the interface waits for: not timed on a chat with a long history. The words in the
+  36 languages other than English were not read by a speaker of each.
 - GRP-30 by hand (22.12.2026): by unit tests only (Android in the JVM, iOS on the simulator), not on a phone: the preview
   of the share sheet (Android 10 to 14, Android 15 and later with its line, iOS), a group's link from Android to an
   iPhone and back through a messenger, the camera and Join a group, a group with a password.

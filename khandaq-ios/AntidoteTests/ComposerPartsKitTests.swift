@@ -48,6 +48,82 @@ private func same(_ color: UIColor?, _ expected: UIColor) -> Bool {
     return true
 }
 
+/// The picture of a layer as the snapshot tests draw it, by layer.render(in:) (a window of the test host is on no
+/// screen, so drawHierarchy gives black): `scale` pixels a point, its first row at the top, in sRGB, 4 bytes a pixel:
+/// red, green, blue and alpha, premultiplied.
+private struct LayerPicture {
+    let width: Int
+    let height: Int
+    private let bytes: [UInt8]
+
+    init?(_ layer: CALayer, scale: CGFloat) {
+        let width = Int((layer.bounds.width * scale).rounded(.up))
+        let height = Int((layer.bounds.height * scale).rounded(.up))
+        guard width > 0, height > 0, let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            return nil
+        }
+        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            // The way down of UIKit: the first row of the bitmap is the top of the layer.
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: scale, y: -scale)
+            context.translateBy(x: -layer.bounds.minX, y: -layer.bounds.minY)
+            layer.render(in: context)
+            return true
+        }
+        guard drawn else {
+            return nil
+        }
+        self.width = width
+        self.height = height
+        self.bytes = bytes
+    }
+
+    /// The alpha of the pixel in column `x` and row `y`; 0 outside the picture.
+    func alpha(_ x: Int, _ y: Int) -> UInt8 {
+        guard x >= 0, y >= 0, x < width, y < height else {
+            return 0
+        }
+        return bytes[(y * width + x) * 4 + 3]
+    }
+
+    /// The pixel in column `x` and row `y` as 0xRRGGBBAA; 0 outside the picture.
+    func pixel(_ x: Int, _ y: Int) -> UInt32 {
+        guard x >= 0, y >= 0, x < width, y < height else {
+            return 0
+        }
+        let start = (y * width + x) * 4
+        let red = UInt32(bytes[start]) << 24
+        let green = UInt32(bytes[start + 1]) << 16
+        let blue = UInt32(bytes[start + 2]) << 8
+        return red | green | blue | UInt32(bytes[start + 3])
+    }
+}
+
+/// `color` as `traits` resolve it, as the bytes 0xRRGGBBAA of a picture in sRGB.
+private func rgba(of color: UIColor, _ traits: UITraitCollection) -> UInt32 {
+    var red: CGFloat = 0
+    var green: CGFloat = 0
+    var blue: CGFloat = 0
+    var alpha: CGFloat = 0
+    color.resolvedColor(with: traits).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+    return [red, green, blue, alpha].reduce(0) { $0 << 8 | UInt32((min(max($1, 0), 1) * 255).rounded()) }
+}
+
+/// The relative luminance of the colour of an opaque pixel 0xRRGGBBAA, as WCAG 2 has it.
+private func luminance(_ pixel: UInt32) -> CGFloat {
+    func linear(_ shift: UInt32) -> CGFloat {
+        let value = CGFloat((pixel >> shift) & 0xFF) / 255
+        return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    }
+    return 0.2126 * linear(24) + 0.7152 * linear(16) + 0.0722 * linear(8)
+}
+
 /// With TEST_RUNNER_COMPOSER_PARTS_SHOTS naming a folder, the picture of `view` in the light and in the dark is written
 /// there as `name`-light.png and `name`-dark.png, for a look beside Android's; in any case nothing else changes.
 private func shoot(_ view: UIView, named name: String) {
@@ -253,6 +329,7 @@ final class ComposerPartsKitTests: XCTestCase {
             XCTAssertEqual(fieldFrame.height, KQSize.control, accuracy: 0.01, "the field of one line (\(context))")
             XCTAssertEqual(fieldFrame.minY, KQSpace.x2 + KQSpace.x4, accuracy: 0.01, "4 inside the row (\(context))")
             XCTAssertEqual(field.layer.cornerRadius, KQSize.control / 2, accuracy: 0.01, "not round at its ends (\(context))")
+            XCTAssertEqual(field.layer.cornerCurve, .circular, "the ends are not half circles (\(context))")
 
             let width = input.bounds.width
             var frames: [String: CGRect] = [:]
@@ -352,6 +429,7 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertEqual(three.minY, KQSpace.x2 + KQSpace.x4, accuracy: 0.01)
         XCTAssertEqual(input.bounds.height, three.maxY + KQSpace.x4 + KQSpace.x2, accuracy: 0.01)
         XCTAssertEqual(field.layer.cornerRadius, KQRadius.composer, accuracy: 0.01, "the composer's radius")
+        XCTAssertEqual(field.layer.cornerCurve, .continuous, "the composer's corners")
         XCTAssertLessThanOrEqual(text.contentSize.height, text.bounds.height + 0.5, "three lines are cut")
         for identifier in ["air.chat.attach", "air.chat.emoji", "air.chat.send"] {
             let target = try XCTUnwrap(find(identifier, in: input), identifier)
@@ -400,55 +478,41 @@ final class ComposerPartsKitTests: XCTestCase {
         window?.isHidden = true
     }
 
-    /// One line's field is a capsule: its ends are half circles of half its height, as its picture shows a point inside
-    /// and a point outside that circle; the composer's 20, drawn with continuous corners, would not be. Drawn as the
-    /// snapshot tests draw (layer.render(in:)): a window of the test host is on no screen, so drawHierarchy gives black.
+    /// One line's field is a capsule, half circles of half its height at its ends: its picture is the picture of a
+    /// capsule Core Animation draws for the same bounds, pixel for pixel at 8 pixels a point, none covered by a quarter
+    /// more or less; ends of another radius fail it. Drawn as the snapshot tests draw (LayerPicture). The curve of the
+    /// corners is asked apart, in testTheComposerIsOneRowOfTargetsRightAgainstTheField: on the composer's 20 with
+    /// continuous corners, brought down to half the height, points around the ends found no difference.
     func testOneLinesFieldIsRoundAtItsEnds() throws {
         let input = try composer()
         fitToItsHeight(input)
         let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
-        let size = field.bounds.size
-        XCTAssertEqual(size.height, KQSize.control, accuracy: 0.01)
-        // The picture of the field's layer, 4 pixels a point, in a bitmap of known bytes: R, G, B, A.
-        let scale: CGFloat = 4
-        let width = Int(size.width * scale)
-        let height = Int(size.height * scale)
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                                          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-                return false
-            }
-            // The way down of UIKit: the first row of the bitmap is the top of the field.
-            context.translateBy(x: 0, y: CGFloat(height))
-            context.scaleBy(x: scale, y: -scale)
-            field.layer.render(in: context)
-            return true
-        }
-        XCTAssertTrue(drawn, "the field was not drawn")
-        func alpha(_ point: CGPoint) -> UInt8 {
-            let x = Int(point.x * scale)
-            let y = Int(point.y * scale)
-            guard x >= 0, y >= 0, x < width, y < height else {
-                return 0
-            }
-            return pixels[(y * width + x) * 4 + 3]
-        }
-        let solid = alpha(CGPoint(x: size.width / 2, y: size.height / 2))
+        XCTAssertEqual(field.bounds.height, KQSize.control, accuracy: 0.01)
+        let capsule = CALayer()
+        capsule.bounds = CGRect(origin: .zero, size: field.bounds.size)
+        capsule.backgroundColor = UIColor.black.cgColor
+        capsule.cornerRadius = field.bounds.height / 2
+        capsule.cornerCurve = .circular
+        let scale: CGFloat = 8
+        let drawn = try XCTUnwrap(LayerPicture(field.layer, scale: scale), "the field was not drawn")
+        let expected = try XCTUnwrap(LayerPicture(capsule, scale: scale), "the capsule was not drawn")
+        XCTAssertEqual(drawn.width, expected.width)
+        XCTAssertEqual(drawn.height, expected.height)
+        let solid = CGFloat(drawn.alpha(drawn.width / 2, drawn.height / 2))
         XCTAssertGreaterThan(solid, 0, "the middle of the field is empty")
-        let radius = size.height / 2
-        let ends: [(String, CGFloat, [CGFloat])] = [("start", radius, [120, 135, 150, 210, 225, 240]),
-                                                     ("end", size.width - radius, [-60, -45, -30, 30, 45, 60])]
-        for (end, centreX, degrees) in ends {
-            for angle in degrees {
-                let turn = angle * .pi / 180
-                let inside = CGPoint(x: centreX + (radius - 1) * cos(turn), y: radius + (radius - 1) * sin(turn))
-                let outside = CGPoint(x: centreX + (radius + 1) * cos(turn), y: radius + (radius + 1) * sin(turn))
-                XCTAssertGreaterThan(alpha(inside), solid / 2, "the field's \(end) at \(angle) degrees is cut in")
-                XCTAssertLessThan(alpha(outside), solid / 2, "the field's \(end) at \(angle) degrees is not round")
+        var differ = 0
+        var first: CGPoint?
+        for y in 0..<expected.height {
+            for x in 0..<expected.width {
+                let cover = CGFloat(drawn.alpha(x, y)) / max(solid, 1)
+                if abs(cover - CGFloat(expected.alpha(x, y)) / 255) >= 0.25 {
+                    differ += 1
+                    first = first ?? CGPoint(x: CGFloat(x) / scale, y: CGFloat(y) / scale)
+                }
             }
         }
+        XCTAssertEqual(differ, 0, "the field differs from the capsule at \(differ) pixels, the first at "
+                       + "\(first.map { "\($0.x), \($0.y)" } ?? "none") points from its top start")
         window?.isHidden = true
     }
 
@@ -508,6 +572,35 @@ final class ComposerPartsKitTests: XCTestCase {
         fitToItsHeight(input)
         XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
         window?.isHidden = true
+    }
+
+    /// The arrow of Send is seen on its plate, Send in the field and a locked voice note's, in the light and in the
+    /// dark: in the picture of the button, drawn as the snapshot tests draw it, the circle of the plate is of the
+    /// accent and some of its pixels stand at 3 to 1 or more against it. The first pictures of task 42 had a round of
+    /// accent with nothing on it, the arrow under its plate.
+    func testTheArrowOfSendIsSeenOnItsPlate() throws {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let word = style == .dark ? "dark" : "light"
+            let input = try composer(style: style)
+            fitToItsHeight(input)
+            input.text = "Salam"
+            input.layoutIfNeeded()
+            let send = try XCTUnwrap(find("air.chat.send", in: input) as? UIButton, "no send")
+            XCTAssertFalse(send.isHidden, word)
+            let plate = try XCTUnwrap(allViews(AirSendPlateView.self, in: send).first, "no plate under the arrow")
+            expectTheArrow(on: send, plate: plate, "Send in the \(word)")
+
+            input.text = ""
+            input.layoutIfNeeded()
+            input.beginLockedRecording(video: false)
+            fitToItsHeight(input)
+            let voiceSend = try XCTUnwrap(find("air.chat.recording.send", in: input) as? UIButton, "no voice note's send")
+            XCTAssertFalse(voiceSend.isHidden, word)
+            let voicePlate = try XCTUnwrap(find("air.chat.recording.send.plate", in: input), "no voice note's plate")
+            expectTheArrow(on: voiceSend, plate: voicePlate, "a voice note's Send in the \(word)")
+            try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? UIControl).sendActions(for: .touchUpInside)
+            window?.isHidden = true
+        }
     }
 
     /// At the largest text size the field grows with its line and cuts none of it, and the row grows with it.
@@ -607,6 +700,60 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertNil(find("air.emoji.backspace", in: reaction), "a reaction's list has a backspace")
     }
 
+    /// Inside the circle of `plate`, 1 point in from its edge, in the picture of `button` at 4 pixels a point: the
+    /// colour most of the pixels have is the plate's accent, and at least 1 in 100 of them stand at 3 to 1 or more
+    /// against it, the glyph (the arrow takes some 4 in 100). Where it fails, the views of the button, bottom up.
+    private func expectTheArrow(on button: UIButton, plate: UIView, _ name: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let scale: CGFloat = 4
+        guard let picture = LayerPicture(button.layer, scale: scale) else {
+            XCTFail("\(name): the button was not drawn", file: file, line: line)
+            return
+        }
+        let circle = plate.convert(plate.bounds, to: button)
+        let radius = (min(circle.width, circle.height) / 2 - 1) * scale
+        let centreX = circle.midX * scale
+        let centreY = circle.midY * scale
+        var pixels: [UInt32] = []
+        var counts: [UInt32: Int] = [:]
+        for y in Int((centreY - radius).rounded(.down))...Int((centreY + radius).rounded(.up)) {
+            for x in Int((centreX - radius).rounded(.down))...Int((centreX + radius).rounded(.up)) {
+                let across = CGFloat(x) + 0.5 - centreX
+                let down = CGFloat(y) + 0.5 - centreY
+                if across * across + down * down <= radius * radius {
+                    let pixel = picture.pixel(x, y)
+                    pixels.append(pixel)
+                    counts[pixel, default: 0] += 1
+                }
+            }
+        }
+        guard let ground = counts.max(by: { $0.value < $1.value })?.key else {
+            XCTFail("\(name): the plate has nothing inside", file: file, line: line)
+            return
+        }
+        let accent = rgba(of: KQColor.accent, plate.traitCollection)
+        let isAccent = (0..<4).allSatisfy { byte -> Bool in
+            let shift = UInt32(byte * 8)
+            return abs(Int((ground >> shift) & 0xFF) - Int((accent >> shift) & 0xFF)) <= 2
+        }
+        XCTAssertTrue(isAccent, "\(name): the plate is \(String(ground, radix: 16)), not the accent \(String(accent, radix: 16))",
+                      file: file, line: line)
+        let groundLuminance = luminance(ground)
+        let glyph = pixels.filter { pixel -> Bool in
+            let other = luminance(pixel)
+            return (max(other, groundLuminance) + 0.05) / (min(other, groundLuminance) + 0.05) >= 3
+        }.count
+        let views = button.subviews.map { view -> String in
+            if view === plate {
+                return "the plate"
+            }
+            return view === button.imageView ? "the arrow" : "\(type(of: view))"
+        }
+        XCTAssertGreaterThanOrEqual(glyph * 100, pixels.count, "\(name): no arrow on the plate, \(glyph) of \(pixels.count) "
+                                    + "pixels stand out; the button's views, bottom up: \(views.joined(separator: ", "))",
+                                    file: file, line: line)
+    }
+
     /// The composer as tall as it asks at the foot of its screen: composer() gives it 64 points, which are not its
     /// height (the bar of one line is 48 since task 42; before it, 64 were less than it asked, and Auto Layout broke one
     /// constraint or another, the field's height once).
@@ -621,8 +768,10 @@ final class ComposerPartsKitTests: XCTestCase {
         input.layoutIfNeeded()
     }
 
-    /// The field of a conversation in Air, alone in a window; at the text size `category`, when one is given.
-    private func composer(category: UIContentSizeCategory? = nil) throws -> ChatInputView {
+    /// The field of a conversation in Air, alone in a window; at the text size `category`, when one is given, and in
+    /// the light or the dark of `style`.
+    private func composer(category: UIContentSizeCategory? = nil,
+                          style: UIUserInterfaceStyle = .unspecified) throws -> ChatInputView {
         let input = ChatInputView(theme: try defaultTheme())
         input.useAirStyle()
         input.voiceButtonEnabled = true
@@ -630,6 +779,7 @@ final class ComposerPartsKitTests: XCTestCase {
         screen.view.backgroundColor = .white
         screen.view.addSubview(input)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.overrideUserInterfaceStyle = style
         if #available(iOS 17.0, *), let category = category {
             window.traitOverrides.preferredContentSizeCategory = category
         }

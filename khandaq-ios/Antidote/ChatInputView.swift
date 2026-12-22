@@ -1864,7 +1864,17 @@ final class AirSendPlateView: UIView {
         plate.isUserInteractionEnabled = false
         plate.isAccessibilityElement = false
         plate.accessibilityIdentifier = "air.chat.send.plate"
-        button.insertSubview(plate, at: 0)
+        // The arrow is the button's image view, which the button makes late and puts at the bottom of its views: a
+        // plate put in before it covered the arrow (the first pictures of task 42, a round of accent with nothing on
+        // it). Asked for now, the image view is made and the plate goes under it; the plate's layer also stands behind
+        // its siblings, should the button put its image view in again.
+        if let glyph = button.imageView, glyph.superview === button {
+            button.insertSubview(plate, belowSubview: glyph)
+        }
+        else {
+            button.insertSubview(plate, at: 0)
+        }
+        plate.layer.zPosition = -1
         plate.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.size.equalTo(KQSize.control)

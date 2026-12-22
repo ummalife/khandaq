@@ -400,15 +400,16 @@ final class ComposerPartsKitTests: XCTestCase {
         window?.isHidden = true
     }
 
-    /// One line's field is a capsule: its ends are half circles of half its height, as its picture on the screen shows a
-    /// point inside and a point outside that circle; the composer's 20, drawn with continuous corners, would not be.
+    /// One line's field is a capsule: its ends are half circles of half its height, as its picture shows a point inside
+    /// and a point outside that circle; the composer's 20, drawn with continuous corners, would not be. Drawn as the
+    /// snapshot tests draw (layer.render(in:)): a window of the test host is on no screen, so drawHierarchy gives black.
     func testOneLinesFieldIsRoundAtItsEnds() throws {
         let input = try composer()
         fitToItsHeight(input)
         let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
         let size = field.bounds.size
         XCTAssertEqual(size.height, KQSize.control, accuracy: 0.01)
-        // The picture as the screen draws it (drawHierarchy), 4 pixels a point, in a bitmap of known bytes: R, G, B, A.
+        // The picture of the field's layer, 4 pixels a point, in a bitmap of known bytes: R, G, B, A.
         let scale: CGFloat = 4
         let width = Int(size.width * scale)
         let height = Int(size.height * scale)
@@ -419,13 +420,11 @@ final class ComposerPartsKitTests: XCTestCase {
                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
                 return false
             }
+            // The way down of UIKit: the first row of the bitmap is the top of the field.
             context.translateBy(x: 0, y: CGFloat(height))
             context.scaleBy(x: scale, y: -scale)
-            UIGraphicsPushContext(context)
-            defer {
-                UIGraphicsPopContext()
-            }
-            return field.drawHierarchy(in: field.bounds, afterScreenUpdates: true)
+            field.layer.render(in: context)
+            return true
         }
         XCTAssertTrue(drawn, "the field was not drawn")
         func alpha(_ point: CGPoint) -> UInt8 {

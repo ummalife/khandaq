@@ -105,6 +105,11 @@
     <string name="air_privacy_read_receipts">Hantar resit baca</string>
     <string name="air_privacy_read_receipts_note">Jika dimatikan, orang lain tidak dapat melihat bahawa anda telah membaca mesej mereka.</string>
     <string name="air_privacy_typing">Tunjukkan bahawa saya sedang menaip</string>
+    <string name="air_privacy_online_seen">Siapa yang melihat saya dalam talian</string>
+    <string name="air_privacy_online_seen_everyone">Semua orang</string>
+    <string name="air_privacy_online_seen_contacts">Kenalan saya</string>
+    <string name="air_privacy_online_seen_nobody">Tiada sesiapa</string>
+    <string name="air_privacy_online_seen_note">Aplikasi Khandaq kenalan dan ahli kumpulan anda tidak akan menunjukkan bahawa anda dalam talian. Kenalan anda masih dapat melihat bila mesej mereka sampai kepada anda, dan versi lama Khandaq serta aplikasi Tox lain mungkin masih menunjukkannya. Ini berlaku dua hala: anda juga tidak akan melihat bila mereka yang tidak dibenarkan melihatnya berada dalam talian.</string>
     <string name="air_settings_language_system">Ikut sistem</string>
     <string name="air_settings_data_storage">Data dan storan</string>
     <string name="air_settings_calls">Panggilan</string>

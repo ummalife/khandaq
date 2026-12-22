@@ -28,7 +28,8 @@ import java.util.Set;
  * KHANDAQ (redesign v2, C06; New group): a contact to invite: the tile of a row, the name, the presence or what the
  * invitation waits for under it, and the round mark to choose them. KHANDAQ (PRS-01, docs/DESIGN-online-badge.md
  * sections 3 and 4): the online dot on the tile, and "online" in live; the row follows the contact's presence in its
- * place while the screen shows, and is drawn again only when that changed.
+ * place while the screen shows, and is drawn again only when that changed. KHANDAQ (PRS-02): somebody whose presence
+ * shows approximately has no dot and the approximate words, with nothing said of what the invitation waits for.
  */
 final class AirInviteRow
 {
@@ -37,8 +38,9 @@ final class AirInviteRow
     private final Context context;
     private final AirGroupModel.InviteCandidate candidate;
     private final TextView note;
-    /** Whether the row was drawn, and with whom online. */
-    private boolean drawn = false;
+    /** What the row says, null before it is drawn: the kind of its note, the approximate words, and the dot. */
+    private AirGroupModel.InviteNote drawn = null;
+    private AirPresence.Word word = null;
     private boolean online = false;
 
     /** {@code chosen}: the keys of the contacts chosen on the screen; a tap changes it and then runs {@code changed}. */
@@ -124,22 +126,25 @@ final class AirInviteRow
     /** The presence known now. True when it changed what the row says, and the row was drawn. */
     boolean show(final AirContactReach reach)
     {
-        final boolean now = reach.online(candidate.publicKey, candidate.online);
-        if (drawn && now == online)
+        final AirModel.Reach now = reach.now(candidate.publicKey, candidate.reach);
+        final AirGroupModel.InviteNote kind = AirGroupModel.InviteNote.of(candidate.withReach(now));
+        final boolean dot = now.showsOnline();
+        if (drawn == kind && word == now.word() && online == dot)
         {
             return false;
         }
         // The first time the dot is there at once; on a row that stood already it comes and goes with its fade.
-        tile.setPresence(now, AirAdapter.rowGround(context, false), drawn);
-        drawn = true;
-        online = now;
-        final AirGroupModel.InviteNote kind = AirGroupModel.InviteNote.of(candidate.withOnline(now));
-        final String words = context.getString(noteText(kind));
+        tile.setPresence(dot, AirAdapter.rowGround(context, false), drawn != null);
+        drawn = kind;
+        word = now.word();
+        online = dot;
+        final String words = noteText(kind);
+        // Empty for somebody approximate while our own node is not online: the row keeps its height.
         note.setText(words);
         note.setTextColor(AirUi.color(context, kind == AirGroupModel.InviteNote.NONE ? R.color.kq_live
                                                                                       : R.color.kq_ink_3));
-        String spoken = candidate.name + ", " + words;
-        if (now && kind != AirGroupModel.InviteNote.NONE)
+        String spoken = words.isEmpty() ? candidate.name : candidate.name + ", " + words;
+        if (dot && kind != AirGroupModel.InviteNote.NONE)
         {
             spoken += ", " + context.getString(R.string.air_reach_live);
         }
@@ -147,18 +152,20 @@ final class AirInviteRow
         return true;
     }
 
-    /** Under the name: why they are not offered, that the invitation waits for them, or "online". */
-    private static int noteText(final AirGroupModel.InviteNote kind)
+    /** Under the name: why they are not offered, that the invitation waits for them, "online", or approximately. */
+    private String noteText(final AirGroupModel.InviteNote kind)
     {
         switch (kind)
         {
             case ALREADY_MEMBER:
-                return R.string.air_invite_already_member;
+                return context.getString(R.string.air_invite_already_member);
             case WHEN_ONLINE:
-                return R.string.air_invite_when_online;
+                return context.getString(R.string.air_invite_when_online);
+            case APPROXIMATE:
+                return word == null ? "" : context.getString(word.text);
             case NONE:
             default:
-                return R.string.air_reach_live;
+                return context.getString(R.string.air_reach_live);
         }
     }
 

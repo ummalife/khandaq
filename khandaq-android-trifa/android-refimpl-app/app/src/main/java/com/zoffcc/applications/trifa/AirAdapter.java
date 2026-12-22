@@ -652,7 +652,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
         /**
          * An invitation names the group and the contact who invites; while they are offline it says that
-         * joining waits for them, since toxcore joins through them (E12).
+         * joining waits for them, since toxcore joins through them (E12). KHANDAQ (PRS-02): not of a contact whose
+         * presence shows approximately: Join says it, once it is tapped.
          */
         private void bindInvite(final Context context, final AirModel.Request next)
         {
@@ -665,7 +666,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             message.setVisibility(next.groupName.isEmpty() ? View.GONE : View.VISIBLE);
 
             String line = context.getString(R.string.air_invite_from_format, NameRules.isolate(next.inviterName));
-            if (!next.inviterOnline)
+            if (next.saysInviterAway())
             {
                 line = line + " " + context.getString(R.string.air_invite_wait_format, NameRules.isolate(next.inviterName));
             }
@@ -1102,6 +1103,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                         body.setText(R.string.air_empty_no_online_body);
                         action.setText(R.string.air_empty_show_all);
                         break;
+                    case PRESENCE_HIDDEN:
+                        // KHANDAQ (PRS-02): why it is empty is our own setting, which the button opens.
+                        title.setText(R.string.air_empty_presence_hidden_title);
+                        body.setText(R.string.air_empty_presence_hidden_body);
+                        action.setText(R.string.air_empty_presence_hidden_open);
+                        break;
                     case NOTHING_YET:
                         title.setText(R.string.air_empty_nothing_title);
                         body.setText(R.string.air_empty_nothing_body);
@@ -1158,6 +1165,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 return R.drawable.kq_ic_users;
             case PRESENCE_UNKNOWN:
                 return R.drawable.kq_ic_network;
+            case PRESENCE_HIDDEN:
+                // The glyph of the setting it speaks of (Settings, Privacy).
+                return R.drawable.kq_ic_circle_dot;
             case NOTHING_YET:
             default:
                 return R.drawable.kq_ic_messages_square;

@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">የንባብ ማረጋገጫዎችን ላክ</string>
     <string name="air_privacy_read_receipts_note">ሲጠፋ ሌሎች መልእክቶቻቸውን እንዳነበቡ አያዩም።</string>
     <string name="air_privacy_typing">እየጻፍኩ መሆኔን አሳይ</string>
+    <string name="air_privacy_online_seen">መስመር ላይ መሆኔን ማን ያያል</string>
+    <string name="air_privacy_online_seen_everyone">ሁሉም ሰው</string>
+    <string name="air_privacy_online_seen_contacts">እውቂያዎቼ</string>
+    <string name="air_privacy_online_seen_nobody">ማንም</string>
+    <string name="air_privacy_online_seen_note">የእውቂያዎችዎ እና የቡድን አባላትዎ የKhandaq መተግበሪያዎች መስመር ላይ መሆንዎን አያሳዩም። እውቂያዎችዎ ግን መልእክቶቻቸው መቼ እንደሚደርሱዎት አሁንም ያያሉ፤ የቆዩ የKhandaq ስሪቶች እና ሌሎች የTox መተግበሪያዎችም አሁንም ሊያሳዩት ይችላሉ። ይህ የጋራ ነው፦ እርስዎም የደበቁባቸው ሰዎች መቼ መስመር ላይ እንደሆኑ አያዩም።</string>
     <string name="air_settings_language_system">እንደ ስርዓቱ</string>
     <string name="air_settings_data_storage">ውሂብ እና ማከማቻ</string>
     <string name="air_settings_calls">ጥሪዎች</string>

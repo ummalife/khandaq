@@ -52,7 +52,7 @@ final class AirMemberRows
             this.member = member;
             this.photo = photo;
             dot = AirPresence.dot(member.self ? AirPresence.Tile.OWN : AirPresence.Tile.MEMBER, member.online,
-                                  AirConversationModel.nodeOnline(ownNode));
+                                  AirConversationModel.nodeOnline(ownNode), member.approximate);
             opens = inTox && !member.self && !member.publicKey.isEmpty();
         }
     }
@@ -223,7 +223,7 @@ final class AirMemberRows
                                  : member.name;
             name.setText(title);
             presence.setText(AirGroupPanel.presenceLine(context, member, nowMs));
-            presence.setTextColor(AirUi.color(context, member.online ? R.color.kq_live : R.color.kq_ink_3));
+            presence.setTextColor(AirUi.color(context, member.showsOnline() ? R.color.kq_live : R.color.kq_ink_3));
             // None when toxcore did not say.
             final String roleName = AirGroupModel.isKnownRole(member.role)
                                     ? AirGroupPanel.roleName(context, member.role) : "";

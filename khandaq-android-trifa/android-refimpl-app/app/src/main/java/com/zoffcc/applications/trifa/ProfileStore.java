@@ -92,6 +92,13 @@ final class ProfileStore
         {
             opener.open(path, null);
         }
+        if (cameFromFile(context, newProfile))
+        {
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rules 2 and 3): before toxcore starts, and before the
+            // first row is drawn.
+            HelperFriend.forget_last_seen_dates();
+            OnlineAsks.profileImported();
+        }
         String choice = ProfileAppearance.SYSTEM;
         try
         {
@@ -108,6 +115,18 @@ final class ProfileStore
             Log.w(TAG, "appearance not read: " + e.getMessage());
         }
         return new Opened(key, newProfile, choice);
+    }
+
+    /**
+     * Whether the profile opened here came from a file since its last start: a backup or a Tox save took the place of
+     * the one before (PREF_IDENTITY_REANCHOR_ONCE stands until its identity loads), or a Tox save was moved in at the
+     * first start, or into the second space: it is there before the first database of the profile is.
+     */
+    private static boolean cameFromFile(@NonNull final Context context, final boolean newProfile)
+    {
+        return (newProfile && new File(Spaces.savedataDir(context), "savedata.tox").length() > 0)
+               || PreferenceManager.getDefaultSharedPreferences(context)
+                                   .getBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, false);
     }
 
     /** What global_font_size kept, the index of an old text size as a string; null when nothing or not a string. */

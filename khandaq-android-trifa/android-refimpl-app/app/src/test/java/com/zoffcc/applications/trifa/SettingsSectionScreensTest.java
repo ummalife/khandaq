@@ -212,9 +212,14 @@ public class SettingsSectionScreensTest
         // KHANDAQ (task 31): the default timer of auto-delete after Show that I'm typing, Apply to chats under it.
         // KHANDAQ (redesign v2, C11): the kit's card of the two switches, the note of the receipts under it, then the
         // timer's card; the kit's glyphs on Password and PIN and on Blocked.
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): Who sees that I'm online between them, on a card
+        // of its own for its note.
         assertTrue(privacy.contains("AirScreenKit.addSection(sectionTop, null, "
                                     + "getString(R.string.air_privacy_read_receipts_note), "
                                     + "AirScreenKit.plateOf(context, readReceipts, typing)); "
+                                    + "AirScreenKit.addSection(sectionTop, null, "
+                                    + "getString(R.string.air_privacy_online_seen_note), "
+                                    + "AirScreenKit.plateOf(context, onlineSeenByRow(context))); "
                                     + "AirScreenKit.addSection(sectionTop, null, null, "
                                     + "AirScreenKit.plateOf(context, autoDelete, applyToChats));"));
         assertFalse(privacy.contains("readReceipts.detail("));

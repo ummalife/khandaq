@@ -109,6 +109,9 @@
     <string name="air_empty_no_favorites_body">Označite razgovor u njegovom meniju i pojavit će se ovdje.</string>
     <string name="air_empty_no_online_title">Niko nije na mreži</string>
     <string name="air_empty_no_online_body">Kontakti se ovdje pojavljuju dok su na mreži.</string>
+    <string name="air_empty_presence_hidden_title">Ne vidite ko je na mreži</string>
+    <string name="air_empty_presence_hidden_body">U postavci „Ko vidi da sam na mreži“ odabrali ste „Niko“. To je obostrano: ni vi ne vidite ko je na mreži.</string>
+    <string name="air_empty_presence_hidden_open">Otvori postavku</string>
     <string name="air_empty_show_all">Prikaži sve razgovore</string>
     <string name="air_request_declined">Zahtjev je odbijen</string>
     <string name="air_undo">Poništi</string>
@@ -132,6 +135,10 @@
         <item quantity="other">van mreže %1$d dana</item>
     </plurals>
     <string name="air_presence_away_long">van mreže duže od sedmice</string>
+    <string name="air_seen_recently">na mreži nedavno</string>
+    <string name="air_seen_week">na mreži u posljednjoj sedmici</string>
+    <string name="air_seen_month">na mreži u posljednjem mjesecu</string>
+    <string name="air_seen_long_ago">na mreži davno</string>
     <string name="air_path_relay">relej</string>
     <string name="air_day_today">Danas</string>
     <string name="air_day_yesterday">Jučer</string>

@@ -115,6 +115,9 @@
     <string name="air_empty_no_favorites_body">Отметьте чат в его меню, и он будет здесь.</string>
     <string name="air_empty_no_online_title">Никого нет в сети</string>
     <string name="air_empty_no_online_body">Здесь появляются контакты, пока они в сети.</string>
+    <string name="air_empty_presence_hidden_title">Вам не видно, кто в сети</string>
+    <string name="air_empty_presence_hidden_body">В настройке «Кто видит, что я в сети» выбрано «Никто». Это взаимно: вы тоже не видите, кто в сети.</string>
+    <string name="air_empty_presence_hidden_open">Открыть настройку</string>
     <string name="air_empty_show_all">Показать все чаты</string>
     <string name="air_request_declined">Запрос отклонён</string>
     <string name="air_undo">Отменить</string>
@@ -144,6 +147,10 @@
         <item quantity="other">не в сети %1$d дня</item>
     </plurals>
     <string name="air_presence_away_long">не в сети больше недели</string>
+    <string name="air_seen_recently">был(а) недавно</string>
+    <string name="air_seen_week">был(а) на этой неделе</string>
+    <string name="air_seen_month">был(а) в этом месяце</string>
+    <string name="air_seen_long_ago">был(а) давно</string>
     <string name="air_path_relay">ретранслятор</string>
     <string name="air_day_today">Сегодня</string>
     <string name="air_day_yesterday">Вчера</string>

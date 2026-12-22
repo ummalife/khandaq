@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">কোনো চ্যাটের মেনু থেকে সেটিকে চিহ্নিত করুন, তা এখানে দেখা যাবে।</string>
     <string name="air_empty_no_online_title">কেউ অনলাইনে নেই</string>
     <string name="air_empty_no_online_body">কন্টাক্টরা যতক্ষণ অনলাইনে থাকে, ততক্ষণ এখানে দেখা যায়।</string>
+    <string name="air_empty_presence_hidden_title">কে অনলাইনে আছে, আপনি দেখতে পান না</string>
+    <string name="air_empty_presence_hidden_body">“আমি অনলাইনে আছি তা কে দেখবে”-তে আপনি “কেউ না” বেছে নিয়েছেন। এটি পারস্পরিক: কে অনলাইনে আছে, আপনিও দেখতে পান না।</string>
+    <string name="air_empty_presence_hidden_open">সেটিং খুলুন</string>
     <string name="air_empty_show_all">সব চ্যাট দেখান</string>
     <string name="air_request_declined">অনুরোধ প্রত্যাখ্যান করা হয়েছে</string>
     <string name="air_undo">পূর্বাবস্থায় ফেরান</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d দিন ধরে অফলাইনে</item>
     </plurals>
     <string name="air_presence_away_long">এক সপ্তাহের বেশি সময় ধরে অফলাইনে</string>
+    <string name="air_seen_recently">সম্প্রতি অনলাইনে ছিলেন</string>
+    <string name="air_seen_week">এক সপ্তাহের মধ্যে অনলাইনে ছিলেন</string>
+    <string name="air_seen_month">এক মাসের মধ্যে অনলাইনে ছিলেন</string>
+    <string name="air_seen_long_ago">অনেক আগে অনলাইনে ছিলেন</string>
     <string name="air_path_relay">রিলে</string>
     <string name="air_day_today">আজ</string>
     <string name="air_day_yesterday">গতকাল</string>

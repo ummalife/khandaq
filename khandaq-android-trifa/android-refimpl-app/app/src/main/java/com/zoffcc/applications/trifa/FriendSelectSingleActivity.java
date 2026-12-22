@@ -45,6 +45,7 @@ import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupPeerDB;
 
 import java.lang.ref.WeakReference;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -307,6 +308,8 @@ public class FriendSelectSingleActivity extends ListActivity
      * group to invite to is left out, the contacts (online ones, or all with {@code offline} 1) as their rows read
      * (FriendSelectSingle.as_read) with their relays, then the groups with {@code ngc_groups} 1, after the saved chat
      * when {@code favorites} names it. Empty when there is nothing to choose. The main thread made this read before.
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rules 5 and 8): neither the place of somebody whose presence
+     * shows approximately nor their being there tells whether they are connected.
      */
     static List<FriendSelectSingle> read_rows(final int offline, final int ngc_groups, @Nullable final String favorites,
                                               @Nullable final String exclude_group_id)
@@ -338,30 +341,13 @@ public class FriendSelectSingleActivity extends ListActivity
         List<com.zoffcc.applications.sorm.FriendList> fl = null;
         try
         {
-            if (offline == 1)
-            {
-                fl = orma.selectFromFriendList().
-                        is_relayNotEq(true).
-                        orderByTOX_CONNECTION_on_offDesc().
-                        orderByNotification_silentAsc().
-                        orderByLast_online_timestampDesc().
-                        toList();
-            }
-            else
-            {
-                fl = orma.selectFromFriendList().
-                        is_relayNotEq(true).
-                        TOX_CONNECTION_realNotEq(0).
-                        orderByTOX_CONNECTION_on_offDesc().
-                        orderByNotification_silentAsc().
-                        orderByLast_online_timestampDesc().
-                        toList();
-            }
-
-            if (fl == null)
-            {
-                fl = new ArrayList<>();
-            }
+            fl = orma.selectFromFriendList().
+                    is_relayNotEq(true).
+                    orderByTOX_CONNECTION_on_offDesc().
+                    orderByNotification_silentAsc().
+                    orderByLast_online_timestampDesc().
+                    toList();
+            fl = (fl == null) ? new ArrayList<>() : offered(fl, offline == 1);
 
             if (ngc_groups == 0 && fl.size() < 1)
             {
@@ -603,6 +589,32 @@ public class FriendSelectSingleActivity extends ListActivity
         }
         choosable.addAll(members);
         return choosable;
+    }
+
+    /**
+     * KHANDAQ (PRS-02): the contacts of {@code read} the list offers, all or those online, in their order; somebody
+     * whose presence shows approximately always, after the rest by name.
+     */
+    private static List<FriendList> offered(final List<FriendList> read, final boolean all)
+    {
+        final List<FriendList> exact = new ArrayList<>();
+        final List<FriendList> approximate = new ArrayList<>();
+        for (final FriendList f : read)
+        {
+            if (AirRepository.contactApproximate(f.tox_public_key_string))
+            {
+                approximate.add(f);
+            }
+            else if (all || (f.TOX_CONNECTION_real != 0))
+            {
+                exact.add(f);
+            }
+        }
+        final Collator collator = Collator.getInstance();
+        collator.setStrength(Collator.SECONDARY);
+        approximate.sort((left, right) -> collator.compare(row_name(left), row_name(right)));
+        exact.addAll(approximate);
+        return exact;
     }
 
     /** The name a contact's row shows: their alias, else their name, cleaned (docs/NAMES.md §5.4). */

@@ -918,14 +918,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
      * KHANDAQ (inbox #81): the group the person is online in while they are not linked to us, the first such in the
      * order of the chat list (AirConversationModel.groupSeenIn); empty when there is none. Only a member behind the
      * contact (the exchange of IDs through a group) counts: a contact made by ID or QR has none, and costs one read.
-     * It asks toxcore and the database, so it runs on the worker only.
+     * It asks toxcore and the database, so it runs on the worker only. KHANDAQ (PRS-02, docs/DESIGN-online-badge.md
+     * 12.6, rule 4): only while neither they nor the member who stands for them there is approximate.
      */
     private static String readGroupSeen(final Context context, final String key, final AirModel.Reach reach)
     {
         // The profile closed: toxcore has no groups to ask (the screen goes with it). KHANDAQ (UX-1, NET-01): our own
         // node not online, nobody is known to be online in a group either.
         if (reach.isLive() || reach.kind == AirModel.Reach.Kind.OWN_NODE || !TrifaToxService.is_tox_started
-            || TrifaToxService.orma == null)
+            || TrifaToxService.orma == null || reach.approximate)
         {
             return "";
         }
@@ -945,7 +946,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 final boolean connected = MainActivity.tox_group_is_connected(groupNum)
                         == TRIFAGlobals.TOX_GROUP_CONNECTION_STATUS.TOX_GROUP_CONNECTION_STATUS_CONNECTED.value;
                 boolean online = false;
-                if (connected)
+                if (connected && AirPresence.named(OnlineAsks.setting(), OnlineAsks.contactAsks(key),
+                                                   OnlineAsks.memberAsks(member.groupId, member.memberKey)))
                 {
                     final long peerId = MainActivity.tox_group_peer_by_public_key(groupNum, member.memberKey);
                     online = peerId >= 0 && HelperGroup.is_group_peer_online(
@@ -1156,6 +1158,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                                      : online != before.reach.isLive();
         final boolean nameChanged = before == null ? !TextUtils.equals(AirTranscript.personName, next.name)
                                                    : !next.name.equals(before.name);
+        // KHANDAQ (PRS-02): the files of theirs that wait or stopped say it in other words.
+        final boolean shownChanged = before != null && before.reach.approximate != next.reach.approximate;
         AirTranscript.personKey = publicKey;
         AirTranscript.personName = next.name;
         AirTranscript.personOnline = online;
@@ -1189,7 +1193,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             // The log takes the tray's texts back, or hands them to it, and our marks follow the person.
             reloadLog();
         }
-        else if (nameChanged && !reloaded)
+        else if ((nameChanged || shownChanged) && !reloaded)
         {
             refreshEntries();
         }
@@ -1270,12 +1274,13 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
         // KHANDAQ (redesign v2, PRS-01, docs/DESIGN-online-badge.md section 3): "online" in live, every other line in
         // ink-2; and while the person is online (typing too) the dot on the photo, with the words. The tile is hidden
-        // from TalkBack, so the presence is said once, in the title.
+        // from TalkBack, so the presence is said once, in the title. KHANDAQ (PRS-02): somebody whose presence shows
+        // approximately may be typing, for that has a switch of its own, and still has no dot.
         final AirConversationModel.PresenceLine.Kind kind = line == null ? null : line.kind;
         presence.setTextColor(AirUi.color(activity, kind == AirConversationModel.PresenceLine.Kind.ONLINE
                                                     ? R.color.kq_live : R.color.kq_ink_2));
         tile.setPresence(kind == AirConversationModel.PresenceLine.Kind.ONLINE
-                         || kind == AirConversationModel.PresenceLine.Kind.TYPING,
+                         || (kind == AirConversationModel.PresenceLine.Kind.TYPING && !s.reach.approximate),
                          AirUi.color(activity, R.color.kq_surface), presenceBound);
         presenceBound = true;
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): a small timer at the picture while the chat's
@@ -1385,6 +1390,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 return activity.getString(R.string.air_reach_connecting);
             case AWAY:
                 return awayText(line.away);
+            case APPROXIMATE:
+                return activity.getString(line.word.text);
             case IN_GROUP:
                 return activity.getString(R.string.air_presence_in_group_format, NameRules.isolate(line.group));
             case EMPTY:
@@ -2801,6 +2808,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 linkText = activity.getString(R.string.air_dossier_link_none);
                 break;
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): the approximate words, none while our own node is not
+        // online.
+        final AirPresence.Word word = reach.word();
+        final String approximately = !reach.approximate ? null : word == null ? "" : activity.getString(word.text);
         final StringBuilder statusLines = new StringBuilder(s.ownName);
         if (!s.status.isEmpty())
         {
@@ -2820,7 +2831,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ContactIds.Copy copy = ContactIds.copyFor(publicKey, s.address);
         showDossierAutoDelete();
         return new AirDossier.Content(s.name, statusLines.toString(), AirModel.Tone.index(publicKey), s.photo, link,
-                                      linkText, notifications, s.mutedUntil, s.chatSound, verification, s.verifiedMs > 0L, publicKey,
+                                      approximately, linkText, notifications, s.mutedUntil, s.chatSound, verification,
+                                      s.verifiedMs > 0L, publicKey,
                                       activity.getString(copy.label()), !copy.wholeId,
                                       AirWallpapers.dossierValue(activity, ProfileAppearance.chatBackground(publicKey)));
     }

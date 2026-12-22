@@ -61,10 +61,11 @@ public class SenderCancelledFileTest
         final int failed = apply.indexOf("case FAILED:");
         assertTrue(failed >= 0);
         final String branch = bare(apply.substring(failed, apply.indexOf("case DONE:", failed)));
-        // First, before the sender being offline: a cancelled file does not come when they are back.
+        // First, before the sender being offline: a cancelled file does not come when they are back. KHANDAQ (PRS-02):
+        // offline as shown, so that of somebody approximate it says nothing before a tap.
         assertTrue(branch, branch.startsWith("caseFAILED:if(!outgoing&&m.ft_cancelled_there)"
                                              + "{e.note=context.getString(R.string.air_file_cancelled_there);}"
-                                             + "elseif(!outgoing&&!online)"));
+                                             + "elseif(!outgoing&&!shownOnline)"));
     }
 
     @Test

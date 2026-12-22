@@ -80,7 +80,9 @@ public class AirOwnNodeListTest
         assertTrue(repository.contains("return new Data(entries, requests, network, name,"));
 
         final String fragment = read(JAVA + "AirFragment.java");
-        assertTrue(fragment.contains("filter, needle, current.network);"));
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): and the setting it was read with.
+        assertTrue(fragment.contains("filter, needle, current.network,"));
+        assertTrue(fragment.replaceAll("\\s+", "").contains("filter,needle,current.network,current.seenBy);"));
 
         final String adapter = read(JAVA + "AirAdapter.java");
         final String headings = between(adapter, "private int sectionTitle(", "final class RequestHolder");

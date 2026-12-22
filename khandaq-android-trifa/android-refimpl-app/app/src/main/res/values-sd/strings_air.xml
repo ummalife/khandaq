@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">ڪنهن چيٽ کي ان جي مينيو مان نشان لڳايو، ته اها هتي هوندي.</string>
     <string name="air_empty_no_online_title">ڪوبه آن لائين ناهي</string>
     <string name="air_empty_no_online_body">رابطا جيستائين آن لائين هجن، هتي نظر اچن ٿا.</string>
+    <string name="air_empty_presence_hidden_title">اوهان کي نظر نٿو اچي ته ڪير آن لائين آهي</string>
+    <string name="air_empty_presence_hidden_body">“منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو” ۾ اوهان “ڪوبه نه” چونڊيو آهي. هي ٻه طرفو آهي: اوهان کي به نظر نٿو اچي ته ڪير آن لائين آهي.</string>
+    <string name="air_empty_presence_hidden_open">سيٽنگ کوليو</string>
     <string name="air_empty_show_all">سڀ چيٽون ڏيکاريو</string>
     <string name="air_request_declined">درخواست رد ٿي وئي</string>
     <string name="air_undo">واپس وٺو</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d ڏينهن کان آف لائين</item>
     </plurals>
     <string name="air_presence_away_long">آف لائين، هفتي کان وڌيڪ</string>
+    <string name="air_seen_recently">آخري ڀيرو آن لائين: تازو ئي</string>
+    <string name="air_seen_week">آخري ڀيرو آن لائين: هڪ هفتي اندر</string>
+    <string name="air_seen_month">آخري ڀيرو آن لائين: هڪ مهيني اندر</string>
+    <string name="air_seen_long_ago">آخري ڀيرو آن لائين: گھڻو اڳ</string>
     <string name="air_path_relay">وچولو</string>
     <string name="air_day_today">اڄ</string>
     <string name="air_day_yesterday">ڪالهه</string>

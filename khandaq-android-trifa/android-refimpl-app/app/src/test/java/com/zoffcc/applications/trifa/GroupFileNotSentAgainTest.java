@@ -62,8 +62,9 @@ public class GroupFileNotSentAgainTest
         // sentence says it, and "did not send it again" still comes first in what is shown (TheirFileBeforeBytesTest).
         final int stopped = entry.indexOf("e.state=State.FAILED;sayFailed(context,e);");
         final int why = entry.indexOf("e.note=stoppedText(context,LargeFileRules.stoppedNote(", stopped);
-        final int named = entry.indexOf("HelperGroup.is_group_message_sender_online(m)),"
-                                        + "groupSenderInSentence(context,m));", why);
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender approximate, as of one online.
+        final int named = entry.indexOf("AirPresence.offeredAsOnline(HelperGroup.is_group_message_sender_online(m),"
+                                        + "approximate)),groupSenderInSentence(context,m));", why);
         final int notSentAgain = entry.indexOf("if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,"
                                                + "m.msg_id_hash)){e.note=context.getString("
                                                + "R.string.air_file_not_sent_again_format,"

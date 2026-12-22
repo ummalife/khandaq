@@ -354,8 +354,8 @@ public class NamesDisplayTest
         assertEquals("Book club night", HelperGroup.group_list_title("Book" + RLO + " club\nnight", null, gid));
         assertEquals("Reading circle", HelperGroup.group_list_title("\u2067\u200b", "Reading\u2028circle", gid));
         assertEquals("64077ffa", HelperGroup.group_list_title(RLO, "\u2066", gid));
-        final AirModel.Request invite = AirModel.Request.invite("1", ISA_A, "Gr" + RLO + "oup\nX", "Isa", false, "",
-                                                                0L);
+        final AirModel.Request invite = AirModel.Request.invite("1", ISA_A, "Gr" + RLO + "oup\nX", "Isa", false,
+                                                                false, "", 0L);
         assertEquals("Group X", invite.groupName);
     }
 

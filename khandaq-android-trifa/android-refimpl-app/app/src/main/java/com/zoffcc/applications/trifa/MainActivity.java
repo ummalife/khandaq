@@ -3369,9 +3369,10 @@ public class MainActivity extends KqActivity
             // docs/LARGE-FILES.md section 10). Not registered, toxcore dropped it here: an Android sender never
             // answered Download again, from any client, and the entry there said it was not sent again (walk 9).
             last_res = tox_callback_friend_lossless_packet_per_pktid(FileReoffer.PKT_REOFFER);
+            // KHANDAQ (PRS-02): and whether a contact asks not to be shown online (163, OnlineSeenBy).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(OnlineSeenBy.PKT_CONTACT);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 164, 165, 166, 184-191, last_res="
-                                              + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161-166, 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -6082,6 +6083,10 @@ public class MainActivity extends KqActivity
                     // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): 190/04 first of the packets of the connection, this
                     // phone wakes a route address; what the friend says picks the address it is given (PushRoutes).
                     PushRoutes.friendOnline(friend_number, f.tox_public_key_string);
+                    // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1): and that we ask not to be shown online, or
+                    // no longer do: until it comes, their app shows what it had.
+                    OnlineAskSender.onConnectionChanged(friend_number, f.tox_public_key_string,
+                                                        f.TOX_CONNECTION_real, a_TOX_CONNECTION);
                     // update and save this friends TOX CAPABILITIES
                     long friend_capabilities = tox_friend_get_capabilities(friend_number);
                     // HelperGeneric.logI(TAG, "" + get_friend_name_from_num(friend_number) + " friend_capabilities: " + friend_capabilities + " decoded:" + TOX_CAPABILITY_DECODE_TO_STRING(TOX_CAPABILITY_DECODE(friend_capabilities)) + " " + (1L << 63L));
@@ -6248,6 +6253,9 @@ public class MainActivity extends KqActivity
                 {
                     // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P3): its 10 s to send 190/04 end with the link.
                     PushRoutes.friendOffline(f.tox_public_key_string);
+                    // KHANDAQ (PRS-02): a packet of ours toxcore refused until now goes at their next connection.
+                    OnlineAskSender.onConnectionChanged(friend_number, f.tox_public_key_string,
+                                                        f.TOX_CONNECTION_real, a_TOX_CONNECTION);
                     // HelperGeneric.logI(TAG, "friend_connection_status:friend:" + friend_number + ":went offline");
                     // TODO: stop any active calls to/from this friend
                     try
@@ -6328,6 +6336,9 @@ public class MainActivity extends KqActivity
             }
 
             HelperGeneric.update_friend_connection_status_helper(a_TOX_CONNECTION, f, false);
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rules 2 and 6): while they are connected they alone
+            // decide how the members they stand behind are shown: the groups open now read it again.
+            AirMemberPresence.contactLinkChanged(f.tox_public_key_string);
 
             // update connection status bar color on calling activity
             if (friend_number == tox_friend_by_public_key__wrapper(Callstate.friend_pubkey))
@@ -6685,6 +6696,12 @@ public class MainActivity extends KqActivity
             {
                 // KHANDAQ (29.11.2026): the friend's whole ID, what Copy on them puts (DESIGN-contact-ids.md)
                 ContactIds.onPacket(friend_number, data, length);
+            }
+            else if (data[0] == (byte) OnlineSeenBy.PKT_CONTACT)
+            {
+                // KHANDAQ (PRS-02): the friend asks not to be shown online, or no longer does
+                // (docs/DESIGN-online-badge.md 12.1)
+                OnlineAsks.onPacket(friend_number, data, length);
             }
             else if (data[0] == (byte) AutoDelete.PKT_TIMER)
             {
@@ -9167,6 +9184,9 @@ public class MainActivity extends KqActivity
         {
             return;
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2, rule 2): before anything else of the join: until it comes,
+        // the member's app shows us online.
+        OnlineAskSender.memberJoined(group_number, peer_id);
         HelperGeneric.logI(TAG, "group_peer_join_cb:group_number=" + group_number + " peer_id=" + peer_id
                 + " id=" + tox_group_by_groupnum__wrapper(group_number));
 
@@ -9185,10 +9205,15 @@ public class MainActivity extends KqActivity
         {
             peer_role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
         }
+        // KHANDAQ (PRS-02): asked before the join is written: the row of the member tells whether they were known here.
+        final boolean tells_presence = HelperGroup.join_tells_presence(temp_group_identifier, group_peer_pubkey);
         update_group_messages_peer_role(temp_group_identifier, group_peer_pubkey, peer_role);
         HelperGroup.record_group_peer_on_join(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         HelperGroup.on_group_members_changed(temp_group_identifier);
-        HelperGroup.notify_group_peer_joined(group_number, peer_id);
+        if (!tells_presence)
+        {
+            HelperGroup.notify_group_peer_joined(group_number, peer_id);
+        }
         // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
         NewMemberHistorySetting.onPeerJoined(group_number, peer_id);
         NewMemberHistoryClient.onPeersChanged(group_number);
@@ -9546,6 +9571,14 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2, rule 5): a member asks not to be shown online, or no
+        // longer
+        // does. Before the mute check: a member muted or hidden here stays in the member list with their presence.
+        if (OnlineAsks.onMemberPacket(group_number, peer_id, data, length))
+        {
+            return;
+        }
+
         // KHANDAQ (inbox #137): the founder's setting History for new members, said to the whole group (02 66).
         if (NewMemberHistory.is(data, length, NewMemberHistory.PKT_SETTING))
         {
@@ -9781,6 +9814,13 @@ public class MainActivity extends KqActivity
         }
         catch(Exception e)
         {
+        }
+
+        // KHANDAQ (PRS-02): what the member asks of who sees them online, as toxcore says we joined to them, or they to
+        // us: it may come before that. Before the mute check, as above.
+        if (OnlineAsks.onMemberPacket(group_number, peer_id, data, length))
+        {
+            return;
         }
 
         // KHANDAQ (docs/GROUP-PHOTO.md): the group's photo, 02 6A to 02 6C, before the mute check (rule 14), and
@@ -10087,6 +10127,20 @@ public class MainActivity extends KqActivity
         {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): Settings on Privacy, where "Who sees that I'm online" stands:
+     * the button of the empty filter Online while Nobody is chosen there.
+     */
+    void openPrivacySettings()
+    {
+        if (settingsFragment != null)
+        {
+            // Before the switch, which takes the title and the up arrow of the bar from the open section.
+            settingsFragment.openSection(SettingsSection.PRIVACY);
+        }
+        switchMainTab(R.id.bottom_nav_settings);
     }
 
     void exit_application_from_menu()

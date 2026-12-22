@@ -103,6 +103,9 @@
     <string name="air_empty_no_favorites_body">Tandai sembang dalam menunya dan ia akan berada di sini.</string>
     <string name="air_empty_no_online_title">Tiada sesiapa dalam talian</string>
     <string name="air_empty_no_online_body">Kenalan dipaparkan di sini semasa mereka dalam talian.</string>
+    <string name="air_empty_presence_hidden_title">Anda tidak melihat siapa yang dalam talian</string>
+    <string name="air_empty_presence_hidden_body">Dalam “Siapa yang melihat saya dalam talian” anda memilih “Tiada sesiapa”. Ini berlaku dua hala: anda juga tidak melihat siapa yang dalam talian.</string>
+    <string name="air_empty_presence_hidden_open">Buka tetapan</string>
     <string name="air_empty_show_all">Tunjukkan semua sembang</string>
     <string name="air_request_declined">Permintaan ditolak</string>
     <string name="air_undo">Buat asal</string>
@@ -120,6 +123,10 @@
         <item quantity="other">luar talian selama %1$d hari</item>
     </plurals>
     <string name="air_presence_away_long">luar talian lebih daripada seminggu</string>
+    <string name="air_seen_recently">kali terakhir dilihat baru-baru ini</string>
+    <string name="air_seen_week">kali terakhir dilihat dalam seminggu</string>
+    <string name="air_seen_month">kali terakhir dilihat dalam sebulan</string>
+    <string name="air_seen_long_ago">kali terakhir dilihat lama dahulu</string>
     <string name="air_path_relay">geganti</string>
     <string name="air_day_today">Hari ini</string>
     <string name="air_day_yesterday">Semalam</string>

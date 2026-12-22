@@ -138,16 +138,19 @@ public class AirNewContactKitTest
         assertTrue(source.contains("showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);"));
         assertTrue(source.contains("showSent(sent, savedInstanceState.getString(STATE_SENT_ID), false);"));
         assertTrue(source.contains("outState.putString(STATE_SENT_ID, sentId);"));
-        // Done at the foot, closing the screen as before; the title said to TalkBack as before.
+        // Done at the foot, closing the screen as before; the title said to TalkBack as before, as the title of the
+        // page's pane since accessibility A (docs/SPOKEN.md, SpokenWiringTest).
         assertTrue(sent.contains("done.setOnClickListener(v -> finish());"));
         assertTrue(sent.contains("bottom.addView(done, AirScreenKit.matchWidth());"));
-        assertTrue(sent.contains("sentTitle.announceForAccessibility(getString(R.string.air_nc_sent_title));"));
+        assertTrue(sent.contains("ViewCompat.setAccessibilityPaneTitle(column, "
+                                 + "getString(R.string.air_nc_sent_title));"));
         // Once they accept: their tile with the dot of someone online, the same words and announcement; no path.
         final String watch = method(source, "private void watchFriend()");
         assertTrue(watch.contains("showAcceptedTile(name);"));
         assertTrue(watch.contains("getString(R.string.air_nc_path_live_format, NameRules.isolate(name))"));
         assertTrue(watch.contains("sentTitle.setText(R.string.air_nc_accepted_title);"));
-        assertTrue(watch.contains("sentTitle.announceForAccessibility(getString(R.string.air_nc_accepted_title));"));
+        assertTrue(watch.contains("ViewCompat.setAccessibilityPaneTitle(column, "
+                                  + "getString(R.string.air_nc_accepted_title));"));
         final String tile = method(source, "private void showAcceptedTile(final String name)");
         assertTrue(tile.contains("tile.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(sentKey));"));
         assertTrue(tile.contains("tile.setPresence(true, AirUi.color(this, R.color.kq_bg), false);"));

@@ -1,0 +1,135 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (accessibility A, docs/SPOKEN.md section 5): each place that announced a change says it by the element that
+ * shows it. Unit tests run without the app's resources, so the screens are read in their sources; what each way sends
+ * a screen reader is SpokenOnceTest's and SpokenChangesTest's, the steps of the PIN PinStepSpeechTest's.
+ */
+public class SpokenWiringTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    private static String source(final String file)
+    {
+        return bare(read(JAVA + file));
+    }
+
+    @Test
+    public void the_plate_of_the_counter_says_a_failed_edit_as_it_shows_it()
+    {
+        final String preview = source("MediaSendPreviewActivity.java");
+        assertInOrder(preview, "counterView=findViewById(R.id.media_preview_counter);",
+                      "counterSpoken=newSpokenOnce(counterView);");
+        assertInOrder(body(preview, "privatevoidsayEditFailed()"), "counterView.setText(words);",
+                      "counterView.setVisibility(View.VISIBLE);", "counterSpoken.say(words);",
+                      "counterView.postDelayed(restoreCounter,AirComposerNotice.SHOW_MS);");
+    }
+
+    @Test
+    public void the_lines_at_send_say_their_words_as_they_show_them()
+    {
+        final String contact = source("AirNewContactActivity.java");
+        final String bar = body(contact, "privatevoidbuildSendBar()");
+        assertTrue(bar.contains("why=AirScreenKit.note(this,\"\");whySpoken=newSpokenOnce(why);"));
+        assertTrue(bar.contains("sendError.setVisibility(View.GONE);sendErrorSpoken=newSpokenOnce(sendError);"));
+        assertTrue(body(contact, "privatevoidfollowVerdict()").contains(
+                "why.setVisibility(View.VISIBLE);whySpoken.say(why.getText());"));
+        assertTrue(body(contact, "privatevoidsendRequest()").contains(
+                "sendError.setVisibility(View.VISIBLE);sendErrorSpoken.say(error);return;"));
+    }
+
+    @Test
+    public void the_page_of_a_request_is_said_by_its_pane()
+    {
+        final String contact = source("AirNewContactActivity.java");
+        final String sent = body(contact, "privatevoidshowSent(finalStringkey,@NullablefinalStringid,"
+                                          + "finalbooleananimated)");
+        assertTrue("as it comes in, as the announcement was", sent.contains(
+                "column.animate().alpha(1f).setDuration(AirUi.duration(this,R.integer.kq_dur_reveal)).start();"
+                + "ViewCompat.setAccessibilityPaneTitle(column,getString(R.string.air_nc_sent_title));}"));
+        assertTrue(body(contact, "privatevoidwatchFriend()").contains(
+                "if(first){ViewCompat.setAccessibilityPaneTitle(column,getString(R.string.air_nc_accepted_title));}"));
+    }
+
+    @Test
+    public void the_band_of_no_network_is_said_by_its_title_once_it_is_open()
+    {
+        final String band = source("AirNoNetworkBand.java");
+        assertTrue(body(band, "protectedvoidonFinishInflate()").contains("titleSpoken=newSpokenOnce(title);"));
+        final String present = body(band, "privatevoidpresent(finalNoNetworkNotice.Phasebefore,"
+                                          + "finalNoNetworkNotice.Phasenext,finalbooleanevent)");
+        assertInOrder(present, "if(next==HIDDEN){sayTitle=false;if(titleSpoken!=null){titleSpoken.end();}",
+                      "bind(next);", "sayTitle=sayTitle||(event&&(before==HIDDEN)&&coming);",
+                      "move(false,coming,moving);");
+        assertTrue("as it stands open, and not as it goes", body(band, "voidsettle()").contains(
+                "if(leaving){leaving=false;setVisibility(GONE);}elseif(sayTitle&&(titleSpoken!=null)){sayTitle=false;"
+                + "titleSpoken.say(getContext().getString(titleOf(words)));}"));
+        assertTrue("not later, with another change", body(band, "protectedvoidonDetachedFromWindow()").contains(
+                "sayTitle=false;"));
+    }
+
+    @Test
+    public void the_band_of_a_message_is_said_by_its_words_once_it_came_down()
+    {
+        assertTrue(source("AirBand.java").contains(
+                ".setInterpolator(newDecelerateInterpolator()).withEndAction(view::sayCome).start();"));
+        final String view = source("AirBandView.java");
+        assertInOrder(view, "words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);",
+                      "words.getChildAt(i).setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);",
+                      "wordsSpoken=newSpokenOnce(words);", "spoken=content.spoken(SpokenJoin.of(context));",
+                      "setContentDescription(spoken);");
+        assertTrue(view.contains("voidsayCome(){wordsSpoken.say(spoken);}"));
+        assertFalse("the words are an element", view.contains("NO_HIDE_DESCENDANTS"));
+    }
+
+    @Test
+    public void the_picture_a_person_moved_takes_the_focus_and_nothing_else_moves_it()
+    {
+        final String stage = source("AirCallStageController.java");
+        assertTrue(body(stage, "privatevoidswap()").endsWith(
+                "finalViewsmall=tiles.swapped()?remote:selfBox;"
+                + "small.performAccessibilityAction(AccessibilityNodeInfoCompat.ACTION_ACCESSIBILITY_FOCUS,null);}"));
+        assertEquals("the swap only", 1, count(stage, "ACTION_ACCESSIBILITY_FOCUS"));
+        // The swap is the person's tap on the small picture, never a change from the other side (unswap).
+        final Matcher swap = Pattern.compile("(?<![\\w.])swap\\(\\)").matcher(stage);
+        int calls = 0;
+        while (swap.find())
+        {
+            calls++;
+        }
+        assertEquals(1, calls);
+        assertTrue(stage.contains("small.setOnClickListener(v->swap());"));
+    }
+
+    @Test
+    public void the_state_line_of_a_call_says_connected_the_same_way()
+    {
+        final String speech = source("CallStateSpeech.java");
+        assertTrue(speech.contains("this.spoken=newSpokenOnce(line);"));
+        assertTrue(speech.contains("if(notUpShown){spoken.say(connected);}"));
+        assertFalse("no delegate of its own", speech.contains("AccessibilityDelegate"));
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+        {
+            n++;
+        }
+        return n;
+    }
+}

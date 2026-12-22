@@ -52,7 +52,8 @@ import static com.zoffcc.applications.trifa.NoNetworkNotice.Phase.NO_NETWORK;
  * <li>It is a row of the screen, so it pushes what is under it down and never covers the message field. It opens
  * in the layout time with its words coming down from under the header and closes in the state time; with reduced
  * motion it is there or gone at once and its words fade, 120 ms at most.</li>
- * <li>No sound and no vibration. TalkBack hears the title once, when the band comes.</li>
+ * <li>No sound and no vibration. TalkBack hears the title once, when the band comes: the title says it, once the
+ * band is open (docs/SPOKEN.md section 4).</li>
  * </ul>
  */
 public final class AirNoNetworkBand extends ViewGroup
@@ -90,6 +91,11 @@ public final class AirNoNetworkBand extends ViewGroup
     private int contentHeight = 0;
     /** The band of Saved Messages (setSavedNotes): its notes need no network. */
     private boolean savedNotes = false;
+    /** KHANDAQ (accessibility A): the title says the band once it came, as it stands open; the rest is not said. */
+    @Nullable
+    private SpokenOnce titleSpoken = null;
+    /** Whether the band came and its title is to be said as the band stands open (settle). */
+    private boolean sayTitle = false;
 
     public AirNoNetworkBand(@NonNull final Context context)
     {
@@ -167,6 +173,10 @@ public final class AirNoNetworkBand extends ViewGroup
         icon = findViewById(R.id.air_no_network_icon);
         title = findViewById(R.id.air_no_network_title);
         note = findViewById(R.id.air_no_network_note);
+        if (title != null)
+        {
+            titleSpoken = new SpokenOnce(title);
+        }
         if (content != null)
         {
             // TalkBack reads the band as one: the title, then what the messages do.
@@ -195,6 +205,8 @@ public final class AirNoNetworkBand extends ViewGroup
     {
         BANDS.remove(this);
         stopMotion();
+        // A title not said by now is not said later, with another change of the band.
+        sayTitle = false;
         super.onDetachedFromWindow();
     }
 
@@ -207,6 +219,11 @@ public final class AirNoNetworkBand extends ViewGroup
         final boolean moving = event && personSeesIt();
         if (next == HIDDEN)
         {
+            sayTitle = false;
+            if (titleSpoken != null)
+            {
+                titleSpoken.end();
+            }
             if ((getVisibility() == VISIBLE) && !leaving)
             {
                 move(true, false, moving);
@@ -216,15 +233,13 @@ public final class AirNoNetworkBand extends ViewGroup
         final boolean coming = (getVisibility() != VISIBLE) || leaving;
         final boolean newWords = next != words;
         bind(next);
+        // The title once, as the band comes; the rest is there for whoever moves to it. Said by the title as the band
+        // stands open (settle): while it opens, the words are still coming into sight.
+        sayTitle = sayTitle || (event && (before == HIDDEN) && coming);
         if (coming || newWords)
         {
             setVisibility(VISIBLE);
             move(false, coming, moving);
-        }
-        if (event && (before == HIDDEN) && coming)
-        {
-            // The title once, as the band comes; the rest is there for whoever moves to it.
-            announceForAccessibility(getContext().getString(titleOf(next)));
         }
     }
 
@@ -404,6 +419,11 @@ public final class AirNoNetworkBand extends ViewGroup
         {
             leaving = false;
             setVisibility(GONE);
+        }
+        else if (sayTitle && (titleSpoken != null))
+        {
+            sayTitle = false;
+            titleSpoken.say(getContext().getString(titleOf(words)));
         }
         requestLayout();
     }

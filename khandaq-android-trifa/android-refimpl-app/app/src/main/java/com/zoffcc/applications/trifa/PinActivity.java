@@ -1427,7 +1427,9 @@ public class PinActivity extends AirScreenActivity
         restRefusal();
         // KHANDAQ (accessibility, 22.12.2026): each step says its title. Only Repeat said it, so Change PIN went on
         // from the right current PIN to the new one in silence, as did the steps after Forgot PIN and a mismatch.
-        titleView.announceForAccessibility(titleView.getText());
+        // Accessibility A (docs/SPOKEN.md): the title of the step is the title of the PIN's pane, which a screen
+        // reader says as a new screen's title.
+        ViewCompat.setAccessibilityPaneTitle(column, titleView.getText());
         if (passwordField != null)
         {
             AirStepKit.showKeyboard(passwordField.edit);
@@ -2024,7 +2026,7 @@ public class PinActivity extends AirScreenActivity
             forgotButton.setVisibility(View.GONE);
         }
         restRefusal();
-        titleView.announceForAccessibility(titleView.getText());
+        ViewCompat.setAccessibilityPaneTitle(column, titleView.getText());
     }
 
     /** I wrote it down: the key overwritten, and on. */

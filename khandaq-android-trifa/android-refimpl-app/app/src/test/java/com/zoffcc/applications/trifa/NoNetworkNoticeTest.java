@@ -172,15 +172,17 @@ public class NoNetworkNoticeTest
         assertTrue(band.contains("image = R.drawable.kq_ic_clock;"));
         assertTrue(band.contains("image = R.drawable.kq_ic_check;"));
         assertTrue(band.contains("image = R.drawable.kq_ic_wifi_off;"));
-        // The title once, as the band comes; nothing for a screen that opens with the band up.
-        assertEquals(1, count(band, "announceForAccessibility("));
-        assertTrue(band.contains("announceForAccessibility(getContext().getString(titleOf(next)));"));
+        // The title once, as the band comes; nothing for a screen that opens with the band up. Said by the title as the
+        // band stands open since accessibility A (docs/SPOKEN.md, SpokenWiringTest), no announcement.
+        assertEquals(0, count(band, "announceForAccessibility("));
+        assertTrue(band.contains("sayTitle = sayTitle || (event && (before == HIDDEN) && coming);"));
+        assertTrue(band.contains("titleSpoken.say(getContext().getString(titleOf(words)));"));
         // KHANDAQ (redesign v2, C02): the title strong in ink and what the messages do after it, in one text.
         assertTrue(band.contains("title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? "
                                  + "noteOf(savedNotes) : 0));"));
         assertTrue(band.contains("words.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);"));
         assertTrue(layout.contains("android:paddingTop=\"@dimen/kq_space_10\""));
-        assertTrue(band.contains("if (event && (before == HIDDEN) && coming)"));
+        assertTrue(band.contains("(event && (before == HIDDEN) && coming)"));
         assertTrue(band.contains("present(HIDDEN, phase, false);"));
         for (final String noise : new String[]{"Vibrat", "performHapticFeedback", "playSoundEffect", "MediaPlayer",
                                                "Ringtone", "SoundPool"})

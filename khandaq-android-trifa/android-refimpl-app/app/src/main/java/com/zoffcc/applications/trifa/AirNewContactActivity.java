@@ -75,6 +75,9 @@ public final class AirNewContactActivity extends AirScreenActivity
     private TextView scanNote;
     private TextView why;
     private TextView sendError;
+    /** KHANDAQ (accessibility A, docs/SPOKEN.md): the two lines at Send say their words once, as they show them. */
+    private SpokenOnce whySpoken;
+    private SpokenOnce sendErrorSpoken;
     private TextView send;
     private LinearLayout bottom;
 
@@ -379,8 +382,10 @@ public final class AirNewContactActivity extends AirScreenActivity
     {
         bottom = findViewById(R.id.air_screen_bottom);
         why = AirScreenKit.note(this, "");
+        whySpoken = new SpokenOnce(why);
         sendError = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_danger);
         sendError.setVisibility(View.GONE);
+        sendErrorSpoken = new SpokenOnce(sendError);
         // Redesign v2: the kit's filled action with its glyph; sunken while it is off.
         send = AirScreenKit.accentButton(this, getString(R.string.air_nc_send), R.drawable.kq_ic_user_round_plus);
         send.setOnClickListener(v -> sendRequest());
@@ -877,7 +882,7 @@ public final class AirNewContactActivity extends AirScreenActivity
             {
                 why.setText(AirUi.localDigits(this, said[0].toString()));
                 why.setVisibility(View.VISIBLE);
-                why.announceForAccessibility(said[0]);
+                whySpoken.say(why.getText());
             }
         }
         else if (verdict.kind == AirNewContactModel.Verdict.Kind.THEY_ASKED)
@@ -909,7 +914,7 @@ public final class AirNewContactActivity extends AirScreenActivity
             // Said where the action is, not in a dialog (E21).
             sendError.setText(error);
             sendError.setVisibility(View.VISIBLE);
-            sendError.announceForAccessibility(error);
+            sendErrorSpoken.say(error);
             return;
         }
         showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);
@@ -973,7 +978,9 @@ public final class AirNewContactActivity extends AirScreenActivity
         {
             column.setAlpha(0f);
             column.animate().alpha(1f).setDuration(AirUi.duration(this, R.integer.kq_dur_reveal)).start();
-            sentTitle.announceForAccessibility(getString(R.string.air_nc_sent_title));
+            // KHANDAQ (accessibility A, docs/SPOKEN.md): the page's title as its pane's, which a screen reader says as
+            // a new screen's title; it then gives its focus, gone with Send and the form, to the new page.
+            ViewCompat.setAccessibilityPaneTitle(column, getString(R.string.air_nc_sent_title));
         }
         handler.removeCallbacks(watch);
         handler.postDelayed(watch, WATCH_MS);
@@ -1029,7 +1036,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         }
         if (first)
         {
-            sentTitle.announceForAccessibility(getString(R.string.air_nc_accepted_title));
+            ViewCompat.setAccessibilityPaneTitle(column, getString(R.string.air_nc_accepted_title));
         }
         if (nameChecksLeft > 0)
         {

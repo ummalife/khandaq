@@ -52,6 +52,9 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
   library every desktop build already ships for the H.264 of calls, the sound by FFmpeg's own AAC encoder, the MP4
   written by the app's own box writer, as its voice notes are (section 7). The FFmpeg the desktop ships does not
   change.
+- **No warm-up of the camera** (decided 22.12.2026, task 47): it never starts at the touch, which would light its
+  indicator at every tap, and the file never starts late, which would lose the person's first words; the cover
+  (section 5) hides the camera's dark start.
 
 ## 1. Recording on the phones
 

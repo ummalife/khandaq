@@ -1106,10 +1106,10 @@ public class YourPhotoTest
         assertTrue(screen.contains("getString(R.string.air_wallpaper_choose_another)"));
         assertTrue(screen.contains("line.setText(R.string.air_wallpaper_blur_again);"));
         assertTrue("before a photo the row opens the picker", screen.contains(
-                "if (held == null)\n        {\n            row.setOnClickListener(v -> openPicker());"));
+                "if (held == null)\n        {\n            row.setOnClickListener(v -> openPicker(KEY_PHOTO));"));
         assertTrue("with one it is an answer of the choice", screen.contains(
                 "row.asChoice();\n            row.setChosen(marked);\n"
-                + "            row.setOnClickListener(v -> changed(model::pickHeldPhoto));"));
+                + "            row.setOnClickListener(v -> changed(KEY_PHOTO, model::pickHeldPhoto));"));
         for (final String file : new String[]{"AirWallpaperActivity.java", "KqPhotoWork.java",
                                               "KqPhotoPictures.java", "KqPhotoFolder.java"})
         {

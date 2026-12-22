@@ -50,6 +50,12 @@ import org.khandaq.messenger.R;
  * after Apply "To change the blur, choose the photo again" stands in its place. Choose another photo comes under the
  * controls. A picture that does not open says "This picture could not be opened" in the screen's line, and the screen
  * stays as it was; Cancel of the picker changes nothing.
+ * <p>
+ * KHANDAQ (accessibility A-20, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"): a choice
+ * draws the column again (build) or its tiles and lines (showChoice); the focus stays on the control chosen, or the one
+ * holding it (AirFocusKeep). Set back and Reset go with their choice: the focus comes to the wallpaper chosen; a Fix,
+ * to the colour chosen. Cancel and Apply go with the bar: the focus comes to the control last chosen. The picker gives
+ * it back to the control that opened it.
  */
 public final class AirWallpaperActivity extends AirScreenActivity implements KqPhotoWork.Listener
 {
@@ -70,6 +76,16 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
     private static final String STATE_PHOTO_SAMPLES = "kq_wallpaper_photo_samples";
     private static final String STATE_PHOTO_STORED = "kq_wallpaper_photo_stored";
     private static final String STATE_PHOTO_FAILED = "kq_wallpaper_photo_failed";
+    /** KHANDAQ (accessibility A-20): the keys of the controls (AirFocusKeep); a tile's and a swatch's by index. */
+    private static final String KEY_TILE = "wallpaper:tile";
+    private static final String KEY_PHOTO = "wallpaper:photo";
+    private static final String KEY_SWATCH = "wallpaper:swatch";
+    private static final String KEY_OTHER = "wallpaper:other";
+    private static final String KEY_SETTING = "wallpaper:setting:";
+    private static final String KEY_SET_BACK = "wallpaper:set-back";
+    private static final String KEY_FIX = "wallpaper:fix:";
+    private static final String KEY_ANOTHER = "wallpaper:another";
+    private static final String KEY_RESET = "wallpaper:reset";
 
     private AirWallpapers model;
     private LinearLayout bar;
@@ -87,6 +103,12 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
     private boolean photoFailed = false;
     /** Whether Apply was pressed while the photo's work was under way: it goes on when the work is done. */
     private boolean applyWaits = false;
+    /** KHANDAQ (accessibility A-20): the key of the control last chosen, where the focus goes as the bar goes. */
+    @Nullable
+    private String lastChosen;
+    /** KHANDAQ (accessibility A-20): the key of the control that opened the picker, which gets the focus back. */
+    @Nullable
+    private String pickedFrom;
     /** The system's picker of images, as the avatar's (ProfileContentFragment.avatar_picker_intent). */
     private final androidx.activity.result.ActivityResultLauncher<Intent> picker = registerForActivityResult(
             new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
@@ -94,11 +116,12 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
                 final android.net.Uri uri = result.getData() != null ? result.getData().getData() : null;
                 if (result.getResultCode() != RESULT_OK || uri == null)
                 {
-                    // Cancelling the picker changes nothing.
+                    // Cancelling the picker changes nothing; the focus comes back to the control that opened it.
+                    AirFocusKeep.restore(findViewById(R.id.air_screen_root), pickedFrom);
                     return;
                 }
                 work.pick(getContentResolver(), uri, KqPhotoPictures.screenLongest(this));
-                build();
+                build(pickedFrom);
             });
 
     @Override
@@ -244,11 +267,15 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         model.cancel();
     }
 
-    /** Opens the system's picker of images; the app lock lets it pass, as the avatar's picker does. */
-    private void openPicker()
+    /**
+     * Opens the system's picker of images; the app lock lets it pass, as the avatar's picker does. KHANDAQ
+     * (accessibility A-20): the control with {@code from} opened it.
+     */
+    private void openPicker(@NonNull final String from)
     {
         photoFailed = false;
         picking = true;
+        pickedFrom = from;
         AppLockHelper.suppressNextLock();
         try
         {
@@ -258,7 +285,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         {
             picking = false;
             photoFailed = true;
-            build();
+            build(pickedFrom);
         }
     }
 
@@ -294,7 +321,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
     {
         photoFailed = false;
         model.pickPhoto(id, samples);
-        build();
+        build(pickedFrom);
     }
 
     @Override
@@ -302,7 +329,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
     {
         // The screen stays as it was; its line says the picture did not open.
         photoFailed = true;
-        build();
+        build(pickedFrom);
     }
 
     @Override
@@ -327,7 +354,8 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
     public void applied(@NonNull final AirWallpapers.Pending pending, final boolean wrote)
     {
         model.applied(pending, wrote);
-        build();
+        // The bar goes: the focus to the control last chosen.
+        build(lastChosen, chosenKey());
     }
 
     /**
@@ -347,15 +375,25 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             build();
             return;
         }
-        changed(model::apply);
+        barGoes(model::apply);
     }
 
     // ---- the screen ----
 
-    /** The whole column drawn again for the choice now made, where it was scrolled. */
-    private void build()
+    /**
+     * The whole column drawn again for the choice now made, where it was scrolled. KHANDAQ (accessibility A-20): the
+     * focus stays on the control that holds it, or comes to the first of the controls with {@code otherwise} it can.
+     */
+    private void build(@Nullable final String... otherwise)
+    {
+        buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)), otherwise));
+    }
+
+    /** The same, the focus given to the first of the controls with {@code focus} that can hold it. */
+    private void buildAt(@Nullable final String... focus)
     {
         syncPixels();
+        final View screen = findViewById(R.id.air_screen_root);
         final ScrollView scroll = findViewById(R.id.air_screen_scroll);
         final int scrolled = scroll != null ? scroll.getScrollY() : 0;
         column.removeAllViews();
@@ -381,28 +419,42 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             // Choose another photo, under the controls: the picker again.
             final TextView another = AirScreenKit.button(this, getString(R.string.air_wallpaper_choose_another),
                                                          false);
-            another.setOnClickListener(v -> openPicker());
+            another.setOnClickListener(v -> openPicker(KEY_ANOTHER));
+            AirFocusKeep.mark(another, KEY_ANOTHER);
             AirScreenKit.addSection(column, null, null, AirScreenKit.leading(another));
         }
         if (model.canReset())
         {
             // Plain, not in the danger style: nothing goes that the screen cannot give back (part 2).
             final TextView reset = AirScreenKit.button(this, getString(R.string.air_wallpaper_reset_chat), false);
-            reset.setOnClickListener(v -> changed(model::reset));
+            // Reset goes with its choice: the focus to the wallpaper chosen then.
+            reset.setOnClickListener(v -> changed(KEY_RESET, model::reset, this::chosenKey));
+            AirFocusKeep.mark(reset, KEY_RESET);
             AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
         }
-        showChoice();
+        drawChoice();
         if (scroll != null)
         {
             scroll.post(() -> scroll.scrollTo(0, scrolled));
         }
+        AirFocusKeep.restore(screen, focus);
     }
 
     /**
      * What a choice changes, drawn again: the preview's wallpaper, the line of the fit, the tiles and the bar. The
-     * sliders stay, so one being moved keeps its focus.
+     * sliders stay, so one being moved keeps its focus. KHANDAQ (accessibility A-20): so does a tile, a line's button
+     * or Your photo, drawn again while it holds the focus (a photo's work ends under it).
      */
     private void showChoice()
+    {
+        final View screen = findViewById(R.id.air_screen_root);
+        final String held = AirFocusKeep.keyNow(screen);
+        drawChoice();
+        AirFocusKeep.restore(screen, held);
+    }
+
+    /** showChoice without the focus: build keeps it across the whole column. */
+    private void drawChoice()
     {
         // The sliders show what the preview draws: the value the fit moved, or after Set back the person's own.
         for (final java.util.Map.Entry<String, SeekBar> slider : sliders.entrySet())
@@ -422,12 +474,47 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         showBar();
     }
 
-    /** A choice made: the model changes, the screen is drawn again for it. */
-    private void changed(@NonNull final Runnable choice)
+    /**
+     * A choice made by the control with {@code key}: the model changes, the screen is drawn again for it. KHANDAQ
+     * (accessibility A-20): the focus stays on that control (a sheet it opened held the focus meanwhile).
+     */
+    private void changed(@NonNull final String key, @NonNull final Runnable choice)
+    {
+        changed(key, choice, () -> null);
+    }
+
+    /** The same; when the control goes with the choice, the focus comes to the control {@code then} names after it. */
+    private void changed(@NonNull final String key, @NonNull final Runnable choice,
+                         @NonNull final java.util.function.Supplier<String> then)
+    {
+        photoFailed = false;
+        lastChosen = key;
+        choice.run();
+        build(key, then.get());
+    }
+
+    /** Cancel or Apply: the model changes and the bar goes; the focus comes to the control last chosen. */
+    private void barGoes(@NonNull final Runnable choice)
     {
         photoFailed = false;
         choice.run();
-        build();
+        build(lastChosen, chosenKey());
+    }
+
+    /** KHANDAQ (accessibility A-20): the key of the wallpaper chosen, its tile's or Your photo's. */
+    @NonNull
+    private String chosenKey()
+    {
+        final int chosen = model.chosenTile();
+        return chosen == model.photoTile() ? KEY_PHOTO : AirFocusKeep.key(KEY_TILE, chosen);
+    }
+
+    /** The key of the colour of Solid colour chosen, its swatch's or Other colour's. */
+    @NonNull
+    private String swatchKey()
+    {
+        final int chosen = model.chosenSwatch();
+        return chosen >= 0 ? AirFocusKeep.key(KEY_SWATCH, chosen) : KEY_OTHER;
     }
 
     /** A view standing on a wallpaper, clipped to the card radius. */
@@ -491,7 +578,9 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             if (first)
             {
                 final TextView setBack = AirScreenKit.button(this, getString(R.string.air_wallpaper_set_back), false);
-                setBack.setOnClickListener(v -> changed(model::setBack));
+                // Set back goes with its choice: the focus to the wallpaper chosen.
+                setBack.setOnClickListener(v -> changed(KEY_SET_BACK, model::setBack, this::chosenKey));
+                AirFocusKeep.mark(setBack, KEY_SET_BACK);
                 final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
@@ -504,9 +593,11 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         {
             for (final String side : model.blends())
             {
+                // A Fix goes with its warning: the focus to the colour chosen then.
                 into.addView(lineWith(AirWallpapers.blendsLine(this, java.util.Collections.singletonList(side)),
                                       model.fixOf(side) == null ? null : getString(R.string.air_colours_fix),
-                                      () -> changed(() -> model.pickFix(side))), AirScreenKit.matchWidth());
+                                      () -> changed(KEY_FIX + side, () -> model.pickFix(side), this::swatchKey),
+                                      KEY_FIX + side), AirScreenKit.matchWidth());
             }
         }
         else if (!model.blends().isEmpty())
@@ -518,9 +609,13 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         }
     }
 
-    /** A line of the fit with its button at its end (Fix), as the line of what moved has Set back. */
+    /**
+     * A line of the fit with its button at its end (Fix), as the line of what moved has Set back; the button's key
+     * {@code key} (AirFocusKeep).
+     */
     @NonNull
-    private View lineWith(@NonNull final String text, @Nullable final String button, @NonNull final Runnable onTap)
+    private View lineWith(@NonNull final String text, @Nullable final String button, @NonNull final Runnable onTap,
+                          @NonNull final String key)
     {
         final Resources res = getResources();
         final LinearLayout row = new LinearLayout(this);
@@ -534,6 +629,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         {
             final TextView fix = AirScreenKit.button(this, button, false);
             fix.setOnClickListener(v -> onTap.run());
+            AirFocusKeep.mark(fix, key);
             final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
@@ -560,8 +656,9 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             {
                 continue;
             }
-            grid.addView(tile(model.name(this, i), model.tile(i), i == chosen,
-                              () -> changed(() -> model.pickTile(index))));
+            final String key = AirFocusKeep.key(KEY_TILE, index);
+            grid.addView(AirFocusKeep.mark(tile(model.name(this, i), model.tile(i), i == chosen,
+                                                () -> changed(key, () -> model.pickTile(index))), key));
         }
         final LinearLayout both = new LinearLayout(this);
         both.setOrientation(LinearLayout.VERTICAL);
@@ -587,14 +684,15 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         final AirSettingRow row = new AirSettingRow(this, name, held == null).icon(R.drawable.kq_ic_image);
         if (held == null)
         {
-            row.setOnClickListener(v -> openPicker());
+            row.setOnClickListener(v -> openPicker(KEY_PHOTO));
         }
         else
         {
             row.asChoice();
             row.setChosen(marked);
-            row.setOnClickListener(v -> changed(model::pickHeldPhoto));
+            row.setOnClickListener(v -> changed(KEY_PHOTO, model::pickHeldPhoto));
         }
+        AirFocusKeep.mark(row, KEY_PHOTO);
         if (work.busy())
         {
             final android.widget.ProgressBar ring = new android.widget.ProgressBar(this);
@@ -689,14 +787,16 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         for (int i = 0; i < swatches.length; i++)
         {
             final int index = i;
-            flow.addView(AirColoursActivity.swatch(this, swatches[i][side], chosen == i,
-                                                   () -> changed(() -> model.pickSwatch(index))));
+            final String key = AirFocusKeep.key(KEY_SWATCH, index);
+            flow.addView(AirFocusKeep.mark(AirColoursActivity.swatch(this, swatches[i][side], chosen == i,
+                                                                     () -> changed(key, () -> model.pickSwatch(index))),
+                                           key));
         }
-        flow.addView(AirColoursActivity.pill(this, getString(R.string.air_colours_other_colour),
-                                             chosen < 0 ? model.otherStart() : null, chosen < 0,
-                                             () -> AirColoursActivity.colourSheet(
-                                                     this, model.otherStart(),
-                                                     picked -> changed(() -> model.pickOther(picked)))));
+        flow.addView(AirFocusKeep.mark(AirColoursActivity.pill(
+                this, getString(R.string.air_colours_other_colour), chosen < 0 ? model.otherStart() : null, chosen < 0,
+                () -> AirColoursActivity.colourSheet(this, model.otherStart(),
+                                                     picked -> changed(KEY_OTHER, () -> model.pickOther(picked)))),
+                                       KEY_OTHER));
         return flow;
     }
 
@@ -866,6 +966,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         slider.setMax(steps);
         slider.setProgress(progressOf(setting, chosen, model.sideInForce()));
         sliders.put(setting, slider);
+        AirFocusKeep.mark(slider, KEY_SETTING + setting);
         slider.setProgressTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_switch_on)));
         slider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_line_strong)));
         slider.setThumbTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
@@ -952,7 +1053,7 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         bar.removeAllViews();
         bar.setBackgroundColor(AirUi.color(this, R.color.kq_raised));
         final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
-        cancel.setOnClickListener(v -> changed(this::cancelChoice));
+        cancel.setOnClickListener(v -> barGoes(this::cancelChoice));
         // KHANDAQ (redesign v2, C11): Apply as the kit's main button, in the accent with its check.
         final AirGlyphButton apply = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply),
                                                                R.drawable.kq_ic_check);

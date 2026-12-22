@@ -7,8 +7,10 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 import android.widget.LinearLayout;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.preference.PreferenceManager;
@@ -25,10 +27,15 @@ import java.util.List;
  * picked over it. Tapping a set picks it and plays its notification once; tapping the chosen set plays it again.
  * Leaving the screen stops a preview that still plays. The preview plays as the notification would, with
  * USAGE_NOTIFICATION, also when "Sounds in chat" is off: the person asked for it.
+ * <p>
+ * KHANDAQ (accessibility A-20, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"): a pick draws
+ * the rows again; the focus stays on the set picked (AirFocusKeep), also as the phone's sound leaves the list.
  */
 public final class AirSoundSetActivity extends AirScreenActivity
 {
     private static final String TAG = "trifa.SoundSetScreen";
+    /** KHANDAQ (accessibility A-20): the keys of the rows (AirFocusKeep): the phone's sound, a set's (setKey). */
+    private static final String KEY_PHONE = "sound:phone";
 
     @Nullable
     private Ringtone preview = null;
@@ -126,8 +133,14 @@ public final class AirSoundSetActivity extends AirScreenActivity
         return context.getString(R.string.pref_ringtone_silent);
     }
 
-    private void build()
+    /**
+     * The rows drawn again. KHANDAQ (accessibility A-20): the focus stays on the row that holds it, or comes to the
+     * first of the rows with {@code otherwise} that can hold it.
+     */
+    private void build(@Nullable final String... otherwise)
     {
+        final View screen = findViewById(R.id.air_screen_root);
+        final String[] focus = AirFocusKeep.keys(AirFocusKeep.keyNow(screen), otherwise);
         column.removeAllViews();
         final SoundChannels.PhoneSound phone = phoneSound(this);
         final List<LinearLayout> rows = new ArrayList<>();
@@ -137,17 +150,25 @@ public final class AirSoundSetActivity extends AirScreenActivity
                                                                             soundTitle(this, phone.sound)), null);
             AirScreenKit.applyChoice(row, true);
             row.setOnClickListener(v -> play(phone.sound));
-            rows.add(row);
+            rows.add(AirFocusKeep.mark(row, KEY_PHONE));
         }
         for (final String set : SoundSet.ALL)
         {
             final LinearLayout row = AirScreenKit.choiceRow(this, getString(nameOf(set)), null);
             AirScreenKit.applyChoice(row, (phone == null) && set.equals(SoundSet.chosen));
             row.setOnClickListener(v -> pick(set, phone != null));
-            rows.add(row);
+            rows.add(AirFocusKeep.mark(row, setKey(set)));
         }
         AirScreenKit.addSection(column, null, getString(R.string.air_sound_set_note),
                                 AirScreenKit.plateOf(this, rows.toArray(new LinearLayout[0])));
+        AirFocusKeep.restore(screen, focus);
+    }
+
+    /** KHANDAQ (accessibility A-20): the key of a set's row. */
+    @NonNull
+    static String setKey(@NonNull final String set)
+    {
+        return "sound:" + set;
     }
 
     /**
@@ -171,7 +192,7 @@ public final class AirSoundSetActivity extends AirScreenActivity
                     Log.i(TAG, "pick:EE:" + e.getMessage());
                 }
             }
-            build();
+            build(setKey(set));
         }
         play(SoundChannels.setSoundUri(this, set));
     }

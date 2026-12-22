@@ -15,8 +15,8 @@ import static org.junit.Assert.assertTrue;
  * the screens of the appearance keep TalkBack's focus and a keyboard's with AirFocusKeep (its behaviour:
  * AppearanceFocusTest). Their wiring is read in their sources, which need the app's resources to run: every remake of
  * the theme names the control the focus comes back to, or none; Appearance gives it back as it is made again and as it
- * draws itself again; the interface size's slider waits for a pause and is chosen as the screen is left; Your colours
- * keep it through every drawing of their column.
+ * draws itself again; the interface size's slider waits for a pause and is chosen as the screen is left; Your colours,
+ * Chat wallpaper and Sound set keep it through every drawing of their column.
  */
 public class AppearanceFocusWiringTest
 {
@@ -215,6 +215,74 @@ public class AppearanceFocusWiringTest
     }
 
     @Test
+    public void chat_wallpaper_keeps_the_focus_through_every_drawing_of_its_screen()
+    {
+        final String screen = read(JAVA + "AirWallpaperActivity.java");
+        final String flat = bare(screen);
+        assertEquals("buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)),otherwise));",
+                     code(screen, "private void build(@Nullable final String... otherwise)"));
+        assertInOrder(code(screen, "private void buildAt(@Nullable final String... focus)"),
+                      "finalViewscreen=findViewById(R.id.air_screen_root);", "column.removeAllViews();",
+                      "drawChoice();", "AirFocusKeep.restore(screen,focus);");
+        // The tiles and the lines drawn again on their own (a slider, a photo's work) keep it too.
+        assertEquals("finalViewscreen=findViewById(R.id.air_screen_root);finalStringheld=AirFocusKeep.keyNow(screen);"
+                     + "drawChoice();AirFocusKeep.restore(screen,held);", code(screen, "private void showChoice()"));
+        assertEquals("changed(key,choice,()->null);",
+                     code(screen, "private void changed(@NonNull final String key, @NonNull final Runnable choice)"));
+        assertEquals("photoFailed=false;lastChosen=key;choice.run();build(key,then.get());",
+                     code(screen, "private void changed(@NonNull final String key, @NonNull final Runnable choice,\n"));
+        assertEquals("photoFailed=false;choice.run();build(lastChosen,chosenKey());",
+                     code(screen, "private void barGoes(@NonNull final Runnable choice)"));
+        // Every control carries its key; each choice names its own.
+        assertTrue(flat.contains("finalStringkey=AirFocusKeep.key(KEY_TILE,index);grid.addView(AirFocusKeep.mark(tile("
+                                 + "model.name(this,i),model.tile(i),i==chosen,()->changed(key,()->model.pickTile("
+                                 + "index))),key));"));
+        assertTrue(flat.contains("row.setOnClickListener(v->changed(KEY_PHOTO,model::pickHeldPhoto));}"
+                                 + "AirFocusKeep.mark(row,KEY_PHOTO);"));
+        assertTrue(flat.contains("()->changed(key,()->model.pickSwatch(index))),key));"));
+        assertTrue(flat.contains("picked->changed(KEY_OTHER,()->model.pickOther(picked)))),KEY_OTHER));"));
+        assertTrue(flat.contains("AirFocusKeep.mark(slider,KEY_SETTING+setting);"));
+        assertTrue(flat.contains("another.setOnClickListener(v->openPicker(KEY_ANOTHER));"
+                                 + "AirFocusKeep.mark(another,KEY_ANOTHER);"));
+        // Set back, Reset and a Fix go with their choice: the focus to the wallpaper, or the colour, chosen then.
+        assertTrue(flat.contains("setBack.setOnClickListener(v->changed(KEY_SET_BACK,model::setBack,this::chosenKey));"
+                                 + "AirFocusKeep.mark(setBack,KEY_SET_BACK);"));
+        assertTrue(flat.contains("reset.setOnClickListener(v->changed(KEY_RESET,model::reset,this::chosenKey));"
+                                 + "AirFocusKeep.mark(reset,KEY_RESET);"));
+        assertTrue(flat.contains("()->changed(KEY_FIX+side,()->model.pickFix(side),this::swatchKey),KEY_FIX+side)"));
+        assertTrue(flat.contains("fix.setOnClickListener(v->onTap.run());AirFocusKeep.mark(fix,key);"));
+        // Cancel and Apply go with the bar, also once Apply's file is written.
+        assertTrue(flat.contains("cancel.setOnClickListener(v->barGoes(this::cancelChoice));"));
+        assertTrue(code(screen, "private void apply()").endsWith("barGoes(model::apply);"));
+        assertEquals("model.applied(pending,wrote);build(lastChosen,chosenKey());",
+                     code(screen, "public void applied(@NonNull final AirWallpapers.Pending pending, final boolean "
+                                  + "wrote)"));
+        // The picker gives the focus back to the control that opened it, also when it is cancelled.
+        assertTrue(code(screen, "private void openPicker(@NonNull final String from)").contains("pickedFrom=from;"));
+        assertTrue(flat.contains("AirFocusKeep.restore(findViewById(R.id.air_screen_root),pickedFrom);return;}"
+                                 + "work.pick(getContentResolver(),uri,KqPhotoPictures.screenLongest(this));"
+                                 + "build(pickedFrom);"));
+        assertEquals("photoFailed=false;model.pickPhoto(id,samples);build(pickedFrom);",
+                     code(screen, "public void picked(@NonNull final String id, @NonNull final int[] samples)"));
+        assertEquals("photoFailed=true;build(pickedFrom);", code(screen, "public void failed()"));
+    }
+
+    @Test
+    public void sound_set_keeps_the_focus_on_the_set_picked()
+    {
+        final String screen = read(JAVA + "AirSoundSetActivity.java");
+        assertInOrder(code(screen, "private void build(@Nullable final String... otherwise)"),
+                      "finalViewscreen=findViewById(R.id.air_screen_root);",
+                      "finalString[]focus=AirFocusKeep.keys(AirFocusKeep.keyNow(screen),otherwise);",
+                      "column.removeAllViews();", "rows.add(AirFocusKeep.mark(row,KEY_PHONE));",
+                      "rows.add(AirFocusKeep.mark(row,setKey(set)));", "AirFocusKeep.restore(screen,focus);");
+        assertInOrder(code(screen, "private void pick(final String set, final boolean overPhoneSound)"),
+                      "SoundChannels.setChanged(this,nm,set,variantsNow());", "build(setKey(set));",
+                      "play(SoundChannels.setSoundUri(this,set));");
+        assertEquals("return\"sound:\"+set;", code(screen, "static String setKey(@NonNull final String set)"));
+    }
+
+    @Test
     public void the_contract_is_written_with_the_settings()
     {
         final String settings = read("../../../docs/PARITY-settings.md");
@@ -222,11 +290,15 @@ public class AppearanceFocusWiringTest
         final int contract = settings.indexOf("**Where the focus stays", appearance);
         assertTrue(contract > appearance && contract < settings.indexOf("### Notifications"));
         final String words = settings.substring(contract, settings.indexOf("\n\n", contract));
-        for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "1.5 s",
-                                                "AppearanceFocusTest"})
+        for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
+                                                "Sound set", "1.5 s", "AppearanceFocusTest"})
         {
             assertTrue(screen, words.contains(screen));
         }
+        final int sounds = settings.indexOf("### Sounds");
+        assertTrue("and under Sounds", settings.indexOf("Sound set keeps TalkBack's focus", sounds) > sounds
+                                       && settings.indexOf("Sound set keeps TalkBack's focus", sounds)
+                                          < settings.indexOf("### Privacy"));
         assertTrue(read("../../../docs/PARITY.md").contains("(`AirFocusKeep`"));
     }
 }

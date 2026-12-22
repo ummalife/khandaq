@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">سىنلىق ئۇچۇر، %1$s، %2$s دىن</string>
     <string name="circle_not_played">تېخى كۆرۈلمىگەن</string>
     <string name="circle_play">قويۇش</string>
+    <string name="circle_mirror_setting">ئەينەكتىكىدەك سىنلىق ئۇچۇرلار</string>
+    <string name="circle_mirror_setting_note">ئالدى كامېرادىن خاتىرىلەنگەن سىنلىق ئۇچۇرلار خاتىرىلەۋاتقاندا ئۆزىڭىزنى قانداق كۆرسىڭىز، شۇنداق ئەينەكتىكىدەك ئەكس ھالەتتە ئەۋەتىلىدۇ. بۇ چاغدا ئارقىڭىزدىكى خەتلەر تەتۈر ئوقۇلىدۇ.</string>
 </resources>

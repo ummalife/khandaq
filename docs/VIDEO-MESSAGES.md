@@ -8,6 +8,11 @@ quarter to the side, in a group he could not send one, and circles are to work e
 and in Saved Messages, on iOS, Android and the desktop. What changed: how the picture is stood upright (section 2,
 vectors `uprights`), and Saved Messages (sections 0, 1, 3, 4 and 7).
 
+Version 1.2, 22 December 2026 (task 43). The owner: «Добавить настройку отзеркаливания видеокружков» ("Add a setting
+that mirrors video circles"). What changed: on the phones, Settings > Chats > Mirror video messages, off by default,
+sends a circle of the front camera as its live circle shows it (sections 1, 2, 6 and 8, `sent`, vectors `uprights`:
+`mirrored_file`; SET-16). The desktop is as it was: new things come to the phones first.
+
 A video message, a "circle", is a short square video recorded in the conversation and shown round. This is the contract
 the three clients follow for it: recording, the file, how it travels, how it plays, and the words. What the clients share
 and can test is in `tools/video-messages/video_messages.py`, with its vectors in `video_message_vectors.json`
@@ -56,7 +61,8 @@ button, as in Telegram, in every conversation: with a person, in a group and in 
 - the front camera first; **Switch camera** turns to the back camera and back, before the hold and on a locked
   recording, which goes on (a short freeze of the picture is allowed);
 - the front camera's picture is shown mirrored, as a mirror is; **the file is not mirrored**, so writing behind the
-  person reads right to whoever plays it.
+  person reads right to whoever plays it. On the phones **Mirror video messages** (Settings > Chats, off by default;
+  section 2) sends the front camera's file as the live circle shows it instead.
 
 **The limits** (vectors `recordings`, `limits`):
 - a recording that ends under a second (`min-ms`) is dropped, sending nothing;
@@ -119,7 +125,24 @@ assumed:
   came out turned, the front one mirrored too (the made-up source of debug builds has no transform, so it never
   showed).
 - **The desktop**: a computer's camera gives its pictures upright; they are taken as they come, never turned.
-- The front camera's picture is shown mirrored in the live circle and never in the file (section 1).
+- The front camera's picture is shown mirrored in the live circle and never in the file (section 1), unless Mirror
+  video messages is on (below).
+
+**Mirror video messages** (task 43, 22.12.2026; the phones; `sent`, vectors `uprights`: `mirrored_file`). Settings >
+Chats > Mirror video messages, off by default (section 6). On, the front camera's file is what its live circle shows:
+the upright picture mirrored left to right after its turn, then its centre square cut (the same square either way).
+The back camera's file is never mirrored, whatever the setting, and nothing else changes: the file says nothing of it,
+so whoever plays the circle sees it as it was written, writing behind the sender backwards, as the line under the
+switch says. The setting is read as a recording starts and holds until it ends; each picture is mirrored by the camera
+it came from, so on a locked recording Switch camera mirrors the front camera's and not the back one's. The preview
+after Stop plays the file, so it shows what goes.
+- **iOS**: the writer mirrors each picture after its leftover turn (`VideoMessageUpright.mirrored`) when the live
+  circle shows it mirrored, which the camera reads from the port of the connection the picture came through (the front
+  camera's); the connection itself still mirrors nothing, so the leftover turn stays the angle less the connection's.
+- **Android**: the encoder's square of the file is mirrored about its middle (`CircleGeometry.fileSquare`) while
+  CameraX says the live circle is mirrored (`TransformationInfo.isMirroring`, the flag that mirrors its view), told
+  again with each camera it binds.
+- **The desktop** has no such setting (SET-16): its file is never mirrored.
 
 - Encoding uses the system's codecs only: iOS AVFoundation (`AVCaptureSession`, `AVAssetWriter`), Android Camera2 or
   the CameraX already in the app for the picture, `MediaCodec` for H.264 and AAC and `MediaMuxer` for the MP4, the
@@ -225,11 +248,16 @@ in its viewer with the same libraries since MED-04 (10.12.2026); a circle keeps 
   nothing), into Saved Messages too. **Delete:** as any file, a saved one as any saved file.
 - **Hide emoji of living beings** (SET-03) is about emoji only. A circle is the person's own camera: no setting hides
   it, and none is added.
+- **Mirror video messages** (task 43, SET-16; the phones): Settings > Chats, after Colored names in groups, a switch
+  on a card of its own with its line under it (section 8), off by default. A setting of the device, as the other rows
+  of Chats: no backup of the profile carries it (`PROFILE-BACKUP.md` section 5), and the second space keeps its own
+  (`DESIGN-spaces.md` 3.1). The desktop has none yet (phones first).
 - **Accessibility:** a circle is one element: "Video message, 0:12, from Amina" (theirs), "Video message, 0:12" (ours),
   "not played yet" while it is not; actions Play and Pause; its autoplay says nothing. The recording button as in
   section 1. Sizes do not grow with the text size; its plate's text does.
 - **Right to left:** the tile on the start side for theirs; slide to cancel towards the start edge; the picture never
-  mirrors for the interface, only the front camera's preview, as a mirror.
+  mirrors for the interface, only the front camera's preview, as a mirror (and its file with Mirror video messages on,
+  in any direction of the interface).
 - **Privacy:** recording happens only while the hold or the lock is on; the camera is released the moment it ends.
   Nothing of a circle is written before Send but its own file in the app's private storage, deleted on Delete or
   Cancel. Logs name no path, no file name and no length of a person's circle beyond the step that failed.
@@ -295,6 +323,8 @@ Four languages now (task 25 adds more later); the Arabic and Chinese ones wait f
 | Failure | The video message could not be recorded. | Не удалось записать видеосообщение. | تعذّر تسجيل رسالة الفيديو. | 无法录制视频消息。 |
 | A screen reader | Video message, %1, from %2 | Видеосообщение, %1, от %2 | رسالة فيديو، %1، من %2 | 视频消息，%1，来自 %2 |
 | | Not played yet | Ещё не просмотрено | لم يُشاهَد بعد | 尚未播放 |
+| Settings > Chats (the phones) | Mirror video messages | Зеркальные видеосообщения | رسائل الفيديو كما في المرآة | 镜像视频消息 |
+| | Video messages from the front camera are sent mirrored, as you see yourself while recording. Writing behind you then reads backwards. | Видеосообщения с фронтальной камеры отправляются зеркально, как вы видите себя при записи. Надписи за вами при этом читаются наоборот. | تُرسل رسائل الفيديو من الكاميرا الأمامية معكوسة كما ترى نفسك أثناء التسجيل. وتظهر الكتابة خلفك عندئذٍ مقلوبة. | 前置摄像头录制的视频消息将以镜像发送，与你录制时看到的自己一致。你身后的文字会左右颠倒。 |
 
 Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the clients have.
 
@@ -305,7 +335,9 @@ Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the
   vector's four corners as the sensor gives it, turned by its turn, makes a file with the vector's corners for both
   cameras and every turn, and the live circle of the front camera is mirrored (the phones; the desktop: the turn 0).
   Mutants the tests catch: no turn, a fixed quarter turn, the file mirrored, and on Android the surface's own turn
-  applied with CameraX's on top.
+  applied with CameraX's on top. With Mirror video messages on (the phones, task 43), the same step makes
+  `mirrored_file` for both cameras and every turn: the front camera's file is its live circle, the back camera's the
+  file of before; off, nothing changes. Mutants: no mirror, the back camera mirrored too, the mirror before the turn.
 - On the client's own path: a circle it writes is H.264 and AAC in MP4, square at 480, at most the cap, its id a tag
   whose length is within 100 ms of the file's own and whose side is the file's; a circle under a second sends nothing;
   the minute stops a recording; a circle of theirs before and after download (the length from the tag, then the first

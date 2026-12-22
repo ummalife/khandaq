@@ -329,6 +329,19 @@ class UserDefaultsManager {
         }
     }
 
+    /// KHANDAQ (task 43, SET-16; docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): Settings > Chats > Mirror
+    /// video messages, off at first, as on Android. On, a circle of the front camera is written as its live circle shows
+    /// it, mirrored (VideoMessageRecorder reads it as a recording starts). A setting of this device: each space keeps its
+    /// own, and no backup carries it.
+    var mirrorVideoMessages: Bool {
+        get {
+            return boolForKey(Keys.MirrorVideoMessages, defaultValue: false)
+        }
+        set {
+            setBool(newValue, forKey: Keys.MirrorVideoMessages)
+        }
+    }
+
     /// KHANDAQ (GRP-08): Settings > Notifications > Groups > Only when someone mentions you, off until the person turns
     /// it on, as on the desktop. On, a group's message that does not mention us counts on the group's row without a
     /// sound, a band or a notification (GroupMentionsOnly). The push extension reads it from the Keychain.
@@ -640,6 +653,7 @@ private extension UserDefaultsManager {
         static let ChatSounds = "user-info/chat-sounds"
         static let BusySound = "user-info/busy-sound"
         static let HideLivingEmoji = "user-info/hide-living-emoji"
+        static let MirrorVideoMessages = "user-info/mirror-video-messages"
         static let SoundSet = "user-info/sound-set"
         static let VoicePlaybackSpeed = "user-info/voice-playback-speed"
         static let AudioFilePlaybackSpeed = "user-info/audio-file-playback-speed"

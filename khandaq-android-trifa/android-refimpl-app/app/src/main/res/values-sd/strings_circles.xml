@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">وڊيو پيغام، %1$s، %2$s کان</string>
     <string name="circle_not_played">اڃا نه هلايو ويو</string>
     <string name="circle_play">هلايو</string>
+    <string name="circle_mirror_setting">آئيني جهڙا وڊيو پيغام</string>
+    <string name="circle_mirror_setting_note">اڳين ڪئميرا جا وڊيو پيغام آئيني وانگر ابتا موڪليا وڃن ٿا، جيئن رڪارڊنگ دوران اوهان پاڻ کي ڏسو ٿا. ان وقت اوهان جي پويان لکيل اکر ابتا پڙهيا وڃن ٿا.</string>
 </resources>

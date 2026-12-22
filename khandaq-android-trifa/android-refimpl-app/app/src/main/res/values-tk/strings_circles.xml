@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Wideo habar, %1$s, iberen: %2$s</string>
     <string name="circle_not_played">Entek görülmedi</string>
     <string name="circle_play">Oýnat</string>
+    <string name="circle_mirror_setting">Aýnadaky ýaly wideo habarlar</string>
+    <string name="circle_mirror_setting_note">Öň kameradan ýazga alnan wideo habarlar ýazga alanyňyzda özüňizi nähili görýän bolsaňyz, şeýle aýnadaky ýaly ugradylýar. Şonda arkaňyzdaky ýazgylar tersine okalýar.</string>
 </resources>

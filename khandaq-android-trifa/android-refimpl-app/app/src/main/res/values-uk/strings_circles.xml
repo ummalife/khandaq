@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Відеоповідомлення, %1$s, від %2$s</string>
     <string name="circle_not_played">Ще не переглянуто</string>
     <string name="circle_play">Відтворити</string>
+    <string name="circle_mirror_setting">Дзеркальні відеоповідомлення</string>
+    <string name="circle_mirror_setting_note">Відеоповідомлення з фронтальної камери надсилаються дзеркально, як ви бачите себе під час запису. Написи позаду вас при цьому читаються навпаки.</string>
 </resources>

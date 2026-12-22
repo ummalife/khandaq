@@ -516,6 +516,10 @@ public class SettingsTabFragment extends Fragment
                                         AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),
                                                              textFormattingRow(context, prefs),
                                                              coloredNamesRow(context, prefs)));
+                // KHANDAQ (task 43, SET-16; docs/VIDEO-MESSAGES.md section 2): Mirror video messages on a card of its
+                // own after them, its line as the footnote, as iOS; the desktop has none yet (phones first).
+                AirScreenKit.addSection(sectionBottom, null, getString(R.string.circle_mirror_setting_note),
+                                        AirScreenKit.plateOf(context, mirrorVideoMessagesRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
                 // KHANDAQ (redesign v2, C11): under its heading, its line under the choices as the kit's footnote.
@@ -1815,6 +1819,14 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colored_names_in_groups), false);
         row.withSwitch(ChatWordsLook.coloredNamesInGroups(),
                        (buttonView, isChecked) -> ChatWordsLook.setColoredNamesInGroups(prefs, isChecked));
+        return row;
+    }
+
+    /** KHANDAQ (task 43, SET-16): off by default; a circle reads it as it starts recording (CircleRecorder). */
+    private AirSettingRow mirrorVideoMessagesRow(final Context context, final SharedPreferences prefs)
+    {
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.circle_mirror_setting), false);
+        row.withSwitch(CircleMirror.isOn(prefs), (buttonView, isChecked) -> CircleMirror.set(prefs, isChecked));
         return row;
     }
 

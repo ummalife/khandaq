@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">ویډیويي پیغام، %1$s، له %2$s څخه</string>
     <string name="circle_not_played">تر اوسه نه دی کتل شوی</string>
     <string name="circle_play">چلول</string>
+    <string name="circle_mirror_setting">د هندارې په څېر ویډیويي پیغامونه</string>
+    <string name="circle_mirror_setting_note">د مخکینۍ کمرې ویډیويي پیغامونه د هندارې په څېر سرچپه لېږل کېږي، لکه څنګه چې تاسو د ثبت پر مهال ځان وینئ. په دې حالت کې ستاسو تر شا لیکنې سرچپه لوستل کېږي.</string>
 </resources>

@@ -174,6 +174,14 @@ def preview(sensor, turn, front):
     return mirrored(file) if front else file
 
 
+def sent(sensor, turn, front, mirror):
+    """Section 2, Mirror video messages (the phones, task 43): the file's picture with the setting on (`mirror`) or
+    off. On, the front camera's file is the live circle's picture, mirrored after the turn; the back camera's is never
+    mirrored. Off, it is upright()."""
+    file = upright(sensor, turn)
+    return mirrored(file) if front and mirror else file
+
+
 def _main(argv):
     if len(argv) == 3 and argv[1] == "--tag":
         print(read_tag(bytes.fromhex(argv[2])))

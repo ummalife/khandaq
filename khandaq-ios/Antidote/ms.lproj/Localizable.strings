@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Belum dimainkan";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Cerminkan mesej video";
+
+"video_message_mirror_setting_note" = "Mesej video daripada kamera hadapan dihantar secara bercermin, seperti anda melihat diri sendiri semasa merakam. Tulisan di belakang anda akan terbaca terbalik.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Mesej suara seterusnya";
 

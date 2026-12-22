@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Görüntülü mesaj, %1$s, gönderen: %2$s</string>
     <string name="circle_not_played">Henüz oynatılmadı</string>
     <string name="circle_play">Oynat</string>
+    <string name="circle_mirror_setting">Görüntülü mesajları aynala</string>
+    <string name="circle_mirror_setting_note">Ön kameradan çekilen görüntülü mesajlar, kayıt sırasında kendinizi gördüğünüz gibi aynalanmış olarak gönderilir. Bu durumda arkanızdaki yazılar ters okunur.</string>
 </resources>

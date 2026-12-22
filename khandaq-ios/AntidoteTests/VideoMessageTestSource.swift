@@ -26,6 +26,9 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
     let seconds: Double
     /// Pictures with a square of noise, which no encoder makes small: for the encode once more over the cap.
     let noise: Bool
+    /// KHANDAQ (task 43): whether its pictures are the front camera's, which the live circle shows mirrored (the camera
+    /// starts with it); the back camera's when false.
+    var front = true
     /// Every picture and its sound were given, or it was stopped first; on the main queue.
     var onDone: (() -> Void)?
     private let lock = NSLock()
@@ -49,13 +52,14 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
         previewLayer.masksToBounds = true
     }
 
-    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
+    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int, Bool) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void, failed: @escaping () -> Void) {
         lock.lock()
         running = true
         lock.unlock()
         let count = Int(seconds * 30)
         let live = isLive
+        let mirroredLive = front
         DispatchQueue(label: "khandaq.test.videomessage.source").async { [weak self] in
             // Live, each picture at its time on the clock, as a camera gives them: index/30 s from the start.
             let start = Date()
@@ -70,7 +74,7 @@ final class SyntheticVideoMessageSource: VideoMessageSource {
                 }
                 queue.sync {
                     // Upright already: no turn.
-                    picture(buffer, time, 0)
+                    picture(buffer, time, 0, mirroredLive)
                     sound(tone)
                 }
                 if live {

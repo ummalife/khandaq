@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">ভিডিও মেসেজ, %1$s, %2$s-এর কাছ থেকে</string>
     <string name="circle_not_played">এখনো দেখা হয়নি</string>
     <string name="circle_play">চালান</string>
+    <string name="circle_mirror_setting">ভিডিও মেসেজ মিরর করুন</string>
+    <string name="circle_mirror_setting_note">সামনের ক্যামেরার ভিডিও মেসেজ মিরর করে পাঠানো হয়, রেকর্ড করার সময় আপনি নিজেকে যেমন দেখেন। তখন আপনার পেছনের লেখা উল্টো পড়া যায়।</string>
 </resources>

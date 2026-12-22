@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Videobericht, %1$s, van %2$s</string>
     <string name="circle_not_played">Nog niet bekeken</string>
     <string name="circle_play">Afspelen</string>
+    <string name="circle_mirror_setting">Videoberichten spiegelen</string>
+    <string name="circle_mirror_setting_note">Videoberichten van de voorcamera worden gespiegeld verstuurd, zoals je jezelf ziet tijdens het opnemen. Tekst achter je staat dan in spiegelschrift.</string>
 </resources>

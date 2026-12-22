@@ -17,10 +17,11 @@ protocol VideoMessageSource: AnyObject {
     /// The rate of its sound: 48 kHz, or 44.1 where the phone records only that.
     var soundSampleRate: Double { get }
     /// Starts, handing every picture (never mirrored) with the clockwise turn it still needs to stand as the phone is held
-    /// (0, 90, 180 or 270; 0 for pictures that stand already), and every piece of sound, to the blocks on `queue`; `failed`
-    /// on the main queue when it cannot start or stops by itself (another app took the camera).
+    /// (0, 90, 180 or 270; 0 for pictures that stand already) and whether the live circle shows it mirrored (the front
+    /// camera's, task 43), and every piece of sound, to the blocks on `queue`; `failed` on the main queue when it cannot
+    /// start or stops by itself (another app took the camera).
     func start(on queue: DispatchQueue,
-               picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
+               picture: @escaping (CVPixelBuffer, CMTime, Int, Bool) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void,
                failed: @escaping () -> Void)
     /// Front to back and back; the recording goes on.
@@ -32,6 +33,10 @@ protocol VideoMessageSource: AnyObject {
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md sections 1, 2 and 6): one recording of a circle: the source runs, its
 /// pictures and sound go into the file, the minute stops it, and its end gives the file or nothing. Recording happens
 /// only between start and stop or cancel; the source is released the moment it ends.
+///
+/// KHANDAQ (task 43, section 2 "Mirror video messages"): with that setting on as the recording starts, the pictures the
+/// live circle shows mirrored (the front camera's) are written mirrored too, each as it comes, so Switch camera on a
+/// locked recording mirrors the front camera's and not the back one's.
 final class VideoMessageRecorder {
     /// The source of every new recorder: the camera, or what a test puts here.
     static var makeSource: () -> VideoMessageSource = { VideoMessageCamera() }
@@ -50,6 +55,8 @@ final class VideoMessageRecorder {
     }
 
     let source: VideoMessageSource
+    /// KHANDAQ (task 43, SET-16): Mirror video messages, as the recorder was made; it holds until the recording ends.
+    let mirrorsLiveMirror: Bool
     private let queue = DispatchQueue(label: "khandaq.videomessage.capture", qos: .userInitiated)
     private let writer: VideoMessageWriter
     private var stopped = false
@@ -76,8 +83,10 @@ final class VideoMessageRecorder {
     }
 
     init(source: VideoMessageSource = VideoMessageRecorder.makeSource(), settings: VideoMessageWriter.Settings? = nil,
-         url: URL = VideoMessageRecorder.directory().appendingPathComponent(UUID().uuidString + ".mp4")) throws {
+         url: URL = VideoMessageRecorder.directory().appendingPathComponent(UUID().uuidString + ".mp4"),
+         mirrorsLiveMirror: Bool = UserDefaultsManager().mirrorVideoMessages) throws {
         self.source = source
+        self.mirrorsLiveMirror = mirrorsLiveMirror
         var written = settings ?? VideoMessageWriter.Settings()
         written.audioSampleRate = source.soundSampleRate
         writer = try VideoMessageWriter(url: url, settings: written, realTime: source.isLive)
@@ -96,12 +105,14 @@ final class VideoMessageRecorder {
 
     func start() {
         let live = source.isLive
-        source.start(on: queue, picture: { [weak self] buffer, time, turn in
+        let mirrorsLiveMirror = self.mirrorsLiveMirror
+        source.start(on: queue, picture: { [weak self] buffer, time, turn, mirroredLive in
             guard let self = self, !self.stopped else {
                 return
             }
-            let written = live ? self.writer.appendPicture(buffer, at: time, turn: turn)
-                : self.writer.appendPictureWaiting(buffer, at: time, turn: turn)
+            let mirrored = VideoMessageUpright.fileMirrored(liveMirrored: mirroredLive, setting: mirrorsLiveMirror)
+            let written = live ? self.writer.appendPicture(buffer, at: time, turn: turn, mirrored: mirrored)
+                : self.writer.appendPictureWaiting(buffer, at: time, turn: turn, mirrored: mirrored)
             guard written else {
                 return
             }
@@ -223,7 +234,8 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         /// The angle of a phone held upright, until the coordinator or the phone says another (iOS before 17 starts
         /// with it, and keeps the last angle while the phone lies flat).
         var uprightRotationAngle: CGFloat = 90
-        /// The pictures to the file: not mirrored.
+        /// The pictures to the file: not mirrored by the connection (with Mirror video messages on, the writer mirrors
+        /// the front camera's after their turn, task 43).
         var fileMirrored = false
         /// The live picture of the front camera: mirrored.
         var previewMirroredForFront = true
@@ -237,7 +249,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
     private let audioOutput = AVCaptureAudioDataOutput()
     private let preview: AVCaptureVideoPreviewLayer
     private var position = VideoMessageCamera.plan.firstPosition
-    private var picture: ((CVPixelBuffer, CMTime, Int) -> Void)?
+    private var picture: ((CVPixelBuffer, CMTime, Int, Bool) -> Void)?
     private var sound: ((CMSampleBuffer) -> Void)?
     private var failed: (() -> Void)?
     private var observers: [NSObjectProtocol] = []
@@ -276,7 +288,7 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
         return AVAudioSession.sharedInstance().sampleRate >= 47_000 ? 48_000 : 44_100
     }
 
-    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int) -> Void,
+    func start(on queue: DispatchQueue, picture: @escaping (CVPixelBuffer, CMTime, Int, Bool) -> Void,
                sound: @escaping (CMSampleBuffer) -> Void, failed: @escaping () -> Void) {
         self.picture = picture
         self.sound = sound
@@ -545,7 +557,11 @@ final class VideoMessageCamera: NSObject, VideoMessageSource, AVCaptureVideoData
             guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else {
                 return
             }
-            picture?(buffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), turn(ofPictureFrom: connection))
+            // KHANDAQ (task 43): whether the live circle shows this picture mirrored, by the camera it came from (the
+            // connection's own port, so a picture of before a switch keeps its camera).
+            let front = connection.inputPorts.first?.sourceDevicePosition == .front
+            picture?(buffer, CMSampleBufferGetPresentationTimeStamp(sampleBuffer), turn(ofPictureFrom: connection),
+                     VideoMessageCamera.plan.previewMirroredForFront && front)
         }
         else {
             sound?(sampleBuffer)

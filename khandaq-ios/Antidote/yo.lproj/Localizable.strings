@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "A kò tíì wò ó";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Ìfiránṣẹ́ fídíò bíi dígí";
+
+"video_message_mirror_setting_note" = "A ń fi ìfiránṣẹ́ fídíò láti kámẹ́rà iwájú ránṣẹ́ ní yíyí padà bíi dígí, bí ẹ ṣe ń rí ara yín nígbà tí ẹ ń gbà á sílẹ̀. Àkọsílẹ̀ tó wà lẹ́yìn yín yóò wá hàn ní ìfàsẹ́yìn.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Ìfiránṣẹ́ ohùn tó kàn";
 

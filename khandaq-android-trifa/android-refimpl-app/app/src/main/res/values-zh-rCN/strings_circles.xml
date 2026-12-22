@@ -14,4 +14,6 @@
     <string name="circle_spoken_from_format">视频消息，%1$s，来自 %2$s</string>
     <string name="circle_not_played">尚未播放</string>
     <string name="circle_play">播放</string>
+    <string name="circle_mirror_setting">镜像视频消息</string>
+    <string name="circle_mirror_setting_note">前置摄像头录制的视频消息将以镜像发送，与你录制时看到的自己一致。你身后的文字会左右颠倒。</string>
 </resources>

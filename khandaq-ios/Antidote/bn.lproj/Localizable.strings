@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "এখনো দেখা হয়নি";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "ভিডিও মেসেজ মিরর করুন";
+
+"video_message_mirror_setting_note" = "সামনের ক্যামেরার ভিডিও মেসেজ মিরর করে পাঠানো হয়, রেকর্ড করার সময় আপনি নিজেকে যেমন দেখেন। তখন আপনার পেছনের লেখা উল্টো পড়া যায়।";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "পরের ভয়েস মেসেজ";
 

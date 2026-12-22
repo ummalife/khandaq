@@ -1947,6 +1947,8 @@
 "video_message_failed" = "无法录制视频消息。";
 "video_message_spoken_from_format" = "视频消息，%1$@，来自 %2$@";
 "video_message_not_played" = "尚未播放";
+"video_message_mirror_setting" = "镜像视频消息";
+"video_message_mirror_setting_note" = "前置摄像头录制的视频消息将以镜像发送，与你录制时看到的自己一致。你身后的文字会左右颠倒。";
 
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "下一条语音消息";

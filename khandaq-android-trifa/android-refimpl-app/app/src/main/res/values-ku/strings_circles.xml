@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Peyama vîdyoyî, %1$s, ji %2$s</string>
     <string name="circle_not_played">Hîn nehatiye lêdan</string>
     <string name="circle_play">Lê bidin</string>
+    <string name="circle_mirror_setting">Peyamên vîdyoyî wek di neynikê de</string>
+    <string name="circle_mirror_setting_note">Peyamên vîdyoyî yên kameraya pêşîn wek di neynikê de têne şandin, wek ku hûn dema tomarkirinê xwe dibînin. Wê demê nivîsên li pişt we berevajî têne xwendin.</string>
 </resources>

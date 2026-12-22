@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Ҳанӯз тамошо нашудааст";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Паёмҳои видеоии оинавор";
+
+"video_message_mirror_setting_note" = "Паёмҳои видеоии камераи пеш оинавор фиристода мешаванд, ҳамон тавре ки шумо ҳангоми сабт худро мебинед. Дар ин ҳолат навиштаҳои пушти сари шумо баръакс хонда мешаванд.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Паёми овозии навбатӣ";
 

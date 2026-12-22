@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Saƙon bidiyo, %1$s, daga %2$s</string>
     <string name="circle_not_played">Ba a kunna ba tukuna</string>
     <string name="circle_play">Kunna</string>
+    <string name="circle_mirror_setting">Saƙonnin bidiyo kamar a madubi</string>
+    <string name="circle_mirror_setting_note">Ana aika saƙonnin bidiyo na kyamarar gaba a juye kamar a madubi, yadda kuke ganin kanku yayin naɗawa. Rubutun da ke bayanku zai karantu a juye.</string>
 </resources>

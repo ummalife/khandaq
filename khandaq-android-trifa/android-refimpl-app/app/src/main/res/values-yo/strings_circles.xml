@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Ìfiránṣẹ́ fídíò, %1$s, láti ọ̀dọ̀ %2$s</string>
     <string name="circle_not_played">A kò tíì wò ó</string>
     <string name="circle_play">Wò ó</string>
+    <string name="circle_mirror_setting">Ìfiránṣẹ́ fídíò bíi dígí</string>
+    <string name="circle_mirror_setting_note">A ń fi ìfiránṣẹ́ fídíò láti kámẹ́rà iwájú ránṣẹ́ ní yíyí padà bíi dígí, bí ẹ ṣe ń rí ara yín nígbà tí ẹ ń gbà á sílẹ̀. Àkọsílẹ̀ tó wà lẹ́yìn yín yóò wá hàn ní ìfàsẹ́yìn.</string>
 </resources>

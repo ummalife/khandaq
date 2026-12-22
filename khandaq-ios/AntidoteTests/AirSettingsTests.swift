@@ -446,6 +446,36 @@ class AirSettingsTests: XCTestCase {
         XCTAssertTrue(settings.contains("case .chats:\n                navigationController.pushViewController(AirChatsController("))
     }
 
+    /// KHANDAQ (task 43, SET-16, docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): Settings > Chats ends with
+    /// Mirror video messages, after Colored names in groups, on a card of its own with its line as the note under it and
+    /// the switch's hint, off at first; turned on, a recording to come mirrors the front camera's circle.
+    func testChatsEndsWithMirrorVideoMessagesOffAtFirst() throws {
+        let defaults = UserDefaultsManager()
+        let before = defaults.mirrorVideoMessages
+        defer {
+            defaults.mirrorVideoMessages = before
+        }
+        defaults.mirrorVideoMessages = false
+        let screen = AirChatsController(submanagerObjects: nil)
+        screen.loadViewIfNeeded()
+        let order = screen.view.allSubviews.compactMap { $0.accessibilityIdentifier }
+            .filter { ["settings.colored-names", "settings.mirror-video-messages"].contains($0) }
+        XCTAssertEqual(order, ["settings.colored-names", "settings.mirror-video-messages"])
+        let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.mirror-video-messages" })
+        XCTAssertEqual(toggle.accessibilityLabel, String(localized: "video_message_mirror_setting"))
+        XCTAssertEqual(toggle.accessibilityHint, String(localized: "video_message_mirror_setting_note"))
+        XCTAssertTrue(screen.view.allSubviews.contains { ($0 as? UILabel)?.text == String(localized: "video_message_mirror_setting_note") })
+        XCTAssertFalse(toggle.isOn)
+        toggle.isOn = true
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertTrue(UserDefaultsManager().mirrorVideoMessages)
+        toggle.isOn = false
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertFalse(UserDefaultsManager().mirrorVideoMessages)
+        assertTranslated(["video_message_mirror_setting", "video_message_mirror_setting_note"])
+    }
+
     /// KHANDAQ (task 19C, SET-13): Help > Copy diagnostics, as on Android and the desktop: the text the Network
     /// screen copies goes to the clipboard, and nowhere else.
     func testHelpCopiesTheDiagnostics() throws {

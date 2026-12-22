@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "ገና አልታየም";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "እንደ መስታወት የሚታዩ የቪዲዮ መልእክቶች";
+
+"video_message_mirror_setting_note" = "ከፊት ካሜራ የሚቀረጹ የቪዲዮ መልእክቶች ሲቀርጹ ራስዎን እንደሚያዩት እንደ መስታወት ተገልብጠው ይላካሉ። በዚህ ጊዜ ከኋላዎ ያሉ ጽሑፎች ተገልብጠው ይነበባሉ።";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "ቀጣዩ የድምፅ መልእክት";
 

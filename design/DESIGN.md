@@ -1958,7 +1958,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   appearance. A new theme rebuilds the interface under a cross-fade of the whole
   window and comes back to Appearance, not to the start of Settings.
 - **Chats:** group system messages, "Who joined, left or changed their name"; Hide emoji of living
-  beings; text formatting, Off, Keep the marks or Hide the marks; colored names in groups. On the
+  beings; text formatting, Off, Keep the marks or Hide the marks; colored names in groups; on the
+  phones Mirror video messages, off by default, on a card of its own with its line under it (task 43,
+  SET-16, docs/VIDEO-MESSAGES.md section 2). On the
   desktop also smileys as pictures, their set and their size: a phone always draws colour emoji, so
   the pictures stay with the desktop (PARITY).
 - **The segment** is a sunken track with the chosen option raised and outlined by a hairline. When the

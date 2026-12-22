@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Fariin fiidiyow ah, %1$s, ka timid %2$s</string>
     <string name="circle_not_played">Weli lama daawan</string>
     <string name="circle_play">Daar</string>
+    <string name="circle_mirror_setting">Fariimaha fiidiyowga sida muraayadda</string>
+    <string name="circle_mirror_setting_note">Fariimaha fiidiyowga ee kamaradda hore waxaa loo diraa iyagoo rogan sida muraayadda, sida aad naftaada u aragto marka aad duubayso. Qoraallada gadaashaada ku yaal markaas waxay u akhrismaan si rogan.</string>
 </resources>

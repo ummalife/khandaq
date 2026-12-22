@@ -19,7 +19,8 @@ import static org.junit.Assert.assertTrue;
  * MainActivity.upgrade_db_schema_do in the order OrmaDatabase.init runs them (version by version, a step's statements
  * in the order of the source), for tests that need the app's own indexes: what a query walks depends on them. A step's
  * text is split at ';' and a statement that fails is passed over, as run_multi_sql does. Only statements written out
- * in the step are taken (a table of its own class, ChatBadgeBook's or AutoDeleteBook's, is not made here).
+ * in the step are taken (a table of its own class, ChatBadgeBook's or AutoDeleteBook's, is not made here). Since Q9
+ * (22.12.2026) the app runs a step in a transaction that a failed statement rolls back (OpenCutShortTest).
  */
 final class AppSchemaForTest
 {

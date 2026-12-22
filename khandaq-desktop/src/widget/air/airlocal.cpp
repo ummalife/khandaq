@@ -712,6 +712,21 @@ void AirLocal::newMemberHistoryChanged()
     saveLater.start();
 }
 
+Air::LocalStore& AirLocal::groupHiddenListStore()
+{
+    return store;
+}
+
+void AirLocal::groupHiddenListChanged()
+{
+    saveLater.start();
+}
+
+Air::GroupHiddenList::State AirLocal::groupHiddenListHeld(const QByteArray& chatId) const
+{
+    return store.groupHiddenListHeld(chatId);
+}
+
 int AirLocal::newMemberHistorySetting(const QByteArray& chatId) const
 {
     const int own = store.newMemberHistoryOwn(chatId);

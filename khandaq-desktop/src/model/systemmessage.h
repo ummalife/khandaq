@@ -28,6 +28,8 @@
 namespace AirStrings {
 /** KHANDAQ (task 31): the words of a service line of auto-delete by its key (airstrings.h). */
 QString autoDeleteLinePattern(const QString& lineKey);
+/** KHANDAQ (task 46, GRP-31): the words of a member list hidden or shown, by its key (airstrings.h). */
+QString memberListLinePattern(const QString& lineKey);
 } // namespace AirStrings
 
 enum class SystemMessageType
@@ -56,6 +58,13 @@ enum class SystemMessageType
      * is named in the language of the moment it shows (Air::systemRow).
      */
     autoDeleteChanged,
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): the founder or a moderator hid
+     * the member list of a group, or made it visible, taken on this device. args: the name of who
+     * did it in the group then, the line's key (hid, showed), nothing, and in the last their key
+     * in the group (Air::memberKeyArg). Kept on this device alone.
+     */
+    memberListChanged,
 };
 
 struct SystemMessage
@@ -102,6 +111,8 @@ struct SystemMessage
             return QObject::tr("You have left the group");
         case SystemMessageType::autoDeleteChanged:
             return AirStrings::autoDeleteLinePattern(args[0]);
+        case SystemMessageType::memberListChanged:
+            return AirStrings::memberListLinePattern(args[1]);
         }
         return {};
     }
@@ -118,6 +129,7 @@ struct SystemMessage
         case SystemMessageType::userLeftGroup:
         case SystemMessageType::outgoingCall:
         case SystemMessageType::incomingCall:
+        case SystemMessageType::memberListChanged:
             return pattern().arg(args[0]);
         case SystemMessageType::peerNameChanged:
         case SystemMessageType::titleChanged:

@@ -713,6 +713,8 @@ QDateTime GenericChatForm::getLatestTime() const
             case SystemMessageType::selfLeftGroup:
             // KHANDAQ (task 31): a change of auto-delete does not move the conversation.
             case SystemMessageType::autoDeleteChanged:
+            // KHANDAQ (task 46, GRP-31): nor does a member list hidden or shown.
+            case SystemMessageType::memberListChanged:
                 return false;
         }
 

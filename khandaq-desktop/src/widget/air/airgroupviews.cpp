@@ -938,6 +938,7 @@ AirMemberPage::AirMemberPage(QWidget* parent)
     keyText->setObjectName(QStringLiteral("groupMemberPageKey"));
     keyText->setTextInteractionFlags(Qt::TextSelectableByMouse);
     keyNote = pageLabel(TextRole::Caption, this);
+    keyNote->setObjectName(QStringLiteral("groupMemberPageKeyNote"));
     copyKey = new AirButton(AirButton::Kind::Plain, this);
     copyKey->setObjectName(QStringLiteral("groupMemberPageCopyKey"));
     column->addWidget(keyTitle);
@@ -1039,7 +1040,11 @@ void AirMemberPage::retranslate()
     keyText->setAccessibleName(AirStrings::text(Text::GroupMemberKeyTitle));
     keyText->setAccessibleDescription(
         keyed ? Air::keyGroups(shown.publicKey).join(QLatin1Char(' ')) : QString());
-    keyNote->setText(AirStrings::text(Text::GroupMemberKeyNote));
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): without "Use Add to contacts."
+    // while the page offers no Add to contacts.
+    keyNote->setText(AirStrings::text(offered.contains(Air::MemberItem::Add)
+                                          ? Text::GroupMemberKeyNote
+                                          : Text::GroupMemberKeyNoteAlone));
     copyKey->setText(AirStrings::text(Text::DossierCopyKey));
     for (QWidget* const part : {static_cast<QWidget*>(keyTitle), static_cast<QWidget*>(keyText),
                                 static_cast<QWidget*>(keyNote), static_cast<QWidget*>(copyKey)}) {

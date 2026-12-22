@@ -2292,6 +2292,11 @@
         <translation>هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي: ان سان هو رابطي طور شامل نٿا ٿين. “رابطن ۾ شامل ڪريو” استعمال ڪريو.</translation>
     </message>
     <message>
+        <source>This key is theirs only in this group: it does not add them as a contact.</source>
+        <comment>a member&apos;s page and private messages, under the member&apos;s key in the group, while the member list is hidden from you and Add to contacts is not offered</comment>
+        <translation>هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي: ان سان هو رابطي طور شامل نٿا ٿين.</translation>
+    </message>
+    <message>
         <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
         <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
         <translation>هي ميمبر اوهان جي ڪنهن رابطي سان ڳنڍيل هو. جڏهن اهو رابطو تازي Khandaq ۾ ان جي تصديق ڪندو، ته ڳنڍ واپس ايندي.</translation>
@@ -6476,6 +6481,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>New members get no earlier messages.</source>
         <comment>History for new members, under Hidden, in a group by invitation only</comment>
         <translation>نوان ميمبر اڳوڻا پيغام حاصل نٿا ڪن.</translation>
+    </message>
+    <message>
+        <source>Hide the member list</source>
+        <comment>group dossier, the switch of the founder and the moderators: ordinary members see only the founder and the moderators in the list</comment>
+        <translation>ميمبرن جي لسٽ لڪايو</translation>
+    </message>
+    <message>
+        <source>Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.</source>
+        <comment>group dossier: under the switch Hide the member list</comment>
+        <translation>ميمبر لسٽ ۾ صرف باني ۽ نگران ڏسندا. پراڻي ورزن يا ٻي ايپ وارا ميمبر اڃا به سڀني کي ڏسندا. جيستائين ڪو باني يا نگران آن لائين نه هجي، تيستائين نوان ميمبر لسٽ ڏسي سگهن ٿا.</translation>
+    </message>
+    <message>
+        <source>The other members are hidden</source>
+        <comment>group dossier: under the list of members, while the founder or a moderator hid it and some members are left out</comment>
+        <translation>ٻيا ميمبر لڪيل آهن</translation>
+    </message>
+    <message>
+        <source>%1 hid the member list</source>
+        <comment>service line of a group: the founder or a moderator %1 hid the member list from ordinary members</comment>
+        <translation>%1 ميمبرن جي لسٽ لڪائي</translation>
+    </message>
+    <message>
+        <source>%1 made the member list visible</source>
+        <comment>service line of a group: the founder or a moderator %1 showed the member list to everyone again</comment>
+        <translation>%1 ميمبرن جي لسٽ ڏيکاري</translation>
     </message>
     <message>
         <source>Preview only: the picture was sent before you joined.</source>

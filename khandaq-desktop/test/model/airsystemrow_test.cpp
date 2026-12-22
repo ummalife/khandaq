@@ -96,6 +96,7 @@ private slots:
     void rowsThatNameNobodyReadAsTheyDid();
     void aChangeOfAutoDeleteNamesThePersonAndThePeriod();
     void aRestoreSaysHowManyMessagesHadBeenAutoDeleted();
+    void aChangeOfTheMemberListNamesWhoMadeIt();
 };
 
 void TestAirSystemRow::initTestCase()
@@ -599,6 +600,49 @@ void TestAirSystemRow::aRestoreSaysHowManyMessagesHadBeenAutoDeleted()
     QCOMPARE(ruOne, QStringLiteral("1 сообщение уже было удалено автоудалением."));
     QCOMPARE(ruThree, QStringLiteral("3 сообщения уже были удалены автоудалением."));
     QCOMPARE(ruFive, QStringLiteral("5 сообщений уже были удалены автоудалением."));
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): the service line of a member list
+ * hidden or made visible names the founder or the moderator who did it, isolated, with their key in
+ * the group, in the words of the language shown; a key of a line no version knows shows nothing.
+ */
+void TestAirSystemRow::aChangeOfTheMemberListNamesWhoMadeIt()
+{
+    const SystemMessage hid = row(SystemMessageType::memberListChanged,
+                                  withMemberKey({QStringLiteral("Bilal"), QStringLiteral("hid"), QString()}, bilal));
+    const SystemRow hidRow = systemRow(hid);
+    QCOMPARE(hidRow.plainText(), QStringLiteral("Bilal hid the member list"));
+    QCOMPARE(hidRow.names().size(), 1);
+    QCOMPARE(hidRow.names().at(0).key, bilal.toString());
+    QCOMPARE(shownName(hidRow, 0), open + QStringLiteral("Bilal") + close);
+    QCOMPARE(hid.toString(), QStringLiteral("Bilal hid the member list"));
+
+    const SystemMessage showed =
+        row(SystemMessageType::memberListChanged,
+            withMemberKey({QStringLiteral("Bilal"), QStringLiteral("showed"), QString()}, bilal));
+    QCOMPARE(systemRow(showed).plainText(), QStringLiteral("Bilal made the member list visible"));
+    QCOMPARE(systemRow(showed).names().at(0).key, bilal.toString());
+    // No name kept: the label of the key, as the other lines that name a member.
+    const SystemRow nameless = systemRow(row(SystemMessageType::memberListChanged,
+                                             withMemberKey({QString(), QStringLiteral("hid"), QString()}, bilal)));
+    QCOMPARE(nameless.names().size(), 1);
+    QVERIFY(!nameless.names().at(0).name.trimmed().isEmpty());
+    QVERIFY(nameless.plainText().endsWith(QStringLiteral(" hid the member list")));
+    QVERIFY(systemRow(row(SystemMessageType::memberListChanged,
+                          withMemberKey({QStringLiteral("Bilal"), QStringLiteral("other"), QString()}, bilal)))
+                .plainText()
+                .isEmpty());
+
+    // In Russian, as its translation says.
+    QTranslator russian;
+    QVERIFY(russian.load(QStringLiteral("ru"), QStringLiteral(":translations/")));
+    QCoreApplication::installTranslator(&russian);
+    const QString ruHid = systemRow(hid).plainText();
+    const QString ruShowed = systemRow(showed).plainText();
+    QCoreApplication::removeTranslator(&russian);
+    QCOMPARE(ruHid, QStringLiteral("Bilal скрыл(а) список участников"));
+    QCOMPARE(ruShowed, QStringLiteral("Bilal открыл(а) список участников"));
 }
 
 QTEST_GUILESS_MAIN(TestAirSystemRow)

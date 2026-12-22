@@ -21,6 +21,7 @@
 
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/air/airyou.h"
 #include "src/model/names/namerules.h"
@@ -184,6 +185,10 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
     membersList->setContentsMargins(0, 0, 0, 0);
     membersList->setSpacing(0);
     body->addWidget(membersHolder);
+    membersHidden = makeLabel(TextRole::Caption, Color::Ink2, pageWidget);
+    membersHidden->setObjectName(QStringLiteral("groupMembersHidden"));
+    membersHidden->hide();
+    body->addWidget(membersHidden);
     left->addStretch();
 
     // The group key: in groups of four, who can join with it, Copy, Invite and the QR code. A
@@ -393,6 +398,7 @@ AirGroupDossier::AirGroupDossier(QWidget* parent)
             &AirGroupDossier::peerLimitChangeRequested);
     connect(setup, &AirGroupSetup::newMemberHistoryChosen, this,
             &AirGroupDossier::newMemberHistoryChosen);
+    connect(setup, &AirGroupSetup::hiddenListChosen, this, &AirGroupDossier::hiddenListChosen);
     connect(setup, &AirGroupSetup::autoDeleteMenuRequested, this, &AirGroupDossier::autoDeleteMenuRequested);
     connect(setup, &AirGroupSetup::passwordAsked, this, [this] {
         close();
@@ -571,6 +577,8 @@ void AirGroupDossier::setInfo(const AirGroupInfo& info_)
     privacyNote->setVisible(!left && known);
     leaveButton->setText(AirStrings::text(left ? Text::Delete : Text::GroupLeave));
     info.setup.founder = founder;
+    // KHANDAQ (task 46, GRP-31, rule 25): Hide the member list, to the founder and the moderators.
+    info.setup.manager = Air::GroupHiddenList::isManager(info.selfRole);
     info.setup.voice = info.voice;
     info.setup.topicLocked = info.topicLocked;
     info.setup.community = Air::Community::isCommunity(chatId);
@@ -610,6 +618,7 @@ void AirGroupDossier::retranslate()
         AirStrings::text(Text::CommunityHintInfo).arg(Names::isolate(QString::fromLatin1(Air::Community::name))));
     search->setPlaceholder(AirStrings::text(Text::GroupSearchMembers));
     search->edit()->setAccessibleName(AirStrings::text(Text::GroupSearchMembers));
+    membersHidden->setText(AirStrings::text(Text::GroupHiddenListOthers));
     keyTitle->setText(AirStrings::text(Text::GroupKey));
     copyButton->setText(AirStrings::text(Text::GroupCopyKey));
     inviteButton->setText(AirStrings::text(Text::GroupInvite));
@@ -666,6 +675,7 @@ void AirGroupDossier::restyle()
         {membersTitle, TextRole::Label, Color::Ink3},
         {membersNote, TextRole::Caption, Color::Ink2},
         {oldTitle, TextRole::Label, Color::Ink3},
+        {membersHidden, TextRole::Caption, Color::Ink2},
         {keyTitle, TextRole::Label, Color::Ink3},
         {keyText, TextRole::Mono, Color::Ink},
         {keyHidden, TextRole::Body, Color::Ink2},
@@ -720,21 +730,27 @@ void AirGroupDossier::refreshMembers()
     const bool presence = !info.left && Air::nodeOnline(info.network);
     membersTitle->setText(
         AirStrings::groupMembersTitle(info.reach, info.members.size(), writes && presence));
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18 and 20): a list hidden from us
+    // shows, of its rows and in their order, the founder, the moderators and you, and the line that
+    // the others are hidden while it leaves one out; its search finds, and counts, those alone.
+    const QVector<Air::GroupMember> listed =
+        Air::GroupHiddenList::shownMembers(info.members, info.listHidden);
+    membersHidden->setVisible(info.listHidden && listed.size() < info.members.size());
     // KHANDAQ (inbox #55, parity with iOS 29.11): the search comes from 20 members on and stays
     // while the dossier is open: a member who goes takes it away neither before a search nor from
     // under one, whose query went on filtering the list with no field to clear it. A search not
     // offered filters nothing.
-    searchKept = info.members.size() >= Air::groupSearchFrom || (isOpen() && searchKept);
+    searchKept = listed.size() >= Air::groupSearchFrom || (isOpen() && searchKept);
     search->setVisible(searchKept);
     if (!searchKept && !query.isEmpty()) {
         query.clear();
         search->setText(QString());
     }
-    const QVector<Air::GroupMember> shown = Air::filteredRoster(info.members, query);
+    const QVector<Air::GroupMember> shown = Air::filteredRoster(listed, query);
 
     QString note;
     // KHANDAQ (GRP-19): a group we left may know nobody: a search found nobody only when there is one.
-    if (shown.isEmpty() && !(info.left && info.members.isEmpty())) {
+    if (shown.isEmpty() && !(info.left && listed.isEmpty())) {
         note = AirStrings::text(Text::GroupNobodyFound);
     } else if (writes) {
         note = presence ? AirStrings::groupMembersNote(info.reach)
@@ -980,6 +996,8 @@ Air::MemberFacts AirGroupDossier::memberFacts(const Air::GroupMember& member,
     facts.name = member.handleName.isEmpty() ? member.name : member.handleName;
     facts.role = member.role;
     facts.selfRole = groupInfo.selfRole;
+    // KHANDAQ (task 46, GRP-31, rule 22): no Add to contacts for an ordinary member then.
+    facts.listHidden = groupInfo.listHidden;
     return facts;
 }
 
@@ -1250,7 +1268,7 @@ AirPrivateThread::AirPrivateThread(QWidget* parent)
         }
         if (contact) {
             emit openContactRequested(key);
-        } else {
+        } else if (contactOffered) {
             emit addContactRequested(key);
         }
     });
@@ -1281,6 +1299,8 @@ void AirPrivateThread::showMember(const QString& name_, const QString& peerKey_)
         field->setText(QString());
         errorLabel->hide();
         contact = false;
+        // KHANDAQ (task 46, GRP-31): until the chat says otherwise (setContactOffered).
+        contactOffered = true;
         showKeyBox();
     }
     keyText->setText(Air::keyLines(key));
@@ -1298,12 +1318,25 @@ void AirPrivateThread::setContact(bool contact_)
     showKeyBox();
 }
 
+void AirPrivateThread::setContactOffered(bool offered)
+{
+    if (contactOffered == offered) {
+        return;
+    }
+    contactOffered = offered;
+    keyNote->setText(AirStrings::text(contactOffered ? Text::GroupMemberKeyNote
+                                                     : Text::GroupMemberKeyNoteAlone));
+    showKeyBox();
+}
+
 void AirPrivateThread::showKeyBox()
 {
     keyTitle->setVisible(!contact);
     keyText->setVisible(!contact);
     keyNote->setVisible(!contact);
     copyKeyButton->setVisible(!contact);
+    // KHANDAQ (task 46, GRP-31): Open the conversation stays for a contact.
+    contactButton->setVisible(contact || contactOffered);
 }
 
 QString AirPrivateThread::peerKey() const
@@ -1383,7 +1416,8 @@ void AirPrivateThread::retranslate()
     sendButton->setText(AirStrings::text(Text::ComposeSend));
     keyTitle->setText(AirStrings::text(Text::GroupMemberKeyTitle));
     keyText->setAccessibleName(AirStrings::text(Text::GroupMemberKeyTitle));
-    keyNote->setText(AirStrings::text(Text::GroupMemberKeyNote));
+    keyNote->setText(AirStrings::text(contactOffered ? Text::GroupMemberKeyNote
+                                                     : Text::GroupMemberKeyNoteAlone));
     copyKeyButton->setText(AirStrings::text(Text::GroupCopyKey));
     contactButton->setText(AirStrings::text(contact ? Text::GroupContactOpen : Text::GroupContactAdd));
     if (errorLabel->isVisibleTo(this)) {

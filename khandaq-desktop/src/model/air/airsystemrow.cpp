@@ -192,6 +192,8 @@ bool namesMember(SystemMessageType type)
     case SystemMessageType::peerStateChange:
     // KHANDAQ (task 31): a change of the person's names them, one of ours keeps no key.
     case SystemMessageType::autoDeleteChanged:
+    // KHANDAQ (task 46, GRP-31): the founder or the moderator who hid or showed the member list.
+    case SystemMessageType::memberListChanged:
         return true;
     case SystemMessageType::fileSendFailed:
     case SystemMessageType::cleared:
@@ -232,6 +234,7 @@ SystemRow systemRow(const SystemMessage& message)
     switch (message.messageType) {
     case SystemMessageType::userJoinedGroup:
     case SystemMessageType::userLeftGroup:
+    case SystemMessageType::memberListChanged:
         filled = {name(args[0], key)};
         break;
     case SystemMessageType::peerNameChanged:

@@ -161,6 +161,12 @@ public:
      */
     bool waitsUnsent(ChatLogIdx idx) const;
     /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): the keys, in upper hex, of the
+     * authors of a text or file the history keeps in this chat (History::authorsOf); none without
+     * a history.
+     */
+    QSet<QString> authorKeys() const;
+    /**
      * KHANDAQ (parity MSG-03): our text at idx that waitsUnsent goes with raw instead, in one step
      * before anything may send it: what the dispatcher holds, the entry (no mark "edited"), the
      * queue of a person and its row, and the history. False, and nothing changes, otherwise.

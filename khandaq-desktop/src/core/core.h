@@ -22,6 +22,7 @@
 
 #include "groupid.h"
 #include "icorefriendmessagesender.h"
+#include "icoregrouphiddenlist.h"
 #include "icoregroupmessagesender.h"
 #include "icoregroupquery.h"
 #include "icoreidhandler.h"
@@ -90,7 +91,8 @@ class Core : public QObject,
              public ICoreIdHandler,
              public ICoreGroupMessageSender,
              public ICoreGroupQuery,
-             public ICoreNewMemberHistory
+             public ICoreNewMemberHistory,
+             public ICoreGroupHiddenList
 {
     Q_OBJECT
 public:
@@ -491,6 +493,23 @@ public:
     bool deliverHistoryFile(int group, const ToxPk& author, const QString& fileName,
                             const QByteArray& data, const QDateTime& time, const QByteArray& fileId,
                             bool preview) override;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md): a 02 6D from a member, to the whole group
+     * or to us alone, as toxcore's callbacks hand it over on the thread of the node: told as
+     * groupHiddenListPacket with the member's key and whether toxcore gives the member the role of
+     * founder or moderator now (rule 8), read before the peer number is another's. Ours, from a key
+     * we had in the group before too, is dropped. Public so that the tests can hand packets over
+     * without a network.
+     */
+    void handleGroupHiddenListPacket(uint32_t groupId, uint32_t peerId, const QByteArray& packet);
+
+    // ICoreGroupHiddenList (task 46, GRP-31)
+    QByteArray hiddenListGroupChatId(int group) const override;
+    int hiddenListGroupNumber(const QByteArray& chatId) const override;
+    bool hiddenListSelfManages(int group) const override;
+    bool hiddenListConnected(int group) const override;
+    bool sendHiddenListPacket(int group, const ToxPk& member, const QByteArray& packet) override;
+    bool sendHiddenListPacketToGroup(int group, const QByteArray& packet) override;
     /**
      * KHANDAQ (26.11.2026): an offer or an accept of a member to contacts (Air::GroupContactPacket),
      * as toxcore's private packet callback hands it over on the thread of the node. Dropped for any
@@ -1079,6 +1098,12 @@ signals:
      */
     void newMemberHistoryPacket(int groupnumber, const ToxPk& member, const QByteArray& packet,
                                 bool fromFounder);
+    /**
+     * KHANDAQ (task 46, GRP-31): a 02 6D from a member (handleGroupHiddenListPacket); fromManager when
+     * toxcore gave the member the role of founder or moderator as it came.
+     */
+    void groupHiddenListPacket(int groupnumber, const ToxPk& member, const QByteArray& packet,
+                               bool fromManager);
     /** KHANDAQ (inbox #137, 04.12.2026): a member asks for the last 130 minutes (0x01). */
     void groupHistoryAsked(int groupnumber, const ToxPk& asker);
     /**

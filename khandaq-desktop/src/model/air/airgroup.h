@@ -473,12 +473,18 @@ struct MemberFacts
     QString name;
     GroupRole role = GroupRole::Member;
     GroupRole selfRole = GroupRole::Member;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): the founder or a moderator hid
+     * the group's list from us: Add to contacts is offered for the founder and the moderators alone.
+     */
+    bool listHidden = false;
 };
 
 /**
  * The items of the menu of a member, by rule 2: Write privately while toxcore lists them and our role
  * is not observer; Open the conversation for a contact, Add to contacts for anyone else whose key is
- * known; Copy ID for a contact whose ID is known; Mute or Unmute, Hide or Show and Key and link
+ * known (KHANDAQ task 46, GRP-31: but an ordinary member of a list hidden from us, listHidden);
+ * Copy ID for a contact whose ID is known; Mute or Unmute, Hide or Show and Key and link
  * while their key is known; What is this bot? for a test client who is not a contact; the role
  * actions and Remove of rule 3 (memberActions) while toxcore lists them. Nothing for our own row and
  * for every row of a group we left (rule 1): a menu with no item does not open.

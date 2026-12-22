@@ -19,6 +19,7 @@
 
 #include "airgroup.h"
 
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airmodel.h"
 #include "src/model/names/namerules.h"
 
@@ -544,7 +545,9 @@ QVector<MemberItem> memberItems(const MemberFacts& member)
     }
     if (member.contact) {
         items.append(MemberItem::Open);
-    } else if (member.key) {
+    } else if (member.key
+               && GroupHiddenList::offersContact(member.listHidden,
+                                                 GroupHiddenList::isManager(member.role))) {
         items.append(MemberItem::Add);
     }
     if (member.contact && member.id) {

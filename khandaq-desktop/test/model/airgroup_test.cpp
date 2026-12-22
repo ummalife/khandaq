@@ -90,6 +90,7 @@ private slots:
     void founderAndModeratorsChangeRolesWithinTheirRights();
     void everyChangeIsAskedInOneSentenceAndToldOnceDone();
     void theMemberMenuIsWhatTheMenuVectorsSay();
+    void aListHiddenFromUsOffersNoAddForAnOrdinaryMember();
     void invitationListPutsThoseOnlineFirst();
     void sentInvitationsAreCounted();
     void invitationsForOfflineContactsWaitOnThisDevice();
@@ -1342,6 +1343,24 @@ QString itemWord(Air::MemberItem item)
     }
     return QString();
 }
+
+/** What a `menu` case of version 2 of the vectors says of the member. */
+Air::MemberFacts memberOfCase(const QJsonObject& fields)
+{
+    Air::MemberFacts member;
+    member.self = fields.value(QStringLiteral("self")).toBool();
+    member.groupLeft = fields.value(QStringLiteral("groupLeft")).toBool();
+    member.listed = fields.value(QStringLiteral("listed")).toBool();
+    member.key = fields.value(QStringLiteral("key")).toBool();
+    member.contact = fields.value(QStringLiteral("contact")).toBool();
+    member.id = fields.value(QStringLiteral("id")).toBool();
+    member.muted = fields.value(QStringLiteral("muted")).toBool();
+    member.hidden = fields.value(QStringLiteral("hidden")).toBool();
+    member.name = fields.value(QStringLiteral("name")).toString();
+    member.role = roleOfCase(fields.value(QStringLiteral("role")).toString());
+    member.selfRole = roleOfCase(fields.value(QStringLiteral("selfRole")).toString());
+    return member;
+}
 } // namespace
 
 /**
@@ -1354,19 +1373,7 @@ void TestAirGroup::theMemberMenuIsWhatTheMenuVectorsSay()
     QVERIFY(cases.size() >= 21);
     for (const QJsonValue value : cases) {
         const QJsonObject one = value.toObject();
-        const QJsonObject fields = one.value(QStringLiteral("member")).toObject();
-        Air::MemberFacts member;
-        member.self = fields.value(QStringLiteral("self")).toBool();
-        member.groupLeft = fields.value(QStringLiteral("groupLeft")).toBool();
-        member.listed = fields.value(QStringLiteral("listed")).toBool();
-        member.key = fields.value(QStringLiteral("key")).toBool();
-        member.contact = fields.value(QStringLiteral("contact")).toBool();
-        member.id = fields.value(QStringLiteral("id")).toBool();
-        member.muted = fields.value(QStringLiteral("muted")).toBool();
-        member.hidden = fields.value(QStringLiteral("hidden")).toBool();
-        member.name = fields.value(QStringLiteral("name")).toString();
-        member.role = roleOfCase(fields.value(QStringLiteral("role")).toString());
-        member.selfRole = roleOfCase(fields.value(QStringLiteral("selfRole")).toString());
+        const Air::MemberFacts member = memberOfCase(one.value(QStringLiteral("member")).toObject());
         QStringList said;
         for (const Air::MemberItem item : Air::memberItems(member)) {
             said.append(itemWord(item));
@@ -1390,6 +1397,40 @@ void TestAirGroup::theMemberMenuIsWhatTheMenuVectorsSay()
     QVERIFY(Air::memberItemAction(Air::MemberItem::MakeModerator, &action));
     QCOMPARE(action, Air::MemberAction::MakeModerator);
     QVERIFY(!Air::memberItemAction(Air::MemberItem::Details, &action));
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): every `menu` case again, the list
+ * hidden from us: the same items in the same order, but Add to contacts for a member who is neither
+ * the founder nor a moderator; a contact keeps Open the conversation, and the page its key.
+ */
+void TestAirGroup::aListHiddenFromUsOffersNoAddForAnOrdinaryMember()
+{
+    const QJsonArray cases = settingsV2Cases(QStringLiteral("menu"));
+    QVERIFY(cases.size() >= 21);
+    int dropped = 0;
+    int kept = 0;
+    for (const QJsonValue value : cases) {
+        const QJsonObject one = value.toObject();
+        Air::MemberFacts member = memberOfCase(one.value(QStringLiteral("member")).toObject());
+        QVERIFY(!member.listHidden);
+        QVector<Air::MemberItem> expected = Air::memberItems(member);
+        const bool showsKey = Air::memberPageShowsKey(member);
+        member.listHidden = true;
+        const bool manager = member.role == Air::GroupRole::Founder
+                             || member.role == Air::GroupRole::Moderator;
+        if (manager) {
+            kept += expected.count(Air::MemberItem::Add);
+        } else {
+            dropped += expected.removeAll(Air::MemberItem::Add);
+        }
+        const QString name = one.value(QStringLiteral("name")).toString();
+        QVERIFY2(Air::memberItems(member) == expected, qPrintable(name));
+        QVERIFY2(Air::memberPageShowsKey(member) == showsKey, qPrintable(name));
+    }
+    // The vectors have both: an ordinary member who loses Add, a manager who keeps it.
+    QVERIFY(dropped > 0);
+    QVERIFY(kept > 0);
 }
 
 

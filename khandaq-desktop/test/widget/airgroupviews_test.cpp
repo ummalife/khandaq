@@ -447,6 +447,9 @@ private slots:
     void aRowKeptThroughANewLanguageSaysItAndTurnsWithIt();
     void historyForNewMembersIsTheFoundersChoiceWithItsNote();
     void autoDeleteMyMessagesStandsAfterTheHistoryForEveryWriter();
+    void aListHiddenFromUsShowsTheFounderTheModeratorsAndYou();
+    void hideTheMemberListIsTheSwitchOfTheFounderAndTheModerators();
+    void aMemberTheListHidesHasNoAddToContactsAndAShorterKeyNote();
 };
 
 void TestAirGroupViews::initTestCase()
@@ -3871,6 +3874,257 @@ void TestAirGroupViews::aRowKeptThroughANewLanguageSaysItAndTurnsWithIt()
     QVERIFY(row);
     QCOMPARE(row->toolTip(), englishHint);
     QVERIFY(tileStart());
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18 to 20 and 22): a list hidden from an
+ * ordinary member shows, in their order, the founder, the moderators and you, and the line that the
+ * others are hidden under them; its numbers count everyone, its search finds and counts the rows it
+ * shows, and the menu of a member it shows keeps Add to contacts.
+ */
+void TestAirGroupViews::aListHiddenFromUsShowsTheFounderTheModeratorsAndYou()
+{
+    CrowdedDossier crowded(25);
+    QVERIFY(QTest::qWaitForWindowExposed(&crowded.host));
+    for (Air::GroupMember& one : crowded.info.members) {
+        if (one.publicKey == keyOf(2)) {
+            one.role = Air::GroupRole::Founder;
+        } else if (one.publicKey == keyOf(3)) {
+            one.role = Air::GroupRole::Moderator;
+        }
+    }
+    crowded.refresh();
+    const auto rows = [&crowded] {
+        QStringList shown;
+        for (const AirMemberRow* const row : crowded.dossier->findChildren<AirMemberRow*>()) {
+            if (row->isVisibleTo(crowded.dossier)) {
+                shown.append(row->member().publicKey);
+            }
+        }
+        shown.sort();
+        return shown;
+    };
+    auto* const others = part<QLabel>(crowded.dossier, "groupMembersHidden");
+    QCOMPARE(rows().size(), 25);
+    QVERIFY(!others->isVisibleTo(crowded.dossier));
+    const QString title = AirStrings::groupMembersTitle(crowded.info.reach, 25, true);
+    const QString note = AirStrings::groupMembersNote(crowded.info.reach);
+    QVERIFY(showsText(crowded.dossier, title));
+    QVERIFY(showsText(crowded.dossier, note));
+
+    crowded.info.listHidden = true;
+    crowded.refresh();
+    QCOMPARE(rows(), (QStringList{keyOf(1), keyOf(2), keyOf(3)}));
+    QVERIFY(others->isVisibleTo(crowded.dossier));
+    QCOMPARE(others->text(), AirStrings::text(Text::GroupHiddenListOthers));
+    // Rule 19: the numbers are those of every member.
+    QVERIFY(showsText(crowded.dossier, title));
+    QVERIFY(showsText(crowded.dossier, note));
+    // Rule 20: a search finds among the rows shown alone ("Member" names 24 members).
+    AirTextField* const search = crowded.search();
+    QVERIFY(search->isVisibleTo(crowded.dossier));
+    QTest::keyClicks(search->edit(), QStringLiteral("Member"));
+    QTRY_COMPARE(rows(), (QStringList{keyOf(2), keyOf(3)}));
+    search->edit()->selectAll();
+    QTest::keyClick(search->edit(), Qt::Key_Backspace);
+    QTRY_COMPARE(rows().size(), 3);
+    // Opened again, its search counts the 3 rows it shows: under 20, none.
+    crowded.dossier->close();
+    QTRY_VERIFY(!crowded.dossier->isVisible());
+    crowded.dossier->open();
+    crowded.refresh();
+    QVERIFY(!search->isVisibleTo(crowded.dossier));
+    QCOMPARE(rows().size(), 3);
+
+    // Rule 22: the founder's menu keeps Add to contacts.
+    const QPoint at = crowded.host.mapToGlobal(QPoint(200, 300));
+    Air::GroupMember founder;
+    for (const Air::GroupMember& one : crowded.info.members) {
+        if (one.publicKey == keyOf(2)) {
+            founder = one;
+        }
+    }
+    QVERIFY(popupTexts([&] { crowded.dossier->showMemberMenu(founder, at, crowded.info); })
+                .contains(AirStrings::text(Text::GroupContactAdd)));
+
+    // Shown again: everyone, and no line.
+    crowded.info.listHidden = false;
+    crowded.refresh();
+    QCOMPARE(rows().size(), 25);
+    QVERIFY(!others->isVisibleTo(crowded.dossier));
+
+    // A list that leaves nobody out says nothing of others.
+    for (Air::GroupMember& one : crowded.info.members) {
+        one.role = one.isSelf ? Air::GroupRole::Member : Air::GroupRole::Moderator;
+    }
+    crowded.info.listHidden = true;
+    crowded.refresh();
+    QCOMPARE(rows().size(), 25);
+    QVERIFY(!others->isVisibleTo(crowded.dossier));
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list, with its note,
+ * to the founder and the moderators of a group whose chat id is known, never in Khandaq Community;
+ * on while the state held says hidden. A click shows the state held until setInfo brings the change,
+ * and is told only while the group is connected; a moderator is told why it waits.
+ */
+void TestAirGroupViews::hideTheMemberListIsTheSwitchOfTheFounderAndTheModerators()
+{
+    QWidget host;
+    host.resize(600, 900);
+    auto* const column = new QVBoxLayout(&host);
+    auto* const setup = new AirGroupSetup(&host);
+    column->addWidget(setup);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+
+    AirGroupSetupInfo info;
+    info.manager = true;
+    info.connected = true;
+    info.groupChatId = QByteArray::fromHex(groupKey.toLatin1());
+    setup->setInfo(info);
+    auto* const hide = part<AirSwitch>(setup, "groupHiddenList");
+    auto* const note = part<QLabel>(setup, "groupHiddenListNote");
+    auto* const offline = part<QLabel>(setup, "groupHiddenListOffline");
+    QVERIFY(hide->isVisibleTo(&host));
+    QVERIFY(showsText(setup, AirStrings::text(Text::GroupHiddenListSwitch)));
+    QCOMPARE(hide->accessibleName(), AirStrings::text(Text::GroupHiddenListSwitch));
+    QVERIFY(note->isVisibleTo(&host));
+    QCOMPARE(note->text(), AirStrings::text(Text::GroupHiddenListNote));
+    QVERIFY(!offline->isVisibleTo(&host));
+    QVERIFY(!hide->isChecked());
+    QVERIFY(hide->isEnabled());
+
+    QVector<bool> chosen;
+    QByteArray chosenId;
+    QObject::connect(setup, &AirGroupSetup::hiddenListChosen, setup,
+                     [&chosen, &chosenId](const QByteArray& chatId, bool hidden) {
+                         chosenId = chatId;
+                         chosen.append(hidden);
+                     });
+    hide->click();
+    QCOMPARE(chosen, QVector<bool>{true});
+    QCOMPARE(chosenId, info.groupChatId);
+    QVERIFY(!hide->isChecked());
+    info.listHidden = true;
+    setup->setInfo(info);
+    QVERIFY(hide->isChecked());
+    hide->click();
+    QCOMPARE(chosen, (QVector<bool>{true, false}));
+    QVERIFY(hide->isChecked());
+
+    // Disconnected: it waits, and a moderator reads why under it; the founder under the settings.
+    info.connected = false;
+    setup->setInfo(info);
+    QVERIFY(!hide->isEnabled());
+    QVERIFY(offline->isVisibleTo(&host));
+    QCOMPARE(offline->text(), AirStrings::text(Text::GroupSettingsOffline));
+    hide->click();
+    QCOMPARE(chosen.size(), 2);
+    info.founder = true;
+    setup->setInfo(info);
+    QVERIFY(!offline->isVisibleTo(&host));
+    QVERIFY(part<QWidget>(setup, "groupSetupNote")->isVisibleTo(&host));
+
+    // Nobody else, nowhere in Khandaq Community, and not before the chat id is known.
+    info.connected = true;
+    info.founder = false;
+    info.manager = false;
+    setup->setInfo(info);
+    QVERIFY(!hide->isVisibleTo(&host));
+    QVERIFY(!note->isVisibleTo(&host));
+    info.manager = true;
+    info.community = true;
+    info.groupChatId = Air::Community::chatId();
+    setup->setInfo(info);
+    QVERIFY(!hide->isVisibleTo(&host));
+    info.community = false;
+    info.groupChatId.clear();
+    setup->setInfo(info);
+    QVERIFY(!hide->isVisibleTo(&host));
+    QCOMPARE(chosen.size(), 2);
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): the menu and the page of an ordinary
+ * member of a list hidden from us offer no Add to contacts, and their key keeps the sentence without
+ * "Use Add to contacts."; so does the conversation of their private messages, which offers no Add
+ * either. A member who is a contact keeps Open the conversation.
+ */
+void TestAirGroupViews::aMemberTheListHidesHasNoAddToContactsAndAShorterKeyNote()
+{
+    QWidget host;
+    host.resize(1100, 800);
+    auto* const dossier = new AirGroupDossier(&host);
+    host.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&host));
+    AirGroupInfo info;
+    info.name = QStringLiteral("Study circle");
+    info.groupKey = groupKey;
+    info.selfRole = Air::GroupRole::Member;
+    info.privacy = Air::GroupPrivacy::Open;
+    const Air::GroupMember amina = member(4, QStringLiteral("Amina"), Air::GroupRole::Member, true);
+    const Air::GroupMember omar = member(5, QStringLiteral("Omar"), Air::GroupRole::Moderator, true);
+    info.members = Air::sortedRoster(
+        {member(1, QStringLiteral("Self"), Air::GroupRole::Member, true, true), amina, omar});
+    info.reach = Air::GroupReach::make(3, 3, 3, true);
+    info.listHidden = true;
+    dossier->setInfo(info);
+    const QPoint at = host.mapToGlobal(QPoint(200, 300));
+    QCOMPARE(popupTexts([&] { dossier->showMemberMenu(amina, at, info); }),
+             (QStringList{AirStrings::text(Text::GroupWritePrivately),
+                          AirStrings::text(Text::GroupMemberMute),
+                          AirStrings::text(Text::GroupMemberHide),
+                          AirStrings::text(Text::GroupMemberDetails)}));
+    QVERIFY(popupTexts([&] { dossier->showMemberMenu(omar, at, info); })
+                .contains(AirStrings::text(Text::GroupContactAdd)));
+
+    // Their page: the key with the shorter sentence.
+    AirMemberPage page;
+    page.resize(520, 700);
+    Air::MemberFacts facts = AirGroupDossier::memberFacts(amina, info, true);
+    page.setMember(amina, true, false, Air::MemberLink::Direct, Air::memberItems(facts),
+                   Air::memberPageShowsKey(facts), false);
+    page.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&page));
+    auto* const keyNote = part<QLabel>(&page, "groupMemberPageKeyNote");
+    QVERIFY(keyNote->isVisibleTo(&page));
+    QCOMPARE(keyNote->text(), AirStrings::text(Text::GroupMemberKeyNoteAlone));
+    for (const AirButton* const button :
+         page.findChildren<AirButton*>(QStringLiteral("groupMemberPageItem"))) {
+        QVERIFY(button->text() != AirStrings::text(Text::GroupContactAdd));
+    }
+    // A list shown whole: the whole sentence, and Add to contacts.
+    info.listHidden = false;
+    facts = AirGroupDossier::memberFacts(amina, info, true);
+    page.setMember(amina, true, false, Air::MemberLink::Direct, Air::memberItems(facts),
+                   Air::memberPageShowsKey(facts), false);
+    QCOMPARE(keyNote->text(), AirStrings::text(Text::GroupMemberKeyNote));
+
+    // Their private messages: no Add, the shorter sentence; a contact keeps Open the conversation.
+    auto* const thread = new AirPrivateThread(&host);
+    thread->showMember(QStringLiteral("Amina"), amina.publicKey);
+    thread->open();
+    auto* const contact = part<AirButton>(thread, "groupPrivateContact");
+    auto* const threadNote = part<QLabel>(thread, "groupPrivateKeyNote");
+    QVERIFY(contact->isVisibleTo(thread));
+    QCOMPARE(threadNote->text(), AirStrings::text(Text::GroupMemberKeyNote));
+    QSignalSpy asked(thread, &AirPrivateThread::addContactRequested);
+    thread->setContactOffered(false);
+    QVERIFY(!contact->isVisibleTo(thread));
+    QVERIFY(threadNote->isVisibleTo(thread));
+    QCOMPARE(threadNote->text(), AirStrings::text(Text::GroupMemberKeyNoteAlone));
+    contact->click();
+    QCOMPARE(asked.count(), 0);
+    thread->setContact(true);
+    QVERIFY(contact->isVisibleTo(thread));
+    QCOMPARE(contact->text(), AirStrings::text(Text::GroupContactOpen));
+    // Another member: offered until the chat says otherwise.
+    thread->showMember(QStringLiteral("Omar"), omar.publicKey);
+    QVERIFY(contact->isVisibleTo(thread));
+    QCOMPARE(contact->text(), AirStrings::text(Text::GroupContactAdd));
+    QCOMPARE(threadNote->text(), AirStrings::text(Text::GroupMemberKeyNote));
 }
 
 int main(int argc, char* argv[])

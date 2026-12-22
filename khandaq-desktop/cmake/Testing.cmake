@@ -337,6 +337,12 @@ target_compile_definitions(test_airnewmemberhistory PRIVATE
 auto_test(model newmemberhistoryservice "" "")
 target_compile_definitions(test_newmemberhistoryservice PRIVATE
   KHANDAQ_MEDIA_METADATA_VECTORS="${CMAKE_SOURCE_DIR}/../tools/media-metadata/media_metadata_vectors.json")
+# KHANDAQ (task 46, GRP-31): a member list hidden from ordinary members, on every case of its vectors,
+# and what goes over a fake toxcore.
+auto_test(model airgrouphiddenlist "" "")
+target_compile_definitions(test_airgrouphiddenlist PRIVATE
+  KHANDAQ_GROUP_HIDDEN_LIST_VECTORS="${CMAKE_SOURCE_DIR}/../tools/groups/hidden_list_vectors.json")
+auto_test(model grouphiddenlistservice "" "")
 # KHANDAQ (inbox #74): the ledger of what we sent and the keys we had, which prove our old texts.
 auto_test(model airownsent "" "")
 auto_test(model airmedia "" "")

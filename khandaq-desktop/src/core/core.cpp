@@ -47,6 +47,7 @@
 #include "src/model/air/airwrittentime.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airnewmemberhistory.h"
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/groupinvite.h"
 #include "src/model/names/namerules.h"
 #include "src/model/status.h"
@@ -1753,6 +1754,12 @@ void Core::onGroupCustomPacket(Tox* tox, uint32_t groupId, uint32_t peerId, cons
             core->handleNewMemberHistoryPacket(groupId, peerId, packet, false);
             return;
         }
+        // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 12): a change of the state of the
+        // member list, from its setter to the whole group.
+        if (Air::GroupHiddenList::isOurs(packet)) {
+            core->handleGroupHiddenListPacket(groupId, peerId, packet);
+            return;
+        }
     }
     core->handleNgcFileTransferPacket(groupId, peerId, data, length, false);
 }
@@ -1786,6 +1793,11 @@ void Core::onGroupCustomPrivatePacket(Tox* tox, uint32_t groupId, uint32_t peerI
                                                           static_cast<int>(length));
         if (Air::NewMemberHistory::isOurs(packet)) {
             core->handleNewMemberHistoryPacket(groupId, peerId, packet, true);
+            return;
+        }
+        // KHANDAQ (task 46, GRP-31, rule 14): the state of the member list, to a member who joined.
+        if (Air::GroupHiddenList::isOurs(packet)) {
+            core->handleGroupHiddenListPacket(groupId, peerId, packet);
             return;
         }
     }
@@ -5217,6 +5229,24 @@ void Core::handleNewMemberHistoryPacket(uint32_t groupId, uint32_t peerId, const
                                fromFounder);
 }
 
+void Core::handleGroupHiddenListPacket(uint32_t groupId, uint32_t peerId, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    const int group = static_cast<int>(groupId);
+    const ToxPk member = getGroupPeerPk(group, static_cast<int>(peerId));
+    if (member.isEmpty() || member == getSelfPublicKey() || member == getGroupSelfPublicKey(group)
+        || isGroupPreviousSelfKey(group, member) || groupChatId(tox.get(), groupId).isEmpty()) {
+        return;
+    }
+    // Read now, while the peer number is still the member's (rule 8): a role toxcore does not know
+    // reads as a user, which takes nothing.
+    const Tox_Group_Role role = getGroupPeerRole(group, static_cast<int>(peerId));
+    const bool fromManager = role == TOX_GROUP_ROLE_FOUNDER || role == TOX_GROUP_ROLE_MODERATOR;
+    emit groupHiddenListPacket(group, member, QByteArray(packet.constData(), packet.size()),
+                               fromManager);
+}
+
 void Core::takeNewMemberHistoryPacket(int group, const ToxPk& member, const QByteArray& packet,
                                       bool fromFounder)
 {
@@ -5408,6 +5438,77 @@ ICoreNewMemberHistory::Sent Core::sendHistoryPacketToGroup(int group, const QByt
                  << static_cast<int>(error);
         return Sent::Gone;
     }
+}
+
+QByteArray Core::hiddenListGroupChatId(int group) const
+{
+    return historyGroupChatId(group);
+}
+
+int Core::hiddenListGroupNumber(const QByteArray& chatId) const
+{
+    return historyGroupNumber(chatId);
+}
+
+bool Core::hiddenListSelfManages(int group) const
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (historyGroupChatId(group).isEmpty()) {
+        return false;
+    }
+    const Tox_Group_Role role = getGroupSelfRole(group);
+    return role == TOX_GROUP_ROLE_FOUNDER || role == TOX_GROUP_ROLE_MODERATOR;
+}
+
+bool Core::hiddenListConnected(int group) const
+{
+    return !historyGroupChatId(group).isEmpty() && getGroupConnection(group) >= 0;
+}
+
+bool Core::sendHiddenListPacket(int group, const ToxPk& member, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (member.isEmpty() || packet.isEmpty() || historyGroupChatId(group).isEmpty()) {
+        return false;
+    }
+    // The member by its key, now: toxcore gives a peer number to another member once one leaves.
+    Tox_Err_Group_Peer_Query queryError;
+    const uint32_t peerId = tox_group_peer_by_public_key(tox.get(), static_cast<uint32_t>(group),
+                                                         member.getData(), &queryError);
+    if (queryError != TOX_ERR_GROUP_PEER_QUERY_OK) {
+        return false;
+    }
+    Tox_Err_Group_Send_Custom_Private_Packet error;
+    tox_group_send_custom_private_packet(tox.get(), static_cast<uint32_t>(group), peerId, true,
+                                         reinterpret_cast<const uint8_t*>(packet.constData()),
+                                         static_cast<size_t>(packet.size()), &error);
+    if (error != TOX_ERR_GROUP_SEND_CUSTOM_PRIVATE_PACKET_OK) {
+        qDebug() << "sendHiddenListPacket: not sent to a member of group" << group << "error"
+                 << static_cast<int>(error);
+        return false;
+    }
+    return true;
+}
+
+bool Core::sendHiddenListPacketToGroup(int group, const QByteArray& packet)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (packet.isEmpty() || historyGroupChatId(group).isEmpty()) {
+        return false;
+    }
+    Tox_Err_Group_Send_Custom_Packet error;
+    tox_group_send_custom_packet(tox.get(), static_cast<uint32_t>(group), true,
+                                 reinterpret_cast<const uint8_t*>(packet.constData()),
+                                 static_cast<size_t>(packet.size()), &error);
+    if (error != TOX_ERR_GROUP_SEND_CUSTOM_PACKET_OK) {
+        qDebug() << "sendHiddenListPacketToGroup: not sent to group" << group << "error"
+                 << static_cast<int>(error);
+        return false;
+    }
+    return true;
 }
 
 void Core::openHistorySession(int group, const ToxPk& server, quint32 session, qint64 since)

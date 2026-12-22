@@ -152,6 +152,7 @@ class IChatLog;
 class ChatHistory;
 class OwnGroupLedger;
 class NewMemberHistoryService;
+class GroupHiddenListService;
 class SmileyPack;
 class CameraSource;
 class Style;
@@ -765,6 +766,13 @@ private:
     QString groupMemberNameNow(const QString& groupKey, const QString& memberKey,
                                bool withHistory) const;
     bool isGroupSelfKey(const Group& group, const ToxPk& key) const;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): whether the list of group is
+     * hidden from us and member is neither its founder nor a moderator
+     * (GroupChatForm::hidesMember): their key finds no member of it, and nothing asks them through
+     * it to be a contact.
+     */
+    bool groupHidesMember(const Group& group, const ToxPk& member) const;
     /**
      * The folder the files of g go to. KHANDAQ (0.2.91): made when a file is written there
      * (Air::writeGroupFile), off this thread.
@@ -1514,6 +1522,12 @@ private:
     QStringList hiddenMembersKnown;
     /** KHANDAQ (inbox #137, 04.12.2026): the history for new members, served and asked for. */
     NewMemberHistoryService* newMemberHistory = nullptr;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md): the state of each group's member list,
+     * taken from its founder and moderators, sent to whoever joins, and changed by Hide the member
+     * list; made with the first core, as newMemberHistory.
+     */
+    GroupHiddenListService* groupHiddenList = nullptr;
     /** KHANDAQ (0.2.57): the read receipts we send (reportSeen). */
     Air::SeenReceipts* seenReceipts = nullptr;
     AirNewContact* newContact = nullptr;

@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Callable;
 
@@ -320,6 +321,29 @@ public class GroupHiddenListTest
         assertTrue("a moderator's list is whole", GroupHiddenList.writesPeerLines(GROUP));
         assertTrue(GroupHiddenList.writesRoleLine(GROUP, false, GroupPhotoRules.ROLE_USER));
         assertTrue("a group we left reads as an ordinary member's (rule 4)", GroupHiddenList.hiddenFrom(GROUP, -1));
+    }
+
+    @Test
+    public void a_key_not_of_64_hex_digits_hides_nobody_and_one_whose_role_nothing_knows_is_hidden()
+    {
+        final int user = GroupPhotoRules.ROLE_USER;
+        assertFalse("a list not hidden hides nobody", GroupHiddenList.hidesMember(GROUP, NUMBER, user, AUTHOR));
+
+        tox.prefs.edit().putLong("at:" + GROUP, nowS()).putBoolean("hidden:" + GROUP, true).commit();
+        // Not a member's key, so nobody's: it hides nobody, as on iOS and the desktop.
+        final String[] notKeys = {null, "", "../x", USER.substring(1), USER + "6", "ZZ" + USER.substring(2),
+                                  " " + USER.substring(1), "\u0663" + USER.substring(1), "\uFF21" + USER.substring(1)};
+        for (final String key : notKeys)
+        {
+            assertFalse(String.valueOf(key), GroupHiddenList.hidesMember(GROUP, NUMBER, user, key));
+        }
+        // 64 hex digits in either case, the role nothing here knows (toxcore has no such peer, no role is stored):
+        // an ordinary member's, so hidden, whether in the group or not.
+        assertTrue(GroupHiddenList.hidesMember(GROUP, NUMBER, user, AUTHOR));
+        assertTrue(GroupHiddenList.hidesMember(GROUP, NUMBER, user, AUTHOR.toLowerCase(Locale.ROOT)));
+        assertTrue(GroupHiddenList.hidesMember(GROUP, NUMBER, GroupPhotoRules.ROLE_OBSERVER, NEWCOMER));
+        assertFalse("never from a founder or moderator",
+                    GroupHiddenList.hidesMember(GROUP, NUMBER, GroupPhotoRules.ROLE_MODERATOR, AUTHOR));
     }
 
     @Test

@@ -252,12 +252,15 @@ final class GroupHiddenList
     /**
      * Whether the list hides this member from us (rule 22): it is hidden from us, our role being {@code ourRole}, and
      * their role last known (toxcore's, else the one stored here) is neither founder nor moderator. Add to contacts is
-     * not offered for them, nor a request through the group by their key. Reads toxcore and the database.
+     * not offered for them, nor a request through the group by their key. Reads toxcore and the database. A key not
+     * of 64 hex digits, the empty one too, hides nobody, as on iOS and the desktop; one of that form whose role
+     * nothing knows is an ordinary member's.
      */
     static boolean hidesMember(@Nullable final String groupId, final long groupNumber, final int ourRole,
                                @Nullable final String memberKey)
     {
-        if (memberKey == null || !hiddenFrom(groupId, ourRole))
+        // A member's key has the form of a group's id (GroupPhotoBook.id): any other is nobody's.
+        if (GroupPhotoBook.id(memberKey) == null || !hiddenFrom(groupId, ourRole))
         {
             return false;
         }

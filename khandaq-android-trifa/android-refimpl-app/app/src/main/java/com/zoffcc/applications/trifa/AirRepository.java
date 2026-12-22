@@ -1391,9 +1391,10 @@ final class AirRepository
      * without a receipt ({@link #isWaitingDirectText}) and files the other side has not taken. A row
      * shows the count only while the person is away ({@link AirModel.Reach#messagesInTransit}), as the
      * conversation's tray does. KHANDAQ (inbox #163): as messages the conversation shows
-     * ({@link #directTransitEntries}), a picture with its caption once, an album once.
+     * ({@link #directTransitEntries}), a picture with its caption once, an album once. KHANDAQ (MSG-34): none past
+     * its end ({@link #collectDirectTransit}).
      */
-    private static Map<String, Integer> directTransitCounts(final Context context)
+    static Map<String, Integer> directTransitCounts(final Context context)
     {
         final Map<String, Map<Long, Message>> byKey = new HashMap<>();
         // Text without a receipt, whether toxcore has taken it or not: it waits for the person.
@@ -1450,7 +1451,9 @@ final class AirRepository
         {
             final boolean waiting = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value ? isWaitingDirectFile(message)
                                                                                     : isWaitingDirectText(message);
-            if (!waiting)
+            // KHANDAQ (MSG-34, docs/AUTO-DELETE.md section 7, rule 4): one past its end, here until the sweep takes
+            // it, is in no tray and no count, as the chat, the list, search and notifications leave it out.
+            if (!waiting || AutoDeleteFriend.hidden(message))
             {
                 continue;
             }
@@ -1623,8 +1626,11 @@ final class AirRepository
         return (ofPerson == null) ? new ArrayList<>() : new ArrayList<>(ofPerson.values());
     }
 
-    /** Our group messages that toxcore has not taken yet (no message id), counted per group id. */
-    private static Map<String, Integer> groupTransitCounts(final Context context)
+    /**
+     * Our group messages that toxcore has not taken yet (no message id), counted per group id. KHANDAQ (MSG-34): none
+     * past its end ({@link #collectGroupTransit}).
+     */
+    static Map<String, Integer> groupTransitCounts(final Context context)
     {
         final Map<String, Map<Long, GroupMessage>> byGroup = new HashMap<>();
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
@@ -1646,7 +1652,9 @@ final class AirRepository
     {
         for (final GroupMessage message : rows)
         {
-            if (TextUtils.isEmpty(message.group_identifier) || groupDelivery(message) != AirModel.Delivery.TRANSIT)
+            // KHANDAQ (MSG-34): one past its end is in no count, as in a chat with a person (collectDirectTransit).
+            if (TextUtils.isEmpty(message.group_identifier) || groupDelivery(message) != AirModel.Delivery.TRANSIT
+                || AutoDeleteGroup.hidden(message))
             {
                 continue;
             }

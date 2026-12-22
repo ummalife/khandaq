@@ -159,12 +159,14 @@ extension ChatGroupController {
             }
             self.refreshGroupAir(animated: false)
         }
-        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo taken, changed or removed: the tile follows.
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo taken, changed or removed: the tile follows,
+        // the header's and the group's face in its call, during the call too (main, 22.12.2026).
         groupPhotoWatch.watch(chat) { [weak self] in
             guard let self = self, self.mayHear() else {
                 return
             }
             self.refreshGroupAir(animated: false)
+            self.bindNgcVideoFaces()
         }
         installGroupTitleItem()
         networkBand.follow(AirNetworkNotice.shared, animated: false)

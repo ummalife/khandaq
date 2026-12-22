@@ -632,6 +632,14 @@ jobs:
           set -euo pipefail
           python3 scripts/check-parity.py
           python3 scripts/check-parity.py --self-test
+      # KHANDAQ (22.12.2026): 17 pictures of the iOS tests had a colon in their names, and a clone of the repository
+      # did not check out on Windows. No tracked path may hold a name Windows refuses or differ from another only by
+      # case, and each case the check knows must be caught on a spoiled copy of the paths.
+      - name: Every tracked path must check out on Windows
+        run: |
+          set -euo pipefail
+          python3 scripts/check-windows-paths.py
+          python3 scripts/check-windows-paths.py --self-test
       # KHANDAQ (task 25, 07.12.2026): every language of the site, whole in every client (docs/APP-LANGUAGES.md). The
       # table is a warning until the translations land; then --warn comes off. The gate fails already: a language a
       # client offers (tools/app-languages/offered.json) must be whole there. The checker's own cases must pass.

@@ -315,6 +315,53 @@ public class TheirFileBeforeBytesTest
         }
     }
 
+    /**
+     * KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): nothing opens by itself once all the bytes of a
+     * photo, a video or a file of theirs are here. A player or a viewer that took the screen then would change it under
+     * what the person does meanwhile, as typing or scrolling (WCAG 3.2.1, 3.2.5); its box shows its picture and a tap
+     * opens it. What runs as the last bytes come, of a person's file and of a member's, and what draws its entry then,
+     * write the message and draw its row again, and open nothing: the player and the viewers open from a tap.
+     */
+    @Test
+    public void nothing_opens_by_itself_once_the_bytes_of_a_file_are_here()
+    {
+        final String[][] paths = {
+                {"MainActivity.java", "static void android_tox_callback_file_recv_chunk_cb_method("},
+                {"HelperMessage.java", "public static void update_single_message_from_messge_id("},
+                {"MessageListFragment.java", "synchronized void modify_message("},
+                {"NgcGroupFileTransfer.java", "private static void completeReceive("},
+                {"NgcGroupFileTransfer.java", "private static void checkWholeThenComplete("},
+                {"HelperGroup.java", "static void handle_incoming_group_file_complete("},
+                {"GroupMessageListFragment.java", "synchronized void modify_message("},
+                {"GroupMessageListFragment.java",
+                 "synchronized void refresh_file_progress_by_hash(final String msgIdHash)"},
+                {"GroupMessageListFragment.java",
+                 "synchronized void refresh_file_progress_by_hash(final String msgIdHash, "},
+                {"ChatTransferProgressHelper.java", "static void applyDirect("},
+                {"ChatTransferProgressHelper.java", "static void applyGroup("}};
+        for (final String[] path : paths)
+        {
+            final String code = bare(body(read(JAVA + path[0]), path[1]));
+            for (final String opens : OPENS)
+            {
+                assertFalse(path[0] + " " + path[1] + " " + opens, code.contains(opens));
+            }
+        }
+        // The entry of a file draws it and offers its actions; it opens nothing at all.
+        final String entry = bare(read(JAVA + "AirFileEntry.java"));
+        for (final String opens : OPENS)
+        {
+            assertFalse("AirFileEntry " + opens, entry.contains(opens));
+        }
+    }
+
+    /** What opens a photo, a video or a file: ChatMediaHelper's openers, the viewers, the system's own apps. */
+    private static final String[] OPENS = {"openMessageMedia(", "openGroupMessageMedia(", "openVideoViewer(",
+                                           "openImageViewer(", "openGroupImageViewer(", "openPdfViewer(",
+                                           "open_local_file(", "open_outgoing_message_file(",
+                                           "open_local_outgoing_file", "startActivity(", "MediaViewerActivity",
+                                           "PdfViewerActivity"};
+
     /** A button of the row, its pill marked as drawn: its ground is not in the resources of these JVM tests. */
     private static TextView action(final Context context, final LinearLayout actions, final int id, final int ground)
     {

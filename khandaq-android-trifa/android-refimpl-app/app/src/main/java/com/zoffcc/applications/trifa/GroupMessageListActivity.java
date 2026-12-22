@@ -5110,10 +5110,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             return;
         }
         final AirRepository.Data data = AirRepository.snapshot();
-        final String groupKey = AirRepository.GROUP_PREFIX + group_id;
-        final AirModel.Entry group = data.entry(groupKey);
-        ngc_video_their_face.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
-                                  (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+        final AirModel.Entry group = data.entry(AirRepository.GROUP_PREFIX + group_id);
+        AirGroupVideoPanel.showGroupFace(ngc_video_their_face, group, group_id, data.photos);
         ngc_video_own_face.bind(AirTileView.Kind.ME,
                                 data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         // KHANDAQ (redesign v2, C07; W7): the call's end shows the same two faces.
@@ -5121,8 +5119,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         final AirTileView endedOwnFace = findViewById(R.id.ngc_call_ended_own_face);
         if ((endedGroupFace != null) && (endedOwnFace != null))
         {
-            endedGroupFace.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
-                                (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+            AirGroupVideoPanel.showGroupFace(endedGroupFace, group, group_id, data.photos);
             endedOwnFace.bind(AirTileView.Kind.ME,
                               data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         }

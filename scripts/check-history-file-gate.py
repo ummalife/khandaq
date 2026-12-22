@@ -30,6 +30,11 @@ IOS = os.path.join(ROOT, "khandaq-ios", "local_pod_repo", "objcTox", "Classes", 
                    "Groups", "OCTNgcGroupHistSync.m")
 
 # (label, file, handler signature, the gate that must appear, the write that must come after it)
+#
+# iOS files: the packet handler and the new member's session both hand a file record to
+# storeSyncedFileWithGroupNumber:, and the gate sits there, above the first call that can make a chat,
+# the dedup and the insert. ROUTES below holds the two entry points to that: each must pass the record
+# on and touch nothing that stores by itself.
 CASES = [
     ("Android text", ANDROID,
      r"static void handle_incoming_sync_group_message\(",
@@ -41,8 +46,21 @@ CASES = [
      r"- \(void\)handleIncomingSyncMessageWithGroupNumber:",
      "downgradeDecisionForGroupNumber:", "senderPeerId ="),
     ("iOS file", IOS,
+     r"- \(nullable OCTMessageAbstract \*\)storeSyncedFileWithGroupNumber:",
+     "downgradeDecisionForUnsignableRecordInGroupNumber:", "self.chatForGroupBlock("),
+]
+
+# (label, file, entry point signature, the gated store it must call, the calls it must not make itself)
+IOS_STORE_CALLS = ("self.chatForGroupBlock(", "self.fileExistsBlock(", "self.fileSyncConfirmationBlock(",
+                   "createNewGroupFilePathInDirectory", "writeToFile", "sealInPlace",
+                   "self.insertSyncedFileBlock(", "budgetRecordGroupNumber:")
+ROUTES = [
+    ("iOS file in", IOS,
      r"- \(void\)handleIncomingSyncFileWithGroupNumber:",
-     "downgradeDecisionForUnsignableRecordInGroupNumber:", "fileData ="),
+     "storeSyncedFileWithGroupNumber:", IOS_STORE_CALLS),
+    ("iOS new file", IOS,
+     r"- \(nullable OCTMessageAbstract \*\)storeNewMemberFileWithGroupNumber:",
+     "storeSyncedFileWithGroupNumber:", IOS_STORE_CALLS),
 ]
 
 
@@ -101,8 +119,9 @@ def handler_body(text, signature, label):
             "have passed vacuously. Fix the pattern rather than deleting the check."
             % (label, signature))
     start = m.start()
-    # The next handler at the same nesting, or end of file.
-    nxt = re.search(r"\n    (?:static |- \(|public |private )", text[m.end():])
+    # The next handler at the same nesting, or end of file: a Java method four spaces in, an Objective-C
+    # method or @end at the start of a line.
+    nxt = re.search(r"\n(?:    (?:static |- \(|public |private )|[-+] \(|@end\b)", text[m.end():])
     end = m.end() + nxt.start() if nxt else len(text)
     return strip_comments(text[start:end]), text[:start].count("\n") + 1
 
@@ -137,7 +156,26 @@ def main():
 
     if checked != len(CASES):
         die("only %d of %d handlers checked" % (checked, len(CASES)))
-    print("both packet types are gated on both clients (%d handlers)" % checked)
+
+    routed = 0
+    for label, path, signature, store, forbidden in ROUTES:
+        text = read(path)
+        body, line = handler_body(text, signature, label)
+        if body.find(store) < 0:
+            die("%s (%s:%d): does not hand the file record to %r, where the gate is. A file record that "
+                "reaches storage another way is not gated."
+                % (label, os.path.relpath(path, ROOT), line, store))
+        for call in forbidden:
+            if body.find(call) >= 0:
+                die("%s (%s:%d): calls %r itself, above the gated %r. Only the gated store may make the "
+                    "chat, dedup, write or insert a file record."
+                    % (label, os.path.relpath(path, ROOT), line, call, store))
+        print("  ok  %-13s %s:%d — hands the record to %s" % (label, os.path.relpath(path, ROOT).replace("\\", "/"),
+                                                             line, store))
+        routed += 1
+
+    print("both packet types are gated on both clients (%d handlers, %d routes into a gated store)"
+          % (checked, routed))
     return 0
 
 

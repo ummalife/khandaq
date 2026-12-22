@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Gelýän jaň</string>
     <string name="air_call_calling">Jaň edilýär</string>
     <string name="air_call_ended">Jaň tamamlandy</string>
+    <string name="air_call_connected">Birikdi</string>
     <string name="air_call_decline">Ret et</string>
     <string name="air_call_answer">Jogap ber</string>
     <string name="air_call_answer_video">Wideo bilen</string>

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Кирүүчү чалуу</string>
     <string name="air_call_calling">Чалып жатасыз</string>
     <string name="air_call_ended">Чалуу бүттү</string>
+    <string name="air_call_connected">Туташкан</string>
     <string name="air_call_decline">Баш тартуу</string>
     <string name="air_call_answer">Жооп берүү</string>
     <string name="air_call_answer_video">Видео менен</string>

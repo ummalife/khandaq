@@ -4,6 +4,7 @@
     <string name="air_call_incoming">تماس ورودی</string>
     <string name="air_call_calling">در حال تماس</string>
     <string name="air_call_ended">تماس پایان یافت</string>
+    <string name="air_call_connected">متصل</string>
     <string name="air_call_decline">رد کردن</string>
     <string name="air_call_answer">پاسخ</string>
     <string name="air_call_answer_video">با ویدیو</string>

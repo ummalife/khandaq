@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Dolazni poziv</string>
     <string name="air_call_calling">Pozivanje</string>
     <string name="air_call_ended">Poziv je završen</string>
+    <string name="air_call_connected">Povezano</string>
     <string name="air_call_decline">Odbij</string>
     <string name="air_call_answer">Javi se</string>
     <string name="air_call_answer_video">S videom</string>

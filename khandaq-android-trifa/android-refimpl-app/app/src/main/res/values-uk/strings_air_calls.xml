@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Вхідний дзвінок</string>
     <string name="air_call_calling">Виклик</string>
     <string name="air_call_ended">Дзвінок завершено</string>
+    <string name="air_call_connected">Підключено</string>
     <string name="air_call_decline">Відхилити</string>
     <string name="air_call_answer">Відповісти</string>
     <string name="air_call_answer_video">З відео</string>

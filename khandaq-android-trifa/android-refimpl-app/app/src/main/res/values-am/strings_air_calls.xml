@@ -4,6 +4,7 @@
     <string name="air_call_incoming">ገቢ ጥሪ</string>
     <string name="air_call_calling">በመደወል ላይ</string>
     <string name="air_call_ended">ጥሪው አብቅቷል</string>
+    <string name="air_call_connected">ተገናኝቷል</string>
     <string name="air_call_decline">አትቀበል</string>
     <string name="air_call_answer">መልስ</string>
     <string name="air_call_answer_video">ከቪዲዮ ጋር</string>

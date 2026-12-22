@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Inkomende oproep</string>
     <string name="air_call_calling">Bellen</string>
     <string name="air_call_ended">Gesprek beëindigd</string>
+    <string name="air_call_connected">Verbonden</string>
     <string name="air_call_decline">Weigeren</string>
     <string name="air_call_answer">Opnemen</string>
     <string name="air_call_answer_video">Met video</string>

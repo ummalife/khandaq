@@ -4,6 +4,8 @@
     <string name="air_call_incoming">Incoming call</string>
     <string name="air_call_calling">Calling</string>
     <string name="air_call_ended">Call ended</string>
+    <!-- KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): said by a screen reader as the call is up. -->
+    <string name="air_call_connected">Connected</string>
     <string name="air_call_decline">Decline</string>
     <string name="air_call_answer">Answer</string>
     <string name="air_call_answer_video">With video</string>

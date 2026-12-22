@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Simu inayoingia</string>
     <string name="air_call_calling">Inapiga</string>
     <string name="air_call_ended">Simu imeisha</string>
+    <string name="air_call_connected">Imeunganishwa</string>
     <string name="air_call_decline">Kataa</string>
     <string name="air_call_answer">Jibu</string>
     <string name="air_call_answer_video">Kwa video</string>

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">आने वाली कॉल</string>
     <string name="air_call_calling">कॉल किया जा रहा है</string>
     <string name="air_call_ended">कॉल ख़त्म हुई</string>
+    <string name="air_call_connected">कनेक्टेड</string>
     <string name="air_call_decline">अस्वीकार करें</string>
     <string name="air_call_answer">उठाएँ</string>
     <string name="air_call_answer_video">वीडियो के साथ</string>

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Занги даромадӣ</string>
     <string name="air_call_calling">Занг зада мешавад</string>
     <string name="air_call_ended">Занг анҷом ёфт</string>
+    <string name="air_call_connected">Пайваст</string>
     <string name="air_call_decline">Рад кардан</string>
     <string name="air_call_answer">Ҷавоб додан</string>
     <string name="air_call_answer_video">Бо видео</string>

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Appel entrant</string>
     <string name="air_call_calling">Appel en cours</string>
     <string name="air_call_ended">Appel terminé</string>
+    <string name="air_call_connected">Connecté</string>
     <string name="air_call_decline">Refuser</string>
     <string name="air_call_answer">Répondre</string>
     <string name="air_call_answer_video">Avec vidéo</string>

@@ -2150,9 +2150,10 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     @Override
     public boolean dispatchKeyEvent(KeyEvent event)
     {
-        // Only a physical keyboard's Enter (or the IME's explicit send action) sends; the soft
-        // keyboard's Enter falls through to the multi-line field as a line break.
-        if (ChatInputBarHelper.isSendKeyEvent(event))
+        // Only a physical keyboard's Enter (or the IME's explicit send action) sends, and only from the field; the
+        // soft keyboard's Enter falls through to the multi-line field as a line break. On any other view of the chat
+        // Enter presses that view (accessibility A-09).
+        if (ChatInputBarHelper.sendsFromField(event, getCurrentFocus(), ml_new_group_message))
         {
             send_message_onclick(null);
             return true;

@@ -226,7 +226,6 @@ public class TrifaToxService extends Service
     static final AtomicInteger tox_session_number = new AtomicInteger(0);
     static boolean manually_logged_out = false;
     static boolean global_toxid_text_set = false;
-    static volatile boolean TOX_SERVICE_STARTED = false;
     static Thread trifa_service_thread = null;
     static long last_resend_pending_messages0_ms = -1;
     static long last_resend_pending_messages1_ms = -1;
@@ -244,11 +243,9 @@ public class TrifaToxService extends Service
         HelperGeneric.logI(TAG, "onStartCommand");
         // this gets called all the time!
         tox_service_fg = this;
-        // KHANDAQ (logout→login): re-login issues startService() but not onCreate() (Service stays
-        // alive across logout), so mark the service started here. This is race-free now because
-        // performLogout() only re-arms TOX_SERVICE_STARTED=false + navigates AFTER tox is fully dead,
-        // so the onCreate tox bring-up can no longer collide with the in-flight tox_kill.
-        TOX_SERVICE_STARTED = true;
+        // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, commit 6): the service does not count as the
+        // start of Tox (ToxStart.claim), and a second command to it does nothing twice: the notification is made in
+        // onCreate, the thread of Tox by the start that took it, the worker by the application.
         return START_NOT_STICKY; // START_STICKY;
     }
 
@@ -259,7 +256,6 @@ public class TrifaToxService extends Service
         // serivce is created ---
         super.onCreate();
 
-        TOX_SERVICE_STARTED = true;
         start_me();
     }
 

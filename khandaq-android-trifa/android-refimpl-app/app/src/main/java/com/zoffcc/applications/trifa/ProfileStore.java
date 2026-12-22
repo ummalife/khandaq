@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
+import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -133,6 +134,29 @@ final class ProfileStore
     @Nullable
     private static String handedOver = null;
 
+    /**
+     * KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, commit 6): the open under way; null when none.
+     * Two opens at once opened the database twice, and the second took the connection of the first.
+     */
+    @Nullable
+    private static Flight flight = null;
+    private static final Object FLIGHT = new Object();
+
+    /** One open: the key and the kind of start it is for, and what it found, null when it failed. */
+    private static final class Flight
+    {
+        @NonNull
+        final String key;
+        final boolean byPerson;
+        final CompletableFuture<Opened> done = new CompletableFuture<>();
+
+        Flight(@NonNull final String key, final boolean byPerson)
+        {
+            this.key = key;
+            this.byPerson = byPerson;
+        }
+    }
+
     private ProfileStore()
     {
     }
@@ -154,9 +178,61 @@ final class ProfileStore
      * file store with the same key, which MainActivity did after this on the main thread. A database that was not there
      * before this open is a new profile. {@code byPerson}: a person started this open (the sign-in page, the main
      * screen); only such a start makes a new file store. Not on the main thread. Throws what the open throws.
+     *
+     * <p>One open at a time (commit 6): a caller that comes while one is under way waits for it and takes what it
+     * found, when it was for the same key and the same kind of start; otherwise, and when it failed, the caller opens
+     * after it, itself: a failed open is not kept. Its callers are threads of their own (MainActivity.onCreate, the
+     * sign-in page's kq-open); the main thread waits for no open of another thread (an ANR comes after 5 s), it is
+     * refused at once.
      */
     @NonNull
     static Opened open(@NonNull final Context context, @NonNull final String key, final boolean byPerson)
+        throws Exception
+    {
+        while (true)
+        {
+            final Flight mine = new Flight(key, byPerson);
+            final Flight underWay;
+            synchronized (FLIGHT)
+            {
+                underWay = flight;
+                if (underWay == null)
+                {
+                    flight = mine;
+                }
+            }
+            if (underWay == null)
+            {
+                Opened opened = null;
+                try
+                {
+                    opened = openOnce(context, key, byPerson);
+                    return opened;
+                }
+                finally
+                {
+                    synchronized (FLIGHT)
+                    {
+                        flight = null;
+                    }
+                    mine.done.complete(opened);
+                }
+            }
+            if (Looper.myLooper() == Looper.getMainLooper())
+            {
+                throw new IllegalStateException("the profile is opening on another thread");
+            }
+            // join() waits through an interrupt and keeps it for the caller.
+            final Opened found = underWay.done.join();
+            if (found != null && underWay.key.equals(key) && underWay.byPerson == byPerson)
+            {
+                return found;
+            }
+        }
+    }
+
+    @NonNull
+    private static Opened openOnce(@NonNull final Context context, @NonNull final String key, final boolean byPerson)
         throws Exception
     {
         final String path = databasePath(context);
@@ -394,10 +470,11 @@ final class ProfileStore
     /**
      * Whether MainActivity opens the database itself: not when it was handed one; otherwise, as before, when Tox is not
      * running or no database is open (a running session made again, after a choice of theme, opens nothing).
+     * {@code toxStarted}: the start of Tox was taken in this process (ToxStart.started).
      */
-    static boolean mustOpen(@Nullable final String handedOver, final boolean toxServiceStarted, final boolean ormaOpen)
+    static boolean mustOpen(@Nullable final String handedOver, final boolean toxStarted, final boolean ormaOpen)
     {
-        return handedOver == null && (!toxServiceStarted || !ormaOpen);
+        return handedOver == null && (!toxStarted || !ormaOpen);
     }
 
     /** Whether the profile's choice draws a window that is now {@code nightNow} the other way. */

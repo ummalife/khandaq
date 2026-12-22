@@ -144,7 +144,7 @@ public class ProfileStoreTest
         assertBefore(create, "finalStringhandedOver=ProfileStore.takeHandedOver();",
                      "PREF__DB_secrect_key=handedOver!=null?handedOver:DbSecretKeyStorage.resolveDbSecretKey(this);");
         assertBefore(create, "PREF__DB_secrect_key=handedOver!=null",
-                     "if(ProfileStore.mustOpen(handedOver,TOX_SERVICE_STARTED,orma!=null))");
+                     "if(ProfileStore.mustOpen(handedOver,ToxStart.started(),orma!=null))");
         final String signInPage = code("CheckPasswordActivity.java");
         assertTrue(bare(body(signInPage, "private void finishUnlock(")).contains("openStore("));
         assertTrue(bare(body(signInPage, "private void openProfile(")).contains("openStore(this::liftIntoAir);"));
@@ -472,7 +472,10 @@ public class ProfileStoreTest
         assertBefore(signIn, "newThread(()->{", "ProfileStore.openForSignIn(app);");
         assertTrue(signIn.endsWith("},\"kq-open\").start();"));
 
-        final String open = bare(body(code("ProfileStore.java"), "static Opened open("));
+        // One open at a time (commit 6, OneStartTest): the open itself is openOnce.
+        assertTrue(bare(body(code("ProfileStore.java"), "static Opened open("))
+                       .contains("opened=openOnce(context,key,byPerson);returnopened;"));
+        final String open = bare(body(code("ProfileStore.java"), "private static Opened openOnce("));
         assertBefore(open, "opener.open(path,key);", "ProfileAppearance.open(");
         assertBefore(open, "ProfileAppearance.open(", "openFiles(context,key,byPerson);");
         assertBefore(open, "openFiles(context,key,byPerson);", "returnnewOpened(key,newProfile,choice);");

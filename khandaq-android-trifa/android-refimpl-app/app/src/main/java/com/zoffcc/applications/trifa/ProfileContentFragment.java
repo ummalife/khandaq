@@ -1753,7 +1753,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
     // KHANDAQ: log out — stop tox, WAIT until it is fully down, then re-arm the re-login tox bring-up
     // and go to the password screen. The wait is the crux: tox teardown (stop_tox_fg → tox_kill) is
     // async, so navigating immediately let the fresh MainActivity re-init tox while the old one was
-    // still being killed → native crash; and without re-arming TOX_SERVICE_STARTED the re-login stayed
+    // still being killed → native crash; and without giving the start back (ToxStart.stopped) the re-login stayed
     // stuck "connecting". Waiting for is_tox_started==false makes the re-login a clean start.
     private void performLogout()
     {
@@ -1787,7 +1787,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
                 }
 
                 // tox is down now → let MainActivity.onCreate re-create + re-bootstrap tox on re-login
-                TrifaToxService.TOX_SERVICE_STARTED = false;
+                ToxStart.stopped();
 
                 if (act != null)
                 {

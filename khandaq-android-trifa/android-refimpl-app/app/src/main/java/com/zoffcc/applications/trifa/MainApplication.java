@@ -712,7 +712,7 @@ public class MainApplication extends Application
         TrifaToxService.vfs = null;
         TrifaToxService.trifa_service_thread = null;
         // TrifaToxService.need_wakeup_now = true;
-        TrifaToxService.TOX_SERVICE_STARTED = false;
+        ToxStart.stopped();
 
         final Thread.UncaughtExceptionHandler system = systemHandler;
         if (toSystem && system != null)

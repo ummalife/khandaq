@@ -154,15 +154,17 @@ public class StartGateTest
         prefs.edit().remove(ProfileDetailsActivity.PREF__pending_profile_wipe)
              .putBoolean(AppLockHelper.PREF_ERASE_PENDING, true).commit();
         assertEquals(Row.ERASING, now());
-        final boolean before = TrifaToxService.TOX_SERVICE_STARTED;
-        TrifaToxService.TOX_SERVICE_STARTED = true;
+        final boolean taken = ToxStart.claim();
         try
         {
             assertEquals(Row.RUNNING, now());
         }
         finally
         {
-            TrifaToxService.TOX_SERVICE_STARTED = before;
+            if (taken)
+            {
+                ToxStart.stopped();
+            }
         }
     }
 

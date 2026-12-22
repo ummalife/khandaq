@@ -8,8 +8,8 @@ mornings.
 **Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
 notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8);
 commit 3, what a running Tox needs made by `ToxStart` from a context (§8); commit 4, the file store opened with the
-database, off the main thread (§8); commit 5, the start of Tox taking a context, not an activity (§8); and commit 6, one
-start at a time (§6, §8). The rest is not built.
+database, off the main thread (§8); commit 5, the start of Tox taking a context, not an activity (§8); commit 6, one
+start at a time (§6, §8); and commit 7, the lock before an open profile (§4, §8). The rest is not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -194,25 +194,42 @@ sentence fits every reason. After Log out nothing shows: the person chose it.
 
 ## 4. The app lock
 
-The start never marks the process as unlocked (`AppLockHelper.java:612`), so the first screen with content asks for the
-PIN, as after every cold start. Commit 7 closes two gaps before Khandaq starts by itself:
+The start never marks the process as unlocked (`AppLockHelper.java:619`), so the first screen with content asks for the
+PIN, as after every cold start. Commit 7 closed the two gaps there were before Khandaq starts by itself. **Built**
+(the lines here are those of commit 7):
 
-- **The first screen** puts the lock before the next one only when that is the sign-in page
-  (`StartMainActivityWrapper.java:405-408`). With the profile open, `MainActivity` starts and the PIN comes over it
-  (`AppLockHelper.java:673-694`): the list can show for a moment. As the code reads, that can happen today too, when
-  Khandaq runs on without screens past the lock's interval. The rule will cover `MainActivity` and ask `isLockDue`
-  (`AppLockHelper.java:642`).
-- **A chat the system brings back** from the recent apps does not pass the first screen, nor does a tap on the
-  service's notification (`HelperToxNotification.java:124`). Today no open database stands behind such a chat; after a
-  start by itself one does. So the code that raises the PIN also hides the window under it until the PIN is in, and
-  the notification opens the first screen.
+- **The first screen** puts the lock in front of the main screen of the open profile whenever the lock is due
+  (`StartMainActivityWrapper.java:406-421`; `isLockDue`, `AppLockHelper.java:649`): in a process not yet unlocked,
+  and after the interval in one unlocked before. Before commit 7 it did so only for the sign-in page: the main screen
+  started and the PIN came over it, so the list could show for a moment, also when Khandaq ran on without screens past
+  the interval. It starts the main screen and the PIN at once, the PIN on top; only the PIN is made then, the main
+  screen once the PIN is in. With that PIN the gate counts as up (`markGateRaised`), as under a PIN the gate raised,
+  so the chat of a message notification waits for the PIN. When Tox starts does not change: the first screen goes to
+  the main screen only where the profile is open in the process already, its file store mounted
+  (`StartMainActivityWrapper.java:445-473`), which only the open of the sign-in page or of the main screen does
+  (`ProfileStore.java:67`), and both go on to start Tox. A cold start by the icon goes to the sign-in page, which came
+  after the PIN before commit 7 too, so Tox starts once the PIN is in, before this commit and after it. One case
+  changes: where a main screen the system brought back opened the profile and was closed before its start
+  (`MainActivity.java:887-891`, "onCreateContinue skipped (activity gone)"), the next start by the icon makes the main
+  screen once the PIN is in, where before it made it under the PIN. The sign-in page keeps its rule, while the gate
+  is up (`isGateUp`): it shows nothing of the profile, which is still closed, and its password is a stronger lock
+  than the PIN, so after the interval in a process unlocked before it comes first, as before. The second space is as
+  it was: its lock ends its process (`SpaceKeeper`).
+- **A screen that does not pass the first screen**, a chat the system brings back from the recent apps or the main
+  screen it makes again after the process died, drew before the PIN came over it. Now the code that raises the PIN
+  hides what the screen shows (its `android.R.id.content`) until the PIN is in, and shows it again when the screen
+  comes back (`AppLockHelper.java:670-704`); a screen back after the interval is hidden the same way. Never the screens
+  a person must reach under the lock: the calls and the crash screen. A tap on the service's notification opens the
+  first screen now, not the main screen (`HelperToxNotification.java:124-130`), with a request code of its own. What
+  the recent apps show was covered already: with the lock on they take no picture of a screen
+  (`ScreenshotGuard.java:33-35`).
 
-A lock without a PIN, older than PINs, asks nothing at a cold start (`AppLockHelper.java:695-703`), today and after
-this.
+A lock without a PIN, older than PINs, asks nothing at a cold start (`AppLockHelper.java:754-762`), today and after
+this, and hides nothing: its page opens a session still logged in by itself.
 
 **Notifications** are those of a running Khandaq whose screens are gone: by the level (Off, No text, No sender,
 Normal), which every process reads (`MainApplication.java:120`). A call rings over the lock as today
-(`AppLockHelper.java:602-606`).
+(`AppLockHelper.java:609-613`).
 
 ## 5. Orbot and the proxy
 
@@ -369,7 +386,7 @@ fault of the move shows itself before anything starts alone. Every commit brings
 | 4 | The file store opens with the database, off the main thread; only a person's start makes a new one. **Built**: `ProfileStore.open` opens it after the database and the profile's mode, the order of before, and waits for it; the main screen no longer opens it on the main thread. It opens on one thread, `kq-files`, that lasts as long as the process, as the main thread did: IOCipher keeps a mount as the connection of the thread that made it and closes it when that thread ends, while the store still counts as mounted, so an unmount after that would free it a second time (read in `libiocipher2.so` of IOCipher 1.0.28). No code reaches such an unmount today (`TrifaToxService.stop_me` has one, and its one caller, `MainActivity.exit_application_from_menu`, is called by nothing); the thread keeps the state of before for a commit that adds one (Q15). Any other thread opens a connection of its own at its first touch of the store, as before; the main thread is now one of them, so its first touch pays for that opening, which the mount paid before; not measured. Every way to the main screen comes after such an open in its process, and the crash that forgets the store forgets the database too (`MainApplication.java:705-706`), so the next start opens both. A store that does not mount, also after a second try, is made new only when a person started the open, which both callers are until commit 8; a start by itself fails instead. A new profile has no store, and IOCipher does not mount a path that is not there (its native library says "does not exist or is not readable"), so every new profile is made that way, as before | `ProfileStore.java`, `MainActivity.java` |
 | 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes. **Built**: the four are `own_pubkey_anchor`, `newest_usable_parked_savedata`, `accept_loaded_identity` and `register_khandaq_lossless_pktids`. The start takes the context its settings and keys come from, and the instance of the two native methods of an instance it calls, `init` and the registrar of packets, whose C code takes only the class from it (§1, Q8); the main screen passes itself for both, as `this` was before, and `global_start_tox` stays a method of the screen. Inside the rules only those receivers changed. `TrifaToxService` needed nothing: its part of the start, `tox_thread_start_fg`, is a method of the service already | `MainActivity.java` |
 | 6 | One start at a time (§6). **Built**: the main screen takes the start once in a process (`ToxStart.claim`) and asks for the service and runs the thread of the start under it; Log out, an import and a crash give it back (`ToxStart.stopped`); `TOX_SERVICE_STARTED` is gone, so a service the system made counts for nothing, and a second command to the service makes nothing twice. `ProfileStore.open` is one at a time, and the main thread waits for no open of another thread. Not a line of the identity rules moves. A screen the system brings back, and a start that goes on after its screen is gone, come with commit 8 (§6). `CheckPasswordActivity` and `StartMainActivityWrapper` needed nothing: the open is one at a time where it is | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java`, `StartGate.java` |
-| 7 | The lock before an open profile (§4) | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
+| 7 | The lock before an open profile (§4). **Built**: the first screen puts the PIN in front of the main screen whenever the lock is due, and the sign-in page keeps its rule, so when Tox starts does not change (§4); the code that raises the PIN over a screen hides what the screen shows until the PIN is in; a tap on the service's notification opens the first screen. The first screen leaves the second space as it was; a lock without a PIN, the calls and the crash screen hide nothing | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
 | 8 | **Khandaq starts by itself** after an update and a restart; a wake lock of 3 minutes at most, until it is online; the switch | `ToxStart.java`, `TrifaToxService.java`, `BootReceiver.java`, `StartNotice.java`, `SettingsActivity.java`, `res/xml/pref_general.xml`, `res/values*`, `design/DESIGN.md`, in `docs/`: `PARITY.md`, `PARITY-settings.md`, `POWER.md`, `ANDROID-PERMISSIONS.md` |
 | 9 | A wake push and the 15-minute worker start it | `WakePush.java`, `PushPreviewReceiver.java`, `KhandaqFirebaseMessagingService.java`, `NetworkKeepAliveWorker.java`, `docs/WAKE.md` |
 | 10 | The system brings it back: `START_STICKY`; the places that end the process on purpose stop the service first | `TrifaToxService.java`, `SpaceKeeper.java` and the other callers of `System.exit` |
@@ -400,8 +417,9 @@ and true.
 
 ## 10. What the person sees
 
-- **The service's notification** stays: "Khandaq", "Running in background", silent, hidden on the lock screen, no name
-  (`HelperToxNotification.java:121-152`).
+- **The service's notification** stays: "Khandaq", "Running in background", silent, hidden on the lock screen, no name;
+  since commit 7 a tap opens the first screen, so the PIN comes first when it is due
+  (`HelperToxNotification.java:121-156`).
 - **The notification of §3:** until commit 8 after every update and restart, then only where a person is needed; after
   an update that went well nothing new shows then.
 - **Settings, Startup:** Start after a restart stands on every version again, on by default (Q2), with new words under
@@ -463,6 +481,15 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   refused, nothing written over it. A save under the key of before: opened with that key and written again under
   the key of now, after the check and never before it. A save that no key opens: kept as it is, and the next start
   goes to the sign-in page. The newest copy set aside comes back as a copy. An import moves the anchor once.
+- `LockHidesScreenTest` (Robolectric, commit 7): a screen the PIN is raised over as it starts, in a new process or
+  back after the interval, shows nothing until the PIN is in and shows again when it comes back, also the main screen
+  under a chat that came back first, and no second PIN comes. A lock without a PIN, a screen with no lock, the calls
+  and the crash screen hide nothing. Before commit 7 the first two of its three fail.
+- `StartLockFirstTest` (commit 7 widened it): the first screen puts the lock in front of the main screen whenever the
+  lock is due, at level 2 too, and not in the second space; in front of the sign-in page only while the gate is up and
+  not at level 2, so after the interval in a process unlocked before the page comes first, as before. By the words of
+  the code: the screen under the lock is made when the lock finishes, the gate up from then, and the tap on the
+  service's notification goes through the first screen, with a request code of its own.
 - These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,
   `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`, `SocksProxyTest`,
   `WakePushTest`, `WakeWiringTest`, `QaReceiverInBackgroundTest`, `BackgroundWorkRowTest`, `SettingsContractWordsTest`,
@@ -477,7 +504,11 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
 - `StartNoticeTest` (commit 1): both broadcasts reach the receiver of the manifest and give one silent notification,
   whose tap opens the first screen; a screen, the PIN's here, takes it away, and none comes while one is open; on 8 and
   9 the switch opens the screen instead; with notifications off there is none. Commit 8 adds level 2.
-- `PinBeforeOpenProfileTest`: with Tox running and no screen yet, `MainActivity` is not made before the PIN is in.
+- `PinBeforeOpenProfileTest` (commit 7): Tox runs, started without a screen, its service in the foreground, a PIN set.
+  A chat the system brings back gets the PIN and shows nothing under it; the first screen, from the icon and from a
+  tap on the service's notification, starts the main screen and the PIN at once, the PIN on top, the gate up; the main
+  screen, made once the PIN is in, shows the list and asks no second PIN. Before commit 7 three of its steps fail on
+  every version: the chat shows, the icon opens the main screen alone, and the tap opens the main screen itself.
 
 **One emulator window**, API 36, 28 minutes at most, with two debug builds of one key (the last release and commit 8)
 and a contact on a computer. `P` is `com.khandaq.messenger`. "It runs": `adb shell dumpsys activity services P` shows
@@ -516,7 +547,14 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 ## 13. What I could not find out
 
 - Why the system started the service again on 08.12 although it is `START_NOT_STICKY`. The design does not depend on
-  it: a service without a start asks the gate, and starts or stops.
+  it: a service without a start asks the gate, and starts or stops. The window of commit 6 (22.12, Android 9 and 11)
+  showed one way. It killed the process (`kill -9`) 7 ms after the native init of the start began; the main screen
+  had asked for the service 4 to 5 ms before that init, and the command had not reached the service yet (the killed
+  process had one `onStartCommand`, from `am`). The system made the process again at once for the main screen that
+  had been on top, and made the service again in it ("Scheduling restart of crashed service", on Android 11 "for
+  start-requested"). In the new process the service came up 0.2 to 0.4 s before the main screen took the start, and
+  the start ran under the PIN, which since commit 7 also hides such a main screen (§4). Whether 08.12 went that way is
+  not known.
 - How long the first open after an update takes on a phone with a large profile. The wake lock's 3 minutes are a guess
   until it is measured.
 - Whether an update keeps a stopped app stopped on every version, and whether a sticky service comes back after Stop in

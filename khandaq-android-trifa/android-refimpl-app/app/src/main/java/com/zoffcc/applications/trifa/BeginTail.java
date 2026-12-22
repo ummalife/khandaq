@@ -111,18 +111,24 @@ final class BeginTail
         {
             return null;
         }
-        final int at = BEGIN_V1_LENGTH;
+        return readAt(begin, BEGIN_V1_LENGTH, length);
+    }
+
+    /** What a tail says, read from {@code at} up to {@code length} of {@code data}; null when nothing. */
+    @Nullable
+    private static Tail readAt(final byte[] data, final int at, final int length)
+    {
         final int size = length - at;
-        if (size < HEADER || !startsWith(begin, at, TAIL_MAGIC) || begin[at + 3] != TAIL_VERSION)
+        if (size < HEADER || !startsWith(data, at, TAIL_MAGIC) || data[at + 3] != TAIL_VERSION)
         {
             return null;
         }
-        final byte kind = begin[at + 4];
+        final byte kind = data[at + 4];
         if (kind != KIND_PHOTO && kind != KIND_VIDEO)
         {
             return null;
         }
-        final ByteBuffer in = ByteBuffer.wrap(begin, at + 5, HEADER - 5).order(ByteOrder.BIG_ENDIAN);
+        final ByteBuffer in = ByteBuffer.wrap(data, at + 5, HEADER - 5).order(ByteOrder.BIG_ENDIAN);
         final int width = in.getShort() & 0xFFFF;
         final int height = in.getShort() & 0xFFFF;
         final long durationMs = in.getInt() & 0xFFFFFFFFL;
@@ -138,7 +144,7 @@ final class BeginTail
         byte[] poster = null;
         if (posterLength > 0)
         {
-            final byte[] bytes = Arrays.copyOfRange(begin, at + HEADER, at + HEADER + posterLength);
+            final byte[] bytes = Arrays.copyOfRange(data, at + HEADER, at + HEADER + posterLength);
             poster = posterDrawn(bytes) ? bytes : null;
         }
         return new Tail(kind == KIND_PHOTO ? LargeFileRules.TheirFileKind.PHOTO : LargeFileRules.TheirFileKind.VIDEO,
@@ -162,16 +168,39 @@ final class BeginTail
         {
             end++;
         }
-        final String name = new String(begin, 44, end - 44, StandardCharsets.UTF_8);
+        return told(tail, begin, 8, new String(begin, 44, end - 44, StandardCharsets.UTF_8));
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a record of a file (02 53)
+     * carries, read as the tail of a BEGIN with the record's file id and name (tail_for); null when it says nothing.
+     *
+     * @param name the record's name field up to its first zero byte
+     */
+    @Nullable
+    static Tail ofRecord(@Nullable final byte[] fileId, @Nullable final byte[] name, @Nullable final byte[] tail)
+    {
+        if (fileId == null || fileId.length != 32 || name == null || name.length > NAME_FIELD || tail == null)
+        {
+            return null;
+        }
+        final Tail read = readAt(tail, 0, tail.length);
+        return (read == null) ? null : told(read, fileId, 0, new String(name, StandardCharsets.UTF_8));
+    }
+
+    /** The tail kept when it says the kind of the file's name, and a circle's length and side. */
+    @Nullable
+    private static Tail told(final Tail tail, final byte[] id, final int idAt, final String name)
+    {
         if (tail.kind != LargeFileRules.kindBeforeBytes(name))
         {
             return null;
         }
-        if (name.toLowerCase(Locale.ROOT).endsWith(".mp4") && startsWith(begin, 8, CIRCLE_MAGIC))
+        if (name.toLowerCase(Locale.ROOT).endsWith(".mp4") && startsWith(id, idAt, CIRCLE_MAGIC))
         {
-            final ByteBuffer id = ByteBuffer.wrap(begin, 12, 6).order(ByteOrder.BIG_ENDIAN);
-            final long lengthMs = id.getInt() & 0xFFFFFFFFL;
-            final int side = id.getShort() & 0xFFFF;
+            final ByteBuffer circleId = ByteBuffer.wrap(id, idAt + 4, 6).order(ByteOrder.BIG_ENDIAN);
+            final long lengthMs = circleId.getInt() & 0xFFFFFFFFL;
+            final int side = circleId.getShort() & 0xFFFF;
             final boolean circle = lengthMs >= 1000 && lengthMs <= 60_000 && side >= 1 && side <= 2160;
             if (circle && (tail.durationMs != lengthMs || tail.width != side || tail.height != side))
             {

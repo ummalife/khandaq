@@ -187,7 +187,7 @@ public class GroupMessageWakeWiringTest
         assertTrue(bare(body(group, "static boolean group_message_add_from_sync(")).contains(
                 "PushPreviewSeen.forGroupText(m.message_id_tox,m.tox_group_peer_pubkey,"
                 + "PushPreviewSender.previewText(m.text),m.text));"));
-        for (final String head : new String[]{"private static void notify_incoming_group_file(",
+        for (final String head : new String[]{"static void notify_incoming_group_file(",
                                               "static void handle_incoming_group_file_complete(",
                                               "static void handle_incoming_group_file(long group_number,",
                                               "private static boolean group_file_add_from_sync("})

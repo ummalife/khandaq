@@ -1171,6 +1171,10 @@ public final class NgcGroupFileTransfer
                     // KHANDAQ (0.2.56): its sender is there: the file is not silent (NgcFileNackBudget). Its requests
                     // stay counted, as an answer to each of them starts with this BEGIN.
                     NACKS.heard(receiveDoneKey(groupId, msgIdHex));
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): its author answering
+                    // the request of a row of the history nobody's names that row.
+                    GroupFileRecordClient.namedWhileItComes(groupId, msgIdHex, beginFromPubkey, displayFilename,
+                                                            totalSize);
                     flushOrphanChunks(groupNumber, assemblyKey);
                     return;
                 }
@@ -1205,6 +1209,10 @@ public final class NgcGroupFileTransfer
                             + msgIdHex.substring(0, 8));
                     return;
                 }
+                // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): its author's own BEGIN names
+                // the row of the history nobody's, under the name and the size it says, whether its bytes come now or
+                // on a tap; a file taken now goes on at the place of that name.
+                GroupFileRecordClient.namedByItsBegin(dbMessage, beginFromPubkey, displayFilename, totalSize);
             }
 
             // KHANDAQ (#120): the sender broadcasts (pushes) file chunks to all online peers. When the
@@ -2496,7 +2504,7 @@ public final class NgcGroupFileTransfer
         }
     }
 
-    private static String resolveDisplayFilename(final byte[] data, final int offset, final int maxLen)
+    static String resolveDisplayFilename(final byte[] data, final int offset, final int maxLen)
     {
         final String parsed = utf8Filename(data, offset, maxLen).trim();
         if (!parsed.isEmpty())

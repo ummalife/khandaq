@@ -9849,6 +9849,13 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (task 41, section 12 rule 5): the record of a file in a serve of the history, to us alone.
+        if (GroupFileRecord.isFileRecord(data, length))
+        {
+            GroupFileRecordClient.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
         if (routeNgcChunkedFileTransferPacket(group_number, peer_id, data, length))
         {
             return;

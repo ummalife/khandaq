@@ -789,6 +789,46 @@ final class GroupFileSignature
         }
     }
 
+    /** A record (02 53) nobody signed, or signed by a member whose key this device does not know. */
+    static final int RECORD_NOT_PROVED = 0;
+    /** A record its author's signature proves. */
+    static final int RECORD_PROVED = 1;
+    /** A record whose signature does not verify with the key of its author this device knows: it is dropped. */
+    static final int RECORD_FORGED = 2;
+
+    /**
+     * What a record of a file (02 53) proves of its author (rule 5; section 4.4 rule 2): a signed record of a member
+     * whose key this device learned live has to verify over its own fields, or it is forged.
+     */
+    static int recordProof(@Nullable final String groupId, @Nullable final GroupFileRecord.Record r)
+    {
+        try
+        {
+            if (groupId == null || r == null || !r.signed() || r.sha256 == null || r.sig == null)
+            {
+                return RECORD_NOT_PROVED;
+            }
+            final Keys k;
+            synchronized (LOCK)
+            {
+                k = keys;
+            }
+            final byte[] hsk = k.theirs(groupId, r.authorHex);
+            if (hsk == null)
+            {
+                return RECORD_NOT_PROVED;
+            }
+            final byte[] preimage = preimageOfTailHash(NgcHskStore.fromHex(groupId), r.authorPub, r.fileId, r.ts,
+                                                       r.size, r.sha256, r.name, r.tailSha256);
+            return (preimage != null && k.verifies(preimage, r.sig, hsk)) ? RECORD_PROVED : RECORD_FORGED;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "recordProof:EE:" + e.getMessage());
+            return RECORD_FORGED;
+        }
+    }
+
     /** How many BEGINs and 01 11s wait for their signature. */
     static int offers()
     {
@@ -825,6 +865,27 @@ final class GroupFileSignature
         catch (RuntimeException ex)
         {
             Log.i(TAG, "check:not queued:" + ex.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (task 41, section 12 rule 5): a job that reads the bytes of a file, run off the tox thread one file at a
+     * time with the checks of signatures (GroupFileRecordClient: a record that names a row whose bytes are here).
+     */
+    static void offTheToxThread(final Runnable job)
+    {
+        final Executor e;
+        synchronized (LOCK)
+        {
+            e = checks;
+        }
+        try
+        {
+            e.execute(job);
+        }
+        catch (RuntimeException ex)
+        {
+            Log.i(TAG, "offTheToxThread:not queued:" + ex.getMessage());
         }
     }
 

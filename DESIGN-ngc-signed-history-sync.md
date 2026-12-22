@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27) and rules 1 to 4 and 11 of section 12 (GRP-28; rule 4 without the long catch-up, which Android does not have); the rest is not built yet.
+**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27) and rules 1 to 5 and 11 of section 12 (GRP-28; rules 4 and 5 without the long catch-up, which Android does not have); the rest is not built yet.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -645,6 +645,7 @@ This section takes the second way.
      27 and 30).
    - **Dropped** is a record whose length is not 499 + n or whose n is over 12,303; one with bit 2 set and an n other
      than 0 or a `tail_sha256` of no bytes; and one with bit 2 clear whose n bytes do not hash to `tail_sha256`.
+     Taking it, a record whose `size` is 0 or over 200 MiB (209,715,200 bytes) is dropped too: no file of v1 has it.
    - **Who sent the file.**
      - The record is signed and this device knows the author's key: the signature must verify, or the record is dropped
        (section 4.4, rule 2). When it verifies, the row is the author's.

@@ -10,6 +10,7 @@
 #import "OCTFileReoffer.h"
 #import "OCTAutoDelete.h"
 #import "OCTContactIdPacket.h"
+#import "OCTOnlineSeen.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
 #import "OCTPushRoutes.h"
@@ -4949,6 +4950,24 @@ void friendLosslessPacketCallback(
         dispatch_async(dispatch_get_main_queue(), ^{
             if ([tox.delegate respondsToSelector:@selector(tox:friendContactAddress:friendNumber:)]) {
                 [tox.delegate tox:tox friendContactAddress:addressHex friendNumber:friendNumber];
+            }
+        });
+
+        return;
+    }
+
+    if (pktType == kOCTOnlineSeenContactPacketId) {
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1 and 12.3): whether the contact asks not to be shown online
+        // ("KQ" packet 163, exactly 5 bytes). Another length, mark or version is dropped silently; bits 1 to 7 of the
+        // flags are ignored.
+        NSNumber *hides = [OCTOnlineSeen contactAsksFromBytes:data length:length];
+        if (hides == nil) {
+            return;
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if ([tox.delegate respondsToSelector:@selector(tox:friendHidesOnline:friendNumber:)]) {
+                [tox.delegate tox:tox friendHidesOnline:hides.boolValue friendNumber:friendNumber];
             }
         });
 

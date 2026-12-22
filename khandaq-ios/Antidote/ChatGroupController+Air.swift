@@ -137,6 +137,15 @@ extension ChatGroupController {
             self.refreshGroupAir(animated: true)
             self.reloadVisibleFilesWaitingHere()
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the members show the new way, and so
+        // do the notes of their files.
+        groupAirObservers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshGroupAir(animated: true)
+            self.tableView?.reloadData()
+        })
         groupAirObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
                 return

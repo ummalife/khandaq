@@ -480,6 +480,12 @@ extension ChatAttachmentsController {
                 return
             }
             guard ChatAttachmentsController.senderOnline(of: file, in: chat, groups: groups) else {
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender whose presence shows
+                // approximately it does not say that they are offline: it waits for the connection.
+                if ChatAttachmentsController.senderApproximate(of: file, in: chat, groups: groups) {
+                    say(String(localized: "air_file_waits_connection"))
+                    return
+                }
                 say(LargeFileRules.stoppedText(.senderOffline,
                                                sender: entry.author ?? String(localized: "air_group_author_unknown")))
                 return
@@ -505,6 +511,14 @@ extension ChatAttachmentsController {
             }
         }
         showComing(entry.messageId)
+    }
+
+    /// KHANDAQ (PRS-02): whether the presence of the member who sent `file` shows approximately (OnlineSeenNow.member).
+    static func senderApproximate(of file: OCTMessageFile, in chat: OCTChat, groups: OCTSubmanagerGroups) -> Bool {
+        guard let key = file.groupSenderPubkey, !key.isEmpty, !chat.isInvalidated else {
+            return false
+        }
+        return OnlineSeenNow.member(groups.onlineSeenOfMembers(in: chat)[key.uppercased()])
     }
 
     /// Whether the member who sent `file` is online in the group now, as the entry's note reads it.

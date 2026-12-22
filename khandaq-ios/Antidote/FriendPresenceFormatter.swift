@@ -40,6 +40,11 @@ enum SelfConnectionTracker {
 
 enum FriendPresenceFormatter {
     static func presence(for friend: OCTFriend) -> FriendPresence {
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, 12.7): of a contact whose presence shows approximately, no dot
+        // and the approximate words in place of "online", "connecting" and any time.
+        if OnlineSeenNow.contact(friend) {
+            return FriendPresence(text: (OnlineSeenNow.words(of: friend, ownNode: .direct) ?? .long).text, isOnline: false)
+        }
         let userStatus = UserStatus(connectionStatus: friend.connectionStatus, userStatus: friend.status)
 
         switch userStatus {

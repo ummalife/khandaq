@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "Kişiler çevrimiçi oldukları sürece burada görünür.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Kimin çevrimiçi olduğunu görmüyorsunuz";
+"air_empty_presence_hidden_body" = "“Çevrimiçi olduğumu kim görür” ayarında “Hiç kimse” seçili. Bu karşılıklıdır: siz de kimin çevrimiçi olduğunu görmüyorsunuz.";
+"air_empty_presence_hidden_open" = "Ayarı aç";
+
 "air_empty_show_all" = "Tüm sohbetleri göster";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "yazıyor";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "son görülme yakın zamanda";
+"air_seen_week" = "son görülme bir hafta içinde";
+"air_seen_month" = "son görülme bir ay içinde";
+"air_seen_long_ago" = "son görülme uzun zaman önce";
+
 "air_qr_key_heading_format" = "Anahtar: %@";
 
 "air_qr_key_subtitle" = "Bunu kişinin profilindeki ID ile karşılaştırın: ilk 64 karakter aynı olmalı.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "Kapalıyken başkaları mesajlarını okuduğunuzu görmez.";
 
 "air_privacy_typing" = "Yazdığımı göster";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Çevrimiçi olduğumu kim görür";
+"air_privacy_online_seen_everyone" = "Herkes";
+"air_privacy_online_seen_contacts" = "Kişilerim";
+"air_privacy_online_seen_nobody" = "Hiç kimse";
+"air_privacy_online_seen_note" = "Kişilerinizin ve grup üyelerinin Khandaq uygulamaları çevrimiçi olduğunuzu göstermez. Kişileriniz yine de mesajlarının size ne zaman ulaştığını görür; Khandaq uygulamasının eski sürümleri ve diğer Tox uygulamaları da bunu hâlâ gösterebilir. Bu karşılıklıdır: bunu gizlediğiniz kişilerin ne zaman çevrimiçi olduğunu siz de görmezsiniz.";
 
 "air_blocked_title" = "Engellenenler";
 

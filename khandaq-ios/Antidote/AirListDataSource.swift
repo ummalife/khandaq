@@ -374,6 +374,14 @@ private extension AirListDataSource {
                 self.setNeedsRebuild()
             }
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed (here, by a restore or on another
+        // screen): the rows show presence the new way. A contact who asks comes with the contacts' own notifications.
+        observers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        })
 
         // "3 min ago" has to age, and group peers only report when asked.
         presenceTimer = ForegroundTimer(interval: 60) { [weak self] in
@@ -515,7 +523,8 @@ private extension AirListDataSource {
                                         messageHits: messageHits,
                                         filter: filter,
                                         query: query,
-                                        ownNode: ownNode)
+                                        ownNode: ownNode,
+                                        onlineSeenBy: OnlineSeenNow.setting)
         apply(next, animated: animated)
     }
 
@@ -578,11 +587,13 @@ private extension AirListDataSource {
             guard !friendsWithChat.contains(friend.publicKey) else {
                 continue
             }
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): approximate when they or we ask.
             let reach = AirReach.friend(connection: friend.connectionStatus,
                                         lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                         now: now,
                                         selfLinkSettling: linkSettling,
-                                        askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                                        askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                                        approximate: OnlineSeenNow.contact(friend))
                 .known(ownNode: ownNode)
             entries.append(AirEntry(id: friend.publicKey,
                                     kind: .contact,
@@ -643,9 +654,14 @@ private extension AirListDataSource {
                                           message: "",
                                           timeText: ChatListContent.timeText(for: invite.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter),
                                           date: invite.date.timeIntervalSince1970,
+                                          // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the card does
+                                          // not tell that an inviter whose presence shows approximately is away; Join
+                                          // says it when they are not there.
                                           kind: .group(name: name,
                                                        inviter: inviter.displayName,
-                                                       inviterOnline: inviter.connectionStatus != .none)))
+                                                       inviterOnline: OnlineSeenRules.offeredAsOnline(
+                                                           online: inviter.connectionStatus != .none,
+                                                           approximate: OnlineSeenNow.contact(inviter)))))
         }
 
         // KHANDAQ (wave 1, 30.11.2026): a chat deleted since the last build drops out of the pinned.
@@ -705,7 +721,8 @@ private extension AirListDataSource {
                                     lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                     now: now,
                                     selfLinkSettling: linkSettling,
-                                    askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                                    askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                                    approximate: OnlineSeenNow.contact(friend))
                 .known(ownNode: ownNode)
             title = names[friend.publicKey] ?? friend.displayName
         }

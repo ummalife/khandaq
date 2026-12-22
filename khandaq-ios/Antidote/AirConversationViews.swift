@@ -1518,6 +1518,9 @@ struct AirDossierContent {
     var autoDelete: String? = nil
     /// The note under it while our change is not confirmed (section 11 rule 3): waiting, or not supported.
     var autoDeleteNote: String? = nil
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): the words in place of Online and Offline while the person's
+    /// presence shows approximately, empty while our own node is not online; nil while it is exact. No link is said then.
+    var approximately: String? = nil
 
     /// What Copy puts: the ID once it is known, else the key with the line that says the ID is to come.
     var copy: AirContactCopy {
@@ -1655,10 +1658,12 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         content.setCustomSpacing(KQSpace.x16, after: content.arrangedSubviews[0])
         content.addArrangedSubview(actionsBlock())
 
-        // Link, in words.
-        let linkWords = bodyLabel(model.linkText)
-        linkWords.accessibilityIdentifier = "air.chat.dossier.link"
-        content.addArrangedSubview(card(title: String(localized: "air_dossier_link_title"), views: [linkWords]))
+        // Link, in words. KHANDAQ (PRS-02): not of somebody whose presence shows approximately, up or not.
+        if model.approximately == nil {
+            let linkWords = bodyLabel(model.linkText)
+            linkWords.accessibilityIdentifier = "air.chat.dossier.link"
+            content.addArrangedSubview(card(title: String(localized: "air_dossier_link_title"), views: [linkWords]))
+        }
 
         // Notifications, Auto-delete and Wallpaper as rows of one card; the notes under it.
         notifyRow.setValue(model.notifyValue)
@@ -1728,11 +1733,12 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         hero.messageLabel.accessibilityIdentifier = "air.chat.dossier.status"
         let online = model.link != .none
         let presence = AirReachView()
-        presence.configure(text: String(localized: online ? "air_you_presence_online" : "air_you_presence_offline"),
-                           isLive: online)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): the approximate words in the second ink, without the dot.
+        let words = model.approximately ?? String(localized: online ? "air_you_presence_online" : "air_you_presence_offline")
+        presence.configure(text: words, isLive: model.approximately == nil && online)
         presence.wraps = true
         presence.isAccessibilityElement = true
-        presence.accessibilityLabel = String(localized: online ? "air_you_presence_online" : "air_you_presence_offline")
+        presence.accessibilityLabel = words
         presence.accessibilityIdentifier = "air.chat.dossier.presence"
         let column = AirKit.column([hero, AirKit.centred(presence)], spacing: 0)
         return column

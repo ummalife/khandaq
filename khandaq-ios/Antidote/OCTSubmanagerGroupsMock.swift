@@ -226,6 +226,48 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return false
     }
 
+    /// KHANDAQ (PRS-02): what the member's row keeps (OCTGroupMember.hidesOnline); nobody in the demo world asks.
+    func groupMemberHidesOnline(withPublicKeyHex memberPublicKeyHex: String, in chat: OCTChat) -> Bool {
+        return hidingKeys(of: chat).contains(memberPublicKeyHex.uppercased())
+    }
+
+    /// KHANDAQ (PRS-02): as objcTox reads it, from the rows of the members, the links and the contacts of the realm.
+    func onlineSeenOfMembers(in chat: OCTChat) -> [String: OCTOnlineSeenMember] {
+        guard let realm = realm, !chat.isInvalidated else {
+            return [:]
+        }
+        let asking = hidingKeys(of: chat)
+        var facts: [String: OCTOnlineSeenMember] = [:]
+        for (member, contact) in contactPublicKeysByMemberPublicKeyHex(in: chat) {
+            guard let friend = OCTFriend.objects(in: realm, with: NSPredicate(format: "publicKey ==[c] %@", contact)).firstObject() as? OCTFriend,
+                  !friend.isInvalidated else {
+                continue
+            }
+            facts[member] = OCTOnlineSeenMember(asks: asking.contains(member),
+                                                contactAsks: NSNumber(value: friend.hidesOnline),
+                                                contactOnline: friend.connectionStatus != .none)
+        }
+        for key in asking where facts[key] == nil {
+            facts[key] = OCTOnlineSeenMember(asks: true, contactAsks: nil, contactOnline: false)
+        }
+        return facts
+    }
+
+    /// The keys, upper case, of the members of the chat whose rows say that they ask.
+    private func hidingKeys(of chat: OCTChat) -> Set<String> {
+        guard let kept = knownMembers(for: chat) else {
+            return []
+        }
+        var keys = Set<String>()
+        for index in 0..<kept.count {
+            if let member = kept.object(at: index) as? OCTGroupMember, !member.isInvalidated, member.hidesOnline,
+               !member.publicKeyHex.isEmpty {
+                keys.insert(member.publicKeyHex.uppercased())
+            }
+        }
+        return keys
+    }
+
     /// KHANDAQ (inbox #81): the members the group lists or keeps by key behind whom contactPublicKey finds a contact.
     func contactPublicKeysByMemberPublicKeyHex(in chat: OCTChat) -> [String: String] {
         guard realm != nil, !chat.isInvalidated else {

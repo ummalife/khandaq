@@ -60,6 +60,8 @@ final class AirSearchFieldSnapshotTest: SnapshotBaseTest {
         let glyphs: [(AirEmptyState, String)] = [
             (.nothingYet, "messages-square"), (.noMatch, "search"), (.noRequests, "user-plus"), (.noTransit, "clock-3"),
             (.noFavorites, "heart"), (.noOnline, "users"), (.presenceUnknown(.connecting), "network"),
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the glyph of the setting it speaks of.
+            (.presenceHidden, "circle-dot"),
         ]
         for (state, glyph) in glyphs {
             XCTAssertEqual(ChatListController.emptyGlyph(for: state), glyph, "\(state)")

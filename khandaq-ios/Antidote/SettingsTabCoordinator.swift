@@ -15,6 +15,8 @@ private struct Options {
         case yourColours
         case chatWallpaper
         case chats
+        /// KHANDAQ (PRS-02): Settings > Privacy, from the empty filter Online under Nobody.
+        case privacy
     }
 }
 
@@ -86,6 +88,12 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     static var chatsOptions: CoordinatorOptions {
         return [Options.ToShowKey: Options.Controller.chats]
     }
+
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): Settings > Privacy, where Who sees that I'm online stands: the
+    /// button of the empty filter Online while Nobody is chosen there.
+    static var privacyOptions: CoordinatorOptions {
+        return [Options.ToShowKey: Options.Controller.privacy]
+    }
 }
 
 private extension SettingsTabCoordinator {
@@ -128,6 +136,8 @@ private extension SettingsTabCoordinator {
             case .chats:
                 navigationController.pushViewController(AirChatsController(submanagerObjects: submanagerObjects),
                                                          animated: false)
+            case .privacy:
+                navigationController.pushViewController(makePrivacyController(), animated: false)
         }
     }
 }
@@ -171,6 +181,11 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
 
     // KHANDAQ (redesign stage 3): Settings > Privacy > Blocked.
     func settingsMainControllerShowPrivacy(_ controller: SettingsMainController) {
+        navigationController.pushViewController(makePrivacyController(), animated: true)
+    }
+
+    /// Settings > Privacy, with what its rows open and change.
+    fileprivate func makePrivacyController() -> AirPrivacyController {
         let privacy = AirPrivacyController()
         privacy.onShowBlocked = { [weak self] in
             self?.navigationController.pushViewController(AirBlockedKeysController(), animated: true)
@@ -200,7 +215,16 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
             self.lockFlow = flow
             self.navigationController.pushViewController(flow.makeController(), animated: true)
         }
-        navigationController.pushViewController(privacy, animated: true)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): objcTox keeps the choice with its mark and tells the
+        // contacts and the groups online now; the screens open show presence the new way at once.
+        privacy.onOnlineSeenChoose = { [weak self] setting in
+            guard let user = self?.toxManager?.user else {
+                return
+            }
+            user.onlineSeenBy = setting.rawValue
+            OnlineSeenNow.update(from: user)
+        }
+        return privacy
     }
 
     func settingsMainControllerShowTransfer(_ controller: SettingsMainController) {

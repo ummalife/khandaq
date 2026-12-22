@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "I contatti compaiono qui finché sono online.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Non vedi chi è online";
+"air_empty_presence_hidden_body" = "In “Chi vede che sono online” hai scelto “Nessuno”. È reciproco: nemmeno tu vedi chi è online.";
+"air_empty_presence_hidden_open" = "Apri l’impostazione";
+
 "air_empty_show_all" = "Mostra tutte le chat";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "sta scrivendo";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "ultimo accesso di recente";
+"air_seen_week" = "ultimo accesso entro una settimana";
+"air_seen_month" = "ultimo accesso entro un mese";
+"air_seen_long_ago" = "ultimo accesso molto tempo fa";
+
 "air_qr_key_heading_format" = "Chiave: %@";
 
 "air_qr_key_subtitle" = "Confrontala con l’ID nel profilo dell’altra persona: i primi 64 caratteri devono coincidere.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "Se disattivato, gli altri non vedono che hai letto i loro messaggi.";
 
 "air_privacy_typing" = "Mostra quando sto scrivendo";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Chi vede che sono online";
+"air_privacy_online_seen_everyone" = "Tutti";
+"air_privacy_online_seen_contacts" = "I miei contatti";
+"air_privacy_online_seen_nobody" = "Nessuno";
+"air_privacy_online_seen_note" = "Le app Khandaq dei tuoi contatti e dei membri dei tuoi gruppi non mostreranno che sei online. I tuoi contatti vedono comunque quando i loro messaggi ti arrivano, e le versioni precedenti di Khandaq e altre app Tox potrebbero ancora mostrarlo. È reciproco: nemmeno tu vedrai quando sono online le persone a cui lo nascondi.";
 
 "air_blocked_title" = "Bloccati";
 

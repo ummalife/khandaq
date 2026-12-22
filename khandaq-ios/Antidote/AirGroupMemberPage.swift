@@ -77,6 +77,10 @@ final class AirGroupMemberPageController: AirScrollController {
         observers.append(center.addObserver(forName: .airLocalStoreDidChange, object: nil, queue: .main) { [weak self] _ in
             self?.build()
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the member shows the new way.
+        observers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.build()
+        })
         build()
     }
 
@@ -119,8 +123,9 @@ final class AirGroupMemberPageController: AirScrollController {
         status.accessibilityIdentifier = "air.group.memberPage.status"
         column.addArrangedSubview(AirKit.column([name, status], spacing: KQSpace.x4))
 
-        // Link, while toxcore lists them online.
-        if facts.listed && member.isOnline,
+        // Link, while toxcore lists them online. KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): never of somebody
+        // whose presence shows approximately.
+        if facts.listed && member.showsOnline,
            let peer = AirGroupMembers.peer(key: member.publicKey, peerId: member.peerId, in: chat, submanagerGroups: submanagerGroups) {
             let link: String?
             switch submanagerGroups.groupPeerConnectionStatus(withId: UInt32(bitPattern: peer.peerId), in: chat) {

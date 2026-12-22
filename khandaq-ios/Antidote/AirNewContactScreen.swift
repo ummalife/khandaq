@@ -1320,11 +1320,13 @@ struct AirContactPerson: Equatable {
         var people: [AirContactPerson] = []
         for index in 0..<friends.count {
             let friend = friends[index]
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): approximate when they or we ask.
             let reach = AirReach.friend(connection: friend.connectionStatus,
                                         lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                         now: now,
                                         selfLinkSettling: linkSettling,
-                                        askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                                        askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                                        approximate: OnlineSeenNow.contact(friend))
                 .known(ownNode: ownNode)
             people.append(AirContactPerson(publicKey: friend.publicKey,
                                            name: shown[friend.publicKey] ?? friend.displayName,
@@ -1355,9 +1357,11 @@ final class AirContactRow: UIControl {
         tile.configure(style: style, photo: photo)
         nameLabel.text = person.name
         let words = AirContactRow.words(for: person.reach)
-        reachView.configure(text: words, isLive: person.reach.isLive)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): somebody whose presence shows approximately has no dot and
+        // the approximate words in the second ink.
+        reachView.configure(text: words, isLive: person.reach.showsOnline)
         reachView.wraps = true
-        dot.isHidden = !person.reach.isLive
+        dot.isHidden = !person.reach.showsOnline
         let texts = AirKit.column([nameLabel, reachView], spacing: KQSpace.x2)
         texts.alignment = .leading
         texts.isUserInteractionEnabled = false
@@ -1394,7 +1398,7 @@ final class AirContactRow: UIControl {
     /// The words under the name: Online, after the live dot, for a person online by either link, as the kit's
     /// contacts and Android's page (AirContactsPage.reachWords) say it; else the reach as the chat list says it.
     static func words(for reach: AirReach) -> String {
-        return reach.isLive ? String(localized: "air_you_presence_online") : AirRowCell.reachText(reach)
+        return reach.showsOnline ? String(localized: "air_you_presence_online") : AirRowCell.reachText(reach)
     }
 
     override var isHighlighted: Bool {

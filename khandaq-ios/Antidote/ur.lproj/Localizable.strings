@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "رابطے جب تک آن لائن رہتے ہیں، یہاں نظر آتے ہیں۔";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "آپ کو نظر نہیں آتا کہ کون آن لائن ہے";
+"air_empty_presence_hidden_body" = "“میرا آن لائن ہونا کون دیکھ سکتا ہے” میں آپ نے “کوئی نہیں” چنا ہے۔ یہ دو طرفہ ہے: آپ کو بھی نظر نہیں آتا کہ کون آن لائن ہے۔";
+"air_empty_presence_hidden_open" = "سیٹنگ کھولیں";
+
 "air_empty_show_all" = "تمام چیٹس دکھائیں";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "ٹائپ کر رہے ہیں";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "حال ہی میں آن لائن تھے";
+"air_seen_week" = "ایک ہفتے کے اندر آن لائن تھے";
+"air_seen_month" = "ایک مہینے کے اندر آن لائن تھے";
+"air_seen_long_ago" = "کافی عرصہ پہلے آن لائن تھے";
+
 "air_qr_key_heading_format" = "کلید: %@";
 
 "air_qr_key_subtitle" = "اسے ان کے پروفائل میں موجود ID سے ملائیں: پہلے 64 حروف ایک جیسے ہونے چاہئیں۔";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "بند ہونے پر دوسروں کو نظر نہیں آتا کہ آپ نے ان کے پیغامات پڑھ لیے ہیں۔";
 
 "air_privacy_typing" = "میرا ٹائپ کرنا دکھائیں";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "میرا آن لائن ہونا کون دیکھ سکتا ہے";
+"air_privacy_online_seen_everyone" = "سب";
+"air_privacy_online_seen_contacts" = "میرے رابطے";
+"air_privacy_online_seen_nobody" = "کوئی نہیں";
+"air_privacy_online_seen_note" = "آپ کے رابطوں اور گروپ اراکین کی Khandaq ایپس یہ نہیں دکھائیں گی کہ آپ آن لائن ہیں۔ پھر بھی آپ کے رابطے دیکھ سکتے ہیں کہ ان کے پیغامات آپ تک کب پہنچتے ہیں، اور Khandaq کے پرانے ورژن اور دوسری Tox ایپس اب بھی یہ دکھا سکتی ہیں۔ یہ دو طرفہ ہے: جن سے آپ یہ چھپاتے ہیں، وہ کب آن لائن ہیں، یہ آپ بھی نہیں دیکھ سکیں گے۔";
 
 "air_blocked_title" = "بلاک شدہ";
 

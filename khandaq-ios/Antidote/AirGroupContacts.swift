@@ -209,11 +209,14 @@ enum AirContactInGroup {
     }
 
     /// The first group in the order of the chat list, connected now, where a member known as the contact is online,
-    /// while the contact's own link is down; nil when their link is up or no such group is.
+    /// while the contact's own link is down; nil when their link is up or no such group is. KHANDAQ (PRS-02,
+    /// docs/DESIGN-online-badge.md 12.6, rule 4): only while neither the contact nor the member who stands for them there
+    /// is approximate.
     static func group(for friend: OCTFriend,
                       submanagerGroups: OCTSubmanagerGroups?,
                       submanagerObjects: OCTSubmanagerObjects?) -> OCTChat? {
-        guard !friend.isInvalidated, linkIsDown(friend), let groups = submanagerGroups, let objects = submanagerObjects else {
+        guard !friend.isInvalidated, linkIsDown(friend), !OnlineSeenNow.contact(friend),
+              let groups = submanagerGroups, let objects = submanagerObjects else {
             return nil
         }
         let linked = groups.memberPublicKeysByChatIdHex(forContactPublicKeyHex: friend.publicKey)
@@ -227,7 +230,12 @@ enum AirContactInGroup {
             }
             let chatIdHex = ((try? groups.chatIdHex(for: chat)) ?? chat.groupChatIdHex ?? "").uppercased()
             guard let members = linked[chatIdHex], groups.isGroupConnected(for: chat),
-                  members.contains(where: { isOnline(memberKey: $0, in: chat, submanagerGroups: groups) }) else {
+                  members.contains(where: {
+                      OnlineSeenRules.named(setting: OnlineSeenNow.setting,
+                                            contactAsks: friend.hidesOnline,
+                                            memberAsks: groups.groupMemberHidesOnline(withPublicKeyHex: $0, in: chat))
+                          && isOnline(memberKey: $0, in: chat, submanagerGroups: groups)
+                  }) else {
                 continue
             }
             found.append(chat)

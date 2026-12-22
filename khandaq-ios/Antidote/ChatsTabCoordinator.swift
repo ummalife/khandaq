@@ -11,6 +11,8 @@ protocol ChatsTabCoordinatorDelegate: class {
     // The Air screen (phone): what used to be the other tabs.
     func chatsTabCoordinatorShowProfile(_ coordinator: ChatsTabCoordinator)
     func chatsTabCoordinatorShowSettings(_ coordinator: ChatsTabCoordinator)
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): Settings > Privacy, from the empty filter Online under Nobody.
+    func chatsTabCoordinatorShowPrivacySettings(_ coordinator: ChatsTabCoordinator)
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, showAddContactWithAddress address: String?)
 }
 
@@ -209,6 +211,10 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
 
     func chatListControllerDidRequestSettings(_ controller: ChatListController) {
         delegate?.chatsTabCoordinatorShowSettings(self)
+    }
+
+    func chatListControllerDidRequestPrivacySettings(_ controller: ChatListController) {
+        delegate?.chatsTabCoordinatorShowPrivacySettings(self)
     }
 
     func chatListController(_ controller: ChatListController, didRequestAddContactWithAddress address: String?) {

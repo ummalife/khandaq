@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "تہانوں نہیں دسدا کہ کون آن لائن اے";
+"air_empty_presence_hidden_body" = "“میرا آن لائن ہونا کون ویکھ سکدا اے” وچ تسیں “کوئی نہیں” چُݨیا اے۔ ایہہ دوطرفہ اے: تہانوں وی نہیں دسدا کہ کون آن لائن اے۔";
+"air_empty_presence_hidden_open" = "سیٹنگ کھولو";
+
 "air_empty_show_all" = "ساریاں چیٹاں وکھاؤ";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "لکھ رہے نیں";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "کجھ چر پہلاں آن لائن سی";
+"air_seen_week" = "اک ہفتے دے اندر آن لائن سی";
+"air_seen_month" = "اک مہینے دے اندر آن لائن سی";
+"air_seen_long_ago" = "بڑے چر پہلاں آن لائن سی";
+
 "air_qr_key_heading_format" = "کنجی: %@";
 
 "air_qr_key_subtitle" = "ایہنوں اوہناں دے پروفائل والی ID نال ملاؤ: پہلے 64 حرف اکو جیہے ہوݨے چاہیدے نیں۔";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "بند ہووے تاں دوجیاں نوں پتہ نہیں لگدا کہ تسیں اوہناں دے سنیہے پڑھ لئے نیں۔";
 
 "air_privacy_typing" = "میرا لکھݨا وکھاؤ";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "میرا آن لائن ہونا کون ویکھ سکدا اے";
+"air_privacy_online_seen_everyone" = "سارے";
+"air_privacy_online_seen_contacts" = "میرے رابطے";
+"air_privacy_online_seen_nobody" = "کوئی نہیں";
+"air_privacy_online_seen_note" = "تہاڈے رابطیاں تے گروپ ممبراں دیاں Khandaq ایپاں ایہہ نہیں وکھاؤن گیاں کہ تسیں آن لائن او۔ تہاڈے رابطے فیر وی ویکھدے نیں کہ اوہناں دے سنیہے تہاڈے تک کدوں اپڑدے نیں، تے Khandaq دے پرانے ورژن تے دوجیاں Tox ایپاں ہُݨ وی ایہہ وکھا سکدیاں نیں۔ ایہہ دوطرفہ اے: جنہاں توں تسیں ایہہ لکاؤندے او، اوہ کدوں آن لائن نیں، ایہہ تسیں وی نہیں ویکھ سکو گے۔";
 
 "air_blocked_title" = "بلاک کیتے ہوئے";
 

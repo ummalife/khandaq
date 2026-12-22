@@ -21,6 +21,16 @@ class OCTSubmanagerUserMock: NSObject, OCTSubmanagerUser {
     }
     var userStatus: OCTToxUserStatus = .none
     var capabilities: OCTToxCapabilities = 0
+    /// KHANDAQ (PRS-02): the demo world's setting, kept for the session; a new value sets its mark, as objcTox does.
+    var onlineSeenBy: String = kOCTOnlineSeenEveryone {
+        didSet {
+            if onlineSeenBy != oldValue {
+                onlineSeenByChanged = true
+            }
+        }
+    }
+    private(set) var onlineSeenByChanged = false
+    let onlineSeenRestoredAt: TimeInterval = 0
 
     /// Kept as set, so "You" shows what was saved (UI tests only).
     private var name: String?

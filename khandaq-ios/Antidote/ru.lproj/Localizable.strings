@@ -832,6 +832,10 @@
 "air_empty_no_favorites_body" = "Отметьте чат в его меню, и он будет здесь.";
 "air_empty_no_online_title" = "Никого нет в сети";
 "air_empty_no_online_body" = "Здесь появляются контакты, пока они в сети.";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Вам не видно, кто в сети";
+"air_empty_presence_hidden_body" = "В настройке «Кто видит, что я в сети» выбрано «Никто». Это взаимно: вы тоже не видите, кто в сети.";
+"air_empty_presence_hidden_open" = "Открыть настройку";
 "air_empty_show_all" = "Показать все чаты";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -898,6 +902,11 @@
 "air_presence_in_group_format" = "в сети в группе «%@»";
 "air_presence_pending" = "ждёт ответа на запрос";
 "air_presence_typing" = "печатает";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "был(а) недавно";
+"air_seen_week" = "был(а) на этой неделе";
+"air_seen_month" = "был(а) в этом месяце";
+"air_seen_long_ago" = "был(а) давно";
 "air_qr_key_heading_format" = "Ключ: %@";
 "air_qr_key_subtitle" = "Сверьте его с ID в профиле собеседника: первые 64 знака должны совпасть.";
 "air_retry" = "Повторить";
@@ -924,6 +933,12 @@
 "air_privacy_read_receipts" = "Отправлять отчёты о прочтении";
 "air_privacy_read_receipts_detail" = "Если выключить, собеседники не увидят, что вы прочитали их сообщения.";
 "air_privacy_typing" = "Показывать, что я печатаю";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Кто видит, что я в сети";
+"air_privacy_online_seen_everyone" = "Все";
+"air_privacy_online_seen_contacts" = "Мои контакты";
+"air_privacy_online_seen_nobody" = "Никто";
+"air_privacy_online_seen_note" = "Приложения Khandaq ваших контактов и участников групп не будут показывать, что вы в сети. Контакты всё равно видят, когда их сообщения до вас доходят, а старые версии Khandaq и другие приложения Tox могут это показывать. Это взаимно: вы тоже не увидите, когда в сети те, от кого вы это скрыли.";
 "air_blocked_title" = "Заблокированные";
 "air_blocked_none" = "Нет";
 "air_blocked_count_format" = "%d";

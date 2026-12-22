@@ -39,6 +39,13 @@
  */
 @property NSTimeInterval lastSeenDateInterval;
 
+/**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5, rule 2): the member asks the Khandaq apps not to show that they are
+ * online (bit 0 of their packet 0x72). Each packet replaces it; it stays while they are offline or an observer and goes
+ * with the row when they are gone. NO while they never asked or said 00.
+ */
+@property BOOL hidesOnline;
+
 @end
 
 RLM_ARRAY_TYPE(OCTGroupMember)

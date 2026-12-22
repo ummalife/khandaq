@@ -93,13 +93,16 @@ final class AirMentionPickerView: UIView {
         guard !isHidden else {
             return
         }
-        let online = Set(members.filter { $0.isOnline }.map { $0.identity })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 6): a request or a link that changes what shows says it
+        // in place too.
+        let now = Dictionary(members.map { ($0.identity, $0) }, uniquingKeysWith: { first, _ in first })
         for row in rows {
             let shown = row.candidate.member
-            let isOnline = online.contains(shown.identity)
-            if shown.isOnline != isOnline {
+            let isOnline = now[shown.identity]?.isOnline ?? false
+            let approximate = now[shown.identity]?.approximate ?? false
+            if shown.isOnline != isOnline || shown.approximate != approximate {
                 row.update(candidate: GroupMentionHelper.Candidate(
-                               member: shown.with(isOnline: isOnline, lastSeen: shown.lastSeen),
+                               member: shown.with(isOnline: isOnline, lastSeen: shown.lastSeen).shown(approximately: approximate),
                                handle: row.candidate.handle),
                            photo: row.photo)
             }
@@ -224,11 +227,13 @@ final class AirMentionRow: UIControl {
         let member = candidate.member
         let handle = "@" + candidate.handle
         tile.configure(style: .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)), photo: photo)
-        onlineDot.show(member.isOnline, animated: animated)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): no dot, and no "online", of somebody whose presence shows
+        // approximately.
+        onlineDot.show(member.showsOnline, animated: animated)
         nameLabel.text = member.name
         handleLabel.text = handle
         accessibilityLabel = member.name
-        accessibilityValue = member.isOnline ? handle + ", " + String(localized: "air_reach_live") : handle
+        accessibilityValue = member.showsOnline ? handle + ", " + String(localized: "air_reach_live") : handle
     }
 }
 

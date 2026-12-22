@@ -482,6 +482,23 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (void)forgetGroupMemberWithPublicKeyHex:(nullable NSString *)publicKeyHex forChat:(OCTChat *)chat;
 
+/**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5, rule 2): writes into the row of the member with `publicKeyHex`
+ * in the chat whether they ask not to be shown online, when it changes. NO when the member has no row: nothing is
+ * written then.
+ */
+- (BOOL)setGroupMemberHidesOnline:(BOOL)hidesOnline
+          forChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                     publicKeyHex:(NSString *)publicKeyHex;
+
+/// What the row of that member says; nil when the member has no row.
+- (nullable NSNumber *)groupMemberHidesOnlineForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+                                                         publicKeyHex:(NSString *)publicKeyHex;
+
+/// KHANDAQ (PRS-02): the keys (64 hex, lower case, as the rows keep them) of the members of the chat whose rows say
+/// that they ask not to be shown online, in one read.
+- (NSArray<NSString *> *)groupMemberKeysHidingOnlineForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier;
+
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;
 
 - (NSUInteger)groupSystemMessageCountForChat:(OCTChat *)chat;

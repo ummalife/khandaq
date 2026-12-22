@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "Контактілер желіде тұрған кезде осында көрінеді.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Кімнің желіде екенін көрмейсіз";
+"air_empty_presence_hidden_body" = "«Желіде екенімді кім көреді» параметрінде «Ешкім» таңдалған. Бұл өзара: кімнің желіде екенін сіз де көрмейсіз.";
+"air_empty_presence_hidden_open" = "Параметрді ашу";
+
 "air_empty_show_all" = "Барлық чаттарды көрсету";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "жазып жатыр";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "жақында желіде болды";
+"air_seen_week" = "бір апта ішінде желіде болды";
+"air_seen_month" = "бір ай ішінде желіде болды";
+"air_seen_long_ago" = "көптен бері желіде болмаған";
+
 "air_qr_key_heading_format" = "Кілт: %@";
 
 "air_qr_key_subtitle" = "Оны оның профиліндегі ID-мен салыстырыңыз: алғашқы 64 таңба сәйкес келуі керек.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "Өшірулі болса, басқалар сіздің олардың хабарларын оқығаныңызды көрмейді.";
 
 "air_privacy_typing" = "Жазып жатқанымды көрсету";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Желіде екенімді кім көреді";
+"air_privacy_online_seen_everyone" = "Барлығы";
+"air_privacy_online_seen_contacts" = "Менің контактілерім";
+"air_privacy_online_seen_nobody" = "Ешкім";
+"air_privacy_online_seen_note" = "Контактілеріңіз бен топ қатысушыларыңыздың Khandaq қолданбалары желіде екеніңізді көрсетпейді. Контактілеріңіз бәрібір хабарларының сізге қашан жеткенін көреді, ал Khandaq қолданбасының ескі нұсқалары мен басқа Tox қолданбалары мұны әлі де көрсетуі мүмкін. Бұл өзара: мұны жасырған адамдарыңыздың қашан желіде екенін сіз де көрмейсіз.";
 
 "air_blocked_title" = "Бұғатталғандар";
 

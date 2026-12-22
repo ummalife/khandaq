@@ -264,7 +264,8 @@ final class AirGroupMemberRow: UIControl {
                                : .person(initials: AirInitials.from(member.name), tone: AirTone.index(for: member.toneKey)),
                            photo: photo)
         }
-        dot.show(member.isOnline && !member.isSelf, animated: previous != nil)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): no dot on somebody whose presence shows approximately.
+        dot.show(member.showsDot, animated: previous != nil)
         let name = member.isSelf ? String(localized: "air_group_member_you_format", NameDisplay.isolate(member.name)) : member.name
         if nameLabel.text != name {
             nameLabel.text = name
@@ -273,7 +274,7 @@ final class AirGroupMemberRow: UIControl {
         if statusLabel.text != second {
             statusLabel.text = second
         }
-        statusLabel.textColor = member.isOnline && presence != nil ? KQColor.live : KQColor.ink2
+        statusLabel.textColor = member.showsOnline && presence != nil ? KQColor.live : KQColor.ink2
         let role = member.role.groupLocalizedName
         if roleLabel.text != role {
             roleLabel.text = role
@@ -722,9 +723,13 @@ final class AirInviteListView: UIView {
     }
 
     /// KHANDAQ (PRS-01): the contacts online now, by key in upper case: those who came online or went say it in their
-    /// rows, and no other row is drawn again.
-    func show(online keys: Set<String>) {
-        candidates = candidates.map { $0.with(isOnline: keys.contains($0.publicKey.uppercased())) }
+    /// rows, and no other row is drawn again. KHANDAQ (PRS-02): `approximate`, the words of those whose presence shows
+    /// approximately, by key in upper case (AirContactsOnline.approximate).
+    func show(online keys: Set<String>, approximate: [String: OnlineSeenWords] = [:]) {
+        candidates = candidates.map {
+            let key = $0.publicKey.uppercased()
+            return $0.with(isOnline: keys.contains(key), approximate: approximate[key])
+        }
         updateRows()
     }
 

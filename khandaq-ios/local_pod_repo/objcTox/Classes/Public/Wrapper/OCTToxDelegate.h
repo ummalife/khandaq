@@ -137,6 +137,13 @@
 - (void)tox:(OCTTox *)tox friendContactAddress:(NSString *)addressHex friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1): the friend asks the Khandaq apps not to show that they are
+ * online, or says that they may ("KQ" lossless packet 163, bit 0 of its flags). Its length, mark and version held
+ * (OCTOnlineSeen); any other packet of the id is dropped before it gets here.
+ */
+- (void)tox:(OCTTox *)tox friendHidesOnline:(BOOL)hidesOnline friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §2): the friend tells which member of a group they are
  * ("KQ" lossless packet 162): reason 01, they joined it by our invitation; 02, they were in it already when our
  * invitation came. Its length, header and reason held (OCTGroupInviteMemberPacket); the receiver checks the rest: the

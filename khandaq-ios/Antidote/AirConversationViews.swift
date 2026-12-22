@@ -2131,10 +2131,11 @@ final class AirJumpButton: UIControl {
 // MARK: - Select
 
 /// KHANDAQ (redesign v2, C03, client only: no mockup; the registry's ios-C03 Select): the bar of the messages picked in a
-/// chat, in the place of the field. It stands as the composer it covers does: on the surface with a hairline of line
-/// over it. Forward, Copy and Delete have the glyphs of the message menu (ChatReactionPopup.sharedGlyph, Android's
-/// chat_select_bar), Forward and Copy in ink and Delete in danger as the menu has them, and between them the count of
-/// the messages picked in the words of the list's Select (air_selected_format), as Android's bar counts them.
+/// chat, in the place of the field. It stands as the composer it covers does: on the surface with no rule over it (task
+/// 42, the compact composer; a hairline of line before it). Forward, Copy and Delete have the glyphs of the message
+/// menu (ChatReactionPopup.sharedGlyph, Android's chat_select_bar), Forward and Copy in ink and Delete in danger as the
+/// menu has them, and between them the count of the messages picked in the words of the list's Select
+/// (air_selected_format), as Android's bar counts them.
 /// Its buttons stand on the bar itself, without the glass plates iOS 26 gives the items of a bar, as the header's do
 /// (KhandaqNavigationBar). KHANDAQ (21.12.2026): the bar is the same in a chat with a person and in a group, as on
 /// Android; a person's had no Copy (ChatSelectCopy says what it takes).
@@ -2215,7 +2216,6 @@ final class ChatSelectBar: UIToolbar {
         ground.isUserInteractionEnabled = false
         ground.accessibilityIdentifier = ChatSelectBar.groundIdentifier
         insertSubview(ground, at: 0)
-        AirRowHairline.rule(self)
         setCount(0)
     }
 

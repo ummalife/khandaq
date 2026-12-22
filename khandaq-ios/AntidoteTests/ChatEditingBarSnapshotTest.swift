@@ -88,8 +88,8 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
 
     /// KHANDAQ (redesign v2, C03 Select, client only: no mockup): the bar of the messages picked, in a chat with a person
     /// and in a group, in the field's place, as the conversation lays it over the composer: Forward, Copy and Delete with
-    /// the glyphs of the message menu, Delete in danger, the count of the picked in the middle, on the surface with a
-    /// hairline over it; two picked, then many; light, dark and right to left.
+    /// the glyphs of the message menu, Delete in danger, the count of the picked in the middle, on the surface with no
+    /// rule over it, as the composer it covers (task 42); two picked, then many; light, dark and right to left.
     func testTheSelectBar() {
         FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: false), identifier: "light")
         FBSnapshotVerifyView(selectBars(style: .dark, rightToLeft: false), identifier: "dark")

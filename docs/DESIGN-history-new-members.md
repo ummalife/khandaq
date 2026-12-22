@@ -65,8 +65,9 @@ contract gets fixed.
    with the group already in it is not.
 9. When the setting is Visible, a new member gets the rows of the **last 7 days** (604,800 s), at most **500**, the
    newest ones, from **one** member online (section 3), sent oldest first:
-   - a text, as today: a member's text as `01 02`; the server's own text as `02 02` and then `01 02`, as its serve
-     today;
+   - a text, as today: a member's text as `01 02`, right after its author's `02 02` when the server keeps the
+     author's signature of it (DESIGN-ngc-signed-history-sync.md section 11); the server's own text as `02 02` and
+     then `01 02`, as its serve today;
    - a file of at most 36,701 bytes, whole, as `01 03`, as today;
    - a **voice note** (its name ends with `.file.m4a`, by the one rule of design/DESIGN.md "Files, voice and calls
      on the phone") of at most 1 MiB (1,048,576 bytes), whole, as `02 63` and `02 64` (section 4);

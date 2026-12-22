@@ -9,7 +9,8 @@ exactly the class of bug that makes a signature scheme fail open in production w
 passes locally.
 
 So the pre-image is frozen here, with its SHA-256, and every implementation must reproduce these
-digests before it is allowed to sign or verify anything real. This is the same check that was run
+digests before it is allowed to sign or verify anything real. The packets that carry another member's
+signature on (section 11 of the design) are frozen the same way, byte for byte. This is the same check that was run
 against the push-relay HMAC, where all four implementations turned out to agree byte-for-byte.
 
 Run:  python3 ngc_histsync_vectors.py            # print the vectors
@@ -25,6 +26,9 @@ import sys
 
 HISTSYNC_DOMAIN = b"KQ-HISTSYNC-1"
 ANNOUNCE_DOMAIN = b"KQ-HSK-ANNOUNCE-1"
+MAGIC = bytes([0x66, 0x77, 0x88, 0x11, 0x34, 0x35])
+VERSION_SIGNED = 0x02
+PKT_LIVE_SIGNATURE = 0x51
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -48,6 +52,18 @@ def announce_preimage(tox_pub: bytes, hsk_pub: bytes, valid_from_ts: int) -> byt
     assert len(tox_pub) == 32 and len(hsk_pub) == 32
     assert 0 <= valid_from_ts < 2**64
     return ANNOUNCE_DOMAIN + tox_pub + hsk_pub + valid_from_ts.to_bytes(8, "big")
+
+
+def live_signature_packet(msg_id: bytes, ts: int, sig: bytes) -> bytes:
+    """
+    magic(6) | 02 | 51 | msg_id(4) | ts(8, big-endian) | sig(64): 84 bytes (section 11 of the design).
+
+    The author sends it right after a text. `sig` is over histsync_preimage of the same msg_id and ts and the words of
+    that text, so a member that keeps it can send the author's own 02 02 of the row later.
+    """
+    assert len(msg_id) == 4 and len(sig) == 64
+    assert 0 <= ts < 2**64
+    return MAGIC + bytes([VERSION_SIGNED, PKT_LIVE_SIGNATURE]) + msg_id + ts.to_bytes(8, "big") + sig
 
 
 # Fixed inputs. Byte 0x00 and 0xff both appear so a platform that treats the key as a C string,
@@ -113,6 +129,25 @@ ANNOUNCE_VECTORS = [
     },
 ]
 
+# Not a signature: a fixed pattern in its place, so that a vector of a packet freezes where each of its bytes goes. The
+# signature itself is Ed25519 from libsodium on every client, over a pre-image the vectors above freeze.
+SIG_PATTERN = bytes(range(0x40, 0x80))
+
+# Whole packets (section 11 of the design): the bytes a client writes and the offsets a client reads. A client that
+# builds one checks the SHA-256 of what it built; one that parses it checks that it reads these fields back.
+PACKET_VECTORS = [
+    {
+        "name": "live-signature-basic",
+        "why": "the ordinary case: 84 bytes, the id at 8, the time at 12, the signature at 20",
+        "packet": live_signature_packet(MSG_ID, 1_754_870_400, SIG_PATTERN),
+    },
+    {
+        "name": "live-signature-ts-32-bit",
+        "why": "the time is 8 bytes here too: a client that writes the 4 of 01 02 moves the signature 4 bytes",
+        "packet": live_signature_packet(bytes(4), 0x0000_0001_0000_0001, SIG_PATTERN),
+    },
+]
+
 # Frozen expected digests. If a change to the pre-image is ever intended, these MUST be regenerated
 # in the same commit that changes the format, and the design document's version bumped with them.
 EXPECTED = {
@@ -124,6 +159,8 @@ EXPECTED = {
     "zero-author-key": "0c0a9029409cf4a617254a0f5bc2fa78119ca3f4766ce77f377ade1f38defa99",
     "announce-basic": "70b75055b020a79fbc70fe27fb7d48adebf585dcf6fd79f9a1f58d195d11a88b",
     "announce-zero-ts": "b25c730609d8e16646630ff6f8dff11046dfaa4d8f617bda18c948fa843de278",
+    "live-signature-basic": "1e914b038a3e3ab389dc9b02d582b7b78519a70d59ce0b91d55bfdc52bcf5bf2",
+    "live-signature-ts-32-bit": "577243e4e7081b14dc423a6f6922ab1dea368a94e3f4eec2be519adb03c6e9ae",
 }
 
 
@@ -137,7 +174,12 @@ def compute_all():
         pre = announce_preimage(v["tox_pub"], v["hsk_pub"], v["valid_from_ts"])
         assert len(pre) == len(ANNOUNCE_DOMAIN) + 32 + 32 + 8, "pre-image length drifted"
         out[v["name"]] = (pre, hashlib.sha256(pre).hexdigest())
+    for v in PACKET_VECTORS:
+        out[v["name"]] = (v["packet"], hashlib.sha256(v["packet"]).hexdigest())
     return out
+
+
+PACKET_NAMES = {v["name"] for v in PACKET_VECTORS}
 
 
 def main():
@@ -149,12 +191,12 @@ def main():
         print(f"\n{len(got) - len(bad)}/{len(got)} vectors match")
         return 1 if bad else 0
     if "--json" in sys.argv:
-        print(json.dumps({n: {"preimage_hex": p.hex(), "sha256": d} for n, (p, d) in got.items()},
-                         indent=2))
+        print(json.dumps({n: {("packet_hex" if n in PACKET_NAMES else "preimage_hex"): p.hex(), "sha256": d}
+                          for n, (p, d) in got.items()}, indent=2))
         return 0
-    print(f"{'vector':<22} {'len':>4}  sha256(pre-image)")
+    print(f"{'vector':<30} {'len':>5}  sha256(pre-image or packet)")
     for n, (p, d) in got.items():
-        print(f"{n:<22} {len(p):>4}  {d}")
+        print(f"{n:<30} {len(p):>5}  {d}")
     return 0
 
 

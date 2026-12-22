@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.)
+**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Section 11 (22 Dec 2026) is a contract not built yet: another member's row with its author's signature.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -160,6 +160,7 @@ Ids observed in use today, under `version=0x01`:
 `0x50` is free, which is why §4.2 uses it. **Anything new must be added to this table in the same commit that introduces it** — the ids are spread across three codebases and there is no other place they are written down.
 
 Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live video v2, `0x50` the announcement (§4.2),
+`0x51` the author's live signature of a text (§11),
 and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
 `0x60` to `0x66` are the history for new members (docs/DESIGN-history-new-members.md, section 4): request,
 answer, preview, voice note, voice part, end, and the founder's setting. `0x68` is the end of a message under its author's
@@ -421,6 +422,103 @@ The author's own relayed copy names the row on Android as well, and on iOS since
 
 ---
 
+## 11. Another member's row with its author's signature (22 Dec 2026)
+
+**Why.** An author signs only its own rows, and only when it serves them itself (section 10). Every copy that another
+member relays is unsigned. A phone that knows the author's key therefore shows it as "Author not confirmed" until the
+author's own copy comes. In a group whose members are mostly away when its rows are written, that is most of the
+history, whoever relays it. The signature does not need its author to be online: any member can carry it, and no member
+can make it. So the author sends its signature with the text, every member that gets the text keeps it, and a member that
+serves the row sends it along. A phone checks it exactly as it checks the author's own signed copy.
+
+1. **The live signature, `02 51`**, 84 bytes:
+
+   ```
+   magic(6) 66 77 88 11 34 35 | 02 | 51 | msg_id(4) | ts(8, big-endian) | sig(64)
+   ```
+
+   A client that signs its history sends `02 51` to the group as a lossless custom packet right after each text it
+   sends there (each NGC message of the text). A private message to one member gets none. The fields:
+   - `msg_id` is the id toxcore gave that message.
+   - `ts` is the time its own row of the text holds, in whole seconds: the time its own `02 02` of that row carries
+     (section 4.3; Android `sent_timestamp / 1000`, iOS `dateInterval`).
+   - `sig` is its history-signing key's signature over the pre-image of section 4.3, made from its key, that `msg_id`,
+     that `ts` and the words it sent.
+
+   After it edits a text (docs/MESSAGE-TIME-AND-EDITS.md section 6), it sends `02 51` again with the same `msg_id` and
+   `ts` and the new words.
+2. **Keeping it.** A member that gets `02 51` looks up the sender's key in its directory (section 4.2). The sender is the
+   peer that toxcore names. The member keeps `ts` and `sig` with the row (72 bytes) only when all of these hold:
+   - it knows that key;
+   - it holds the row it got live from that peer with that `msg_id`;
+   - the signature verifies over that row's words, as their UTF-8 bytes.
+
+   Otherwise it keeps nothing and says nothing.
+   - A `02 51` that comes before its row is stored waits for the row in memory for at most 60 s.
+   - A row keeps one signature. Another one that verifies over the row's current words takes its place.
+   - An edit that changes the words drops the signature.
+3. **Serving it.** A member may send another member's text as `01 02`: in the serve of 130 minutes, in the long
+   catch-up that follows it (NETWORK.md C6 rule 36, which sends only rows it can send signed), or in the serve to a
+   new member (docs/DESIGN-history-new-members.md rule 9). When it keeps the author's signature of that row, it sends
+   `02 02` right before the `01 02`. The `02 02` carries the author's key, the `msg_id`, the kept `ts` and `sig`, and the
+   name and words that the `01 02` carries.
+   - Its own rows go as before, signed with its own key.
+   - What a member serves does not change: only rows it got first-hand (F-6). Never a private message, a deleted row, or
+     a row that a backup restored.
+4. **Taking it.** Nothing changes on the phones. Each phone verifies a `02 02` from any member against the author's key
+   in its directory and records the verdict, which names the row (sections 4.4 and 10; Android
+   `NgcSignedHistory.handleIncomingSignedText`, iOS `OCTNgcSignedHistory`). The verdict covers the row that the `01 02`
+   after it stores, or one stored before.
+   - The phones already shipped name a row relayed this way, as they name the author's own signed copy.
+   - A verdict counts against the verdicts that a group may record in a run, as before (Android
+     `NgcHistorySyncBudget`, 5,000).
+5. **Who relayed a row.** A row that came through the history keeps the key of the member whose packet stored it.
+   - Android has kept it since TRIfA, in `GroupMessage.tox_group_peer_pubkey_syncer_01`.
+   - iOS keeps it from this rule on, in a new property of the row in the next Realm schema. Until now nothing kept it on
+     the row: the auto-delete book holds it in memory, for a minute and for 256 rows at most (`noteServedRowInChat`).
+   - A row stored before this rule names nobody as its relayer.
+
+   Two readers need it: how a row nobody confirmed is shown (section 13), and the caption of a picture nobody confirmed
+   (tools/replies, `fits`).
+6. **Old clients.** Every shipped client drops `02 51` by its version and id, as read on master `0aa66ab08`:
+   - Android: `MainActivity` takes version `02` only with the ids it knows, in both callbacks.
+   - iOS: `OCTSubmanagerGroupsImpl` and `OCTNgcGroupHistSync` do the same.
+   - The desktop: `Core::onGroupCustomPacket` reads version `02` only for `0x60` to `0x66`, `0x68`, `0x69` and the
+     files of v2. It drops the rest in `Core::handleNgcFileTransferPacket` (`version != NGC_VERSION && !v2`).
+
+   A relayed `02 02` reaches the desktop as a private packet. The desktop takes `0x02` only with version `01`
+   (`Air::isSyncTextPacket`), so it drops the `02 02` in the same check, as it drops the author's own (section 5). It
+   still shows such a row by its `01 02` (`K01U`, section 10) until it verifies signatures. That is a task of its own.
+7. **What it costs.**
+   - Sending: 84 bytes per text, to each member online.
+   - Serving: a `02 02` (145 bytes plus the words) before each `01 02` whose signature the server keeps. A serve of texts
+     carries about twice the bytes it does now.
+   - Storage: 72 bytes per row.
+8. **What stays unconfirmed.** These rows are still shown as section 13 says:
+   - a row whose author's client sends no `02 51` (a client from before this rule), relayed by another member;
+   - a row relayed by a member that kept no signature of it: the desktop, a client from before this rule, or a member
+     that did not know the author's key when the text came or got no `02 51`;
+   - a row edited after its signature, with no new signature;
+   - a row whose author's key this device never learned: a device learns keys only live (section 4.2). Most rows of a
+     new member come from authors it has not met online yet;
+   - a file its author did not sign (section 12);
+   - a row of an author who never announced a key (a client that does not sign, as the desktop): nothing proves it
+     (K-01 of 5 Dec 2026, docs/DESIGN-history-new-members.md rule 28).
+9. **Storage.** NETWORK.md C6 rule 39 applies: Android keeps the `ts` and `sig` in two columns on `GroupMessage`. iOS
+   keeps them in two properties on `OCTMessageText`, plus the relayer of rule 5, all in the next Realm schema.
+10. **Tests.**
+    - The vectors of section 9: `live-signature-basic` and `live-signature-ts-32-bit` give every byte of a `02 51`. The
+      signature is over the pre-image whose vectors are already there.
+    - On each phone:
+      - a text that goes out is followed by its `02 51`;
+      - a `02 51` is kept only over the row of that peer and that id, and only when it verifies. With a key it does not
+        know, other words, another peer or no row, nothing is kept;
+      - a kept signature goes out as `02 02` before the `01 02` of the row, and it verifies at the receiver;
+      - an edit drops it;
+      - a row relayed this way is named on a phone that knows the author's key.
+
+---
+
 ## 9. Замороженные тестовые векторы (сделано 11 авг 2026)
 
 Подпись — это Ed25519 из libsodium, она между платформами не разойдётся. Разойдётся **байтовая
@@ -442,6 +540,15 @@ ts-max-u64              121  e867afdab7e3f201da8b48259530733400dce9caf5d1306e22a
 zero-author-key         121  0c0a9029409cf4a617254a0f5bc2fa78119ca3f4766ce77f377ade1f38defa99
 announce-basic           89  70b75055b020a79fbc70fe27fb7d48adebf585dcf6fd79f9a1f58d195d11a88b
 announce-zero-ts         89  b25c730609d8e16646630ff6f8dff11046dfaa4d8f617bda18c948fa843de278
+```
+
+Since 22 Dec 2026 the same file also freezes whole packets of section 11: their bytes, with a fixed pattern
+(`0x40` to `0x7F`) in place of a signature. The table gives the SHA-256 of the packet:
+
+```
+vector                         len  sha256(packet)
+live-signature-basic            84  1e914b038a3e3ab389dc9b02d582b7b78519a70d59ce0b91d55bfdc52bcf5bf2
+live-signature-ts-32-bit        84  577243e4e7081b14dc423a6f6922ab1dea368a94e3f4eec2be519adb03c6e9ae
 ```
 
 Векторы **не случайные** — каждый изолирует конкретную ошибку:

@@ -244,6 +244,9 @@ public class PinActivity extends AirScreenActivity
         }
     };
 
+    /** Where a keyboard's focus goes back to when the keys come on again (setInputEnabled). */
+    private final PinKeys.KeysFocus keysFocus = new PinKeys.KeysFocus();
+
     private final Runnable complete = this::onComplete;
     private final Runnable emptyCells = this::updateCells;
     private final Runnable waitTick = this::onWaitTick;
@@ -2434,11 +2437,15 @@ public class PinActivity extends AirScreenActivity
         setInputEnabled(!now && waitEndsAt == 0L);
     }
 
-    /** The keys (or the field) on or off: dimmed while a wait or a try holds them. */
+    /**
+     * The keys (or the field) on or off: dimmed while a wait or a try holds them. The key a keyboard's focus was on
+     * gets it back when they come on (PinKeys.KeysFocus).
+     */
     private void setInputEnabled(final boolean enabled)
     {
         if (keypad != null)
         {
+            final View before = getCurrentFocus();
             keypad.setAlpha(enabled ? 1f : 0.4f);
             for (int r = 0; r < keypad.getChildCount(); r++)
             {
@@ -2447,6 +2454,14 @@ public class PinActivity extends AirScreenActivity
                 {
                     row.getChildAt(k).setEnabled(enabled);
                 }
+            }
+            if (enabled)
+            {
+                keysFocus.on(getCurrentFocus());
+            }
+            else
+            {
+                keysFocus.off(keypad, before, getCurrentFocus());
             }
         }
         if (passwordField != null)

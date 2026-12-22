@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.EditText;
 
 import androidx.annotation.Nullable;
@@ -55,6 +57,61 @@ final class PinKeys
             }
         }
         return true;
+    }
+
+    /**
+     * The keyboard's focus while the keys are off. A try and a wait turn the keys off, and a key turned off gives its
+     * focus away: it fell to Forgot PIN? and stayed there when the keys came back (run v118-pin-0156), where Enter opens
+     * Forgot PIN? instead of pressing a key. The key that held the focus gets it back when the keys come on, unless the
+     * focus was moved on meanwhile.
+     */
+    static final class KeysFocus
+    {
+        @Nullable
+        private View key;
+        @Nullable
+        private View fallen;
+
+        /**
+         * The keys went off: before, the focus the page had then, after, where it is now. Of several offs in a row the
+         * first one counts, as the key it took the focus from is the one to give it back to.
+         */
+        void off(final ViewGroup keypad, @Nullable final View before, @Nullable final View after)
+        {
+            if (key == null && before != null && before != after && within(keypad, before))
+            {
+                key = before;
+                fallen = after;
+            }
+        }
+
+        /**
+         * The keys came on, with the focus at now: the key takes it back from where it fell. A key no longer on the
+         * page (the keypad made again) takes nothing from the page's focus.
+         */
+        void on(@Nullable final View now)
+        {
+            final View back = key;
+            final View fell = fallen;
+            key = null;
+            fallen = null;
+            if (back != null && now == fell)
+            {
+                back.requestFocus();
+            }
+        }
+
+        private static boolean within(final ViewGroup group, final View view)
+        {
+            for (ViewParent parent = view.getParent(); parent != null; parent = parent.getParent())
+            {
+                if (parent == group)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     /** '0' to '9' for a digit key of the row or of the number pad, 0 for any other key. */

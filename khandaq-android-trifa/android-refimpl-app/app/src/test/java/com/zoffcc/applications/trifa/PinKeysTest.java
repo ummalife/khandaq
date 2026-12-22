@@ -33,8 +33,21 @@ public class PinKeysTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
+    /**
+     * An activity whose current focus is the window's, as on a device (PhoneWindow.getCurrentFocus): Robolectric's
+     * shadow of Activity.getCurrentFocus answers null whatever holds the focus.
+     */
+    public static class Framed extends Activity
+    {
+        @Override
+        public View getCurrentFocus()
+        {
+            return getWindow().getDecorView().findFocus();
+        }
+    }
+
     /** The PIN page in the framework's views; the digits reach the PIN as PinActivity's do. */
-    public static class Page extends Activity
+    public static class Page extends Framed
     {
         final StringBuilder typed = new StringBuilder();
         /** Through PinKeys before the views (PinActivity now), or only through onKeyDown after them (before). */
@@ -109,6 +122,7 @@ public class PinKeysTest
             assertTrue(scroll.requestFocus());
             scroll.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             assertTrue(scroll.isFocused());
+            assertTrue("what PinKeys is given", getCurrentFocus() == scroll);
             assertFalse("the column fits: the scroll cannot scroll", scroll.canScrollVertically(1));
         }
 
@@ -117,6 +131,167 @@ public class PinKeysTest
             dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, keyCode));
             dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, keyCode));
         }
+    }
+
+    /**
+     * The lock with its keys turned off and on as PinActivity.setInputEnabled does (a try, a wait), Forgot PIN? under
+     * them and one more control under that.
+     */
+    public static class Keys extends Framed
+    {
+        /** With PinKeys.KeysFocus (PinActivity now), or the keys alone (before). */
+        boolean kept = true;
+        LinearLayout column;
+        LinearLayout keypad;
+        TextView forgot;
+        TextView other;
+        private final PinKeys.KeysFocus keysFocus = new PinKeys.KeysFocus();
+
+        @Override
+        protected void onCreate(final Bundle saved)
+        {
+            super.onCreate(saved);
+            final ScrollView scroll = new ScrollView(this);
+            scroll.setFocusable(false);
+            column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            keypad = buildKeypad();
+            column.addView(keypad);
+            forgot = control("Forgot PIN?");
+            column.addView(forgot, new LinearLayout.LayoutParams(300, 50));
+            other = control("Other");
+            column.addView(other, new LinearLayout.LayoutParams(300, 50));
+            scroll.addView(column);
+            setContentView(scroll);
+        }
+
+        private LinearLayout buildKeypad()
+        {
+            final LinearLayout made = new LinearLayout(this);
+            made.setOrientation(LinearLayout.VERTICAL);
+            for (int row = 0; row < 2; row++)
+            {
+                final LinearLayout keys = new LinearLayout(this);
+                for (int digit = 1; digit <= 3; digit++)
+                {
+                    keys.addView(control(String.valueOf(row * 3 + digit)), new LinearLayout.LayoutParams(100, 50));
+                }
+                made.addView(keys);
+            }
+            return made;
+        }
+
+        /** PinActivity.useFormat: the keypad made again where the old one stood. */
+        void remakeKeypad()
+        {
+            final int at = column.indexOfChild(keypad);
+            column.removeView(keypad);
+            keypad = buildKeypad();
+            column.addView(keypad, at);
+        }
+
+        private TextView control(final String text)
+        {
+            final TextView view = new TextView(this);
+            view.setText(text);
+            view.setClickable(true);
+            view.setFocusable(true);
+            return view;
+        }
+
+        View key(final int digit)
+        {
+            return ((ViewGroup) keypad.getChildAt((digit - 1) / 3)).getChildAt((digit - 1) % 3);
+        }
+
+        /** PinActivity.setInputEnabled with its keypad. */
+        void setInputEnabled(final boolean enabled)
+        {
+            final View before = getCurrentFocus();
+            keypad.setAlpha(enabled ? 1f : 0.4f);
+            for (int r = 0; r < keypad.getChildCount(); r++)
+            {
+                final ViewGroup row = (ViewGroup) keypad.getChildAt(r);
+                for (int k = 0; k < row.getChildCount(); k++)
+                {
+                    row.getChildAt(k).setEnabled(enabled);
+                }
+            }
+            if (!kept)
+            {
+                return;
+            }
+            if (enabled)
+            {
+                keysFocus.on(getCurrentFocus());
+            }
+            else
+            {
+                keysFocus.off(keypad, before, getCurrentFocus());
+            }
+        }
+    }
+
+    /** A keyboard's focus on key 5 of the lock, then a try: the keys go off, and the framework moves the focus. */
+    private static Keys tried(final boolean kept)
+    {
+        final Keys keys = Robolectric.buildActivity(Keys.class).setup().get();
+        keys.kept = kept;
+        assertTrue(keys.key(5).requestFocus());
+        assertTrue(keys.getCurrentFocus() == keys.key(5));
+        keys.setInputEnabled(false);
+        assertTrue("as on the device, a key turned off gives the focus to Forgot PIN?", keys.forgot.isFocused());
+        return keys;
+    }
+
+    @Test
+    public void the_focus_stays_on_forgot_pin_when_the_keys_come_back_by_themselves()
+    {
+        // The fault of the device (run v118-pin-0156), so the test below means something.
+        final Keys keys = tried(false);
+        keys.setInputEnabled(true);
+        assertTrue(keys.key(5).isEnabled());
+        assertTrue(keys.forgot.isFocused());
+    }
+
+    @Test
+    public void the_key_gets_the_focus_back_when_the_keys_come_on()
+    {
+        final Keys keys = tried(true);
+        // A wait after the try: off once more, and the key it was taken from is still the one.
+        keys.setInputEnabled(false);
+        keys.setInputEnabled(true);
+        assertTrue(keys.key(5).isFocused());
+        // And so after each try.
+        keys.setInputEnabled(false);
+        assertTrue(keys.forgot.isFocused());
+        keys.setInputEnabled(true);
+        assertTrue(keys.key(5).isFocused());
+    }
+
+    @Test
+    public void a_focus_moved_on_meanwhile_or_a_key_gone_is_left_where_it_is()
+    {
+        final Keys moved = tried(true);
+        assertTrue(moved.other.requestFocus());
+        moved.setInputEnabled(true);
+        assertTrue("the person moved it", moved.other.isFocused());
+
+        final Keys gone = tried(true);
+        // The keypad made again (the format of the PIN changed): its old key is no longer on the page.
+        final View five = gone.key(5);
+        gone.remakeKeypad();
+        gone.setInputEnabled(true);
+        assertTrue(gone.forgot.isFocused());
+        assertFalse(five.isFocused());
+        assertFalse(gone.key(5).isFocused());
+
+        // Keys turned off and on with no keyboard's focus on them take no focus.
+        final Keys none = Robolectric.buildActivity(Keys.class).setup().get();
+        assertTrue(none.other.requestFocus());
+        none.setInputEnabled(false);
+        none.setInputEnabled(true);
+        assertTrue(none.other.isFocused());
     }
 
     private static Page page(final boolean routed)
@@ -202,5 +377,17 @@ public class PinKeysTest
         assertTrue(keyboard.contains("onDelete();"));
         final String create = ChatPinsTest.body(pin, "protectedvoidonCreate(@NullablefinalBundlesavedInstanceState)");
         assertTrue(create.contains("findViewById(R.id.air_screen_scroll).setFocusable(false);"));
+    }
+
+    @Test
+    public void the_pin_screen_gives_the_focus_back_to_its_key_as_the_page_above_does()
+    {
+        final String pin = ChatPinsTest.bare(BubbleTokens.read(JAVA + "PinActivity.java"));
+        assertTrue(pin.contains("privatefinalPinKeys.KeysFocuskeysFocus=newPinKeys.KeysFocus();"));
+        final String inputs = ChatPinsTest.body(pin, "privatevoidsetInputEnabled(finalbooleanenabled)");
+        final String keys = ChatPinsTest.body(inputs, "if(keypad!=null)");
+        assertTrue("the focus before the keys change", keys.startsWith("{finalViewbefore=getCurrentFocus();"));
+        assertTrue("and after", keys.endsWith("if(enabled){keysFocus.on(getCurrentFocus());}"
+                                              + "else{keysFocus.off(keypad,before,getCurrentFocus());}}"));
     }
 }

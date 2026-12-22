@@ -507,8 +507,10 @@ again during it, `LockSession::remaining`), and iOS (I1) kept it.
   password, Escape clears. Focus starts in the field. A shortcut and a menu item Lock (and Lock in the tray menu).
 - Phones with a hardware keyboard: its digits (number row and numeric keypad) and Delete type the PIN as the keypad
   does, before any control sees them, whatever holds the focus but a text field (a recovery key, a password). The page
-  itself never holds the focus, so the first focus out of touch mode is on a key, where it shows. Android since
-  22.12.2026 (before, a lock opened out of touch mode lost the first digit: a wrong try); iOS not yet.
+  itself never holds the focus, so the first focus out of touch mode is on a key, where it shows. A try and a wait
+  turn the keys off; when they come on, the focus goes back to the key it was on, unless it was moved meanwhile.
+  Android since 22.12.2026 (before, a lock opened out of touch mode lost the first digit, a wrong try, and the focus
+  stayed on Forgot PIN? after each try); iOS not yet.
 - Screen readers hear the title, "n of 4 entered" (or of 6) as today (`PinActivity.java:523`), the refusal and the
   wait; never a space.
 - All four languages (en, ru, ar, zh); right to left in Arabic with the keypad kept in its order (as now on Android and

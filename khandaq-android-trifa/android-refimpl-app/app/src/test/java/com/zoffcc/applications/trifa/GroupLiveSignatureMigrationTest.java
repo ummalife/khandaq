@@ -122,7 +122,6 @@ public class GroupLiveSignatureMigrationTest
         final int bytes = inserted.indexOf("author_sig") + 1;
         assertEquals(inserted.indexOf("file_name_came") + 2, time);
         assertEquals(time + 1, bytes);
-        assertEquals(inserted.size(), bytes);
         assertTrue(sorm.contains("+ \",?" + bytes + "\""));
         assertTrue(sorm.contains("insert_pstmt.setLong(" + time + ", this.author_sig_ts);"));
         assertTrue(sorm.contains("insert_pstmt.setString(" + bytes + ", this.author_sig);"));

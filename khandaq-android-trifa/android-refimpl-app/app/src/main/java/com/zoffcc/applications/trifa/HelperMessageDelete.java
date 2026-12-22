@@ -786,6 +786,11 @@ public class HelperMessageDelete
             GROUP_TOMBSTONES.record(gm, GroupMessageTombstones.Origin.REMOTE, System.currentTimeMillis());
             // KHANDAQ (inbox #10, 27.11): and a reply to it says it was deleted.
             HelperReply.rememberDeletedReplyTarget(gm);
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 11): and the poster of a file goes.
+            if (isFile)
+            {
+                GroupFileTails.forget(gm.group_identifier, gm.msg_id_hash);
+            }
             try
             {
                 orma.deleteFromGroupMessage().idEq(gm.id).execute();

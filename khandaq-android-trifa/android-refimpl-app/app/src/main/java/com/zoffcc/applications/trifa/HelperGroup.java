@@ -8173,6 +8173,9 @@ public class HelperGroup
         byte[] data = new byte[(int)data_length];
         data_buf.rewind();
         data_buf.get(data);
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 2): our signature of the file (02 52), of
+        // the bytes of this packet, goes to the group right after it.
+        final byte[] fileSignature = GroupFileSignature.forOurSingle(g, data);
         // KHANDAQ (0.2.57): the packet goes to every member: at the pace of the relays too when one is over a relay.
         final boolean overRelay = NgcGroupFileTransfer.overRelay(groupNum, members);
         if (!NgcGroupFileTransfer.awaitPace(g, overRelay))
@@ -8200,6 +8203,7 @@ public class HelperGroup
             return;
         }
         NgcGroupFileTransfer.spendPace(data_length, members.length, overRelay);
+        GroupFileSignature.toGroup(groupNum, fileSignature);
         // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after it, to the group as well.
         HelperFileReply.sendToGroup(groupNum, g);
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and its auto-delete end.
@@ -13543,6 +13547,10 @@ public class HelperGroup
                 HelperGeneric.logI(TAG, "group_custom_packet_cb:deleted here, not stored again");
                 return;
             }
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): its author's signature (02 52)
+            // follows it from the same peer, of the bytes it carries; the row they make is stored below.
+            GroupFileSignature.onOffer(m.group_identifier, peer_pubkey, GroupFileSignature.ofSingle(data, (int) length),
+                                       System.currentTimeMillis());
 
             try
             {

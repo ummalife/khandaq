@@ -338,7 +338,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10259; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10260; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2530,6 +2530,14 @@ public class MainActivity extends KqActivity
         if (new_version == 10259) {
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN author_sig_ts INTEGER NOT NULL DEFAULT 0");
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN author_sig TEXT");
+        }
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12): the author's signature of a group file
+        // (02 52) and the hash of the file, kept with its row (GroupFileSignature). Rows from before have none.
+        if (new_version == 10260) {
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_sig_ts INTEGER NOT NULL DEFAULT 0");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_sha256 TEXT");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_sig TEXT");
+            run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_tail_sha256 TEXT");
         }
     }
 
@@ -9578,6 +9586,13 @@ public class MainActivity extends KqActivity
             GroupLiveSignature.onPacket(group_number, peer_id, data, length);
             return;
         }
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): a member's signature of a file it
+        // sent to the group whole (01 11).
+        if (GroupFileSignature.isFileSignature(data, length))
+        {
+            GroupFileSignature.onPacket(group_number, peer_id, data, length);
+            return;
+        }
 
         // KHANDAQ (audit #2 finding 1, step 3): history-signing-key announcement, protocol version
         // 0x02. Checked before everything else because it is an exact-length packet (112 bytes) and
@@ -9823,6 +9838,14 @@ public class MainActivity extends KqActivity
         if (NewMemberHistory.isOurs(data, length))
         {
             NewMemberHistoryClient.route(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): a member's signature of a file, right
+        // after the BEGIN it sent to us alone.
+        if (GroupFileSignature.isFileSignature(data, length))
+        {
+            GroupFileSignature.onPacket(group_number, peer_id, data, length);
             return;
         }
 
@@ -11935,6 +11958,12 @@ public class MainActivity extends KqActivity
      */
     static void delete_files_of_group_message(final GroupMessage m_to_delete)
     {
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 11): the tail of its BEGIN, its poster,
+        // goes with the file.
+        if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+        {
+            GroupFileTails.forget(m_to_delete.group_identifier, m_to_delete.msg_id_hash);
+        }
         // ---------- delete file if this message is an outgoing file ----------
         if (m_to_delete.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
         {

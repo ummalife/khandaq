@@ -261,7 +261,8 @@ final class FriendSelectControllerTests: XCTestCase {
         let profile = try makeProfile()
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
-        let groups = GroupSelectController(theme: theme, submanagerObjects: profile.objects)
+        let groups = GroupSelectController(theme: theme, submanagerObjects: profile.objects,
+                                           submanagerGroups: profile.groups)
         let answer = Answer()
         groups.delegate = answer
         groups.presentationControllerDidDismiss(UIPresentationController(presentedViewController: UIViewController(),
@@ -403,6 +404,8 @@ private final class Answer: FriendSelectControllerDelegate, GroupSelectControlle
 final class PickProfile {
     let directory: URL
     let objects: OCTSubmanagerObjectsMock
+    /// Which groups we left (`leftChats`).
+    let groups = OCTSubmanagerGroupsMock()
     private let realmManager: OCTRealmManager
 
     init() throws {
@@ -430,12 +433,14 @@ final class PickProfile {
         return friend
     }
 
-    func addGroup(_ name: String) throws {
+    @discardableResult
+    func addGroup(_ name: String, number: Int32 = 1) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         chat.isGroup = true
-        chat.groupNumber = 1
+        chat.groupNumber = number
         chat.groupName = name
         realmManager.add(chat)
+        return chat
     }
 
     /// A message with a file kept at `path`.

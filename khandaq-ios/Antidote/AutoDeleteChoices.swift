@@ -136,7 +136,8 @@ enum AutoDeleteNotes {
 /// its row (not marked default).
 enum AutoDeleteApply {
     /// The chats the picker lists: the chats with a person (a blocked contact dimmed by the picker as for a forward) and
-    /// the groups but Khandaq Community (one where we may only read dimmed, "Read only", as for a forward).
+    /// the groups but Khandaq Community (one where we may only read dimmed, "Read only", one we left gone, as for a
+    /// forward).
     static func targets(_ all: [MessageForwarder.Target]) -> [MessageForwarder.Target] {
         return all.filter { target in
             switch target.chat.kind {

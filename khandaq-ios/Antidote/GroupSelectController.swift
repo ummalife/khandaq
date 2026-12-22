@@ -15,7 +15,8 @@ protocol GroupSelectControllerDelegate: class {
 /// (FriendSelectController): the kit's search field at the top, the groups under it on one card, a hairline between
 /// two, each with its tile or its photo, its name and its topic under it; the one with the latest activity first. The
 /// rows are those the list opened with: none moves while it is open. A tap hands the group on, once; Cancel and a swipe
-/// down leave the list. Before, a plain table with no search.
+/// down leave the list. Before, a plain table with no search. Only the groups we are in: one we left is not listed, as
+/// it is not in Forward (docs/DESIGN-forward-multi.md section 4), since nothing sent there would reach it.
 final class GroupSelectController: UIViewController {
     /// A group of the list, with the words and the tile it opened with.
     struct Row {
@@ -36,19 +37,24 @@ final class GroupSelectController: UIViewController {
     /// The rows, in their order: the groups the search finds.
     private(set) var shown: [Row] = []
 
-    /// Every group of the profile as the list opened, the one with the latest activity first.
+    /// Every group of the profile we are in as the list opened, the one with the latest activity first.
     private let groups: [Row]
+    /// Which groups we left.
+    private let submanagerGroups: OCTSubmanagerGroups
     /// A group was handed on or the list was left: it answers once.
     private var answered = false
 
-    /// `theme` is not read: the list takes the kit's colours, as the contacts' does.
-    init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, userInfo: AnyObject? = nil) {
+    /// `theme` is not read: the list takes the kit's colours, as the contacts' does. `submanagerGroups` says which
+    /// groups we left.
+    init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, submanagerGroups: OCTSubmanagerGroups,
+         userInfo: AnyObject? = nil) {
         self.userInfo = userInfo
+        self.submanagerGroups = submanagerGroups
         let chats = submanagerObjects.chats()
         var found = [OCTChat]()
         for index in 0..<chats.count {
             let chat = chats[index]
-            if chat.isGroup {
+            if chat.isGroup && !submanagerGroups.isGroupLeft(for: chat) {
                 found.append(chat)
             }
         }
@@ -151,8 +157,9 @@ extension GroupSelectController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: false)
-        // Nothing to hand on when the group went since the rows were drawn.
-        guard !answered, indexPath.row < shown.count, !shown[indexPath.row].chat.isInvalidated else {
+        // Nothing to hand on when the group went since the rows were drawn, or we left it.
+        guard !answered, indexPath.row < shown.count, !shown[indexPath.row].chat.isInvalidated,
+              !submanagerGroups.isGroupLeft(for: shown[indexPath.row].chat) else {
             return
         }
         answered = true

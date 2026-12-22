@@ -571,7 +571,8 @@ extension MessageForwarder {
     static let savedMessagesId = "saved-messages"
 
     /// The chats of the list of chats, as the picker takes them: Saved Messages, every chat, every contact without one;
-    /// a key blocked is gone, a group where we may only read is dimmed with its words.
+    /// a key blocked is gone, and so is a group we left (22.12.2026, as on Android: nothing sent there would reach it);
+    /// a group where we may only read is dimmed with its words.
     static func targets(manager: OCTManager) -> [Target] {
         let pins = ChatPinsStore.current
         let chats = manager.objects.chats()
@@ -596,10 +597,12 @@ extension MessageForwarder {
             let pinIndex = community ? -1 : max(0, (order ?? 1) - 1)
             let style = ChatListContent.tileStyle(for: chat, title: title)
             if chat.isGroup {
+                // Left with its history, its number is -1, so the core says we may write there.
+                let left = manager.groups.isGroupLeft(for: chat)
+                let refusal = left ? "" : groupRefusal(chat, groups: manager.groups)
                 targets.append(Target(chat: ForwardTargets.Chat(id: id, kind: .group, title: title, pinned: pinned,
-                                                                pinIndex: pinIndex, latestMs: latest,
-                                                                refusal: groupRefusal(chat, groups: manager.groups),
-                                                                gone: .none),
+                                                                pinIndex: pinIndex, latestMs: latest, refusal: refusal,
+                                                                gone: left ? .left : .none),
                                       // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo.
                                       tile: (style, AirGroupPhoto.image(of: chat)), octChat: chat, friend: nil))
                 continue

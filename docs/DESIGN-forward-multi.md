@@ -49,6 +49,7 @@ The header a forward writes over a text is one contract already (`tools/forwards
 | G8 | A photo or a video goes without its caption; a text forwarded right after a picture becomes its caption (inbox #153, 14.12.2026) | every client |
 | G9 | The choice of Select goes the newest first (inbox #153) | iOS |
 | G10 | A forwarded file, photo, video, voice note, circle or album says nothing of whom it came from: it stands as a message of the sender's own, on the sender's side too (inbox #171, 15.12.2026) | every client |
+| G11 | A group we left stands in the picker of a forward and of a share as one that takes a forward, and in Send to group of a file opened in Khandaq: what goes there never reaches it (22.12.2026) | iOS |
 
 So MSG-05 ("Forward, Saved Messages") says `yes` where every client has a part of it (§9).
 
@@ -266,7 +267,8 @@ vectors".
 iOS already asks with the choice of Forward (`ActiveSessionCoordinator.swift:784-812`); it gets this picker and its
 many chats. Android's share screen (`FriendSelectSingleActivity`) gives way to this picker (G7). One chat chosen: it
 opens as each client opens it today (iOS sends through that chat's composer, Android puts the text in the field).
-Several: the shared text, link or files go to each as in §5, with the comment first.
+Several: the shared text, link or files go to each as in §5, with the comment first. A file opened in Khandaq on iOS
+asks Send to contact or Send to group instead; the groups of Send to group are those of §4, so not one we left (G11).
 
 The desktop (parity SYS-01, 14.12.2026) takes files another program hands it, and only files:
 

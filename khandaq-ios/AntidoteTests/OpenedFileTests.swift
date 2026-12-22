@@ -144,6 +144,20 @@ final class OpenedFileTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (22.12.2026, docs/DESIGN-forward-multi.md G11): Send to group lists the groups we are in: a group we
+    /// left is not there, so the file cannot go to it.
+    func testSendToGroupListsNoGroupWeLeft() throws {
+        let left = try profile.addGroup("Old circle", number: 2)
+        try profile.groups.leaveGroupKeepingHistory(in: left)
+        let file = try ask(about: "letter.pdf")
+        try answer("file_send_to_group")
+        let list = try XCTUnwrap(try self.list() as? GroupSelectController)
+        XCTAssertEqual(list.shown.map { $0.title }, ["Book club"])
+        try choose(in: list)
+        waitUntil("nothing went") { self.sent == ["Book club"] }
+        assertGone(file, "sent")
+    }
+
     func testAFileTheChatRefusedGoes() throws {
         takes = false
         for step in ["file_send_to_contact", "file_send_to_group"] {
@@ -281,7 +295,8 @@ final class OpenedFileTests: XCTestCase {
         let answers = OpenedFileQuestion.Answers(moveIn: moveIn,
                                                  toPerson: { hand($0, $1.nickname) },
                                                  toGroup: { hand($0, $1.groupName ?? "") })
-        return OpenedFileQuestion(file: file, objects: profile.objects, theme: theme, root: root ?? { self.tabs }, answers: answers)
+        return OpenedFileQuestion(file: file, objects: profile.objects, groups: profile.groups, theme: theme,
+                                  root: root ?? { self.tabs }, answers: answers)
     }
 
     /// The question about a file that has just been opened, on the screen; nothing of the test keeps it.

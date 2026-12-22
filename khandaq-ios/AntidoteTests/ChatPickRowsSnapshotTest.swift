@@ -94,7 +94,8 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
     }
 
     /// KHANDAQ (22.12.2026): Send to group on the page of New call: the search, and the groups on one card, the one with
-    /// the latest activity first, its photo on its tile and its topic under its name.
+    /// the latest activity first, its photo on its tile and its topic under its name. A group we
+    /// left, with the latest activity of all, is not listed (G11).
     func testTheGroupsOfAFileOpenedInKhandaq() {
         usesDrawViewHierarchyInRect = true
         everySide { _, _ in
@@ -118,9 +119,20 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
                 }
                 realmManager.add(chat)
             }
+            // A group we left, with the latest activity of all: its number is -1 (G11).
+            let left = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+            left.uniqueIdentifier = "chat-pick-snapshot-left"
+            left.isGroup = true
+            left.groupNumber = -1
+            left.groupName = "Football team"
+            left.groupChatIdHex = String(repeating: "0A", count: 32)
+            left.lastActivityDateInterval = 40
+            realmManager.add(left)
             let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
             kept.append(objects)
-            let picker = GroupSelectController(theme: theme, submanagerObjects: objects)
+            let groups = OCTSubmanagerGroupsMock()
+            groups.leftChats.insert(left.uniqueIdentifier)
+            let picker = GroupSelectController(theme: theme, submanagerObjects: objects, submanagerGroups: groups)
             return (UINavigationController(rootViewController: picker), CGSize(width: 390, height: 360))
         }
     }

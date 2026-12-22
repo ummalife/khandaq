@@ -34,7 +34,8 @@ private final class PlayedPan: UIPanGestureRecognizer {
  a second the way it was dragged, it leaves that way and the gallery closes as its back button closes it, the video
  stopped; short of that it goes back and the black and the bars come back. A sideways drag turns the pages, a drag on a
  zoomed-in photo moves the photo, and the time bar and the controls of a video keep their drags. With Reduce Motion
- nothing flies. VoiceOver's escape closes the gallery too.
+ nothing flies. VoiceOver's escape closes the gallery too, and so does the end of the message of the item shown (task
+ 31).
  */
 final class MediaGallerySwipeDismissTests: XCTestCase {
     private typealias Swipe = MediaDismissSwipe
@@ -407,6 +408,28 @@ final class MediaGallerySwipeDismissTests: XCTestCase {
         XCTAssertNil(root.presentedViewController, "VoiceOver's escape did not close the gallery")
         XCTAssertEqual(player.rate, 0, "the video plays on after the gallery closed")
         XCTAssertNil(player.currentItem)
+    }
+
+    /// KHANDAQ (MSG-34, docs/AUTO-DELETE.md 7.6): the message of the item shown reaches its end and goes from this device
+    /// (OCTAutoDeleteBook's word of the rows that went): the gallery closes as its back button closes it, the video
+    /// stopped. The end of any other message leaves it open.
+    func testTheGalleryClosesWhenTheMessageOfItsItemGoesAtItsEnd() throws {
+        var item = galleryItem(try video(named: "clip"), isVideo: true)
+        item.messageId = "the message shown"
+        let (root, gallery) = try presentGallery([item])
+        let player = try XCTUnwrap(waitForPlayer(in: gallery)?.player, "the video does not play")
+
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: ["another message"]])
+        runMainLoop(for: 1) { root.presentedViewController == nil }
+        XCTAssertTrue(root.presentedViewController === gallery, "the end of another message closed the gallery")
+
+        NotificationCenter.default.post(name: .octAutoDeleteDidRemoveMessages, object: nil,
+                                        userInfo: [kOCTAutoDeleteRemovedIdentifiersKey: ["another message",
+                                                                                         "the message shown"]])
+        runMainLoop(for: 3) { root.presentedViewController == nil && root.appearances > 1 }
+        XCTAssertNil(root.presentedViewController, "the gallery stays over a message that went at its end")
+        XCTAssertEqual(player.rate, 0, "the video of a message that went plays on")
     }
 
     /// The player started before that went as the pages were laid out on the screen, and a second one came for it.

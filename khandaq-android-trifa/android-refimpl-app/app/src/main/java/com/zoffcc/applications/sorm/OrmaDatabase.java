@@ -20,6 +20,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.zoffcc.applications.sorm.Log;
 
@@ -122,6 +124,34 @@ public class OrmaDatabase
     {
         schema_upgrade_callback_function = callback;
     }
+
+    /*
+     * KHANDAQ (Q9, 22.12.2026): while run_schema_steps runs a step, these tell run_multi_sql and run_update_with_args
+     * so, on its thread: a statement is made repeatable, a failure fails the step, and nothing of it runs after one.
+     */
+    /** The thread that runs the schema steps while they run, else null. */
+    private static volatile Thread step_thread = null;
+    /** What failed first in the step under way, or null. */
+    private static Exception step_failure = null;
+    /** How many times the step under way asked for SQL: a version with no step writes no version. */
+    private static int step_runs = 0;
+    /** The version of the step under way, for the log. */
+    private static int step_version = 0;
+    /** Whether the step under way runs the old way, a statement that fails passed over (STEP_FAILED_STARTS). */
+    private static boolean step_old_way = false;
+    /**
+     * After this many starts in a row that failed the same step, the next start runs it the old way: each statement
+     * by itself, one that fails logged (ERR:STEP:005) and passed over, and the step counted. A step that fails at every
+     * start, through a mistake in it or rows it did not expect, would otherwise hold the steps after it for good, and
+     * the code of the new version would read tables and columns that are not there.
+     */
+    private static final int STEP_FAILED_STARTS = 2;
+    /**
+     * The step the last starts failed and how many in a row: a table of its own, written after the rollback of the
+     * step, which would take the count with it. The start that runs the step through drops it, in the step's own
+     * transaction. A kill counts nothing: it leaves no failure seen, and SQLite rolls the step back.
+     */
+    private static final String STEP_FAILED_TABLE = "orma_schema_failed_step";
 
     public static Connection getSqldb()
     {
@@ -525,6 +555,11 @@ public class OrmaDatabase
         {
             final String update_001 = "update orma_schema set db_version='" + new_version + "';";
             run_multi_sql(update_001);
+            // KHANDAQ (Q9, 22.12.2026): an orma_schema with no row, as a kill between the two statements that make it
+            // leaves it (get_current_db_version), gets one; an update alone would keep no version there, ever.
+            final String update_002 = "insert into orma_schema select '" + new_version
+                                      + "' where not exists (select 1 from orma_schema);";
+            run_multi_sql(update_002);
         }
         catch (Exception e2)
         {
@@ -539,9 +574,132 @@ public class OrmaDatabase
 
     public static int update_db(final int current_db_version)
     {
+        if (current_db_version < THIS_DB_SCHEMA_VERSION)
+        {
+            // KHANDAQ (Q9, 22.12.2026): a step failed; the version stays at the last step that went through
+            return current_db_version;
+        }
         set_new_db_version(THIS_DB_SCHEMA_VERSION);
         // return the updated DB VERSION
         return THIS_DB_SCHEMA_VERSION;
+    }
+
+    /**
+     * KHANDAQ (Q9, 22.12.2026): the schema steps after {@code from_version} up to {@code to_version}, each in a
+     * transaction of its own that writes its version too. Returns the version the database is at then: {@code
+     * to_version}, or the last one before a step that failed.
+     *
+     * <p>A step that fails is rolled back and not counted: its version is not written, the steps after it wait, the
+     * open goes on, and the next start runs that step again. Before, each statement went by itself and the version was
+     * written once, at the end: a step that failed was only logged and never run again, and a kill in the middle ran
+     * every step again at the next start. A version with no step writes nothing; update_db writes the last one.
+     *
+     * <p>Nothing of a step has to run outside a transaction: the steps make, copy and drop tables, add columns, make
+     * indexes and triggers and update rows, and SQLite does all of it inside one. What cannot, the PRAGMAs of the
+     * journal, runs before the steps in init() and sets the same values at every start. What the old way left after a
+     * kill, steps done with an older version written, the steps meet again: a rebuild of a table cut short is dealt
+     * with first (finish_cut_rebuilds), and while a step runs, its statements are made repeatable
+     * (repeatable_step_sql).
+     *
+     * <p>A step that failed STEP_FAILED_STARTS starts in a row runs the old way at the next (STEP_FAILED_TABLE); the
+     * steps after it run in transactions again.
+     */
+    public static int run_schema_steps(final int from_version, final int to_version)
+    {
+        int done = from_version;
+        // The connection the steps begin on, should another open take sqldb meanwhile.
+        final Connection steps_db = sqldb;
+        orma_global_sqlfreehand_lock.lock();
+        try
+        {
+            steps_db.setAutoCommit(false);
+            step_thread = Thread.currentThread();
+            if (finish_cut_rebuilds() > 0)
+            {
+                steps_db.commit();
+            }
+            // {version, starts}: the step the last starts failed, and how many in a row
+            final int[] failed = failed_step();
+            for (int next = from_version + 1; next <= to_version; next++)
+            {
+                Log.i(TAG, "trifa:calling schema upgrade callback function for " + (next - 1) + " -> " + next);
+                step_failure = null;
+                step_runs = 0;
+                step_version = next;
+                step_old_way = next == failed[0] && failed[1] >= STEP_FAILED_STARTS;
+                if (step_old_way)
+                {
+                    Log.i(TAG, "STEP:" + next + " failed " + failed[1] + " starts in a row, runs the old way now");
+                }
+                try
+                {
+                    if (schema_upgrade_callback_function != null)
+                    {
+                        schema_upgrade_callback_function.upgrade(next - 1, next);
+                    }
+                }
+                catch (Exception e)
+                {
+                    if (step_failure == null)
+                    {
+                        step_failure = e;
+                    }
+                }
+                // The old way is for the step's own statements; its version and its count fail it as before.
+                step_old_way = false;
+                if (step_runs > 0 && step_failure == null)
+                {
+                    set_new_db_version(next);
+                }
+                if (next == failed[0] && step_failure == null)
+                {
+                    forget_failed_step();
+                }
+                if (step_failure != null)
+                {
+                    Log.i(TAG, "ERR:STEP:001:" + next + ":" + step_failure.getMessage());
+                    steps_db.rollback();
+                    count_failed_step(next, next == failed[0] ? failed[1] + 1 : 1);
+                    steps_db.commit();
+                    break;
+                }
+                if (step_runs > 0 || next == failed[0])
+                {
+                    steps_db.commit();
+                }
+                done = next;
+            }
+        }
+        catch (Exception e)
+        {
+            // A step that threw, or a transaction the driver could not begin or end: that step is not counted.
+            Log.i(TAG, "ERR:STEP:002:" + e.getMessage());
+        }
+        finally
+        {
+            step_thread = null;
+            step_failure = null;
+            step_old_way = false;
+            try
+            {
+                // What a step that did not end left goes; after a commit there is nothing to undo.
+                steps_db.rollback();
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ERR:STEP:003:" + e.getMessage());
+            }
+            try
+            {
+                steps_db.setAutoCommit(true);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "ERR:STEP:004:" + e.getMessage());
+            }
+            orma_global_sqlfreehand_lock.unlock();
+        }
+        return done;
     }
 
     private static boolean check_db_open()
@@ -977,14 +1135,8 @@ public class OrmaDatabase
         }
         if (current_db_schema_version < THIS_DB_SCHEMA_VERSION)
         {
-            for (int cur=current_db_schema_version;cur<THIS_DB_SCHEMA_VERSION;cur++)
-            {
-                Log.i(TAG, "trifa:calling schema upgrade callback function for " + cur + " -> " + (cur + 1));
-                if (schema_upgrade_callback_function != null)
-                {
-                    schema_upgrade_callback_function.upgrade(cur, (cur + 1));
-                }
-            }
+            // KHANDAQ (Q9, 22.12.2026): each step in a transaction of its own, counted only when it went through
+            current_db_schema_version = run_schema_steps(current_db_schema_version, THIS_DB_SCHEMA_VERSION);
         }
         current_db_schema_version = update_db(current_db_schema_version);
         Log.i(TAG, "trifa:new_db_version=" + current_db_schema_version);
@@ -1175,10 +1327,24 @@ public class OrmaDatabase
         try
         {
             Statement statement = null;
+            // KHANDAQ (Q9, 22.12.2026): a statement of a schema step is made repeatable, and its failure fails the step
+            final boolean in_step = step_thread == Thread.currentThread();
+            if (in_step)
+            {
+                step_runs++;
+            }
 
             String[] queries = sql_multi.split(";");
             for (String query : queries)
             {
+                if (in_step)
+                {
+                    query = step_statement(query);
+                    if (query == null)
+                    {
+                        continue;
+                    }
+                }
                 try
                 {
                     statement = sqldb.createStatement();
@@ -1203,6 +1369,10 @@ public class OrmaDatabase
                 catch (Exception e)
                 {
                     Log.i(TAG, "ERR:MS:002:" + e.getMessage());
+                    if (in_step)
+                    {
+                        step_failed(query, e);
+                    }
                 }
 
                 try
@@ -1222,6 +1392,174 @@ public class OrmaDatabase
         finally
         {
             orma_global_sqlfreehand_lock.unlock();
+        }
+    }
+
+    /*
+     * KHANDAQ (Q9, 22.12.2026): what makes a statement of a schema step repeatable (repeatable_step_sql).
+     */
+    private static final Pattern STEP_ADD_COLUMN = Pattern.compile(
+            "^\\s*ALTER\\s+TABLE\\s+[`\"]?(\\w+)[`\"]?\\s+ADD\\s+(?:COLUMN\\s+)?[`\"]?(\\w+)[`\"]?",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern STEP_CREATE = Pattern.compile(
+            "^(\\s*CREATE\\s+(?:UNIQUE\\s+)?(?:INDEX|TABLE)\\s+)(?!\\s*IF\\s+NOT\\s+EXISTS\\b)",
+            Pattern.CASE_INSENSITIVE);
+    private static final String STEP_TABLE_SQL =
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ? COLLATE NOCASE";
+    private static final String STEP_COLUMN_SQL = "SELECT 1 FROM pragma_table_info(?) WHERE name = ? COLLATE NOCASE";
+    /** How the name of a table's copy begins while a step rebuilds the table. */
+    private static final String STEP_COPY_PREFIX = "__temp_";
+
+    /** A statement of the step under way as it is to run, or null: blank, after a failure, or nothing left to do. */
+    private static String step_statement(final String query)
+    {
+        if (step_failure != null || query.trim().isEmpty())
+        {
+            return null;
+        }
+        try
+        {
+            return repeatable_step_sql(query);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "ERR:MS:005:" + e.getMessage());
+            if (step_old_way)
+            {
+                return query; // as the old way ran it
+            }
+            step_failure = e;
+            return null;
+        }
+    }
+
+    /**
+     * A statement of the step under way failed. In the step's transaction it fails the step: nothing of the step runs
+     * after it, and the step is rolled back. Run the old way, it is passed over, and the log says which.
+     */
+    private static void step_failed(final String query, final Exception e)
+    {
+        if (step_old_way)
+        {
+            Log.i(TAG, "ERR:STEP:005:" + step_version + ":" + query.trim());
+        }
+        else if (step_failure == null)
+        {
+            step_failure = e;
+        }
+    }
+
+    /** {version, starts}: the step the last starts failed and how many in a row, or {0, 0} (STEP_FAILED_TABLE). */
+    private static int[] failed_step()
+    {
+        try
+        {
+            if (step_finds(STEP_TABLE_SQL, STEP_FAILED_TABLE))
+            {
+                try (PreparedStatement statement = sqldb.prepareStatement(
+                        "SELECT db_version, starts FROM " + STEP_FAILED_TABLE); ResultSet rs = statement.executeQuery())
+                {
+                    if (rs.next())
+                    {
+                        return new int[]{rs.getInt(1), rs.getInt(2)};
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            // Not read, not counted: the steps run as they would with no count.
+            Log.i(TAG, "ERR:STEP:006:" + e.getMessage());
+        }
+        return new int[]{0, 0};
+    }
+
+    /** The step {@code version} failed, the {@code starts}th start in a row: after its rollback, before the commit. */
+    private static void count_failed_step(final int version, final int starts) throws SQLException
+    {
+        try (Statement statement = sqldb.createStatement())
+        {
+            statement.executeUpdate("CREATE TABLE IF NOT EXISTS " + STEP_FAILED_TABLE
+                                    + " (db_version INTEGER NOT NULL, starts INTEGER NOT NULL)");
+            statement.executeUpdate("DELETE FROM " + STEP_FAILED_TABLE);
+            statement.executeUpdate("INSERT INTO " + STEP_FAILED_TABLE + " (db_version, starts) VALUES (" + version
+                                    + ", " + starts + ")");
+        }
+    }
+
+    /** The step that failed went through: its count goes, in the step's transaction. */
+    private static void forget_failed_step()
+    {
+        try (Statement statement = sqldb.createStatement())
+        {
+            statement.executeUpdate("DROP TABLE IF EXISTS " + STEP_FAILED_TABLE);
+        }
+        catch (Exception e)
+        {
+            // The count stays, of a version that is done: no start runs that step again.
+            Log.i(TAG, "ERR:STEP:007:" + e.getMessage());
+        }
+    }
+
+    /**
+     * A statement of a schema step, made repeatable: null for a column that is there already, and an index or a table
+     * made only if it is not there. Any other statement repeats as it is: an UPDATE; a rebuild's copy, drop, rename.
+     */
+    private static String repeatable_step_sql(final String query) throws SQLException
+    {
+        final Matcher add = STEP_ADD_COLUMN.matcher(query);
+        if (add.find())
+        {
+            return step_finds(STEP_COLUMN_SQL, add.group(1), add.group(2)) ? null : query;
+        }
+        return STEP_CREATE.matcher(query).replaceFirst("$1IF NOT EXISTS ");
+    }
+
+    /**
+     * Before the steps, the copies that a rebuild of the old way left when a kill cut it short: a step that rebuilt a
+     * table X made __temp_X, copied X into it, dropped X and renamed the copy X, each statement by itself. A copy goes
+     * while its table is there; once the drop went through but not the rename, it becomes the table. Returns how many
+     * there were.
+     */
+    private static int finish_cut_rebuilds() throws SQLException
+    {
+        final List<String> copies = new ArrayList<>();
+        try (PreparedStatement statement = sqldb.prepareStatement(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"); ResultSet rs = statement.executeQuery())
+        {
+            while (rs.next())
+            {
+                final String name = rs.getString(1);
+                if (name != null && name.regionMatches(true, 0, STEP_COPY_PREFIX, 0, STEP_COPY_PREFIX.length()))
+                {
+                    copies.add(name);
+                }
+            }
+        }
+        for (final String copy : copies)
+        {
+            final String table = copy.substring(STEP_COPY_PREFIX.length());
+            try (Statement statement = sqldb.createStatement())
+            {
+                statement.executeUpdate(step_finds(STEP_TABLE_SQL, table)
+                                        ? "DROP TABLE `" + copy + "`"
+                                        : "ALTER TABLE `" + copy + "` RENAME TO `" + table + "`");
+            }
+            Log.i(TAG, "STEP:a rebuild cut short, of " + table);
+        }
+        return copies.size();
+    }
+
+    /** Whether the query finds a row, on sqldb: inside the transaction of the step. */
+    private static boolean step_finds(final String sql, final Object... args) throws SQLException
+    {
+        try (PreparedStatement statement = sqldb.prepareStatement(sql))
+        {
+            bind_args(statement, args);
+            try (ResultSet rs = statement.executeQuery())
+            {
+                return rs.next();
+            }
         }
     }
 
@@ -1389,8 +1727,18 @@ public class OrmaDatabase
     public static int run_update_with_args(final String sql, final Object... args)
     {
         orma_global_sqlfreehand_lock.lock();
+        // KHANDAQ (Q9, 22.12.2026): in a schema step (the triggers of 10258) as in run_multi_sql
+        final boolean in_step = step_thread == Thread.currentThread();
+        if (in_step)
+        {
+            step_runs++;
+        }
         try (PreparedStatement statement = sqldb.prepareStatement(sql))
         {
+            if (in_step && step_failure != null)
+            {
+                return -1;
+            }
             statement.setQueryTimeout(10);
             bind_args(statement, args);
             return statement.executeUpdate();
@@ -1398,6 +1746,10 @@ public class OrmaDatabase
         catch (Exception e)
         {
             Log.i(TAG, "ERR:UWA:001:" + e.getMessage());
+            if (in_step)
+            {
+                step_failed(sql, e);
+            }
             return -1;
         }
         finally

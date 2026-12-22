@@ -243,12 +243,22 @@ anything can ask, and again as Tox starts.
 
 ## 6. The first start after an update, one start at a time
 
-**Migrations** run inside the open of the database (`OrmaDatabase.java:978-989`, in `com/zoffcc/applications/sorm/`):
-each statement by itself, the new version written once, at the end. After a kill in the middle the next start runs all
-steps again. That does no harm: the steps after 10242, the schema of the first public Khandaq, add columns, tables and
-indexes or repeat an UPDATE; those that rebuild a table are older, and no Khandaq profile runs them. A step that fails
-is only logged and never run again: so today, and a task of its own (Q9). The long work on old messages comes later, on
-the thread of Tox, in slices (`TrifaToxService.java:1160-1173`).
+**Migrations** run inside the open of the database (`OrmaDatabase.run_schema_steps`, `com/zoffcc/applications/sorm/`):
+since Q9 (22.12.2026) each step in a transaction of its own, which writes the step's version too. A step that fails is
+rolled back and not counted: the version stays at the step before it, the steps after it wait, the open goes on, and
+the next start runs the step again. A kill in the middle of a step leaves it uncommitted, and SQLite rolls it back at
+the next open. Before, each statement went by itself and the version was written once, at the end: a step that
+failed was only logged and never run again, and a kill ran every step again at the next start. What a kill left so,
+steps done under an older version, the steps meet again, and they repeat: a column that is there is not added again, an
+index or a table is made only if it is not there, the UPDATEs after 10242 give the same rows again, and a rebuild of a
+table (a copy, a drop and a rename, in steps older than 10242) that a kill cut short is finished, or its copy dropped,
+before the first step. Nothing in the steps has to run outside a transaction; the PRAGMAs of the journal do, before the
+steps, and set the same values at every start. A step that failed two starts in a row runs the old way at the third,
+each statement by itself, one that fails logged (`ERR:STEP:005`) and passed over, and the step counted: a mistake in a
+step, or rows it did not expect, holds the steps after it for two starts, not until the next build. The count is kept
+outside the step's transaction (`orma_schema_failed_step`), the start that runs the step through drops it, and a kill
+counts nothing. The long work on old messages comes later, on the thread of Tox, in slices
+(`TrifaToxService.java:1160-1173`).
 
 **One start.** Khandaq has one process (the manifest names no other), so one lock in `ToxStart` is enough. A receiver
 and a screen do meet: an update taken inside the app opens it again as the broadcast comes, and on Android 15 the first
@@ -396,8 +406,12 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   not kept; Log out, an import and a crash allow the next start; a start by itself makes, counts and renames nothing.
   Commit 3 brought its first part: what a running Tox needs is made from the application's context with no database,
   no screen and no service, and the screens and the QA receiver take it from `ToxStart` where they made it before.
-- `OpenCutShortTest`: the steps after 10242 on an SQLite file, made as `AppSchemaForTest` makes them, cut after each
-  one and run again: the same schema, the same rows.
+- `OpenCutShortTest` (Robolectric, built with Q9): the steps after 10242 on an SQLite file, made as `AppSchemaForTest`
+  makes them with two rows in every table, cut after each one, failed at each statement, and cut by the old way after
+  each statement, then run again by the next start: the same schema, the same rows. Also a rebuild of a table cut short
+  by the old way (10241), a new profile (the schema the old way gave it), a version table with no row, and a step that
+  fails at every start: two starts stop at it, the third runs it the old way and the rest after it, and a kill counts
+  no failure.
 - These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,
   `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`, `SocksProxyTest`,
   `WakePushTest`, `WakeWiringTest`, `QaReceiverInBackgroundTest`, `BackgroundWorkRowTest`, `SettingsContractWordsTest`,
@@ -474,7 +488,7 @@ commit 1 and was decided by main on 22.12.2026, as recommended.
 | 6 | Fewer builds to Play until commit 8 is out? | owner | Yes: after 0.2.118 one every few days, except for a fix that cannot wait. |
 | 7 | Level 2: only the notification? | main | Yes; DESIGN-spaces.md D6 decided it already. |
 | 8 | `init` without an activity: an instance that is never shown now, the line of C later? | main | Yes, the C with the next planned build of the native library. |
-| 9 | Migrations in a transaction, and a failed step that does not count as done? | main | Yes, as a task of its own. |
+| 9 | Migrations in a transaction, and a failed step that does not count as done? | main | Yes, as a task of its own: built on 22.12.2026 (§6). |
 | 10 | Orbot that Khandaq can see, start and notice on Android 11 and later? | main | Yes, as a task of its own, tested with Orbot. |
 | 11 | The Play Console's text for `specialUse` says that the service also starts after an update and a restart? | main | Yes, before commit 8 ships; main looks at the text there. |
 | 12 | `START_STICKY` one release after the rest? | main | Yes: it can bring a crash back in a loop, and by then the counter of row 11 is proven. |

@@ -504,8 +504,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let controller = AirChatsController(submanagerObjects: nil)
         // KHANDAQ (task 27): the hint of Hide emoji of living beings says what the rules hide; it takes six lines.
         // KHANDAQ (X-6): Text formatting and Colored names in groups under it.
-        // KHANDAQ (task 43, SET-16): then Mirror video messages, its card and the three lines of its note under it.
-        host(controller, size: CGSize(width: 390, height: 660), style: .light)
+        // KHANDAQ (task 43, SET-16): then Mirror video messages, its card and the three lines of its note under it, the
+        // last whole with the margin under it (at 660 it was cut in half).
+        host(controller, size: CGSize(width: 390, height: 720), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

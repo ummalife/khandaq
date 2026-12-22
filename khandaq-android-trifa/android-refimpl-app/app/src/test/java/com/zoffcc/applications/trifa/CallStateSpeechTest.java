@@ -45,7 +45,8 @@ import static org.robolectric.Shadows.shadowOf;
  * description. The call screen's wiring and the words by their sources.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+// Each Android from 11 to 14 the suite runs (12 as 12L): when a change of a live region goes out is the framework's.
+@Config(sdk = {30, 32, 33, 34})
 public class CallStateSpeechTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
@@ -64,20 +65,24 @@ public class CallStateSpeechTest
     private static final class Sent
     {
         final int type;
+        /** What changed, for a change of the line's content. */
+        final int what;
         final int live;
         final String description;
 
-        Sent(final int type, final int live, final CharSequence description)
+        Sent(final AccessibilityEvent event, final int live)
         {
-            this.type = type;
+            this.type = event.getEventType();
+            this.what = event.getContentChangeTypes();
             this.live = live;
-            this.description = (description == null) ? "" : description.toString();
+            this.description = (event.getContentDescription() == null) ? "" : event.getContentDescription().toString();
         }
 
         @Override
         public String toString()
         {
-            return AccessibilityEvent.eventTypeToString(type) + " live=" + live + " '" + description + "'";
+            return AccessibilityEvent.eventTypeToString(type) + " what=" + what + " live=" + live + " '" + description
+                   + "'";
         }
     }
 
@@ -94,8 +99,7 @@ public class CallStateSpeechTest
             {
                 if (child == line)
                 {
-                    sent.add(new Sent(event.getEventType(), line.getAccessibilityLiveRegion(),
-                                      event.getContentDescription()));
+                    sent.add(new Sent(event, line.getAccessibilityLiveRegion()));
                 }
                 return super.onRequestSendAccessibilityEvent(child, event);
             }
@@ -266,6 +270,46 @@ public class CallStateSpeechTest
         assertEquals(NONE, line.getAccessibilityLiveRegion());
     }
 
+    /**
+     * A framework that sends the changes of the line later than the changes themselves (posted, or throttled): the
+     * first that tells its description goes out whenever it comes, and every other change is held back, before it as
+     * after it.
+     */
+    @Test
+    public void connected_sent_late_still_goes_out_and_the_tick_after_it_is_held_back()
+    {
+        show(false, "Calling");
+        unsent(() -> show(true, "0:00"));
+        assertTrue(speech.saying());
+        mark();
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED);
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
+        assertEquals("nothing goes out before its description", List.of(), changes());
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
+        assertEquals("its description goes out, late", List.of(CONNECTED), said());
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION);
+        assertEquals("and nothing after it: " + since(), 1, changes().size());
+        assertEquals(AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION, changes().get(0).what);
+    }
+
+    /** Its description and a tick sent as one change, as a framework that throttles them sends them: once. */
+    @Test
+    public void connected_and_a_tick_sent_as_one_go_out_once()
+    {
+        show(false, "Calling");
+        unsent(() -> show(true, "0:00"));
+        mark();
+        final int both = AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT
+                         | AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION;
+        send(both);
+        send(both);
+        send(AccessibilityEvent.CONTENT_CHANGE_TYPE_TEXT);
+        assertEquals(List.of(CONNECTED), said());
+        assertEquals("once: " + since(), 1, changes().size());
+        assertEquals(both, changes().get(0).what);
+    }
+
     /** The line leaves its window while it says Connected: that ends, and nothing waits on the main thread. */
     @Test
     public void the_line_leaving_its_window_ends_it_and_nothing_waits()
@@ -364,6 +408,28 @@ public class CallStateSpeechTest
             line.setText(text);
         }
         idle();
+    }
+
+    /** What the line does, with the framework sending none of its changes now: send() sends them, later. */
+    private void unsent(final Runnable change)
+    {
+        shadowOf(accessibility).setEnabled(false);
+        try
+        {
+            change.run();
+        }
+        finally
+        {
+            shadowOf(accessibility).setEnabled(true);
+        }
+    }
+
+    /** A change of the line's content, sent by the framework after the change: through the line, so its delegate. */
+    private void send(final int what)
+    {
+        final AccessibilityEvent event = new AccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        event.setContentChangeTypes(what);
+        line.sendAccessibilityEventUnchecked(event);
     }
 
     /** A second of the timer. */

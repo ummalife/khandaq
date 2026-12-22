@@ -16,11 +16,11 @@ import androidx.annotation.NonNull;
  * <p>
  * The moment the call is up on this screen (Callstate: answered and started, the state that puts the timer on the
  * line), the line says "Connected" once, through its own live region: for {@link #SAYING_MS} it is a polite live
- * region described as "Connected", one change of it goes out, and the changes of the timer's ticks in that time are
- * held back; then it is no live region and has no description again, and the timer reads on it as before. The timer
- * never speaks by itself, and a screen opened with the call already up says nothing. Not
- * View.announceForAccessibility, deprecated in API 36: services may ignore its events. Held back, as they are,
- * because TalkBack lets frequent changes of a live region through by default and drops a phrase said again only
+ * region described as "Connected", the first change of it that tells its description goes out, and its other changes
+ * in that time (the timer's ticks) are held back; then it is no live region and has no description again, and the
+ * timer reads on it as before. The timer never speaks by itself, and a screen opened with the call already up says
+ * nothing. Not View.announceForAccessibility, deprecated in API 36: services may ignore its events. Held back, as they
+ * are, because TalkBack lets frequent changes of a live region through by default and drops a phrase said again only
  * within a second: the next tick would have been "Connected" once more. Nothing of it outlives the line in its window:
  * its end comes with the line's leaving the window, and with the screen's end. All of it runs on the main thread, as
  * the line's text does.
@@ -117,11 +117,10 @@ final class CallStateSpeech
     {
         end();
         gate.holding = true;
+        gate.told = false;
         line.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        // The one change that goes out: the line described as "Connected".
-        gate.oneToGo = true;
+        // The one change that goes out, whenever it is sent: the line described as "Connected".
         line.setContentDescription(connected);
-        gate.oneToGo = false;
         main.sendEmptyMessageDelayed(SAID, SAYING_MS);
     }
 
@@ -135,22 +134,28 @@ final class CallStateSpeech
         return true;
     }
 
-    /** The line's delegate: while it says "Connected", the changes of its content wait, but the one let go. */
+    /**
+     * The line's delegate: while it says "Connected", the changes of its content are held back, but the first that
+     * tells its description. Known by what changed, not by when it comes: a framework that sends the change of a live
+     * region later than the change itself (posted, or throttled with the next tick) still has "Connected" go out.
+     */
     private static final class Gate extends View.AccessibilityDelegate
     {
         boolean holding = false;
-        boolean oneToGo = false;
+        /** Whether the change that tells "Connected" went out in this time of holding. */
+        boolean told = false;
 
         @Override
         public void sendAccessibilityEventUnchecked(@NonNull final View host, @NonNull final AccessibilityEvent event)
         {
             if (holding && (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED))
             {
-                if (!oneToGo)
+                if (told || ((event.getContentChangeTypes()
+                              & AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION) == 0))
                 {
                     return;
                 }
-                oneToGo = false;
+                told = true;
             }
             super.sendAccessibilityEventUnchecked(host, event);
         }

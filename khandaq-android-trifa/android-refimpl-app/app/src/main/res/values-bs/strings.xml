@@ -563,6 +563,7 @@
     <string name="media_send_edit_photo">Uredi fotografiju</string>
     <string name="media_send_edit_failed">Fotografiju nije bilo moguće urediti</string>
     <string name="media_send_add_more">Dodaj fotografije ili video snimke</string>
+    <string name="media_send_play_video">Pusti video</string>
     <string name="media_viewer_more">Više</string>
     <string name="media_viewer_open_elsewhere">Otvori u drugoj aplikaciji</string>
     <string name="pdf_viewer_page_format">Stranica %1$d od %2$d</string>

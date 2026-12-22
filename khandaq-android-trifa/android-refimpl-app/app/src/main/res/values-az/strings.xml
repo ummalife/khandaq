@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Fotonu redaktə et</string>
     <string name="media_send_edit_failed">Fotonu redaktə etmək alınmadı</string>
     <string name="media_send_add_more">Foto və ya video əlavə et</string>
+    <string name="media_send_play_video">Videonu oynat</string>
     <string name="media_viewer_more">Daha çox</string>
     <string name="media_viewer_open_elsewhere">Başqa tətbiqdə aç</string>
     <string name="pdf_viewer_page_format">Səhifə %1$d / %2$d</string>

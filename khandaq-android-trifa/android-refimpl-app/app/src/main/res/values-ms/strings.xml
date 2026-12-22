@@ -551,6 +551,7 @@
     <string name="media_send_edit_photo">Sunting foto</string>
     <string name="media_send_edit_failed">Tidak dapat menyunting foto</string>
     <string name="media_send_add_more">Tambah foto atau video</string>
+    <string name="media_send_play_video">Mainkan video</string>
     <string name="media_viewer_more">Lagi</string>
     <string name="media_viewer_open_elsewhere">Buka dalam aplikasi lain</string>
     <string name="pdf_viewer_page_format">Halaman %1$d daripada %2$d</string>

@@ -78,8 +78,8 @@ public class AppearanceSettingsRowsTest
         assertTrue(tab.contains("AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context))"));
         final String kit = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirScreenKit.java");
         assertTrue("TalkBack says the spoken names",
-                   kit.contains("option.setContentDescription(name + \": \" + spoken[i]);")
-                   && kit.contains("radio.setContentDescription(name + \": \" + spoken[i]);"));
+                   kit.contains("option.setContentDescription(name + join.label + spoken[i]);")
+                   && kit.contains("radio.setContentDescription(name + join.label + spoken[i]);"));
         for (final String folder : new String[]{"values", "values-ru", "values-ar", "values-zh-rCN"})
         {
             final String strings = BubbleTokens.read("src/main/res/" + folder + "/strings_air.xml");

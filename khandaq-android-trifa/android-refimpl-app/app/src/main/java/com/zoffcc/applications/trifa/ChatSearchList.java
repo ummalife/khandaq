@@ -287,11 +287,12 @@ final class ChatSearchList implements ChatSearchSession.Results
         {
             spoken.append(AirTranscript.spokenName(name));
         }
+        final String comma = SpokenJoin.of(context).parts;
         for (final String part : new String[]{line.spoken(), day})
         {
             if (!part.isEmpty())
             {
-                spoken.append((spoken.length() > 0) ? ", " : "").append(part);
+                spoken.append((spoken.length() > 0) ? comma : "").append(part);
             }
         }
         row.setContentDescription(spoken.toString());

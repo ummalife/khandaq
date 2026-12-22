@@ -578,7 +578,7 @@ final class AirStepKit
         final LinearLayout card = AirScreenKit.card(context, true);
         final String id = toxId.toUpperCase(Locale.ROOT);
         ViewCompat.setScreenReaderFocusable(card, true);
-        card.setContentDescription(title + ": " + AirConversationModel.keyLines(id, 0));
+        card.setContentDescription(title + SpokenJoin.of(context).label + AirConversationModel.keyLines(id, 0));
         final TextView heading = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
         heading.setText(title);
         heading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

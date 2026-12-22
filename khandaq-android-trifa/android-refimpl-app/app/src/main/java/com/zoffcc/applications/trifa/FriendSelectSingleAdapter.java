@@ -208,7 +208,8 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         {
             textViewStatus.setText(R.string.air_invite_already_member);
             textViewStatus.setTextColor(AirUi.color(context, R.color.kq_ink_2));
-            textViewStatus.setContentDescription(online ? context.getString(R.string.air_invite_already_member) + ", "
+            textViewStatus.setContentDescription(online ? context.getString(R.string.air_invite_already_member)
+                                                          + SpokenJoin.of(context).parts
                                                           + context.getString(R.string.air_reach_live) : null);
             textViewStatus.setVisibility(View.VISIBLE);
             return;

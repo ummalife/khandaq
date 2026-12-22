@@ -126,7 +126,8 @@ final class AirProfileCard
         }
         if (nameChanged || networkChanged)
         {
-            owner.setContentDescription(context.getString(R.string.air_you) + ", " + shownName + ", "
+            final String comma = SpokenJoin.of(context).parts;
+            owner.setContentDescription(context.getString(R.string.air_you) + comma + shownName + comma
                                         + stateWords(context, network));
         }
         if (boundQr == null || boundQr != qrReady)

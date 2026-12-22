@@ -710,4 +710,7 @@
     <string name="air_edit_history_original">मूल मैसेज, %1$s</string>
     <string name="air_edit_history_gap">बीच के कुछ वर्शन नहीं रखे गए।</string>
     <string name="air_edit_history_not_kept">इस मैसेज के पहले के वर्शन इस डिवाइस पर नहीं रखे गए।</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

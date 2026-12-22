@@ -348,8 +348,8 @@ public class MediaAlbumPlatesTest
             assertTrue(p.markHidden);
             assertNull(p.mark);
         }
-        assertEquals("Photo, Not sent", MediaAlbumPlates.spoken("Photo", "Not sent"));
-        assertEquals("Video", MediaAlbumPlates.spoken("Video", null));
+        assertEquals("Photo, Not sent", MediaAlbumPlates.spoken("Photo", "Not sent", SpokenJoin.ENGLISH));
+        assertEquals("Video", MediaAlbumPlates.spoken("Video", null, SpokenJoin.ENGLISH));
         // A plate that leaves room: the same marks above it, in the middle of the part over it.
         final MediaAlbumPlates.Placed[] above = MediaAlbumPlates.place(cells, null, new RectF(0, 50, 164, 74),
                                                                        new MediaAlbumPlates.Marks[]{failed, video},
@@ -379,7 +379,8 @@ public class MediaAlbumPlatesTest
         assertTrue(ui.contains("sizes = MediaAlbumPlates.Sizes.of(getResources());"));
         assertTrue(ui.contains("out.set(MediaAlbumPlates.line(getWidth(), getHeight(), lineAcross,"));
         // The cell says its state in words, a hidden mark keeps the cell's size and tap, and the signs are not read.
-        assertTrue(ui.contains("setContentDescription(MediaAlbumPlates.spoken(kind, spoken));"));
+        assertTrue(ui.contains(
+                "setContentDescription(MediaAlbumPlates.spoken(kind, spoken, SpokenJoin.of(getContext())));"));
         assertTrue(ui.contains("middle.setVisibility(placed.markHidden ? View.INVISIBLE : View.VISIBLE);"));
         assertTrue(ui.contains("state.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"));
         assertTrue(ui.contains("cell.spokenState(context), cell.video && cell.here);"));

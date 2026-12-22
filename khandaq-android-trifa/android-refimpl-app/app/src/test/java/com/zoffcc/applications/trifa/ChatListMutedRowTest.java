@@ -76,7 +76,8 @@ public class ChatListMutedRowTest
         assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirAdapter.java"))
                                .contains("muted.setVisibility(next.muted?View.VISIBLE:View.GONE);"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirUi.java"))
-                               .contains("if(entry.muted){append(text,context.getString(R.string.air_row_muted));}"));
+                               .contains("if(entry.muted){append(text,context.getString(R.string.air_row_muted),"
+                                         + "join);}"));
         assertTrue(ChatPinsTest.read("src/main/res/values/strings_air.xml")
                                .contains("<string name=\"air_row_muted\">muted</string>"));
     }

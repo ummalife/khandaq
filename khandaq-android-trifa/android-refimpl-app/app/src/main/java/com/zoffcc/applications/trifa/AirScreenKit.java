@@ -469,7 +469,7 @@ final class AirScreenKit
         card.addView(digits, params);
         card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         ViewCompat.setScreenReaderFocusable(card, true);
-        card.setContentDescription(title + ": " + AirConversationModel.keyLines(id, 0));
+        card.setContentDescription(title + SpokenJoin.of(context).label + AirConversationModel.keyLines(id, 0));
         return card;
     }
 
@@ -524,7 +524,7 @@ final class AirScreenKit
         final TextView view = text(context, R.style.TextAppearance_KQ_Mono, R.color.kq_ink);
         view.setTextDirection(View.TEXT_DIRECTION_LTR);
         view.setText(AirConversationModel.keyLines(key, 4));
-        view.setContentDescription(context.getString(R.string.air_dossier_key_title) + ": "
+        view.setContentDescription(context.getString(R.string.air_dossier_key_title) + SpokenJoin.of(context).label
                                    + AirConversationModel.keyLines(key, 0));
         return view;
     }
@@ -646,7 +646,7 @@ final class AirScreenKit
             final LinearLayout.LayoutParams detailParams = matchWidth();
             detailParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
             texts.addView(detailView, detailParams);
-            row.setContentDescription(title + ". " + detail);
+            row.setContentDescription(title + SpokenJoin.of(context).sentences + detail);
         }
         else
         {
@@ -1021,6 +1021,7 @@ final class AirScreenKit
 
             options = new TextView[labels.length];
             radios = new LinearLayout[labels.length];
+            final SpokenJoin join = SpokenJoin.of(context);
             for (int i = 0; i < labels.length; i++)
             {
                 final int index = i;
@@ -1037,7 +1038,7 @@ final class AirScreenKit
                 option.setText(labels[i]);
                 option.setClickable(true);
                 option.setFocusable(true);
-                option.setContentDescription(name + ": " + spoken[i]);
+                option.setContentDescription(name + join.label + spoken[i]);
                 AirUi.markAsToggle(option);
                 option.setOnClickListener(v -> pick(index, listener));
                 options[i] = option;
@@ -1045,7 +1046,7 @@ final class AirScreenKit
                 well.addView(option, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
                 final LinearLayout radio = choiceRow(context, labels[i], null, 0);
-                radio.setContentDescription(name + ": " + spoken[i]);
+                radio.setContentDescription(name + join.label + spoken[i]);
                 radio.setOnClickListener(v -> pick(index, listener));
                 radios[i] = radio;
                 rows.addView(radio, matchWidth());

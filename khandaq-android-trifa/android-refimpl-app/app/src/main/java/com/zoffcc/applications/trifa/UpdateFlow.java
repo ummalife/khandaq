@@ -576,7 +576,7 @@ final class UpdateFlow
             settings.addOnLayoutChangeListener(again);
             settings.setTag(R.id.air_update_dot_layout, again);
         }
-        settings.setContentDescription(name + ". " + offer);
+        settings.setContentDescription(name + SpokenJoin.of(settings.getContext()).sentences + offer);
     }
 
     private static void placeDot(final View settings, final Drawable dot, final int icon)

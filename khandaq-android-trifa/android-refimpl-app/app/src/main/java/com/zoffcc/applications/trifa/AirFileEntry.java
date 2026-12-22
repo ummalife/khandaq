@@ -1758,30 +1758,31 @@ final class AirFileEntry
             return;
         }
         final StringBuilder sentence = new StringBuilder();
+        final SpokenJoin join = SpokenJoin.of(context);
         final Object author = v.root.getTag(R.id.air_file_spoken_author);
         // KHANDAQ (UX-1): who sent it, isolated as in the entry of a text (docs/NAMES.md §6.2).
-        append(sentence, author instanceof String ? AirTranscript.spokenName((String) author) : null);
-        append(sentence, v.time == null ? null : v.time.getText());
+        append(sentence, author instanceof String ? AirTranscript.spokenName((String) author) : null, join);
+        append(sentence, v.time == null ? null : v.time.getText(), join);
         final Object quote = v.root.getTag(R.id.air_file_spoken_quote);
-        append(sentence, quote instanceof String ? (String) quote : null);
+        append(sentence, quote instanceof String ? (String) quote : null, join);
         // KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, as over a forwarded text.
         final Object forward = v.root.getTag(R.id.air_file_spoken_forward);
-        append(sentence, forward instanceof String ? (String) forward : null);
+        append(sentence, forward instanceof String ? (String) forward : null, join);
         append(sentence, spokenWhat(context.getString(R.string.air_voice_spoken), e.voiceNote, e.voice && visible(v.player),
-                                    e.fileName, e.name));
-        append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null);
-        append(sentence, e.note);
-        append(sentence, AirTranscript.statusWord(context, e.status));
+                                    e.fileName, e.name), join);
+        append(sentence, e.total > 0 ? AirByteSize.text(context, e.total) : null, join);
+        append(sentence, e.note, join);
+        append(sentence, AirTranscript.statusWord(context, e.status), join);
         final Object preview = v.root.getTag(R.id.air_file_spoken_preview);
-        append(sentence, preview instanceof String ? (String) preview : null);
+        append(sentence, preview instanceof String ? (String) preview : null, join);
         if (visible(v.caption))
         {
-            append(sentence, v.caption.getText());
+            append(sentence, v.caption.getText(), join);
         }
         v.container.setContentDescription(sentence.toString());
     }
 
-    private static void append(final StringBuilder sentence, @Nullable final CharSequence part)
+    private static void append(final StringBuilder sentence, @Nullable final CharSequence part, final SpokenJoin join)
     {
         if (part == null || part.toString().trim().isEmpty())
         {
@@ -1789,7 +1790,7 @@ final class AirFileEntry
         }
         if (sentence.length() > 0)
         {
-            sentence.append(", ");
+            sentence.append(join.parts);
         }
         sentence.append(part);
     }

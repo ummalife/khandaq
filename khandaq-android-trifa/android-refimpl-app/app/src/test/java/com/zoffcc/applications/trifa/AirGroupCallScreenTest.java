@@ -156,9 +156,9 @@ public class AirGroupCallScreenTest
     public void the_strip_says_in_call_and_the_time_with_the_app_s_separator()
     {
         assertEquals("In call" + AirForward.DOT + "4:12", AirGroupCallScreen.stripWords("In call", "4:12"));
-        assertEquals("In call, 4:12", AirGroupCallScreen.stripSpoken("In call", "4:12"));
+        assertEquals("In call, 4:12", AirGroupCallScreen.stripSpoken("In call", "4:12", SpokenJoin.ENGLISH));
         assertEquals("In call", AirGroupCallScreen.stripWords("In call", ""));
-        assertEquals("In call", AirGroupCallScreen.stripSpoken("In call", ""));
+        assertEquals("In call", AirGroupCallScreen.stripSpoken("In call", "", SpokenJoin.ENGLISH));
     }
 
     @Test

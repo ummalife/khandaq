@@ -77,7 +77,8 @@ public class TrayLookTest
         // The keyboard rule stays: the reason steps aside while the keyboard is up.
         assertTrue(apply.contains("finalbooleanreasonShown=!keyboardUp&&!reason.isEmpty();"));
         assertTrue(apply.contains("finalfloatrotation=trayExpanded?0f:180f;"));
-        assertTrue(apply.contains("setDescription(trayHead,reasonShown?title+\".\"+reason:title);"));
+        assertTrue(apply.contains("setDescription(trayHead,reasonShown?title+SpokenJoin.of(activity).sentences+reason"
+                                  + ":title);"));
         // The clock stands in both states.
         assertFalse(panel.contains("trayClock"));
         // Folded the one sentence; open, the wake line too when the person has a push.

@@ -161,7 +161,7 @@ final class AirChatSpeech
     {
         final String failed = context.getString(R.string.air_delivery_failed);
         final String start = (text == null) ? "" : ChatListUiHelper.clip_preview(text.toString());
-        return start.isEmpty() ? failed : failed + ", " + start;
+        return start.isEmpty() ? failed : failed + SpokenJoin.of(context).parts + start;
     }
 
     // ---- when ----

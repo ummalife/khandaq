@@ -716,7 +716,7 @@ final class AirGroupPanel
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
-        appendSentence(title, header);
+        appendSentence(title, header, SpokenJoin.of(activity));
         setDescription(infoTap, title.toString());
 
         if (GroupLeaveSteps.field(GroupLeaveSteps.State.listed(s.left)) == GroupLeaveSteps.Field.LEFT_BAR)
@@ -764,7 +764,8 @@ final class AirGroupPanel
                 ask.setEnabled(canAsk);
                 ask.setAlpha(canAsk ? 1f : 0.5f);
                 setDescription(ask, canAsk ? null
-                                           : ask.getText() + ". " + activity.getString(R.string.air_group_ask_nobody));
+                                           : ask.getText() + SpokenJoin.of(activity).sentences
+                                             + activity.getString(R.string.air_group_ask_nobody));
             }
             else
             {
@@ -1092,13 +1093,14 @@ final class AirGroupPanel
         final boolean hasCounter = counter.getVisibility() == View.VISIBLE;
         hintRow.setVisibility(hasHint || hasCounter ? View.VISIBLE : View.GONE);
         final StringBuilder spoken = new StringBuilder();
+        final SpokenJoin join = SpokenJoin.of(activity);
         if (hasHint)
         {
-            appendSentence(spoken, hint.getText().toString());
+            appendSentence(spoken, hint.getText().toString(), join);
         }
         if (hasCounter)
         {
-            appendSentence(spoken, counter.getText().toString());
+            appendSentence(spoken, counter.getText().toString(), join);
         }
         setDescription(hintRow, spoken.toString());
     }
@@ -1148,7 +1150,7 @@ final class AirGroupPanel
      */
     static String askLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
-        return NameRules.isolate(member.name) + ", " + statusLine(context, member, nowMs);
+        return NameRules.isolate(member.name) + SpokenJoin.of(context).parts + statusLine(context, member, nowMs);
     }
 
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */
@@ -1266,7 +1268,7 @@ final class AirGroupPanel
     /** Marks that already end a sentence, in the four languages of the app. */
     private static final String SENTENCE_ENDS = ".!?\u3002\uff01\uff1f\u061f";
 
-    static void appendSentence(final StringBuilder sentence, final String part)
+    static void appendSentence(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -1281,7 +1283,7 @@ final class AirGroupPanel
             {
                 end--;
             }
-            sentence.append(SENTENCE_ENDS.indexOf(sentence.charAt(end)) >= 0 ? " " : ". ");
+            sentence.append(SENTENCE_ENDS.indexOf(sentence.charAt(end)) >= 0 ? " " : join.sentences);
         }
         sentence.append(part);
     }

@@ -171,7 +171,7 @@ public class AirForwardTest
         // The search of the chat is marked in it, as it is in the words.
         assertTrue(line.contains(bare("AirSystemLine.markQuery(context, line, search);")));
         assertTrue(bare(body(transcript, "private static CharSequence spokenWords(")).contains(
-                bare("views.forward.getText() + \", \" + words")));
+                bare("views.forward.getText() + SpokenJoin.of(views.forward.getContext()).parts + words")));
 
         for (final String holder : new String[]{"MessageListHolder_text_incoming_not_read.java",
                                                 "MessageListHolder_text_outgoing_not_read.java",

@@ -2,7 +2,10 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Application;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.pm.ApplicationInfo;
+import android.content.res.Resources;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -54,7 +57,7 @@ public class UpdateDotTest
         activity.getApplicationInfo().flags |= ApplicationInfo.FLAG_SUPPORTS_RTL;
         final FrameLayout root = new FrameLayout(activity);
         root.setLayoutDirection(direction);
-        final ImageButton settings = new ImageButton(activity);
+        final ImageButton settings = new ImageButton(worded(activity));
         root.addView(settings, new FrameLayout.LayoutParams(SIDE, SIDE));
         activity.setContentView(root);
         // A measure resolves the direction, as the first frame does.
@@ -62,6 +65,23 @@ public class UpdateDotTest
         root.measure(exactly, exactly);
         settings.layout(0, 0, SIDE, SIDE);
         return settings;
+    }
+
+    /**
+     * The activity with the app's words in English, which the JVM tests do not have otherwise: the offer is said after
+     * the name with the full stop of the language (docs/SPOKEN.md).
+     */
+    private static Context worded(final Activity activity)
+    {
+        final Resources words = AirNamesIsolatedTest.language("values").getResources();
+        return new ContextWrapper(activity)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return words;
+            }
+        };
     }
 
     private static Rect dotOf(final View settings)
@@ -128,7 +148,9 @@ public class UpdateDotTest
         assertTrue(bar.contains("UpdateFlow.markSettings(pill, label.getText(), offer, AirUi.color(getContext(), "
                                 + "R.color.kq_ink),"));
         assertTrue(bar.contains("res.getDimensionPixelSize(R.dimen.air_tabs_icon));"));
-        assertTrue(bar.contains("setContentDescription(offer == null ? null : label.getText() + \". \" + offer);"));
+        assertTrue(bar.contains("setContentDescription(offer == null ? null\n"
+                                + "                                                : label.getText() + "
+                                + "SpokenJoin.of(getContext()).sentences + offer);"));
         assertTrue(bar.contains("final CharSequence offer = offers.get(tab);"));
     }
 

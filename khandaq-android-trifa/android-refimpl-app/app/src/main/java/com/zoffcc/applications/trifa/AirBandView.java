@@ -145,7 +145,7 @@ final class AirBandView extends LinearLayout
         setClickable(true);
         setFocusable(true);
         words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        setContentDescription(content.spoken());
+        setContentDescription(content.spoken(SpokenJoin.of(context)));
         final String hint = context.getString(content.hint);
         final String putAway = context.getString(R.string.air_band_dismiss);
         ViewCompat.setAccessibilityDelegate(this, new AccessibilityDelegateCompat()

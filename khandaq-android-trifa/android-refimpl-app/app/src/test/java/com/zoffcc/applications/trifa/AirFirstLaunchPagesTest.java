@@ -176,8 +176,9 @@ public class AirFirstLaunchPagesTest
         assertTrue("the ID card's groups stay left to right",
                    kit.contains("final IdGroups line = new IdGroups(context, CARD_GROUPS);"));
         assertTrue(kit.contains("private static final int CARD_GROUPS = 8;"));
-        assertTrue("and are read as one, with the title",
-                   kit.contains("card.setContentDescription(title + \": \" + AirConversationModel.keyLines(id, 0));"));
+        assertTrue("and are read as one, with the title", kit.contains(
+                "card.setContentDescription(title + SpokenJoin.of(context).label"
+                + " + AirConversationModel.keyLines(id, 0));"));
     }
 
     @Test
@@ -233,7 +234,8 @@ public class AirFirstLaunchPagesTest
         assertTrue("tile, name, what to check, the ID, the key kept here",
                    tile > 0 && name > tile && body > name && id > body && key > id);
         assertTrue("TalkBack says it is the name", page.contains(
-                "name.setContentDescription(getString(R.string.air_import_name) + \": \" + name.getText());"));
+                "name.setContentDescription(getString(R.string.air_import_name) + SpokenJoin.of(this).label"
+                + " + name.getText());"));
         assertTrue(page.contains("final String id = summary.toxId.substring(0, ToxSaveSummary.ID_HEX_LENGTH);"));
         assertFalse("the three-part plate is gone", BubbleTokens.read(JAVA + "AirStepKit.java").contains("idPlate"));
     }

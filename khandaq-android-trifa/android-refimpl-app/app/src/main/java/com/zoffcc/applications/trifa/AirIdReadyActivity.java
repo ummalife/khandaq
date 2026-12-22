@@ -192,7 +192,8 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         // The QR code: dark modules on white in both themes, the kit's size at most, as on iOS.
         qr = new ImageView(this);
         qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        qr.setContentDescription(getString(R.string.air_you_qr) + ". " + getString(R.string.air_you_qr_hint));
+        qr.setContentDescription(getString(R.string.air_you_qr) + SpokenJoin.of(this).sentences
+                                 + getString(R.string.air_you_qr_hint));
         final QrSquare card = new QrSquare(this, res.getDimensionPixelSize(R.dimen.kq_size_qr_page));
         final GradientDrawable plate = new GradientDrawable();
         plate.setColor(AirUi.color(this, R.color.kq_fixed_white));

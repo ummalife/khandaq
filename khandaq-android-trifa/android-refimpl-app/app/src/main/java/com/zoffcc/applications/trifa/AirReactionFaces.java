@@ -89,14 +89,14 @@ final class AirReactionFaces extends ViewGroup
 
     /**
      * What TalkBack hears for a chip with faces: its emoji and who gave it, in the order of the faces ({@code names},
-     * "You" for ours), as one sentence of the chip.
+     * "You" for ours), as one sentence of the chip, by the separator of the language ({@code join}).
      */
-    static String spoken(final String emoji, final List<String> names)
+    static String spoken(final String emoji, final List<String> names, final SpokenJoin join)
     {
         final StringBuilder sentence = new StringBuilder(emoji);
         for (final String name : names)
         {
-            sentence.append(", ").append(AirTranscript.spokenName(name));
+            sentence.append(join.parts).append(AirTranscript.spokenName(name));
         }
         return sentence.toString();
     }
@@ -111,7 +111,7 @@ final class AirReactionFaces extends ViewGroup
         final AirReactionFaces row = new AirReactionFaces(words.getContext());
         final List<String> names = row.show(groupId, faces);
         final LinearLayout chip = hold(words, row);
-        chip.setContentDescription(spoken(emoji, names));
+        chip.setContentDescription(spoken(emoji, names, SpokenJoin.of(words.getContext())));
         return chip;
     }
 

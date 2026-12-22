@@ -181,7 +181,7 @@ final class CircleRows
         final String said = ((from == null) || from.trim().isEmpty())
                             ? context.getString(R.string.circle_list_format, length)
                             : context.getString(R.string.circle_spoken_from_format, length, from);
-        return notPlayed ? said + ", " + context.getString(R.string.circle_not_played) : said;
+        return notPlayed ? said + SpokenJoin.of(context).parts + context.getString(R.string.circle_not_played) : said;
     }
 
     // ---- played on this device (the unread dot) ----

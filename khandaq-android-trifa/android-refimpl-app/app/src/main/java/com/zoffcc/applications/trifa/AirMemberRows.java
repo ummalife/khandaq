@@ -231,7 +231,8 @@ final class AirMemberRows
             role.setVisibility(roleName.isEmpty() ? View.GONE : View.VISIBLE);
             chevron.setVisibility(line.opens ? View.VISIBLE : View.GONE);
             // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
-            view.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
+            view.setContentDescription((member.self ? title : NameRules.isolate(member.name))
+                                       + SpokenJoin.of(context).parts + status);
             view.setOnClickListener(line.opens ? v -> open.accept(member) : null);
             view.setOnLongClickListener(line.opens ? v -> {
                 open.accept(member);

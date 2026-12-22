@@ -1038,6 +1038,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         MediaAlbum.Words album;
         /** "2.3 MB". */
         LongFunction<String> size;
+        /** The separators TalkBack hears between the parts of an entry (docs/SPOKEN.md). */
+        SpokenJoin join;
 
         static TrayWords of(final Context context)
         {
@@ -1048,6 +1050,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             words.video = context.getString(R.string.media_label_video);
             words.album = MediaAlbumUi.words(context);
             words.size = bytes -> AirByteSize.text(context, bytes);
+            words.join = SpokenJoin.of(context);
             return words;
         }
     }
@@ -1083,7 +1086,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             final String holds = MediaAlbum.albumText(message.album.count, message.album.videos, words.album);
             return new TrayItem(head.id, (caption == null) ? holds : holds + "\n" + caption, "", "", time, false, false,
-                                rows, (caption == null) ? holds : holds + ", " + caption, null, false);
+                                rows, (caption == null) ? holds : holds + words.join.parts + caption, null,
+                                false);
         }
         final String fileName = AirFileEntry.directFileName(head);
         final String name = HelperFiletransfer.isVoiceMessage(head) ? words.voice
@@ -1098,7 +1102,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final boolean video = (mime != null) && mime.startsWith("video/");
         final String shown = (caption == null) ? named : caption;
         return new TrayItem(head.id, shown, "", "", time, false, false, rows,
-                            (video ? words.video : words.photo) + ", " + shown, head, video);
+                            (video ? words.video : words.photo) + words.join.parts + shown, head, video);
     }
 
     /** A text of ours as an entry, editable by the rules of the log; null for one without words. */
@@ -1298,11 +1302,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
         final StringBuilder spoken = new StringBuilder(spokenPresence.isEmpty() && spokenTimer.isEmpty()
                                                        ? s.name : NameRules.isolate(s.name));
+        final String stop = SpokenJoin.of(activity).sentences;
         for (final String part : new String[]{spokenPresence, spokenTimer})
         {
             if (!part.isEmpty())
             {
-                spoken.append(". ").append(part);
+                spoken.append(stop).append(part);
             }
         }
         setDescription(profileTap, spoken.toString());
@@ -1654,13 +1659,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             hintRow.setVisibility(visibility);
         }
         final StringBuilder spoken = new StringBuilder();
+        final SpokenJoin join = SpokenJoin.of(activity);
         if (hasHint)
         {
-            appendSentence(spoken, hint.getText().toString());
+            appendSentence(spoken, hint.getText().toString(), join);
         }
         if (hasCounter)
         {
-            appendSentence(spoken, counter.getText().toString());
+            appendSentence(spoken, counter.getText().toString(), join);
         }
         setDescription(hintRow, spoken.toString());
     }
@@ -1835,10 +1841,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         row.findViewById(R.id.air_tray_item_edit).setVisibility(item.editable ? View.VISIBLE : View.GONE);
 
         final StringBuilder spoken = new StringBuilder();
-        appendPart(spoken, (item.spoken != null) ? item.spoken : item.text);
-        appendPart(spoken, item.time);
-        appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT));
-        appendSentence(spoken, activity.getString(R.string.air_tray_item_hint));
+        final SpokenJoin join = SpokenJoin.of(activity);
+        appendPart(spoken, (item.spoken != null) ? item.spoken : item.text, join);
+        appendPart(spoken, item.time, join);
+        appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT), join);
+        appendSentence(spoken, activity.getString(R.string.air_tray_item_hint), join);
         setDescription(row, spoken.toString());
 
         // The same two actions without the dialog, as custom actions.
@@ -1952,7 +1959,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             trayChevron.setRotation(rotation);
         }
-        setDescription(trayHead, reasonShown ? title + ". " + reason : title);
+        setDescription(trayHead, reasonShown ? title + SpokenJoin.of(activity).sentences + reason : title);
         final String action = activity.getString(trayExpanded ? R.string.air_tray_collapse_hint
                                                               : R.string.air_tray_expand_hint);
         if (!action.equals(trayHeadAction))
@@ -2968,7 +2975,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final TextView key = dialogText(AirConversationModel.keyLines(publicKey, 4), R.style.TextAppearance_KQ_Mono,
                                         R.color.kq_ink);
         key.setTextDirection(View.TEXT_DIRECTION_LTR);
-        key.setContentDescription(activity.getString(R.string.air_dossier_key_title) + ": "
+        key.setContentDescription(activity.getString(R.string.air_dossier_key_title) + SpokenJoin.of(activity).label
                                   + TextUtils.join(" ", AirConversationModel.keyGroups(publicKey)));
         final LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -3513,7 +3520,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    private static void appendSentence(final StringBuilder sentence, final String part)
+    static void appendSentence(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -3521,12 +3528,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         if (sentence.length() > 0)
         {
-            sentence.append(". ");
+            sentence.append(join.sentences);
         }
         sentence.append(part);
     }
 
-    private static void appendPart(final StringBuilder sentence, final String part)
+    private static void appendPart(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -3534,7 +3541,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         if (sentence.length() > 0)
         {
-            sentence.append(", ");
+            sentence.append(join.parts);
         }
         sentence.append(part);
     }

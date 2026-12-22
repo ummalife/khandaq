@@ -807,4 +807,7 @@
     <string name="air_edit_history_original">النص الأصلي، %1$s</string>
     <string name="air_edit_history_gap">لم تُحفظ بعض النسخ بينهما.</string>
     <string name="air_edit_history_not_kept">لم تُحفظ النسخ السابقة من هذه الرسالة على هذا الجهاز.</string>
+    <string name="air_spoken_parts_format">%1$s، %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

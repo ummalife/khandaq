@@ -710,4 +710,7 @@
     <string name="air_edit_history_original">Asalin saƙon, %1$s</string>
     <string name="air_edit_history_gap">Ba a ajiye wasu sigogin da ke tsakani ba.</string>
     <string name="air_edit_history_not_kept">Ba a ajiye sigogin wannan saƙo na baya a wannan naʼura ba.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

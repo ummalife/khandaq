@@ -143,10 +143,11 @@ final class AirInviteRow
         note.setText(words);
         note.setTextColor(AirUi.color(context, kind == AirGroupModel.InviteNote.NONE ? R.color.kq_live
                                                                                       : R.color.kq_ink_3));
-        String spoken = words.isEmpty() ? candidate.name : candidate.name + ", " + words;
+        final String comma = SpokenJoin.of(context).parts;
+        String spoken = words.isEmpty() ? candidate.name : candidate.name + comma + words;
         if (dot && kind != AirGroupModel.InviteNote.NONE)
         {
-            spoken += ", " + context.getString(R.string.air_reach_live);
+            spoken += comma + context.getString(R.string.air_reach_live);
         }
         view.setContentDescription(spoken);
         return true;

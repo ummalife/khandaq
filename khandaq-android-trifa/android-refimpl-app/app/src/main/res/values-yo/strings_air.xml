@@ -696,4 +696,7 @@
     <string name="air_edit_history_original">Ìfiránṣẹ́ àkọ́kọ́, %1$s</string>
     <string name="air_edit_history_gap">A kò tọ́jú àwọn ẹ̀yà kan tó wà láàárín.</string>
     <string name="air_edit_history_not_kept">A kò tọ́jú àwọn ẹ̀yà ìṣáájú ti ìfiránṣẹ́ yìí sórí ẹ̀rọ yìí.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

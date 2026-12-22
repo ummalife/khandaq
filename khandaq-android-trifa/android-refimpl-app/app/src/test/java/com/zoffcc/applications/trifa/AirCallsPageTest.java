@@ -166,8 +166,8 @@ public class AirCallsPageTest
         // One node for TalkBack per row: its parts are hidden, the row says "name, words, length, time".
         assertTrue(row.contains("android:importantForAccessibility=\"noHideDescendants\""));
         final String java = read(JAVA + "AirCallsPage.java");
-        assertTrue(java.contains("itemView.setContentDescription(AirCallHistory.spoken(chat.title, meta, metaLength,"
-                                 + " clock));"));
+        assertTrue(ChatPinsTest.bare(java).contains("itemView.setContentDescription(AirCallHistory.spoken(chat.title,"
+                                                    + "meta,metaLength,clock,SpokenJoin.of(context)));"));
         assertTrue(java.contains("AirUi.markAsButton(view);"));
         // A tap on a row opens the conversation, nothing else: no call is started from a row.
         assertTrue(java.contains("FriendListHolder.show_messagelist_acticvity_for_friend(v.getContext(), key);"));

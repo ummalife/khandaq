@@ -724,4 +724,7 @@
     <string name="air_edit_history_original">Version d’origine, %1$s</string>
     <string name="air_edit_history_gap">Certaines versions intermédiaires n’ont pas été conservées.</string>
     <string name="air_edit_history_not_kept">Les versions antérieures de ce message n’ont pas été conservées sur cet appareil.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s : %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

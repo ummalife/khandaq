@@ -414,7 +414,8 @@ final class AirTabBar extends ViewGroup
                                     res.getDimensionPixelSize(R.dimen.air_tabs_icon));
             // The pill is a picture TalkBack leaves out; the tab says the offer.
             pill.setContentDescription(null);
-            setContentDescription(offer == null ? null : label.getText() + ". " + offer);
+            setContentDescription(offer == null ? null
+                                                : label.getText() + SpokenJoin.of(getContext()).sentences + offer);
             offered = offer != null;
             showLabelDot();
         }

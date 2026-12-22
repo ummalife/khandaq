@@ -160,8 +160,10 @@ public class MediaSendPreviewLookTest
         assertInOrder(show, "finalStringlabel=(known==null)?null:MediaAlbum.videoLength(known);",
                       "finalbooleanshown=(label!=null)&&lengthFits(plate,label,gap,holder.itemView);",
                       "plate.setText(shown?label:null);", "plate.setCompoundDrawablePadding(shown?gap:0);",
+                      "finalSpokenJoinjoin=SpokenJoin.of(context);",
                       "holder.itemView.setContentDescription(MediaAlbumPlates.spoken(context.getString("
-                      + "R.string.media_label_video),label)+\",\"+context.getString(R.string.album_move_item));",
+                      + "R.string.media_label_video),label,join)+join.parts"
+                      + "+context.getString(R.string.album_move_item));",
                       "if((known!=null)||!reading.add(key)){return;}", "LENGTHS.execute(()->{",
                       "lengths.put(key,lengthOf(app,uri));", "activity.runOnUiThread(()->{",
                       "notifyItemChanged(at,PAYLOAD_LENGTH);");

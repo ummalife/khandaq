@@ -738,4 +738,7 @@
     <string name="air_edit_history_original">Оригінал, %1$s</string>
     <string name="air_edit_history_gap">Частина проміжних версій не збереглася.</string>
     <string name="air_edit_history_not_kept">Попередні версії цього повідомлення на цьому пристрої не збереглися.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

@@ -1031,8 +1031,9 @@ public class MediaSendPreviewActivity extends KqActivity
             plate.setText(shown ? label : null);
             // The glyph alone sits in the middle of its plate: no gap after it.
             plate.setCompoundDrawablePadding(shown ? gap : 0);
+            final SpokenJoin join = SpokenJoin.of(context);
             holder.itemView.setContentDescription(MediaAlbumPlates.spoken(
-                    context.getString(R.string.media_label_video), label) + ", "
+                    context.getString(R.string.media_label_video), label, join) + join.parts
                                                   + context.getString(R.string.album_move_item));
             if ((known != null) || !reading.add(key))
             {

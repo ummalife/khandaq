@@ -2419,6 +2419,7 @@
   "Video call": "Chamada de vídeo",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "As chamadas de vídeo são codificadas pelo próprio chip de vídeo do celular, e não pelo Khandaq. Isso economiza bateria, mas em alguns celulares a imagem se desfaz.",
   "Video device": "Dispositivo de vídeo",
+  "Video downloaded": "Vídeo baixado",
   "Video is too long (max 10 minutes).": "O vídeo é longo demais (máx. 10 minutos).",
   "Video message": "Mensagem de vídeo",
   "Video message, {1}": "Mensagem de vídeo, {1}",

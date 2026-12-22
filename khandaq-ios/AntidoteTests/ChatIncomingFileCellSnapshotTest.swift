@@ -218,12 +218,13 @@ private extension ChatIncomingFileCellSnapshotTest {
         return model
     }
 
-    /// DIAG (35b, the pictures before): a video that is here as master's chat draws it: Play and its length come with
-    /// its frame alone.
+    /// A video that is here as the chat draws it (ChatPrivateController.maybeLoadImageForCellAtPath): Play at once, and
+    /// its frame and its length once they are read, where they can be.
     func verifyVideo(_ model: ChatGenericFileCellModel, frame: UIImage?, file: StaticString = #filePath, line: UInt = #line) {
         verifyRow({
             let cell = ChatIncomingFileCell()
             cell.setupWithTheme(theme, model: model)
+            cell.setVideoPlayOverlay()
             if let frame = frame {
                 cell.setButtonImage(frame)
                 cell.setVideoPlayOverlay()

@@ -509,13 +509,32 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
 - **The tile.** Such a file is drawn as media from its offer on, never as a file row: a box as wide as a picture of
   the chat (docs/MEDIA-BOX.md), 4:3 for a photo and 16:9 for a video until its shape is known (vectors: `fileKind`,
   `box`), on the plate of a picture, with one mark in its middle: a play mark for a video and a picture mark for a
-  photo while it waits for a tap, the share that came while it comes, and the mark of Download again once it stopped. Its size, and while it comes
-  how much is left, stand under the box as for any picture under way. Its caption folds under it as under a picture.
-- **The tap** on the box does what the first action of the entry does: Accept (or Show in Khandaq Community, where the
-  box shows nothing of the file before that tap), Cancel while it comes, Download again once it stopped; once it is
-  here, it opens, as a picture does.
-- **Its picture and its length** come once its bytes are here, as today. Before that a file of a group may bring a
-  poster, its shape and its length in the tail of its BEGIN (section 11.3); a file of a person brings none.
+  photo while it waits for a tap (to be accepted, or to go on after a pause), the share that came while it comes or
+  waits for its connection, and the mark of Download again once it stopped. The mark is light on the media shade, the
+  size of a control (36), as on a cell of an album. Its size, and while it comes how much is left, stand under the box
+  as for any picture under way. Its caption folds under it as under a picture.
+- **The tap** on the box (task 35b, 22.12.2026) starts the file, goes on with it or asks for it again, as the first of
+  these actions its entry offers: Accept (or Show in Khandaq Community, where the box shows nothing of the file before
+  that tap), Resume once it was paused, Download again once it stopped. It never pauses, cancels or declines it: the
+  buttons of its row do (a tap on a box under way cancelled it until then). Nothing opens by itself once all the
+  bytes of a video are here: a player that took the screen then would change it under what the person does meanwhile,
+  as typing or scrolling (WCAG 3.2.1, 3.2.5). Its box shows its picture and Play, and a tap opens it, as a picture
+  does. A screen reader hears "Video downloaded", after what it is saying and never over it, when a video the person
+  asked for (the tap on its box, or Accept, Resume or Download again of its row) is all here while its bubble is on
+  the screen; a video that stops coming is asked for no more, and one that comes while its bubble is not on the
+  screen is not said.
+- **Its picture and its length** come once its bytes are here. The picture of a video (the owner's screenshot of
+  22.12.2026, task 35b) is the first of these frames that is not blank: its first frame; the frame at 1 s, or the first
+  after it; its middle, when it is longer than 2 s. A frame is blank when it is nearly one colour: the standard
+  deviation of its brightness (0.299 R + 0.587 G + 0.114 B, from 0 to 255) over a copy of it 32 pixels a side is under
+  6. When all of them are blank the first is its picture (a video of one colour shows that colour); when none can be
+  read its box stays the plate of a video with Play, and a tap opens it in the player all the same. Measured: the
+  owner's video, a screen recording that opened on a page still loading (a light ground, a scroll bar, two grey lines),
+  has a spread of about 2 at its start; a street at night about 30; an even sky, its blue a little deeper at the top
+  than at the horizon, about 11. Play stands in the middle of a video that is here, over its picture or on its plate,
+  as the mark before its bytes does: light on the media shade, so that a light picture does not hide it. Before its
+  bytes a file of a group may bring a poster, its shape and its length in the tail of its BEGIN (section 11.3); a file
+  of a person brings none.
 
 ### 11.2 Why it stopped
 

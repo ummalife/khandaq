@@ -8565,6 +8565,76 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(offline.contains(String(localized: "air_file_failed_incoming")), "\(offline)")
     }
 
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a member's video tapped while it comes shows the ring of what
+    /// came and is not stopped by the tap. Once all its bytes are here nothing opens by itself: a screen reader hears
+    /// "Video downloaded", once, its bubble being on the screen; a tap on it opens the gallery.
+    func testAVideoAskedForWhileItComesIsSaidToBeHereAndOpensOnItsTap() throws {
+        let saved = TheirVideosAskedFor.announce
+        let heard = HeardWords()
+        TheirVideosAskedFor.announce = { heard.words.append($0) }
+        defer {
+            TheirVideosAskedFor.announce = saved
+        }
+        let (chat, realmManager) = try group()
+        let video = try storeTheirs("lesson.mp4", type: .loading, progress: 0.3, at: lastRead - 60, in: chat, realmManager)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.6)
+        screen.viewDidAppear(false)
+        settle(for: 0.3)
+
+        let table = try XCTUnwrap(screen.tableView)
+        let at = IndexPath(row: try row(of: video, in: screen).display, section: 0)
+        let coming = try XCTUnwrap(screen.tableView(table, cellForRowAt: at) as? ChatGenericFileCell)
+        XCTAssertEqual(coming.boxMarkShown.ring ?? -1, 0.3, accuracy: 0.001, "the box of a video on its way shows no ring")
+        coming.loadingViewPressed()
+        settle(for: 0.3)
+        XCTAssertEqual(video.messageFile?.fileType, .loading, "the tap stopped the video")
+
+        // Its bytes where the file is kept, and its end.
+        let path = try XCTUnwrap(video.messageFile?.filePath())
+        let folder = (path as NSString).deletingLastPathComponent
+        defer {
+            try? FileManager.default.removeItem(atPath: folder)
+            let tests = (folder as NSString).deletingLastPathComponent
+            if (try? FileManager.default.contentsOfDirectory(atPath: tests))?.isEmpty == true {
+                try? FileManager.default.removeItem(atPath: tests)
+            }
+        }
+        try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: nil)
+        try Data(repeating: 0x25, count: 4_000).write(to: URL(fileURLWithPath: path))
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        video.messageFile?.fileType = .ready
+        video.messageFile?.groupTransferProgress = 1
+        try realm.commitWriteTransaction()
+
+        for _ in 0..<30 where heard.words.isEmpty {
+            settle(for: 0.1)
+        }
+        settle(for: 0.5)
+        XCTAssertEqual(heard.words, [String(localized: "air_file_video_downloaded")], "not said once")
+        XCTAssertNil(screen.navigationController?.presentedViewController ?? screen.presentedViewController,
+                     "the video opened by itself")
+
+        // The tap opens it. The viewer comes up with an animation: it is waited for whole, and taken down whole while
+        // the managers of the test are here (as in testTheViewerOnAnItemOfOursThatFailedSendsItAgain).
+        let hereAt = IndexPath(row: try row(of: video, in: screen).display, section: 0)
+        let here = try XCTUnwrap(screen.tableView(table, cellForRowAt: hereAt) as? ChatGenericFileCell)
+        here.loadingViewPressed()
+        var presented: UIViewController?
+        for _ in 0..<100 where !(presented is MediaGalleryViewController && presented?.isBeingPresented == false) {
+            settle(for: 0.1)
+            presented = screen.navigationController?.presentedViewController ?? screen.presentedViewController
+        }
+        let gallery = try XCTUnwrap(presented as? MediaGalleryViewController,
+                                    "a tap on the video that is here did not open it: \(String(describing: presented))")
+        let gone = expectation(description: "the viewer is gone and the screen is shown again")
+        gallery.dismiss(animated: false) {
+            gone.fulfill()
+        }
+        wait(for: [gone], timeout: 10)
+    }
+
     /// With TEST_RUNNER_CAPTION_SHOTS set to a folder, pictures for the eyes: a video of 155 MB a member sent from a
     /// computer, on its way, then stopped while its sender is away, in a group.
     func testShotsOfAVideoFromAComputer() throws {

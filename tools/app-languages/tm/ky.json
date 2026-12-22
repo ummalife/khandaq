@@ -2371,6 +2371,7 @@
   "Video call": "Видео чалуу",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "Видео чалуулар Khandaq эмес, телефондун өз видео чиби менен коддолот. Бул батареяны үнөмдөйт, бирок айрым телефондордо сүрөт бузулат.",
   "Video device": "Видео түзмөгү",
+  "Video downloaded": "Видео жүктөлүп алынды",
   "Video is too long (max 10 minutes).": "Видео өтө узун (эң көп 10 мүнөт).",
   "Video message": "Видео билдирүү",
   "Video message, {1}": "Видео билдирүү, {1}",

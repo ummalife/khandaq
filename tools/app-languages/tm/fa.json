@@ -2366,6 +2366,7 @@
   "Video call": "تماس تصویری",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "تماس‌های تصویری به‌جای Khandaq با تراشهٔ ویدیوی خود گوشی کدگذاری می‌شوند. این کار در مصرف باتری صرفه‌جویی می‌کند، اما در برخی گوشی‌ها تصویر به‌هم می‌ریزد.",
   "Video device": "دستگاه ویدیو",
+  "Video downloaded": "ویدیو دانلود شد",
   "Video is too long (max 10 minutes).": "ویدیو خیلی طولانی است (حداکثر 10 دقیقه).",
   "Video message": "پیام ویدیویی",
   "Video message, {1}": "پیام ویدیویی، {1}",

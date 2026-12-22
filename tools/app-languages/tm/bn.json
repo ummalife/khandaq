@@ -2364,6 +2364,7 @@
   "Video call": "ভিডিও কল",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "ভিডিও কল Khandaq-এর বদলে ফোনের নিজস্ব ভিডিও চিপ দিয়ে এনকোড হয়। এতে ব্যাটারি বাঁচে, তবে কিছু ফোনে ছবি ভেঙে যায়।",
   "Video device": "ভিডিও ডিভাইস",
+  "Video downloaded": "ভিডিও ডাউনলোড হয়েছে",
   "Video is too long (max 10 minutes).": "ভিডিওটি অনেক লম্বা (সর্বোচ্চ 10 মিনিট)।",
   "Video message": "ভিডিও মেসেজ",
   "Video message, {1}": "ভিডিও মেসেজ, {1}",

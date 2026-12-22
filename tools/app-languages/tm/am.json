@@ -2366,6 +2366,7 @@
   "Video call": "የቪዲዮ ጥሪ",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "የቪዲዮ ጥሪዎች በKhandaq ፋንታ በስልኩ የራሱ የቪዲዮ ቺፕ ይቀየራሉ። ይህ ባትሪ ይቆጥባል፣ ነገር ግን በአንዳንድ ስልኮች ላይ ምስሉ ይበታተናል።",
   "Video device": "የቪዲዮ መሣሪያ",
+  "Video downloaded": "ቪዲዮው ወርዷል",
   "Video is too long (max 10 minutes).": "ቪዲዮው በጣም ረጅም ነው (ከፍተኛው 10 ደቂቃ)።",
   "Video message": "የቪዲዮ መልእክት",
   "Video message, {1}": "የቪዲዮ መልእክት፣ {1}",

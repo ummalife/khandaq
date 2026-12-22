@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import UIKit
+import SnapKit
 
 /// A file, a photo or a video, or a voice note as an entry of the log (redesign stage 3, E8): a bubble as that of a text
 /// (AirBubbleEntry) with the attachment in it. The preview of a photo or a video fills the bubble with the caption under
@@ -37,6 +38,11 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var placeholder: LargeFileRules.TheirFileKind?
     private var stoppedNote: LargeFileRules.StoppedNote?
     private var preparingNote: String?
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the one mark in the middle of the box of a photo or a video
+    /// (refreshBoxMark), light on the media shade as the marks of an album's cells and of the gallery's tiles.
+    private let boxMark = ChatGalleryMarkView(onMedia: true)
+    /// The box is of a video that is here: Play stands over its frame, or on its plate where none could be read.
+    private var playsVideo = false
 
     /// The way the file goes; ChatOutgoingFileCell says false.
     var isIncoming: Bool {
@@ -136,10 +142,17 @@ class ChatGenericFileCell: ChatMovableDateCell {
         showAttachment()
     }
 
-    /// A video: the play mark in the middle of its preview.
+    /// A video that is here: Play in the middle of its box, over its frame, or on its plate where no frame can be read
+    /// (KHANDAQ 35b; it was an outline drawn in white alone, which a light frame hid).
     func setVideoPlayOverlay() {
-        loadingView.centerImageView.image = UIImage.templateNamed("chat-file-play-big")
-        loadingView.centerImageView.tintColor = KQColor.fixedWhite
+        loadingView.centerImageView.image = nil
+        playsVideo = true
+        refreshBoxMark()
+    }
+
+    /// What the mark in the middle of the box shows, for the tests: its symbol and the share of its ring, nil for none.
+    var boxMarkShown: (symbol: String?, ring: Float?) {
+        return boxMark.isHidden ? (nil, nil) : (boxMark.symbol, boxMark.ring)
     }
 
     /// A video: its length in the corner of its preview.
@@ -203,14 +216,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
         let drawsOwnAttachment = ownAttachmentSpokenText != nil
         showsPreview = previewSize != nil && !drawsOwnAttachment
         // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes: its box on
-        // the ground of a picture, with a picture mark or a play mark, and nothing of the file.
-        if showsPreview, let kind = placeholder {
-            loadingView.centerImageView.image = kind == .video
-                ? UIImage.templateNamed("chat-file-play-big")
-                : AirIcon.image("image")
-            loadingView.centerImageView.tintColor = KQColor.ink2
-            // KHANDAQ (task 24, D1, section 11.3): the poster its BEGIN sent, blurred under the mark in white, and the
-            // length of a video in its corner.
+        // the ground of a picture, with the mark of where its bytes are (refreshBoxMark), and nothing of the file.
+        if showsPreview, placeholder != nil {
+            // KHANDAQ (task 24, D1, section 11.3): the poster its BEGIN sent, blurred under the mark, and the length of a
+            // video in its corner.
             if let poster = fileModel.beforePoster {
                 loadingView.imageButton.imageView?.contentMode = .scaleAspectFill
                 loadingView.imageButton.imageView?.clipsToBounds = true
@@ -218,10 +227,12 @@ class ChatGenericFileCell: ChatMovableDateCell {
                 loadingView.imageButton.contentVerticalAlignment = .fill
                 // As drawn, never tinted as a template by the button.
                 loadingView.imageButton.setImage(poster.withRenderingMode(.alwaysOriginal), for: UIControlState())
-                loadingView.centerImageView.tintColor = KQColor.fixedWhite
             }
             setVideoDurationLabel(fileModel.beforeLength ?? "")
         }
+        // A video's Play comes with its box once the chat knows it is one (setVideoPlayOverlay).
+        playsVideo = false
+        refreshBoxMark()
 
         // The file row: the whole row for a file, the transfer alone under a preview or a voice note.
         let showsHead = previewSize == nil && !isVoice
@@ -326,8 +337,39 @@ class ChatGenericFileCell: ChatMovableDateCell {
         if fileRow.updateProgress(share, note: shown) {
             measureRowAgain()
         }
+        // KHANDAQ (35b): the ring of the box of one of theirs before its bytes follows the bar.
+        if placeholder != nil {
+            refreshBoxMark()
+        }
         refreshSpokenText()
     }
+
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the one mark in the middle of the box of a photo or a video.
+    /// Before its bytes: Play for a video and a picture for a photo while it waits for a tap (to be accepted, or to go on
+    /// after a pause), the ring of the share that came while it comes or waits for its connection to go on, Download
+    /// again once it stopped. A video that is here: Play, over its frame or on its plate. Nothing on a photo that is
+    /// here, nor on what is not shown as a picture.
+    private func refreshBoxMark() {
+        guard showsPreview else {
+            boxMark.show(symbol: nil, ring: nil)
+            return
+        }
+        if let kind = placeholder, state != .done {
+            switch state {
+                case .loading, .waitingConnection:
+                    boxMark.show(symbol: nil, ring: fileModel?.transferProgress ?? 0)
+                case .cancelled where retryHandle != nil:
+                    boxMark.show(.stopped, progress: 0)
+                default:
+                    boxMark.show(symbol: kind == .video ? ChatGenericFileCell.playSymbol : "photo", ring: nil)
+            }
+            return
+        }
+        boxMark.show(symbol: playsVideo ? ChatGenericFileCell.playSymbol : nil, ring: nil)
+    }
+
+    /// The symbol of Play in the box of a video, as an album's cell has it.
+    static let playSymbol = "play.fill"
 
     /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the line "Keep Khandaq open until the file is sent" came
     /// under the file or went: the table measures the row again, without animation, and only while it holds the rows
@@ -387,6 +429,13 @@ class ChatGenericFileCell: ChatMovableDateCell {
         // The length of a video, on the plate the time of a picture has, in its top start corner.
         videoBadge.isHidden = true
         loadingView.addSubview(videoBadge)
+        // KHANDAQ (35b): the mark in the middle of the box; the tap goes through it to the box.
+        boxMark.isHidden = true
+        loadingView.addSubview(boxMark)
+        boxMark.snp.makeConstraints {
+            $0.center.equalTo(loadingView)
+            $0.size.equalTo(KQSize.control)
+        }
 
         fileRow = AirFileRowView()
         fileRow.onAction = { [weak self] action in
@@ -496,14 +545,30 @@ class ChatGenericFileCell: ChatMovableDateCell {
     /// A tap on the preview: open it once it is here.
     func loadingViewPressed() {
         guard state == .done else {
-            // KHANDAQ (task 24, section 11.1): the box of one not here does what the first action of its entry does.
-            if placeholder != nil, let first = entryText(progress: fileModel?.transferProgress ?? 0).actions.first {
-                perform(first)
+            // KHANDAQ (task 24, 35b, docs/LARGE-FILES.md section 11.1): the box of one of theirs not here starts it, goes
+            // on with it or asks for it again, as its entry's Accept (Show), Resume or Download again does; it never
+            // pauses, cancels or declines it, which its row's buttons do.
+            guard let kind = placeholder else {
+                return
+            }
+            let actions = entryText(progress: fileModel?.transferProgress ?? 0).actions
+            if let start = actions.first(where: ChatGenericFileCell.boxTapActions.contains) {
+                perform(start)
+            }
+            else if kind == .video, state == .loading || state == .waitingConnection {
+                // A tap on a video on its way asks for it too: a screen reader hears when it is here.
+                fileModel?.askedForHandle?()
             }
             return
         }
         openHandle?()
     }
+
+    /// What a tap on the box of a photo or a video of theirs before its bytes may do (section 11.1).
+    static let boxTapActions: Set<AirFileAction> = [.show, .accept, .resume, .retry]
+
+    /// The actions that ask for a video of theirs before its bytes (section 11.1): a screen reader hears once it is here.
+    static let askActions: Set<AirFileAction> = [.accept, .resume, .retry]
 
     /// A tap on the row of a file: open it once it is here; a voice note plays from its own button.
     @objc func fileRowTapped() {
@@ -668,6 +733,10 @@ private extension ChatGenericFileCell {
     }
 
     func perform(_ action: AirFileAction) {
+        // KHANDAQ (35b, section 11.1): from the box, the row or a screen reader's action alike.
+        if placeholder == .video, ChatGenericFileCell.askActions.contains(action) {
+            fileModel?.askedForHandle?()
+        }
         switch action {
             case .accept, .show:
                 startLoadingHandle?()

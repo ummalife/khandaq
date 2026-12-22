@@ -120,6 +120,10 @@ final class ChatGalleryMarkView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// What the mark shows, for the tests: the symbol in its disc, the share of its ring; nil for none.
+    private(set) var symbol: String?
+    private(set) var ring: Float?
+
     /// Shows the mark of `state`; nothing for an item that is here.
     func show(_ state: ChatGallery.State, progress: Float) {
         let symbol: String?
@@ -131,19 +135,33 @@ final class ChatGalleryMarkView: UIView {
             case .unshown:
                 symbol = "eye"
         }
-        moves = state == .coming || state == .preparing
+        let comes = state == .coming || state == .preparing
+        show(symbol: symbol, ring: comes ? progress : nil, shown: state != .here)
+    }
+
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a mark of the box of a photo or a video in the log: the symbol
+    /// `symbol` in the disc (Play, a picture, Download again), or the ring of the share `ring` that came; nothing with
+    /// neither.
+    func show(symbol: String?, ring: Float?) {
+        show(symbol: symbol, ring: ring, shown: symbol != nil || ring != nil)
+    }
+
+    private func show(symbol: String?, ring: Float?, shown: Bool) {
+        self.symbol = shown ? symbol : nil
+        self.ring = shown ? ring.map { max(0, min(1, $0)) } : nil
+        moves = ring != nil
         track.isHidden = !moves
         fill.isHidden = !moves
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        fill.strokeEnd = CGFloat(max(0, min(1, progress)))
+        fill.strokeEnd = CGFloat(max(0, min(1, ring ?? 0)))
         CATransaction.commit()
         disc.image = symbol.flatMap {
             UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
         }
         // Over a picture the disc of the media shade stands under every mark, the ring of the progress in it.
-        disc.isHidden = state == .here || (symbol == nil && !onMedia)
-        isHidden = state == .here
+        disc.isHidden = !shown || (symbol == nil && !onMedia)
+        isHidden = !shown
         setNeedsLayout()
     }
 

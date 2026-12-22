@@ -2491,6 +2491,7 @@
   "Video call": "视频通话",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "视频通话时由手机自带的视频芯片压缩画面，而不是由 Khandaq。这样更省电，但在部分手机上画面会碎裂。",
   "Video device": "视频设备",
+  "Video downloaded": "视频已下载",
   "Video is too long (max 10 minutes).": "视频太长（最长 10 分钟）。",
   "Video message": "视频消息",
   "Video message, {1}": "视频消息，{1}",

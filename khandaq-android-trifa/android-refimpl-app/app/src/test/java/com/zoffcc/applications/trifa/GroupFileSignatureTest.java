@@ -10,6 +10,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
@@ -51,29 +52,29 @@ import static org.junit.Assert.assertTrue;
 public class GroupFileSignatureTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
-    private static final String GROUP = "5d3b7e7f4a1c2b9e8d0f6a5c4b3a29181716151413121110a0b0c0d0e0f00102";
-    private static final String AUTHOR = "A1".repeat(32);
-    private static final String OTHER = "B2".repeat(32);
-    private static final String SELF = "0E".repeat(32);
+    static final String GROUP = "5d3b7e7f4a1c2b9e8d0f6a5c4b3a29181716151413121110a0b0c0d0e0f00102";
+    static final String AUTHOR = "A1".repeat(32);
+    static final String OTHER = "B2".repeat(32);
+    static final String SELF = "0E".repeat(32);
     /** The DER of an X.509 Ed25519 public key, before its 32 bytes (RFC 8410). */
     private static final byte[] X509_PREFIX = {0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00};
     private static final long NOW = 1_766_400_100_000L;
 
     // ---- the inputs of ngc_histsync_vectors.py ----
-    private static final byte[] GROUP_A = range(0, 32);
+    static final byte[] GROUP_A = range(0, 32);
     private static final byte[] GROUP_B = filled(32, 0xff);
-    private static final byte[] AUTHOR_A = filled(32, 0xaa);
+    static final byte[] AUTHOR_A = filled(32, 0xaa);
     private static final byte[] AUTHOR_B = new byte[32];
-    private static final byte[] FILE_ID = fileId();
-    private static final byte[] PHOTO = photo();
+    static final byte[] FILE_ID = fileId();
+    static final byte[] PHOTO = photo();
     private static final byte[] VOICE = "voice ".repeat(100).getBytes(StandardCharsets.US_ASCII);
     private static final byte[] POSTER = concat(new byte[]{(byte) 0xff, (byte) 0xd8},
                                                 "poster".getBytes(StandardCharsets.US_ASCII),
                                                 new byte[]{(byte) 0xff, (byte) 0xd9});
-    private static final byte[] PHOTO_TAIL = posterTail(0x01, 1200, 1600, 0, POSTER);
-    private static final byte[] VIDEO_TAIL = posterTail(0x02, 1920, 1080, 15_000, POSTER);
-    private static final long FILE_TS = 1_766_400_000L;
-    private static final byte[] SIG_PATTERN = range(0x40, 0x80);
+    static final byte[] PHOTO_TAIL = posterTail(0x01, 1200, 1600, 0, POSTER);
+    static final byte[] VIDEO_TAIL = posterTail(0x02, 1920, 1080, 15_000, POSTER);
+    static final long FILE_TS = 1_766_400_000L;
+    static final byte[] SIG_PATTERN = range(0x40, 0x80);
 
     private KeyPair authorPair;
     private KeyPair selfPair;
@@ -143,6 +144,12 @@ public class GroupFileSignatureTest
             public byte[] sign(final String groupId, final byte[] preimage)
             {
                 return jdkSign(selfPair, preimage);
+            }
+
+            @Override
+            public byte[] oursHsk(final String groupId)
+            {
+                return GROUP.equalsIgnoreCase(groupId) ? raw(selfPair) : null;
             }
 
             @Override
@@ -707,7 +714,72 @@ public class GroupFileSignatureTest
                       "insert_into_group_message_db(m,");
     }
 
+    @Test
+    public void a_file_of_ours_is_hashed_and_signed_on_a_thread_of_its_send_never_on_the_main_thread()
+    {
+        // forOurBegin reads the whole file the first time (up to 200 MiB): only PacedSend.begin calls it, PacedSend is
+        // private to NgcGroupFileTransfer, and its begin runs only in the two senders, which run only on the workers
+        // of a send (SEND_EXECUTOR or RESEND_EXECUTOR), a resend and the answer to a REQUEST too. A 01 11 is signed
+        // in send_group_image, which runs only on SMALL_SEND_EXECUTOR. Across all sources the text is only stripped of
+        // its blanks, comments too: a "/*" in a string of another file would hide what follows it from bare().
+        final String all = mainSources().replaceAll("\\s+", "");
+        assertEquals(2, count(all, "forOurBegin("));
+        assertEquals(1, count(all, "GroupFileSignature.forOurBegin(g,beginPkt);"));
+        assertEquals(2, count(all, "forOurSingle("));
+        assertEquals(1, count(all, "GroupFileSignature.forOurSingle(g,data);"));
+        assertEquals(2, count(all, "send_group_image("));
+
+        final String source = read(JAVA + "NgcGroupFileTransfer.java");
+        final String transfer = bare(source);
+        assertTrue(transfer.contains("privatestaticfinalclassPacedSend{"));
+        assertTrue(bare(body(source, "private static final class PacedSend")).contains(
+                "intbegin(){fileSignature=GroupFileSignature.forOurBegin(g,beginPkt);"));
+        assertEquals(2, count(transfer, ".begin()"));
+        assertEquals(1, count(bare(body(source, "private static void sendChunkedFrom(")), "send.begin()"));
+        assertEquals(1, count(bare(body(source, "private static void sendGroupFileSelectiveOnWorker(")),
+                              "send.begin()"));
+        assertEquals(2, count(transfer, "sendChunkedFrom("));
+        assertEquals(1, count(bare(body(source, "private static void sendGroupFileChunkedOnWorker(")),
+                              "sendChunkedFrom(g,"));
+        assertEquals(2, count(transfer, "sendGroupFileSelectiveOnWorker("));
+        assertEquals(2, count(transfer, "sendGroupFileChunkedOnWorker("));
+        assertInOrder(transfer, "finalExecutorServiceexec=isUserSend?SEND_EXECUTOR:RESEND_EXECUTOR;",
+                      "exec.execute(()->{try{if(serveKey!=null){sendGroupFileSelectiveOnWorker(g,targetPeerId,"
+                      + "serveKey);}else{sendGroupFileChunkedOnWorker(g,targetPeerId);}}");
+        assertInOrder(transfer, "SMALL_SEND_EXECUTOR.execute(()->{try{",
+                      "HelperGroup.send_group_image(g);}finally{");
+    }
+
     // ---- values ----
+
+    /** Every source of the app's package, as one text. */
+    private static String mainSources()
+    {
+        File dir = new File(JAVA);
+        if (!dir.isDirectory())
+        {
+            dir = new File("app/" + JAVA);
+        }
+        final File[] files = dir.listFiles((d, name) -> name.endsWith(".java"));
+        assertNotNull(files);
+        assertTrue(files.length > 100);
+        final StringBuilder all = new StringBuilder();
+        for (final File f : files)
+        {
+            all.append(read(JAVA + f.getName())).append('\n');
+        }
+        return all.toString();
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length()))
+        {
+            n++;
+        }
+        return n;
+    }
 
     private void take(final String from, final long ts, final byte[] sha256, final byte[] sig, final long nowMs)
     {
@@ -765,8 +837,8 @@ public class GroupFileSignatureTest
     }
 
     /** A BEGIN of v1 as docs/LARGE-FILES.md lays it out: 315 bytes, the tail after them. */
-    private static byte[] begin(final byte[] fileId, final long created, final byte[] name, final long size,
-                                final byte[] tail)
+    static byte[] begin(final byte[] fileId, final long created, final byte[] name, final long size,
+                        final byte[] tail)
     {
         final ByteBuffer b = ByteBuffer.allocate(315 + tail.length);
         b.put(NgcHistSigParser.MAGIC).put((byte) 0x01).put((byte) 0x12).put(fileId).putInt((int) created);
@@ -776,7 +848,7 @@ public class GroupFileSignatureTest
     }
 
     /** A 01 11: 299 bytes and the file's bytes after them. */
-    private static byte[] single(final byte[] fileId, final long created, final byte[] name, final byte[] bytes)
+    static byte[] single(final byte[] fileId, final long created, final byte[] name, final byte[] bytes)
     {
         final ByteBuffer b = ByteBuffer.allocate(299 + bytes.length);
         b.put(NgcHistSigParser.MAGIC).put((byte) 0x01).put((byte) 0x11).put(fileId).putInt((int) created);
@@ -851,12 +923,12 @@ public class GroupFileSignatureTest
         return out.toByteArray();
     }
 
-    private static byte[] utf8(final String s)
+    static byte[] utf8(final String s)
     {
         return s.getBytes(StandardCharsets.UTF_8);
     }
 
-    private static byte[] sha256(final byte[] data)
+    static byte[] sha256(final byte[] data)
     {
         try
         {
@@ -868,19 +940,19 @@ public class GroupFileSignatureTest
         }
     }
 
-    private static String hex(final byte[] data)
+    static String hex(final byte[] data)
     {
         return NgcHskStore.toHex(data);
     }
 
     /** The 32 bytes of a JDK Ed25519 public key, as libsodium and the wire hold it. */
-    private static byte[] raw(final KeyPair pair)
+    static byte[] raw(final KeyPair pair)
     {
         final byte[] encoded = pair.getPublic().getEncoded();
         return Arrays.copyOfRange(encoded, encoded.length - 32, encoded.length);
     }
 
-    private static byte[] jdkSign(final KeyPair pair, final byte[] message)
+    static byte[] jdkSign(final KeyPair pair, final byte[] message)
     {
         try
         {
@@ -895,7 +967,7 @@ public class GroupFileSignatureTest
         }
     }
 
-    private static boolean jdkVerify(final byte[] rawPublicKey, final byte[] message, final byte[] signature)
+    static boolean jdkVerify(final byte[] rawPublicKey, final byte[] message, final byte[] signature)
     {
         try
         {

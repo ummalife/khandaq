@@ -150,6 +150,10 @@ final class GroupFileSignature
         @Nullable
         byte[] sign(String groupId, byte[] preimage);
 
+        /** Our history-signing key in the group, its public half, or null. */
+        @Nullable
+        byte[] oursHsk(String groupId);
+
         /** The history-signing key a member announced in the group, as this device learned it live, or null. */
         @Nullable
         byte[] theirs(String groupId, String memberKey);
@@ -243,6 +247,19 @@ final class GroupFileSignature
             }
             final byte[] sig = new byte[NgcHistSigParser.SIGNATURE_SIZE];
             return MainActivity.khandaq_ed25519_sign(preimage, preimage.length, hsk.sec, sig) == 0 ? sig : null;
+        }
+
+        @Nullable
+        @Override
+        public byte[] oursHsk(final String groupId)
+        {
+            final String selfToxPub = NgcHskStore.toxPubFromToxId(MainActivity.get_my_toxid());
+            if (selfToxPub == null)
+            {
+                return null;
+            }
+            final NgcHskStore.Hsk hsk = NgcHskStore.ensureKeypair(selfToxPub, groupId);
+            return (hsk == null) ? null : hsk.pub;
         }
 
         @Nullable
@@ -342,22 +359,39 @@ final class GroupFileSignature
                            @Nullable final byte[] fileSha256, @Nullable final byte[] name,
                            @Nullable final byte[] tail)
     {
+        if (tail == null || tail.length > MAX_TAIL)
+        {
+            return null;
+        }
+        return preimageOfTailHash(groupId, authorPub, fileId, ts, size, fileSha256, name,
+                                  NgcHistSig.sha256Public(tail));
+    }
+
+    /**
+     * The same from the hash of the tail, as a record (02 53) carries it: a record that withholds its tail, and the row
+     * of a file whose tail is no longer kept.
+     */
+    @Nullable
+    static byte[] preimageOfTailHash(@Nullable final byte[] groupId, @Nullable final byte[] authorPub,
+                                     @Nullable final byte[] fileId, final long ts, final long size,
+                                     @Nullable final byte[] fileSha256, @Nullable final byte[] name,
+                                     @Nullable final byte[] tailSha256)
+    {
         if (groupId == null || groupId.length != NgcHistSig.GROUP_ID_SIZE || authorPub == null
             || authorPub.length != NgcHistSig.PUBKEY_SIZE || fileId == null || fileId.length != FILE_ID_SIZE
             || fileSha256 == null || fileSha256.length != SHA256_SIZE || name == null || name.length > NAME_FIELD
-            || tail == null || tail.length > MAX_TAIL)
+            || tailSha256 == null || tailSha256.length != SHA256_SIZE)
         {
             return null;
         }
         final byte[] nameHash = NgcHistSig.sha256Public(name);
-        final byte[] tailHash = NgcHistSig.sha256Public(tail);
-        if (nameHash == null || tailHash == null)
+        if (nameHash == null)
         {
             return null;
         }
         final ByteBuffer b = ByteBuffer.allocate(PREIMAGE_LENGTH);
         b.put(DOMAIN).put(groupId).put(authorPub).put(fileId).putLong(ts).putLong(size).put(fileSha256);
-        b.put(nameHash).put(tailHash);
+        b.put(nameHash).put(tailSha256);
         return b.array();
     }
 
@@ -712,6 +746,46 @@ final class GroupFileSignature
         catch (Exception e)
         {
             Log.i(TAG, "afterComplete:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * Whether the signature a file row keeps verifies over the row and {@code name}, with the key of its author: ours,
+     * or the one this device learned live of the member. A record carries only a signature that does (rule 4): every
+     * member that knows the author's key drops a record whose signature does not, and the name a row keeps can differ
+     * from the bytes signed (a name cut at 255 bytes, or read with a byte that is not UTF-8).
+     */
+    static boolean verifiesRow(@Nullable final String groupId, @Nullable final GroupMessage row,
+                               @Nullable final byte[] name)
+    {
+        try
+        {
+            if (groupId == null || row == null || row.file_sig == null || name == null)
+            {
+                return false;
+            }
+            final Keys k;
+            synchronized (LOCK)
+            {
+                k = keys;
+            }
+            final byte[] hsk = (row.direction == 1) ? k.oursHsk(groupId) : k.theirs(groupId, row.tox_group_peer_pubkey);
+            final byte[] sig = NgcHskStore.fromHex(row.file_sig);
+            if (hsk == null || sig == null || sig.length != NgcHistSigParser.SIGNATURE_SIZE)
+            {
+                return false;
+            }
+            final byte[] preimage = preimageOfTailHash(NgcHskStore.fromHex(groupId),
+                                                       NgcHskStore.fromHex(row.tox_group_peer_pubkey),
+                                                       NgcHskStore.fromHex(row.msg_id_hash), row.file_sig_ts,
+                                                       row.filesize, NgcHskStore.fromHex(row.file_sha256), name,
+                                                       NgcHskStore.fromHex(row.file_tail_sha256));
+            return preimage != null && k.verifies(preimage, sig, hsk);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "verifiesRow:EE:" + e.getMessage());
+            return false;
         }
     }
 

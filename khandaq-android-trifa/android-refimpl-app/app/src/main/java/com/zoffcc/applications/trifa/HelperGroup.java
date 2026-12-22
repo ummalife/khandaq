@@ -13973,14 +13973,16 @@ public class HelperGroup
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:sync_from_ts:" + sync_from_ts);
 
-                    Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 =  orma.selectFromGroupMessage()
+                    final List<com.zoffcc.applications.sorm.GroupMessage> rows_of_serve =
+                            orma.selectFromGroupMessage()
                             .group_identifierEq(group_identifier)
                             // .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
                             .private_messageEq(0)
                             .tox_group_peer_pubkeyNotEq("-1")
                             .sent_timestampGt(sync_from_ts)
                             .orderByRcvd_timestampAsc()
-                            .toList().iterator();
+                            .toList();
+                    Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 = rows_of_serve.iterator();
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:i1:" + i1);
 
@@ -13989,6 +13991,11 @@ public class HelperGroup
                     // member again: 200-370 packets a minute for an hour after a 64-part text in QA.
                     final NgcHistoryServeLedger.Serve ledger_serve =
                             NgcHistoryServeLedger.beginServe(group_identifier, peer_pubkey, System.currentTimeMillis());
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records (02 53) of
+                    // the files among these rows, each in its file's place.
+                    final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofRecent(
+                            group_identifier, peer_pubkey, rows_of_serve,
+                            packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
 
                     while (i1.hasNext())
                     {
@@ -14020,6 +14027,13 @@ public class HelperGroup
                                     final long syncFileSize = gm.filesize > 0L ? gm.filesize : 0L;
                                     if (NgcGroupFileTransfer.shouldUseChunkedTransfer(syncFileSize))
                                     {
+                                        // KHANDAQ (task 41): a file the history does not send whole goes as its
+                                        // record, after its end (task 31), as a row does.
+                                        if (file_records.has(gm))
+                                        {
+                                            AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                                            file_records.send(gm);
+                                        }
                                         continue;
                                     }
                                     if (!NgcHistoryServeLedger.shouldSend(ledger_serve, null, gm.tox_group_peer_pubkey))
@@ -14028,6 +14042,8 @@ public class HelperGroup
                                     }
                                     // KHANDAQ (task 31): the row's end before it.
                                     AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                                    // KHANDAQ (task 41): its signed record, when the serve has one, right before it.
+                                    file_records.send(gm);
                                     send_ngch_syncfile(group_identifier, peer_pubkey, gm);
                                 }
                                 else
@@ -14092,7 +14108,7 @@ public class HelperGroup
                     HelperGeneric.logI(TAG, "sync_group_message_history:serve gid="
                             + group_identifier_short(group_identifier, false) + " peer="
                             + (peer_pubkey == null ? "null" : peer_pubkey.substring(0, Math.min(8, peer_pubkey.length())))
-                            + " " + ledger_serve.summary());
+                            + " " + ledger_serve.summary() + " records=" + file_records.sent());
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:END");
                 }

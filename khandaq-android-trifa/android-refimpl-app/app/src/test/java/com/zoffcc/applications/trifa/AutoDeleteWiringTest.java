@@ -340,8 +340,9 @@ public class AutoDeleteWiringTest
     {
         has("HelperGroup.java", "if (!AutoDeleteGroup.serves(gm)) { continue; }"
                                 + " if (!gm.tox_group_peer_pubkey.equalsIgnoreCase(\"-1\"))");
+        // A file: its end before its record (task 41, GroupFileRecordServerTest) and the file.
         has("HelperGroup.java", "AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);"
-                                + " send_ngch_syncfile(group_identifier, peer_pubkey, gm);");
+                                + " file_records.send(gm); send_ngch_syncfile(group_identifier, peer_pubkey, gm);");
         has("HelperGroup.java", "AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);"
                                 + " final boolean signed_copy_not_sent =");
         has("NewMemberHistoryServer.java",

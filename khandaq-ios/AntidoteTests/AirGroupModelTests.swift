@@ -213,11 +213,14 @@ class AirGroupModelTests: XCTestCase {
             let groups = OCTSubmanagerGroupsMock()
             let world = try dossierWorld(privacy: .public, role: role, groups: groups)
             try addMember(1, to: world)
-            // A member, not the founder a new peer row holds (role 0).
+            // A member, not the founder a new peer row holds (role 0). The row is of the classes `appClass` gives: `as?
+            // OCTGroupPeer` asks the test bundle's copy of objcTox alone, and while the runtime names the app's copy the
+            // role stayed the founder's.
             let realm: RLMRealm = world.realmManager.realm
             let peers = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).objects(in: realm, with: NSPredicate(format: "peerId == 1"))
+            let peer = unsafeBitCast(try XCTUnwrap(peers.firstObject(), "no row of peer 1"), to: OCTGroupPeer.self)
             realm.beginWriteTransaction()
-            (peers.firstObject() as? OCTGroupPeer)?.peerRole = Int32(OCTToxGroupRole.user.rawValue)
+            peer.peerRole = Int32(OCTToxGroupRole.user.rawValue)
             try realm.commitWriteTransaction()
             let host = try KeyWindowHost(world.members)
             defer {

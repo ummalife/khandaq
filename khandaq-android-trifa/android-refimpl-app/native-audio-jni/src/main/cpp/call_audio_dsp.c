@@ -21,17 +21,24 @@
 #define MA_NO_ENGINE
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdouble-promotion"
+/* clang's own names: GCC takes a name it does not know here for a warning (-Wpragmas), an error under -Werror */
+#if defined(__clang__)
 #pragma GCC diagnostic ignored "-Watomic-implicit-seq-cst"
 #pragma GCC diagnostic ignored "-Watomic-alignment"
+#endif
 #pragma GCC diagnostic ignored "-Wbad-function-cast"
 #pragma GCC diagnostic ignored "-Wswitch-enum"
+#if defined(__clang__)
 #pragma GCC diagnostic ignored "-Wvector-conversion"
 #pragma GCC diagnostic ignored "-Wtautological-type-limit-compare"
 #pragma GCC diagnostic ignored "-Wextra-semi-stmt"
+#endif
 #pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
 #pragma GCC diagnostic ignored "-Wpedantic"
 #pragma GCC diagnostic ignored "-Wextra"
 #pragma GCC diagnostic ignored "-Wall"
+/* GCC does not take -Wall here for the warnings it groups: miniaudio's thread helpers nothing calls (no device I/O) */
+#pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-macros"
 #pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
 #pragma GCC diagnostic ignored "-Wcast-qual"

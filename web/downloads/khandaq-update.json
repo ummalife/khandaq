@@ -20,20 +20,20 @@
           "version": "0.2.119"
         },
         "play": {
-          "build": 11010,
+          "build": 11020,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "اضغط على «معدلة» في الرسالة لترى ما كانت تقوله من قبل؛ يحتفظ هاتفك بالنسخ السابقة بدءًا من هذا التحديث. واللغة التي تختارها في Khandaq موجودة الآن على الهاتف فورًا، حتى لو كان الهاتف نفسه بلغة أخرى. على Android 15 وما بعده يمكن من جديد قص الصورة قبل إرسالها. يمكن للبحث في المحادثة أن يعرض كل ما وجده كقائمة. في المجموعة تُظهر الصور على التفاعل من تفاعل؛ اضغط عليه مطوّلًا لرؤية القائمة. قائمة الرسالة تُموّه بقية المحادثة (Android 12 وما بعده)، وتُمرَّر عناصرها على الشاشة الصغيرة.",
-            "en": "Tap edited on a message to see what it said before; your phone keeps earlier versions from this release on. The language you pick in Khandaq is now on the phone at once, even when the phone is in another language. On Android 15 and later you can again crop a photo before sending it. Search in a chat can show its results as a list. In a group, photos on a reaction show who left it; hold it for the list. The menu of a message blurs the chat (Android 12 and later) and scrolls on a small screen.",
-            "ru": "Нажмите «изменено» у сообщения и увидите, каким оно было раньше: прежние версии телефон хранит с этого обновления. Язык, выбранный в Khandaq, теперь есть на телефоне сразу, даже если сам телефон на другом языке. На Android 15 и новее фото перед отправкой снова можно обрезать. Поиск в чате показывает найденное и списком. В группе фото на реакции показывают, кто её поставил; удерживайте её, и увидите список. Меню сообщения размывает чат (Android 12 и новее) и прокручивается на маленьком экране.",
-            "zh-Hans": "点按消息上的“已编辑”，即可查看它之前的内容；从此版本起，手机会保存较早的版本。在 Khandaq 中选择的语言现在会立即出现在手机上，即使手机本身使用另一种语言。在 Android 15 及更高版本上，发送前又可以裁剪照片了。聊天内搜索可以用列表显示所有结果。在群组中，回应上会显示回应者的照片；长按可查看名单。打开消息菜单时，聊天的其余部分会变模糊（Android 12 及更高版本）；在小屏幕上，菜单项可以滚动。"
+            "ar": "جديد في الإعدادات، الخصوصية: «من يرى أنني متصل»، مع «الجميع» أو «جهات اتصالي» أو «لا أحد». في الوقت الحالي يعمل ذلك بين تطبيقات Khandaq لـ Android فقط، وهو متبادل. لم تعد قائمة المحادثات تقفز عندما يتصل الأشخاص. يمكنك تشغيل الفيديو قبل إرساله، والفيديو الذي يبدأ بإطار فارغ يعرض صورته. لم يعد الضغط على صورة أو فيديو لم يصل بعد يلغيه. لم يعد رمز PIN المكتوب بلوحة مفاتيح يفقد رقمه الأول. لم يعد توصيل الشاحن يُظهر رسالة.",
+            "en": "New in Settings, Privacy: Who sees that I'm online, with Everyone, My contacts or Nobody. For now it works between Khandaq for Android apps only, and it is mutual. The chat list no longer jumps as people come online. You can play a video before sending it, and a video that starts on a blank frame shows its picture. A tap on a photo or a video still coming no longer cancels it. A PIN typed on a keyboard no longer loses its first digit. Plugging in the charger no longer shows a message.",
+            "ru": "Новое в «Настройки», «Приватность»: «Кто видит, что я в сети», с вариантами «Все», «Мои контакты» или «Никто». Пока это работает только между Khandaq для Android, и это взаимно. Список чатов больше не прыгает, когда люди появляются в сети. Видео можно посмотреть перед отправкой, а у видео с пустым первым кадром есть картинка. Касание фото или видео, которое ещё загружается, больше его не отменяет. PIN-код с клавиатуры больше не теряет первую цифру. При подключении зарядки больше нет сообщения.",
+            "zh-Hans": "“设置”“隐私”中新增“谁可以看到我在线”，可选“所有人”“我的联系人”或“没有人”。目前仅在 Android 版 Khandaq 应用之间有效，而且是相互的。有人上线时，聊天列表不再跳动。发送前可以播放视频；以空白画面开头的视频也会显示画面。点按仍在接收的照片或视频不会再取消它。用键盘输入 PIN 码时不再丢失第一位数字。连接充电器时不再显示提示。"
           },
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-22",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.118"
+          "version": "0.2.119"
         }
       },
       "enabled": true
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797926744
+  "serial": 1797929369
 }

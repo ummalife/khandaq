@@ -61,11 +61,13 @@ def xml_attribute_values(text):
     return "\n".join(match.group(1) for match in XML_ATTRIBUTE_VALUE.finditer(xml_without_comments(text)))
 
 
-def files(base, patterns, exclude=()):
+def files(base, patterns, exclude=(), root=ROOT):
     found = set()
     for pattern in patterns:
         for path in base.glob(pattern):
-            text = path.as_posix()
+            # The rules read the path inside the repository, not where it is checked out: from a folder whose name
+            # held "strings" every file of Android's values/ went uncounted, and from one with "/test" every file.
+            text = path.relative_to(root).as_posix()
             if path in GENERATED or path.name.startswith("kq_ic_") or any(part in text for part in exclude):
                 continue
             if "/test" in text.lower() or "Tests/" in text or "_test." in text or text.endswith("Test.swift"):
@@ -239,6 +241,16 @@ def self_test():
         write_lf(probe, counts)
         if probe.read_bytes() != counts.encode("utf-8"):
             failed.append(f"--update wrote {probe.read_bytes()!r}, not UTF-8 with LF")
+    # A checkout in a folder whose name holds "strings" or "tests" counts the same files as any other.
+    with tempfile.TemporaryDirectory(prefix="strings-") as folder:
+        root = Path(folder) / "tests"
+        values = root / "res" / "values"
+        values.mkdir(parents=True)
+        for name in ("colors.xml", "strings.xml"):
+            (values / name).write_text("<resources />\n", encoding="utf-8")
+        listed = [path.name for path in files(root / "res", ["values/*.xml"], exclude=("strings",), root=root)]
+        if listed != ["colors.xml"]:
+            failed.append(f"a checkout under {root.as_posix()} lists {listed} of values/, not ['colors.xml']")
     for line in failed:
         print("appearance literals self-test: " + line, file=sys.stderr)
     if failed:

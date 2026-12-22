@@ -75,6 +75,10 @@ python3 -I -W error "$ROOT/tools/app-languages/android_our_words_direction.py" -
 # The language lists every client reads, written from offered.json, and the generator's own cases.
 python3 -I "$ROOT/tools/app-languages/gen_language_lists.py" --check
 python3 -I -W error "$ROOT/tools/app-languages/gen_language_lists.py" --self-test
+# Every path the repository tracks checks out on Windows: no name Windows refuses, none that differs from another
+# only by case; and the checker's own cases, each on a spoiled copy of the paths.
+python3 -I "$ROOT/scripts/check-windows-paths.py"
+python3 -I -W error "$ROOT/scripts/check-windows-paths.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"

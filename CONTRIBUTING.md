@@ -23,6 +23,9 @@ missing are in [docs/PARITY.md](docs/PARITY.md); change the matrix in the same p
 - Match existing style in each subproject (Qt/C++ for desktop, Swift for iOS, Java/Kotlin for Android).
 - Keep changes minimal; avoid unrelated refactors in the same PR.
 - Do **not** commit secrets, keystores, `.env` files, or production credentials.
+- Every tracked path must check out on Windows: no `< > : " | ? * \` or control character in a name, no name that
+  ends in a dot or a space or is a device (`CON`, `NUL`, `COM1` and the like, with an extension too), no two paths
+  that differ only by case (`python3 scripts/check-windows-paths.py` checks it).
 
 ## Building before you submit
 

@@ -192,7 +192,10 @@ Rules on top of the generated palette below:
   pill of its own since 0.2.65: without one, the list a swipe led to was a folder nobody could see; Online
   is the people online now, no groups, and has no count:
   [DESIGN-chatlist-online-filter.md](../docs/DESIGN-chatlist-online-filter.md)). The list: Requests,
-  Online now, Offline, Just for you; while searching, Messages. The conversation is bubbles on the
+  Chats, Just for you, by last activity; who is online shows by the dot and the Online pill, in no section
+  (PRS-03, 22.12.2026: on Android and iOS; the desktop keeps Online now and Offline until it follows,
+  [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4); while searching, Messages. The conversation
+  is bubbles on the
   ground (see Bubbles): ours at the end edge, tinted, the time and the delivery mark inside, the On its
   way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
@@ -223,7 +226,8 @@ Rules on top of the generated palette below:
   `qr-page` 268 at most (`.id-qr-frame.big`), an action of My profile `you-action` 76 high
   (`.id-vertical .id-act`) and the profile's photo on the sign-in page `signin-portrait` 88. The pictures
   of a grid stand `media-gap` 3 apart wherever the kit draws one (`.mm-grid`): an album in a bubble, the
-  gallery of a chat and the photos of the attachment sheet; the album's cells of
+  gallery of a chat (its newest day the kit's mosaic, `.mm-large-grid`, on both phones: docs/CHAT-GALLERY.md
+  section 5) and the photos of the attachment sheet; the album's cells of
   DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
   a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
   the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius
@@ -252,8 +256,11 @@ Rules on top of the generated palette below:
 
 - Only transform, opacity and clip-path move. Durations and curves are tokens; script-built keyframes
   read them at run time (`token()` in `design/system/site/system.js`).
-- **Signature gesture, once per event: the person came online.** Their row moves from Offline to Online
-  now (`layout`, FLIP) and the tray unloads into the log one message at a time (`stagger`).
+- **Signature gesture, once per event: the person came online.** Their dot comes in on the tile of their row,
+  where the row stands, and the tray unloads into the log one message at a time (`stagger`). Before PRS-03
+  (22.12.2026 on Android and iOS; the desktop until it follows:
+  [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4) the row moved from Offline to Online now
+  (`layout`, FLIP), as `momentMove` still shows.
   In code: `momentMove` and `momentTray` in `design/system/site/system.js`; the request accepted
   moment is `momentAccept`, the dossier is `toggleDossier`.
 - **Reduced motion:** nothing travels; states change with a fade of at most 120 ms. Nothing in the
@@ -440,8 +447,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   share on Android), the groups on one card with a hairline between two, the one with the latest activity
   first, each with its tile or its photo, its name and its topic under it in `ink-2`; no row moves while it is
   open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it.
-- **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
-  Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
+- **One list for people, groups and requests.** Sections: Requests, Chats, Just for you, the rows by their
+  last activity whatever anybody's presence (PRS-03, 22.12.2026: on Android and iOS; the desktop still shows
+  Online now and Offline; presence shows by the dot and the filter Online). A contact
+  without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
   30.11.2026) the pinned rows stand above them all, Requests included, under no heading: Saved
   Messages, then the chats the person pinned (the one pinned last first), then Khandaq Community.
@@ -780,6 +789,11 @@ its rule in `tokens.json`):
   17.40), `media-seen` (6.11 / 6.92), `media-transit` (7.70 / 8.72) and `media-danger` (6.76 / 7.66). An album
   has one plate, over the bottom end corner of its grid. The length of a video moves to its top start corner,
   on the same plate.
+- **Play on a video** (22.12.2026, task 35b): in the middle of a video that is here, over its picture or on the
+  plate of one whose picture cannot be read, the glyph of Play in `fixed-white` on a disc of `media-shade` the size
+  of a control (36), as on a cell of an album; never the outline alone, which a light picture hid. The box of a
+  photo or a video of theirs before its bytes has the same disc with the mark of where its bytes are
+  (docs/LARGE-FILES.md 11.1).
 - **A caption** stands under the picture in the same bubble, as wide as the picture, and the meta ends the
   caption by the rule of the text. So does a caption the client pairs with its picture today from a message
   of its own; never a text whose words open with the line of a forward, which stands as a message of its own

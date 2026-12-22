@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Фотоны өңдеу</string>
     <string name="media_send_edit_failed">Фотоны өңдеу мүмкін болмады</string>
     <string name="media_send_add_more">Фото немесе бейне қосу</string>
+    <string name="media_send_play_video">Бейнені ойнату</string>
     <string name="media_viewer_more">Тағы</string>
     <string name="media_viewer_open_elsewhere">Басқа қолданбада ашу</string>
     <string name="pdf_viewer_page_format">Бет: %1$d / %2$d</string>

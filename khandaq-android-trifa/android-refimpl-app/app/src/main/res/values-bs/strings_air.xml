@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Zahtjevi</string>
     <string name="air_filter_transit">U tranzitu</string>
     <string name="air_section_live">Sada na mreži</string>
-    <string name="air_section_away">Van mreže</string>
     <string name="air_section_saved">Samo za vas</string>
     <string name="air_section_messages">Poruke</string>
     <string name="air_request_tag">Dolazni zahtjev</string>

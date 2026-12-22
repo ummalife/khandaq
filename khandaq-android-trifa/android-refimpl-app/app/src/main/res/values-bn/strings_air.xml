@@ -60,7 +60,6 @@
     <string name="air_filter_requests">অনুরোধ</string>
     <string name="air_filter_transit">পথে</string>
     <string name="air_section_live">এখন অনলাইনে</string>
-    <string name="air_section_away">অফলাইন</string>
     <string name="air_section_saved">শুধু আপনার জন্য</string>
     <string name="air_section_messages">মেসেজ</string>
     <string name="air_request_tag">আগত অনুরোধ</string>

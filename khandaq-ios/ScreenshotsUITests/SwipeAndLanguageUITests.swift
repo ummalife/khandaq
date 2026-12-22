@@ -2914,6 +2914,105 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (PRS-03, the owner's task 36): the list while our own node comes online, frame by frame. It starts
+    /// connecting (DEMO_CONNECTING); "Connect again" on the Network screen finds the network 3 s later, the list on the
+    /// screen again by then, by the way back and its tab. Its frames go to the run's artifacts as
+    /// connect/NN-MMMMMms.png, a few a second for 9 s, each named by when it was taken in milliseconds after the tap;
+    /// Bilal writes 6 s after the tap (the band of E22). Until then the rows stand where they stood while our node
+    /// connected, and no heading of a section by presence comes.
+    func testTheListStandsStillAsOurNodeConnectsNetworkWalk() {
+        openAir()
+        let list = app.tables["air.list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "no list")
+        // The rows of the chats on the screen, not the cards of the requests over them (the frames of 22.12.2026 had
+        // only the cards): the first chat with a person at the top of the list.
+        XCTAssertTrue(bringToTop(list.cells.matching(identifier: "air.row.direct").firstMatch, of: list),
+                      "no chat with a person on the screen")
+        let connecting = rowsOnScreen(of: list)
+        XCTAssertFalse(connecting.rows.isEmpty, "no row on the screen")
+        XCTAssertTrue(openNetworkScreen(), "the Network screen did not open from Settings")
+        let reconnect = app.buttons["air.network.reconnect"]
+        XCTAssertTrue(reconnect.waitForExistence(timeout: 5), "no Connect again while connecting")
+        scrollUntilHittable(reconnect)
+        reconnect.tap()
+        let tapped = Date()
+        // Straight back to the list: the pushed screens by their way back (the tabs hide under them), then the tab
+        // Chats. returnToAir looks for alerts and sheets first and took more than the 3 s before our node is online on
+        // the simulator of the Mac (22.12.2026). Each frame says its own time after the tap.
+        let chats = app.buttons["air.tab.chats"]
+        let back = app.navigationBars.buttons["BackButton"]
+        while !chats.exists, back.exists, Date().timeIntervalSince(tapped) < 3 {
+            back.tap()
+        }
+        chats.tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "not back on the list")
+        let folder = Self.artifactsDir + "connect/"
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        var online: (rows: [ListRow], headings: [String])?
+        var frame = 0
+        while Date().timeIntervalSince(tapped) < 9 {
+            let since = Int(Date().timeIntervalSince(tapped) * 1000)
+            let shot = XCUIScreen.main.screenshot()
+            let name = String(format: "%02d-%05dms.png", frame, since)
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder + name))
+            frame += 1
+            if online == nil, Date().timeIntervalSince(tapped) >= 5.2 {
+                online = rowsOnScreen(of: list)
+            }
+        }
+        guard let after = online else {
+            XCTFail("no rows read before Bilal wrote")
+            return
+        }
+        XCTAssertEqual(after.rows.map { $0.name }, connecting.rows.map { $0.name }, "the rows moved as our node came online")
+        XCTAssertEqual(after.rows.map { $0.frame }, connecting.rows.map { $0.frame }, "a row changed its place or its height")
+        XCTAssertEqual(after.headings, connecting.headings, "the headings changed as our node came online")
+        XCTAssertFalse(after.headings.contains("air.section.live"), "Online now in All")
+    }
+
+    /// Draws `list` up by half its height at a time, slowly and held so that it does not glide on, until `row` is on
+    /// the screen, then `row` up to the top of the list. Each drag starts in the margin beside the cards, on no button.
+    private func bringToTop(_ row: XCUIElement, of list: XCUIElement) -> Bool {
+        let low = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        let high = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        var drags = 0
+        while !(row.exists && row.isHittable), drags < 8 {
+            low.press(forDuration: 0.05, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
+        }
+        guard row.exists, row.isHittable else {
+            return false
+        }
+        let rise = row.frame.minY - list.frame.minY
+        let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.9))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -rise)), withVelocity: .slow,
+                   thenHoldForDuration: 0.3)
+        return row.isHittable
+    }
+
+    /// A row of the list as the screen shows it: the name it says first, and its frame.
+    private struct ListRow {
+        let name: String
+        let frame: CGRect
+    }
+
+    /// The rows of `list` on the screen, top to bottom, and the identifiers of its headings, read in one go.
+    private func rowsOnScreen(of list: XCUIElement) -> (rows: [ListRow], headings: [String]) {
+        guard let tree = try? list.snapshot() else {
+            XCTFail("no accessibility tree of the list")
+            return ([], [])
+        }
+        func all(_ node: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+            return node.children.flatMap { [$0] + all($0) }
+        }
+        let shown = all(tree).filter { $0.frame.intersects(tree.frame) }
+        let rows = shown.filter { $0.identifier.hasPrefix("air.row.") }
+            .map { ListRow(name: $0.label.components(separatedBy: ", ").first ?? $0.label, frame: $0.frame) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+        let headings = shown.map { $0.identifier }.filter { $0.hasPrefix("air.section.") }
+        return (rows, headings)
+    }
+
     /// E4: our own node while it connects. The line under the name says so and opens the Network screen
     /// in words; in a conversation with someone online the hint under the field speaks for our node;
     /// "Connect again" finds the network (the mock answers a reconnect asked for by hand), and the

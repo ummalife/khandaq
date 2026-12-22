@@ -623,6 +623,8 @@
     <string name="media_send_edit_photo">编辑照片</string>
     <string name="media_send_edit_failed">无法编辑照片</string>
     <string name="media_send_add_more">添加照片或视频</string>
+    <!-- Task 35a: what TalkBack reads for Play on a video's page of the send screen -->
+    <string name="media_send_play_video">播放视频</string>
     <!-- Khandaq Testers 8263: the PDF viewer, and More (Share, Open in another app) of the media viewers -->
     <string name="media_viewer_more">更多</string>
     <string name="media_viewer_open_elsewhere">在其他应用中打开</string>

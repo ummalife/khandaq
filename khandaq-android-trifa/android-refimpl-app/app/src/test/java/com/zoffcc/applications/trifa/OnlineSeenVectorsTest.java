@@ -669,18 +669,10 @@ public class OnlineSeenVectorsTest
             {
                 kinds.add(section.kind);
             }
-            // PRS-03 (DESIGN-online-badge.md section 4): since 22.12.2026 All stands by presence nowhere, and so the
-            // cases say. Android takes that in a task of its own; till then its All goes by presence while our node is
-            // online and we see who is (ListBuilder), as the cases said before, and that is held here as it is.
-            final boolean beforePrs03 = own.isOnline() && !setting.asksContacts();
-            if (c.get("byPresence").getAsBoolean() || beforePrs03)
-            {
-                assertEquals(name, new HashSet<>(Arrays.asList(SectionKind.LIVE, SectionKind.AWAY)), kinds);
-            }
-            else
-            {
-                assertEquals(name, Collections.singleton(SectionKind.CHATS), kinds);
-            }
+            // PRS-03 (DESIGN-online-badge.md section 4, the owner's task 36): since 22.12.2026 All stands by presence
+            // in no case, whatever the setting and our own node: every row in Chats.
+            assertFalse(name, c.get("byPresence").getAsBoolean());
+            assertEquals(name, Collections.singleton(SectionKind.CHATS), kinds);
             // The Online filter with no row to show: Bilal is away, and Amina is not there at all.
             final Snapshot online = ListBuilder.build(Collections.singletonList(away), Collections.<Request>emptyList(),
                                                       Collections.<MessageHit>emptyList(), Filter.ONLINE,

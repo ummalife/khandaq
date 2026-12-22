@@ -721,6 +721,8 @@
     <string name="media_send_edit_photo">Edit photo</string>
     <string name="media_send_edit_failed">Couldn\'t edit photo</string>
     <string name="media_send_add_more">Add photos or videos</string>
+    <!-- Task 35a: what TalkBack reads for Play on a video's page of the send screen -->
+    <string name="media_send_play_video">Play video</string>
     <!-- Khandaq Testers 8263: the PDF viewer, and More (Share, Open in another app) of the media viewers -->
     <string name="media_viewer_more">More</string>
     <string name="media_viewer_open_elsewhere">Open in another app</string>

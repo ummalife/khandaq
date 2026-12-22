@@ -59,6 +59,10 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
     var retryHandle: (() -> Void)?
     var pauseOrResumeHandle: (() -> Void)?
     var openHandle: (() -> Void)?
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the person asked for this video of theirs before its bytes (a tap
+    /// on its box, Accept, Resume, Download again): a screen reader hears when it is all here (TheirVideosAskedFor); nil
+    /// for any other file.
+    var askedForHandle: (() -> Void)?
 
     // KHANDAQ (redesign stage 3, E8): the entry in the transcript.
     /// The size of the photo or video preview, known before the image is loaded so the row has its
@@ -131,5 +135,6 @@ class ChatGenericFileCellModel: ChatMovableDateCellModel {
         retryHandle = guarded(retryHandle)
         pauseOrResumeHandle = guarded(pauseOrResumeHandle)
         openHandle = guarded(openHandle)
+        askedForHandle = guarded(askedForHandle)
     }
 }

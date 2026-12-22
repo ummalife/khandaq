@@ -63,7 +63,6 @@
     <string name="air_filter_requests">الطلبات</string>
     <string name="air_filter_transit">في الطريق</string>
     <string name="air_section_live">متصلون الآن</string>
-    <string name="air_section_away">غير متصلين</string>
     <string name="air_section_saved">لنفسك</string>
     <string name="air_section_messages">الرسائل</string>
     <string name="air_request_tag">طلب وارد</string>

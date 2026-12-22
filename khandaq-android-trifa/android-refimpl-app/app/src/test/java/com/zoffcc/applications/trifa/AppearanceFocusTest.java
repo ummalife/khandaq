@@ -41,6 +41,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -180,6 +181,29 @@ public class AppearanceFocusTest
     public static class Counting extends Activity
     {
         int remade = 0;
+
+        @Override
+        public void recreate()
+        {
+            remade++;
+        }
+    }
+
+    /** A screen whose remake is only counted, and that runs {@code pausing} as it pauses, as Settings does. */
+    public static class Pausing extends Screen
+    {
+        int remade = 0;
+        Runnable pausing = null;
+
+        @Override
+        protected void onPause()
+        {
+            if (pausing != null)
+            {
+                pausing.run();
+            }
+            super.onPause();
+        }
 
         @Override
         public void recreate()
@@ -583,6 +607,62 @@ public class AppearanceFocusTest
         idle(AirFocusKeep.STEP_PAUSE_MS * 3);
         assertEquals("and once only", writes + 1, row.writes);
         assertEquals(1, remakes[0]);
+        assertFalse(steps.chooseWaiting());
+    }
+
+    @Test
+    public void a_step_that_waits_as_the_activity_closes_is_kept_and_the_activity_is_not_made_again()
+    {
+        final ProfileAppearanceTest.Row row = new ProfileAppearanceTest.Row(null);
+        ProfileAppearance.open(row, null, false);
+        final ActivityController<Pausing> controller = Robolectric.buildActivity(Pausing.class).setup();
+        controller.windowFocusChanged(true);
+        idle(100L);
+        final Pausing screen = controller.get();
+        final KqTypeScale.Kind kind = KqTypeScale.Kind.INTERFACE;
+        final int start = AirTextSettings.sliderProgress(kind, ProfileAppearance.interfaceSize());
+        final SeekBar slider = screen.slider(AirTextSettings.sliderSteps(kind), start);
+        // What the interface size's slider chooses: the size into the profile, and Settings makes the activity again.
+        final AirFocusKeep.Steps steps = new AirFocusKeep.Steps(slider, true, progress -> { }, progress -> {
+            if (AirTextSettings.pickSize(kind, AirTextSettings.sliderFactor(kind, progress)))
+            {
+                SettingsTabFragment.remakeInInterfaceSize(screen, screen.root, "slider");
+                return true;
+            }
+            return false;
+        });
+        slider.setOnSeekBarChangeListener(steps);
+        screen.pausing = steps::chooseWaiting;
+        final int writes = row.writes;
+
+        // The app left with Home before the pause ends: chosen, and the activity made again in it, as before.
+        assertTrue(arrow(slider));
+        controller.pause();
+        assertEquals(AirTextSettings.sliderFactor(kind, start + 1), ProfileAppearance.interfaceSize(), 0f);
+        assertEquals(writes + 1, row.writes);
+        assertEquals(1, screen.remade);
+        assertNotNull("the control to focus in the activity made again", AirFocusKeep.takeKept());
+        controller.resume();
+        controller.windowFocusChanged(true);
+        idle(100L);
+
+        // Closed by Back before the pause ends: the size kept, the step gone, the activity that finishes left alone.
+        assertTrue(arrow(slider));
+        idle(AirFocusKeep.STEP_PAUSE_MS - 500L);
+        assertEquals("nothing chosen yet", writes + 1, row.writes);
+        screen.finish();
+        assertTrue(screen.isFinishing());
+        controller.pause();
+        assertEquals("the size shown is the size kept", AirTextSettings.sliderFactor(kind, start + 2),
+                     ProfileAppearance.interfaceSize(), 0f);
+        assertEquals("written once", writes + 2, row.writes);
+        assertEquals("an activity that finishes is not made again", 1, screen.remade);
+        assertNull("nor is a control kept for an activity made later", AirFocusKeep.takeKept());
+
+        controller.stop().destroy();
+        idle(AirFocusKeep.STEP_PAUSE_MS * 3);
+        assertEquals("nothing waits for the pause any more", writes + 2, row.writes);
+        assertEquals(1, screen.remade);
         assertFalse(steps.chooseWaiting());
     }
 

@@ -154,9 +154,9 @@ remake that names no control focuses nothing. A finger's taps hold no focus: for
 even scrolled. A field that opens the keyboard gets TalkBack's focus only. The Exact size of Interface size, whose
 choice makes the screen again, is chosen 1.5 s after the last step of a keyboard's arrows or TalkBack's adjusting; each
 step starts the pause again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the
-screen is left, so the size shown is the size kept. Android does it (`AirFocusKeep`, `AppearanceFocusTest`,
-`AppearanceFocusWiringTest`, on a device `AppearanceFocusDeviceTest`); iOS and the desktop are not checked against it
-yet.
+screen is left, so the size shown is the size kept; a screen that closes keeps it and is not made again. Android does it
+(`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`, on a device `AppearanceFocusDeviceTest`); iOS and
+the desktop are not checked against it yet.
 
 ### Notifications
 

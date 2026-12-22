@@ -108,11 +108,14 @@ public class AppearanceFocusWiringTest
         assertInOrder(code(tab, "private void showAppearanceAgain(@NonNull final String focusKey)"),
                       "finalStringheld=AirFocusKeep.keyNow(sectionScreen,focusKey);",
                       "openSection(SettingsSection.APPEARANCE);", "AirFocusKeep.restore(screen,held);");
-        // The key of the control that holds the focus as the activity is made again; a remake under way is the one.
-        assertEquals("finalActivityactivity=getActivity();if(activity!=null&&!activity.isChangingConfigurations()){"
-                     + "ThemeTransitionHelper.recreateWithCrossfade(activity,sectionScreen!=null?AirFocusKeep.keyNow("
-                     + "sectionScreen,focusKey):focusKey);}",
+        // The key of the control that holds the focus as the activity is made again; a remake under way is the one,
+        // and an activity that finishes is not made again (AppearanceFocusTest runs it on one).
+        assertEquals("remakeInInterfaceSize(getActivity(),sectionScreen,focusKey);",
                      code(tab, "private void remakeInInterfaceSize(@NonNull final String focusKey)"));
+        assertEquals("if(activity!=null&&!activity.isChangingConfigurations()&&!activity.isFinishing()){"
+                     + "ThemeTransitionHelper.recreateWithCrossfade(activity,screen!=null?AirFocusKeep.keyNow(screen,"
+                     + "focusKey):focusKey);}",
+                     code(tab, "static void remakeInInterfaceSize(@Nullable final Activity activity,"));
         assertTrue(bare(tab).contains("finalAirTextSettingstext=newAirTextSettings(context,this::showAppearanceAgain,"
                                       + "this::remakeInInterfaceSize);textSettings=text;"));
 

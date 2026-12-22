@@ -586,11 +586,21 @@ public class SettingsTabFragment extends Fragment
      */
     private void remakeInInterfaceSize(@NonNull final String focusKey)
     {
-        final Activity activity = getActivity();
-        if (activity != null && !activity.isChangingConfigurations())
+        remakeInInterfaceSize(getActivity(), sectionScreen, focusKey);
+    }
+
+    /**
+     * The same for {@code activity} showing {@code screen}. KHANDAQ (accessibility A-21): never for an activity that
+     * finishes, as one closed by Back while a step waits for its pause, which is chosen as the screen pauses: the size
+     * stays in the profile, and an activity made again as it finishes may open again after the exit.
+     */
+    static void remakeInInterfaceSize(@Nullable final Activity activity, @Nullable final View screen,
+                                      @NonNull final String focusKey)
+    {
+        if (activity != null && !activity.isChangingConfigurations() && !activity.isFinishing())
         {
             ThemeTransitionHelper.recreateWithCrossfade(
-                    activity, sectionScreen != null ? AirFocusKeep.keyNow(sectionScreen, focusKey) : focusKey);
+                    activity, screen != null ? AirFocusKeep.keyNow(screen, focusKey) : focusKey);
         }
     }
 

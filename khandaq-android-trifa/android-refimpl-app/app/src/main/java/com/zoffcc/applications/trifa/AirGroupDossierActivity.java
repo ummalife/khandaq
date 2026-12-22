@@ -741,7 +741,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         if (key.length() == GROUP_KEY_HEX_LENGTH)
         {
             final TextView keyLines = AirScreenKit.keyText(this, key);
-            keyLines.setContentDescription(getString(R.string.air_group_key) + ": "
+            keyLines.setContentDescription(getString(R.string.air_group_key) + SpokenJoin.of(this).label
                                            + AirConversationModel.keyLines(key, 0));
             keyText = keyLines;
             privacyNote = AirScreenKit.note(this, "");

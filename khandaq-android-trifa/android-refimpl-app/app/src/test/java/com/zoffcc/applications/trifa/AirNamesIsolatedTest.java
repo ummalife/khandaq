@@ -166,7 +166,7 @@ public class AirNamesIsolatedTest
         for (final String[] name : names)
         {
             final StringBuilder band = new StringBuilder(NameRules.isolate(name[0]));
-            AirGroupPanel.appendSentence(band, "3 online");
+            AirGroupPanel.appendSentence(band, "3 online", SpokenJoin.ENGLISH);
             assertEquals(name[0], NameRules.isolate(name[0]) + name[1] + "3 online", band.toString());
         }
     }
@@ -247,7 +247,8 @@ public class AirNamesIsolatedTest
         // KHANDAQ (task 31): the name, isolated before our words of presence and of the auto-delete timer.
         assertTrue(chat.contains("finalStringBuilderspoken=newStringBuilder(spokenPresence.isEmpty()&&"
                                  + "spokenTimer.isEmpty()?s.name:NameRules.isolate(s.name));"));
-        assertTrue(chat.contains("spoken.append(\".\").append(part);"));
+        assertTrue(chat.contains("finalStringstop=SpokenJoin.of(activity).sentences;"));
+        assertTrue(chat.contains("spoken.append(stop).append(part);"));
         assertTrue(chat.contains("setDescription(profileTap,spoken.toString());"));
         final String group = source("AirGroupPanel.java");
         assertTrue(group.contains("finalStringBuildertitle=newStringBuilder(NameRules.isolate(s.title));"));

@@ -1726,7 +1726,8 @@ public class GroupInfoActivity extends AirScreenActivity
         row.setFocusable(false);
         ViewCompat.setAccessibilityDelegate(row, null);
         ViewCompat.setScreenReaderFocusable(row, true);
-        row.setContentDescription(TextUtils.isEmpty(words) ? title : title + ". " + words);
+        row.setContentDescription(TextUtils.isEmpty(words) ? title
+                                                           : title + SpokenJoin.of(row.getContext()).sentences + words);
     }
 
     /**

@@ -49,7 +49,8 @@ public class AirGroupBandNoStripTest
         assertFalse(read(MAIN + "java/com/zoffcc/applications/trifa/AirGroupModel.java").contains("reachableNow("));
         // What TalkBack says of the title: the group's name and the line, no names of members.
         final String show = between(panel, "void show(final Snapshot s)", "static String headerText(");
-        assertTrue(show.contains("appendSentence(title, header);\n        setDescription(infoTap, title.toString());"));
+        assertTrue(show.contains("appendSentence(title, header, SpokenJoin.of(activity));\n"
+                                 + "        setDescription(infoTap, title.toString());"));
         assertTrue(show.contains("setText(counts, s.left || !nodeOnline ? header"));
     }
 

@@ -272,7 +272,7 @@ final class AirTranscript
         if (retry != null)
         {
             AirUi.markAsButton(retry);
-            retry.setContentDescription(context.getString(R.string.air_failed_retry) + ". "
+            retry.setContentDescription(context.getString(R.string.air_failed_retry) + SpokenJoin.of(context).sentences
                                         + context.getString(R.string.air_failed_retry_hint));
         }
     }

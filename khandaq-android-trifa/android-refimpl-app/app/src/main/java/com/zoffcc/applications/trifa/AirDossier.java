@@ -337,13 +337,13 @@ final class AirDossier
                                            + SpokenJoin.of(activity).parts + content.wallpaper);
 
         verifyText.setText(content.verification);
-        verifyText.setContentDescription(context.getString(R.string.air_dossier_verify_title) + ": "
-                                         + content.verification);
+        verifyText.setContentDescription(context.getString(R.string.air_dossier_verify_title)
+                                         + SpokenJoin.of(context).label + content.verification);
         verify.setVisibility(content.verified ? View.GONE : View.VISIBLE);
         unverify.setVisibility(content.verified ? View.VISIBLE : View.GONE);
 
         key.setText(AirConversationModel.keyLines(content.key, 4));
-        key.setContentDescription(context.getString(R.string.air_dossier_key_title) + ": "
+        key.setContentDescription(context.getString(R.string.air_dossier_key_title) + SpokenJoin.of(context).label
                                   + TextUtils.join(" ", AirConversationModel.keyGroups(content.key)));
         if (!content.copyLabel.isEmpty() && !TextUtils.equals(copyLabel.getText(), content.copyLabel))
         {

@@ -342,7 +342,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         ownId.setTextDirection(View.TEXT_DIRECTION_LTR);
         ownId.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
         ownId.setText(AirConversationModel.keyLines(own, 4));
-        ownId.setContentDescription(getString(R.string.air_nc_own_title) + ": " + AirConversationModel.keyLines(own, 0));
+        ownId.setContentDescription(getString(R.string.air_nc_own_title) + SpokenJoin.of(this).label
+                                    + AirConversationModel.keyLines(own, 0));
         // KHANDAQ (29.11.2026): "Copy ID", as everywhere our own whole ID is copied (DESIGN-contact-ids.md §2).
         final View copy = AirScreenKit.iconButton(this, getString(R.string.air_you_copy), R.drawable.kq_ic_copy);
         copy.setOnClickListener(v -> {

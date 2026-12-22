@@ -6,10 +6,15 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -30,6 +35,11 @@ public class SpokenJoinTest
             {"air_spoken_label_format", "chat_list_preview_sender"},
             {"air_spoken_sentences_format", "air_signin_window_title"},
     };
+    /** A call that sets what a view says. */
+    private static final Pattern DESCRIPTION = Pattern.compile(
+            "\\b(setContentDescription|setDescription|setStateDescription|announceForAccessibility)\\s*\\(");
+    /** The English separators, as SpokenJoin.ENGLISH holds them. */
+    private static final List<String> SEPARATORS = Arrays.asList(", ", ": ", ". ");
 
     @Test
     public void every_language_has_the_three_separators_its_own_lines_show()
@@ -95,6 +105,100 @@ public class SpokenJoinTest
         assertEquals("|", SpokenJoin.between("(%1$s, %2$s", "|"));
         assertEquals("|", SpokenJoin.between("%1$s, %3$s, %2$s", "|"));
         assertEquals("|", SpokenJoin.between("%1$s %% %2$s", "|"));
+    }
+
+    /**
+     * What a view says to TalkBack takes its separators from SpokenJoin: no call that sets it glues two parts with a
+     * comma, a colon or a full stop written in the code (docs/SPOKEN.md, rule 3).
+     */
+    @Test
+    public void no_description_glues_its_parts_with_a_separator_written_in_the_code() throws IOException
+    {
+        final File[] sources = new File(res().getParentFile(), "java/com/zoffcc/applications/trifa")
+                .listFiles((dir, name) -> name.endsWith(".java"));
+        assertNotNull(sources);
+        Arrays.sort(sources);
+        final List<String> glued = new ArrayList<>();
+        for (final File source : sources)
+        {
+            glued.addAll(gluedIn(source.getName(), new String(Files.readAllBytes(source.toPath()),
+                                                              StandardCharsets.UTF_8)));
+        }
+        assertTrue(sources.length > 100);
+        assertTrue("take the separator from SpokenJoin (docs/SPOKEN.md): " + glued, glued.isEmpty());
+    }
+
+    @Test
+    public void the_guard_sees_a_separator_in_a_description_and_nothing_else()
+    {
+        final String code = "a.setContentDescription(title + \": \" + id);\n"
+                            + "setDescription(trayHead, reasonShown\n    ? title + \". \" + reason : title);\n"
+                            + "b.setContentDescription(key.replace(\" \", \"\") + ')' // don't \", \"\n);\n"
+                            + "Log.i(TAG, name + \", \" + state);\n"
+                            + "c.setContentDescription(title + SpokenJoin.of(context).label + id);\n";
+        assertEquals(Arrays.asList("Kit.java:1", "Kit.java:2"), gluedIn("Kit.java", code));
+    }
+
+    /** The calls that set what a view says, by the line they start on, whose string literals hold a separator. */
+    private static List<String> gluedIn(final String name, final String code)
+    {
+        final Matcher call = DESCRIPTION.matcher(code);
+        final List<String> glued = new ArrayList<>();
+        while (call.find())
+        {
+            int i = call.end();
+            int depth = 1;
+            boolean found = false;
+            while (i < code.length() && depth > 0)
+            {
+                final char c = code.charAt(i);
+                if (code.startsWith("//", i))
+                {
+                    i = code.indexOf('\n', i);
+                    if (i < 0)
+                    {
+                        break;
+                    }
+                }
+                else if (code.startsWith("/*", i))
+                {
+                    i = code.indexOf("*/", i + 2) + 1;
+                    if (i <= 0)
+                    {
+                        break;
+                    }
+                }
+                else if (c == '"' || c == '\'')
+                {
+                    final StringBuilder literal = new StringBuilder();
+                    i++;
+                    while (i < code.length() && code.charAt(i) != c)
+                    {
+                        if (code.charAt(i) == '\\')
+                        {
+                            i++;
+                        }
+                        literal.append(code.charAt(i));
+                        i++;
+                    }
+                    found |= c == '"' && SEPARATORS.contains(literal.toString());
+                }
+                else if (c == '(')
+                {
+                    depth++;
+                }
+                else if (c == ')')
+                {
+                    depth--;
+                }
+                i++;
+            }
+            if (found)
+            {
+                glued.add(name + ":" + (code.substring(0, call.start()).split("\n", -1).length));
+            }
+        }
+        return glued;
     }
 
     /** What SpokenJoin.of reads in the language of {@code folder} (the folder's strings over values/). */

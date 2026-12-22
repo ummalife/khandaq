@@ -1302,11 +1302,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // KHANDAQ (UX-1): the name isolated before our words of presence (docs/NAMES.md §6.2).
         final StringBuilder spoken = new StringBuilder(spokenPresence.isEmpty() && spokenTimer.isEmpty()
                                                        ? s.name : NameRules.isolate(s.name));
+        final String stop = SpokenJoin.of(activity).sentences;
         for (final String part : new String[]{spokenPresence, spokenTimer})
         {
             if (!part.isEmpty())
             {
-                spoken.append(". ").append(part);
+                spoken.append(stop).append(part);
             }
         }
         setDescription(profileTap, spoken.toString());
@@ -1658,13 +1659,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             hintRow.setVisibility(visibility);
         }
         final StringBuilder spoken = new StringBuilder();
+        final SpokenJoin join = SpokenJoin.of(activity);
         if (hasHint)
         {
-            appendSentence(spoken, hint.getText().toString());
+            appendSentence(spoken, hint.getText().toString(), join);
         }
         if (hasCounter)
         {
-            appendSentence(spoken, counter.getText().toString());
+            appendSentence(spoken, counter.getText().toString(), join);
         }
         setDescription(hintRow, spoken.toString());
     }
@@ -1843,7 +1845,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         appendPart(spoken, (item.spoken != null) ? item.spoken : item.text, join);
         appendPart(spoken, item.time, join);
         appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT), join);
-        appendSentence(spoken, activity.getString(R.string.air_tray_item_hint));
+        appendSentence(spoken, activity.getString(R.string.air_tray_item_hint), join);
         setDescription(row, spoken.toString());
 
         // The same two actions without the dialog, as custom actions.
@@ -1957,7 +1959,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             trayChevron.setRotation(rotation);
         }
-        setDescription(trayHead, reasonShown ? title + ". " + reason : title);
+        setDescription(trayHead, reasonShown ? title + SpokenJoin.of(activity).sentences + reason : title);
         final String action = activity.getString(trayExpanded ? R.string.air_tray_collapse_hint
                                                               : R.string.air_tray_expand_hint);
         if (!action.equals(trayHeadAction))
@@ -2973,7 +2975,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final TextView key = dialogText(AirConversationModel.keyLines(publicKey, 4), R.style.TextAppearance_KQ_Mono,
                                         R.color.kq_ink);
         key.setTextDirection(View.TEXT_DIRECTION_LTR);
-        key.setContentDescription(activity.getString(R.string.air_dossier_key_title) + ": "
+        key.setContentDescription(activity.getString(R.string.air_dossier_key_title) + SpokenJoin.of(activity).label
                                   + TextUtils.join(" ", AirConversationModel.keyGroups(publicKey)));
         final LinearLayout.LayoutParams keyParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -3518,7 +3520,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    private static void appendSentence(final StringBuilder sentence, final String part)
+    static void appendSentence(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -3526,7 +3528,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         if (sentence.length() > 0)
         {
-            sentence.append(". ");
+            sentence.append(join.sentences);
         }
         sentence.append(part);
     }

@@ -263,7 +263,7 @@ public class Aboutpage extends AirScreenActivity
         row.setFocusable(false);
         ViewCompat.setAccessibilityDelegate(row, null);
         ViewCompat.setScreenReaderFocusable(row, true);
-        row.setContentDescription(getString(title) + ". " + spoken);
+        row.setContentDescription(getString(title) + SpokenJoin.of(this).sentences + spoken);
         return row;
     }
 

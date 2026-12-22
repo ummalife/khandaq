@@ -20,9 +20,15 @@ working.
 
 Requires clang (the flags are clang's) and the libopus and libvpx headers (pkg-config, or under /opt/homebrew,
 /usr/local or /usr). Exits 2 - not 0 - when one is missing: a check that skips itself silently checks nothing.
+
+A source that imports a framework only the Apple SDK has (toxav_ngc_video.m: VideoToolbox and CoreMedia) compiles
+where the compiler finds that framework, which is macOS. Anywhere else - the Linux job of security-checks.yml - it
+cannot be compiled at all, so the check names it in a warning instead of taking the missing header for a pointer
+error. One of the files this check exists for (REQUIRED) is never left out that way: the check fails instead.
 """
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +39,10 @@ TOXCORE = os.path.join(ROOT, "khandaq-ios", "local_pod_repo", "toxcore", "toxcor
 TOXAV = os.path.join(TOXCORE, "toxav")
 FLAGS = ["-fsyntax-only", "-Wno-everything", "-Werror=incompatible-pointer-types"]
 REQUIRED = ("toxav.m", "rtp.m", "audio.m", "video.m", "msi.m")
+# Frameworks only the Apple SDK carries: a source importing one compiles on macOS and nowhere else.
+APPLE_FRAMEWORK_IMPORT = re.compile(
+    r"^[ \t]*#[ \t]*(?:import|include)[ \t]*<(?:AudioToolbox|AVFoundation|CoreFoundation|CoreMedia|CoreVideo|"
+    r"Foundation|VideoToolbox)/[^>\n]+>", re.M)
 
 CANARY = """#include "rtp.h"
 void khandaq_canary(RTPSession *session)
@@ -73,6 +83,23 @@ def compile_one(cc, includes, path):
     return res.returncode, [l for l in (res.stdout + res.stderr).splitlines() if "error:" in l]
 
 
+def apple_sdk_missing(cc, path):
+    """The Apple framework imports of a source if this compiler cannot find them; otherwise an empty list."""
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        imports = [m.group(0).strip() for m in APPLE_FRAMEWORK_IMPORT.finditer(fh.read())]
+    if not imports:
+        return []
+    tmp = tempfile.mkdtemp(prefix="khandaq-ios-toxav-sdk-")
+    try:
+        probe = os.path.join(tmp, "probe.m")
+        with open(probe, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(imports) + "\n")
+        res = subprocess.run([cc] + FLAGS + ["-x", "objective-c", probe], capture_output=True, text=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return imports if res.returncode != 0 else []
+
+
 def main():
     for name in REQUIRED:
         if not os.path.isfile(os.path.join(TOXAV, name)):
@@ -106,18 +133,31 @@ def main():
 
     sources = sorted(glob.glob(os.path.join(TOXAV, "*.m")))
     failures = 0
+    without_sdk = []
     for path in sources:
+        name = os.path.basename(path)
+        imports = apple_sdk_missing(cc, path)
+        if imports:
+            if name in REQUIRED:
+                die("%s imports what only the Apple SDK has (%s), and this compiler has not got it: one of the files "
+                    "this check exists for would go unchecked here" % (name, "; ".join(imports)))
+            without_sdk.append(name)
+            continue
         code, errors = compile_one(cc, includes, path)
         if code != 0:
             failures += 1
-            print("FAIL %s:" % os.path.basename(path))
+            print("FAIL %s:" % name)
             for line in errors:
                 print("  " + line.replace(ROOT + os.sep, ""))
 
     if failures:
         die("%d iOS toxav source(s) pass a pointer of one type where another is taken - see above" % failures)
 
-    print("iOS toxav: %d sources compile with incompatible pointer types as errors" % len(sources))
+    if without_sdk:
+        print("::warning::not compiled here, for want of the Apple SDK they import (a run on macOS compiles them): "
+              + ", ".join(without_sdk))
+    print("iOS toxav: %d sources compile with incompatible pointer types as errors"
+          % (len(sources) - len(without_sdk)))
     return 0
 
 

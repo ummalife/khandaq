@@ -21,7 +21,7 @@ extension ProfileBackupExport {
         snapshot.save = save
         snapshot.madeMs = ProfileBackup.milliseconds(now.timeIntervalSince1970)
         snapshot.app = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "ios"
-        let name = manager.user.userName() ?? ""
+        let name = manager.user.userName() ?? "" // names: raw (the backup keeps a name as it is stored, NAMES.md §5.4)
         snapshot.name = String(name.utf8.prefix(ProfileBackup.nameMaxBytes)) ?? ""
         snapshot.avatar = manager.user.userAvatar()
         snapshot.blocked = store.blockedKeys.map { $0.uppercased() }.filter(ProfileBackup.isKey)
@@ -140,8 +140,8 @@ extension ProfileBackupExport {
             header["chat"] = .string("person")
             header["key"] = .string(key)
             // iOS keeps the name the person gave a contact as its nickname; one equal to the contact's own name is none.
-            let alias = contact.nickname
-            if !alias.isEmpty, alias != contact.name, alias.utf8.count <= ProfileBackup.nameMaxBytes {
+            let alias = contact.nickname // names: raw (the backup keeps a name as it is stored)
+            if !alias.isEmpty, alias != contact.name, alias.utf8.count <= ProfileBackup.nameMaxBytes { // names: raw (compared only)
                 header["alias"] = .string(alias)
             }
             if let verified = store.verifiedAt(publicKey: key) {

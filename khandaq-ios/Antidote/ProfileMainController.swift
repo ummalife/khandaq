@@ -585,7 +585,7 @@ private extension ProfileMainController {
 
     @objc func deleteTapped() {
         let name = UserDefaultsManager().lastActiveProfile ?? ""
-        let ownName = submanagerUser?.userName() ?? ""
+        let ownName = submanagerUser?.userName() ?? "" // names: raw (AirConfirm.ownFace cleans it with NameDisplay.own)
         let photo = submanagerUser?.userAvatar().flatMap { UIImage(data: $0) }
         let card = AirConfirm.card(title: String(localized: "air_you_delete_title"),
                                    message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(name.isEmpty ? String(localized: "air_you") : name)),

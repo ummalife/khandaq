@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">دانلود هنگام بسته شدن Khandaq متوقف شد.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آفلاین است. وقتی آنلاین شد، دوباره دانلود کنید.</string>
     <string name="air_file_stopped_silence_format">یک دقیقه هیچ داده‌ای از %1$s نرسید.</string>
+    <string name="air_file_video_downloaded">ویدیو دانلود شد</string>
     <string name="air_file_send_title">فایل ارسال شود؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

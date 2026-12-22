@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Preuzimanje je prekinuto kad je Khandaq zatvoren.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s nije na mreži. Ponovo preuzmite datoteku kad se vrati.</string>
     <string name="air_file_stopped_silence_format">%1$s: ništa nije stiglo cijelu minutu.</string>
+    <string name="air_file_video_downloaded">Video je preuzet</string>
     <string name="air_file_send_title">Poslati datoteku?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

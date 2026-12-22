@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq ሲዘጋ ማውረዱ ቆሟል።</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ከመስመር ውጭ ናቸው። ሰውየው ሲመለሱ እንደገና ያውርዱት።</string>
     <string name="air_file_stopped_silence_format">ለአንድ ደቂቃ ከ%1$s ምንም አልመጣም።</string>
+    <string name="air_file_video_downloaded">ቪዲዮው ወርዷል</string>
     <string name="air_file_send_title">ፋይሉ ይላክ?</string>
     <string name="air_file_send_what_format">%1$s፣ %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

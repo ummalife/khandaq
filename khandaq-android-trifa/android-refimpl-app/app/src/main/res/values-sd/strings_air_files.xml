@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq بند ٿيڻ سان ڊائونلوڊ رڪجي ويو.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آف لائين آهي. جڏهن هو واپس آن لائين هجن، ته ٻيهر ڊائونلوڊ ڪريو.</string>
     <string name="air_file_stopped_silence_format">%1$s کان هڪ منٽ تائين ڪجھ به نه آيو.</string>
+    <string name="air_file_video_downloaded">وڊيو ڊائونلوڊ ٿي وئي</string>
     <string name="air_file_send_title">فائل موڪليو؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

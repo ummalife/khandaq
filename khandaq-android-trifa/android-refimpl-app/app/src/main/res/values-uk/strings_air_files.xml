@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Завантаження зупинилося через закриття Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s не в мережі. Завантажте файл знову, коли співрозмовник повернеться.</string>
     <string name="air_file_stopped_silence_format">Від %1$s нічого не надходило протягом хвилини.</string>
+    <string name="air_file_video_downloaded">Відео завантажено</string>
     <string name="air_file_send_title">Надіслати файл?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

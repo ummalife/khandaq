@@ -12,4 +12,7 @@
     <item name="air_file_refresh" type="id" />
     <!-- KHANDAQ (15.12.2026, inbox #171): what TalkBack says of the line over a forwarded file (ForwardLineUi). -->
     <item name="air_file_spoken_forward" type="id" />
+    <!-- KHANDAQ (MED-20, task 35b): the video of theirs a row shows coming, which the row takes away as it leaves its
+         window (TheirVideosAskedFor). -->
+    <item name="air_file_asked_video" type="id" />
 </resources>

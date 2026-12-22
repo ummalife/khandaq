@@ -40,6 +40,9 @@
     <string name="air_file_stopped_app_closed">Загрузка прервалась, когда Khandaq был закрыт.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s не в сети. Скачайте снова, когда отправитель вернётся в сеть.</string>
     <string name="air_file_stopped_silence_format">От %1$s ничего не приходило целую минуту.</string>
+    <!-- KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): the announcement TalkBack is given when a
+         video the person asked for is all here and its bubble is on the screen. -->
+    <string name="air_file_video_downloaded">Видео загружено</string>
     <!-- Testers' ideas (0.2.67): a document picked to send is asked about first; the verb is air_compose_send -->
     <string name="air_file_send_title">Отправить файл?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

@@ -9966,14 +9966,22 @@ final class SelectCopyTests: XCTestCase, GroupScreenTesting {
         return call
     }
 
-    /// `body`, `second` seconds into the chat, of ours or of Amina's.
-    private func add(_ body: AnyObject, at second: TimeInterval, theirs: Bool = false, in world: World) throws -> OCTMessageAbstract {
+    /// `body`, `second` seconds into the chat, of ours or of Amina's. The body is of the classes `appClass` gives, the
+    /// app's or the test bundle's copy of objcTox, whichever the runtime names: its field goes by those classes.
+    /// `body is OCTMessageText` asks the bundle's copy alone, so a text of the app's went in as a call and the host of the
+    /// tests stopped on Realm's assertion of the class (the full run of 143051).
+    private func add(_ body: NSObject, at second: TimeInterval, theirs: Bool = false, in world: World) throws -> OCTMessageAbstract {
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = world.chat.uniqueIdentifier
         message.senderUniqueIdentifier = theirs ? world.friend.uniqueIdentifier : nil
         message.dateInterval = lastRead - 600 + second
         message.sortTimestamp = message.dateInterval
-        message.setValue(body, forKey: body is OCTMessageText ? "messageText" : body is OCTMessageFile ? "messageFile" : "messageCall")
+        let text: AnyClass = try appClass("OCTMessageText", as: AnyClass.self)
+        let file: AnyClass = try appClass("OCTMessageFile", as: AnyClass.self)
+        let call: AnyClass = try appClass("OCTMessageCall", as: AnyClass.self)
+        let field = try XCTUnwrap(body.isKind(of: text) ? "messageText" : body.isKind(of: file) ? "messageFile"
+                                  : body.isKind(of: call) ? "messageCall" : nil, "\(type(of: body)) is no body of a message")
+        message.setValue(body, forKey: field)
         world.realmManager.add(message)
         return message
     }

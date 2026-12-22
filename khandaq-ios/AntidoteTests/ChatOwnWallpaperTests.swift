@@ -1245,9 +1245,10 @@ final class ChatOwnWallpaperTests: XCTestCase {
     private func friendChat(_ profile: Profile, key: String, name: String,
                             place: Bool = false) throws -> (friend: OCTFriend, chat: OCTChat) {
         let friendClass = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self)
-        if let found = OCTFriend.objects(in: profile.realm, with: NSPredicate(format: "publicKey == %@", key)).firstObject() as? OCTFriend,
-           let chat = profile.manager.getOrCreateChat(with: found) {
-            return (found, chat)
+        // The rows are of the classes `appClass` gives: `as? OCTFriend` asks the test bundle's copy of objcTox alone.
+        if let row = friendClass.objects(in: profile.realm, with: NSPredicate(format: "publicKey == %@", key)).firstObject(),
+           let chat = profile.manager.getOrCreateChat(with: unsafeBitCast(row, to: OCTFriend.self)) {
+            return (unsafeBitCast(row, to: OCTFriend.self), chat)
         }
         let friend = friendClass.init()
         friend.nickname = name

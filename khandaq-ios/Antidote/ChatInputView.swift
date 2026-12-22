@@ -366,8 +366,6 @@ class ChatInputView: UIView {
     fileprivate weak var voiceHold: UILongPressGestureRecognizer?
     fileprivate let voiceHoldWithLargeContent = AirHoldWithLargeContent()
     fileprivate var airPlaceholder: UILabel?
-    /// The placeholder's first line, as far down as the field's words start (airTextInset).
-    fileprivate var airPlaceholderTop: Constraint?
     /// KHANDAQ (task 42): the round plate of the action colour under the arrow of a locked voice note's Send, 36 across
     /// inside its 44 point target, hidden under a circle's Stop; nil until useAirStyle().
     fileprivate var airRecordingSendPlate: AirSendPlateView?
@@ -1304,6 +1302,26 @@ extension ChatInputView {
     static let airRowPad: CGFloat = KQSpace.x2
     /// How far the drawn field stands inside the row's 44 points, over and under it: one line's field is control 36.
     static let airFieldInset: CGFloat = KQSpace.x4
+    /// The least room over and under one line inside the drawn field: a line of a taller face (Arabic, an emoji) keeps
+    /// the field of one line 36 high as long as it leaves this much.
+    static let airLineRoom: CGFloat = KQSpace.x4
+    /// The room over and under the words inside the drawn field once they make it taller than one line's 36.
+    static let airLinesRoom: CGFloat = KQSpace.x8
+
+    /// The height of the row of the field's words and their room over and under them, for words `words` high (their
+    /// lines without the room): a line stands in the middle of the row of 44, the field's 36 inside it, as long as it
+    /// leaves 4 over and under it in the field, so a taller face does not make the bar taller; words taller than that
+    /// make the row taller, 8 over and under them inside the field. Whole points, so one line never measures a hair over
+    /// the row and never scrolls.
+    static func airTextRoom(words: CGFloat) -> (height: CGFloat, inset: CGFloat) {
+        let row = KQSize.targetIos
+        let line = ceil(words)
+        if line <= KQSize.control - 2 * airLineRoom {
+            return (row, floor((row - line) / 2))
+        }
+        let inset = airFieldInset + airLinesRoom
+        return (max(row, ceil(words + 2 * inset)), inset)
+    }
 
     /// The corners of the field `height` high: the composer's radius, at most half the height. A field of one line is
     /// then a clean capsule, drawn with circular corners: a radius past half the height, drawn continuous, is not one.
@@ -1367,7 +1385,7 @@ extension ChatInputView {
         textView.backgroundColor = .clear
         textView.layer.cornerRadius = 0
         textView.layer.borderWidth = 0
-        let inset = airTextInset()
+        let inset = ChatInputView.airTextRoom(words: textView.font?.lineHeight ?? KQFont.lineHeight(.body)).inset
         textView.textContainerInset = UIEdgeInsets(top: inset, left: KQSpace.x4, bottom: inset, right: KQSpace.x4)
         textView.textContainer.lineFragmentPadding = 0
         textView.accessibilityLabel = String(localized: "air_compose_placeholder")
@@ -1573,47 +1591,46 @@ extension ChatInputView {
             airTextHeight = $0.height.equalTo(height).constraint
         }
         textViewLeadingConstraint = nil
+        // The placeholder shows while the field is empty, one line in the middle of its row as the words would stand,
+        // whatever face its own words take.
         airPlaceholder?.snp.remakeConstraints {
             $0.leading.equalTo(textView).offset(KQSpace.x4)
             $0.trailing.lessThanOrEqualTo(textView)
-            airPlaceholderTop = $0.top.equalTo(textView).offset(textView.textContainerInset.top).constraint
+            $0.centerY.equalTo(textView)
         }
-    }
-
-    /// How far the words of the field stand from the top and the bottom of its row: the drawn field's 4 inside the row
-    /// and, inside the field, the room that sets one line in the middle of its 36 points (control), at least 8; a line
-    /// taller than 20 makes the field taller instead. Whole points, so one line never measures a hair over the row.
-    fileprivate func airTextInset() -> CGFloat {
-        let line = ceil(textView.font?.lineHeight ?? KQFont.lineHeight(.body))
-        return ChatInputView.airFieldInset + max(KQSpace.x8, floor((KQSize.control - line) / 2))
     }
 
     /// From one line (the row's 44 points, the field 36 inside them) up to five, then the text scrolls inside the field.
     fileprivate func updateAirTextHeight(_ t: UITextView) {
-        // The words stay in the middle of the field as the system's text size changes the font.
-        let inset = airTextInset()
-        if t.textContainerInset.top != inset {
-            t.textContainerInset = UIEdgeInsets(top: inset, left: KQSpace.x4, bottom: inset, right: KQSpace.x4)
-            airPlaceholderTop?.update(offset: inset)
-        }
         // The body's line at the composer's size (the message size), as the system's text size scales it.
         let body = KQFont.font(.body).pointSize
         let line = ceil(KQFont.lineHeight(.body) * (t.font?.pointSize ?? body) / body)
         // The drawn field holds five lines at most (at least compose-max); the row is it and its 4 over and under it.
-        let fieldPadding = 2 * (inset - ChatInputView.airFieldInset)
-        let maxHeight = max(KQSize.composeMax, 5 * line + fieldPadding) + 2 * ChatInputView.airFieldInset
-        guard t.bounds.width > 0 else {
-            let oneLine = ceil(t.font?.lineHeight ?? line) + 2 * inset
-            airTextHeight?.update(offset: max(KQSize.targetIos, oneLine))
-            return
+        let maxHeight = max(KQSize.composeMax, 5 * line + 2 * ChatInputView.airLinesRoom) + 2 * ChatInputView.airFieldInset
+        // The words' own height, their lines without the room over and under them; one line of the font before the
+        // field has its width. Their room keeps one line in the middle of the field whatever its face and text size.
+        let measured = t.bounds.width > 0
+        let words: CGFloat
+        if measured {
+            let fitting = t.sizeThatFits(CGSize(width: t.bounds.width, height: .greatestFiniteMagnitude)).height
+            words = fitting - t.textContainerInset.top - t.textContainerInset.bottom
         }
-        let fitting = ceil(t.sizeThatFits(CGSize(width: t.bounds.width, height: .greatestFiniteMagnitude)).height)
-        let height = min(max(KQSize.targetIos, fitting), maxHeight)
+        else {
+            words = t.font?.lineHeight ?? line
+        }
+        let room = ChatInputView.airTextRoom(words: words)
+        if t.textContainerInset.top != room.inset || t.textContainerInset.bottom != room.inset {
+            t.textContainerInset = UIEdgeInsets(top: room.inset, left: KQSpace.x4, bottom: room.inset, right: KQSpace.x4)
+        }
+        let height = min(room.height, maxHeight)
         if airTextHeight?.layoutConstraints.first?.constant != height {
             airTextHeight?.update(offset: height)
         }
+        guard measured else {
+            return
+        }
         t.isScrollEnabled = true
-        t.showsVerticalScrollIndicator = fitting > maxHeight
+        t.showsVerticalScrollIndicator = room.height > maxHeight
         airPlaceholder?.isHidden = !t.text.isEmpty || isVoiceRecording
     }
 

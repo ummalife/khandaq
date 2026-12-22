@@ -1190,7 +1190,9 @@ final class AirComposeHintView: UIView {
     /// The room of the words while they show: the line's height at least, and 6 under it.
     private var rowBottom: Constraint?
     private var rowLine: Constraint?
-    /// No room while the hint says nothing.
+    /// No room while the hint says nothing: just under required, so a composer held taller than it asks (a test's frame)
+    /// gives the room it has over to the empty hint, under the row, rather than break the row; the selection bar that
+    /// lies over the composer at its default priorities does not make it taller.
     private var silent: Constraint?
     private(set) var hint = AirComposeHint(text: "", dot: .none)
     /// Whether the line says something now, its words or the length counter, and so takes its room.
@@ -1224,7 +1226,7 @@ final class AirComposeHintView: UIView {
             rowLine = $0.height.greaterThanOrEqualTo(ceil(KQFont.lineHeight(.caption))).constraint
         }
         snp.makeConstraints {
-            silent = $0.height.equalTo(0).constraint
+            silent = $0.height.equalTo(0).priority(999).constraint
         }
         silent?.deactivate()
         line.snp.makeConstraints {

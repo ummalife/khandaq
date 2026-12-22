@@ -367,6 +367,39 @@ final class ComposerPartsKitTests: XCTestCase {
         window?.isHidden = true
     }
 
+    /// A line of a taller face, Arabic or emoji, keeps the bar of one line: it stands in the middle of the field of 36 and
+    /// is cut nowhere. The placeholder of the empty field stands in its middle too, where the words will.
+    func testALineOfATallerFaceKeepsTheBarOfOneLine() throws {
+        let input = try composer()
+        fitToItsHeight(input)
+        let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
+        let text = try XCTUnwrap(find("air.chat.field", in: input) as? UITextView)
+        let placeholder = try XCTUnwrap(allViews(UILabel.self, in: input).first {
+            $0.text == String(localized: "air_compose_placeholder")
+        }, "no placeholder")
+        XCTAssertFalse(placeholder.isHidden)
+        let empty = field.convert(field.bounds, to: input)
+        XCTAssertEqual(placeholder.convert(placeholder.bounds, to: input).midY, empty.midY, accuracy: 0.5,
+                       "the placeholder is not in the middle of the field")
+
+        for words in ["\u{645}\u{631}\u{62D}\u{628}\u{627} \u{628}\u{643}\u{645}", "Salam \u{1F44B}\u{1F600}"] {
+            input.text = words
+            fitToItsHeight(input)
+            XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01, "\(words) made the bar taller")
+            let fieldFrame = field.convert(field.bounds, to: input)
+            XCTAssertEqual(fieldFrame.height, KQSize.control, accuracy: 0.01, words)
+            XCTAssertEqual(field.layer.cornerRadius, KQSize.control / 2, accuracy: 0.01, words)
+            let all = try XCTUnwrap(text.textRange(from: text.beginningOfDocument, to: text.endOfDocument))
+            let line = text.convert(text.firstRect(for: all), to: input)
+            XCTAssertEqual(line.midY, fieldFrame.midY, accuracy: 2, "\(words) is not in the middle of the field")
+            XCTAssertLessThanOrEqual(text.contentSize.height, text.bounds.height + 0.5, "\(words) is cut")
+        }
+        input.text = ""
+        fitToItsHeight(input)
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
+        window?.isHidden = true
+    }
+
     /// One line's field is a capsule: its ends are half circles of half its height, as its picture on the screen shows a
     /// point inside and a point outside that circle; the composer's 20, drawn with continuous corners, would not be.
     func testOneLinesFieldIsRoundAtItsEnds() throws {
@@ -575,8 +608,9 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertNil(find("air.emoji.backspace", in: reaction), "a reaction's list has a backspace")
     }
 
-    /// The composer as tall as it asks at the foot of its screen: the 64 points of composer() are less than the row,
-    /// the hint and their insets, and Auto Layout then breaks one constraint or another (the field's height, once).
+    /// The composer as tall as it asks at the foot of its screen: composer() gives it 64 points, which are not its
+    /// height (the bar of one line is 48 since task 42; before it, 64 were less than it asked, and Auto Layout broke one
+    /// constraint or another, the field's height once).
     private func fitToItsHeight(_ input: ChatInputView) {
         let width = input.bounds.width
         let fits = input.systemLayoutSizeFitting(CGSize(width: width, height: UILayoutFittingCompressedSize.height),

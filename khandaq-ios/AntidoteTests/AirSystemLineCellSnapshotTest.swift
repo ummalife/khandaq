@@ -21,82 +21,108 @@ class AirSystemLineCellSnapshotTest: CellSnapshotTest {
     private let amina = String(repeating: "D4", count: 32)
     private let you = String(repeating: "5E", count: 32)
 
-    func testALineBetweenTwoEntries() throws {
-        try verifyLog([
-            .entry("Salam! Who is coming tonight?", author: "Amina", key: amina),
-            .line(try line("en", "group_system_peer_joined", [("Usama", usama)])),
-            .entry("Wa alaikum salam, I am here.", author: "Usama", key: usama),
-        ])
+    func testALineBetweenTwoEntries() {
+        attempt {
+            try verifyLog([
+                .entry("Salam! Who is coming tonight?", author: "Amina", key: amina),
+                .line(try line("en", "group_system_peer_joined", [("Usama", usama)])),
+                .entry("Wa alaikum salam, I am here.", author: "Usama", key: usama),
+            ])
+        }
     }
 
     /// The owner's screenshot: three joins in a row, which stood an empty screen apart.
-    func testThreeLinesInARow() throws {
-        try verifyLog([
-            .entry("Ассаляму алейкум!", author: "Amina", key: amina),
-            .line(try line("ru", "group_system_peer_joined", [("Усама", usama)])),
-            .line(try line("ru", "group_system_peer_joined", [("Tester", tester)])),
-            .line(try line("ru", "group_system_peer_joined", [("Дядька", uncle)])),
-            .entry("Добро пожаловать.", author: "Amina", key: amina),
-        ])
+    func testThreeLinesInARow() {
+        attempt {
+            try verifyLog([
+                .entry("Ассаляму алейкум!", author: "Amina", key: amina),
+                .line(try line("ru", "group_system_peer_joined", [("Усама", usama)])),
+                .line(try line("ru", "group_system_peer_joined", [("Tester", tester)])),
+                .line(try line("ru", "group_system_peer_joined", [("Дядька", uncle)])),
+                .entry("Добро пожаловать.", author: "Amina", key: amina),
+            ])
+        }
     }
 
     /// A line of two names, each in its member's tone.
-    func testALineOfTwoNames() throws {
-        let members = [AirSystemLine.Member(name: "Amina", key: amina), AirSystemLine.Member(name: "Usama", key: usama)]
-        let added = try XCTUnwrap(AirSystemLine.make(template: "%1$@ added %2$@ to the group", members: members))
-        try verifyLog([
-            .entry("I will add him.", author: "Amina", key: amina),
-            .line(added),
-            .entry("Thank you!", author: "Usama", key: usama),
-        ])
+    func testALineOfTwoNames() {
+        attempt {
+            let members = [AirSystemLine.Member(name: "Amina", key: amina), AirSystemLine.Member(name: "Usama", key: usama)]
+            let added = try XCTUnwrap(AirSystemLine.make(template: "%1$@ added %2$@ to the group", members: members))
+            try verifyLog([
+                .entry("I will add him.", author: "Amina", key: amina),
+                .line(added),
+                .entry("Thank you!", author: "Usama", key: usama),
+            ])
+        }
     }
 
     /// A name too long for two lines is cut inside itself; the end of the line stays. A name is 64 code points at most
     /// (NAMES.md §3), so this one is in capitals, the widest letters of a name that long.
-    func testALongNameIsCutInsideItself() throws {
-        let long = "ABDURRAHMAN IBN ABDULLAH AL HARITHI OF THE OLD CITY LIBRARY HALL"
-        try verifyLog([
-            .entry("Who is that?", author: "Amina", key: amina),
-            .line(try line("en", "group_system_peer_joined", [(long, usama)])),
-            .line(try line("en", "group_system_peer_left", [("Tester", tester)])),
-        ])
+    func testALongNameIsCutInsideItself() {
+        attempt {
+            let long = "ABDURRAHMAN IBN ABDULLAH AL HARITHI OF THE OLD CITY LIBRARY HALL"
+            try verifyLog([
+                .entry("Who is that?", author: "Amina", key: amina),
+                .line(try line("en", "group_system_peer_joined", [(long, usama)])),
+                .line(try line("en", "group_system_peer_left", [("Tester", tester)])),
+            ])
+        }
     }
 
     /// Arabic lines read from the right with a Latin name in them and an Arabic name in the middle of its line.
-    func testArabicLines() throws {
-        try verifyLog([
-            .entry("السلام عليكم", author: "أمينة", key: amina),
-            .line(try line("ar", "group_system_peer_joined", [("Usama", usama)])),
-            .line(try line("ar", "group_system_peer_kicked", [("عمّي", uncle)])),
-            .entry("وعليكم السلام", author: "أمينة", key: amina),
-        ])
+    func testArabicLines() {
+        attempt {
+            try verifyLog([
+                .entry("السلام عليكم", author: "أمينة", key: amina),
+                .line(try line("ar", "group_system_peer_joined", [("Usama", usama)])),
+                .line(try line("ar", "group_system_peer_kicked", [("عمّي", uncle)])),
+                .entry("وعليكم السلام", author: "أمينة", key: amina),
+            ])
+        }
     }
 
     /// An older row, which kept no key, is words as before, in the service ink; your own name is in the tone of "You";
     /// a line that names nobody is as it was.
-    func testAnOlderRowYourNameAndALineOfNobody() throws {
-        try verifyLog([
-            .line(AirSystemLine.plain("Group created")),
-            .line(AirSystemLine.plain("Bilal joined the group")),
-            .line(try line("en", "group_system_peer_renamed", [("AZ iOS", you)])),
-            .entry("Nice name.", author: "Amina", key: amina),
-        ])
+    func testAnOlderRowYourNameAndALineOfNobody() {
+        attempt {
+            try verifyLog([
+                .line(AirSystemLine.plain("Group created")),
+                .line(AirSystemLine.plain("Bilal joined the group")),
+                .line(try line("en", "group_system_peer_renamed", [("AZ iOS", you)])),
+                .entry("Nice name.", author: "Amina", key: amina),
+            ])
+        }
     }
 
     /// Markup, Khandaq's markup, a line break and a right-to-left override in names: each name is shown cleaned (NAMES.md
     /// §5), each line is one line of words, the words after each name in their order; an older row that kept such a name
     /// in its words is one line too.
-    func testMarkupAndAnOverrideInANameAreWords() throws {
-        try verifyLog([
-            .line(try line("en", "group_system_peer_joined", [("<b>Usama</b>", usama)])),
-            .line(try line("en", "group_system_peer_joined", [("<script>alert(1)</script>", tester)])),
-            .line(try line("en", "group_system_peer_left", [("Amina\u{202E}txt.exe", amina)])),
-            .line(try line("en", "group_system_peer_joined", [("[KQ|1|AAAA|0|Admin]\n<b>B</b>\u{202E}x", uncle)])),
-            .line(AirSystemLine.plain("Bilal\n\u{202E}joined the group")),
-        ])
+    func testMarkupAndAnOverrideInANameAreWords() {
+        attempt {
+            try verifyLog([
+                .line(try line("en", "group_system_peer_joined", [("<b>Usama</b>", usama)])),
+                .line(try line("en", "group_system_peer_joined", [("<script>alert(1)</script>", tester)])),
+                .line(try line("en", "group_system_peer_left", [("Amina\u{202E}txt.exe", amina)])),
+                .line(try line("en", "group_system_peer_joined", [("[KQ|1|AAAA|0|Admin]\n<b>B</b>\u{202E}x", uncle)])),
+                .line(AirSystemLine.plain("Bilal\n\u{202E}joined the group")),
+            ])
+        }
     }
 
     // MARK: - The log
+
+    /// Runs `body` and fails the test on an error it throws. The tests throw nothing themselves: the selector of a test
+    /// that throws ends in "AndReturnError:", and its colon went into the names of the pictures, which a checkout on
+    /// Windows cannot write.
+    private func attempt(file: StaticString = #filePath, line: UInt = #line, _ body: () throws -> Void) {
+        do {
+            try body()
+        }
+        catch {
+            XCTFail("\(error)", file: file, line: line)
+        }
+    }
 
     private func line(_ language: String, _ format: String, _ names: [(String, String)]) throws -> AirSystemLine {
         let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))

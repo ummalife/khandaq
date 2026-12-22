@@ -167,7 +167,8 @@ and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 Mi
 answer, preview, voice note, voice part, end, and the founder's setting. `0x68` is the end of a message under its author's
 auto-delete timer (docs/AUTO-DELETE.md, section 4). `0x69` is the time a text of the group that waited on its author's
 device was written (docs/MESSAGE-TIME-AND-EDITS.md, section 2.5). `0x6A`, `0x6B` and `0x6C` are the photo of a group
-(docs/GROUP-PHOTO.md, section 4): its state, the ask for its JPEG, and the JPEG.
+(docs/GROUP-PHOTO.md, section 4): its state, the ask for its JPEG, and the JPEG. `0x6D` is whether a group's member
+list is hidden from its ordinary members (docs/GROUP-HIDDEN-LIST.md, section 3).
 
 That makes the rollout safe in both directions:
 

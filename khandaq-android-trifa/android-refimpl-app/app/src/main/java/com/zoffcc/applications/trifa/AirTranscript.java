@@ -877,13 +877,18 @@ final class AirTranscript
         }
 
         final AirConversationModel.EntryStatus status = statusOf(m);
+        // KHANDAQ (accessibility A-06): read from the mark before it shows the new state.
+        final boolean notSent = turnsNotSent(views.mark.getTag(R.id.air_entry_status), m.id, status);
         showMark(views.mark, status, m.id, views.metaFill);
 
         final boolean failed = status == AirConversationModel.EntryStatus.FAILED;
         if (views.retry != null)
         {
             views.retry.setVisibility(failed ? View.VISIBLE : View.GONE);
-            views.retry.setOnClickListener(failed ? v -> AirChatPanel.retryEntry(v.getContext(), m) : null);
+            views.retry.setOnClickListener(failed ? v -> {
+                retried(views.mark, m.id);
+                AirChatPanel.retryEntry(v.getContext(), m);
+            } : null);
             views.retry.setClickable(failed);
         }
         // The row under the text holds Read more and Retry; the edited word is in the meta (owner, 28.11.2026).
@@ -903,6 +908,12 @@ final class AirTranscript
                               && ((Spanned) shown).getSpans(0, shown.length(), ClickableSpan.class).length > 0;
         views.text.setImportantForAccessibility(links ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
                                                       : View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // KHANDAQ (accessibility A-06, WCAG 4.1.3): one of ours that turns Not sent before the person's eyes is told
+        // so, once, with the start of its words (AirChatSpeech); the mark alone changed in silence.
+        if (notSent)
+        {
+            AirChatSpeech.notSent(views.mark, AirChatSpeech.notSentWords(context, shown));
+        }
     }
 
     /**
@@ -1042,16 +1053,53 @@ final class AirTranscript
         return status == AirConversationModel.EntryStatus.SENDING ? SENDING_ALPHA : 1f;
     }
 
-    /** What a mark showed for which message, so a change on the same entry cross-fades. */
-    private static final class MarkState
+    /** What a mark showed for which message, so a change on the same entry cross-fades, and Not sent is told once. */
+    static final class MarkState
     {
         final long messageId;
         final AirConversationModel.EntryStatus status;
+        /** Not sent, and its Retry was pressed since: if it stays Not sent, that is told again. */
+        final boolean retried;
 
         MarkState(final long messageId, final AirConversationModel.EntryStatus status)
         {
+            this(messageId, status, false);
+        }
+
+        MarkState(final long messageId, final AirConversationModel.EntryStatus status, final boolean retried)
+        {
             this.messageId = messageId;
             this.status = status;
+            this.retried = retried;
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-06, 22.12.2026): whether an entry whose mark showed {@code before} turns Not sent now,
+     * before the person's eyes: the mark showed this message in another state (a clock, a check), or showed it Not sent
+     * and its Retry was pressed since. An entry drawn anew that was Not sent already, a list drawn again and a holder
+     * that showed another message tell nothing: nothing changed on the screen.
+     */
+    static boolean turnsNotSent(@Nullable final Object before, final long messageId,
+                                final AirConversationModel.EntryStatus status)
+    {
+        if (status != AirConversationModel.EntryStatus.FAILED || !(before instanceof MarkState))
+        {
+            return false;
+        }
+        final MarkState shown = (MarkState) before;
+        return shown.messageId == messageId && shown.status != AirConversationModel.EntryStatus.NONE
+               && (shown.status != AirConversationModel.EntryStatus.FAILED || shown.retried);
+    }
+
+    /** Retry was pressed on the entry of {@code mark}: if its message stays Not sent, that is told again. */
+    static void retried(final ImageView mark, final long messageId)
+    {
+        final Object shown = mark.getTag(R.id.air_entry_status);
+        if (shown instanceof MarkState && ((MarkState) shown).messageId == messageId
+            && ((MarkState) shown).status == AirConversationModel.EntryStatus.FAILED)
+        {
+            mark.setTag(R.id.air_entry_status, new MarkState(messageId, AirConversationModel.EntryStatus.FAILED, true));
         }
     }
 

@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">Okalandygyny bildirmek</string>
     <string name="air_privacy_read_receipts_note">Öçürilen bolsa, başgalar siziň olaryň habarlaryny okandygyňyzy görmeýär.</string>
     <string name="air_privacy_typing">Ýazýandygymy görkezmek</string>
+    <string name="air_privacy_online_seen">Onlaýndygymy kim görýär</string>
+    <string name="air_privacy_online_seen_everyone">Hemmeler</string>
+    <string name="air_privacy_online_seen_contacts">Kontaktlarym</string>
+    <string name="air_privacy_online_seen_nobody">Hiç kim</string>
+    <string name="air_privacy_online_seen_note">Kontaktlaryňyzyň we topar agzalaryňyzyň Khandaq programmalary siziň onlaýndygyňyzy görkezmez. Kontaktlaryňyz habarlarynyň size haçan ýetýändigini barybir görýärler, Khandaq programmasynyň köne wersiýalary we beýleki Tox programmalary bolsa muny entek görkezip biler. Bu özara: muny gizlän adamlaryňyzyň haçan onlaýndygyny siz hem görmersiňiz.</string>
     <string name="air_settings_language_system">Ulgam boýunça</string>
     <string name="air_settings_data_storage">Maglumatlar we ýat</string>
     <string name="air_settings_calls">Jaňlar</string>

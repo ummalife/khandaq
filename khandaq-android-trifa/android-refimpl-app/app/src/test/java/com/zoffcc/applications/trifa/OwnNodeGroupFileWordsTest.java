@@ -35,19 +35,29 @@ public class OwnNodeGroupFileWordsTest
     public void ours_into_a_group_says_it_waits_in_transit_for_our_own_node_while_it_is_not_online()
     {
         assertEquals(R.string.air_compose_hint_self_offline,
-                     AirFileEntry.groupWaitNote(true, AirModel.NetworkState.OFFLINE));
+                     AirFileEntry.groupWaitNote(true, false, AirModel.NetworkState.OFFLINE));
         assertEquals(R.string.air_compose_hint_self_connecting,
-                     AirFileEntry.groupWaitNote(true, AirModel.NetworkState.CONNECTING));
+                     AirFileEntry.groupWaitNote(true, false, AirModel.NetworkState.CONNECTING));
         assertEquals(R.string.air_compose_hint_self_connecting,
-                     AirFileEntry.groupWaitNote(true, AirModel.NetworkState.RESTRICTED));
+                     AirFileEntry.groupWaitNote(true, false, AirModel.NetworkState.RESTRICTED));
         // Our node online: ours waits for the group, as before.
-        assertEquals(R.string.air_file_waits_group, AirFileEntry.groupWaitNote(true, AirModel.NetworkState.DIRECT));
-        assertEquals(R.string.air_file_waits_group, AirFileEntry.groupWaitNote(true, AirModel.NetworkState.RELAY));
+        assertEquals(R.string.air_file_waits_group,
+                     AirFileEntry.groupWaitNote(true, false, AirModel.NetworkState.DIRECT));
+        assertEquals(R.string.air_file_waits_group,
+                     AirFileEntry.groupWaitNote(true, false, AirModel.NetworkState.RELAY));
         // Theirs waits for its sender, whatever our node.
         for (final AirModel.NetworkState state : AirModel.NetworkState.values())
         {
-            assertEquals(state.name(), R.string.file_transfer_sender_offline, AirFileEntry.groupWaitNote(false, state));
+            assertEquals(state.name(), R.string.file_transfer_sender_offline,
+                         AirFileEntry.groupWaitNote(false, false, state));
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender whose presence shows
+            // approximately nothing says that they are offline: it waits for the connection.
+            assertEquals(state.name(), R.string.air_file_waits_connection,
+                         AirFileEntry.groupWaitNote(false, true, state));
         }
+        // Ours is ours: nobody's presence is in its words.
+        assertEquals(R.string.air_file_waits_group,
+                     AirFileEntry.groupWaitNote(true, true, AirModel.NetworkState.DIRECT));
     }
 
     @Test
@@ -57,7 +67,9 @@ public class OwnNodeGroupFileWordsTest
         final String apply = between(entry, "static void applyGroupState(", "case TRANSFERRING:");
         final String pending = apply.substring(apply.indexOf("case PENDING:"));
         assertTrue(pending.contains(
-                "e.note = context.getString(groupWaitNote(outgoing, AirNetworkActivity.stateNow()));"));
+                "e.note = context.getString(groupWaitNote(outgoing, approximate, AirNetworkActivity.stateNow()));"));
+        assertTrue(apply.replaceAll("\\s+", "").contains("finalbooleanapproximate=!outgoing&&AirMemberPresence."
+                                                         + "approximate(m.group_identifier,m.tox_group_peer_pubkey);"));
         assertFalse(pending.contains("R.string.air_file_waits_group"));
         // The words of our node are the line's under the field, one rule for both.
         final String note = between(entry, "static int groupWaitNote(", "static void applyGroupState(");

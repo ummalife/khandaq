@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.</string>
     <string name="air_empty_no_online_title">Hiç kim onlaýn däl</string>
     <string name="air_empty_no_online_body">Kontaktlar onlaýn wagty şu ýerde görünýär.</string>
+    <string name="air_empty_presence_hidden_title">Kimiň onlaýndygyny görmeýärsiňiz</string>
+    <string name="air_empty_presence_hidden_body">“Onlaýndygymy kim görýär” sazlamasynda “Hiç kim” saýlanan. Bu özara: kimiň onlaýndygyny siz hem görmeýärsiňiz.</string>
+    <string name="air_empty_presence_hidden_open">Sazlamany aç</string>
     <string name="air_empty_show_all">Ähli çatlary görkez</string>
     <string name="air_request_declined">Haýyş ret edildi</string>
     <string name="air_undo">Yzyna al</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d gün bäri oflaýn</item>
     </plurals>
     <string name="air_presence_away_long">bir hepdeden köp wagt bäri oflaýn</string>
+    <string name="air_seen_recently">ýakynda onlaýndy</string>
+    <string name="air_seen_week">bir hepdäniň içinde onlaýndy</string>
+    <string name="air_seen_month">bir aýyň içinde onlaýndy</string>
+    <string name="air_seen_long_ago">köp wagt öň onlaýndy</string>
     <string name="air_path_relay">aralykçy</string>
     <string name="air_day_today">Şu gün</string>
     <string name="air_day_yesterday">Düýn</string>

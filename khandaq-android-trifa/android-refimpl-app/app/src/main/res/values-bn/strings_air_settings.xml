@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">পড়ার রসিদ পাঠান</string>
     <string name="air_privacy_read_receipts_note">বন্ধ থাকলে অন্যরা দেখতে পাবেন না যে আপনি তাঁদের মেসেজ পড়েছেন।</string>
     <string name="air_privacy_typing">আমি লিখছি তা দেখান</string>
+    <string name="air_privacy_online_seen">আমি অনলাইনে আছি তা কে দেখবে</string>
+    <string name="air_privacy_online_seen_everyone">সবাই</string>
+    <string name="air_privacy_online_seen_contacts">আমার কন্টাক্ট</string>
+    <string name="air_privacy_online_seen_nobody">কেউ না</string>
+    <string name="air_privacy_online_seen_note">আপনার কন্টাক্ট ও গ্রুপের সদস্যদের Khandaq অ্যাপে দেখা যাবে না যে আপনি অনলাইনে আছেন। তবু আপনার কন্টাক্টরা দেখতে পাবেন কখন তাঁদের মেসেজ আপনার কাছে পৌঁছায়, আর Khandaq-এর পুরোনো সংস্করণ ও অন্যান্য Tox অ্যাপে এটি এখনও দেখা যেতে পারে। এটি পারস্পরিক: আপনি যাঁদের কাছ থেকে এটি লুকান, তাঁরা কখন অনলাইনে আছেন তা আপনিও দেখতে পাবেন না।</string>
     <string name="air_settings_language_system">সিস্টেমের মতো</string>
     <string name="air_settings_data_storage">ডেটা ও স্টোরেজ</string>
     <string name="air_settings_calls">কল</string>

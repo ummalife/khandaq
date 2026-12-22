@@ -121,6 +121,9 @@
     <string name="air_empty_no_favorites_body">ضع علامة على محادثة من قائمتها وستظهر هنا.</string>
     <string name="air_empty_no_online_title">لا أحد متصل</string>
     <string name="air_empty_no_online_body">تظهر هنا جهات الاتصال ما دامت متصلة.</string>
+    <string name="air_empty_presence_hidden_title">لا ترى من هو متصل</string>
+    <string name="air_empty_presence_hidden_body">اخترت «لا أحد» في «من يرى أنني متصل». وهذا متبادل: أنت أيضًا لا ترى من هو متصل.</string>
+    <string name="air_empty_presence_hidden_open">فتح الإعداد</string>
     <string name="air_empty_show_all">عرض كل المحادثات</string>
     <string name="air_request_declined">تم رفض الطلب</string>
     <string name="air_undo">تراجع</string>
@@ -156,6 +159,10 @@
         <item quantity="other">غير متصل منذ %1$d يوم</item>
     </plurals>
     <string name="air_presence_away_long">غير متصل منذ أكثر من أسبوع</string>
+    <string name="air_seen_recently">آخر ظهور مؤخرًا</string>
+    <string name="air_seen_week">آخر ظهور خلال أسبوع</string>
+    <string name="air_seen_month">آخر ظهور خلال شهر</string>
+    <string name="air_seen_long_ago">آخر ظهور منذ مدة طويلة</string>
     <string name="air_path_relay">خادم وسيط</string>
     <string name="air_day_today">اليوم</string>
     <string name="air_day_yesterday">أمس</string>

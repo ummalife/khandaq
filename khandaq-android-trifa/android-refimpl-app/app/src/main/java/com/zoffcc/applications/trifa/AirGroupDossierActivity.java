@@ -336,6 +336,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         readAgainIfShown(groupIdentifier);
     }
 
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 6): what shows of a member's presence changed, in this
+     * group or, for null, in any: the page on the screen reads it now (AirMemberPresence.changed).
+     */
+    static void presenceShownChanged(@Nullable final String groupIdentifier)
+    {
+        final AirGroupDossierActivity page = onScreen.get();
+        readAgainIfShown(groupIdentifier == null && page != null ? page.groupId : groupIdentifier);
+    }
+
     private static void readAgainIfShown(final String groupIdentifier)
     {
         final AirGroupDossierActivity page = onScreen.get();

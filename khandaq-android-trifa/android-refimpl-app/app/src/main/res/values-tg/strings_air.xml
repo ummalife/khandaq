@@ -103,6 +103,9 @@
     <string name="air_empty_no_favorites_body">Чатро тавассути менюи он қайд кунед, то дар ин ҷо пайдо шавад.</string>
     <string name="air_empty_no_online_title">Ҳеҷ кас дар шабака нест</string>
     <string name="air_empty_no_online_body">Мухотабон то вақте ки дар шабака ҳастанд, дар ин ҷо намоён мешаванд.</string>
+    <string name="air_empty_presence_hidden_title">Шумо намебинед, ки кӣ дар шабака аст</string>
+    <string name="air_empty_presence_hidden_body">Дар танзими «Кӣ мебинад, ки ман дар шабака ҳастам» «Ҳеҷ кас» интихоб шудааст. Ин дуҷониба аст: шумо низ намебинед, ки кӣ дар шабака аст.</string>
+    <string name="air_empty_presence_hidden_open">Кушодани танзим</string>
     <string name="air_empty_show_all">Нишон додани ҳамаи чатҳо</string>
     <string name="air_request_declined">Дархост рад карда шуд</string>
     <string name="air_undo">Баргардондан</string>
@@ -120,6 +123,10 @@
         <item quantity="other">%1$d рӯз боз дар шабака нест</item>
     </plurals>
     <string name="air_presence_away_long">зиёда аз як ҳафта боз дар шабака нест</string>
+    <string name="air_seen_recently">ба наздикӣ дар шабака буд</string>
+    <string name="air_seen_week">дар давоми як ҳафта дар шабака буд</string>
+    <string name="air_seen_month">дар давоми як моҳ дар шабака буд</string>
+    <string name="air_seen_long_ago">кайҳо дар шабака набуд</string>
     <string name="air_path_relay">миёнарав</string>
     <string name="air_day_today">Имрӯз</string>
     <string name="air_day_yesterday">Дирӯз</string>

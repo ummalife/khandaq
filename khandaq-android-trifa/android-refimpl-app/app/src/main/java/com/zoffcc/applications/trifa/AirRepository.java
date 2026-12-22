@@ -107,7 +107,7 @@ final class AirRepository
                                            Collections.<AirModel.Request>emptyList(),
                                            AirModel.NetworkState.CONNECTING, "", null,
                                            Collections.<String, ChatBubbleUiHelper.AvatarMeta>emptyMap(),
-                                           Collections.<String, Source>emptyMap(), false);
+                                           Collections.<String, Source>emptyMap(), false, OnlineSeenBy.EVERYONE);
 
         final List<AirModel.Entry> entries;
         final List<AirModel.Request> requests;
@@ -122,12 +122,18 @@ final class AirRepository
         final Map<String, Source> sources;
         /** False until the database has been read once: the screen does not show "nobody here" before. */
         final boolean loaded;
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): who sees that we are online, as these rows were read:
+         * under
+         * Nobody they show nobody's presence, and the list does not go by it.
+         */
+        final OnlineSeenBy seenBy;
 
         Data(final List<AirModel.Entry> entries, final List<AirModel.Request> requests,
              final AirModel.NetworkState network, final String selfName,
              final ProfileTabAvatarHelper.OwnPhoto selfPhoto,
              final Map<String, ChatBubbleUiHelper.AvatarMeta> photos, final Map<String, Source> sources,
-             final boolean loaded)
+             final boolean loaded, final OnlineSeenBy seenBy)
         {
             this.entries = Collections.unmodifiableList(entries);
             this.requests = Collections.unmodifiableList(requests);
@@ -137,6 +143,7 @@ final class AirRepository
             this.photos = Collections.unmodifiableMap(photos);
             this.sources = Collections.unmodifiableMap(sources);
             this.loaded = loaded;
+            this.seenBy = seenBy;
         }
 
         AirModel.Entry entry(final String id)
@@ -159,7 +166,7 @@ final class AirRepository
          */
         boolean sameScreen(final Data other)
         {
-            return other != null && loaded == other.loaded && network == other.network
+            return other != null && loaded == other.loaded && network == other.network && seenBy == other.seenBy
                    && selfName.equals(other.selfName) && Objects.equals(selfPhoto, other.selfPhoto)
                    && sameRows(entries, other.entries) && requests.equals(other.requests)
                    && samePhotos(photos, other.photos);
@@ -700,12 +707,25 @@ final class AirRepository
         {
             return AirModel.Reach.AWAY_LONG_AGO;
         }
-        final long now = System.currentTimeMillis();
         // KHANDAQ (UX-1, NET-01): as this device knows it: while our own node is not online the person's presence is
         // not known, and the conversation keeps what waits for her in the tray, in transit (head-and-field, "Our own
         // node is off or connecting"). toxcore keeps her link for a while after the network goes.
-        return friendReach(friend, friend.tox_public_key_string, now / 1000L, selfLinkSettling(now))
-                .known(AirNetworkActivity.stateNow());
+        return friendReachRead(friend).known(AirNetworkActivity.stateNow());
+    }
+
+    /**
+     * KHANDAQ (PRS-02): as {@link #friendReachNow}, whatever our own node does: for a list that keeps the reach its
+     * rows
+     * came with, and knows of our node itself (AirContactReach.now).
+     */
+    static AirModel.Reach friendReachRead(final FriendList friend)
+    {
+        if (TextUtils.isEmpty(friend.tox_public_key_string))
+        {
+            return AirModel.Reach.AWAY_LONG_AGO;
+        }
+        final long now = System.currentTimeMillis();
+        return friendReach(friend, friend.tox_public_key_string, now / 1000L, selfLinkSettling(now));
     }
 
     private static Data build(final Context context, final long now)
@@ -719,6 +739,7 @@ final class AirRepository
                                                                          TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
                                                                          NetworkConnectivityMonitor.defaultNetworkLost(),
                                                                          RestrictedNetworkMode.MODE.restricted());
+        final OnlineSeenBy seenBy = OnlineAsks.setting();
 
         final List<AirModel.Entry> entries = new ArrayList<>();
         final Map<String, ChatBubbleUiHelper.AvatarMeta> photos = new HashMap<>();
@@ -850,17 +871,19 @@ final class AirRepository
                 inviterName = HelperFriend.contact_fallback_label(invite.inviterKey);
             }
             // The same presence the contact's own row shows, so the card never says "once online" beside
-            // a row that says "online".
+            // a row that says "online", nor of a contact whose presence shows approximately (PRS-02).
             requests.add(AirModel.Request.invite(invite.id, invite.inviterKey,
                                                  NameRules.sanitizeDisplayText(invite.groupName), inviterName,
                                                  FriendPresenceHelper.is_friend_online(inviter),
+                                                 inviter != null && contactApproximate(invite.inviterKey),
                                                  ChatListUiHelper.format_chat_list_time(context, invite.receivedMs),
                                                  invite.receivedMs));
         }
 
         // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
         final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
-        return new Data(entries, requests, network, name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true);
+        return new Data(entries, requests, network, name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true,
+                        seenBy);
     }
 
     /**
@@ -1028,6 +1051,22 @@ final class AirRepository
 
     private static AirModel.Reach friendReach(final FriendList friend, final String publicKey, final long nowSeconds,
                                               final boolean selfLinkSettling)
+    {
+        return friendLink(friend, publicKey, nowSeconds, selfLinkSettling).shownAs(contactApproximate(publicKey));
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 1): whether what shows of a contact's presence is
+     * approximate now: they asked for it, or we ask it of contacts. From memory, on any thread.
+     */
+    static boolean contactApproximate(@Nullable final String publicKey)
+    {
+        return AirPresence.ofContact(OnlineAsks.setting(), OnlineAsks.contactAsks(publicKey));
+    }
+
+    /** The link with a friend, or since when there is none. */
+    private static AirModel.Reach friendLink(final FriendList friend, final String publicKey, final long nowSeconds,
+                                             final boolean selfLinkSettling)
     {
         if (FriendPresenceHelper.is_friend_online(friend))
         {

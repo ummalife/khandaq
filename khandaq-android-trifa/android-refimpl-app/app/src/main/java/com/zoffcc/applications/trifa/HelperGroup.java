@@ -1180,6 +1180,8 @@ public class HelperGroup
         GroupContactExchange.groupLeft(group_identifier);
         // KHANDAQ (29.11.2026, inbox #70): and which of its members our contacts are (DESIGN-group-invite-members.md).
         GroupInviteMembers.forgetGroup(group_identifier);
+        // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
+        OnlineAsks.groupGone(group_identifier);
     }
 
     static void clear_group_group_we_left(String group_identifier)
@@ -4574,6 +4576,7 @@ public class HelperGroup
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
             GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
+            OnlineAsks.memberRowWritten(group_identifier, peer_pubkey); // KHANDAQ (PRS-02): what came before the row
         }
         catch (Exception e)
         {
@@ -5314,6 +5317,7 @@ public class HelperGroup
             }
         }
         group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, pubkey));
+        OnlineAsks.memberGone(group_identifier, pubkey); // KHANDAQ (PRS-02): one who comes back says it again
     }
 
     // KHANDAQ (QA live, F11): the keys this device saw leave a group for good, kept for as long as toxcore's saved
@@ -5613,6 +5617,8 @@ public class HelperGroup
         GroupContactExchange.groupLeft(group_identifier);
         // KHANDAQ (29.11.2026, inbox #70): and which of its members our contacts are (DESIGN-group-invite-members.md).
         GroupInviteMembers.forgetGroup(group_identifier);
+        // KHANDAQ (PRS-02): and which of them asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
+        OnlineAsks.groupGone(group_identifier);
         // KHANDAQ (tester 21.11, 8257): deleted for good, the group's own name goes with it.
         set_group_own_name(group_identifier, null);
         // KHANDAQ (tester 21.11, 8256/8261): and what was deleted in it.
@@ -5857,6 +5863,7 @@ public class HelperGroup
             {
                 orma.insertIntoGroupPeerDB(p);
                 GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
+                OnlineAsks.memberRowWritten(group_identifier, group_peer_pubkey); // KHANDAQ (PRS-02)
             }
             catch (Exception insert_error)
             {
@@ -6017,6 +6024,16 @@ public class HelperGroup
 
     private static final long GROUP_RECONNECT_SUPPRESS_MS = 5L * 60L * 1000L;
     private static final java.util.Map<String, Long> group_peer_reconnect_until = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 3): whether "joined the group" would only tell that a
+     * member this device knew already came online, while their presence shows approximately. Reads the database.
+     */
+    static boolean join_tells_presence(final String group_identifier, final String peer_pubkey)
+    {
+        return AirMemberPresence.approximateRead(group_identifier, peer_pubkey)
+               && (lookup_group_peer_by_pubkey(group_identifier, peer_pubkey) != null);
+    }
 
     static void notify_group_peer_joined(final long group_number, final long peer_id)
     {

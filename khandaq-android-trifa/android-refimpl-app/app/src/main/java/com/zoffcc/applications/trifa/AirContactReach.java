@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import androidx.annotation.Nullable;
 
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -17,6 +18,8 @@ final class AirContactReach
     /** By the contact's key, upper case; null before the first read, when our own node is all that is known. */
     @Nullable
     private final Map<String, AirModel.Reach> byKey;
+    /** Before the first read: whose presence was found approximate as their row was drawn. Main thread. */
+    private final Map<String, Boolean> approximateAsOpened = new HashMap<>();
 
     AirContactReach(final AirModel.NetworkState ownNode, @Nullable final Map<String, AirModel.Reach> byKey)
     {
@@ -48,18 +51,28 @@ final class AirContactReach
         return ownNode.isOnline();
     }
 
-    /** Whether the contact has the online dot (AirPresence); before the first read by {@code asOpened}. */
-    boolean online(final String publicKey, final boolean asOpened)
+    /**
+     * The contact's reach as a row shows it now; before the first read {@code asOpened}, the one the list came with.
+     * KHANDAQ (PRS-02): that can be long ago, so what they or we ask since shows at once (AirPresence.ofContact); the
+     * answer stays the same until the first read, which is compared with the row as it was drawn.
+     */
+    AirModel.Reach now(final String publicKey, final AirModel.Reach asOpened)
     {
         final AirModel.Reach now = of(publicKey);
-        return AirPresence.dot(AirPresence.Tile.PERSON, now == null ? asOpened : now.isLive(), known());
+        if (now != null)
+        {
+            return now;
+        }
+        final boolean approximate = approximateAsOpened.computeIfAbsent(publicKey == null ? "" : publicKey,
+                                                                        AirRepository::contactApproximate);
+        return asOpened.shownAs(approximate).known(ownNode);
     }
 
     /** {@code entry}, a row Air read, with the presence known now; a group keeps its count while our node is online. */
     AirModel.Entry shown(final AirModel.Entry entry)
     {
-        final AirModel.Reach now = entry.id.startsWith(AirRepository.FRIEND_PREFIX)
-                                   ? of(entry.id.substring(AirRepository.FRIEND_PREFIX.length())) : null;
-        return now == null ? entry.known(ownNode) : entry.withReach(now);
+        return entry.id.startsWith(AirRepository.FRIEND_PREFIX)
+               ? entry.withReach(now(entry.id.substring(AirRepository.FRIEND_PREFIX.length()), entry.reach))
+               : entry.known(ownNode);
     }
 }

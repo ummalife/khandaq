@@ -103,6 +103,9 @@
     <string name="air_empty_no_favorites_body">チャットのメニューでお気に入りに追加すると、ここに表示されます。</string>
     <string name="air_empty_no_online_title">オンラインの人はいません</string>
     <string name="air_empty_no_online_body">連絡先はオンラインの間ここに表示されます。</string>
+    <string name="air_empty_presence_hidden_title">誰がオンラインかは表示されません</string>
+    <string name="air_empty_presence_hidden_body">「オンライン状態を表示する相手」で「なし」を選択しています。これは相互的です：あなたにも誰がオンラインかは表示されません。</string>
+    <string name="air_empty_presence_hidden_open">設定を開く</string>
     <string name="air_empty_show_all">すべてのチャットを表示</string>
     <string name="air_request_declined">リクエストを拒否しました</string>
     <string name="air_undo">取り消す</string>
@@ -120,6 +123,10 @@
         <item quantity="other">%1$d日前からオフライン</item>
     </plurals>
     <string name="air_presence_away_long">1週間以上前からオフライン</string>
+    <string name="air_seen_recently">最終接続：最近</string>
+    <string name="air_seen_week">最終接続：1週間以内</string>
+    <string name="air_seen_month">最終接続：1か月以内</string>
+    <string name="air_seen_long_ago">最終接続：かなり前</string>
     <string name="air_path_relay">リレー</string>
     <string name="air_day_today">今日</string>
     <string name="air_day_yesterday">昨日</string>

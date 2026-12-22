@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.</string>
     <string name="air_empty_no_online_title">هیچ‌کس آنلاین نیست</string>
     <string name="air_empty_no_online_body">مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.</string>
+    <string name="air_empty_presence_hidden_title">نمی‌بینید چه کسی آنلاین است</string>
+    <string name="air_empty_presence_hidden_body">در «چه کسی آنلاین بودنم را می‌بیند» گزینهٔ «هیچ‌کس» را انتخاب کرده‌اید. این دوطرفه است: شما هم نمی‌بینید چه کسی آنلاین است.</string>
+    <string name="air_empty_presence_hidden_open">باز کردن تنظیم</string>
     <string name="air_empty_show_all">نمایش همهٔ گفت‌وگوها</string>
     <string name="air_request_declined">درخواست رد شد</string>
     <string name="air_undo">واگرد</string>
@@ -126,6 +129,10 @@
         <item quantity="other">آفلاین از %1$d روز پیش</item>
     </plurals>
     <string name="air_presence_away_long">آفلاین از بیش از یک هفته پیش</string>
+    <string name="air_seen_recently">اخیراً آنلاین بود</string>
+    <string name="air_seen_week">در یک هفتهٔ اخیر آنلاین بود</string>
+    <string name="air_seen_month">در یک ماه اخیر آنلاین بود</string>
+    <string name="air_seen_long_ago">مدت‌ها پیش آنلاین بود</string>
     <string name="air_path_relay">رله</string>
     <string name="air_day_today">امروز</string>
     <string name="air_day_yesterday">دیروز</string>

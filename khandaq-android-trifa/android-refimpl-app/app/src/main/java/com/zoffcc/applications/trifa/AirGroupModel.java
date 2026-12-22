@@ -179,9 +179,23 @@ final class AirGroupModel
         /** When this device last saw the member online, 0 when it never did. */
         final long lastSeenMs;
         final boolean self;
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 12.6): their presence shows approximately
+         * (AirMemberPresence). {@link #online} and {@link #lastSeenMs} stay the truth, for the counts, for who gets a
+         * message now and for the part of the list the member stands in; a row, its dot and its place among the others
+         * go
+         * by {@link #showsOnline}, {@link #shownSeenMs} and {@link #word}.
+         */
+        final boolean approximate;
 
         Member(final String publicKey, final String name, final int role, final boolean online,
                final long lastSeenMs, final boolean self)
+        {
+            this(publicKey, name, role, online, lastSeenMs, self, false);
+        }
+
+        Member(final String publicKey, final String name, final int role, final boolean online,
+               final long lastSeenMs, final boolean self, final boolean approximate)
         {
             this.publicKey = publicKey == null ? "" : publicKey.trim().toUpperCase(Locale.ROOT);
             this.name = name == null ? "" : name;
@@ -189,6 +203,26 @@ final class AirGroupModel
             this.online = online;
             this.lastSeenMs = Math.max(0L, lastSeenMs);
             this.self = self;
+            this.approximate = approximate;
+        }
+
+        /** Whether the list says "online" of them. */
+        boolean showsOnline()
+        {
+            return online && !approximate;
+        }
+
+        /** When they were last seen, as the list orders them by it: 0, no date, for somebody approximate. */
+        long shownSeenMs()
+        {
+            return approximate ? 0L : lastSeenMs;
+        }
+
+        /** The words in place of "online" and of any time; null while their presence shows as it is. */
+        AirPresence.Word word(final long nowMs)
+        {
+            return approximate ? AirPresence.word(online, lastSeenMs > 0L ? Long.valueOf(nowMs - lastSeenMs) : null)
+                               : null;
         }
 
         /** The key the member's tone and initials come from: the group key when known, else the name. */
@@ -224,13 +258,13 @@ final class AirGroupModel
                 {
                     return byRank;
                 }
-                if (left.online != right.online)
+                if (left.showsOnline() != right.showsOnline())
                 {
-                    return left.online ? -1 : 1;
+                    return left.showsOnline() ? -1 : 1;
                 }
-                if (left.lastSeenMs != right.lastSeenMs)
+                if (left.shownSeenMs() != right.shownSeenMs())
                 {
-                    return left.lastSeenMs > right.lastSeenMs ? -1 : 1;
+                    return left.shownSeenMs() > right.shownSeenMs() ? -1 : 1;
                 }
                 final int byName = collator.compare(left.name, right.name);
                 if (byName != 0)
@@ -591,17 +625,18 @@ final class AirGroupModel
         final long friendNumber;
         final String publicKey;
         final String name;
-        final boolean online;
+        /** Their presence as the list was read, whatever our own node does (AirRepository.friendReachRead). */
+        final AirModel.Reach reach;
         /** Already in this group: shown, but not offered again. */
         final boolean member;
 
-        InviteCandidate(final long friendNumber, final String publicKey, final String name, final boolean online,
+        InviteCandidate(final long friendNumber, final String publicKey, final String name, final AirModel.Reach reach,
                         final boolean member)
         {
             this.friendNumber = friendNumber;
             this.publicKey = publicKey == null ? "" : publicKey.trim().toUpperCase(Locale.ROOT);
             this.name = name == null ? "" : name;
-            this.online = online;
+            this.reach = reach;
             this.member = member;
         }
 
@@ -615,9 +650,9 @@ final class AirGroupModel
         }
 
         /** KHANDAQ (PRS-01): the contact with the presence known now. */
-        InviteCandidate withOnline(final boolean now)
+        InviteCandidate withReach(final AirModel.Reach now)
         {
-            return now == online ? this : new InviteCandidate(friendNumber, publicKey, name, now, member);
+            return now.equals(reach) ? this : new InviteCandidate(friendNumber, publicKey, name, now, member);
         }
     }
 
@@ -625,7 +660,12 @@ final class AirGroupModel
     {
         NONE,
         ALREADY_MEMBER,
-        WHEN_ONLINE;
+        WHEN_ONLINE,
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the approximate words alone ({@link
+         * AirModel.Reach#word}), none while our own node is not online; never that the invitation waits for them.
+         */
+        APPROXIMATE;
 
         static InviteNote of(final InviteCandidate candidate)
         {
@@ -633,11 +673,18 @@ final class AirGroupModel
             {
                 return ALREADY_MEMBER;
             }
-            return candidate.online ? NONE : WHEN_ONLINE;
+            if (candidate.reach.approximate)
+            {
+                return APPROXIMATE;
+            }
+            return candidate.reach.showsOnline() ? NONE : WHEN_ONLINE;
         }
     }
 
-    /** Those who can be invited first, then online, then by name; a search keeps names containing it. */
+    /**
+     * Those who can be invited first, then online, then by name; a search keeps names containing it. KHANDAQ (PRS-02):
+     * somebody whose presence shows approximately stands among those offline, connected or not.
+     */
     static List<InviteCandidate> arranged(final List<InviteCandidate> candidates, final String query)
     {
         final String needle = AirModel.fold(query == null ? "" : query.trim());
@@ -660,9 +707,9 @@ final class AirGroupModel
                 {
                     return left.canInvite() ? -1 : 1;
                 }
-                if (left.online != right.online)
+                if (left.reach.showsOnline() != right.reach.showsOnline())
                 {
-                    return left.online ? -1 : 1;
+                    return left.reach.showsOnline() ? -1 : 1;
                 }
                 final int byName = collator.compare(left.name, right.name);
                 if (byName != 0)

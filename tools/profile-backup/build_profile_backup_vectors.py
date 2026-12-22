@@ -308,6 +308,30 @@ def community_hint_lines() -> list:
     return out
 
 
+def online_seen_by_lines() -> list:
+    """Lines of the profile section with who sees that the person is online (docs/DESIGN-online-badge.md 12.9) and
+    what a reader keeps of each: "everyone", "contacts" or "nobody"; any other value is left out and the line read
+    without it, as a profile that never changed the setting."""
+    cases = [
+        ("everyone", {"blocked": [], "onlineSeenBy": "everyone"}),
+        ("my contacts", {"blocked": [], "onlineSeenBy": "contacts"}),
+        ("nobody", {"blocked": [], "onlineSeenBy": "nobody"}),
+        ("with the card of Khandaq Community dismissed", {"blocked": [], "communityHintSeen": True,
+                                                          "onlineSeenBy": "nobody"}),
+        ("a value nobody knows: left out", {"blocked": [], "onlineSeenBy": "friends"}),
+        ("in other letters: left out", {"blocked": [], "onlineSeenBy": "Nobody"}),
+        ("not text: left out", {"blocked": [], "onlineSeenBy": 2}),
+        ("a list: left out", {"blocked": [], "onlineSeenBy": ["nobody"]}),
+        ("null: left out", {"blocked": [], "onlineSeenBy": None}),
+        ("absent", {"blocked": []}),
+    ]
+    out = []
+    for case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "profile", "line": line.decode("utf-8"), "reads": ref.read_profile(line)})
+    return out
+
+
 def auto_delete_lines() -> list:
     """Lines with the keys of auto-delete and what a reader keeps of each: a value that reads is kept, one that does
     not is left out and the line is read without it."""
@@ -722,6 +746,8 @@ def build(slow: bool) -> dict:
             "writes: 'written', the t of the messages of each chat in order, and 'autoDeleted', how many had ended.",
             "communityHint (docs/COMMUNITY-HINT.md rule 9): lines: a line of the profile section with communityHintSeen "
             "and what a reader keeps of it ('reads'): only the JSON value true; any other value is left out.",
+            "onlineSeenBy (docs/DESIGN-online-badge.md 12.9): lines: a line of the profile section with onlineSeenBy "
+            "and what a reader keeps of it ('reads'): everyone, contacts or nobody; any other value is left out.",
         ],
         "sealedWith": {"password": PASSWORD, "salt": SALT.hex(), "prefix": PREFIX.hex(), "t": T, "m": M,
                        "x": x.hex()},
@@ -758,6 +784,7 @@ def build(slow: bool) -> dict:
         "communityHint": {"lines": community_hint_lines()},
         "fileSent": {"lines": file_sent_lines()},
         "textWritten": {"lines": text_written_lines()},
+        "onlineSeenBy": {"lines": online_seen_by_lines()},
     }
 
 
@@ -805,11 +832,12 @@ def main(argv: list) -> int:
     sodium = sodium_checks(vectors)
     target = Path(files[0])
     summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
-               "hint line, %d file sent line, %d text written line cases; %d checked against libsodium") % (
+               "hint line, %d file sent line, %d text written line, %d online seen by line cases; %d checked against "
+               "libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
         len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
         len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]),
-        len(vectors["textWritten"]["lines"]), sodium)
+        len(vectors["textWritten"]["lines"]), len(vectors["onlineSeenBy"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
             print("%s is not what the reference makes: run without --check" % target.name)

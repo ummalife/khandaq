@@ -238,7 +238,7 @@ public class AirModelTest
     @Test
     public void invitations_stand_with_the_requests_and_count_with_them()
     {
-        final Request invite = Request.invite("invite-1", "cd34", " Book club ", "Amina", false, "", 3);
+        final Request invite = Request.invite("invite-1", "cd34", " Book club ", "Amina", false, false, "", 3);
         final List<Request> cards = Arrays.asList(request("older", 1), invite, request("newer", 2));
 
         final Snapshot snapshot = build(Collections.singletonList(saved()), cards, Filter.REQUESTS, "");
@@ -249,8 +249,8 @@ public class AirModelTest
         assertEquals("CD34", invite.publicKey);
         assertEquals("Book club", invite.groupName);
         // The inviter coming online is a change the card has to show.
-        assertNotEquals(invite, Request.invite("invite-1", "cd34", "Book club", "Amina", true, "", 3));
-        assertEquals(invite, Request.invite("invite-1", "CD34", "Book club", "Amina", false, "", 3));
+        assertNotEquals(invite, Request.invite("invite-1", "cd34", "Book club", "Amina", true, false, "", 3));
+        assertEquals(invite, Request.invite("invite-1", "CD34", "Book club", "Amina", false, false, "", 3));
         assertEquals(Request.Kind.CONTACT, request("r", 1).kind);
     }
 

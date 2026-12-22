@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">रीड रिसीट भेजें</string>
     <string name="air_privacy_read_receipts_note">बंद होने पर दूसरों को पता नहीं चलता कि आपने उनके मैसेज पढ़ लिए हैं।</string>
     <string name="air_privacy_typing">मेरा टाइप करना दिखाएँ</string>
+    <string name="air_privacy_online_seen">मैं ऑनलाइन हूँ, यह कौन देख सकता है</string>
+    <string name="air_privacy_online_seen_everyone">सभी</string>
+    <string name="air_privacy_online_seen_contacts">मेरे संपर्क</string>
+    <string name="air_privacy_online_seen_nobody">कोई नहीं</string>
+    <string name="air_privacy_online_seen_note">आपके संपर्कों और ग्रुप सदस्यों के Khandaq ऐप यह नहीं दिखाएँगे कि आप ऑनलाइन हैं। फिर भी आपके संपर्क देख सकते हैं कि उनके मैसेज आप तक कब पहुँचते हैं, और Khandaq के पुराने वर्शन और दूसरे Tox ऐप अब भी यह दिखा सकते हैं। यह दोनों तरफ़ लागू होता है: जिनसे आप इसे छिपाते हैं, वे कब ऑनलाइन हैं, यह आप भी नहीं देख पाएँगे।</string>
     <string name="air_settings_language_system">सिस्टम के अनुसार</string>
     <string name="air_settings_data_storage">डेटा और स्टोरेज</string>
     <string name="air_settings_calls">कॉल</string>

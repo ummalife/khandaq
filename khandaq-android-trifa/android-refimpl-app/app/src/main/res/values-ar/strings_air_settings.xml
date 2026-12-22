@@ -116,6 +116,11 @@
     <string name="air_privacy_read_receipts">إرسال إشعارات القراءة</string>
     <string name="air_privacy_read_receipts_note">عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.</string>
     <string name="air_privacy_typing">إظهار أنني أكتب</string>
+    <string name="air_privacy_online_seen">من يرى أنني متصل</string>
+    <string name="air_privacy_online_seen_everyone">الجميع</string>
+    <string name="air_privacy_online_seen_contacts">جهات اتصالي</string>
+    <string name="air_privacy_online_seen_nobody">لا أحد</string>
+    <string name="air_privacy_online_seen_note">لن تُظهر تطبيقات Khandaq لدى جهات اتصالك وأعضاء مجموعاتك أنك متصل. ومع ذلك ترى جهات اتصالك متى تصلك رسائلها، وقد تُظهر ذلك الإصدارات القديمة من Khandaq وتطبيقات Tox الأخرى. وهذا متبادل: لن ترى أنت أيضًا متى يكون من أخفيت ذلك عنهم متصلين.</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">حسب النظام</string>
     <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->

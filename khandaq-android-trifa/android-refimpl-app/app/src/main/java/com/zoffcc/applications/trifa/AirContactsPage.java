@@ -489,7 +489,7 @@ public final class AirContactsPage extends Fragment implements AirTabPage
     /** The words under the name: the reach as the chat list says it; the live colour while the person is online. */
     static int reachColor(final AirModel.Entry entry)
     {
-        return entry.reach.isLive() ? R.color.kq_live : R.color.kq_ink_2;
+        return entry.reach.showsOnline() ? R.color.kq_live : R.color.kq_ink_2;
     }
 
     /**
@@ -498,7 +498,7 @@ public final class AirContactsPage extends Fragment implements AirTabPage
      */
     static boolean saysOnline(final AirModel.Reach reach)
     {
-        return reach.kind == AirModel.Reach.Kind.DIRECT || reach.kind == AirModel.Reach.Kind.RELAY;
+        return reach.dot(AirPresence.Tile.PERSON);
     }
 
     /** The words under the name: Online for a person online, else the reach as the chat list says it. */

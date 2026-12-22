@@ -321,6 +321,26 @@ public class HelperFriend
         }
     }
 
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 3): in a profile that came from a file no contact has a
+     * date. A backup of version 1 brings the whole database, with dates from before it was made, and what those
+     * contacts asked since nobody here knows; one of version 2 and a Tox save bring none.
+     */
+    static void forget_last_seen_dates()
+    {
+        try
+        {
+            orma.updateFriendList().
+                    last_online_timestamp(LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE).
+                    last_online_timestamp_real(LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE).
+                    execute();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "forget_last_seen_dates:EE:" + e.getClass().getSimpleName());
+        }
+    }
+
     synchronized static void set_all_friends_offline()
     {
         Thread t = new Thread()
@@ -1129,6 +1149,8 @@ public class HelperFriend
                 PushRoutes.forgetFriend(friend_pubkey);
                 // KHANDAQ (29.11.2026): and their whole ID (DESIGN-contact-ids.md §1).
                 ContactIds.forget(friend_pubkey);
+                // KHANDAQ (PRS-02): and that they asked not to be shown online (docs/DESIGN-online-badge.md 12.5).
+                OnlineAsks.contactGone(friend_pubkey);
                 // KHANDAQ (29.11.2026, inbox #70): and which member of our groups they are
                 // (DESIGN-group-invite-members.md), and, since GRP-23, our records of inviting them.
                 GroupInviteMembers.forgetContact(friend_pubkey);

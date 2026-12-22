@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔</string>
     <string name="air_empty_no_online_title">کوئی آن لائن نہیں</string>
     <string name="air_empty_no_online_body">رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔</string>
+    <string name="air_empty_presence_hidden_title">تہانوں نہیں دسدا کہ کون آن لائن اے</string>
+    <string name="air_empty_presence_hidden_body">“میرا آن لائن ہونا کون ویکھ سکدا اے” وچ تسیں “کوئی نہیں” چُݨیا اے۔ ایہہ دوطرفہ اے: تہانوں وی نہیں دسدا کہ کون آن لائن اے۔</string>
+    <string name="air_empty_presence_hidden_open">سیٹنگ کھولو</string>
     <string name="air_empty_show_all">ساریاں چیٹاں وکھاؤ</string>
     <string name="air_request_declined">درخواست توں انکار ہو گیا</string>
     <string name="air_undo">واپس لوو</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d دناں توں آف لائن</item>
     </plurals>
     <string name="air_presence_away_long">اک ہفتے توں ودھ آف لائن</string>
+    <string name="air_seen_recently">کجھ چر پہلاں آن لائن سی</string>
+    <string name="air_seen_week">اک ہفتے دے اندر آن لائن سی</string>
+    <string name="air_seen_month">اک مہینے دے اندر آن لائن سی</string>
+    <string name="air_seen_long_ago">بڑے چر پہلاں آن لائن سی</string>
     <string name="air_path_relay">ریلے</string>
     <string name="air_day_today">اج</string>
     <string name="air_day_yesterday">کل</string>

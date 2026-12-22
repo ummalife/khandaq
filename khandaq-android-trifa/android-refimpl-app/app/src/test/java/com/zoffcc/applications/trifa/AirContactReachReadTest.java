@@ -121,8 +121,8 @@ public class AirContactReachReadTest
 
         AirRepository.watchReach(list);
         await(Duration.ZERO, 1);
-        assertTrue(heard.get(0).online(AMINA, false));
-        assertFalse(heard.get(0).online(CARIM, false));
+        assertTrue(heard.get(0).of(AMINA).showsOnline());
+        assertFalse(heard.get(0).of(CARIM).showsOnline());
 
         // Carim comes online, and toxcore says it in three calls.
         db.updateFriendList().tox_public_key_stringEq(CARIM).TOX_CONNECTION(UDP).TOX_CONNECTION_on_off(1).execute();
@@ -132,7 +132,7 @@ public class AirContactReachReadTest
         }
         await(Duration.ofMillis(400L), 2);
         assertNotSame(heard.get(0), heard.get(1));
-        assertTrue(heard.get(1).online(CARIM, false));
+        assertTrue(heard.get(1).of(CARIM).showsOnline());
         await(Duration.ofSeconds(5), 2);
         assertEquals("one query for each read", 2, db.asked.get());
 

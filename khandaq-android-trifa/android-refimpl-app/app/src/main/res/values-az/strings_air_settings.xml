@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">Oxunma təsdiqlərini göndər</string>
     <string name="air_privacy_read_receipts_note">Söndürüləndə başqaları onların mesajlarını oxuduğunuzu görmür.</string>
     <string name="air_privacy_typing">Yazdığımı göstər</string>
+    <string name="air_privacy_online_seen">Onlayn olduğumu kim görür</string>
+    <string name="air_privacy_online_seen_everyone">Hamı</string>
+    <string name="air_privacy_online_seen_contacts">Kontaktlarım</string>
+    <string name="air_privacy_online_seen_nobody">Heç kim</string>
+    <string name="air_privacy_online_seen_note">Kontaktlarınızın və qrup üzvlərinizin Khandaq tətbiqləri onlayn olduğunuzu göstərməyəcək. Kontaktlarınız yenə də mesajlarının sizə nə vaxt çatdığını görür, Khandaq tətbiqinin köhnə versiyaları və digər Tox tətbiqləri isə bunu hələ də göstərə bilər. Bu qarşılıqlıdır: bunu gizlətdiyiniz insanların nə vaxt onlayn olduğunu siz də görməyəcəksiniz.</string>
     <string name="air_settings_language_system">Sistemə uyğun</string>
     <string name="air_settings_data_storage">Məlumatlar və yaddaş</string>
     <string name="air_settings_calls">Zənglər</string>

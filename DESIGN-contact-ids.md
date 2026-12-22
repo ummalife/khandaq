@@ -130,7 +130,7 @@ packets (`net_crypto.h`), 1 to 1373 bytes.
 | 191     | BF      | reply carried by a file                                        | A, i, D        | A, i, D         |
 | **161** | **A1**  | **our ID to a contact (this contract)**                        | A, i, D        | A, i, D         |
 | 162     | A2      | a member of a group, to the contact who invited them (DESIGN-group-invite-members.md) | A, i, D | A, i, D |
-| 163     | A3      | whether we show that we are online (docs/DESIGN-online-badge.md)                     | planned | planned |
+| 163     | A3      | whether we show that we are online (docs/DESIGN-online-badge.md)                     | A       | A       |
 | 164     | A4      | ask a person for a file again (docs/LARGE-FILES.md §10)                              | planned | planned |
 | 165     | A5      | the auto-delete timer of a chat with a person (docs/AUTO-DELETE.md §4)               | planned | planned |
 | 166     | A6      | the end of a message to a person under that timer (docs/AUTO-DELETE.md §4)          | planned | planned |

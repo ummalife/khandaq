@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">Çatı menyusundan seçilmişlərə əlavə edin, o burada görünəcək.</string>
     <string name="air_empty_no_online_title">Heç kim onlayn deyil</string>
     <string name="air_empty_no_online_body">Kontaktlar onlayn olduqları müddətdə burada görünür.</string>
+    <string name="air_empty_presence_hidden_title">Kimin onlayn olduğunu görmürsünüz</string>
+    <string name="air_empty_presence_hidden_body">«Onlayn olduğumu kim görür» ayarında «Heç kim» seçilib. Bu qarşılıqlıdır: siz də kimin onlayn olduğunu görmürsünüz.</string>
+    <string name="air_empty_presence_hidden_open">Ayarı aç</string>
     <string name="air_empty_show_all">Bütün çatları göstər</string>
     <string name="air_request_declined">Sorğu rədd edildi</string>
     <string name="air_undo">Geri al</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d gündür oflayndır</item>
     </plurals>
     <string name="air_presence_away_long">bir həftədən çoxdur oflayndır</string>
+    <string name="air_seen_recently">bu yaxınlarda onlayn idi</string>
+    <string name="air_seen_week">son bir həftədə onlayn idi</string>
+    <string name="air_seen_month">son bir ayda onlayn idi</string>
+    <string name="air_seen_long_ago">çoxdan onlayn olmayıb</string>
     <string name="air_path_relay">retranslyator</string>
     <string name="air_day_today">Bu gün</string>
     <string name="air_day_yesterday">Dünən</string>

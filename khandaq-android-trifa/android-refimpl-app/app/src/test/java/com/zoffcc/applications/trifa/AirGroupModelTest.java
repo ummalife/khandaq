@@ -394,11 +394,12 @@ public class AirGroupModelTest
     public void invitations_list_those_who_can_be_invited_first()
     {
         final List<AirGroupModel.InviteCandidate> candidates = new ArrayList<>();
-        candidates.add(new AirGroupModel.InviteCandidate(4, "K4", "Zaid", false, false));
-        candidates.add(new AirGroupModel.InviteCandidate(1, "K1", "Yusuf", true, false));
-        candidates.add(new AirGroupModel.InviteCandidate(2, "K2", "Amina", true, true));
-        candidates.add(new AirGroupModel.InviteCandidate(3, "K3", "Bilal", true, false));
-        candidates.add(new AirGroupModel.InviteCandidate(-1, "K5", "Huda", true, false));
+        final AirModel.Reach here = AirModel.Reach.DIRECT;
+        candidates.add(new AirGroupModel.InviteCandidate(4, "K4", "Zaid", AirModel.Reach.AWAY_LONG_AGO, false));
+        candidates.add(new AirGroupModel.InviteCandidate(1, "K1", "Yusuf", here, false));
+        candidates.add(new AirGroupModel.InviteCandidate(2, "K2", "Amina", here, true));
+        candidates.add(new AirGroupModel.InviteCandidate(3, "K3", "Bilal", here, false));
+        candidates.add(new AirGroupModel.InviteCandidate(-1, "K5", "Huda", here, false));
         final List<AirGroupModel.InviteCandidate> arranged = AirGroupModel.arranged(candidates, "");
         final List<String> order = new ArrayList<>();
         for (final AirGroupModel.InviteCandidate candidate : arranged)

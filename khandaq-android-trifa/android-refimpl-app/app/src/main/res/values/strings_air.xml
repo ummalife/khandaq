@@ -109,6 +109,10 @@
     <string name="air_empty_no_favorites_body">Mark a chat in its menu and it will be here.</string>
     <string name="air_empty_no_online_title">Nobody online</string>
     <string name="air_empty_no_online_body">Contacts appear here while they are online.</string>
+    <!-- PRS-02, docs/DESIGN-online-badge.md 12.8: the filter Online while "Who sees that I'm online" is Nobody. -->
+    <string name="air_empty_presence_hidden_title">You don\'t see who is online</string>
+    <string name="air_empty_presence_hidden_body">In \"Who sees that I\'m online\" you chose Nobody. It is mutual: you don\'t see who is online either.</string>
+    <string name="air_empty_presence_hidden_open">Open the setting</string>
     <string name="air_empty_show_all">Show all chats</string>
     <string name="air_request_declined">Request declined</string>
     <string name="air_undo">Undo</string>
@@ -132,6 +136,12 @@
         <item quantity="other">offline for %1$d days</item>
     </plurals>
     <string name="air_presence_away_long">offline for over a week</string>
+    <!-- PRS-02, docs/DESIGN-online-badge.md 12.7: in place of "online" and of any time, of somebody who asked not to be
+         shown online: up to 3 days, 7 days and 30 days ago, then longer or never. -->
+    <string name="air_seen_recently">last seen recently</string>
+    <string name="air_seen_week">last seen within a week</string>
+    <string name="air_seen_month">last seen within a month</string>
+    <string name="air_seen_long_ago">last seen a long time ago</string>
     <string name="air_path_relay">relay</string>
     <string name="air_day_today">Today</string>
     <string name="air_day_yesterday">Yesterday</string>

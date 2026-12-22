@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">Markeer een chat in het menu ervan en hij staat hier.</string>
     <string name="air_empty_no_online_title">Niemand online</string>
     <string name="air_empty_no_online_body">Contacten verschijnen hier zolang ze online zijn.</string>
+    <string name="air_empty_presence_hidden_title">Je ziet niet wie er online is</string>
+    <string name="air_empty_presence_hidden_body">Bij “Wie ziet dat ik online ben” heb je “Niemand” gekozen. Het werkt twee kanten op: jij ziet ook niet wie er online is.</string>
+    <string name="air_empty_presence_hidden_open">Instelling openen</string>
     <string name="air_empty_show_all">Alle chats tonen</string>
     <string name="air_request_declined">Verzoek geweigerd</string>
     <string name="air_undo">Ongedaan maken</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d dagen offline</item>
     </plurals>
     <string name="air_presence_away_long">meer dan een week offline</string>
+    <string name="air_seen_recently">onlangs gezien</string>
+    <string name="air_seen_week">binnen een week gezien</string>
+    <string name="air_seen_month">binnen een maand gezien</string>
+    <string name="air_seen_long_ago">lang geleden gezien</string>
     <string name="air_path_relay">relay</string>
     <string name="air_day_today">Vandaag</string>
     <string name="air_day_yesterday">Gisteren</string>

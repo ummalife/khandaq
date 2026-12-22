@@ -107,6 +107,11 @@
     <string name="air_privacy_read_receipts">Šalji potvrde o čitanju</string>
     <string name="air_privacy_read_receipts_note">Kad je isključeno, drugi ne vide da ste pročitali njihove poruke.</string>
     <string name="air_privacy_typing">Prikazuj da pišem</string>
+    <string name="air_privacy_online_seen">Ko vidi da sam na mreži</string>
+    <string name="air_privacy_online_seen_everyone">Svi</string>
+    <string name="air_privacy_online_seen_contacts">Moji kontakti</string>
+    <string name="air_privacy_online_seen_nobody">Niko</string>
+    <string name="air_privacy_online_seen_note">Khandaq aplikacije vaših kontakata i članova grupa neće prikazivati da ste na mreži. Vaši kontakti i dalje vide kada njihove poruke stignu do vas, a starije verzije Khandaqa i druge Tox aplikacije to i dalje mogu prikazivati. To je obostrano: ni vi nećete vidjeti kada su na mreži oni od kojih ste to sakrili.</string>
     <string name="air_settings_language_system">Kao sistem</string>
     <string name="air_settings_data_storage">Podaci i pohrana</string>
     <string name="air_settings_calls">Pozivi</string>

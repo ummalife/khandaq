@@ -109,6 +109,9 @@
     <string name="air_empty_no_favorites_body">Marca un chat desde su menú y aparecerá aquí.</string>
     <string name="air_empty_no_online_title">Nadie en línea</string>
     <string name="air_empty_no_online_body">Los contactos aparecen aquí mientras están en línea.</string>
+    <string name="air_empty_presence_hidden_title">No ves quién está en línea</string>
+    <string name="air_empty_presence_hidden_body">En «Quién ve que estoy en línea» has elegido «Nadie». Es mutuo: tú tampoco ves quién está en línea.</string>
+    <string name="air_empty_presence_hidden_open">Abrir el ajuste</string>
     <string name="air_empty_show_all">Mostrar todos los chats</string>
     <string name="air_request_declined">Solicitud rechazada</string>
     <string name="air_undo">Deshacer</string>
@@ -132,6 +135,10 @@
         <item quantity="other">sin conexión desde hace %1$d días</item>
     </plurals>
     <string name="air_presence_away_long">sin conexión desde hace más de una semana</string>
+    <string name="air_seen_recently">última conexión reciente</string>
+    <string name="air_seen_week">última conexión hace menos de una semana</string>
+    <string name="air_seen_month">última conexión hace menos de un mes</string>
+    <string name="air_seen_long_ago">última conexión hace mucho tiempo</string>
     <string name="air_path_relay">repetidor</string>
     <string name="air_day_today">Hoy</string>
     <string name="air_day_yesterday">Ayer</string>

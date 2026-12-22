@@ -87,10 +87,11 @@ public class OnlineDotListsTest
         for (final AirPresence.Tile tile : AirPresence.Tile.values())
         {
             final boolean someone = tile == AirPresence.Tile.PERSON || tile == AirPresence.Tile.MEMBER;
-            assertEquals(tile.name(), someone, AirPresence.dot(tile, true, true));
-            assertFalse(tile + " offline", AirPresence.dot(tile, false, true));
-            assertFalse(tile + " with our node offline", AirPresence.dot(tile, true, false));
-            assertFalse(tile.name(), AirPresence.dot(tile, false, false));
+            assertEquals(tile.name(), someone, AirPresence.dot(tile, true, true, false));
+            assertFalse(tile + " offline", AirPresence.dot(tile, false, true, false));
+            assertFalse(tile + " with our node offline", AirPresence.dot(tile, true, false, false));
+            assertFalse(tile.name(), AirPresence.dot(tile, false, false, false));
+            assertFalse(tile + " approximate", AirPresence.dot(tile, true, true, true));
         }
     }
 
@@ -112,15 +113,15 @@ public class OnlineDotListsTest
     {
         final AirContactReach unread = AirContactReach.unread(NetworkState.DIRECT);
         assertNull(unread.of(AMINA));
-        assertTrue(unread.online(AMINA, true));
-        assertFalse(unread.online(AMINA, false));
+        assertEquals(Reach.DIRECT, unread.now(AMINA, Reach.DIRECT));
+        assertEquals(Reach.away(500), unread.now(AMINA, Reach.away(500)));
         assertEquals(Reach.DIRECT, unread.shown(entry(AMINA, EntryKind.DIRECT, Reach.DIRECT)).reach);
 
         final AirContactReach read = online(NetworkState.DIRECT, AMINA);
-        assertTrue("whatever it was opened with", read.online(AMINA, false));
-        assertTrue("by the key in any case", read.online(AMINA.toLowerCase(Locale.ROOT), false));
-        assertFalse("a contact removed since", read.online(BILAL, true));
-        assertFalse(read.online(null, true));
+        assertEquals("whatever it was opened with", Reach.DIRECT, read.now(AMINA, Reach.away(500)));
+        assertEquals("by the key in any case", Reach.DIRECT, read.now(AMINA.toLowerCase(Locale.ROOT), Reach.away(5)));
+        assertEquals("a contact removed since", Reach.AWAY_LONG_AGO, read.now(BILAL, Reach.DIRECT));
+        assertEquals(Reach.AWAY_LONG_AGO, read.now(null, Reach.DIRECT));
         assertEquals(Reach.DIRECT, read.shown(entry(AMINA, EntryKind.DIRECT, Reach.away(500))).reach);
         assertEquals(Reach.AWAY_LONG_AGO, read.shown(entry(BILAL, EntryKind.DIRECT, Reach.DIRECT)).reach);
         // A group is no contact: its count stays while our node is online.
@@ -136,7 +137,7 @@ public class OnlineDotListsTest
             for (final AirContactReach now : new AirContactReach[]{AirContactReach.unread(own), online(own, AMINA)})
             {
                 assertFalse(own.name(), now.known());
-                assertFalse(own.name(), now.online(AMINA, true));
+                assertFalse(own.name(), now.now(AMINA, Reach.DIRECT).showsOnline());
                 assertFalse(own.name(), now.shown(entry(AMINA, EntryKind.DIRECT, Reach.DIRECT)).presenceDot());
                 assertEquals(own.name(), Reach.OWN_NODE, now.shown(group("ab", Reach.group(3))).reach);
             }
@@ -406,9 +407,10 @@ public class OnlineDotListsTest
     {
         final Set<String> chosen = new HashSet<>();
         final List<AirInviteRow> rows = new ArrayList<>();
-        for (final InviteCandidate contact : Arrays.asList(new InviteCandidate(1, AMINA, "Amina", true, false),
-                                                           new InviteCandidate(2, BILAL, "Bilal", false, false),
-                                                           new InviteCandidate(3, CARIM, "Carim", true, true)))
+        for (final InviteCandidate contact :
+                Arrays.asList(new InviteCandidate(1, AMINA, "Amina", Reach.DIRECT, false),
+                              new InviteCandidate(2, BILAL, "Bilal", Reach.AWAY_LONG_AGO, false),
+                              new InviteCandidate(3, CARIM, "Carim", Reach.RELAY, true)))
         {
             rows.add(new AirInviteRow(context, contact, chosen, () -> {
             }));

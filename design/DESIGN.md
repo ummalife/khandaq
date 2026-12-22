@@ -1136,8 +1136,12 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   keeps the hours it saw a contact online any more. The hours an earlier version kept go from its
   store at its next write; the rest of the store stays. Tox shows the connection to every contact
   and group member anyway. Settings > Privacy > Who sees that I'm online asks the other Khandaq
-  apps not to show it, and says under the switch what it cannot hide
-  (docs/DESIGN-online-badge.md §5, §6).
+  apps not to show it, and says under it what it cannot hide
+  (docs/DESIGN-online-badge.md §5, §6). Its choices are Everyone, My contacts and Nobody, and it is
+  mutual: those we do not show it to are not shown to us either. Of somebody who asked not to be shown
+  the dot goes, and "online" or a time of theirs becomes "last seen recently", "within a week",
+  "within a month" or "a long time ago" (PRS-02, Android since 22.12.2026; to the byte in section 12
+  there).
 - **In transit tray,** between the log and the field on the `transit-tray` ground, no stripe: our
   messages that wait for a person who is offline. Since 16.12.2026 it counts them as the row and the
   pill do (above, In transit), and each message is one entry: a text as its words; a photo or a video

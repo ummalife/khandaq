@@ -431,7 +431,7 @@ public final class AirNewGroupActivity extends AirScreenActivity
                     name = HelperFriend.contact_fallback_label(key);
                 }
                 list.add(new AirGroupModel.InviteCandidate(HelperFriend.tox_friend_by_public_key__wrapper(key), key, name,
-                                                           FriendPresenceHelper.is_friend_online(friend), false));
+                                                           AirRepository.friendReachRead(friend), false));
             }
         }
         catch (Throwable e)

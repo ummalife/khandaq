@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">Ku calaamadee wada-sheekaysi liiskiisa doorashooyinka, halkan ayuu ka muuqan doonaa.</string>
     <string name="air_empty_no_online_title">Qofna khadka kuma jiro</string>
     <string name="air_empty_no_online_body">Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.</string>
+    <string name="air_empty_presence_hidden_title">Ma arkaysid cidda khadka ku jirta</string>
+    <string name="air_empty_presence_hidden_body">Gudaha “Yaa arka inaan khadka ku jiro” waxaad dooratay “Qofna”. Tani waa labada dhinac: adiguna ma arkaysid cidda khadka ku jirta.</string>
+    <string name="air_empty_presence_hidden_open">Fur dejinta</string>
     <string name="air_empty_show_all">Muuji dhammaan wada-sheekaysiyada</string>
     <string name="air_request_declined">Codsiga waa la diiday</string>
     <string name="air_undo">Ka noqo</string>
@@ -126,6 +129,10 @@
         <item quantity="other">khadka ka maqan %1$d maalmood</item>
     </plurals>
     <string name="air_presence_away_long">khadka ka maqan in ka badan toddobaad</string>
+    <string name="air_seen_recently">la arkay dhawaan</string>
+    <string name="air_seen_week">la arkay toddobaad gudihiis</string>
+    <string name="air_seen_month">la arkay bil gudaheed</string>
+    <string name="air_seen_long_ago">la arkay muddo dheer ka hor</string>
     <string name="air_path_relay">gudbiye</string>
     <string name="air_day_today">Maanta</string>
     <string name="air_day_yesterday">Shalay</string>

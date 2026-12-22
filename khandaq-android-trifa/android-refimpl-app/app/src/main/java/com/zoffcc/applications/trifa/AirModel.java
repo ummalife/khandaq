@@ -183,12 +183,26 @@ final class AirModel
         final Kind kind;
         final long secondsAgo;
         final int online;
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 12.6): what shows of the person's presence is
+         * approximate (AirPresence.ofContact): they asked for it, or we ask the same of them. The kind is the
+         * connection
+         * still: sending, the tray and the marks go by {@link #isLive}, what is shown by {@link #showsOnline} and
+         * {@link #word}.
+         */
+        final boolean approximate;
 
         private Reach(final Kind kind, final long secondsAgo, final int online)
+        {
+            this(kind, secondsAgo, online, false);
+        }
+
+        private Reach(final Kind kind, final long secondsAgo, final int online, final boolean approximate)
         {
             this.kind = kind;
             this.secondsAgo = secondsAgo;
             this.online = online;
+            this.approximate = approximate;
         }
 
         static Reach away(final long secondsAgo)
@@ -199,6 +213,44 @@ final class AirModel
         static Reach group(final int online)
         {
             return new Reach(Kind.GROUP, 0L, Math.max(0, online));
+        }
+
+        /**
+         * KHANDAQ (PRS-02): the same reach, {@code approximately} or exactly shown. A request not answered yet keeps
+         * its
+         * words, and a group and Saved Messages have no presence of a person: they stay as they are.
+         */
+        Reach shownAs(final boolean approximately)
+        {
+            final boolean person = kind != Kind.PENDING && kind != Kind.GROUP && kind != Kind.LOCAL;
+            return person && approximately != approximate ? new Reach(kind, secondsAgo, online, approximately) : this;
+        }
+
+        /** KHANDAQ (PRS-02): shown as online: {@link #isLive}, and nothing asks to show it approximately. */
+        boolean showsOnline()
+        {
+            return isLive() && !approximate;
+        }
+
+        /** Whether a tile that stands for {@code tile} has the online dot (AirPresence). */
+        boolean dot(final AirPresence.Tile tile)
+        {
+            return AirPresence.dot(tile, kind == Kind.DIRECT || kind == Kind.RELAY, kind != Kind.OWN_NODE, approximate);
+        }
+
+        /**
+         * KHANDAQ (PRS-02): the words in place of the person's presence while it shows approximately; null while it is
+         * exact, and while our own node is not online, when nothing is said of it. Somebody still connecting was here
+         * within the day.
+         */
+        AirPresence.Word word()
+        {
+            if (!approximate || kind == Kind.OWN_NODE)
+            {
+                return null;
+            }
+            final boolean dated = kind == Kind.AWAY && secondsAgo != Long.MAX_VALUE;
+            return AirPresence.word(kind != Kind.AWAY, dated ? secondsAgo * 1000L : null);
         }
 
         /** A message sent now would arrive now. */
@@ -228,17 +280,23 @@ final class AirModel
             {
                 return this;
             }
-            return OWN_NODE;
+            return OWN_NODE.shownAs(approximate);
         }
 
         /**
          * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 4): {@code other} reads the same: the same dot and the
          * same words. The seconds since a person was last seen move at every read; the words only by the minute, the
-         * hour or the day ({@link AwayWords}).
+         * hour or the day ({@link AwayWords}). KHANDAQ (PRS-02): of somebody approximate only the words are there:
+         * their
+         * link coming up or going moves nothing.
          */
         boolean reads(final Reach other)
         {
-            if (other == null || kind != other.kind || online != other.online)
+            if (other != null && approximate && other.approximate)
+            {
+                return word() == other.word();
+            }
+            if (other == null || approximate != other.approximate || kind != other.kind || online != other.online)
             {
                 return false;
             }
@@ -311,26 +369,28 @@ final class AirModel
                 return false;
             }
             final Reach that = (Reach) other;
-            return kind == that.kind && secondsAgo == that.secondsAgo && online == that.online;
+            return kind == that.kind && secondsAgo == that.secondsAgo && online == that.online
+                   && approximate == that.approximate;
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(kind, secondsAgo, online);
+            return Objects.hash(kind, secondsAgo, online, approximate);
         }
 
         @Override
         public String toString()
         {
+            final String asked = approximate ? "~" : "";
             switch (kind)
             {
                 case AWAY:
-                    return "away(" + secondsAgo + ")";
+                    return asked + "away(" + secondsAgo + ")";
                 case GROUP:
                     return "group(" + online + ")";
                 default:
-                    return kind.name().toLowerCase(Locale.ROOT);
+                    return asked + kind.name().toLowerCase(Locale.ROOT);
             }
         }
     }
@@ -643,12 +703,11 @@ final class AirModel
          * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3, redesign v2): the online dot on the row's tile: a
          * person (a conversation, or a contact without one) whose link is up, straight or through a relay. The reach
          * of a row is already as known with our own node ({@link #known}), so none shows while our node is not online;
-         * never on a group, Khandaq Community, Saved Messages or a request not answered yet.
+         * never on a group, Khandaq Community, Saved Messages or a request not answered yet, and on nobody approximate.
          */
         boolean presenceDot()
         {
-            return AirPresence.dot(tile(), reach.kind == Reach.Kind.DIRECT || reach.kind == Reach.Kind.RELAY,
-                                   reach.kind != Reach.Kind.OWN_NODE);
+            return reach.dot(tile());
         }
 
         /** Whom or what the row's tile stands for (AirPresence). */
@@ -674,7 +733,9 @@ final class AirModel
 
         /**
          * KHANDAQ (UX-1, NET-01): {@code byPresence} false while our own node is not online: the rows that went by
-         * presence go in one section, Chats, in the usual order; the pinned and Saved Messages keep theirs.
+         * presence go in one section, Chats, in the usual order; the pinned and Saved Messages keep theirs. KHANDAQ
+         * (PRS-02): so they do while we ask not to be shown online to anybody; and somebody approximate stands under
+         * Offline, connected or not.
          */
         SectionKind section(final boolean byPresence)
         {
@@ -690,7 +751,7 @@ final class AirModel
             {
                 return SectionKind.CHATS;
             }
-            return reach.isLive() ? SectionKind.LIVE : SectionKind.AWAY;
+            return reach.showsOnline() ? SectionKind.LIVE : SectionKind.AWAY;
         }
 
         /**
@@ -790,15 +851,17 @@ final class AirModel
         final String groupName;
         final String inviterName;
         final boolean inviterOnline;
+        /** KHANDAQ (PRS-02): what shows of the inviter's presence is approximate ({@link Reach#approximate}). */
+        final boolean inviterApproximate;
 
         Request(final String publicKey, final String message, final String timeText, final long date)
         {
-            this(Kind.CONTACT, null, publicKey, message, timeText, date, "", "", false);
+            this(Kind.CONTACT, null, publicKey, message, timeText, date, "", "", false, false);
         }
 
         private Request(final Kind kind, final String id, final String publicKey, final String message,
                         final String timeText, final long date, final String groupName, final String inviterName,
-                        final boolean inviterOnline)
+                        final boolean inviterOnline, final boolean inviterApproximate)
         {
             this.kind = kind;
             this.publicKey = publicKey == null ? "" : publicKey.toUpperCase(Locale.ROOT);
@@ -810,20 +873,32 @@ final class AirModel
             this.groupName = NameRules.sanitizeDisplayText(groupName);
             this.inviterName = inviterName == null ? "" : inviterName.trim();
             this.inviterOnline = inviterOnline;
+            this.inviterApproximate = inviterApproximate;
         }
 
         /** An offer from a member of a group: one card per person, as a request is. */
         static Request groupContact(final String publicKey, final String memberName, final String groupName,
                                     final String timeText, final long date)
         {
-            return new Request(Kind.GROUP_CONTACT, null, publicKey, "", timeText, date, groupName, memberName, false);
+            return new Request(Kind.GROUP_CONTACT, null, publicKey, "", timeText, date, groupName, memberName, false,
+                               false);
         }
 
         static Request invite(final String id, final String inviterKey, final String groupName, final String inviterName,
-                              final boolean inviterOnline, final String timeText, final long date)
+                              final boolean inviterOnline, final boolean inviterApproximate, final String timeText,
+                              final long date)
         {
             return new Request(Kind.GROUP_INVITE, id, inviterKey, "", timeText, date, groupName, inviterName,
-                               inviterOnline);
+                               inviterOnline, inviterApproximate);
+        }
+
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): whether the card says that joining waits for the
+         * inviter. Of somebody approximate it says nothing: Join does, once it is tapped.
+         */
+        boolean saysInviterAway()
+        {
+            return !AirPresence.offeredAsOnline(inviterOnline, inviterApproximate);
         }
 
         @Override
@@ -839,6 +914,7 @@ final class AirModel
             }
             final Request that = (Request) other;
             return date == that.date && kind == that.kind && inviterOnline == that.inviterOnline && id.equals(that.id)
+                   && inviterApproximate == that.inviterApproximate
                    && message.equals(that.message) && timeText.equals(that.timeText)
                    && groupName.equals(that.groupName) && inviterName.equals(that.inviterName);
         }
@@ -846,7 +922,8 @@ final class AirModel
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, kind, message, timeText, date, groupName, inviterName, inviterOnline);
+            return Objects.hash(id, kind, message, timeText, date, groupName, inviterName, inviterOnline,
+                                inviterApproximate);
         }
     }
 
@@ -921,7 +998,9 @@ final class AirModel
         AWAY("away"),
         /**
          * KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online, when nothing of
-         * presence is known: one section in place of live and away.
+         * presence is known: one section in place of live and away. KHANDAQ (PRS-02): and while nobody's presence
+         * shows,
+         * for our own setting is Nobody.
          */
         CHATS("chats"),
         /** Saved Messages once the person unpinned it. */
@@ -1032,7 +1111,13 @@ final class AirModel
          * KHANDAQ (CNT-14): under Online while our node is not online: nobody's presence is known, so the list says
          * the state of our node, never "Nobody online".
          */
-        PRESENCE_UNKNOWN
+        PRESENCE_UNKNOWN,
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): under Online while we ask not to be shown online to
+         * anybody: it is mutual, so nobody's presence shows here; never "Nobody online". Whatever our node does:
+         * waiting for it would not help.
+         */
+        PRESENCE_HIDDEN
     }
 
     /** The numbers on the pills, counted over everything whatever the filter or the query. */
@@ -1186,15 +1271,25 @@ final class AirModel
             return build(entries, requests, messageHits, filter, query, NetworkState.DIRECT);
         }
 
-        /**
-         * KHANDAQ (UX-1, NET-01): {@code ownNode}, our own node; while it is not online the rows go in one section,
-         * Chats, not by presence, whatever their reach still reads: the list asks our node, not the rows.
-         */
         static Snapshot build(final List<Entry> entries, final List<Request> requests,
                               final List<MessageHit> messageHits, final Filter filter, final String query,
                               final NetworkState ownNode)
         {
-            final boolean byPresence = ownNode == null || ownNode.isOnline();
+            return build(entries, requests, messageHits, filter, query, ownNode, OnlineSeenBy.EVERYONE);
+        }
+
+        /**
+         * KHANDAQ (UX-1, NET-01): {@code ownNode}, our own node; while it is not online the rows go in one section,
+         * Chats, not by presence, whatever their reach still reads: the list asks our node, not the rows. KHANDAQ
+         * (PRS-02, docs/DESIGN-online-badge.md 12.8): {@code ours}, who sees that we are online; under Nobody the rows
+         * go
+         * the same way, for then nobody's presence shows.
+         */
+        static Snapshot build(final List<Entry> entries, final List<Request> requests,
+                              final List<MessageHit> messageHits, final Filter filter, final String query,
+                              final NetworkState ownNode, final OnlineSeenBy ours)
+        {
+            final boolean byPresence = (ownNode == null || ownNode.isOnline()) && !ours.asksContacts();
             int transit = 0;
             for (final Entry entry : entries)
             {
@@ -1209,7 +1304,7 @@ final class AirModel
             final List<Entry> visible = new ArrayList<>();
             for (final Entry entry : entries)
             {
-                if (!matches(entry, filter, ownNode))
+                if (!matches(entry, filter, byPresence))
                 {
                     continue;
                 }
@@ -1268,20 +1363,21 @@ final class AirModel
                 }
             }
 
-            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching, byPresence);
+            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching, byPresence,
+                                                ours);
             return new Snapshot(sections, counts, state);
         }
 
         /**
          * KHANDAQ (CNT-14): Online keeps exactly the rows whose tile carries the online dot ({@link
-         * Entry#presenceDot}), and none while our own node is not online.
+         * Entry#presenceDot}), and none while the list does not go by presence.
          */
-        static boolean matches(final Entry entry, final Filter filter, final NetworkState ownNode)
+        private static boolean matches(final Entry entry, final Filter filter, final boolean byPresence)
         {
             switch (filter)
             {
                 case ONLINE:
-                    return (ownNode == null || ownNode.isOnline()) && entry.presenceDot();
+                    return byPresence && entry.presenceDot();
                 case REQUESTS:
                     return entry.reach.kind == Reach.Kind.PENDING;
                 case TRANSIT:
@@ -1366,7 +1462,8 @@ final class AirModel
 
         private static EmptyState emptyState(final List<Section> sections, final List<Entry> entries,
                                              final List<Entry> visible, final List<Request> requests,
-                                             final Filter filter, final boolean searching, final boolean byPresence)
+                                             final Filter filter, final boolean searching, final boolean byPresence,
+                                             final OnlineSeenBy ours)
         {
             if (searching)
             {
@@ -1379,6 +1476,10 @@ final class AirModel
                     if (!sections.isEmpty())
                     {
                         return null;
+                    }
+                    if (ours.asksContacts())
+                    {
+                        return EmptyState.PRESENCE_HIDDEN;
                     }
                     return byPresence ? EmptyState.NO_ONLINE : EmptyState.PRESENCE_UNKNOWN;
                 case REQUESTS:

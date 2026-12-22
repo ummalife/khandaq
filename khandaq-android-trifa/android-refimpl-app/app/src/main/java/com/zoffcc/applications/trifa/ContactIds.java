@@ -368,7 +368,7 @@ final class ContactIds
     }
 
     /** toxcore and the database of the running profile. */
-    private static final class NativeFriends implements Friends
+    static final class NativeFriends implements Friends
     {
         @Override
         public String ownAddress()

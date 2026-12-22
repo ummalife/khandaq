@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">Чатты оның мәзірінде белгілеңіз, сонда ол осында болады.</string>
     <string name="air_empty_no_online_title">Желіде ешкім жоқ</string>
     <string name="air_empty_no_online_body">Контактілер желіде тұрған кезде осында көрінеді.</string>
+    <string name="air_empty_presence_hidden_title">Кімнің желіде екенін көрмейсіз</string>
+    <string name="air_empty_presence_hidden_body">«Желіде екенімді кім көреді» параметрінде «Ешкім» таңдалған. Бұл өзара: кімнің желіде екенін сіз де көрмейсіз.</string>
+    <string name="air_empty_presence_hidden_open">Параметрді ашу</string>
     <string name="air_empty_show_all">Барлық чаттарды көрсету</string>
     <string name="air_request_declined">Сұрау қабылданбады</string>
     <string name="air_undo">Болдырмау</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d күннен бері желіде емес</item>
     </plurals>
     <string name="air_presence_away_long">бір аптадан астам желіде емес</string>
+    <string name="air_seen_recently">жақында желіде болды</string>
+    <string name="air_seen_week">бір апта ішінде желіде болды</string>
+    <string name="air_seen_month">бір ай ішінде желіде болды</string>
+    <string name="air_seen_long_ago">көптен бері желіде болмаған</string>
     <string name="air_path_relay">ретранслятор</string>
     <string name="air_day_today">Бүгін</string>
     <string name="air_day_yesterday">Кеше</string>

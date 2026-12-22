@@ -103,6 +103,9 @@
     <string name="air_empty_no_favorites_body">Tandai chat lewat menunya, dan chat itu akan muncul di sini.</string>
     <string name="air_empty_no_online_title">Tidak ada yang online</string>
     <string name="air_empty_no_online_body">Kontak muncul di sini selama mereka online.</string>
+    <string name="air_empty_presence_hidden_title">Anda tidak melihat siapa yang online</string>
+    <string name="air_empty_presence_hidden_body">Di “Siapa yang melihat saya online” Anda memilih “Tidak seorang pun”. Ini berlaku dua arah: Anda juga tidak melihat siapa yang online.</string>
+    <string name="air_empty_presence_hidden_open">Buka pengaturan</string>
     <string name="air_empty_show_all">Tampilkan semua chat</string>
     <string name="air_request_declined">Permintaan ditolak</string>
     <string name="air_undo">Urungkan</string>
@@ -120,6 +123,10 @@
         <item quantity="other">offline sejak %1$d hari lalu</item>
     </plurals>
     <string name="air_presence_away_long">offline sejak lebih dari seminggu lalu</string>
+    <string name="air_seen_recently">terakhir dilihat baru-baru ini</string>
+    <string name="air_seen_week">terakhir dilihat dalam seminggu terakhir</string>
+    <string name="air_seen_month">terakhir dilihat dalam sebulan terakhir</string>
+    <string name="air_seen_long_ago">terakhir dilihat lama sekali</string>
     <string name="air_path_relay">relay</string>
     <string name="air_day_today">Hari ini</string>
     <string name="air_day_yesterday">Kemarin</string>

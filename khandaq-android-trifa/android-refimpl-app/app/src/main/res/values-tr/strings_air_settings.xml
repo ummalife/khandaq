@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">Okundu bilgisi gönder</string>
     <string name="air_privacy_read_receipts_note">Kapalıyken başkaları mesajlarını okuduğunuzu görmez.</string>
     <string name="air_privacy_typing">Yazdığımı göster</string>
+    <string name="air_privacy_online_seen">Çevrimiçi olduğumu kim görür</string>
+    <string name="air_privacy_online_seen_everyone">Herkes</string>
+    <string name="air_privacy_online_seen_contacts">Kişilerim</string>
+    <string name="air_privacy_online_seen_nobody">Hiç kimse</string>
+    <string name="air_privacy_online_seen_note">Kişilerinizin ve grup üyelerinin Khandaq uygulamaları çevrimiçi olduğunuzu göstermez. Kişileriniz yine de mesajlarının size ne zaman ulaştığını görür; Khandaq uygulamasının eski sürümleri ve diğer Tox uygulamaları da bunu hâlâ gösterebilir. Bu karşılıklıdır: bunu gizlediğiniz kişilerin ne zaman çevrimiçi olduğunu siz de görmezsiniz.</string>
     <string name="air_settings_language_system">Sistemle aynı</string>
     <string name="air_settings_data_storage">Veri ve depolama</string>
     <string name="air_settings_calls">Aramalar</string>

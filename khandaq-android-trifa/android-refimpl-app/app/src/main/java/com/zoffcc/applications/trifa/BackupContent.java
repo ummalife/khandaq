@@ -105,6 +105,13 @@ final class BackupContent
         {
         }
 
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online; Everyone without it.
+         */
+        default void onlineSeenBy(final OnlineSeenBy setting) throws IOException
+        {
+        }
+
         /** The person's own picture, "png" or "jpeg", as its bytes came: decode it before anything keeps it. */
         void avatar(byte[] picture, String kind) throws IOException;
 
@@ -278,6 +285,7 @@ final class BackupContent
                     {
                         sink.communityHintSeen();
                     }
+                    sink.onlineSeenBy(checkOnlineSeenBy(profile));
                     break;
                 case AVATAR:
                 {
@@ -503,6 +511,15 @@ final class BackupContent
     static boolean checkCommunityHintSeen(final byte[] body) throws BackupV2.Refused
     {
         return Boolean.TRUE.equals(object(body, "profile").get("communityHintSeen"));
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): "onlineSeenBy" of the profile section: one of the three
+     * values, as text; any other value, or none, reads as Everyone.
+     */
+    static OnlineSeenBy checkOnlineSeenBy(final byte[] body) throws BackupV2.Refused
+    {
+        return OnlineSeenBy.of(object(body, "profile").get(OnlineSeenBy.BACKUP_KEY));
     }
 
     static Map<String, Object> checkChatLooks(final byte[] body) throws BackupV2.Refused

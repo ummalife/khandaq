@@ -70,6 +70,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     private int skipped = 0;
     /** KHANDAQ (task 32): the backup carries Got it on the card of Khandaq Community. */
     private boolean hintSeen = false;
+    /** KHANDAQ (PRS-02): who sees that the person is online, as the backup says it; Everyone without it. */
+    private OnlineSeenBy seenBy = OnlineSeenBy.EVERYONE;
     /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the messages left out because their end had passed. */
     private int autoDeleted = 0;
     /** Where what auto-delete keeps is written: the database being restored, or a test's own. */
@@ -128,6 +130,7 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             finishFiles();
             writeMarks();
             communityMarks();
+            onlineSeenByRow();
             skipped = summary.skippedLines;
             final JSONObject notes = new JSONObject();
             notes.put("lookNewer", lookNewer);
@@ -266,6 +269,13 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
     public void communityHintSeen()
     {
         hintSeen = true;
+    }
+
+    /** KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 1): who sees that the person is online, as it was. */
+    @Override
+    public void onlineSeenBy(final OnlineSeenBy setting)
+    {
+        seenBy = setting;
     }
 
     /** KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the default auto-delete timer of new chats, as it was. */
@@ -806,6 +816,16 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         {
             Log.w(TAG, "community marks: the save gives no public key");
         }
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 2): the setting's row is there whatever the backup says:
+     * it is the mark that the setting was changed. What was said after the backup was made nobody here knows, so
+     * everybody is told what the setting says now.
+     */
+    void onlineSeenByRow()
+    {
+        HelperGeneric.set_g_opts(OnlineAsks.SETTING_ROW, seenBy.value);
     }
 
     private void writeMarks()

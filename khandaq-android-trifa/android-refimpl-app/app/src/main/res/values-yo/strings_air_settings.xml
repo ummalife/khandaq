@@ -105,6 +105,11 @@
     <string name="air_privacy_read_receipts">Fi àmì kíkà ránṣẹ́</string>
     <string name="air_privacy_read_receipts_note">Tí ẹ bá pa á, àwọn mìíràn kò ní rí i pé ẹ ti ka ìfiránṣẹ́ wọn.</string>
     <string name="air_privacy_typing">Fi hàn pé mò ń tẹ̀wé</string>
+    <string name="air_privacy_online_seen">Ta ló ń rí i pé mo wà lórí ayélujára</string>
+    <string name="air_privacy_online_seen_everyone">Gbogbo ènìyàn</string>
+    <string name="air_privacy_online_seen_contacts">Àwọn olùbásọ̀rọ̀ mi</string>
+    <string name="air_privacy_online_seen_nobody">Kò sí ẹnìkan</string>
+    <string name="air_privacy_online_seen_note">Àwọn áàpù Khandaq ti àwọn olùbásọ̀rọ̀ yín àti àwọn ọmọ ẹgbẹ́ yín kò ní fi hàn pé ẹ wà lórí ayélujára. Àwọn olùbásọ̀rọ̀ yín ṣì máa rí ìgbà tí ìfiránṣẹ́ wọn bá dé ọ̀dọ̀ yín, àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn sì lè ṣì fi í hàn. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò ní rí ìgbà tí àwọn tí ẹ fi pamọ́ fún bá wà lórí ayélujára.</string>
     <string name="air_settings_language_system">Tẹ̀lé ẹ̀rọ</string>
     <string name="air_settings_data_storage">Dátà àti ibi ìpamọ́</string>
     <string name="air_settings_calls">Àwọn ìpè</string>

@@ -88,6 +88,15 @@ final class BackupExport
             return false;
         }
 
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online, or null while the
+         * setting of this profile was never changed.
+         */
+        default OnlineSeenBy onlineSeenBy()
+        {
+            return null;
+        }
+
         /** The person's own picture, PNG or JPEG, or null. */
         byte[] avatar() throws IOException;
 
@@ -107,6 +116,38 @@ final class BackupExport
         {
             return null;
         }
+    }
+
+    /**
+     * The section "profile" (docs/PROFILE-BACKUP.md 4.3), null when it has nothing to say: the keys blocked, the
+     * default auto-delete timer, Got it on the card of Khandaq Community, and who sees that the person is online
+     * ({@code onlineSeenBy}, null while the setting was never changed: docs/DESIGN-online-badge.md 12.9, rule 1).
+     */
+    static Map<String, Object> profileSection(final List<String> blocked, final long autoDeleteDefault,
+                                              final boolean hintSeen, final OnlineSeenBy onlineSeenBy)
+    {
+        if (blocked.isEmpty() && autoDeleteDefault <= 0 && !hintSeen && onlineSeenBy == null)
+        {
+            return null;
+        }
+        final Map<String, Object> profile = new LinkedHashMap<>();
+        if (!blocked.isEmpty())
+        {
+            profile.put("blocked", new ArrayList<Object>(blocked));
+        }
+        if (autoDeleteDefault > 0)
+        {
+            profile.put("autoDeleteDefault", autoDeleteDefault);
+        }
+        if (hintSeen)
+        {
+            profile.put("communityHintSeen", true);
+        }
+        if (onlineSeenBy != null)
+        {
+            profile.put(OnlineSeenBy.BACKUP_KEY, onlineSeenBy.value);
+        }
+        return profile;
     }
 
     /** What the person chose on the sheet (W10, W12). */
@@ -218,26 +259,13 @@ final class BackupExport
         BackupContent.writeSection(out, BackupContent.META, BackupContent.json(meta));
         BackupContent.writeSection(out, BackupContent.IDENTITY, source.identity());
 
-        final List<String> blocked = source.blocked();
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): and the default auto-delete timer.
-        final long autoDeleteDefault = source.autoDeleteDefault();
-        // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): and Got it on the card of Khandaq Community.
-        final boolean hintSeen = source.communityHintSeen();
-        if (!blocked.isEmpty() || autoDeleteDefault > 0 || hintSeen)
+        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): and the default auto-delete timer. KHANDAQ (task 32,
+        // docs/COMMUNITY-HINT.md rule 9): and Got it on the card of Khandaq Community. KHANDAQ (PRS-02): and who sees
+        // that the person is online.
+        final Map<String, Object> profile = profileSection(source.blocked(), source.autoDeleteDefault(),
+                                                           source.communityHintSeen(), source.onlineSeenBy());
+        if (profile != null)
         {
-            final Map<String, Object> profile = new LinkedHashMap<>();
-            if (!blocked.isEmpty())
-            {
-                profile.put("blocked", new ArrayList<Object>(blocked));
-            }
-            if (autoDeleteDefault > 0)
-            {
-                profile.put("autoDeleteDefault", autoDeleteDefault);
-            }
-            if (hintSeen)
-            {
-                profile.put("communityHintSeen", true);
-            }
             BackupContent.writeSection(out, BackupContent.PROFILE, BackupContent.json(profile));
         }
         final byte[] avatar = source.avatar();

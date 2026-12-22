@@ -450,9 +450,17 @@ final class AirUi
                 text, AppDigits.zero(locale(context)));
     }
 
-    /** The words after a name: "online", "3 min ago", "waiting for reply", "5 online". Empty for saved messages. */
+    /**
+     * The words after a name: "online", "3 min ago", "waiting for reply", "5 online". Empty for saved messages. KHANDAQ
+     * (PRS-02): of somebody whose presence shows approximately, "last seen recently" in place of them.
+     */
     static String reachText(final Context context, final AirModel.Reach reach)
     {
+        final AirPresence.Word word = reach.word();
+        if (word != null)
+        {
+            return context.getString(word.text);
+        }
         switch (reach.kind)
         {
             case DIRECT:

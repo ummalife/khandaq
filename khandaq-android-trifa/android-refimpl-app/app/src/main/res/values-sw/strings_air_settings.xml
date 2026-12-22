@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">Tuma risiti za kusoma</string>
     <string name="air_privacy_read_receipts_note">Ikizimwa, wengine hawaoni kwamba umesoma jumbe zao.</string>
     <string name="air_privacy_typing">Onyesha kwamba ninaandika</string>
+    <string name="air_privacy_online_seen">Nani anaona kwamba niko mtandaoni</string>
+    <string name="air_privacy_online_seen_everyone">Kila mtu</string>
+    <string name="air_privacy_online_seen_contacts">Waasiliani wangu</string>
+    <string name="air_privacy_online_seen_nobody">Hakuna mtu</string>
+    <string name="air_privacy_online_seen_note">Programu za Khandaq za waasiliani wako na wanachama wa vikundi vyako hazitaonyesha kwamba uko mtandaoni. Waasiliani wako bado wanaona jumbe zao zinapokufikia, na matoleo ya zamani ya Khandaq na programu nyingine za Tox bado zinaweza kuonyesha hilo. Hili ni la pande zote mbili: wewe pia hutaona wakati watu unaowaficha hili wako mtandaoni.</string>
     <string name="air_settings_language_system">Fuata mfumo</string>
     <string name="air_settings_data_storage">Data na hifadhi</string>
     <string name="air_settings_calls">Simu</string>

@@ -50,6 +50,8 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     private static final String TAG = "trifa.GrpMesgelistAdptr";
     /** KHANDAQ (inbox #81): the authors' tiles only, for the photos of the contacts behind members. */
     static final Object PAYLOAD_MEMBER_PHOTO = new Object();
+    /** KHANDAQ (PRS-02): the words of the members' files that wait or stopped (redraw_member_files). */
+    private static final Object PAYLOAD_MEMBER_PRESENCE = new Object();
 
     private final List<com.zoffcc.applications.sorm.GroupMessage> messagelistitems;
     private Context context;
@@ -497,6 +499,15 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
     }
 
     /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the presence of a member shows in another way: a file
+     * of theirs that waits or stopped says so in other words. What it shows of its media stays as drawn.
+     */
+    synchronized public void redraw_member_files()
+    {
+        this.notifyItemRangeChanged(0, getItemCount(), PAYLOAD_MEMBER_PRESENCE);
+    }
+
+    /**
      * The row of items that is candidate: the same row (its id), or the same message of the same group (its id hash);
      * null when none is.
      */
@@ -578,6 +589,7 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
         boolean progress = false;
         boolean caption = false;
         boolean memberPhoto = false;
+        boolean memberPresence = false;
         boolean partial = !payloads.isEmpty();
         for (Object p : payloads)
         {
@@ -592,6 +604,10 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
             else if (p == PAYLOAD_MEMBER_PHOTO)
             {
                 memberPhoto = true;
+            }
+            else if (p == PAYLOAD_MEMBER_PRESENCE)
+            {
+                memberPresence = true;
             }
             else if (p != MessagelistAdapter.PAYLOAD_SELECTION && p != MediaAlbumUi.PAYLOAD_ALBUM)
             {
@@ -619,7 +635,10 @@ public class GroupMessagelistAdapter extends RecyclerView.Adapter implements Fas
                 {
                     ChatCaptionHelper.apply_group_caption_state(context, this.messagelistitems, position, holder,
                                                                 album_index);
-                    // A file: its caption follows its neighbours (no-op for a text).
+                }
+                if (caption || memberPresence)
+                {
+                    // A file: its caption follows its neighbours, its words its sender (no-op for a text).
                     AirFileEntry.bindGroup(holder.itemView, m, line_index);
                 }
                 if (memberPhoto)

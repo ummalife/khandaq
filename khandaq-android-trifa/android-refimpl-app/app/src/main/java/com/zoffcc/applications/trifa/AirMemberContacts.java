@@ -6,10 +6,12 @@ import android.util.Log;
 
 import com.zoffcc.applications.sorm.FriendList;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
@@ -108,6 +110,52 @@ final class AirMemberContacts
     @Nullable
     static ChatBubbleUiHelper.AvatarMeta photoOf(@Nullable final String groupId, @Nullable final String memberKey)
     {
+        final Link link = linkOf(groupId, memberKey);
+        return link == null || link.photo == null || !link.photo.loadable ? null : link.photo;
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 2): the key of the contact behind this member, whose word
+     * on who sees them online counts first (AirMemberPresence); null for a member nobody is known behind, and while the
+     * group's links are on their way, as {@link #photoOf} has it. A contact removed since has no link and asks nothing.
+     */
+    @Nullable
+    static String contactOf(@Nullable final String groupId, @Nullable final String memberKey)
+    {
+        final Link link = linkOf(groupId, memberKey);
+        return link == null ? null : link.contactKey;
+    }
+
+    /** The groups whose links are kept, those of every group open now among them, with this contact behind a member. */
+    static List<String> groupsOf(@Nullable final String contactKey)
+    {
+        final List<String> groups = new ArrayList<>();
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (contact == null)
+        {
+            return groups;
+        }
+        synchronized (LOCK)
+        {
+            for (final Map.Entry<String, Map<String, Link>> group : BY_GROUP.entrySet())
+            {
+                for (final Link link : group.getValue().values())
+                {
+                    if (contact.equals(link.contactKey))
+                    {
+                        groups.add(group.getKey());
+                        break;
+                    }
+                }
+            }
+        }
+        return groups;
+    }
+
+    /** The link of this member as it is kept; the first ask of a group sends for its links. */
+    @Nullable
+    private static Link linkOf(@Nullable final String groupId, @Nullable final String memberKey)
+    {
         final String gid = GroupInviteMembers.cleanGroupId(groupId);
         final String member = ContactIds.cleanKey(memberKey);
         if (gid == null || member == null)
@@ -125,8 +173,7 @@ final class AirMemberContacts
         {
             sendForLinks(gid);
         }
-        final Link link = links == null ? null : links.get(member);
-        return link == null || link.photo == null || !link.photo.loadable ? null : link.photo;
+        return links == null ? null : links.get(member);
     }
 
     /**

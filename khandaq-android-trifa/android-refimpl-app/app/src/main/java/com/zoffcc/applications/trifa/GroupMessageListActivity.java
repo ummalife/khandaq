@@ -1110,6 +1110,22 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     }
 
     /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 6): what shows of the presence of members changed
+     * (AirMemberPresence): the header with the list of "@", and the members' files, say it at once. Any thread.
+     */
+    void member_presence_changed()
+    {
+        set_peer_count_header();
+        runOnUiThread(() -> {
+            final GroupMessageListFragment fragment = MainActivity.group_message_list_fragment;
+            if (fragment != null && fragment.adapter != null)
+            {
+                fragment.adapter.redraw_member_files();
+            }
+        });
+    }
+
+    /**
      * KHANDAQ (task 19A, PWR-02): the header's reads, one at a time and at most one more waiting. Every member who
      * came or went started a read of its own on a new thread, so a group coming online read itself once per member,
      * each read O(members).

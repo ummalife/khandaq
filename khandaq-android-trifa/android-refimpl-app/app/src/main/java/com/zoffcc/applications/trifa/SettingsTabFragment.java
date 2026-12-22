@@ -856,6 +856,10 @@ public class SettingsTabFragment extends Fragment
         // footnote; the default timer and Apply to chats, client rows, on a card of their own after it.
         AirScreenKit.addSection(sectionTop, null, getString(R.string.air_privacy_read_receipts_note),
                                 AirScreenKit.plateOf(context, readReceipts, typing));
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): after Show that I'm typing, on a card of its own for
+        // its note: what the setting cannot hide, whatever is chosen, and that it is mutual.
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.air_privacy_online_seen_note),
+                                AirScreenKit.plateOf(context, onlineSeenByRow(context)));
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, autoDelete, applyToChats));
         // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
@@ -876,6 +880,23 @@ public class SettingsTabFragment extends Fragment
         showHiddenMembersCount();
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_hidden_section_note),
                                 AirScreenKit.plateOf(context, hiddenMembersRow));
+    }
+
+    /** KHANDAQ (PRS-02): Who sees that I'm online: Everyone, My contacts or Nobody (OnlineSeenBy), of the profile. */
+    private AirSettingRow onlineSeenByRow(final Context context)
+    {
+        final String[] choices = {getString(R.string.air_privacy_online_seen_everyone),
+                                  getString(R.string.air_privacy_online_seen_contacts),
+                                  getString(R.string.air_privacy_online_seen_nobody)};
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_privacy_online_seen), true)
+                .icon(R.drawable.kq_ic_circle_dot);
+        row.setValue(choices[OnlineAsks.setting().ordinal()]);
+        row.setOnClickListener(v -> AirOptionChoice.show(context, R.string.air_privacy_online_seen, choices,
+                                                         OnlineAsks.setting().ordinal(), which -> {
+                    OnlineAsks.choose(OnlineSeenBy.values()[which]);
+                    row.setValue(choices[which]);
+                }));
+        return row;
     }
 
     /** How many members are hidden here, or None. */

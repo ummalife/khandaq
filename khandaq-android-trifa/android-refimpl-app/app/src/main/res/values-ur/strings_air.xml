@@ -106,6 +106,9 @@
     <string name="air_empty_no_favorites_body">کسی چیٹ کو اس کے مینو میں نشان زد کریں، وہ یہاں آ جائے گی۔</string>
     <string name="air_empty_no_online_title">کوئی آن لائن نہیں</string>
     <string name="air_empty_no_online_body">رابطے جب تک آن لائن رہتے ہیں، یہاں نظر آتے ہیں۔</string>
+    <string name="air_empty_presence_hidden_title">آپ کو نظر نہیں آتا کہ کون آن لائن ہے</string>
+    <string name="air_empty_presence_hidden_body">“میرا آن لائن ہونا کون دیکھ سکتا ہے” میں آپ نے “کوئی نہیں” چنا ہے۔ یہ دو طرفہ ہے: آپ کو بھی نظر نہیں آتا کہ کون آن لائن ہے۔</string>
+    <string name="air_empty_presence_hidden_open">سیٹنگ کھولیں</string>
     <string name="air_empty_show_all">تمام چیٹس دکھائیں</string>
     <string name="air_request_declined">درخواست مسترد کر دی گئی</string>
     <string name="air_undo">کالعدم کریں</string>
@@ -126,6 +129,10 @@
         <item quantity="other">%1$d دن سے آف لائن</item>
     </plurals>
     <string name="air_presence_away_long">ایک ہفتے سے زیادہ عرصے سے آف لائن</string>
+    <string name="air_seen_recently">حال ہی میں آن لائن تھے</string>
+    <string name="air_seen_week">ایک ہفتے کے اندر آن لائن تھے</string>
+    <string name="air_seen_month">ایک مہینے کے اندر آن لائن تھے</string>
+    <string name="air_seen_long_ago">کافی عرصہ پہلے آن لائن تھے</string>
     <string name="air_path_relay">ریلے</string>
     <string name="air_day_today">آج</string>
     <string name="air_day_yesterday">کل</string>

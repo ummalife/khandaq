@@ -122,6 +122,13 @@ final class AndroidBackupSource implements BackupExport.Source
         return CommunityAutoJoin.hintSeen();
     }
 
+    /** KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9): who sees that the person is online, once it was changed. */
+    @Override
+    public OnlineSeenBy onlineSeenBy()
+    {
+        return OnlineAsks.told();
+    }
+
     @Override
     public List<String> blocked()
     {

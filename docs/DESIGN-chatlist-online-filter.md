@@ -82,9 +82,14 @@ stays. An open conversation is not touched when its person goes offline; back in
 | `noOnline` | our node is online and no person is | "Nobody online" | "Contacts appear here while they are online." | "Show all chats" (back to All) |
 | `presenceUnknown` | our node is not online | the words the client already uses for its node's state in the connection band (Android `air_network_title_connecting` "Connecting", `air_network_title_restricted` "No connection through this internet", `air_network_title_offline` "No network") | "Contacts appear here while they are online." | "Show all chats" |
 | `noMatch` | a search finds no name and no message | "Nothing found", as with every filter | as today | as today |
+| `presenceHidden` | Who sees that I'm online is Nobody, our node online or not | "You don't see who is online" | "In "Who sees that I'm online" you chose Nobody. It is mutual: you don't see who is online either." | "Open the setting" (the setting in Settings > Privacy) |
 
 While our node is not online the list never says "Nobody online": a presence that is not known is not written as
 offline (the kit's specification, section 06, "Separate signals").
+
+Under Nobody All is one section, Chats, in the usual order (PRS-02, docs/DESIGN-online-badge.md 12.8; Android since
+22.12.2026). Its cases stand in `list` of tools/presence/presence_vectors.json until both phones have the setting, then
+in version 2 of the vectors here.
 
 ## 5. Words
 

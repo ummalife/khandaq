@@ -356,6 +356,11 @@ enum AirReach: Equatable {
     /// of the person's or the group's presence is known until it is back. The header says the state of our node in the
     /// words of the Network screen; a row of the list says nothing of presence.
     case ownNode(AirNetworkState)
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): a person whose presence shows approximately: they asked not to
+    /// be shown online, or we ask the same of them (it is mutual). Inside is the reach as toxcore has it, which sending,
+    /// the tray and the marks go by (`isLive`); what shows is no dot and the words of 12.7 (`approximateWords`), in place
+    /// of "online", "connecting" and any time last seen. Made by `shownAs(approximately:)` only.
+    indirect case approximate(AirReach)
 
     /// A message sent now would arrive now.
     var isLive: Bool {
@@ -364,9 +369,61 @@ enum AirReach: Equatable {
                 return true
             case .group(let online):
                 return online > 0
+            case .approximate(let reach):
+                return reach.isLive
             case .away, .pending, .connecting, .local, .ownNode:
                 return false
         }
+    }
+
+    /// KHANDAQ (PRS-02): shown as online, with the dot and the word "online": linked now, and nothing asks to show it
+    /// approximately. The filter Online and the order of a list to choose from go by it too.
+    var showsOnline: Bool {
+        if case .approximate = self {
+            return false
+        }
+        return isLive
+    }
+
+    /// KHANDAQ (PRS-02): the reach as toxcore has it, however it shows.
+    var connection: AirReach {
+        if case .approximate(let reach) = self {
+            return reach
+        }
+        return self
+    }
+
+    /// KHANDAQ (PRS-02): whether it shows approximately.
+    var isApproximate: Bool {
+        if case .approximate = self {
+            return true
+        }
+        return false
+    }
+
+    /// KHANDAQ (PRS-02, 12.6): the same reach, shown `approximately` or exactly. A request not answered yet keeps its
+    /// words (rule 7); a group, Saved Messages and our own node not online say nothing of a person: they stay as they
+    /// are.
+    func shownAs(approximately: Bool) -> AirReach {
+        let reach = connection
+        switch reach {
+            case .direct, .relay, .away, .connecting:
+                return approximately ? .approximate(reach) : reach
+            case .pending, .group, .local, .ownNode, .approximate:
+                return reach
+        }
+    }
+
+    /// KHANDAQ (PRS-02, 12.7): the words in place of the person's presence while it shows approximately; nil while it
+    /// is exact. Somebody linked or still connecting was here within the day.
+    var approximateWords: OnlineSeenWords? {
+        guard case .approximate(let reach) = self else {
+            return nil
+        }
+        if case .away(let secondsAgo) = reach {
+            return OnlineSeenWords.of(online: false, secondsAgo: secondsAgo)
+        }
+        return OnlineSeenWords.of(online: true, secondsAgo: nil)
     }
 
     /// KHANDAQ (UX-1, NET-01): the reach as this device knows it while our own node is `ownNode`: itself while our node
@@ -395,12 +452,23 @@ enum AirReach: Equatable {
     /// `selfLinkSettling`: our own node came online less than a minute ago
     /// (SelfConnectionTracker.friendLinksMayStillBeConnecting). `askedAt`: for a contact made by
     /// accepting their request, when it came (AirLocalStore.askedAt); nil for a contact made by our own
-    /// request.
+    /// request. KHANDAQ (PRS-02): `approximate`: what shows of their presence is approximate (OnlineSeenNow.contact).
     static func friend(connection: OCTToxConnectionStatus,
                        lastSeenOnlineInterval: TimeInterval,
                        now: TimeInterval,
                        selfLinkSettling: Bool = false,
-                       askedAt: Date? = nil) -> AirReach {
+                       askedAt: Date? = nil,
+                       approximate: Bool = false) -> AirReach {
+        return link(connection: connection, lastSeenOnlineInterval: lastSeenOnlineInterval, now: now,
+                    selfLinkSettling: selfLinkSettling, askedAt: askedAt).shownAs(approximately: approximate)
+    }
+
+    /// KHANDAQ (PRS-02): the contact's reach as toxcore has it, however it shows (`friend`).
+    private static func link(connection: OCTToxConnectionStatus,
+                             lastSeenOnlineInterval: TimeInterval,
+                             now: TimeInterval,
+                             selfLinkSettling: Bool,
+                             askedAt: Date?) -> AirReach {
         switch connection {
             case .UDP:
                 return .direct
@@ -639,6 +707,10 @@ enum AirEmptyState: Equatable {
     /// The Online filter while our own node is not online (the state it is in): nothing of anyone's presence is known,
     /// so the list never says that nobody is online then.
     case presenceUnknown(AirNetworkState)
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the Online filter while we ask everybody not to show that we
+    /// are online (Nobody): it is mutual, so nobody's presence shows, and the list says why, with a button to the
+    /// setting; while our own node is offline too, since waiting would not help.
+    case presenceHidden
 }
 
 /// The numbers on the pills, counted over everything whatever the filter or the query.
@@ -684,12 +756,15 @@ struct AirSnapshot: Equatable {
 
 enum AirListBuilder {
     /// `ownNode`: our own node; while it is not online the filter Online shows nobody (NET-01). It changes no section.
+    /// KHANDAQ (PRS-02, 12.8): `onlineSeenBy`: who sees that we are online; under Nobody the filter Online says why it is
+    /// empty. It changes no section either.
     static func build(entries: [AirEntry],
                       requests: [AirRequest],
                       messageHits: [AirMessageHit] = [],
                       filter: AirFilter,
                       query: String,
-                      ownNode: AirNetworkState = .direct) -> AirSnapshot {
+                      ownNode: AirNetworkState = .direct,
+                      onlineSeenBy: OnlineSeenBy = .everyone) -> AirSnapshot {
         var counts = AirCounts()
         counts.requests = requests.count
         counts.transit = entries.reduce(0) { $0 + $1.transitCount }
@@ -735,7 +810,7 @@ enum AirListBuilder {
         }
 
         let state = emptyState(sections: sections, entries: entries, visible: visible, requests: requests,
-                               filter: filter, searching: searching, ownNode: ownNode)
+                               filter: filter, searching: searching, ownNode: ownNode, onlineSeenBy: onlineSeenBy)
         return AirSnapshot(sections: sections, counts: counts, emptyState: state)
     }
 
@@ -758,7 +833,8 @@ enum AirListBuilder {
     /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 2): a person (a conversation with a contact
     /// or a contact without one) whose link is up, straight or through a relay, while our own node is online: the rows
     /// whose tile carries the online dot (DESIGN-online-badge.md section 3). Never a group, Khandaq Community, Saved
-    /// Messages, a person still being linked, away, or who has not answered our request.
+    /// Messages, a person still being linked, away, or who has not answered our request. KHANDAQ (PRS-02, 12.6 rule 5):
+    /// nor somebody whose presence shows approximately (`.approximate`), linked or not.
     static func isOnline(_ entry: AirEntry, ownNode: AirNetworkState) -> Bool {
         guard entry.kind == .direct || entry.kind == .contact else {
             return false
@@ -808,7 +884,8 @@ enum AirListBuilder {
                                    requests: [AirRequest],
                                    filter: AirFilter,
                                    searching: Bool,
-                                   ownNode: AirNetworkState) -> AirEmptyState? {
+                                   ownNode: AirNetworkState,
+                                   onlineSeenBy: OnlineSeenBy) -> AirEmptyState? {
         if searching {
             return sections.isEmpty ? .noMatch : nil
         }
@@ -824,12 +901,18 @@ enum AirListBuilder {
             case .favorites:
                 return visible.contains { $0.kind != .saved } ? nil : .noFavorites
             case .online:
-                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 4): a presence not known is not
-                // written as nobody online.
-                guard ownNode.isOnline else {
-                    return .presenceUnknown(ownNode)
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): under Nobody no row is there, and the list says
+                // why (OnlineSeenRules.emptyOnline).
+                switch OnlineSeenRules.emptyOnline(setting: onlineSeenBy, ownNodeOnline: ownNode.isOnline, searching: false) {
+                    case .presenceHidden:
+                        return .presenceHidden
+                    case .presenceUnknown:
+                        // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 4): a presence not known
+                        // is not written as nobody online.
+                        return .presenceUnknown(ownNode)
+                    case .noOnline, .noMatch:
+                        return sections.isEmpty ? .noOnline : nil
                 }
-                return sections.isEmpty ? .noOnline : nil
         }
     }
 }

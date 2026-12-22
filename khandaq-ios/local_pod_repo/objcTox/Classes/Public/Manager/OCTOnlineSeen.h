@@ -73,7 +73,8 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
  * the profile keeps stays), the mark `changed` whatever the file said, and `date` as the time of the restore into the
  * profile's `realm`, inside the write transaction the caller holds, as OCTAutoDeleteBook restores its timers.
  */
-+ (void)restoreSetting:(nullable NSString *)setting at:(NSDate *)date inRealm:(RLMRealm *)realm;
++ (void)restoreSetting:(nullable NSString *)setting at:(NSDate *)date inRealm:(RLMRealm *)realm
+    NS_SWIFT_NAME(restore(setting:at:in:));
 
 /// The mark `changed` and `date` as the time of the restore, written through the profile's realm manager.
 + (void)markRestoredAt:(NSDate *)date in:(OCTRealmManager *)realmManager;
@@ -82,7 +83,7 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
  * 12.9, rule 6: a Tox save moved into the new folder `directory` before its profile first opens. Its store is made
  * as it opens, so a file there keeps `date` until then (takeImportIn:directory:). Returns whether it was written.
  */
-+ (BOOL)noteImportIn:(NSString *)directory at:(NSDate *)date;
++ (BOOL)noteImportIn:(NSString *)directory at:(NSDate *)date NS_SWIFT_NAME(noteImport(in:at:));
 
 /// As the profile in `directory` opens, before toxcore starts: a Tox save moved in there sets the mark and the time of
 /// the restore it noted, and its file goes. Returns whether one was there.
@@ -95,6 +96,26 @@ FOUNDATION_EXPORT NSString *const kOCTOnlineSeenAfterKey;
  * mark is set, `now` is the time of the restore, and the file goes back. Returns whether it found a restore.
  */
 + (BOOL)checkBackupRestoreIn:(OCTRealmManager *)realmManager directory:(NSString *)directory now:(NSDate *)now;
+
+@end
+
+/**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 2): what decides whether the presence of a member of a group
+ * shows approximately, as objcTox read it (OCTSubmanagerGroups onlineSeenOfMembersInChat:). The rule itself is the
+ * app's.
+ */
+@interface OCTOnlineSeenMember : NSObject
+
+/// The member asks not to be shown online (their 0x72, on their row or waiting for it).
+@property (nonatomic, assign, readonly) BOOL asks;
+/// Whether the contact of ours behind the member (the exchange of IDs) asks the same; nil when no contact stands
+/// behind them.
+@property (nonatomic, strong, readonly, nullable) NSNumber *contactAsks;
+/// Whether the link with that contact is up now; NO when there is none.
+@property (nonatomic, assign, readonly) BOOL contactOnline;
+
+- (instancetype)initWithAsks:(BOOL)asks contactAsks:(nullable NSNumber *)contactAsks contactOnline:(BOOL)contactOnline;
+- (instancetype)init NS_UNAVAILABLE;
 
 @end
 

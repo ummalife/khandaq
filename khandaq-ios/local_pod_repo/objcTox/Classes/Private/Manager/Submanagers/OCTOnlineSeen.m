@@ -233,3 +233,33 @@ static const uint8_t kOCTOnlineSeenMemberHeader[] = {0x66, 0x77, 0x88, 0x11, 0x3
 }
 
 @end
+
+@implementation OCTOnlineSeenMember
+
+- (instancetype)initWithAsks:(BOOL)asks contactAsks:(NSNumber *)contactAsks contactOnline:(BOOL)contactOnline
+{
+    self = [super init];
+    if (self) {
+        _asks = asks;
+        _contactAsks = contactAsks;
+        _contactOnline = contactAsks != nil && contactOnline;
+    }
+    return self;
+}
+
+- (BOOL)isEqual:(id)object
+{
+    if (! [object isKindOfClass:[OCTOnlineSeenMember class]]) {
+        return NO;
+    }
+    OCTOnlineSeenMember *other = object;
+    return other.asks == self.asks && other.contactOnline == self.contactOnline
+        && (other.contactAsks == self.contactAsks || [other.contactAsks isEqual:self.contactAsks]);
+}
+
+- (NSUInteger)hash
+{
+    return (self.asks ? 1 : 0) + (self.contactOnline ? 2 : 0) + (self.contactAsks == nil ? 0 : (self.contactAsks.boolValue ? 4 : 8));
+}
+
+@end

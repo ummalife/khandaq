@@ -221,6 +221,11 @@ extension ProfileBackup {
         if case .bool(true)? = json.root["communityHintSeen"] {
             made["communityHintSeen"] = .bool(true)
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rule 1): who sees that the person is online, kept only as one
+        // of its three values; any other is left out, never refused (onlineSeenBy.lines of the vectors).
+        if case .string(let setting)? = json.root[OnlineSeenBy.backupKey], OnlineSeenBy(rawValue: setting) != nil {
+            made[OnlineSeenBy.backupKey] = .string(setting)
+        }
         return made
     }
 

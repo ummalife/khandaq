@@ -1433,6 +1433,25 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     return hides;
 }
 
+- (NSArray<NSString *> *)groupMemberKeysHidingOnlineForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
+{
+    if (chatUniqueIdentifier.length == 0) {
+        return @[];
+    }
+
+    NSMutableArray<NSString *> *keys = [NSMutableArray new];
+    dispatch_sync(self.queue, ^{
+        RLMResults *members = [OCTGroupMember objectsInRealm:self.realm
+                                                       where:@"chatUniqueIdentifier == %@ AND hidesOnline == YES", chatUniqueIdentifier];
+        for (OCTGroupMember *member in members) {
+            if (member.publicKeyHex.length > 0) {
+                [keys addObject:member.publicKeyHex];
+            }
+        }
+    });
+    return keys;
+}
+
 - (BOOL)storeGroupPeers:(NSArray<NSDictionary *> *)entries
                 forChat:(OCTChat *)chat
               peerCount:(int32_t)peerCount

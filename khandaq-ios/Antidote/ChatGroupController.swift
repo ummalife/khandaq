@@ -2644,9 +2644,15 @@ private extension ChatGroupController {
         let name = peerName(for: message) ?? String(localized: "air_group_author_unknown")
         model.personName = name
         var senderOnline = false
-        if let key = file.groupSenderPubkey, !key.isEmpty, let groups = submanagerGroups,
-           let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) {
-            senderOnline = groups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+        if let key = file.groupSenderPubkey, !key.isEmpty, let groups = submanagerGroups {
+            if let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) {
+                senderOnline = groups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+            }
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): before a tap it does not tell that somebody
+            // whose presence shows approximately is away.
+            senderOnline = OnlineSeenRules.offeredAsOnline(
+                online: senderOnline,
+                approximate: OnlineSeenNow.member(groups.onlineSeenOfMembers(in: chat)[key.uppercased()]))
         }
         let marks = file.pausedBy.rawValue
         model.stoppedNote = LargeFileRules.stoppedNote(byYou: marks & OCTMessageFilePausedBy.userCancel.rawValue != 0,

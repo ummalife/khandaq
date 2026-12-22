@@ -252,6 +252,13 @@ class GroupPeerPrivateController: PortraitChatController {
             }
             self.refreshMember(animated: true)
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the member shows the new way.
+        observers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshMember(animated: true)
+        })
         // KHANDAQ (26.11.2026): once the member is a contact, the key of the group and Add to contacts leave the screen.
         observers.append(center.addObserver(forName: .octGroupContactAdded, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
@@ -511,7 +518,8 @@ private extension GroupPeerPrivateController {
         // KHANDAQ (redesign v2, C06, drawn as the conversation with one person, the kit's onlineChat): a member online
         // has the dot on their photo and the word of it in the live colour, their role staying in ink-2; from the same
         // state as the words, so neither says online while our own node is not.
-        let onlineMember = ownNode.isOnline ? member.flatMap { $0.isOnline ? $0 : nil } : nil
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): neither of somebody whose presence shows approximately.
+        let onlineMember = ownNode.isOnline ? member.flatMap { $0.showsOnline ? $0 : nil } : nil
         let live = onlineMember.map { AirGroupRoster.presenceLine(for: $0, now: Date().timeIntervalSince1970) }
         titleView.presenceIsLive = live != nil
         titleView.presenceLivePart = live
@@ -527,6 +535,13 @@ private extension GroupPeerPrivateController {
 
     var isMemberOnline: Bool {
         return (member?.isOnline ?? false) && submanagerGroups.isGroupConnected(for: chat)
+    }
+
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): what stands before Send reads as for a member online:
+    /// they are, or their presence shows approximately, when nothing may tell that they are away. Once Send is tapped
+    /// the truth is said: what did not go stays in the field and says so under it.
+    var isOfferedAsOnline: Bool {
+        return OnlineSeenRules.offeredAsOnline(online: isMemberOnline, approximate: member?.approximate ?? false)
     }
 
     /// The line under the field: who gets the message now, or why it would not leave now; for an
@@ -550,7 +565,7 @@ private extension GroupPeerPrivateController {
         else if member == nil {
             hint = AirComposeHint(text: String(localized: "air_group_author_not_here_format", NameDisplay.isolate(name)), dot: .none)
         }
-        else if isMemberOnline {
+        else if isOfferedAsOnline {
             // Task 19A: that the member is online is the line under the name in the title; nothing waits.
             hint = AirComposeHint.none
         }
@@ -569,7 +584,7 @@ private extension GroupPeerPrivateController {
         // (AirGroupComposeLimit.privateBytes): a longer text goes in parts.
         hintView.setCounter(text: AirComposeLimit.counterText(for: text, maxBytes: AirGroupComposeLimit.privateBytes))
         // Nobody to take it now: the button waits, the line above says why.
-        chatInputView.sendBlocked = !isMemberOnline
+        chatInputView.sendBlocked = !isOfferedAsOnline
     }
 }
 
@@ -800,7 +815,7 @@ extension GroupPeerPrivateController: ChatInputViewDelegate {
         let text = view.text.trimmingCharacters(in: .whitespacesAndNewlines)
         // An observer's private message is never tried: toxcore would refuse it. Nor one while nobody in the group has
         // the member's key.
-        guard !text.isEmpty, groupRight.canWritePrivately, member != nil, isMemberOnline else {
+        guard !text.isEmpty, groupRight.canWritePrivately, member != nil, isOfferedAsOnline else {
             refreshComposeState(animated: true)
             return
         }

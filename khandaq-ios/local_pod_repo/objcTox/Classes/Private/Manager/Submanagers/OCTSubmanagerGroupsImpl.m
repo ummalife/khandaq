@@ -7639,6 +7639,42 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     return [[self onlineSeenMembers] memberWithKeyAsks:publicKeyHex inChat:chat.uniqueIdentifier];
 }
 
+- (NSDictionary<NSString *, OCTOnlineSeenMember *> *)onlineSeenOfMembersInChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated || chat.uniqueIdentifier.length == 0) {
+        return @{};
+    }
+    NSString *chatKey = chat.uniqueIdentifier;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // Who asks: on their rows, and before them in memory (12.5, rule 2).
+    NSMutableSet<NSString *> *asking = [NSMutableSet new];
+    for (NSString *key in [realmManager groupMemberKeysHidingOnlineForChatUniqueIdentifier:chatKey]) {
+        [asking addObject:key.uppercaseString];
+    }
+    for (NSString *key in [[self onlineSeenMembers] waitingKeysInChat:chatKey]) {
+        [asking addObject:key.uppercaseString];
+    }
+    NSMutableDictionary<NSString *, OCTOnlineSeenMember *> *facts = [NSMutableDictionary new];
+    // The contacts behind members, by the links of the group exchange: still ours, what they ask, and their link now.
+    NSDictionary<NSString *, NSString *> *contacts = chat.isGroup ? [self contactPublicKeysByMemberPublicKeyHexInChat:chat] : @{};
+    for (NSString *memberKey in contacts) {
+        OCTFriend *friend = [realmManager friendWithPublicKey:contacts[memberKey]];
+        if (friend == nil || friend.isInvalidated) {
+            continue;
+        }
+        NSString *key = memberKey.uppercaseString;
+        facts[key] = [[OCTOnlineSeenMember alloc] initWithAsks:[asking containsObject:key]
+                                                   contactAsks:@(friend.hidesOnline)
+                                                 contactOnline:friend.connectionStatus != OCTToxConnectionStatusNone];
+    }
+    for (NSString *key in asking) {
+        if (facts[key] == nil) {
+            facts[key] = [[OCTOnlineSeenMember alloc] initWithAsks:YES contactAsks:nil contactOnline:NO];
+        }
+    }
+    return facts;
+}
+
 /// The screens of a group read its members again: one of them asks otherwise now.
 - (void)postOnlineSeenOfMembersInChat:(OCTChat *)chat
 {

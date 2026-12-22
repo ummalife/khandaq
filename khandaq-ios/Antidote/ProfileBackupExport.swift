@@ -39,6 +39,9 @@ enum ProfileBackupExport {
         var autoDeleteDefault: Int64 = 0
         /// KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community.
         var communityHintSeen = false
+        /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rule 1): who sees that the person is online, once the
+        /// profile changed it (its mark `changed`); nil otherwise, and then the backup leaves it out.
+        var onlineSeenBy: OnlineSeenBy?
         /// The appearance section (KQExchange.fileBytes) as it goes: with the look's photo when it was ticked.
         var appearance: Data?
         var chatLooks = KQJSONObject()
@@ -163,6 +166,9 @@ enum ProfileBackupExport {
         }
         if snapshot.communityHintSeen {
             profileSection["communityHintSeen"] = .bool(true)
+        }
+        if let setting = snapshot.onlineSeenBy {
+            profileSection[OnlineSeenBy.backupKey] = .string(setting.rawValue)
         }
         try put(.profile, ProfileBackup.jsonBytes(.object(profileSection)),
                 needed: false)

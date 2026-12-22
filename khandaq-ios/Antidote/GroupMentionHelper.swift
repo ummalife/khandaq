@@ -317,9 +317,11 @@ enum GroupMentionHelper {
             }
             return Candidate(member: member, handle: handle)
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 5): somebody whose presence shows approximately stands
+        // among the ones offline.
         return list.sorted { left, right in
-            if left.member.isOnline != right.member.isOnline {
-                return left.member.isOnline
+            if left.member.showsOnline != right.member.showsOnline {
+                return left.member.showsOnline
             }
             let order = left.member.name.localizedStandardCompare(right.member.name)
             if order != .orderedSame {

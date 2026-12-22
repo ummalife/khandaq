@@ -11,6 +11,7 @@
 
 @class OCTChat;
 @class OCTMessageAbstract;
+@class OCTOnlineSeenMember;
 @class RLMResults;
 
 FOUNDATION_EXPORT NSNotificationName const kOCTGroupConnectionStatusChangeNotification;
@@ -694,6 +695,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  */
 - (BOOL)groupMemberHidesOnlineWithPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat
     NS_SWIFT_NAME(groupMemberHidesOnline(withPublicKeyHex:in:));
+
+/**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 2): what decides how the presence of the members of this group
+ * shows, for those who ask not to be shown online and those behind whom a contact of ours stands (the exchange of IDs):
+ * by the member's key (64 hex, upper case), in one read of their rows, the links and the contacts. A member not in it
+ * neither asks nor has a contact behind them.
+ */
+- (nonnull NSDictionary<NSString *, OCTOnlineSeenMember *> *)onlineSeenOfMembersInChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(onlineSeenOfMembers(in:));
 
 /**
  * KHANDAQ (inbox #81): every member of this group behind whom contactPublicKeyForMemberPublicKeyHex:inChat: finds a

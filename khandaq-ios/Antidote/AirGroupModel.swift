@@ -24,6 +24,20 @@ struct AirGroupMember: Equatable {
     /// the label of their key, the one their handle is made of; nil where a list was made without it (`name` then).
     /// `name` may carry " #A1B2C3" when another member has the same name (§5.5).
     var cleanName: String? = nil
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 2): what shows of the member's presence is approximate
+    /// (OnlineSeenNow.member): no dot, the words of 12.7, and a place among the ones offline without a date. `isOnline`
+    /// stays the connection, which the counts, the hints and what may be sent go by. Never your own row.
+    var approximate = false
+
+    /// Shown as online: with the dot and the word "online", first among the ones of their role.
+    var showsOnline: Bool {
+        return isOnline && !approximate
+    }
+
+    /// When the member was last seen as the list orders them: none of somebody approximate.
+    var shownLastSeen: TimeInterval {
+        return approximate ? 0 : lastSeen
+    }
 
     /// The key the member's tone and initials come from: the group key when known, else the name.
     var toneKey: String {
@@ -49,7 +63,14 @@ struct AirGroupMember: Equatable {
     /// The same member, online or not and seen then.
     func with(isOnline: Bool, lastSeen: TimeInterval) -> AirGroupMember {
         return AirGroupMember(peerId: peerId, name: name, publicKey: publicKey, role: role, isOnline: isOnline,
-                              lastSeen: lastSeen, isSelf: isSelf, cleanName: cleanName)
+                              lastSeen: lastSeen, isSelf: isSelf, cleanName: cleanName, approximate: approximate)
+    }
+
+    /// KHANDAQ (PRS-02): the same member, their presence shown `approximately` or exactly; your own row stays exact.
+    func shown(approximately: Bool) -> AirGroupMember {
+        var member = self
+        member.approximate = approximately && !isSelf
+        return member
     }
 }
 
@@ -131,7 +152,9 @@ enum AirGroupRoles {
 }
 
 /// The members in the order of the dossier: by role, then the ones online now, then, of those offline, the most
-/// recently seen, then by name, then by key (docs/MEMBERS.md, "The list").
+/// recently seen, then by name, then by key (docs/MEMBERS.md, "The list"). KHANDAQ (PRS-02, docs/DESIGN-online-badge.md
+/// 12.6, rule 5): somebody whose presence shows approximately stands as somebody offline without a date, after those
+/// with one, by name: neither their link nor their time moves them.
 enum AirGroupRoster {
     /// From this many members on, the dossier offers a search by name. They are every member the group has, the ones
     /// offline too (inbox #55): counted by the members toxcore listed, the field went away at 20 members when one of
@@ -151,12 +174,12 @@ enum AirGroupRoster {
             if leftRank != rightRank {
                 return leftRank < rightRank
             }
-            if left.isOnline != right.isOnline {
-                return left.isOnline
+            if left.showsOnline != right.showsOnline {
+                return left.showsOnline
             }
             // KHANDAQ (inbox #105): the ones online by name; when this device saw them says nothing of them.
-            if !left.isOnline && left.lastSeen != right.lastSeen {
-                return left.lastSeen > right.lastSeen
+            if !left.showsOnline && left.shownLastSeen != right.shownLastSeen {
+                return left.shownLastSeen > right.shownLastSeen
             }
             let order = left.name.localizedStandardCompare(right.name)
             if order != .orderedSame {
@@ -213,8 +236,13 @@ enum AirGroupRoster {
     }
 
     /// The presence alone: "online", or how long ago this device saw them. KHANDAQ (redesign v2, C06): the second line
-    /// of the kit's member row, whose role stands at its end (AirGroupMemberRow).
+    /// of the kit's member row, whose role stands at its end (AirGroupMemberRow). KHANDAQ (PRS-02, docs/DESIGN-online-badge.md
+    /// 12.7): the approximate words of somebody whose presence shows approximately.
     static func presenceLine(for member: AirGroupMember, now: TimeInterval) -> String {
+        if member.approximate {
+            return OnlineSeenWords.of(online: member.isOnline,
+                                      secondsAgo: member.lastSeen > 0 ? now - member.lastSeen : nil).text
+        }
         if member.isOnline {
             return String(localized: "air_reach_live")
         }
@@ -729,14 +757,23 @@ struct AirInviteCandidate: Equatable {
     let friendNumber: Int32
     let publicKey: String
     let name: String
-    /// Online as the list says it (AirReach.isOnline): nobody is while our own node is not.
+    /// Online as the list says it (AirReach.isOnline): nobody is while our own node is not. KHANDAQ (PRS-02): nor
+    /// somebody whose presence shows approximately (`approximate`).
     let isOnline: Bool
     /// Already in this group: shown, but not offered again.
     let isMember: Bool
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the words of 12.7 of a contact whose presence shows
+    /// approximately (OnlineSeenNow.words); nil while it shows exactly. No dot then, and nothing said of what the
+    /// invitation waits for.
+    var approximate: OnlineSeenWords? = nil
 
     func with(isOnline: Bool) -> AirInviteCandidate {
-        return AirInviteCandidate(friendNumber: friendNumber, publicKey: publicKey, name: name, isOnline: isOnline,
-                                  isMember: isMember)
+        return with(isOnline: isOnline, approximate: approximate)
+    }
+
+    func with(isOnline: Bool, approximate: OnlineSeenWords?) -> AirInviteCandidate {
+        return AirInviteCandidate(friendNumber: friendNumber, publicKey: publicKey, name: name,
+                                  isOnline: isOnline && approximate == nil, isMember: isMember, approximate: approximate)
     }
 
     /// Any contact with a friend number who is not a member yet. tox_group_invite_friend goes over the
@@ -834,10 +871,15 @@ enum AirInviteList {
         }
     }
 
-    /// The quiet line of a contact already in the group, or offline, whose invitation then waits for them.
+    /// The quiet line of a contact already in the group, or offline, whose invitation then waits for them. KHANDAQ
+    /// (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a contact whose presence shows approximately, its words
+    /// alone.
     static func note(for candidate: AirInviteCandidate) -> String? {
         if candidate.isMember {
             return String(localized: "air_invite_already_member")
+        }
+        if let words = candidate.approximate {
+            return words.text
         }
         if !candidate.isOnline && candidate.canInvite {
             return String(localized: "air_invite_when_online")

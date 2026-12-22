@@ -218,6 +218,10 @@ final class AirGroupDossierController: AirScrollController {
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             self?.reloadMembers(animated: false)
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the members show the new way.
+        observers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.reloadMembers(animated: false)
+        })
         // KHANDAQ (inbox #81): a contact changed their photo, or came or went: the rows of the members known as them follow.
         memberPhotos.watchContacts(in: submanagerObjects) { [weak self] in
             self?.reloadMembers(animated: false)
@@ -988,7 +992,7 @@ final class AirGroupDossierController: AirScrollController {
         for row in memberRows {
             guard let top = contentTop(of: row), top + row.bounds.height > visibleTop, top < visibleBottom,
                   let member = next[row.member.identity],
-                  member.role == row.member.role, member.isOnline == row.member.isOnline else {
+                  member.role == row.member.role, member.showsOnline == row.member.showsOnline else {
                 continue
             }
             return MemberListPlace(offset: offset, anchor: row, anchorTop: top)
@@ -1360,7 +1364,10 @@ final class AirGroupMemberSheet {
         facts.groupLeft = submanagerGroups.isGroupLeft(for: chat)
         let peer = facts.groupLeft ? nil : currentPeer(of: member)
         let key = member.publicKey
-        facts.listed = peer != nil
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the menu of somebody whose presence shows
+        // approximately does not tell that they are away: it has what a member toxcore lists has, and an item chosen
+        // finds them again by their key (rule 4, "not in the group now").
+        facts.listed = OnlineSeenRules.offeredAsOnline(online: peer != nil, approximate: member.approximate)
         facts.key = !key.isEmpty
         // KHANDAQ (26.11.2026, DESIGN-group-contacts-private-mentions.md): the contact behind a member is the one the
         // two of them exchanged IDs for; their key in the group is theirs there only and makes no contact.
@@ -1635,7 +1642,7 @@ final class AirGroupInviteController: AirScrollController {
             guard let self = self else {
                 return
             }
-            self.listView.show(online: self.presence.keys)
+            self.listView.show(online: self.presence.keys, approximate: self.presence.approximate)
         }
         // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md §3): an open list shows at once a contact who
         // said which member they are, and a member who joined or is not listed any more.
@@ -1786,11 +1793,16 @@ enum AirInviteCandidates {
             }
             let key = friend.publicKey.uppercased()
             let saidMember = kept[key].map { members.contains($0) } ?? false
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): somebody whose presence shows approximately is not
+            // online for the list, and their row says nothing of what the invitation waits for.
+            let approximate = OnlineSeenNow.words(of: friend, ownNode: ownNode)
             list.append(AirInviteCandidate(friendNumber: friend.friendNumber,
                                            publicKey: friend.publicKey,
                                            name: name(of: friend),
-                                           isOnline: AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode),
-                                           isMember: saidMember || linked.contains(key)))
+                                           isOnline: approximate == nil
+                                               && AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode),
+                                           isMember: saidMember || linked.contains(key),
+                                           approximate: approximate))
         }
         return list
     }
@@ -1847,12 +1859,18 @@ enum AirGroupMembers {
                 contacts.insert(key)
             }
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 2): whose presence shows approximately, by what objcTox
+        // read of the group in one go; your own row never.
+        let seen = chat.isInvalidated ? [:] : submanagerGroups.onlineSeenOfMembers(in: chat)
+        let shown: (AirGroupMember) -> AirGroupMember = { member in
+            member.shown(approximately: OnlineSeenNow.member(seen[member.publicKey.uppercased()]))
+        }
         return AirGroupMemberCounts.make(isPublic: isPublic,
                                          connected: connected,
                                          now: now,
                                          you: shownListed.first { $0.isSelf },
-                                         live: shownListed.filter { !$0.isSelf },
-                                         known: dated,
+                                         live: shownListed.filter { !$0.isSelf }.map(shown),
+                                         known: dated.map(shown),
                                          peerCount: chat.isInvalidated ? 1 : Int(submanagerGroups.peerCount(for: chat)),
                                          ownNode: ownNode,
                                          contacts: contacts)

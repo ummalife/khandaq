@@ -495,6 +495,10 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (nullable NSNumber *)groupMemberHidesOnlineForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier
                                                          publicKeyHex:(NSString *)publicKeyHex;
 
+/// KHANDAQ (PRS-02): the keys (64 hex, lower case, as the rows keep them) of the members of the chat whose rows say
+/// that they ask not to be shown online, in one read.
+- (NSArray<NSString *> *)groupMemberKeysHidingOnlineForChatUniqueIdentifier:(NSString *)chatUniqueIdentifier;
+
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat;
 
 - (NSUInteger)groupSystemMessageCountForChat:(OCTChat *)chat;

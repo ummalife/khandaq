@@ -202,6 +202,7 @@
 		KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000004 /* EditHistoryTests.swift */; };
 		KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */; };
 		KQONLINEDOT0000000000003 /* OnlineDotListsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */; };
+		KQONLINESEEN000000000003 /* OnlineSeenVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */; };
 		KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */; };
 		KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */; };
 		KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */; };
@@ -779,6 +780,7 @@
 		KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */; };
 		KQEDITHIST00000000000001 /* AirEditHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000002 /* AirEditHistory.swift */; };
 		KQONLINEDOT0000000000001 /* AirContactsOnline.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINEDOT0000000000002 /* AirContactsOnline.swift */; };
+		KQONLINESEEN000000000001 /* OnlineSeen.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINESEEN000000000002 /* OnlineSeen.swift */; };
 		KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */; };
 		KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQHEADS02120000000000002 /* ReplyHeads.swift */; };
 		KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19B041200000000000004 /* ChatBadgeJumps.swift */; };
@@ -1110,6 +1112,7 @@
 		KQEDITHIST00000000000004 /* EditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
 		KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirEditHistoryTests.swift; sourceTree = "<group>"; };
 		KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnlineDotListsTests.swift; sourceTree = "<group>"; };
+		KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnlineSeenVectorsTests.swift; sourceTree = "<group>"; };
 		KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileReplyPacketTests.swift; sourceTree = "<group>"; };
 		KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileFromDesktopTests.swift; sourceTree = "<group>"; };
 		KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageEditInFieldTests.swift; sourceTree = "<group>"; };
@@ -1665,6 +1668,7 @@
 		KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatMessageEditor.swift; sourceTree = "<group>"; };
 		KQEDITHIST00000000000002 /* AirEditHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirEditHistory.swift; sourceTree = "<group>"; };
 		KQONLINEDOT0000000000002 /* AirContactsOnline.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirContactsOnline.swift; sourceTree = "<group>"; };
+		KQONLINESEEN000000000002 /* OnlineSeen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnlineSeen.swift; sourceTree = "<group>"; };
 		KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyTargetMatcher.swift; sourceTree = "<group>"; };
 		KQHEADS02120000000000002 /* ReplyHeads.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReplyHeads.swift; sourceTree = "<group>"; };
 		KQT19B041200000000000004 /* ChatBadgeJumps.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatBadgeJumps.swift; sourceTree = "<group>"; };
@@ -2242,6 +2246,7 @@
 				KQEDITHIST00000000000004 /* EditHistoryTests.swift */,
 				KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */,
 				KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */,
+				KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */,
 				KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */,
 				KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */,
 				KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */,
@@ -2671,6 +2676,7 @@
 				KQMSGEDIT000000000000002 /* ChatMessageEditor.swift */,
 				KQEDITHIST00000000000002 /* AirEditHistory.swift */,
 				KQONLINEDOT0000000000002 /* AirContactsOnline.swift */,
+				KQONLINESEEN000000000002 /* OnlineSeen.swift */,
 				KQREPLYTGT00000000000002 /* ReplyTargetMatcher.swift */,
 				KQHEADS02120000000000002 /* ReplyHeads.swift */,
 				KQT19B041200000000000004 /* ChatBadgeJumps.swift */,
@@ -3680,6 +3686,7 @@
 				KQMSGEDIT000000000000001 /* ChatMessageEditor.swift in Sources */,
 				KQEDITHIST00000000000001 /* AirEditHistory.swift in Sources */,
 				KQONLINEDOT0000000000001 /* AirContactsOnline.swift in Sources */,
+				KQONLINESEEN000000000001 /* OnlineSeen.swift in Sources */,
 				KQREPLYTGT00000000000001 /* ReplyTargetMatcher.swift in Sources */,
 				KQHEADS02120000000000001 /* ReplyHeads.swift in Sources */,
 				KQT19B041200000000000003 /* ChatBadgeJumps.swift in Sources */,
@@ -3798,6 +3805,7 @@
 				KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */,
 				KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */,
 				KQONLINEDOT0000000000003 /* OnlineDotListsTests.swift in Sources */,
+				KQONLINESEEN000000000003 /* OnlineSeenVectorsTests.swift in Sources */,
 				KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */,
 				KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */,
 				KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */,

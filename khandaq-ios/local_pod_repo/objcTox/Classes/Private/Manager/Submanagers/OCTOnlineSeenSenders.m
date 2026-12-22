@@ -238,4 +238,19 @@ static const NSTimeInterval kOCTOnlineSeenRetryInterval = 1.0;
     return [self.waiting containsObject:[self memberOfKey:publicKeyHex inChat:chatUniqueIdentifier]];
 }
 
+- (NSArray<NSString *> *)waitingKeysInChat:(NSString *)chatUniqueIdentifier
+{
+    if (chatUniqueIdentifier.length == 0 || self.waiting.count == 0) {
+        return @[];
+    }
+    NSString *prefix = [chatUniqueIdentifier stringByAppendingString:@":"];
+    NSMutableArray<NSString *> *keys = [NSMutableArray new];
+    for (NSString *member in self.waiting) {
+        if ([member hasPrefix:prefix]) {
+            [keys addObject:[member substringFromIndex:prefix.length]];
+        }
+    }
+    return keys;
+}
+
 @end

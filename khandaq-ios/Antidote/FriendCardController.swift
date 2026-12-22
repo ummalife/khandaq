@@ -119,8 +119,11 @@ private extension FriendCardController {
             self.delegate?.friendCardControllerVideoCall(self, toFriend: self.friend)
         }
         chatButtonsModel.chatButtonEnabled = true
-        chatButtonsModel.callButtonEnabled = friend.isConnected
-        chatButtonsModel.videoButtonEnabled = friend.isConnected
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): both on for somebody whose presence shows
+        // approximately; a call that cannot go says so after the tap.
+        let callable = OnlineSeenRules.offeredAsOnline(online: friend.isConnected, approximate: OnlineSeenNow.contact(friend))
+        chatButtonsModel.callButtonEnabled = callable
+        chatButtonsModel.videoButtonEnabled = callable
 
         nicknameModel.title = String(localized: "nickname")
         nicknameModel.value = friend.displayName

@@ -594,6 +594,11 @@ private extension LoginCoordinator {
             failed(.noAccess(details: ErrorAlert.details(of: error)))
             return
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rules 2 and 6): the profile's store is made as it opens, so
+        // the folder keeps this moment until then; objcTox sets the mark `changed` from it before toxcore starts.
+        if !OCTOnlineSeen.noteImport(in: path, at: Date()) {
+            log("Import: the time of the import could not be noted; the setting of who sees the profile online stays unmarked")
+        }
 
         open(folder, secret: secret) { [weak self] result in
             switch result {

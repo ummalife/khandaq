@@ -310,6 +310,10 @@ enum AirPresenceLine {
             case .ownNode(let state):
                 // KHANDAQ (UX-1, NET-01): the state of our own node, in the words of the Network screen.
                 return AirNetworkReport(state: state).title
+            case .approximate:
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): the approximate words, in place of "online",
+                // "connecting" and since when away; typing has a switch of its own and says itself above.
+                return reach.approximateWords?.text ?? ""
             case .group, .local:
                 return ""
         }

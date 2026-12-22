@@ -77,7 +77,8 @@ final class AirCallRow: UIControl {
         super.init(frame: .zero)
         let person = row.person
         tile.configure(style: .person(initials: AirInitials.from(person.name), tone: person.tone), photo: photo)
-        dot.isHidden = !person.reach.isLive
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): no dot on somebody whose presence shows approximately.
+        dot.isHidden = !person.reach.showsOnline
         nameLabel.text = person.name
 
         let entry = row.entry

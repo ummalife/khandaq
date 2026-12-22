@@ -69,6 +69,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)memberWithKeyAsks:(NSString *)publicKeyHex inChat:(NSString *)chatUniqueIdentifier;
 /// Whether what they asked waits in memory for their row.
 - (BOOL)memberWithKeyWaits:(NSString *)publicKeyHex inChat:(NSString *)chatUniqueIdentifier;
+/// The keys (lower case) of the members of the chat whose requests wait in memory for their rows.
+- (NSArray<NSString *> *)waitingKeysInChat:(NSString *)chatUniqueIdentifier;
 
 @end
 

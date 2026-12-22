@@ -5,6 +5,7 @@
 #import "OCTManagerFactory.h"
 #import "OCTManagerImpl.h"
 #import "OCTManagerConfiguration.h"
+#import "OCTOnlineSeen.h"
 #import "OCTRealmManager.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTTox.h"
@@ -145,6 +146,12 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
         dispatch_async(dispatch_get_main_queue(), ^{
             NSURL *databaseFileURL = [NSURL fileURLWithPath:configuration.fileStorage.pathForDatabase];
             OCTRealmManager *realmManager = [[OCTRealmManager alloc] initWithDatabaseFileURL:databaseFileURL encryptionKey:realmEncryptionKey];
+
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rules 2, 5 and 6): a Tox save moved in, or a profile
+            // back from a backup of the phone, marks the setting of who sees us online before toxcore starts.
+            NSString *profileDirectory = [configuration.fileStorage.pathForToxSaveFile stringByDeletingLastPathComponent];
+            [OCTOnlineSeen takeImportIn:realmManager directory:profileDirectory];
+            [OCTOnlineSeen checkBackupRestoreIn:realmManager directory:profileDirectory now:[NSDate date]];
 
             OCTManagerImpl *manager = [[OCTManagerImpl alloc] initWithConfiguration:configuration
                                                                                 tox:tox

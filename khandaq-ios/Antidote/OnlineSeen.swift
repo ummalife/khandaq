@@ -198,3 +198,62 @@ enum OnlineSeenRules {
         return ownNodeOnline ? .noOnline : .presenceUnknown
     }
 }
+
+/// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6 and 12.9): what the profile open now chose in Settings > Privacy >
+/// Who sees that I'm online, and when it was last restored or imported, for every screen that shows somebody's presence.
+/// The session sets it as it starts (ActiveSessionCoordinator) and Settings at each change of the choice
+/// (SettingsTabCoordinator); before the first profile opens it is Everyone, never restored. A change is posted
+/// (`didChange`): the screens open read their rows again.
+enum OnlineSeenNow {
+    static let didChange = Notification.Name("KhandaqOnlineSeenDidChange")
+
+    private(set) static var setting: OnlineSeenBy = .everyone
+    /// In seconds since 1970; 0 when never.
+    private(set) static var restoredAt: TimeInterval = 0
+
+    static func update(setting: OnlineSeenBy, restoredAt: TimeInterval) {
+        guard setting != self.setting || restoredAt != self.restoredAt else {
+            return
+        }
+        self.setting = setting
+        self.restoredAt = restoredAt
+        NotificationCenter.default.post(name: didChange, object: nil)
+    }
+
+    /// Rule 1 of 12.6 for this contact now: they ask, we ask contacts, or all this device has of them is a time from
+    /// before the profile was restored or imported, read from the Tox save (12.9, rule 3). A contact linked now is past
+    /// that: what they ask comes with the link.
+    static func contact(_ friend: OCTFriend) -> Bool {
+        guard !friend.isInvalidated else {
+            return false
+        }
+        let seen = friend.lastSeenOnlineInterval
+        let dateFromFile = restoredAt > 0 && friend.connectionStatus == .none && seen > 0 && seen < restoredAt
+        return OnlineSeenRules.contactApproximate(setting: setting, asks: friend.hidesOnline, dateFromFile: dateFromFile)
+    }
+
+    /// The words of 12.7 of this contact while their presence shows approximately and our own node is online; nil while
+    /// it shows exactly, while nothing of it is known, and for a request not answered yet (12.6, rule 7).
+    static func words(of friend: OCTFriend,
+                      ownNode: AirNetworkState = AirSelfNetwork.state,
+                      now: TimeInterval = Date().timeIntervalSince1970) -> OnlineSeenWords? {
+        guard ownNode.isOnline, contact(friend) else {
+            return nil
+        }
+        return AirReach.friend(connection: friend.connectionStatus,
+                               lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
+                               now: now,
+                               selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
+                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                               approximate: true).approximateWords
+    }
+
+    /// Rule 2 of 12.6 for a member, by what objcTox read of the group (OCTSubmanagerGroups.onlineSeenOfMembers); nil
+    /// for a member who does not ask and has no contact of ours behind them. Never for your own row: nobody asks it.
+    static func member(_ facts: OCTOnlineSeenMember?) -> Bool {
+        return OnlineSeenRules.memberApproximate(setting: setting,
+                                                 asks: facts?.asks ?? false,
+                                                 contactAsks: facts?.contactAsks?.boolValue,
+                                                 contactOnline: facts?.contactAsks == nil ? nil : facts?.contactOnline)
+    }
+}

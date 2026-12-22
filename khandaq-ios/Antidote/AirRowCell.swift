@@ -280,11 +280,11 @@ final class AirRowCell: UITableViewCell {
 
     /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md O1): the dot on the tile of a person online, directly or through a
     /// relay, as far as our own node knows (AirReach.known: nothing while it is not online). Never a group, Saved
-    /// Messages or a request still waiting.
+    /// Messages or a request still waiting. KHANDAQ (PRS-02, 12.6): nor somebody whose presence shows approximately.
     static func showsOnlineDot(_ entry: AirEntry) -> Bool {
         switch entry.kind {
             case .direct, .contact:
-                return entry.reach.isLive
+                return entry.reach.showsOnline
             case .group, .saved:
                 return false
         }
@@ -372,6 +372,10 @@ final class AirRowCell: UITableViewCell {
                 // KHANDAQ (UX-1, NET-01): nothing of presence is known while our own node is not online; the band over the
                 // list says why.
                 return ""
+            case .approximate:
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6 and 12.7): the approximate words, which VoiceOver
+                // says as they show.
+                return reach.approximateWords?.text ?? ""
             case .away(let seconds):
                 if seconds < 60 {
                     return String(localized: "air_reach_just_now")

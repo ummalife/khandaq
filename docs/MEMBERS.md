@@ -13,7 +13,7 @@ cases and a reference implementation live in [`tools/members/`](../tools/members
 | `tools/members/member_vectors.json` | 36 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
 | `tools/members/build_member_vectors.py` | the reference implementation and the cases; writes the vectors, `--check` compares them |
 | `tools/groups/group_settings_v2_vectors.json`, `members` | 11 cases of version 2: test clients among the members, by this reference (`tools/groups/build_group_settings_v2.py`, next to the cases of a test client's name) |
-| `tools/groups/hidden_list_vectors.json`, `view` | 13 cases of version 3: what the list, the @mentions and the switch show by our role and the state of a hidden list (`tools/groups/build_hidden_list_vectors.py`, docs/GROUP-HIDDEN-LIST.md) |
+| `tools/groups/hidden_list_vectors.json`, `view` | 15 cases of version 3: what the list, the @mentions and the switch show by our role and the state of a hidden list (`tools/groups/build_hidden_list_vectors.py`, docs/GROUP-HIDDEN-LIST.md) |
 
 The tests of the three clients read `member_vectors.json` and, since version 2, the `members` cases. Where this document and the reference disagree, the reference
 plus the vectors win and the document gets fixed.

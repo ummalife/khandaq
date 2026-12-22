@@ -164,6 +164,9 @@ def view(case):
         "mentions": sorted(row["key"] for row in others if shown(row) or row["key"] in authors),
         "contactsOffer": sorted(row["key"] for row in others if shown(row)),
         "peerLines": not hidden_view,
+        "roleLines": ["moderator"] if hidden_view else ["moderator", "member", "observer"],
+        "ownLines": True,
+        "namedAuthors": sorted(authors),
         "control": control,
     }
 
@@ -294,6 +297,7 @@ YOU = key(0x66)
 OLD_MODERATOR = key(0x77)
 OLD_USER = key(0x88)
 GONE = key(0x99)
+MADE_MEMBER = key(0xAA)
 
 
 def rows(our_role):
@@ -327,6 +331,12 @@ def view_cases():
             {"key": FOUNDER, "role": "founder", "part": "current"},
             {"key": YOU, "role": "user", "part": "current"}]}),
         ("user-hidden-no-authors", {"ourRole": "user", "held": held(1), "authors": []}),
+        # The lines about ourselves (our join, our own role) are written whatever the list: here we were just made an
+        # observer in a group whose list is hidden.
+        ("own-lines-whatever-the-list", {"ourRole": "observer", "held": held(1)}),
+        # A moderator made member leaves the list without a line about it, and their messages keep their name.
+        ("moderator-made-member", {"ourRole": "user", "held": held(1), "authors": [MADE_MEMBER, WRITER],
+                                   "rows": rows("user") + [{"key": MADE_MEMBER, "role": "user", "part": "current"}]}),
     ]
     cases = []
     for ident, case in raw:
@@ -340,6 +350,12 @@ def marks(keys):
     """Keys as their one repeated byte, for BY_HAND."""
     return " ".join("%02X" % bytes.fromhex(value)[0] for value in keys)
 
+
+# The first five answers of a view case, as BY_HAND writes them: whole, and hidden from an ordinary member.
+EVERYONE = ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True)
+HIDDEN = ("11 22 66 77", "11 22 33 77", "11 22 77", True, False)
+EVERY_ROLE = "moderator member observer"
+NAMED = "22 33 99"
 
 BY_HAND = {
     "reads": {
@@ -369,28 +385,27 @@ BY_HAND = {
         "held-then-another-wait": [(0, 1), (30, 0), (60, 1)], "same-second": [(0, 1), (30, 0)],
         "clock-behind-held": [(0, 1)],
     },
-    # The list, the @mentions, the pages that offer Add to contacts, the line "The other members are hidden", the
-    # lines of another member's join, exit and name, and the switch (offered: on or off, and enabled).
+    # The view: the list, the @mentions, the pages that offer Add to contacts, the line "The other members are
+    # hidden", the lines of another member's join, exit and name, the switch (offered: on or off, and enabled), the
+    # lines of another member's new role that are written, whether the lines about ourselves are, and the authors
+    # whose messages keep their name.
     "view": {
-        "user-hidden": ("11 22 66 77", "11 22 33 77", "11 22 77", True, False, None),
-        "observer-hidden": ("11 22 66 77", "11 22 33 77", "11 22 77", True, False, None),
-        "user-shown": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True, None),
-        "user-nothing-held": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True,
-                              None),
-        "moderator-hidden": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True,
-                             "on"),
-        "founder-shown": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True,
-                          "off"),
-        "founder-nothing-held": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False,
-                                 True, "off"),
-        "founder-not-connected": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False,
-                                  True, "on, disabled"),
-        "left-group-hidden": ("11 22 66 77", "11 22 33 77", "11 22 77", True, False, None),
-        "community": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True, None),
-        "community-founder": ("11 22 66 33 44 55 77 88", "11 22 33 44 55 77 88", "11 22 33 44 55 77 88", False, True,
-                              None),
-        "user-hidden-nobody-else": ("11 66", "11", "11", False, False, None),
-        "user-hidden-no-authors": ("11 22 66 77", "11 22 77", "11 22 77", True, False, None),
+        "user-hidden": HIDDEN + (None, "moderator", True, NAMED),
+        "observer-hidden": HIDDEN + (None, "moderator", True, NAMED),
+        "user-shown": EVERYONE + (None, EVERY_ROLE, True, NAMED),
+        "user-nothing-held": EVERYONE + (None, EVERY_ROLE, True, NAMED),
+        "moderator-hidden": EVERYONE + ("on", EVERY_ROLE, True, NAMED),
+        "founder-shown": EVERYONE + ("off", EVERY_ROLE, True, NAMED),
+        "founder-nothing-held": EVERYONE + ("off", EVERY_ROLE, True, NAMED),
+        "founder-not-connected": EVERYONE + ("on, disabled", EVERY_ROLE, True, NAMED),
+        "left-group-hidden": HIDDEN + (None, "moderator", True, NAMED),
+        "community": EVERYONE + (None, EVERY_ROLE, True, NAMED),
+        "community-founder": EVERYONE + (None, EVERY_ROLE, True, NAMED),
+        "user-hidden-nobody-else": ("11 66", "11", "11", False, False, None, "moderator", True, NAMED),
+        "user-hidden-no-authors": ("11 22 66 77", "11 22 77", "11 22 77", True, False, None, "moderator", True, ""),
+        "own-lines-whatever-the-list": HIDDEN + (None, "moderator", True, NAMED),
+        "moderator-made-member": ("11 22 66 77", "11 22 33 77 AA", "11 22 77", True, False, None, "moderator", True,
+                                  "33 AA"),
     },
 }
 
@@ -413,7 +428,8 @@ def summary(kind, case):
         if control is not None:
             switch = ("on" if control["on"] else "off") + ("" if control["enabled"] else ", disabled")
         return (marks(expect["list"]), marks(expect["mentions"]), marks(expect["contactsOffer"]),
-                expect["othersLine"], expect["peerLines"], switch)
+                expect["othersLine"], expect["peerLines"], switch, " ".join(expect["roleLines"]), expect["ownLines"],
+                marks(expect["namedAuthors"]))
     return expect
 
 

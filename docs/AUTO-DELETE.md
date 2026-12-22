@@ -273,8 +273,9 @@ device deletes its own copy.
 4. **Search**, the files and media of the chat (MSG-14), the chat list (its row shows the newest message still here,
    as after a delete, ChatListAfterDeleteTest), the unread count, the unread line, the marks of reactions (MSG-23) and
    mentions (GRP-15), the place a chat opens at (MSG-25: the nearest message still here). On both phones also the In
-   transit tray and its counts (its heading, a chat's row in the list): our message waiting to go (rule 8) is
-   neither shown nor counted there from its end, by the sweep's clock, even before the sweep takes it.
+   transit tray of a chat with a person and every count of messages in transit (the tray's heading, the count on the
+   row of a person and on the row of a group in the list): our message waiting to go (rule 8) is neither shown nor
+   counted there from its end, by the sweep's clock, even before the sweep takes it.
 5. **A reply that quotes it** says "Deleted message" over the quote, as a quote of a deleted message does
    (docs/MESSAGE-TIME-AND-EDITS.md section 6.2, rule 7: the marks of messages deleted here, iOS
    `ChatDeletedReplyTargets` in `ChatReplyController.swift`, Android `ReplyTargetTombstones` in `HelperGroup`, the

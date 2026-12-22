@@ -1,0 +1,398 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
+import android.widget.SeekBar;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import org.khandaq.messenger.R;
+
+import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
+
+/**
+ * KHANDAQ (accessibility A-20, A-21, A-22, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"):
+ * the screens of the appearance draw their views anew for a choice (Your colours, Chat wallpaper and Sound set their
+ * whole column at every tap) or are made again for it (a theme, the mode, Black background, the interface size, under
+ * the cross-fade). TalkBack's focus and a keyboard's then went to the top of the screen, or nowhere, after every
+ * choice. Each control of such a screen carries a key (mark), the same in every drawing. Before a screen draws again
+ * it takes the key of the control holding a focus (keyNow), and after it gives the focus back to the control with that
+ * key (restore); when that control goes with the choice (Apply, Cancel, Fix), to the control the choice was about.
+ * Across a remake the key waits here (keepAcrossRemake, by ThemeTransitionHelper) for the screen made again
+ * (takeKept). The focus comes back once the new drawing is laid out, before its first frame: TalkBack keeps a focus
+ * the app gives a new window before it puts its own on the window's first control. The control says its own state
+ * (selected, on, its value); nothing more is announced. A finger's taps hold no focus: for them nothing moves, the
+ * screen not even scrolled.
+ */
+final class AirFocusKeep
+{
+    /**
+     * KHANDAQ (accessibility A-21): how long a slider whose choice makes the screen again waits after a step that no
+     * finger made before it chooses (Steps); each step starts the wait again.
+     */
+    static final long STEP_PAUSE_MS = 1500L;
+
+    /** The key of the control a remake asked to give the focus back to, until the screen made again takes it. */
+    @Nullable
+    private static String kept = null;
+
+    private AirFocusKeep()
+    {
+    }
+
+    /** Gives a control its key: the same control has the same key in every drawing of its screen. */
+    @NonNull
+    static <T extends View> T mark(@NonNull final T view, @NonNull final String key)
+    {
+        view.setTag(R.id.kq_focus_key, key);
+        return view;
+    }
+
+    /** The key of one of a list of controls, {@code key}:{@code index} (the options of a segment, the chips). */
+    @NonNull
+    static String key(@NonNull final String key, final int index)
+    {
+        return key + ":" + index;
+    }
+
+    /** The key a control carries, or null. */
+    @Nullable
+    static String keyOf(@NonNull final View view)
+    {
+        final Object key = view.getTag(R.id.kq_focus_key);
+        return key instanceof String ? (String) key : null;
+    }
+
+    /**
+     * The key of the control under {@code root} that holds TalkBack's focus, else a keyboard's: the control itself or
+     * the nearest one around the view with the focus. Null when none holds a focus (a finger's tap).
+     */
+    @Nullable
+    static String keyNow(@NonNull final View root)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) root.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (accessibility != null && accessibility.isEnabled())
+        {
+            final String spoken = spokenFocus(root, null);
+            if (spoken != null)
+            {
+                return spoken;
+            }
+        }
+        View view = root.findFocus();
+        while (view != null)
+        {
+            final String key = keyOf(view);
+            if (key != null)
+            {
+                return key;
+            }
+            if (view == root)
+            {
+                return null;
+            }
+            final ViewParent parent = view.getParent();
+            view = parent instanceof View ? (View) parent : null;
+        }
+        return null;
+    }
+
+    /** {@code first}, then {@code more}: the keys a restore tries in turn. */
+    @NonNull
+    static String[] keys(@Nullable final String first, @NonNull final String... more)
+    {
+        final String[] keys = new String[more.length + 1];
+        keys[0] = first;
+        System.arraycopy(more, 0, keys, 1, more.length);
+        return keys;
+    }
+
+    /** keyNow, or {@code otherwise} when no control of the screen holds a focus. */
+    @Nullable
+    static String keyNow(@NonNull final View root, @Nullable final String otherwise)
+    {
+        final String now = keyNow(root);
+        return now != null ? now : otherwise;
+    }
+
+    /** The key of the control around the view with TalkBack's focus under {@code view}; {@code around} is its own. */
+    @Nullable
+    private static String spokenFocus(@NonNull final View view, @Nullable final String around)
+    {
+        if (view.getVisibility() != View.VISIBLE)
+        {
+            return null;
+        }
+        final String own = keyOf(view);
+        final String key = own != null ? own : around;
+        if (key != null && view.createAccessibilityNodeInfo().isAccessibilityFocused())
+        {
+            return key;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final String found = spokenFocus(group.getChildAt(i), key);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The focus given back to the control under {@code root} with the first of {@code keys} it holds, once the new
+     * drawing is laid out and before its first frame (focus). Nothing for no key.
+     */
+    static void restore(@NonNull final View root, @Nullable final String... keys)
+    {
+        boolean any = false;
+        for (final String key : keys)
+        {
+            any |= key != null;
+        }
+        if (!any)
+        {
+            return;
+        }
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener()
+        {
+            @Override
+            public boolean onPreDraw()
+            {
+                // The observer of the window: the root's own was merged into it when the root came into the window.
+                final ViewTreeObserver observer = root.getViewTreeObserver();
+                if (observer.isAlive())
+                {
+                    observer.removeOnPreDrawListener(this);
+                }
+                final View control = take(root, keys);
+                if (control != null)
+                {
+                    // A scroll the screen puts back after it is drawn (a post of its own) leaves the control in view.
+                    root.post(() -> show(control));
+                }
+                return true;
+            }
+        });
+    }
+
+    /**
+     * Now: the focus given to the control under {@code root} with the first of {@code keys} that can hold it, brought
+     * into view. False when none can.
+     */
+    static boolean focus(@NonNull final View root, @Nullable final String... keys)
+    {
+        return take(root, keys) != null;
+    }
+
+    /**
+     * TalkBack's focus on the first control with one of {@code keys}, and a keyboard's unless it is a field that opens
+     * the keyboard; without TalkBack the first a keyboard's focus can go to (shown, focusable, enabled, no field). The
+     * control taken, or null; a finger's taps (touch mode without TalkBack) take none.
+     */
+    @Nullable
+    private static View take(@NonNull final View root, @Nullable final String... keys)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) root.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        final boolean spoken = accessibility != null && accessibility.isEnabled()
+                               && accessibility.isTouchExplorationEnabled();
+        if (!spoken && root.isInTouchMode())
+        {
+            return null;
+        }
+        for (final String key : keys)
+        {
+            final View control = key != null ? find(root, key) : null;
+            if (control == null)
+            {
+                continue;
+            }
+            final boolean field = control instanceof EditText || control.onCheckIsTextEditor();
+            if (!spoken && (field || !control.isFocusable() || !control.isEnabled()))
+            {
+                continue;
+            }
+            show(control);
+            if (!field)
+            {
+                control.requestFocus();
+            }
+            if (spoken)
+            {
+                control.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+            }
+            return control;
+        }
+        return null;
+    }
+
+    /** The whole of {@code control} brought into the screen, as little scrolled as it takes. */
+    private static void show(@NonNull final View control)
+    {
+        if (control.isShown())
+        {
+            control.requestRectangleOnScreen(new Rect(0, 0, control.getWidth(), control.getHeight()), true);
+        }
+    }
+
+    /**
+     * The shown control under {@code root} (root included) with {@code key}, or null: a choice drawn in two forms (a
+     * segment's options or its radio rows) has the key on both, and the form its width took is the one shown.
+     */
+    @Nullable
+    static View find(@NonNull final View root, @NonNull final String key)
+    {
+        if (key.equals(keyOf(root)) && root.isShown())
+        {
+            return root;
+        }
+        if (root instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final View found = find(group.getChildAt(i), key);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The key of the control the screen made again gives the focus back to; null keeps none (ThemeTransitionHelper).
+     */
+    static void keepAcrossRemake(@Nullable final String key)
+    {
+        kept = key;
+    }
+
+    /** The key a remake kept, once: the screen made again takes it, and the next one finds none. */
+    @Nullable
+    static String takeKept()
+    {
+        final String key = kept;
+        kept = null;
+        return key;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-21): the steps of a slider whose choice makes the screen again (the interface size makes
+     * the activity again in it). A finger's drag is chosen as it ends, as before. A step that no finger made (a
+     * keyboard's arrows, TalkBack's adjust) is shown at once and chosen STEP_PAUSE_MS after the last one, each step
+     * starting the wait again, and only while the slider's window has the focus (a sheet or a menu over the screen
+     * waits for it to close). Made again at every step, the screen took the focus away from the slider, and the next
+     * step with it. What waits is chosen at once as the screen is left or pauses (chooseWaiting), so the size shown is
+     * the size kept. Without a pause (pauses false) every step is chosen at once, as before.
+     */
+    static final class Steps implements SeekBar.OnSeekBarChangeListener
+    {
+        private final Handler main = new Handler(Looper.getMainLooper());
+        private final SeekBar slider;
+        private final boolean pauses;
+        /** Shows the size of a position: during a drag, and of a step that waits. */
+        private final IntConsumer show;
+        /** Chooses the size of a position; true when that makes the screen again. */
+        private final IntPredicate choose;
+        private final Runnable pause = this::paused;
+        private boolean dragging = false;
+        /** The position that waits to be chosen, -1 for none. */
+        private int waiting = -1;
+
+        Steps(@NonNull final SeekBar slider, final boolean pauses, @NonNull final IntConsumer show,
+              @NonNull final IntPredicate choose)
+        {
+            this.slider = slider;
+            this.pauses = pauses;
+            this.show = show;
+            this.choose = choose;
+        }
+
+        @Override
+        public void onProgressChanged(final SeekBar seekBar, final int progress, final boolean fromUser)
+        {
+            if (!fromUser)
+            {
+                return;
+            }
+            if (dragging)
+            {
+                show.accept(progress);
+                return;
+            }
+            if (!pauses)
+            {
+                choose.test(progress);
+                return;
+            }
+            show.accept(progress);
+            waiting = progress;
+            main.removeCallbacks(pause);
+            main.postDelayed(pause, STEP_PAUSE_MS);
+        }
+
+        @Override
+        public void onStartTrackingTouch(final SeekBar seekBar)
+        {
+            drop();
+            dragging = true;
+        }
+
+        @Override
+        public void onStopTrackingTouch(final SeekBar seekBar)
+        {
+            dragging = false;
+            choose.test(seekBar.getProgress());
+        }
+
+        private void paused()
+        {
+            if (!slider.hasWindowFocus())
+            {
+                // A sheet or a menu over the screen: the screen is not made again under it, only once it is gone.
+                main.postDelayed(pause, STEP_PAUSE_MS);
+                return;
+            }
+            chooseWaiting();
+        }
+
+        /** The step that waits chosen now; true when that made the screen again, false too when none waits. */
+        boolean chooseWaiting()
+        {
+            if (waiting < 0)
+            {
+                return false;
+            }
+            final int progress = waiting;
+            drop();
+            return choose.test(progress);
+        }
+
+        /** The step that waits dropped: the same size was chosen another way (a preset, Default). */
+        void drop()
+        {
+            waiting = -1;
+            main.removeCallbacks(pause);
+        }
+    }
+}

@@ -549,6 +549,26 @@ final class AirScreenKit
         return new SegmentChoice(context, name, labels, spoken, selected, listener);
     }
 
+    /**
+     * KHANDAQ (accessibility A-20, A-22): a segment whose answers carry the key {@code focusKey}:index in both their
+     * forms (AirFocusKeep), so a screen drawn again for a choice gives the focus back to the answer.
+     */
+    static LinearLayout segment(final Context context, final CharSequence name, final CharSequence[] labels,
+                                final int selected, final SegmentListener listener, final String focusKey)
+    {
+        return segment(context, name, labels, labels, selected, listener, focusKey);
+    }
+
+    /** The same, its answers said in other words than it shows. */
+    static LinearLayout segment(final Context context, final CharSequence name, final CharSequence[] labels,
+                                final CharSequence[] spoken, final int selected, final SegmentListener listener,
+                                final String focusKey)
+    {
+        final SegmentChoice segment = new SegmentChoice(context, name, labels, spoken, selected, listener);
+        segment.keepFocus(focusKey);
+        return segment;
+    }
+
     /** A segment's options side by side in its well. */
     static final int SEGMENT_SIDE_BY_SIDE = 0;
     /** A segment's options one under another in its well: the kit's stacked segment (W9). */
@@ -1052,6 +1072,15 @@ final class AirScreenKit
             {
                 options[i].setSelected(i == index);
                 applyChoice(radios[i], i == index);
+            }
+        }
+
+        private void keepFocus(final String key)
+        {
+            for (int i = 0; i < options.length; i++)
+            {
+                AirFocusKeep.mark(options[i], AirFocusKeep.key(key, i));
+                AirFocusKeep.mark(radios[i], AirFocusKeep.key(key, i));
             }
         }
 

@@ -263,10 +263,9 @@ final class NewMemberHistoryServer
             {
                 case NewMemberHistory.FORM_TEXT:
                     pause(50, 50);
-                    if (gm.direction == 1)
-                    {
-                        NgcSignedHistory.sendSignedTextTo(groupId, asker, gm);
-                    }
+                    // The signed copy right before the unsigned one: of ours, and of a member's whose signature this
+                    // device kept (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 3); none of the others.
+                    NgcSignedHistory.sendSignedTextTo(groupId, asker, gm);
                     ok = HelperGroup.send_ngch_syncmsg(groupId, asker, gm);
                     break;
                 case NewMemberHistory.FORM_WHOLE:

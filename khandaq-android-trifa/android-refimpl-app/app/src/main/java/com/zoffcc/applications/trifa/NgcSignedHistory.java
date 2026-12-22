@@ -105,6 +105,45 @@ final class NgcSignedHistory
         }
     }
 
+    /**
+     * KHANDAQ (task 40, DESIGN-ngc-signed-history-sync.md section 11 rule 3): the signed copy of ANOTHER member's text,
+     * made of the signature its author sent with it (02 51) and this device kept, as it verified over the row's words
+     * (GroupLiveSignature): the author's key, the message id, the kept time and signature, and the name and words the
+     * unsigned copy of the row carries. A member cannot sign another's row; it can carry the author's signature.
+     *
+     * @return the packet, or null when the row keeps no signature: ours (buildSignedText signs those), a private one,
+     *         or a member's text that came without one or was edited since.
+     */
+    static byte[] buildKeptSignedText(final GroupMessage m)
+    {
+        try
+        {
+            if (m == null || m.direction != 0 || m.private_message != 0 || m.text == null || m.author_sig == null)
+            {
+                return null;
+            }
+            final byte[] authorPub = NgcHskStore.fromHex(m.tox_group_peer_pubkey);
+            final byte[] sig = NgcHskStore.fromHex(m.author_sig);
+            if (authorPub == null || authorPub.length != NgcHistSig.PUBKEY_SIZE
+                || sig == null || sig.length != NgcHistSigParser.SIGNATURE_SIZE)
+            {
+                return null;
+            }
+            final byte[] textUtf8 = m.text.getBytes(StandardCharsets.UTF_8);
+            if (textUtf8.length > NgcHistSigParser.MAX_TEXT_BYTES)
+            {
+                return null;
+            }
+            return NgcHistSigParser.buildSignedText(msgIdBytes(m.message_id_tox), authorPub, m.author_sig_ts,
+                                                    peerNameField(m), textUtf8, sig);
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "buildKeptSignedText:EE:" + e.getMessage());
+            return null;
+        }
+    }
+
     /** Four bytes, zero-filled when the id is missing or malformed — the same fallback 0x01 uses. */
     private static byte[] msgIdBytes(final String messageIdToxHex)
     {
@@ -144,14 +183,14 @@ final class NgcSignedHistory
 
     /** {@link #sendSignedTextTo}: the signed copy was handed to toxcore. */
     static final int SIGNED_COPY_SENT = 1;
-    /** {@link #sendSignedTextTo}: the row has no signed copy: not ours, or it cannot be signed. */
+    /** {@link #sendSignedTextTo}: the row has no signed copy: ours that cannot be signed, or theirs with none kept. */
     static final int SIGNED_COPY_NONE = 0;
     /** {@link #sendSignedTextTo}: the signed copy was built, and toxcore did not take it. */
     static final int SIGNED_COPY_NOT_SENT = -1;
 
     /**
-     * Sends the signed copy of one of our messages to one peer, in addition to the unsigned packet
-     * the caller already sent.
+     * Sends the signed copy of a text to one peer, right before the unsigned packet the caller sends: of one of our
+     * messages, signed now, or of another member's whose signature this device kept (buildKeptSignedText).
      *
      * @return {@link #SIGNED_COPY_SENT}, {@link #SIGNED_COPY_NONE} when there is no signed copy to send,
      *         or {@link #SIGNED_COPY_NOT_SENT} when there is one and it did not go. KHANDAQ (0.2.56): the
@@ -162,12 +201,20 @@ final class NgcSignedHistory
     {
         try
         {
-            final String selfToxPub = NgcHskStore.toxPubFromToxId(MainActivity.get_my_toxid());
-            if (selfToxPub == null)
+            final byte[] packet;
+            if (m != null && m.direction == 1)
             {
-                return SIGNED_COPY_NONE;
+                final String selfToxPub = NgcHskStore.toxPubFromToxId(MainActivity.get_my_toxid());
+                if (selfToxPub == null)
+                {
+                    return SIGNED_COPY_NONE;
+                }
+                packet = buildSignedText(groupIdentifier, m, selfToxPub);
             }
-            final byte[] packet = buildSignedText(groupIdentifier, m, selfToxPub);
+            else
+            {
+                packet = buildKeptSignedText(m);
+            }
             if (packet == null)
             {
                 return SIGNED_COPY_NONE;

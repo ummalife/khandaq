@@ -477,6 +477,22 @@ run message parsing on it. Desktop already stores `system_messages.arg1..4` sepa
 text in Realm) do not. Legacy rows that already hold a composed sentence: render as display-safe
 text (§8), plain, without any parser.
 
+### 6.4 A row nobody confirmed
+
+A row of a group that came through the history and whose author nobody proved names nobody. Since 22.12.2026 its line
+says the author it claims and the member that relayed it: «Amina? (через Yusuf)» / "Amina? (via Yusuf)"
+(DESIGN-ngc-signed-history-sync.md section 13).
+- The claimed name is the one this device knows for that key: the alias, else the member's own name as this device
+  knows it. It is never the 25 bytes the row came with (§9).
+- A word for nobody, a word for whoever uses the device (§9), no name, or this device's own key in the group give
+  «Автор не подтверждён (через Yusuf)» / "Author not confirmed (via Yusuf)".
+- The relayer is named the same way, else by the fallback label of its key (§5.2).
+- Each name is isolated on its own (§6.2).
+- The claimed name never leaves the bubble: not into the list of chats, a notification, the head of a reply or a
+  forward.
+
+Cases: `tools/relayed-rows/relayed_row_vectors.json`.
+
 ## 7. Own name shown locally
 
 Through the same display path (cleaned). Profile header, "You" in groups, the name in own

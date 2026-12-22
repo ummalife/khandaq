@@ -3319,6 +3319,491 @@
    "taps": []
   }
  ],
+ "relayed": [
+  {
+   "says": "From the history, a photo and its words that nobody confirmed, claiming one author through one member: the words are its caption, a reply to the photo quotes them, and a tap on the quote leads to the photo.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": null,
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "The same two through two members: the words stand on their own, and a reply to the photo quotes its label.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "W"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": null,
+     "words": "Photo",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 300,
+     "author": null,
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Through one member, claiming two authors: no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "B",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": null,
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "A photo that nobody confirmed and words whose author is proved, through the same member: no caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 3
+    }
+   ]
+  },
+  {
+   "says": "Nor a proved photo with words that nobody confirmed, through the same member.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Both proved, each through another member: one, as any photo of its author and its caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": "W"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "An album that nobody confirmed, its items and its words claiming one author through one member: the words are its caption.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     },
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     },
+     "via": "Z"
+    },
+    {
+     "row": 4,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 1200,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 2,
+    "4": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 4
+    },
+    {
+     "row": 4,
+     "quotes": 4
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": null,
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "The items of an album that nobody confirmed, through two members: no album, each item a photo of its own.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "album": {
+      "index": 0,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     },
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 700,
+     "album": {
+      "index": 1,
+      "count": 2,
+      "of": 1,
+      "caption": true
+     },
+     "via": "W"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "A photo and its words that nobody confirmed, kept without the member that relayed them (stored before it was kept): no caption, as before.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": null
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 300,
+     "words": "The sea this morning",
+     "via": null
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": null,
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Words more than five seconds after the photo, both through one member: no caption, as for any author.",
+   "group": true,
+   "log": [
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": false,
+     "ms": 0,
+     "via": "Z"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": false,
+     "ms": 5001,
+     "words": "The sea this morning",
+     "via": "Z"
+    }
+   ],
+   "shownBy": {
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": []
+  }
+ ],
  "heads": {
   "unknownWords": [
    "Unknown",
@@ -10585,6 +11070,15 @@
      "testTheTestersNoteInSavedMessagesQuotesItsEdit",
      "testThePreviewOfAChatQuotesTheWordsNow"
     ]
+   }
+  },
+  {
+   "letter": "relayed",
+   "says": "Every case of the rows that came by the history with the member that relayed each, on the rows the client keeps and folds: a picture and its words that nobody confirmed are one when they claim one author through one member (DESIGN-ngc-signed-history-sync.md section 13).",
+   "tests": {
+    "android": [],
+    "desktop": [],
+    "ios": []
    }
   }
  ],

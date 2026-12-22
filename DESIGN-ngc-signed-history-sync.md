@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 and 12 (22 Dec 2026) are a contract not built yet: another member's row with its author's signature, and a group's file in the history.
+**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract not built yet: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -740,6 +740,72 @@ This section takes the second way.
       - the bytes come from the member that sent the record, then from the author, then from another member, one at a
         time; when the bytes are wrong, the next source is asked;
       - a member answers a REQUEST for another member's file only under rule 7.
+
+## 13. A row nobody confirmed: what its line says, and its caption (22 Dec 2026)
+
+**Why.** After sections 11 and 12 most rows of the history are named by their author's signature. The rest name nobody
+(section 10, KQ-03). Each of those says "Author not confirmed" and nothing more, though the device knows whom the row
+claims and which member relayed it. The owner decided on 22 Dec 2026 (D3) that such a row says both, marked as
+unconfirmed. It still names nobody wherever a name would vouch for it.
+
+1. **Which rows.** A row of a group that names nobody: it came through the history, and its author is not proved.
+   - A row whose relayer is the author it claims is the author's. The transport authenticated that member (section 10).
+     Android names such a row already. iOS does the same once it keeps the relayer (section 11, rule 5).
+   - The relayer is the member of section 11, rule 5.
+2. **The line.** Over the bubble of such a row, where the author's name would stand, it says in the app's language:
+   - `claimedVia`, "Amina? (via Yusuf)", when this device knows a name for the key the row claims;
+   - `notConfirmedVia`, "Author not confirmed (via Yusuf)", when it knows none;
+   - `notConfirmed`, "Author not confirmed", as today, when the row keeps no relayer (a row stored before section 11,
+     rule 5).
+3. **The names.**
+   - The claimed name is the one this device knows for that key: the alias it gave the member, else the name the
+     member gave themselves as this device knows it (docs/NAMES.md 5). It is never the name the row came with.
+   - These are no name:
+     - a word for nobody ("Unknown" and its translations, tools/replies `unknownWords`);
+     - a word for whoever uses the device ("You" and its translations, `selfWords`).
+   - A row that claims this device's own key in the group has no claimed name.
+   - The relayer is named the same way, or by the label of its key when this device knows no name for it ("Member
+     #A1B2C3", docs/NAMES.md 5.2).
+   - Each name is cleaned and isolated on its own (docs/NAMES.md 5.1 and 6.2). The question mark, "(via" and ")"
+     stand outside the isolation.
+   - The parts are joined by a question mark and brackets, not by a dot: the redesign bans the middle dot from the
+     interface (scripts/check-forbidden-glyphs.py).
+4. **What it looks like and does.**
+   - The line takes the bubble's meta colour, never a member's tone. The tile is the plain one of "Author not
+     confirmed".
+   - A tap on the line or on the tile opens nothing: neither the member it claims nor the one that relayed it.
+   - The row stands as a run of one, as today.
+   - TalkBack and VoiceOver say `claimedViaSpoken` ("Amina, author not confirmed, via Yusuf") or
+     `notConfirmedViaSpoken` ("Author not confirmed, via Yusuf"). The question mark is not left to the reader.
+5. **Where the claimed name never goes.** Outside its bubble such a row names nobody, as today:
+   - the list of chats puts "Author not confirmed" before its words;
+   - it never notifies (section 10);
+   - whatever tells of a mention of you in it names nobody;
+   - the head of a reply to it carries no key and no name, and the quote of it says "Author not confirmed"
+     (docs/NAMES.md 9; tools/replies, `heads`);
+   - a forward of it names nobody (design/DESIGN.md, Forwards).
+6. **Its caption.** A picture and the text right after it that both name nobody are a picture with its caption when:
+   - they claim the same author key;
+   - one member relayed both, and the client kept it for both;
+   - the rest of the rule holds: words to all, not forwarded, 0 to 5 s after the picture (design/DESIGN.md, "Replies,
+     forwards, reactions").
+
+   The items of an album that name nobody are one album only when they claim one key through one member. A picture and
+   a text of which one names its author and the other names nobody never join. Two rows that both name their author
+   join whoever relayed them. Cases: tools/replies/reply_vectors.json, "relayed".
+7. **Words.** The English and Russian, and the names of the strings in both phones, are in
+   `tools/relayed-rows/relayed_row_vectors.json`. The other languages come through the translation memory
+   (docs/APP-LANGUAGES.md section 6) with the clients' strings. A language writes its own question mark, Arabic `؟`.
+8. **Tests.**
+   - `tools/relayed-rows/relayed_row_vectors.json` gives, for each case, what the line says and how it is spoken, in
+     English and in Russian. A case holds what this device knows of the member it claims and of the relayer.
+   - `tools/replies/reply_vectors.json`, "relayed", gives the caption rule.
+   - On each phone:
+     - every case of both;
+     - the tap opens nothing;
+     - the list of chats keeps "Author not confirmed".
+
+   Each port names its tests in both files.
 
 ---
 

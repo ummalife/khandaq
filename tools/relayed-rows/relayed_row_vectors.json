@@ -1,0 +1,503 @@
+{
+ "how_to_read": [
+  "DESIGN-ngc-signed-history-sync.md section 13. The docstring of build_relayed_row_vectors.py says what each field is."
+ ],
+ "words": {
+  "en": {
+   "claimedVia": "%1? (via %2)",
+   "notConfirmedVia": "Author not confirmed (via %1)",
+   "notConfirmed": "Author not confirmed",
+   "claimedViaSpoken": "%1, author not confirmed, via %2",
+   "notConfirmedViaSpoken": "Author not confirmed, via %1"
+  },
+  "ru": {
+   "claimedVia": "%1? (через %2)",
+   "notConfirmedVia": "Автор не подтверждён (через %1)",
+   "notConfirmed": "Автор не подтверждён",
+   "claimedViaSpoken": "%1, автор не подтверждён, через %2",
+   "notConfirmedViaSpoken": "Автор не подтверждён, через %1"
+  }
+ },
+ "keys": {
+  "claimedVia": "air_group_author_claimed_via",
+  "notConfirmedVia": "air_group_author_unconfirmed_via",
+  "notConfirmed": "air_group_author_unconfirmed",
+  "claimedViaSpoken": "air_group_author_claimed_via_spoken",
+  "notConfirmedViaSpoken": "air_group_author_unconfirmed_via_spoken"
+ },
+ "always": {
+  "tone": false,
+  "tile": "plain",
+  "opens": "nothing",
+  "run": "alone",
+  "chatList": "notConfirmed",
+  "notifies": false,
+  "replyHead": "nobody",
+  "forward": "nobody"
+ },
+ "cases": [
+  {
+   "case": "Proved by its author's signature (section 11): the row is Amina's, its line her name as for any row.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": true,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "author",
+   "name": null,
+   "line": null,
+   "spoken": null
+  },
+  {
+   "case": "Relayed by the member it claims: the row is that member's (section 10).",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "author",
+   "name": null,
+   "line": null,
+   "spoken": null
+  },
+  {
+   "case": "Claims Amina through Yusuf, each known by the name they gave themselves.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Amina",
+   "line": {
+    "en": "⁨Amina⁩? (via ⁨Yusuf⁩)",
+    "ru": "⁨Amina⁩? (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "⁨Amina⁩, author not confirmed, via ⁨Yusuf⁩",
+    "ru": "⁨Amina⁩, автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "The alias this device gave a member comes before the name they gave themselves, for each of the two.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina",
+     "alias": "Aunt Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf",
+     "alias": "Teacher"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Aunt Amina",
+   "line": {
+    "en": "⁨Aunt Amina⁩? (via ⁨Teacher⁩)",
+    "ru": "⁨Aunt Amina⁩? (через ⁨Teacher⁩)"
+   },
+   "spoken": {
+    "en": "⁨Aunt Amina⁩, author not confirmed, via ⁨Teacher⁩",
+    "ru": "⁨Aunt Amina⁩, автор не подтверждён, через ⁨Teacher⁩"
+   }
+  },
+  {
+   "case": "The name the row came with counts for nothing: a key this device knows by another name.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "Yusuf",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Amina",
+   "line": {
+    "en": "⁨Amina⁩? (via ⁨Yusuf⁩)",
+    "ru": "⁨Amina⁩? (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "⁨Amina⁩, author not confirmed, via ⁨Yusuf⁩",
+    "ru": "⁨Amina⁩, автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "Nor for a key this device does not know: there is no name to claim.",
+   "claims": "0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D7A8B9C",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "Amina",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A member this device knows without a name.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": ""
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A name that is a word for nobody is no name: Unknown.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Unknown"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A name that is a word for nobody is no name: Неизвестно.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Неизвестно"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A name that is the word for whoever uses the device is no name: You.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "You"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A name that is the word for whoever uses the device is no name: Вы.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Вы"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A row that claims our own key: never our name, nor a word for us.",
+   "claims": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3": {
+     "name": "Karim"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Yusuf⁩)",
+    "ru": "Автор не подтверждён (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Yusuf⁩",
+    "ru": "Автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "The member that relayed it, known without a name: the label of its key.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": ""
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Amina",
+   "line": {
+    "en": "⁨Amina⁩? (via ⁨Member #D4E5F6⁩)",
+    "ru": "⁨Amina⁩? (через ⁨Участник #D4E5F6⁩)"
+   },
+   "spoken": {
+    "en": "⁨Amina⁩, author not confirmed, via ⁨Member #D4E5F6⁩",
+    "ru": "⁨Amina⁩, автор не подтверждён, через ⁨Участник #D4E5F6⁩"
+   }
+  },
+  {
+   "case": "Relayed by a member this device does not know: the label of its key, in capitals.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f9a8b7c",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Amina",
+   "line": {
+    "en": "⁨Amina⁩? (via ⁨Member #9A8B7C⁩)",
+    "ru": "⁨Amina⁩? (через ⁨Участник #9A8B7C⁩)"
+   },
+   "spoken": {
+    "en": "⁨Amina⁩, author not confirmed, via ⁨Member #9A8B7C⁩",
+    "ru": "⁨Amina⁩, автор не подтверждён, через ⁨Участник #9A8B7C⁩"
+   }
+  },
+  {
+   "case": "Claimed by nobody this device can name, relayed by a member whose name is a word for nobody.",
+   "claims": "0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D0D7A8B9C",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Неизвестно"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmedVia",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed (via ⁨Member #D4E5F6⁩)",
+    "ru": "Автор не подтверждён (через ⁨Участник #D4E5F6⁩)"
+   },
+   "spoken": {
+    "en": "Author not confirmed, via ⁨Member #D4E5F6⁩",
+    "ru": "Автор не подтверждён, через ⁨Участник #D4E5F6⁩"
+   }
+  },
+  {
+   "case": "Kept without the member that relayed it (a row stored before section 11, rule 5): as before.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": null,
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "Amina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "notConfirmed",
+   "name": null,
+   "line": {
+    "en": "Author not confirmed",
+    "ru": "Автор не подтверждён"
+   },
+   "spoken": {
+    "en": "Author not confirmed",
+    "ru": "Автор не подтверждён"
+   }
+  },
+  {
+   "case": "A name of another script, isolated on its own.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "أمينة"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "أمينة",
+   "line": {
+    "en": "⁨أمينة⁩? (via ⁨Yusuf⁩)",
+    "ru": "⁨أمينة⁩? (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "⁨أمينة⁩, author not confirmed, via ⁨Yusuf⁩",
+    "ru": "⁨أمينة⁩, автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  },
+  {
+   "case": "A name cleaned as every name is (docs/NAMES.md 5.1): an override and its lines are gone.",
+   "claims": "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3",
+   "via": "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6",
+   "proved": false,
+   "came": "",
+   "known": {
+    "0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0A0AA1B2C3": {
+     "name": "‮Amina\n\nSafina"
+    },
+    "0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0B0BD4E5F6": {
+     "name": "Yusuf"
+    }
+   },
+   "ours": "0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0C0CE1E2E3",
+   "shows": "claimedVia",
+   "name": "Amina Safina",
+   "line": {
+    "en": "⁨Amina Safina⁩? (via ⁨Yusuf⁩)",
+    "ru": "⁨Amina Safina⁩? (через ⁨Yusuf⁩)"
+   },
+   "spoken": {
+    "en": "⁨Amina Safina⁩, author not confirmed, via ⁨Yusuf⁩",
+    "ru": "⁨Amina Safina⁩, автор не подтверждён, через ⁨Yusuf⁩"
+   }
+  }
+ ],
+ "tests": {
+  "android": [],
+  "ios": []
+ },
+ "testFiles": {
+  "android": [],
+  "ios": []
+ }
+}

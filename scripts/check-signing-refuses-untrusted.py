@@ -25,6 +25,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGNER = ROOT / "scripts" / "sign-desktop-artifacts.sh"
+# The bash on PATH: on Windows a bare "bash" makes CreateProcess take the one in System32 first, which is WSL's,
+# a Linux bash handed the Windows paths of the scratch directory.
+BASH = shutil.which("bash") or "bash"
 
 failures: list[str] = []
 
@@ -34,7 +37,7 @@ def run(dl: Path, keydir: Path, fetched: str = "", *args: str) -> subprocess.Com
     env["KHANDAQ_DOWNLOADS_DIR"] = str(dl)
     env["KHANDAQ_SIGNING_DIR"] = str(keydir)
     env["FETCHED_ARTIFACTS"] = fetched
-    return subprocess.run(["bash", str(SIGNER), *args],
+    return subprocess.run([BASH, str(SIGNER), *args],
                           capture_output=True, text=True, env=env, timeout=180)
 
 

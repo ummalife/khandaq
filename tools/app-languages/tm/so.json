@@ -908,6 +908,7 @@
   "Hide password": "Qari erayga sirta ah",
   "Hide the ID": "Qari ID-ga",
   "Hide the marks": "Qari calaamadaha",
+  "Hide the member list": "Qari liiska xubnaha",
   "Hide the window on minimize": "Qari daaqadda marka la yareeyo",
   "Hide their messages": "Qari fariimaha xubintan",
   "Hide until the next start": "Qari ilaa bilowga xiga",
@@ -1208,6 +1209,7 @@
   "Members this device has seen: {1}": "Xubnaha qalabkani arkay: {1}",
   "Members to mention": "Xubnaha la xusayo",
   "Members whose messages you hide from a group's dossier appear here.": "Xubnaha aad fariimahooda ka qariso kaarka kooxda halkan ayay ka muuqdaan.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Xubnuhu liiska waxay ku arki doonaan aasaasaha iyo maamulayaasha oo keliya. Xubnaha haysta nooc hore ama app kale weli way arki doonaan qof kasta. Xubnaha cusub waxay arki karaan liiska inta aasaase ama maamule midna khadka ku jirin.",
   "Mentioned you:": "Wuu ku xusay:",
   "Mentions this member in the message": "Wuxuu fariinta ku xusaa xubintan",
   "Mentions you": "Wuu ku xusay",
@@ -2059,6 +2061,7 @@
   "The group is not connected right now. Try again once it is.": "Hadda xiriir kooxda lama hayo. Isku day mar kale marka lagu xirmo.",
   "The group is not connected yet. Retry in a moment": "Weli xiriir kooxda lama hayo. Wax yar kadib isku day",
   "The group is not connected. You can change its photo once it connects.": "Kooxdu kuma xirna. Waxaad beddeli kartaa sawirkeeda marka ay ku xirmato.",
+  "The group is not connected. You can change this once it connects.": "Kooxdu kuma xirna. Waxaad beddeli kartaa tan marka ay ku xirmato.",
   "The group is now by invitation only": "Kooxdu hadda waa casuumaad keliya",
   "The group is now open to anyone with its key": "Kooxdu hadda waxay u furan tahay qof kasta oo haysta furaheeda",
   "The group key first": "Marka hore furaha kooxda",
@@ -2102,6 +2105,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Shaashadda xigta waxay muujinaysaa erayga sirta ah ee kaydka xogtaada si la akhrin karo, waxayna qori kartaa xirmo ay ku jirto furahaaga sirta ah. Qof kasta oo akhriya shaashadda ama faylka wuxuu si buuxda u gelayaa akoonkan.",
   "The note stays only on this device": "Qoraalku qalabkan oo keliya ayuu ku jirayaa",
   "The old password is wrong.": "Erayga sirta ah ee hore waa khaldan yahay.",
+  "The other members are hidden": "Xubnaha kale waa la qariyay",
   "The password cannot be recovered": "Erayga sirta ah dib looma soo celin karo",
   "The password doesn't fit": "Erayga sirta ah ma saxna",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Erayga sirta ah waxaa lagu hayaa kaydka aqoonsiga nidaamka ee kombiyuutarkan, profile-kuna wuxuu furmaa marka la bilaabo iyadoo aan la weydiin. Tan ha ku shidin kombiyuutar la wadaago.",
@@ -2274,6 +2278,7 @@
   "This is your own key.": "Kani waa furahaaga.",
   "This is your own link.": "Kani waa xiriiriyahaaga.",
   "This key is blocked on this device. Sending the request lifts the block.": "Furahan waa lagu xannibay qalabkan. Dirista codsigu waxay ka qaadaysaa xannibaadda.",
+  "This key is theirs in this group only and does not add them as a contact.": "Furahan kooxdan oo keliya ayuu ku leeyahay, xiriir ahaanna kuma daro.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Furahan kooxdan oo keliya ayuu ku leeyahay, xiriir ahaanna kuma daro. Isticmaal “Ku dar xiriirrada”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro. Isticmaal “Ku dar xiriirrada”.",
   "This link needs a newer version of Khandaq. Update the app.": "Xiriiriyahan wuxuu u baahan yahay nooc ka cusub oo Khandaq ah. Cusboonaysii app-ka.",
@@ -2853,6 +2858,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} wuxuu shiday tirtirka tooska ah ee wada-sheekaysiyada cusub: fariimaha cusub ee halkan waxaa la tirtiraa {2} kadib marka la diro.",
   "{1} has joined the group": "{1} ayaa ku biiray kooxda",
   "{1} has left the group": "{1} ayaa ka baxay kooxda",
+  "{1} hid the member list": "{1} ayaa qariyay liiska xubnaha",
   "{1} hours": {
    "one": "{1} saac",
    "other": "{1} saacadood"
@@ -2898,6 +2904,7 @@
   "{1} left": "{1} ayaa haray",
   "{1} left the group": "{1} ayaa ka baxay kooxda",
   "{1} left the group ({2})": "{1} ayaa ka baxay kooxda ({2})",
+  "{1} made the member list visible": "{1} ayaa muujiyay liiska xubnaha",
   "{1} members": {
    "one": "{1} xubin",
    "other": "{1} xubnood"

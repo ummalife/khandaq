@@ -925,6 +925,7 @@
   "Hide password": "Sembunyikan kata sandi",
   "Hide the ID": "Sembunyikan ID",
   "Hide the marks": "Sembunyikan tanda",
+  "Hide the member list": "Sembunyikan daftar anggota",
   "Hide the window on minimize": "Sembunyikan jendela saat diminimalkan",
   "Hide their messages": "Sembunyikan pesannya",
   "Hide until the next start": "Sembunyikan sampai dimulai berikutnya",
@@ -1222,6 +1223,7 @@
   "Members this device has seen: {1}": "Anggota yang pernah terlihat di perangkat ini: {1}",
   "Members to mention": "Anggota untuk disebut",
   "Members whose messages you hide from a group's dossier appear here.": "Anggota yang pesannya Anda sembunyikan dari info grup muncul di sini.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Anggota hanya akan melihat pendiri dan moderator di daftar. Anggota dengan versi lama atau aplikasi lain tetap akan melihat semua orang. Anggota baru mungkin melihat daftar selama tidak ada pendiri atau moderator yang online.",
   "Mentioned you:": "Menyebut Anda:",
   "Mentions this member in the message": "Menyebut anggota ini di pesan",
   "Mentions you": "Menyebut Anda",
@@ -2077,6 +2079,7 @@
   "The group is not connected right now. Try again once it is.": "Grup sedang tidak terhubung. Coba lagi setelah terhubung.",
   "The group is not connected yet. Retry in a moment": "Grup belum terhubung. Coba lagi sebentar lagi",
   "The group is not connected. You can change its photo once it connects.": "Grup tidak terhubung. Anda dapat mengganti fotonya setelah grup terhubung.",
+  "The group is not connected. You can change this once it connects.": "Grup tidak terhubung. Anda dapat mengubah ini setelah grup terhubung.",
   "The group is now by invitation only": "Grup kini hanya dengan undangan",
   "The group is now open to anyone with its key": "Grup kini terbuka bagi siapa pun yang punya kuncinya",
   "The group key first": "Kunci grup dulu",
@@ -2120,6 +2123,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Layar berikutnya menampilkan kata sandi database Anda dalam bentuk yang terbaca, dan dapat menyimpan paket berisi kunci pribadi Anda. Siapa pun yang membaca layar atau file itu mendapat akses penuh ke akun ini.",
   "The note stays only on this device": "Catatan ini hanya tersimpan di perangkat ini",
   "The old password is wrong.": "Kata sandi lama salah.",
+  "The other members are hidden": "Anggota lain disembunyikan",
   "The password cannot be recovered": "Kata sandi tidak dapat dipulihkan",
   "The password doesn't fit": "Kata sandi tidak cocok",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Kata sandi disimpan di penyimpanan kredensial sistem komputer ini, dan profil terbuka saat aplikasi dimulai tanpa meminta kata sandi. Jangan aktifkan ini di komputer bersama.",
@@ -2292,6 +2296,7 @@
   "This is your own key.": "Ini kunci Anda sendiri.",
   "This is your own link.": "Ini tautan Anda sendiri.",
   "This key is blocked on this device. Sending the request lifts the block.": "Kunci ini diblokir di perangkat ini. Mengirim permintaan akan membuka blokirnya.",
+  "This key is theirs in this group only and does not add them as a contact.": "Kunci ini hanya berlaku untuknya di grup ini dan tidak menambahkannya sebagai kontak.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Kunci ini hanya berlaku untuknya di grup ini dan tidak menambahkannya sebagai kontak. Gunakan “Tambahkan ke kontak”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Kunci ini hanya berlaku untuknya di grup ini: kunci ini tidak menambahkannya sebagai kontak. Gunakan “Tambahkan ke kontak”.",
   "This link needs a newer version of Khandaq. Update the app.": "Tautan ini memerlukan versi Khandaq yang lebih baru. Perbarui aplikasinya.",
@@ -2857,6 +2862,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} mengaktifkan hapus otomatis untuk chat baru: pesan baru di sini dihapus {2} setelah dikirim.",
   "{1} has joined the group": "{1} telah bergabung ke grup",
   "{1} has left the group": "{1} telah keluar dari grup",
+  "{1} hid the member list": "{1} menyembunyikan daftar anggota",
   "{1} hours": {
    "other": "{1} jam"
   },
@@ -2899,6 +2905,7 @@
   "{1} left": "Sisa {1}",
   "{1} left the group": "{1} keluar dari grup",
   "{1} left the group ({2})": "{1} keluar dari grup ({2})",
+  "{1} made the member list visible": "{1} menampilkan daftar anggota",
   "{1} members": {
    "other": "{1} anggota"
   },

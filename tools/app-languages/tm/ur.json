@@ -887,6 +887,7 @@
   "Hide password": "پاس ورڈ چھپائیں",
   "Hide the ID": "ID چھپائیں",
   "Hide the marks": "نشانات چھپائیں",
+  "Hide the member list": "اراکین کی فہرست چھپائیں",
   "Hide the window on minimize": "چھوٹا کرنے پر ونڈو چھپائیں",
   "Hide their messages": "ان کے پیغامات چھپائیں",
   "Hide until the next start": "اگلی بار شروع ہونے تک چھپائیں",
@@ -1187,6 +1188,7 @@
   "Members this device has seen: {1}": "اس ڈیوائس نے جو اراکین دیکھے: {1}",
   "Members to mention": "ذکر کرنے کے لیے اراکین",
   "Members whose messages you hide from a group's dossier appear here.": "جن اراکین کے پیغامات آپ کسی گروپ کے تفصیلی پینل سے چھپاتے ہیں وہ یہاں نظر آتے ہیں۔",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "اراکین کو فہرست میں صرف بانی اور ماڈریٹرز نظر آئیں گے۔ پرانے ورژن یا کسی دوسری ایپ والے اراکین کو اب بھی سب نظر آئیں گے۔ جب تک کوئی بانی یا ماڈریٹر آن لائن نہ ہو، نئے اراکین کو فہرست نظر آ سکتی ہے۔",
   "Mentioned you:": "آپ کا ذکر کیا:",
   "Mentions this member in the message": "پیغام میں اس رکن کا ذکر کرتا ہے",
   "Mentions you": "آپ کا ذکر کرتا ہے",
@@ -2039,6 +2041,7 @@
   "The group is not connected right now. Try again once it is.": "گروپ ابھی کنیکٹ نہیں ہے۔ کنیکٹ ہونے پر دوبارہ کوشش کریں۔",
   "The group is not connected yet. Retry in a moment": "گروپ ابھی کنیکٹ نہیں ہوا۔ تھوڑی دیر میں دوبارہ کوشش کریں",
   "The group is not connected. You can change its photo once it connects.": "گروپ منسلک نہیں ہے۔ منسلک ہونے پر آپ اس کی تصویر بدل سکتے ہیں۔",
+  "The group is not connected. You can change this once it connects.": "گروپ منسلک نہیں ہے۔ منسلک ہونے پر آپ اسے بدل سکتے ہیں۔",
   "The group is now by invitation only": "گروپ اب صرف دعوت کے ذریعے ہے",
   "The group is now open to anyone with its key": "گروپ اب اپنی کلید رکھنے والے ہر شخص کے لیے کھلا ہے",
   "The group key first": "پہلے گروپ کی کلید",
@@ -2082,6 +2085,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "اگلی اسکرین آپ کے ڈیٹا بیس کا پاس ورڈ پڑھنے کے قابل شکل میں دکھاتی ہے، اور ایسا بنڈل لکھ سکتی ہے جس میں آپ کی نجی کلید ہو۔ اسکرین یا فائل پڑھنے والے کسی بھی شخص کو اس اکاؤنٹ تک مکمل رسائی مل جاتی ہے۔",
   "The note stays only on this device": "یہ نوٹ صرف اس ڈیوائس پر رہتا ہے",
   "The old password is wrong.": "پرانا پاس ورڈ غلط ہے۔",
+  "The other members are hidden": "باقی اراکین چھپے ہوئے ہیں",
   "The password cannot be recovered": "پاس ورڈ بحال نہیں کیا جا سکتا",
   "The password doesn't fit": "پاس ورڈ قبول نہیں ہوا",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "پاس ورڈ اس کمپیوٹر کے سسٹم کریڈینشل اسٹور میں رکھا جاتا ہے، اور پروفائل شروع میں پوچھے بغیر کھل جاتا ہے۔ مشترکہ کمپیوٹر پر اسے آن نہ کریں۔",
@@ -2254,6 +2258,7 @@
   "This is your own key.": "یہ آپ کی اپنی کلید ہے۔",
   "This is your own link.": "یہ آپ کا اپنا لنک ہے۔",
   "This key is blocked on this device. Sending the request lifts the block.": "یہ کلید اس ڈیوائس پر بلاک ہے۔ درخواست بھیجنے سے بلاک ختم ہو جائے گا۔",
+  "This key is theirs in this group only and does not add them as a contact.": "یہ کلید صرف اس گروپ میں ان کی ہے اور اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "یہ کلید صرف اس گروپ میں ان کی ہے اور اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔ “رابطوں میں شامل کریں” استعمال کریں۔",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "یہ کلید صرف اس گروپ میں ان کی ہے: اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔ “رابطوں میں شامل کریں” استعمال کریں۔",
   "This link needs a newer version of Khandaq. Update the app.": "اس لنک کے لیے Khandaq کا نیا ورژن درکار ہے۔ ایپ اپ ڈیٹ کریں۔",
@@ -2843,6 +2848,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} نے نئی چیٹس کے لیے خودکار حذف آن کیا ہے: {2}۔ یہاں نئے پیغامات بھیجنے کے اتنی دیر بعد حذف ہو جاتے ہیں۔",
   "{1} has joined the group": "{1} گروپ میں شامل ہوئے",
   "{1} has left the group": "{1} نے گروپ چھوڑ دیا",
+  "{1} hid the member list": "{1} نے اراکین کی فہرست چھپا دی",
   "{1} hours": {
    "one": "{1} گھنٹہ",
    "other": "{1} گھنٹے"
@@ -2888,6 +2894,7 @@
   "{1} left": "{1} باقی",
   "{1} left the group": "{1} نے گروپ چھوڑ دیا",
   "{1} left the group ({2})": "{1} نے گروپ چھوڑ دیا ({2})",
+  "{1} made the member list visible": "{1} نے اراکین کی فہرست دکھا دی",
   "{1} members": {
    "one": "{1} رکن",
    "other": "{1} اراکین"

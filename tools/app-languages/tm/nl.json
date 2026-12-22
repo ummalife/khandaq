@@ -945,6 +945,7 @@
   "Hide password": "Wachtwoord verbergen",
   "Hide the ID": "ID verbergen",
   "Hide the marks": "Tekens verbergen",
+  "Hide the member list": "Ledenlijst verbergen",
   "Hide the window on minimize": "Venster verbergen bij minimaliseren",
   "Hide their messages": "Berichten verbergen",
   "Hide until the next start": "Verbergen tot de volgende start",
@@ -1241,6 +1242,7 @@
   "Members this device has seen: {1}": "Leden die dit apparaat heeft gezien: {1}",
   "Members to mention": "Leden om te vermelden",
   "Members whose messages you hide from a group's dossier appear here.": "Leden van wie je de berichten verbergt via het dossier van een groep, verschijnen hier.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Leden zien in de lijst alleen de oprichter en de moderators. Leden met een oudere versie of een andere app blijven iedereen zien. Nieuwe leden kunnen de lijst zien zolang er geen oprichter of moderator online is.",
   "Mentioned you:": "Heeft je vermeld:",
   "Mentions this member in the message": "Vermeldt dit lid in het bericht",
   "Mentions you": "Vermeldt jou",
@@ -2087,6 +2089,7 @@
   "The group is not connected right now. Try again once it is.": "De groep is nu niet verbonden. Probeer het opnieuw zodra dat wel zo is.",
   "The group is not connected yet. Retry in a moment": "De groep is nog niet verbonden. Probeer het zo opnieuw",
   "The group is not connected. You can change its photo once it connects.": "De groep is niet verbonden. Je kunt de foto wijzigen zodra de groep verbonden is.",
+  "The group is not connected. You can change this once it connects.": "De groep is niet verbonden. Je kunt dit wijzigen zodra de groep verbonden is.",
   "The group is now by invitation only": "De groep is nu alleen op uitnodiging",
   "The group is now open to anyone with its key": "De groep is nu open voor iedereen met de sleutel",
   "The group key first": "Eerst de groepssleutel",
@@ -2130,6 +2133,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Het volgende scherm toont je databasewachtwoord leesbaar en kan een bundel wegschrijven met je privésleutel. Wie het scherm of het bestand leest, krijgt volledige toegang tot dit account.",
   "The note stays only on this device": "De notitie blijft alleen op dit apparaat",
   "The old password is wrong.": "Het oude wachtwoord is onjuist.",
+  "The other members are hidden": "De andere leden zijn verborgen",
   "The password cannot be recovered": "Het wachtwoord kan niet worden hersteld",
   "The password doesn't fit": "Het wachtwoord klopt niet",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Het wachtwoord wordt bewaard in de systeemopslag voor inloggegevens van deze computer, en het profiel opent bij het starten zonder te vragen. Zet dit niet aan op een gedeelde computer.",
@@ -2302,6 +2306,7 @@
   "This is your own key.": "Dit is je eigen sleutel.",
   "This is your own link.": "Dit is je eigen link.",
   "This key is blocked on this device. Sending the request lifts the block.": "Deze sleutel is op dit apparaat geblokkeerd. Als je het verzoek verstuurt, wordt de blokkering opgeheven.",
+  "This key is theirs in this group only and does not add them as a contact.": "Deze sleutel hoort alleen in deze groep bij deze persoon en voegt de persoon niet als contact toe.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Deze sleutel hoort alleen in deze groep bij deze persoon en voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Deze sleutel hoort alleen in deze groep bij deze persoon: hij voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.",
   "This link needs a newer version of Khandaq. Update the app.": "Voor deze link is een nieuwere versie van Khandaq nodig. Werk de app bij.",
@@ -2880,6 +2885,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} heeft automatisch verwijderen aan voor nieuwe chats: nieuwe berichten worden hier {2} na het versturen verwijderd.",
   "{1} has joined the group": "{1} is lid geworden van de groep",
   "{1} has left the group": "{1} heeft de groep verlaten",
+  "{1} hid the member list": "{1} heeft de ledenlijst verborgen",
   "{1} hours": {
    "one": "{1} uur",
    "other": "{1} uur"
@@ -2925,6 +2931,7 @@
   "{1} left": "Nog {1}",
   "{1} left the group": "{1} heeft de groep verlaten",
   "{1} left the group ({2})": "{1} heeft de groep verlaten ({2})",
+  "{1} made the member list visible": "{1} heeft de ledenlijst zichtbaar gemaakt",
   "{1} members": {
    "one": "{1} lid",
    "other": "{1} leden"

@@ -888,6 +888,7 @@
   "Hide password": "پاس ورڈ لکاؤ",
   "Hide the ID": "ID لکاؤ",
   "Hide the marks": "نشان لکاؤ",
+  "Hide the member list": "ممبراں دی لسٹ لکاؤ",
   "Hide the window on minimize": "چھوٹا کرن اُتے ونڈو لکاؤ",
   "Hide their messages": "اوہناں دے سنیہے لکاؤ",
   "Hide until the next start": "اگلی واری چالو ہوݨ تک لکاؤ",
@@ -1188,6 +1189,7 @@
   "Members this device has seen: {1}": "ایس ڈیوائس نے جیہڑے ممبر ویکھے: {1}",
   "Members to mention": "ذکر کرن لئی ممبر",
   "Members whose messages you hide from a group's dossier appear here.": "جنہاں ممبراں دے سنیہے تسیں کسے گروپ دے ویروے وچوں لکاؤ گے، اوہ ایتھے آوݨ گے۔",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "ممبراں نوں لسٹ وچ صرف بانی تے موڈریٹر دسن گے۔ پرانے ورژن یا کسے ہور ایپ والے ممبراں نوں فیر وی سارے دسن گے۔ جدوں تک کوئی بانی یا موڈریٹر آن لائن نہ ہووے، نویں ممبراں نوں لسٹ دس سکدی اے۔",
   "Mentioned you:": "تہاڈا ذکر کیتا:",
   "Mentions this member in the message": "سنیہے وچ ایس ممبر دا ذکر کردا اے",
   "Mentions you": "تہاڈا ذکر کردا اے",
@@ -2041,6 +2043,7 @@
   "The group is not connected right now. Try again once it is.": "گروپ ایس ویلے جڑیا ہویا نہیں۔ جڑن مگروں فیر کوشش کرو۔",
   "The group is not connected yet. Retry in a moment": "گروپ اجے جڑیا نہیں۔ ذرا ٹھہر کے فیر کوشش کرو",
   "The group is not connected. You can change its photo once it connects.": "گروپ جڑیا نہیں اے۔ جڑن مگروں تسیں ایہدی تصویر بدل سکدے او۔",
+  "The group is not connected. You can change this once it connects.": "گروپ جڑیا نہیں اے۔ جڑن مگروں تسیں ایہنوں بدل سکدے او۔",
   "The group is now by invitation only": "ہݨ گروپ صرف سدّے نال اے",
   "The group is now open to anyone with its key": "ہݨ گروپ کنجی والے ہر کسے لئی کھلا اے",
   "The group key first": "پہلاں گروپ دی کنجی",
@@ -2084,6 +2087,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "اگلی سکرین تہاڈے ڈیٹا بیس دا پاس ورڈ پڑھن جوگی شکل وچ وکھاندی اے، تے اک اجیہا بنڈل لکھ سکدی اے جیہدے وچ تہاڈی نجی کنجی ہوندی اے۔ جیہڑا وی سکرین یا فائل پڑھے، اوہنوں ایس اکاؤنٹ تک پوری رسائی مل جاندی اے۔",
   "The note stays only on this device": "ایہہ نوٹ صرف ایس ڈیوائس اُتے رہندا اے",
   "The old password is wrong.": "پراݨا پاس ورڈ غلط اے۔",
+  "The other members are hidden": "باقی ممبر لکے ہوئے نیں",
   "The password cannot be recovered": "پاس ورڈ بحال نہیں ہو سکدا",
   "The password doesn't fit": "پاس ورڈ نہیں ملدا",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "پاس ورڈ ایس کمپیوٹر دے سسٹم والے پاس ورڈ خانے وچ رکھیا جاندا اے، تے پروفائل چالو ہوݨ ویلے بغیر پچھے کھل جاندا اے۔ سانجھے کمپیوٹر اُتے ایہہ چالو نہ کرو۔",
@@ -2256,6 +2260,7 @@
   "This is your own key.": "ایہہ تہاڈی اپݨی کنجی اے۔",
   "This is your own link.": "ایہہ تہاڈا اپݨا لنک اے۔",
   "This key is blocked on this device. Sending the request lifts the block.": "ایہہ کنجی ایس ڈیوائس اُتے بلاک اے۔ درخواست گھلݨ نال بلاک ہٹ جاوے گا۔",
+  "This key is theirs in this group only and does not add them as a contact.": "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے تے ایہدے نال اوہ رابطہ نہیں بݨدے۔",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے تے ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے: ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔",
   "This link needs a newer version of Khandaq. Update the app.": "ایس لنک لئی Khandaq دا نواں ورژن لوڑیندا اے۔ ایپ اپ ڈیٹ کرو۔",
@@ -2840,6 +2845,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} نے نویاں چیٹاں لئی آپوں آپ مٹاؤ چالو رکھیا اے: {2}۔ ایتھے نویں سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔",
   "{1} has joined the group": "{1} گروپ وچ شامل ہو گئے",
   "{1} has left the group": "{1} گروپ چھڈ گئے",
+  "{1} hid the member list": "{1} نے ممبراں دی لسٹ لکائی",
   "{1} hours": {
    "one": "{1} گھنٹہ",
    "other": "{1} گھنٹے"
@@ -2885,6 +2891,7 @@
   "{1} left": "{1} باقی",
   "{1} left the group": "{1} گروپ چھڈ گئے",
   "{1} left the group ({2})": "{1} گروپ چھڈ گئے ({2})",
+  "{1} made the member list visible": "{1} نے ممبراں دی لسٹ وکھائی",
   "{1} members": {
    "one": "{1} ممبر",
    "other": "{1} ممبر"

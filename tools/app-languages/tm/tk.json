@@ -906,6 +906,7 @@
   "Hide password": "Paroly gizle",
   "Hide the ID": "ID-ni gizle",
   "Hide the marks": "Belgileri gizle",
+  "Hide the member list": "Agzalaryň sanawyny gizle",
   "Hide the window on minimize": "Kiçeldilende penjiräni gizlemek",
   "Hide their messages": "Onuň habarlaryny gizle",
   "Hide until the next start": "Indiki açylyşa çenli gizle",
@@ -1204,6 +1205,7 @@
   "Members this device has seen: {1}": "Bu enjamyň gören agzalary: {1}",
   "Members to mention": "Kimi agzamaly",
   "Members whose messages you hide from a group's dossier appear here.": "Habarlaryny toparyň kartoçkasyndan gizlän agzalaryňyz şu ýerde görünýär.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Agzalar sanawda diňe esaslandyryjyny we moderatorlary görer. Köne wersiýaly ýa-da başga programmaly agzalar henizem hemmäni görer. Onlaýn hiç bir esaslandyryjy ýa-da moderator ýok wagty täze agzalar sanawy görüp biler.",
   "Mentioned you:": "Sizi agzady:",
   "Mentions this member in the message": "Bu agzanyň adyny habara goşýar",
   "Mentions you": "Sizi agzaýar",
@@ -2056,6 +2058,7 @@
   "The group is not connected right now. Try again once it is.": "Topar häzir birikmedik. Birikenden soň täzeden synanyşyň.",
   "The group is not connected yet. Retry in a moment": "Topar entek birikmedi. Biraz soňra täzeden synanyşyň",
   "The group is not connected. You can change its photo once it connects.": "Topar birikmedik. Birikenden soň onuň suratyny üýtgedip bilersiňiz.",
+  "The group is not connected. You can change this once it connects.": "Topar birikmedik. Birikenden soň muny üýtgedip bilersiňiz.",
   "The group is now by invitation only": "Topara indi diňe çakylyk boýunça goşulyp bolýar",
   "The group is now open to anyone with its key": "Topar indi açary bolan her kim üçin açyk",
   "The group key first": "Ilki toparyň açary",
@@ -2099,6 +2102,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Indiki ekran maglumat bazaňyzyň parolyny okalýan görnüşde görkezýär we gizlin açaryňyzy öz içine alýan toplumy ýazyp bilýär. Ekrany ýa-da faýly okan islendik adam bu hasaba doly girip bilýär.",
   "The note stays only on this device": "Bellik diňe bu enjamda galýar",
   "The old password is wrong.": "Köne parol nädogry.",
+  "The other members are hidden": "Beýleki agzalar gizlenen",
   "The password cannot be recovered": "Paroly dikeldip bolmaýar",
   "The password doesn't fit": "Parol gabat gelmeýär",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Parol bu kompýuteriň ulgam açar ammarynda saklanýar we programma açylanda profil soralmazdan açylýar. Umumy kompýuterde muny açmaň.",
@@ -2271,6 +2275,7 @@
   "This is your own key.": "Bu siziň öz açaryňyz.",
   "This is your own link.": "Bu siziň öz salgyňyz.",
   "This key is blocked on this device. Sending the request lifts the block.": "Bu açar bu enjamda petiklenen. Haýyş iberseňiz, petik aýrylar.",
+  "This key is theirs in this group only and does not add them as a contact.": "Bu açar onuňky diňe şu toparda we ony kontakt hökmünde goşmaýar.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Bu açar onuňky diňe şu toparda we ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu salgy üçin Khandaq-yň has täze wersiýasy gerek. Programmany täzeläň.",
@@ -2851,6 +2856,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} täze çatlar üçin awtomatik pozmagy açdy: bu ýerdäki täze habarlar iberilenden {2} geçende pozulýar.",
   "{1} has joined the group": "{1} topara goşuldy",
   "{1} has left the group": "{1} topardan çykdy",
+  "{1} hid the member list": "{1} agzalaryň sanawyny gizledi",
   "{1} hours": {
    "one": "{1} sagat",
    "other": "{1} sagat"
@@ -2896,6 +2902,7 @@
   "{1} left": "{1} galdy",
   "{1} left the group": "{1} topardan çykdy",
   "{1} left the group ({2})": "{1} topardan çykdy ({2})",
+  "{1} made the member list visible": "{1} agzalaryň sanawyny görünýän etdi",
   "{1} members": {
    "one": "{1} agza",
    "other": "{1} agza"

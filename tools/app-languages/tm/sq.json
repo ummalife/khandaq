@@ -916,6 +916,7 @@
   "Hide password": "Fshih fjalëkalimin",
   "Hide the ID": "Fshih ID-në",
   "Hide the marks": "Fshihi shenjat",
+  "Hide the member list": "Fshih listën e anëtarëve",
   "Hide the window on minimize": "Fshih dritaren kur minimizohet",
   "Hide their messages": "Fshih mesazhet e këtij anëtari",
   "Hide until the next start": "Fshihe deri në nisjen e ardhshme",
@@ -1215,6 +1216,7 @@
   "Members this device has seen: {1}": "Anëtarë që ka parë kjo pajisje: {1}",
   "Members to mention": "Anëtarë për t’u përmendur",
   "Members whose messages you hide from a group's dossier appear here.": "Këtu shfaqen anëtarët, mesazhet e të cilëve i fshihni nga kartela e një grupi.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Anëtarët do të shohin në listë vetëm themeluesin dhe moderatorët. Anëtarët me një version më të vjetër ose me një aplikacion tjetër do të vazhdojnë të shohin të gjithë. Anëtarët e rinj mund ta shohin listën për sa kohë që asnjë themelues ose moderator nuk është në linjë.",
   "Mentioned you:": "Ju përmendi:",
   "Mentions this member in the message": "E përmend këtë anëtar në mesazh",
   "Mentions you": "Ju përmend",
@@ -2066,6 +2068,7 @@
   "The group is not connected right now. Try again once it is.": "Grupi nuk është i lidhur tani. Provoni sërish kur të lidhet.",
   "The group is not connected yet. Retry in a moment": "Grupi ende nuk është lidhur. Provoni sërish pas pak",
   "The group is not connected. You can change its photo once it connects.": "Grupi nuk është i lidhur. Mund ta ndryshoni foton kur të lidhet.",
+  "The group is not connected. You can change this once it connects.": "Grupi nuk është i lidhur. Mund ta ndryshoni këtë kur të lidhet.",
   "The group is now by invitation only": "Tani në grup hyhet vetëm me ftesë",
   "The group is now open to anyone with its key": "Grupi tani është i hapur për këdo që ka çelësin e tij",
   "The group key first": "Më parë çelësi i grupit",
@@ -2109,6 +2112,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Ekrani tjetër e shfaq fjalëkalimin e bazës së të dhënave në formë të lexueshme dhe mund të shkruajë një paketë që përmban çelësin tuaj privat. Kushdo që lexon ekranin ose skedarin merr qasje të plotë në këtë llogari.",
   "The note stays only on this device": "Shënimi mbetet vetëm në këtë pajisje",
   "The old password is wrong.": "Fjalëkalimi i vjetër është i gabuar.",
+  "The other members are hidden": "Anëtarët e tjerë janë të fshehur",
   "The password cannot be recovered": "Fjalëkalimi nuk mund të rikuperohet",
   "The password doesn't fit": "Fjalëkalimi nuk u pranua",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Fjalëkalimi ruhet në ruajtësin e kredencialeve të sistemit të këtij kompjuteri, dhe profili hapet gjatë nisjes pa pyetur. Mos e aktivizoni këtë në një kompjuter të përbashkët.",
@@ -2281,6 +2285,7 @@
   "This is your own key.": "Ky është çelësi juaj.",
   "This is your own link.": "Kjo është lidhja juaj.",
   "This key is blocked on this device. Sending the request lifts the block.": "Ky çelës është bllokuar në këtë pajisje. Dërgimi i kërkesës e heq bllokimin.",
+  "This key is theirs in this group only and does not add them as a contact.": "Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.",
   "This link needs a newer version of Khandaq. Update the app.": "Kjo lidhje kërkon një version më të ri të Khandaq. Përditësoni aplikacionin.",
@@ -2859,6 +2864,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ka aktivizuar fshirjen automatike për bisedat e reja: {2}. Mesazhet e reja këtu fshihen pas kësaj kohe nga dërgimi.",
   "{1} has joined the group": "{1} u bashkua me grupin",
   "{1} has left the group": "{1} doli nga grupi",
+  "{1} hid the member list": "{1} fshehu listën e anëtarëve",
   "{1} hours": {
    "one": "{1} orë",
    "other": "{1} orë"
@@ -2904,6 +2910,7 @@
   "{1} left": "Mbeten {1}",
   "{1} left the group": "{1} doli nga grupi",
   "{1} left the group ({2})": "{1} doli nga grupi ({2})",
+  "{1} made the member list visible": "{1} e bëri të dukshme listën e anëtarëve",
   "{1} members": {
    "one": "{1} anëtar",
    "other": "{1} anëtarë"

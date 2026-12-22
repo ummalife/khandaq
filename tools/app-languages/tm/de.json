@@ -956,6 +956,7 @@
   "Hide password": "Passwort ausblenden",
   "Hide the ID": "ID ausblenden",
   "Hide the marks": "Zeichen ausblenden",
+  "Hide the member list": "Mitgliederliste ausblenden",
   "Hide the window on minimize": "Fenster beim Minimieren ausblenden",
   "Hide their messages": "Nachrichten ausblenden",
   "Hide until the next start": "Bis zum nächsten Start ausblenden",
@@ -1254,6 +1255,7 @@
   "Members this device has seen: {1}": "Mitglieder, die dieses Gerät gesehen hat: {1}",
   "Members to mention": "Mitglieder zum Erwähnen",
   "Members whose messages you hide from a group's dossier appear here.": "Mitglieder, deren Nachrichten Sie im Dossier einer Gruppe ausblenden, erscheinen hier.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Mitglieder sehen in der Liste nur den Gründer und die Moderatoren. Mitglieder mit einer älteren Version oder einer anderen App sehen weiterhin alle. Neue Mitglieder sehen die Liste möglicherweise, solange kein Gründer und kein Moderator online ist.",
   "Mentioned you:": "Hat Sie erwähnt:",
   "Mentions this member in the message": "Erwähnt dieses Mitglied in der Nachricht",
   "Mentions you": "Erwähnt Sie",
@@ -2095,6 +2097,7 @@
   "The group is not connected right now. Try again once it is.": "Die Gruppe ist gerade nicht verbunden. Versuchen Sie es erneut, sobald sie es ist.",
   "The group is not connected yet. Retry in a moment": "Die Gruppe ist noch nicht verbunden. Versuchen Sie es gleich erneut",
   "The group is not connected. You can change its photo once it connects.": "Die Gruppe ist nicht verbunden. Sie können ihr Foto ändern, sobald sie verbunden ist.",
+  "The group is not connected. You can change this once it connects.": "Die Gruppe ist nicht verbunden. Sie können das ändern, sobald sie verbunden ist.",
   "The group is now by invitation only": "Die Gruppe ist jetzt nur mit Einladung zugänglich",
   "The group is now open to anyone with its key": "Die Gruppe ist jetzt offen für alle mit ihrem Schlüssel",
   "The group key first": "Zuerst der Gruppenschlüssel",
@@ -2138,6 +2141,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Der nächste Bildschirm zeigt Ihr Datenbankpasswort lesbar an und kann ein Paket schreiben, das Ihren privaten Schlüssel enthält. Wer den Bildschirm oder die Datei liest, erhält vollen Zugriff auf dieses Konto.",
   "The note stays only on this device": "Die Notiz bleibt nur auf diesem Gerät",
   "The old password is wrong.": "Das alte Passwort ist falsch.",
+  "The other members are hidden": "Die anderen Mitglieder sind ausgeblendet",
   "The password cannot be recovered": "Das Passwort lässt sich nicht wiederherstellen",
   "The password doesn't fit": "Das Passwort passt nicht",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Das Passwort wird im Anmeldedatenspeicher des Systems auf diesem Computer gespeichert, und das Profil öffnet sich beim Start ohne Nachfrage. Schalten Sie das auf einem gemeinsam genutzten Computer nicht ein.",
@@ -2310,6 +2314,7 @@
   "This is your own key.": "Das ist Ihr eigener Schlüssel.",
   "This is your own link.": "Das ist Ihr eigener Link.",
   "This key is blocked on this device. Sending the request lifts the block.": "Dieser Schlüssel ist auf diesem Gerät blockiert. Wenn Sie die Anfrage senden, wird die Blockierung aufgehoben.",
+  "This key is theirs in this group only and does not add them as a contact.": "Dieser Schlüssel gehört der Person nur in dieser Gruppe und fügt sie nicht als Kontakt hinzu.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Dieser Schlüssel gehört der Person nur in dieser Gruppe und fügt sie nicht als Kontakt hinzu. Verwenden Sie „Zu Kontakten hinzufügen“.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Dieser Schlüssel gehört der Person nur in dieser Gruppe: Er fügt sie nicht als Kontakt hinzu. Verwenden Sie „Zu Kontakten hinzufügen“.",
   "This link needs a newer version of Khandaq. Update the app.": "Für diesen Link ist eine neuere Version von Khandaq nötig. Aktualisieren Sie die App.",
@@ -2896,6 +2901,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} hat automatisches Löschen für neue Chats eingeschaltet: Neue Nachrichten werden hier {2} nach dem Senden gelöscht.",
   "{1} has joined the group": "{1} ist der Gruppe beigetreten",
   "{1} has left the group": "{1} hat die Gruppe verlassen",
+  "{1} hid the member list": "{1} hat die Mitgliederliste ausgeblendet",
   "{1} hours": {
    "one": "{1} Stunde",
    "other": "{1} Stunden"
@@ -2941,6 +2947,7 @@
   "{1} left": "noch {1}",
   "{1} left the group": "{1} hat die Gruppe verlassen",
   "{1} left the group ({2})": "{1} hat die Gruppe verlassen ({2})",
+  "{1} made the member list visible": "{1} hat die Mitgliederliste sichtbar gemacht",
   "{1} members": {
    "one": "{1} Mitglied",
    "other": "{1} Mitglieder"

@@ -905,6 +905,7 @@
   "Hide password": "पासवर्ड छिपाएँ",
   "Hide the ID": "ID छिपाएँ",
   "Hide the marks": "चिह्न छिपाएँ",
+  "Hide the member list": "सदस्य सूची छिपाएँ",
   "Hide the window on minimize": "मिनिमाइज़ करने पर विंडो छिपाएँ",
   "Hide their messages": "उनके मैसेज छिपाएँ",
   "Hide until the next start": "अगली बार शुरू होने तक छिपाएँ",
@@ -1205,6 +1206,7 @@
   "Members this device has seen: {1}": "इस डिवाइस ने जितने सदस्य देखे हैं: {1}",
   "Members to mention": "किसे मेंशन करें",
   "Members whose messages you hide from a group's dossier appear here.": "किसी ग्रुप के जानकारी पैनल से आप जिन सदस्यों के मैसेज छिपाते हैं, वे यहाँ दिखते हैं।",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "सदस्यों को सूची में सिर्फ़ संस्थापक और मॉडरेटर दिखेंगे। पुराने वर्शन या दूसरे ऐप वाले सदस्यों को फिर भी सभी दिखेंगे। जब तक कोई संस्थापक या मॉडरेटर ऑनलाइन न हो, नए सदस्यों को सूची दिख सकती है।",
   "Mentioned you:": "आपको मेंशन किया:",
   "Mentions this member in the message": "मैसेज में इस सदस्य को मेंशन करता है",
   "Mentions you": "आपको मेंशन करता है",
@@ -2057,6 +2059,7 @@
   "The group is not connected right now. Try again once it is.": "ग्रुप अभी कनेक्ट नहीं है। कनेक्ट होने पर फिर से कोशिश करें।",
   "The group is not connected yet. Retry in a moment": "ग्रुप अभी कनेक्ट नहीं हुआ है। थोड़ी देर में फिर से कोशिश करें",
   "The group is not connected. You can change its photo once it connects.": "ग्रुप कनेक्ट नहीं है। कनेक्ट होने पर आप इसकी फ़ोटो बदल सकते हैं।",
+  "The group is not connected. You can change this once it connects.": "ग्रुप कनेक्ट नहीं है। कनेक्ट होने पर आप इसे बदल सकते हैं।",
   "The group is now by invitation only": "अब ग्रुप में सिर्फ़ आमंत्रण से जुड़ा जा सकता है",
   "The group is now open to anyone with its key": "अब ग्रुप इसकी कुंजी वाले हर किसी के लिए खुला है",
   "The group key first": "पहले ग्रुप की कुंजी",
@@ -2100,6 +2103,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "अगली स्क्रीन आपके डेटाबेस का पासवर्ड पढ़ने लायक रूप में दिखाती है, और ऐसा बंडल लिख सकती है जिसमें आपकी निजी कुंजी होती है। जो भी स्क्रीन या फ़ाइल पढ़ेगा, उसे इस अकाउंट तक पूरी पहुँच मिल जाएगी।",
   "The note stays only on this device": "यह नोट सिर्फ़ इस डिवाइस पर रहेगा",
   "The old password is wrong.": "पुराना पासवर्ड ग़लत है।",
+  "The other members are hidden": "बाकी सदस्य छिपे हुए हैं",
   "The password cannot be recovered": "पासवर्ड वापस नहीं पाया जा सकता",
   "The password doesn't fit": "पासवर्ड मेल नहीं खाता",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "पासवर्ड इस कंप्यूटर के सिस्टम क्रेडेंशियल स्टोर में रखा जाता है, और प्रोफ़ाइल शुरू होते ही बिना पूछे खुलती है। साझा कंप्यूटर पर इसे चालू न करें।",
@@ -2272,6 +2276,7 @@
   "This is your own key.": "यह आपकी अपनी कुंजी है।",
   "This is your own link.": "यह आपका अपना लिंक है।",
   "This key is blocked on this device. Sending the request lifts the block.": "यह कुंजी इस डिवाइस पर ब्लॉक है। अनुरोध भेजने से ब्लॉक हट जाएगा।",
+  "This key is theirs in this group only and does not add them as a contact.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है और इससे वे संपर्क के रूप में नहीं जुड़ते।",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है और इससे वे संपर्क के रूप में नहीं जुड़ते। “संपर्कों में जोड़ें” इस्तेमाल करें।",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है: इससे वे संपर्क के रूप में नहीं जुड़ते। “संपर्कों में जोड़ें” इस्तेमाल करें।",
   "This link needs a newer version of Khandaq. Update the app.": "इस लिंक के लिए Khandaq का नया वर्शन चाहिए। ऐप अपडेट करें।",
@@ -2853,6 +2858,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} ने नई चैट के लिए ऑटो-डिलीट चालू रखा है: {2}। यहाँ नए मैसेज भेजे जाने के इतने समय बाद डिलीट हो जाते हैं।",
   "{1} has joined the group": "{1} ने ग्रुप जॉइन किया",
   "{1} has left the group": "{1} ने ग्रुप छोड़ दिया",
+  "{1} hid the member list": "{1} ने सदस्य सूची छिपाई",
   "{1} hours": {
    "one": "{1} घंटा",
    "other": "{1} घंटे"
@@ -2898,6 +2904,7 @@
   "{1} left": "{1} बाक़ी",
   "{1} left the group": "{1} ने ग्रुप छोड़ दिया",
   "{1} left the group ({2})": "{1} ने ग्रुप छोड़ दिया ({2})",
+  "{1} made the member list visible": "{1} ने सदस्य सूची दिखाई",
   "{1} members": {
    "one": "{1} सदस्य",
    "other": "{1} सदस्य"

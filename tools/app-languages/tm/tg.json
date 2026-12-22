@@ -877,6 +877,7 @@
   "Hide password": "Пинҳон кардани парол",
   "Hide the ID": "Пинҳон кардани ID",
   "Hide the marks": "Пинҳон кардани аломатҳо",
+  "Hide the member list": "Пинҳон кардани рӯйхати аъзоён",
   "Hide the window on minimize": "Ҳангоми хурд кардан пинҳон кардани равзана",
   "Hide their messages": "Пинҳон кардани паёмҳои ӯ",
   "Hide until the next start": "То оғози навбатӣ пинҳон кардан",
@@ -1174,6 +1175,7 @@
   "Members this device has seen: {1}": "Аъзоёне, ки ин дастгоҳ дидааст: {1}",
   "Members to mention": "Аъзоён барои ёдоварӣ",
   "Members whose messages you hide from a group's dossier appear here.": "Аъзоёне, ки шумо паёмҳояшонро аз маълумотномаи гурӯҳ пинҳон мекунед, дар ин ҷо пайдо мешаванд.",
+  "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.": "Аъзоён дар рӯйхат танҳо асосгузор ва модераторҳоро мебинанд. Аъзоёне, ки версияи кӯҳна ё барномаи дигар доранд, ҳамоно ҳамаро мебинанд. То даме ки ягон асосгузор ё модератор дар шабака набошад, аъзоёни нав метавонанд рӯйхатро бинанд.",
   "Mentioned you:": "Шуморо ёдовар шуд:",
   "Mentions this member in the message": "Ин аъзоро дар паём ёдовар мешавад",
   "Mentions you": "Шуморо ёдовар мешавад",
@@ -2029,6 +2031,7 @@
   "The group is not connected right now. Try again once it is.": "Гурӯҳ ҳоло пайваст нест. Вақте ки пайваст шавад, боз кӯшиш кунед.",
   "The group is not connected yet. Retry in a moment": "Гурӯҳ ҳанӯз пайваст нашудааст. Пас аз лаҳзае такрор кунед",
   "The group is not connected. You can change its photo once it connects.": "Гурӯҳ пайваст нест. Вақте пайваст шавад, акси онро иваз карда метавонед.",
+  "The group is not connected. You can change this once it connects.": "Гурӯҳ пайваст нест. Вақте пайваст шавад, инро иваз карда метавонед.",
   "The group is now by invitation only": "Акнун гурӯҳ танҳо бо даъватнома аст",
   "The group is now open to anyone with its key": "Акнун гурӯҳ барои ҳар касе, ки калиди онро дорад, кушода аст",
   "The group key first": "Аввал калиди гурӯҳ",
@@ -2072,6 +2075,7 @@
   "The next screen shows your database password in readable form, and can write a bundle that contains your private key. Anyone reading the screen or the file gets full access to this account.": "Экрани навбатӣ пароли пойгоҳи додаҳои шуморо дар шакли хондашаванда нишон медиҳад ва метавонад бастаеро нависад, ки калиди махфии шуморо дар бар мегирад. Ҳар касе, ки экран ё файлро хонад, ба ин ҳисоб дастрасии пурра пайдо мекунад.",
   "The note stays only on this device": "Ин қайд танҳо дар ҳамин дастгоҳ мемонад",
   "The old password is wrong.": "Пароли кӯҳна нодуруст аст.",
+  "The other members are hidden": "Аъзоёни дигар пинҳон шудаанд",
   "The password cannot be recovered": "Паролро барқарор кардан ғайриимкон аст",
   "The password doesn't fit": "Парол мувофиқ нест",
   "The password is kept in this computer's system credential store, and the profile opens at start without asking. Do not turn this on on a shared computer.": "Парол дар анбори маълумоти воридшавии системаи ин компютер нигоҳ дошта мешавад ва профил ҳангоми оғоз бе пурсиш кушода мешавад. Дар компютери муштарак инро фаъол накунед.",
@@ -2244,6 +2248,7 @@
   "This is your own key.": "Ин калиди худи шумост.",
   "This is your own link.": "Ин пайванди худи шумост.",
   "This key is blocked on this device. Sending the request lifts the block.": "Ин калид дар ин дастгоҳ манъ шудааст. Фиристодани дархост манъро бекор мекунад.",
+  "This key is theirs in this group only and does not add them as a contact.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.",
   "This link needs a newer version of Khandaq. Update the app.": "Барои ин пайванд версияи навтари Khandaq лозим аст. Барномаро навсозӣ кунед.",
@@ -2809,6 +2814,7 @@
   "{1} has auto-delete on for new chats: new messages here are deleted {2} after they are sent.": "{1} нест кардани худкорро барои чатҳои нав фаъол кардааст: паёмҳои нав дар ин ҷо {2} пас аз фиристодан нест мешаванд.",
   "{1} has joined the group": "{1} ба гурӯҳ ҳамроҳ шуд",
   "{1} has left the group": "{1} аз гурӯҳ баромад",
+  "{1} hid the member list": "{1} рӯйхати аъзоёнро пинҳон кард",
   "{1} hours": {
    "other": "{1} соат"
   },
@@ -2851,6 +2857,7 @@
   "{1} left": "{1} боқӣ монд",
   "{1} left the group": "{1} аз гурӯҳ баромад",
   "{1} left the group ({2})": "{1} аз гурӯҳ баромад ({2})",
+  "{1} made the member list visible": "{1} рӯйхати аъзоёнро намоён кард",
   "{1} members": {
    "other": "{1} аъзо"
   },

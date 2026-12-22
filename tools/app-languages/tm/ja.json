@@ -2378,6 +2378,7 @@
   "Video call": "ビデオ通話",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "ビデオ通話の映像を、Khandaqではなくスマートフォンのビデオチップでエンコードします。バッテリーを節約できますが、一部のスマートフォンでは映像が乱れます。",
   "Video device": "ビデオデバイス",
+  "Video downloaded": "動画をダウンロードしました",
   "Video is too long (max 10 minutes).": "動画が長すぎます（最大10分）。",
   "Video message": "ビデオメッセージ",
   "Video message, {1}": "ビデオメッセージ、{1}",

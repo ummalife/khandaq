@@ -2119,6 +2119,9 @@
 
 "air_file_waits_connection" = "Xiriirka ayuu sugayaa";
 
+/* KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): what a screen reader hears, after what it is saying, when a video the person asked for is all here and its bubble is on the screen. */
+"air_file_video_downloaded" = "Fiidiyowga waa la soo dejiyay";
+
 "air_size_bytes_format" = "%@ B";
 
 "air_size_kb_format" = "%@ KB";

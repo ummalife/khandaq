@@ -2430,6 +2430,7 @@
   "Video call": "Відеодзвінок",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "Відеодзвінки кодує власний відеочип телефона, а не Khandaq. Це заощаджує заряд, але на деяких телефонах зображення розсипається.",
   "Video device": "Відеопристрій",
+  "Video downloaded": "Відео завантажено",
   "Video is too long (max 10 minutes).": "Відео задовге (максимум 10 хвилин).",
   "Video message": "Відеоповідомлення",
   "Video message, {1}": "Відеоповідомлення, {1}",

@@ -2398,6 +2398,7 @@
   "Video call": "Бейне қоңырау",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "Бейне қоңыраулар Khandaq-тың орнына телефонның өз бейне чипімен кодталады. Бұл батареяны үнемдейді, бірақ кейбір телефондарда сурет бұзылады.",
   "Video device": "Бейне құрылғысы",
+  "Video downloaded": "Бейне жүктеп алынды",
   "Video is too long (max 10 minutes).": "Бейне тым ұзын (ең көбі 10 минут).",
   "Video message": "Бейне хабар",
   "Video message, {1}": "Бейне хабар, {1}",

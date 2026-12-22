@@ -81,6 +81,9 @@ class ChatGroupController: PortraitChatController {
     lazy var absenceMark = AirAbsenceMark(host: self)
     /// KHANDAQ (02.12.2026, inbox #104): the group is on screen, from viewDidAppear to viewWillDisappear.
     fileprivate var isConversationOnScreen = false
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the videos of members asked for before their bytes; a screen reader
+    /// hears when one is all here, while its bubble is on the screen. None opens by itself.
+    fileprivate let videosAskedFor = TheirVideosAskedFor()
     var visibleMessages: Int
     fileprivate var showsSystemMessages: Bool
     /// KHANDAQ (GRP-09): the members whose rows the log leaves out now (AirHiddenMembers).
@@ -709,6 +712,9 @@ class ChatGroupController: PortraitChatController {
         guard mayHear() else {
             return
         }
+        // KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a video asked for that came while the group was away is not
+        // said later.
+        videosAskedFor.shownAgain(submanagerObjects)
         reloadMessagesIfNeeded()
         updateGroupInfoBarButton()
         startIncomingVideoMonitoring()
@@ -1859,6 +1865,8 @@ extension ChatGroupController: UITableViewDelegate {
         // KHANDAQ (02.12.2026, inbox #104): what came while the group was off the screen, or comes while what was
         // missed may, takes the line.
         absenceMark.messagesChanged()
+        // KHANDAQ (35b): last of all, a video asked for that is all here now is said to be.
+        videosAskedFor.heard(submanagerObjects) { bubbleIsOnScreen($0) }
     }
 
     /// KHANDAQ (owner, 01.12.2026, bubbles): the newest message of `change` comes in, while the end of the log is in view.
@@ -2619,6 +2627,12 @@ private extension ChatGroupController {
             if let box = LargeFileRules.boxBeforeShape(of: kind) {
                 model.placeholder = kind
                 model.previewSize = box
+                // KHANDAQ (35b, section 11.1): a video asked for is said to be here once it is.
+                if kind == .video {
+                    model.askedForHandle = { [weak self] in
+                        self?.videosAskedFor.add(message)
+                    }
+                }
                 // In Khandaq Community nothing of a file of another member shows before its tap (held or gone).
                 let waitsForTap = model.showsOnTap || KhandaqCommunity.fileHold(of: message, in: chat).hidesTransfer
                 dressBeforeBytes(model, kind: kind, fileId: file.groupMsgIdHashHex, posterShown: !waitsForTap)
@@ -2648,6 +2662,20 @@ private extension ChatGroupController {
         }
         KhandaqCommunity.take(message)
         tableView.reloadVisibleRowsKeepingSelection()
+    }
+
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the bubble of `message` stands on the screen: the group is in
+    /// front with nothing over it, and the row of the message in view.
+    func bubbleIsOnScreen(_ message: OCTMessageAbstract) -> Bool {
+        guard managersAreThere, isConversationOnScreen, let window = view.window, let tableView = tableView,
+              UIApplication.shared.applicationState != .background,
+              presentedViewController == nil, window.rootViewController?.presentedViewController == nil,
+              !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return false
+        }
+        return (tableView.indexPathsForVisibleRows ?? []).contains {
+            messageEntryIfPresent(atDisplayIndex: $0.row)?.message.uniqueIdentifier == id
+        }
     }
 
     func presentFilePreview(for message: OCTMessageAbstract) {
@@ -3046,6 +3074,9 @@ private extension ChatGroupController {
             if let pixelSize = mediaPixelSize(forFileAt: file, isVideo: true) {
                 fileCell?.loadingView.setPreviewSize(pixelSize)
             }
+            // KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): Play on its plate at once, over its frame once it is
+            // read, and alone where none can be; the tap opens the player either way.
+            fileCell?.setVideoPlayOverlay()
 
             if let preview = ChatFileMediaLoader.cachedPreview(for: file) {
                 applyInlinePreview(preview.image, durationText: preview.durationText, isVideo: true, to: cell)

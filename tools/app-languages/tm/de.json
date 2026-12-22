@@ -2432,6 +2432,7 @@
   "Video call": "Videoanruf",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "Videoanrufe werden vom eigenen Video-Chip des Smartphones statt von Khandaq kodiert. Das spart Akku, aber auf manchen Smartphones zerfällt das Bild.",
   "Video device": "Videogerät",
+  "Video downloaded": "Video heruntergeladen",
   "Video is too long (max 10 minutes).": "Das Video ist zu lang (max. 10 Minuten).",
   "Video message": "Videonachricht",
   "Video message, {1}": "Videonachricht, {1}",

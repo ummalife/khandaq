@@ -2379,6 +2379,7 @@
   "Video call": "سىنلىق چاقىرىق",
   "Video calls are encoded by the phone's own video chip instead of by Khandaq. That saves battery, but on some phones the picture breaks up.": "سىنلىق چاقىرىقلار Khandaq ئەمەس، تېلېفوننىڭ ئۆز سىن ئۆزەكچىسى تەرىپىدىن كودلىنىدۇ. بۇ باتارېيەنى تېجەيدۇ، ئەمما بەزى تېلېفونلاردا رەسىم بۇزۇلىدۇ.",
   "Video device": "سىن ئۈسكۈنىسى",
+  "Video downloaded": "سىن چۈشۈرۈلدى",
   "Video is too long (max 10 minutes).": "سىن بەك ئۇزۇن (ئەڭ كۆپ 10 مىنۇت).",
   "Video message": "سىنلىق ئۇچۇر",
   "Video message, {1}": "سىنلىق ئۇچۇر، {1}",

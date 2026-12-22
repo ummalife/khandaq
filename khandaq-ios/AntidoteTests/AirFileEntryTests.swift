@@ -1194,11 +1194,33 @@ class ChatFileMediaLoaderTests: XCTestCase {
         XCTAssertNil(ChatFileMediaLoader.downsampledImage(at: url.path, maxPixelSide: 540))
     }
 
-    /// An H.264 video of `seconds`, ten frames a second, each a shade of its own.
+    /// An H.264 video of `seconds`, ten frames a second, each a shade of its own: black first, then lighter.
     private func video(seconds: Int) throws -> String {
-        let url = directory.appendingPathComponent("clip.mp4")
-        let width = 128
-        let height = 96
+        return try video(seconds: seconds, named: "clip.mp4", width: 128, height: 96) { pixels, frame in
+            if let base = CVPixelBufferGetBaseAddress(pixels) {
+                memset(base, Int32(frame * 8 % 256), CVPixelBufferGetDataSize(pixels))
+            }
+        }
+    }
+
+    /// KHANDAQ (35b): an H.264 video of `seconds`, ten frames a second, each the picture `frame` draws for its number.
+    private func video(seconds: Int, named name: String, frame: (Int) -> CGImage) throws -> String {
+        let width = ChatFileMediaLoaderTests.frameWidth
+        let height = ChatFileMediaLoaderTests.frameHeight
+        return try video(seconds: seconds, named: name, width: width, height: height) { pixels, index in
+            let canvas = CGContext(data: CVPixelBufferGetBaseAddress(pixels), width: width, height: height,
+                                   bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixels),
+                                   space: CGColorSpaceCreateDeviceRGB(),
+                                   bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)
+            canvas?.draw(frame(index), in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+    }
+
+    /// An H.264 video of `seconds` and `width` by `height` pixels, ten frames a second, each painted by `paint` into its
+    /// BGRA buffer, locked, with the number of the frame.
+    private func video(seconds: Int, named name: String, width: Int, height: Int,
+                       paint: (CVPixelBuffer, Int) -> Void) throws -> String {
+        let url = directory.appendingPathComponent(name)
         let fps: Int32 = 10
         let writer = try AVAssetWriter(outputURL: url, fileType: AVFileType.mp4)
         let input = AVAssetWriterInput(mediaType: AVMediaType.video, outputSettings: [
@@ -1226,9 +1248,7 @@ class ChatFileMediaLoaderTests: XCTestCase {
                 break
             }
             CVPixelBufferLockBaseAddress(pixels, [])
-            if let base = CVPixelBufferGetBaseAddress(pixels) {
-                memset(base, Int32(frame * 8 % 256), CVPixelBufferGetDataSize(pixels))
-            }
+            paint(pixels, frame)
             CVPixelBufferUnlockBaseAddress(pixels, [])
             XCTAssertTrue(adaptor.append(pixels, withPresentationTime: CMTimeMake(Int64(frame), fps)))
         }
@@ -1286,6 +1306,300 @@ class ChatFileMediaLoaderTests: XCTestCase {
         XCTAssertEqual(ChatFileMediaLoader.cachedPreview(for: path)?.durationText, "٠٠:٠٣")
         AppLanguage.set("en")
         XCTAssertEqual(ChatFileMediaLoader.cachedPreview(for: path)?.durationText, "00:03")
+    }
+
+    // MARK: KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the picture of a video, past a frame of nearly one colour.
+
+    /// The frames below, as the generator reads them: no side over 360.
+    fileprivate static let frameWidth = 360
+    fileprivate static let frameHeight = 416
+
+    /// A frame drawn by `draw` on a canvas whose y counts from the bottom.
+    private static func frame(_ draw: (CGContext) -> Void) throws -> CGImage {
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let canvas = try XCTUnwrap(CGContext(data: nil, width: frameWidth, height: frameHeight, bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: space,
+                                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        draw(canvas)
+        return try XCTUnwrap(canvas.makeImage())
+    }
+
+    private static func fill(_ canvas: CGContext, _ red: Int, _ green: Int, _ blue: Int, _ area: CGRect) {
+        canvas.setFillColor(red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
+        canvas.fill(area)
+    }
+
+    /// A screen recording that opens on a page still loading, as the owner's video of 22.12.2026 did: the light ground of
+    /// the page, two grey lines where its text will stand, its scroll bar with the thumb along the right edge.
+    static func loadingPage() throws -> CGImage {
+        return try frame { canvas in
+            let width = CGFloat(frameWidth)
+            let height = CGFloat(frameHeight)
+            fill(canvas, 244, 244, 246, CGRect(x: 0, y: 0, width: width, height: height))
+            fill(canvas, 236, 236, 238, CGRect(x: 24, y: height - 52, width: 220, height: 12))
+            fill(canvas, 236, 236, 238, CGRect(x: 24, y: height - 76, width: 160, height: 12))
+            fill(canvas, 232, 232, 232, CGRect(x: width - 5, y: 0, width: 5, height: height))
+            fill(canvas, 206, 206, 206, CGRect(x: width - 5, y: height - 80, width: 5, height: 56))
+        }
+    }
+
+    /// A street at night: a dark sky over dark ground, three houses with lit windows, the moon and a lamp.
+    static func streetAtNight() throws -> CGImage {
+        return try frame { canvas in
+            let width = CGFloat(frameWidth)
+            let height = CGFloat(frameHeight)
+            let ground: CGFloat = 116
+            fill(canvas, 14, 16, 28, CGRect(x: 0, y: 0, width: width, height: height))
+            fill(canvas, 30, 27, 24, CGRect(x: 0, y: 0, width: width, height: ground))
+            for (left, side, tall) in [(20, 90, 170), (130, 100, 220), (250, 90, 150)] {
+                fill(canvas, 36, 36, 44, CGRect(x: left, y: Int(ground), width: side, height: tall))
+                for row in stride(from: Int(ground) + 20, to: Int(ground) + tall - 14, by: 28) {
+                    for column in stride(from: left + 12, to: left + side - 14, by: 24) where (column * 7 + row * 3) % 5 != 0 {
+                        fill(canvas, 240, 200, 120, CGRect(x: column, y: row, width: 10, height: 14))
+                    }
+                }
+            }
+            canvas.setFillColor(red: 226 / 255, green: 226 / 255, blue: 212 / 255, alpha: 1)
+            canvas.fillEllipse(in: CGRect(x: 282, y: height - 78, width: 36, height: 36))
+            fill(canvas, 80, 80, 80, CGRect(x: 118, y: ground, width: 4, height: 70))
+            canvas.setFillColor(red: 1, green: 236 / 255, blue: 170 / 255, alpha: 1)
+            canvas.fillEllipse(in: CGRect(x: 113, y: ground + 63, width: 14, height: 14))
+        }
+    }
+
+    /// An even sky with nothing in it, its blue a little deeper at the top than at the horizon.
+    static func evenSky() throws -> CGImage {
+        return try frame { canvas in
+            let top: [CGFloat] = [110, 160, 220]
+            let horizon: [CGFloat] = [160, 196, 234]
+            for row in 0..<frameHeight {
+                // Row 0 is the horizon: the canvas counts from the bottom.
+                let share = CGFloat(row) / CGFloat(frameHeight - 1)
+                canvas.setFillColor(red: (horizon[0] + (top[0] - horizon[0]) * share) / 255,
+                                    green: (horizon[1] + (top[1] - horizon[1]) * share) / 255,
+                                    blue: (horizon[2] + (top[2] - horizon[2]) * share) / 255, alpha: 1)
+                canvas.fill(CGRect(x: 0, y: row, width: frameWidth, height: 1))
+            }
+        }
+    }
+
+    /// The mean brightness of a picture, 0 to 255.
+    private func meanBrightness(of picture: CGImage) throws -> Double {
+        var pixels = [UInt8](repeating: 0, count: 8 * 8 * 4)
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let canvas = CGContext(data: buffer.baseAddress, width: 8, height: 8, bitsPerComponent: 8,
+                                         bytesPerRow: 32, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+                return false
+            }
+            canvas.interpolationQuality = .medium
+            canvas.draw(picture, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+            return true
+        }
+        XCTAssertTrue(drawn, "the picture is not drawn")
+        let values = stride(from: 0, to: pixels.count, by: 4).map {
+            0.299 * Double(pixels[$0]) + 0.587 * Double(pixels[$0 + 1]) + 0.114 * Double(pixels[$0 + 2])
+        }
+        return values.reduce(0, +) / Double(values.count)
+    }
+
+    /// The rule of section 11.1 in numbers: a frame is blank when the spread of its brightness is under 6 of 255. The
+    /// opening of the owner's video, a page still loading, is far under it; a street at night is far over it, dark as it
+    /// is; so is an even sky, whose blue deepens from the horizon up.
+    func testAFrameOfNearlyOneColourIsBlankAndADarkOrAnEvenPictureIsNot() throws {
+        XCTAssertEqual(ChatFileMediaLoader.blankSpread, 6)
+        XCTAssertEqual(ChatFileMediaLoader.blankSampleSide, 32)
+        let page = try ChatFileMediaLoaderTests.loadingPage()
+        let night = try ChatFileMediaLoaderTests.streetAtNight()
+        let sky = try ChatFileMediaLoaderTests.evenSky()
+        let pageSpread = try XCTUnwrap(ChatFileMediaLoader.brightnessSpread(of: page))
+        let nightSpread = try XCTUnwrap(ChatFileMediaLoader.brightnessSpread(of: night))
+        let skySpread = try XCTUnwrap(ChatFileMediaLoader.brightnessSpread(of: sky))
+        XCTAssertLessThan(pageSpread, 3, "a page still loading")
+        XCTAssertGreaterThan(nightSpread, 18, "a street at night")
+        XCTAssertGreaterThan(skySpread, 9, "an even sky")
+        XCTAssertTrue(ChatFileMediaLoader.isBlank(page), "a page still loading: \(pageSpread)")
+        XCTAssertFalse(ChatFileMediaLoader.isBlank(night), "a street at night: \(nightSpread)")
+        XCTAssertFalse(ChatFileMediaLoader.isBlank(sky), "an even sky: \(skySpread)")
+    }
+
+    /// Where the picture of a video is looked for: its first frame, the frame at 1 s, and its middle once it is over 2 s.
+    func testThePictureOfAVideoIsLookedForAtItsStartAtOneSecondAndInItsMiddle() {
+        XCTAssertEqual(ChatFileMediaLoader.frameTimes(seconds: nil), [0, 1])
+        XCTAssertEqual(ChatFileMediaLoader.frameTimes(seconds: 0.8), [0, 1])
+        XCTAssertEqual(ChatFileMediaLoader.frameTimes(seconds: 2), [0, 1])
+        XCTAssertEqual(ChatFileMediaLoader.frameTimes(seconds: 12), [0, 1, 6])
+    }
+
+    /// A video that opens on a page still loading, as the owner's did, shows the picture it comes to; it stood in the log
+    /// as a grey box.
+    func testAVideoThatOpensOnAPageStillLoadingShowsThePictureItComesTo() throws {
+        let page = try ChatFileMediaLoaderTests.loadingPage()
+        let night = try ChatFileMediaLoaderTests.streetAtNight()
+        // The page for its first second and a half, the street to the end of its 4 s.
+        let path = try video(seconds: 4, named: "recording.mp4") { $0 < 15 ? page : night }
+
+        let shown = try XCTUnwrap(preview(of: path), "the video has no picture")
+        let picture = try XCTUnwrap(shown.image.cgImage)
+        XCTAssertFalse(ChatFileMediaLoader.isBlank(picture), "the video shows the page it opens on")
+        XCTAssertLessThan(try meanBrightness(of: picture), 120, "the picture is not the street at night")
+        XCTAssertEqual(shown.durationText, String(timeInterval: 4))
+    }
+
+    /// A video of nearly one colour at each place looked at shows its first frame, as before: its picture is that colour.
+    func testAVideoOfOneColourShowsItsFirstFrame() throws {
+        let path = try video(seconds: 3)
+        let picture = try XCTUnwrap(preview(of: path)?.image.cgImage, "the video has no picture")
+        // Black at 0 s, a grey of 80 at 1 s, of 120 in its middle.
+        XCTAssertLessThan(try meanBrightness(of: picture), 40, "not its first frame")
+    }
+
+    /// A video no frame of which is read has no picture: its box shows the plate of a video with Play.
+    func testAVideoNoFrameOfWhichIsReadHasNoPicture() throws {
+        let url = directory.appendingPathComponent("no-picture.mp4")
+        try plainClipData().write(to: url)
+        XCTAssertNil(preview(of: url.path))
+    }
+}
+
+/// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the box of a photo or a video of theirs in the log. Its one mark in
+/// the middle says where the bytes are: what it is while it waits for a tap, the ring of the share that came while it
+/// comes, Download again once it stopped; Play on a video that is here, over its frame or on its plate. A tap on it
+/// starts the file, goes on with it or asks for it again, and never pauses, cancels or declines it; a video asked for so,
+/// or by the actions of its row, is one a screen reader hears of once it is here (TheirVideosAskedFor).
+final class TheirMediaBoxTests: XCTestCase {
+    private var calls: [String] = []
+
+    /// A photo or a video of theirs in `state`, as a chat fills it, each handle keeping its call.
+    private func theirs(_ kind: LargeFileRules.TheirFileKind, _ state: ChatGenericFileCellModel.State,
+                        progress: Float = 0, retry: Bool = true) -> ChatIncomingFileCellModel {
+        let model = ChatIncomingFileCellModel()
+        model.state = state
+        model.fileName = kind == .video ? "lesson.mp4" : "summit.jpg"
+        model.fileSizeBytes = 48_000_000
+        model.fileSize = AirByteSize.text(48_000_000, locale: Locale(identifier: "en_US"))
+        model.timeText = "9:41"
+        model.transferProgress = progress
+        if state == .done {
+            model.previewSize = CGSize(width: 1280, height: 720)
+        }
+        else {
+            model.placeholder = kind
+            model.previewSize = LargeFileRules.boxBeforeShape(of: kind)
+            if kind == .video {
+                model.askedForHandle = { [unowned self] in
+                    self.calls.append("asked for")
+                }
+            }
+        }
+        model.startLoadingHandle = { [unowned self] in
+            self.calls.append("accept")
+        }
+        model.cancelHandle = { [unowned self] in
+            self.calls.append("cancel")
+        }
+        model.pauseOrResumeHandle = { [unowned self] in
+            self.calls.append("pause or resume")
+        }
+        if retry {
+            model.retryHandle = { [unowned self] in
+                self.calls.append("again")
+            }
+        }
+        model.openHandle = { [unowned self] in
+            self.calls.append("open")
+        }
+        return model
+    }
+
+    private func cell(showing model: ChatGenericFileCellModel) -> ChatIncomingFileCell {
+        let cell = ChatIncomingFileCell()
+        cell.setupWithTheme(ThemeAppearance.resolvedTheme(), model: model)
+        cell.frame = CGRect(x: 0, y: 0, width: 320, height: 400)
+        cell.layoutIfNeeded()
+        return cell
+    }
+
+    func testTheMarkOfTheBoxSaysWhereItsBytesAreAndItsTapNeverStopsThem() {
+        let play = ChatGenericFileCell.playSymbol
+        let cases: [(kind: LargeFileRules.TheirFileKind, state: ChatGenericFileCellModel.State, progress: Float,
+                     retry: Bool, symbol: String?, ring: Float?, tap: [String])] = [
+            (.video, .waitingConfirmation, 0, true, play, nil, ["asked for", "accept"]),
+            (.video, .loading, 0.43, true, nil, 0.43, ["asked for"]),
+            (.video, .waitingConnection, 0.25, true, nil, 0.25, ["asked for"]),
+            (.video, .paused, 0.6, true, play, nil, ["asked for", "pause or resume"]),
+            (.video, .cancelled, 0, true, "arrow.down", nil, ["asked for", "again"]),
+            (.video, .cancelled, 0, false, play, nil, []),
+            (.photo, .waitingConfirmation, 0, true, "photo", nil, ["accept"]),
+            (.photo, .loading, 0.43, true, nil, 0.43, []),
+            (.photo, .paused, 0.6, true, "photo", nil, ["pause or resume"]),
+            (.photo, .cancelled, 0, true, "arrow.down", nil, ["again"]),
+        ]
+        for entry in cases {
+            calls = []
+            let shown = cell(showing: theirs(entry.kind, entry.state, progress: entry.progress, retry: entry.retry))
+            let what = "\(entry.kind) \(entry.state)\(entry.retry ? "" : " for good")"
+            XCTAssertEqual(shown.boxMarkShown.symbol, entry.symbol, what)
+            XCTAssertEqual(shown.boxMarkShown.ring, entry.ring, what)
+            shown.loadingViewPressed()
+            XCTAssertEqual(calls, entry.tap, what)
+        }
+    }
+
+    /// The actions of the row, which a screen reader offers too, ask for a video as its box does when they start it, go on
+    /// with it or ask for it again; Pause, Cancel and Decline do not.
+    func testTheActionsOfTheRowAskForAVideoAsItsBoxDoes() {
+        let cases: [(state: ChatGenericFileCellModel.State, action: AirFileAction, calls: [String])] = [
+            (.waitingConfirmation, .accept, ["asked for", "accept"]),
+            (.waitingConfirmation, .decline, ["cancel"]),
+            (.loading, .pause, ["pause or resume"]),
+            (.loading, .cancel, ["cancel"]),
+            (.paused, .resume, ["asked for", "pause or resume"]),
+            (.cancelled, .retry, ["asked for", "again"]),
+        ]
+        for entry in cases {
+            calls = []
+            cell(showing: theirs(.video, entry.state)).performTransferAction(entry.action)
+            XCTAssertEqual(calls, entry.calls, "\(entry.state) \(entry.action)")
+        }
+        calls = []
+        cell(showing: theirs(.photo, .waitingConfirmation)).performTransferAction(.accept)
+        XCTAssertEqual(calls, ["accept"], "a photo is not a video asked for")
+    }
+
+    /// The ring follows the share that came.
+    func testTheRingOfAVideoOnItsWayFollowsItsBar() {
+        let shown = cell(showing: theirs(.video, .loading))
+        let progress = MockedChatProgressProtocol()
+        shown.progressObject = progress
+        progress.updateProgress?(0.7)
+        XCTAssertEqual(shown.boxMarkShown.ring, 0.7)
+    }
+
+    /// A video that is here: Play on its plate as soon as the chat knows it is a video, and over its frame once that is
+    /// read; a tap opens the viewer. A photo drawn after it in the same cell keeps none of its Play.
+    func testAVideoThatIsHereHasPlayAndATapOpensIt() {
+        calls = []
+        let video = cell(showing: theirs(.video, .done))
+        XCTAssertNil(video.boxMarkShown.symbol, "Play before the chat said it is a video")
+        video.setVideoPlayOverlay()
+        XCTAssertEqual(video.boxMarkShown.symbol, ChatGenericFileCell.playSymbol, "no Play on the plate of a video")
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 36), format: format).image { context in
+            UIColor(white: 0.96, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 64, height: 36))
+        }
+        video.setButtonImage(frame)
+        video.setVideoPlayOverlay()
+        XCTAssertEqual(video.boxMarkShown.symbol, ChatGenericFileCell.playSymbol, "no Play over the frame of a video")
+        XCTAssertNil(video.boxMarkShown.ring)
+        video.loadingViewPressed()
+        XCTAssertEqual(calls, ["open"])
+
+        video.setupWithTheme(ThemeAppearance.resolvedTheme(), model: theirs(.photo, .done))
+        XCTAssertNil(video.boxMarkShown.symbol, "a photo drawn in the cell of a video kept its Play")
+        XCTAssertNil(video.boxMarkShown.ring)
     }
 }
 
@@ -2243,13 +2557,25 @@ final class PersonFileStateTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var screens: [UIViewController] = []
     private var queues: [OperationQueue] = []
+    private var windows: [UIWindow] = []
+    /// What TheirVideosAskedFor said before a test listened to it.
+    private var announce: ((String) -> Void)?
 
     override func tearDown() {
+        if let announce = announce {
+            TheirVideosAskedFor.announce = announce
+            self.announce = nil
+        }
         for queue in queues {
             queue.cancelAllOperations()
             queue.isSuspended = false
         }
         queues = []
+        for window in windows {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows = []
         // The screens go first, then what they hold weakly: the field's manager ends its typing as it goes, through the
         // submanager of chats (ChatInputViewManager.deinit).
         screens = []
@@ -2564,21 +2890,170 @@ final class PersonFileStateTests: XCTestCase {
         return (realmManager, chat, friend)
     }
 
-    /// A file as objcTox stores one, ours (`sender` nil) or the friend's, with its bytes on disk.
+    /// A file as objcTox stores one, ours (`sender` nil) or the friend's, with its bytes on disk: 4 000 bytes no reader
+    /// takes for a picture.
     private func store(_ type: OCTMessageFileType, pausedBy: OCTMessageFilePausedBy, sender: OCTFriend?,
-                       fileNumber: OCTToxFileNumber, in chat: OCTChat,
-                       _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+                       fileNumber: OCTToxFileNumber, in chat: OCTChat, _ realmManager: OCTRealmManager,
+                       name: String = "plan.pdf", uti: String = "com.adobe.pdf") throws -> OCTMessageAbstract {
         let directory = try XCTUnwrap(directories.last)
-        let path = directory.appendingPathComponent("\(fileNumber)-plan.pdf").path
+        let path = directory.appendingPathComponent("\(fileNumber)-\(name)").path
         try Data(repeating: 0x25, count: 4_000).write(to: URL(fileURLWithPath: path))
         let message = try XCTUnwrap(realmManager.addMessage(withFileNumber: fileNumber, fileType: type, fileSize: 4_000,
-                                                            fileName: "plan.pdf", filePath: path, fileUTI: "com.adobe.pdf",
+                                                            fileName: name, filePath: path, fileUTI: uti,
                                                             chat: chat, sender: sender))
         let realm: RLMRealm = realmManager.realm
         realm.beginWriteTransaction()
         message.messageFile?.pausedBy = pausedBy
         try realm.commitWriteTransaction()
         return message
+    }
+
+    // MARK: KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a video of the person asked for before its bytes.
+
+    /// A video of the person tapped while it comes is neither paused nor stopped. Once all its bytes are here nothing
+    /// opens by itself: a screen reader hears "Video downloaded", once, its bubble being on the screen, and the box shows
+    /// Play on its plate (no frame of its bytes is read); a tap opens it.
+    func testAVideoAskedForWhileItComesIsSaidToBeHereAndOpensOnItsTap() throws {
+        let (realmManager, chat, friend) = try profile()
+        let video = try store(.loading, pausedBy: OCTMessageFilePausedBy.none, sender: friend, fileNumber: 7, in: chat,
+                              realmManager, name: "lesson.mp4", uti: "public.mpeg-4")
+        kept.append(video)
+        let heard = listenToTheScreenReader()
+        let (screen, files, delegate) = try screenOnAWindow(chat, realmManager)
+
+        let coming = try videoCell(of: screen)
+        XCTAssertEqual(coming.boxMarkShown.ring, 0, "the box of a video on its way shows no ring")
+        coming.loadingViewPressed()
+        XCTAssertEqual(files.pauses, [], "the tap paused the video")
+        XCTAssertEqual(files.cancels, 0, "the tap stopped the video")
+
+        try write(realmManager) {
+            video.messageFile?.fileType = .ready
+        }
+        XCTAssertTrue(waitUntil { !heard.words.isEmpty }, "a screen reader heard nothing once the video was here")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(heard.words, [String(localized: "air_file_video_downloaded")], "not said once")
+        XCTAssertTrue(delegate.opened.isEmpty, "the video opened by itself")
+
+        let here = try videoCell(of: screen)
+        XCTAssertEqual(here.boxMarkShown.symbol, ChatGenericFileCell.playSymbol, "no Play on the plate of a video")
+        here.loadingViewPressed()
+        XCTAssertEqual(delegate.opened.count, 1, "a tap on a video that is here did not open it")
+    }
+
+    /// A video whose transfer stopped after its tap is asked for no more: it comes unsaid. One that comes while its chat
+    /// is left is not said either, its bubble being off the screen; neither opens by itself.
+    func testAVideoThatStoppedOrCameWhileItsChatWasLeftIsNotSaid() throws {
+        let (realmManager, chat, friend) = try profile()
+        let stopped = try store(.loading, pausedBy: OCTMessageFilePausedBy.none, sender: friend, fileNumber: 8, in: chat,
+                                realmManager, name: "stopped.mp4", uti: "public.mpeg-4")
+        kept.append(stopped)
+        let heard = listenToTheScreenReader()
+        let (screen, _, delegate) = try screenOnAWindow(chat, realmManager)
+        try videoCell(of: screen).loadingViewPressed()
+        try write(realmManager) {
+            stopped.messageFile?.fileType = .canceled
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        try write(realmManager) {
+            stopped.messageFile?.fileType = .ready
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(heard.words, [], "a video that stopped after its tap was said to be here when it came later")
+
+        let left = try store(.loading, pausedBy: OCTMessageFilePausedBy.none, sender: friend, fileNumber: 9, in: chat,
+                             realmManager, name: "left.mp4", uti: "public.mpeg-4")
+        kept.append(left)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        try videoCell(of: screen, named: "left.mp4").loadingViewPressed()
+        screen.viewWillDisappear(false)
+        screen.viewDidDisappear(false)
+        try write(realmManager) {
+            left.messageFile?.fileType = .ready
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(heard.words, [], "a video that came while its chat was left was said to be here")
+        screen.viewWillAppear(false)
+        screen.viewDidAppear(false)
+        // Back in the chat, the next change of its log says nothing of it either.
+        let after = try store(.ready, pausedBy: OCTMessageFilePausedBy.none, sender: friend, fileNumber: 10, in: chat,
+                              realmManager)
+        kept.append(after)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(heard.words, [], "a video that came while its chat was left was said to be here once it was back")
+        XCTAssertTrue(delegate.opened.isEmpty, "a video opened by itself")
+    }
+
+    /// What the screen reader is asked to say from here to the end of the test.
+    private func listenToTheScreenReader() -> HeardWords {
+        let heard = HeardWords()
+        if announce == nil {
+            announce = TheirVideosAskedFor.announce
+        }
+        TheirVideosAskedFor.announce = { heard.words.append($0) }
+        return heard
+    }
+
+    /// The chat with the person on a window of the app, as it stands once it appeared; its coordinator keeps what it is
+    /// asked to open.
+    private func screenOnAWindow(_ chat: OCTChat, _ realmManager: OCTRealmManager) throws
+        -> (ChatPrivateController, PauseRecordingFiles, FileScreenDelegate) {
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = PauseRecordingFiles()
+        let user = OCTSubmanagerUserMock()
+        let delegate = FileScreenDelegate()
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        kept += [realmManager, chats, objects, files, user, delegate]
+        screens.append(screen)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        windows.append(window)
+        XCTAssertTrue(waitUntil { screen.absenceOnScreen }, "the chat never appeared")
+        return (screen, files, delegate)
+    }
+
+    /// The cell of the video named `name` (the first, with none) as the log binds and shows it, its picture asked for.
+    private func videoCell(of screen: ChatPrivateController, named name: String? = nil) throws -> ChatGenericFileCell {
+        let table = try XCTUnwrap(find(UITableView.self, in: screen.view))
+        for row in 0..<table.numberOfRows(inSection: 0) {
+            let path = IndexPath(row: row, section: 0)
+            guard let cell = screen.tableView(table, cellForRowAt: path) as? ChatGenericFileCell,
+                  name == nil || screen.messageEntryIfPresent(atDisplayIndex: row)?.message.messageFile?.fileName == name else {
+                continue
+            }
+            screen.tableView(table, willDisplay: cell, forRowAt: path)
+            return cell
+        }
+        return try XCTUnwrap(nil as ChatGenericFileCell?, "the chat shows no video \(name ?? "")")
+    }
+
+    private func write(_ realmManager: OCTRealmManager, _ change: () -> Void) throws {
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        change()
+        try realm.commitWriteTransaction()
+    }
+
+    /// Runs the main loop until `condition` holds, for 3 s at most; whether it held.
+    private func waitUntil(_ condition: () -> Bool) -> Bool {
+        let end = Date(timeIntervalSinceNow: 3)
+        while !condition() && Date() < end {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        return condition()
     }
 
     private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
@@ -2614,12 +3089,18 @@ private struct FilesBed {
     }
 }
 
-/// The files manager of the demo world, keeping the Pause (true) and Resume (false) the screen asks for.
+/// The files manager of the demo world, keeping the Pause (true) and Resume (false) the screen asks for, and how often
+/// it asks to cancel.
 private final class PauseRecordingFiles: OCTSubmanagerFilesMock {
     private(set) var pauses: [Bool] = []
+    private(set) var cancels = 0
 
     override func pauseFileTransfer(_ pause: Bool, message: OCTMessageAbstract) throws {
         pauses.append(pause)
+    }
+
+    override func cancelFileTransfer(_ message: OCTMessageAbstract) throws {
+        cancels += 1
     }
 
     override func add(_ subscriber: OCTSubmanagerFilesProgressSubscriber, forFileTransfer message: OCTMessageAbstract) throws {
@@ -2627,14 +3108,23 @@ private final class PauseRecordingFiles: OCTSubmanagerFilesMock {
     }
 }
 
-/// The chat's coordinator, asked for nothing here.
+/// KHANDAQ (35b): the words a screen reader was asked to say, in order.
+final class HeardWords {
+    var words: [String] = []
+}
+
+/// The chat's coordinator, keeping the places of the files it is asked to open (KHANDAQ 35b) and asked for nothing else.
 private final class FileScreenDelegate: ChatPrivateControllerDelegate {
+    private(set) var opened: [Int] = []
+
     func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
     func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
     func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {}
     func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
                                                       dataSource: QuickLookPreviewControllerDataSource,
-                                                      selectedIndex: Int) {}
+                                                      selectedIndex: Int) {
+        opened.append(selectedIndex)
+    }
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}

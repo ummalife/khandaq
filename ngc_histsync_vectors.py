@@ -9,11 +9,17 @@ exactly the class of bug that makes a signature scheme fail open in production w
 passes locally.
 
 So the pre-image is frozen here, with its SHA-256, and every implementation must reproduce these
-digests before it is allowed to sign or verify anything real. This is the same check that was run
-against the push-relay HMAC, where all four implementations turned out to agree byte-for-byte.
+digests before it is allowed to sign or verify anything real. The signature of a group's file and the
+packets that carry a signature from member to member (sections 11 and 12 of the design) are frozen the
+same way, the packets byte for byte. This is the same check that was run against the push-relay HMAC,
+where all four implementations turned out to agree byte-for-byte.
 
 Run:  python3 ngc_histsync_vectors.py            # print the vectors
       python3 ngc_histsync_vectors.py --check    # re-derive and assert they still match
+      python3 ngc_histsync_vectors.py --json     # the bytes of each, and the cases of the cap ("serve-cap")
+
+The cap of the records of one serve (section 12, rule 4) is no byte string: its cases say which files get a
+record, with or without the tail of their BEGIN, and each is checked against what is written here by hand.
 
 The vectors are deliberately NOT random: each one isolates something a careless implementation gets
 wrong.
@@ -25,6 +31,18 @@ import sys
 
 HISTSYNC_DOMAIN = b"KQ-HISTSYNC-1"
 ANNOUNCE_DOMAIN = b"KQ-HSK-ANNOUNCE-1"
+MAGIC = bytes([0x66, 0x77, 0x88, 0x11, 0x34, 0x35])
+VERSION_SIGNED = 0x02
+PKT_LIVE_SIGNATURE = 0x51
+FILESIG_DOMAIN = b"KQ-FILESIG-1"
+PKT_FILE_SIGNATURE = 0x52
+PKT_FILE_RECORD = 0x53
+# docs/LARGE-FILES.md section 11.3: the most a tail of a BEGIN holds (15 bytes and a poster of 12,288).
+MAX_TAIL = 15 + 12_288
+# Section 12, rule 4: the records of one serve, and the bytes of the tails they carry.
+RECORDS_A_SERVE = 64
+TAILS_A_SERVE = 512 * 1024
+FLAG_SIGNED, FLAG_HOLDS, FLAG_WITHHELD = 0x01, 0x02, 0x04
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -48,6 +66,108 @@ def announce_preimage(tox_pub: bytes, hsk_pub: bytes, valid_from_ts: int) -> byt
     assert len(tox_pub) == 32 and len(hsk_pub) == 32
     assert 0 <= valid_from_ts < 2**64
     return ANNOUNCE_DOMAIN + tox_pub + hsk_pub + valid_from_ts.to_bytes(8, "big")
+
+
+def live_signature_packet(msg_id: bytes, ts: int, sig: bytes) -> bytes:
+    """
+    magic(6) | 02 | 51 | msg_id(4) | ts(8, big-endian) | sig(64): 84 bytes (section 11 of the design).
+
+    The author sends it right after a text. `sig` is over histsync_preimage of the same msg_id and ts
+    and the words of that text, so a member that keeps it can send the author's own 02 02 of the row.
+    """
+    assert len(msg_id) == 4 and len(sig) == 64
+    assert 0 <= ts < 2**64
+    return MAGIC + bytes([VERSION_SIGNED, PKT_LIVE_SIGNATURE]) + msg_id + ts.to_bytes(8, "big") + sig
+
+
+def filesig_preimage(group_id: bytes, author_pub: bytes, file_id: bytes, ts: int, size: int,
+                     file_sha256: bytes, name: bytes, tail: bytes) -> bytes:
+    """
+    KQ-FILESIG-1 || group_id(32) || author_pub(32) || file_id(32) || ts(8, big-endian)
+    || size(8, big-endian) || sha256(file)(32) || sha256(name)(32) || sha256(tail)(32)
+
+    220 bytes (section 12 of the design). The author hashes the file before it goes, so the pre-image
+    stays 220 bytes whatever the size. `name` is the UTF-8 of the name field up to its first zero byte
+    (all 255 bytes when it has none); `tail` is every byte after the 315 of a BEGIN of v1, and nothing
+    for a file of one packet (01 11), which has no tail.
+    """
+    assert len(group_id) == 32 and len(author_pub) == 32
+    assert len(file_id) == 32 and len(file_sha256) == 32
+    assert 0 <= ts < 2**64 and 0 <= size < 2**64
+    assert len(name) <= 255 and b"\x00" not in name
+    assert len(tail) <= MAX_TAIL
+    return (FILESIG_DOMAIN + group_id + author_pub + file_id + ts.to_bytes(8, "big")
+            + size.to_bytes(8, "big") + file_sha256 + hashlib.sha256(name).digest()
+            + hashlib.sha256(tail).digest())
+
+
+def file_signature_packet(file_id: bytes, ts: int, file_sha256: bytes, sig: bytes) -> bytes:
+    """magic(6) | 02 | 52 | file_id(32) | ts(8, big-endian) | sha256(32) | sig(64): 144 bytes."""
+    assert len(file_id) == 32 and len(file_sha256) == 32 and len(sig) == 64
+    assert 0 <= ts < 2**64
+    return (MAGIC + bytes([VERSION_SIGNED, PKT_FILE_SIGNATURE]) + file_id + ts.to_bytes(8, "big")
+            + file_sha256 + sig)
+
+
+def file_record_packet(file_id: bytes, author_pub: bytes, ts: int, author_name: bytes, flags: int,
+                       size: int, file_sha256: bytes, sig: bytes, name: bytes, tail: bytes) -> bytes:
+    """
+    magic(6) | 02 | 53 | file_id(32) | author_pub(32) | ts(8) | author name(25, zero padded)
+    | flags(1) | size(8) | sha256(32) | sig(64) | name(255, zero padded) | sha256(tail)(32)
+    | tail length(2) | tail
+
+    499 bytes and the tail (section 12), numbers big-endian. flags: bit 0, signed (sha256 and sig
+    hold); bit 1, the member that sends it holds the whole file and serves it; bit 2, the tail is
+    withheld: its hash goes, its length is 0 and it does not. `tail` is the tail of the BEGIN either
+    way. Unsigned, sha256 and sig are zero.
+    """
+    assert len(file_id) == 32 and len(author_pub) == 32
+    assert len(file_sha256) == 32 and len(sig) == 64
+    assert len(author_name) <= 25 and len(name) <= 255 and len(tail) <= MAX_TAIL
+    assert 0 <= flags <= 7 and 0 <= ts < 2**64 and 0 <= size < 2**64
+    if not flags & FLAG_SIGNED:
+        assert file_sha256 == bytes(32) and sig == bytes(64), "an unsigned record carries zeros"
+    sent = tail
+    if flags & FLAG_WITHHELD:
+        assert tail, "only a tail that is there is withheld"
+        sent = b""
+    return (MAGIC + bytes([VERSION_SIGNED, PKT_FILE_RECORD]) + file_id + author_pub
+            + ts.to_bytes(8, "big") + author_name.ljust(25, b"\x00") + bytes([flags])
+            + size.to_bytes(8, "big") + file_sha256 + sig + name.ljust(255, b"\x00")
+            + hashlib.sha256(tail).digest() + len(sent).to_bytes(2, "big") + sent)
+
+
+def records_of_serve(files: list, session: bool = False) -> list:
+    """
+    Which files of one serve get a record (section 12, rule 4), in the order given.
+
+    `files` are the files the serve may give a record: each with its "ts", the length of the "tail" of
+    its BEGIN (0 for none), whether its record is "signed", and whether it is in the "long" catch-up of
+    NETWORK.md C6 (older than 130 minutes), which sends signed records only. A new member's session
+    withholds every tail. The newest 64 by ts get a record (ties keep the order given); the newest of
+    them carry their tails while all tails stay within 512 KiB, and from the first that would pass it
+    every older one withholds its tail. Each comes to "tail", "bare" (a file with no tail),
+    "withheld", or None (no record).
+    """
+    allowed = [i for i, f in enumerate(files) if f["signed"] or not f.get("long")]
+    newest = sorted(allowed, key=lambda i: -files[i]["ts"])[:RECORDS_A_SERVE]
+    out = [None] * len(files)
+    spent, withholding = 0, session
+    for i in newest:
+        tail = files[i]["tail"]
+        if tail == 0:
+            out[i] = "bare"
+        elif withholding or spent + tail > TAILS_A_SERVE:
+            out[i], withholding = "withheld", True
+        else:
+            out[i], spent = "tail", spent + tail
+    return out
+
+
+def poster_tail(kind: int, width: int, height: int, length_ms: int, poster: bytes) -> bytes:
+    """The tail of a BEGIN, as docs/LARGE-FILES.md section 11.3 lays it out."""
+    return (b"KQM" + bytes([0x01, kind]) + width.to_bytes(2, "big") + height.to_bytes(2, "big")
+            + length_ms.to_bytes(4, "big") + len(poster).to_bytes(2, "big") + poster)
 
 
 # Fixed inputs. Byte 0x00 and 0xff both appear so a platform that treats the key as a C string,
@@ -113,6 +233,132 @@ ANNOUNCE_VECTORS = [
     },
 ]
 
+# A group's file (section 12). The id has 0xff first and 0x00 last, so a client that reads it as a C
+# string or as signed bytes fails. The bytes stand for a photo and a voice note; a hash takes them as
+# bytes, whatever they are.
+FILE_ID = bytes([0xff]) + bytes(range(1, 31)) + bytes([0x00])
+PHOTO = bytes([0xff, 0xd8, 0xff, 0xe0]) + bytes(range(256)) * 4 + bytes([0xff, 0xd9])
+PHOTO_SHA256 = hashlib.sha256(PHOTO).digest()
+VOICE = b"voice " * 100
+POSTER = bytes([0xff, 0xd8]) + b"poster" + bytes([0xff, 0xd9])
+PHOTO_TAIL = poster_tail(0x01, 1200, 1600, 0, POSTER)
+VIDEO_TAIL = poster_tail(0x02, 1920, 1080, 15_000, POSTER)
+FILE_TS = 1_766_400_000
+
+
+def file_vector(name, why, **inputs):
+    """A vector of the file pre-image: group A, author A, FILE_ID, FILE_TS and PHOTO unless it says."""
+    v = {"name": name, "why": why, "group_id": GROUP_A, "author_pub": AUTHOR_A, "file_id": FILE_ID,
+         "ts": FILE_TS, "size": len(PHOTO), "file_sha256": PHOTO_SHA256, "file_name": b"photo.jpg",
+         "tail": b""}
+    v.update(inputs)
+    return v
+
+
+FILE_VECTORS = [
+    file_vector("file-photo-with-tail", "the ordinary case: a photo in chunks, its BEGIN with a tail",
+                file_name=b"photo_20261222_101500.jpg", tail=PHOTO_TAIL),
+    file_vector("file-one-packet-no-tail",
+                "a file of one packet (01 11) has no tail: the hash of nothing, never a skipped field",
+                size=len(VOICE), file_sha256=hashlib.sha256(VOICE).digest(),
+                file_name=b"voice_20261222.file.m4a"),
+    file_vector("file-utf8-name",
+                "catches a platform that hashes the name as UTF-16 (Java/Swift strings), not UTF-8",
+                file_name="Фото моря 👋.jpg".encode("utf-8")),
+    file_vector("file-name-255-bytes",
+                "a name that fills its field has no zero after it: all 255 bytes are the name",
+                file_name=("я" * 125 + ".jpeg").encode("utf-8")),
+    file_vector("file-size-above-32-bit",
+                "the size is 8 bytes: a client that writes the 4 of a count fails only here",
+                size=2**32 + 1, file_sha256=hashlib.sha256(b"x").digest(), file_name=b"film.mp4",
+                tail=VIDEO_TAIL),
+    file_vector("file-ts-above-32-bit", "the BEGIN says its time in 4 bytes (created); the pre-image takes 8",
+                ts=2**32 + 1, tail=PHOTO_TAIL),
+    file_vector("file-zero-everything",
+                "zero keys, id, time, size and hash, an empty name and no tail: still a whole pre-image",
+                group_id=GROUP_B, author_pub=AUTHOR_B, file_id=bytes(32), ts=0, size=0,
+                file_sha256=bytes(32), file_name=b""),
+]
+
+# Not a signature: a fixed pattern in its place, so that a vector of a packet freezes where each of its
+# bytes goes. The signature itself is Ed25519 from libsodium on every client, over a pre-image above.
+SIG_PATTERN = bytes(range(0x40, 0x80))
+
+# Whole packets (sections 11 and 12 of the design): the bytes a client writes and the offsets a client
+# reads. A client that builds one checks the SHA-256 of what it built; one that parses it checks that it
+# reads these fields back.
+PACKET_VECTORS = [
+    {
+        "name": "live-signature-basic",
+        "why": "the ordinary case: 84 bytes, the id at 8, the time at 12, the signature at 20",
+        "packet": live_signature_packet(MSG_ID, 1_754_870_400, SIG_PATTERN),
+    },
+    {
+        "name": "live-signature-ts-32-bit",
+        "why": "the time is 8 bytes here too: one written as the 4 of 01 02 moves the signature",
+        "packet": live_signature_packet(bytes(4), 0x0000_0001_0000_0001, SIG_PATTERN),
+    },
+    {
+        "name": "file-signature-basic",
+        "why": "144 bytes: the id at 8, the time at 40, the file's hash at 48, the signature at 80",
+        "packet": file_signature_packet(FILE_ID, FILE_TS, PHOTO_SHA256, SIG_PATTERN),
+    },
+    {
+        "name": "file-record-signed",
+        "why": "a signed record whose member holds the file (flags 03), with the tail of its BEGIN",
+        "packet": file_record_packet(FILE_ID, AUTHOR_A, FILE_TS, b"Author", 0x03, len(PHOTO),
+                                     PHOTO_SHA256, SIG_PATTERN, b"photo_20261222_101500.jpg",
+                                     PHOTO_TAIL),
+    },
+    {
+        "name": "file-record-unsigned",
+        "why": "a record nobody signed (flags 00): zeros for the hash and the signature, a tail kept",
+        "packet": file_record_packet(FILE_ID, AUTHOR_A, FILE_TS, b"Author", 0x00, 2**32 + 1,
+                                     bytes(32), bytes(64), b"film.mp4", VIDEO_TAIL),
+    },
+    {
+        "name": "file-record-withheld",
+        "why": "499 bytes: a signed record that withholds its tail (flags 05), the tail's hash at 465",
+        "packet": file_record_packet(FILE_ID, AUTHOR_A, FILE_TS, b"Author", 0x05, len(PHOTO),
+                                     PHOTO_SHA256, SIG_PATTERN, b"photo_20261222_101500.jpg",
+                                     PHOTO_TAIL),
+    },
+]
+
+
+def served(count, tail, newest=FILE_TS, signed=True, long=False):
+    """count files of a serve a minute apart, the newest first, each with a tail of that length."""
+    return [{"ts": newest - 60 * i, "tail": tail, "signed": signed, "long": long} for i in range(count)]
+
+
+# The cap of one serve (section 12, rule 4), each case with what must come of it, written by hand.
+FULL = MAX_TAIL
+SERVE_CAP_VECTORS = [
+    {"name": "serve-cap-few", "why": "under both caps: a tail, a file of one packet with none, the largest tail",
+     "session": False, "files": served(1, 5_000) + served(1, 0, FILE_TS - 60) + served(1, FULL, FILE_TS - 120),
+     "want": ["tail", "bare", "tail"]},
+    {"name": "serve-cap-64-records", "why": "70 files: the newest 64 get a record, the 6 oldest none",
+     "session": False, "files": served(70, 4_000), "want": ["tail"] * 64 + [None] * 6},
+    {"name": "serve-cap-512-kib", "why": "64 of the largest tails: the newest 42 fit 524,288 bytes, 22 withheld",
+     "session": False, "files": served(64, FULL), "want": ["tail"] * 42 + ["withheld"] * 22},
+    {"name": "serve-cap-withheld-after", "why": "once one is withheld, an older one is too, though it would fit",
+     "session": False, "files": served(43, FULL) + served(1, 1_000, FILE_TS - 43 * 60),
+     "want": ["tail"] * 42 + ["withheld"] * 2},
+    {"name": "serve-cap-long-signed-only", "why": "the long catch-up sends signed records only, the 130 minutes both",
+     "session": False,
+     "files": served(2, 5_000, signed=False) + served(1, 5_000, FILE_TS - 120, long=True)
+     + served(1, 5_000, FILE_TS - 180, signed=False, long=True) + served(1, 5_000, FILE_TS - 240, long=True),
+     "want": ["tail", "tail", "tail", None, "tail"]},
+    {"name": "serve-cap-by-time", "why": "the newest by ts, not the first given: the oldest comes first here",
+     "session": False, "files": served(1, 5_000, FILE_TS - 64 * 60) + served(64, 5_000),
+     "want": [None] + ["tail"] * 64},
+    {"name": "serve-cap-session", "why": "a new member's session withholds every tail; one with none is bare",
+     "session": True, "files": served(1, 5_000) + served(1, 0, FILE_TS - 60) + served(1, FULL, FILE_TS - 120),
+     "want": ["withheld", "bare", "withheld"]},
+    {"name": "serve-cap-session-64", "why": "the same 64 records in a session: 66 files, the 2 oldest get none",
+     "session": True, "files": served(66, 5_000), "want": ["withheld"] * 64 + [None] * 2},
+]
+
 # Frozen expected digests. If a change to the pre-image is ever intended, these MUST be regenerated
 # in the same commit that changes the format, and the design document's version bumped with them.
 EXPECTED = {
@@ -124,6 +370,19 @@ EXPECTED = {
     "zero-author-key": "0c0a9029409cf4a617254a0f5bc2fa78119ca3f4766ce77f377ade1f38defa99",
     "announce-basic": "70b75055b020a79fbc70fe27fb7d48adebf585dcf6fd79f9a1f58d195d11a88b",
     "announce-zero-ts": "b25c730609d8e16646630ff6f8dff11046dfaa4d8f617bda18c948fa843de278",
+    "live-signature-basic": "1e914b038a3e3ab389dc9b02d582b7b78519a70d59ce0b91d55bfdc52bcf5bf2",
+    "live-signature-ts-32-bit": "577243e4e7081b14dc423a6f6922ab1dea368a94e3f4eec2be519adb03c6e9ae",
+    "file-photo-with-tail": "2ccf2f74d149e32fe479d5491ae5d5fe71e8d64e8e8d6b4cd1536e5f077b1275",
+    "file-one-packet-no-tail": "889f115a48fd5f7e6f8c6dd8313d2b8f1ba96a628c73e1e86fa732167b52f489",
+    "file-utf8-name": "55f548b8fe3804a58dc7500d6148488340a5c489969cea90ced40118713995da",
+    "file-name-255-bytes": "39d69817e2fbb942c298fafa2ade8ee9c384ce6149047d58b64b53622b70f9ad",
+    "file-size-above-32-bit": "067e6ea66cbbf895a3d349091ba0f81fe8d63585543f1603156f347daac6aaa7",
+    "file-ts-above-32-bit": "435d24448f7473961344e8239b8f36d3122b76353a63bcf42024461721af0655",
+    "file-zero-everything": "05cf0aa17e1c539f04945531728c0366bbfeeedc64d72aa6b9b811d56fb5da15",
+    "file-signature-basic": "b48099cd78ce2d0cc0abeee3c02ea2f5cfa643ce98f1b2555be491b3ec580594",
+    "file-record-signed": "3d6b5e18c6d2ef01ea825babc5a8139827baa74745d077c574afedffd91cdff8",
+    "file-record-unsigned": "9b5497664388cc3961b8a62d5cadf770bd9cea4a46714a80b4124260ed7d6b57",
+    "file-record-withheld": "0829d97cce80df41e5410da5f21e135b7471eeb261232ab6d16e1e70702a4b41",
 }
 
 
@@ -137,24 +396,52 @@ def compute_all():
         pre = announce_preimage(v["tox_pub"], v["hsk_pub"], v["valid_from_ts"])
         assert len(pre) == len(ANNOUNCE_DOMAIN) + 32 + 32 + 8, "pre-image length drifted"
         out[v["name"]] = (pre, hashlib.sha256(pre).hexdigest())
+    for v in FILE_VECTORS:
+        pre = filesig_preimage(v["group_id"], v["author_pub"], v["file_id"], v["ts"], v["size"],
+                               v["file_sha256"], v["file_name"], v["tail"])
+        assert len(pre) == len(FILESIG_DOMAIN) + 3 * 32 + 8 + 8 + 3 * 32, "pre-image length drifted"
+        out[v["name"]] = (pre, hashlib.sha256(pre).hexdigest())
+    for v in PACKET_VECTORS:
+        out[v["name"]] = (v["packet"], hashlib.sha256(v["packet"]).hexdigest())
     return out
+
+
+PACKET_NAMES = {v["name"] for v in PACKET_VECTORS}
+
+
+def cap_summary(records):
+    """How many records of each kind a case comes to: tail, bare, withheld, none."""
+    return " ".join(f"{word} {records.count(kind)}" for word, kind in
+                    (("tail", "tail"), ("bare", "bare"), ("withheld", "withheld"), ("none", None)))
 
 
 def main():
     got = compute_all()
+    caps = {v["name"]: records_of_serve(v["files"], v["session"]) for v in SERVE_CAP_VECTORS}
     if "--check" in sys.argv:
         bad = [n for n, (_, d) in got.items() if EXPECTED.get(n) != d]
         for n in bad:
             print(f"MISMATCH {n}\n  expected {EXPECTED.get(n)}\n  actual   {got[n][1]}")
-        print(f"\n{len(got) - len(bad)}/{len(got)} vectors match")
-        return 1 if bad else 0
+        wrong = [v["name"] for v in SERVE_CAP_VECTORS if caps[v["name"]] != v["want"]]
+        for n in wrong:
+            print(f"MISMATCH {n}\n  the reference says {cap_summary(caps[n])}")
+        print(f"\n{len(got) - len(bad)}/{len(got)} vectors match, "
+              f"{len(caps) - len(wrong)}/{len(caps)} cases of the cap")
+        return 1 if bad or wrong else 0
     if "--json" in sys.argv:
-        print(json.dumps({n: {"preimage_hex": p.hex(), "sha256": d} for n, (p, d) in got.items()},
-                         indent=2))
+        out = {n: {("packet_hex" if n in PACKET_NAMES else "preimage_hex"): p.hex(), "sha256": d}
+               for n, (p, d) in got.items()}
+        out["serve-cap"] = {"records_a_serve": RECORDS_A_SERVE, "tails_a_serve": TAILS_A_SERVE,
+                            "cases": [{"name": v["name"], "session": v["session"], "files": v["files"],
+                                       "records": caps[v["name"]]} for v in SERVE_CAP_VECTORS]}
+        print(json.dumps(out, indent=2))
         return 0
-    print(f"{'vector':<22} {'len':>4}  sha256(pre-image)")
+    print(f"{'vector':<30} {'len':>5}  sha256(pre-image or packet)")
     for n, (p, d) in got.items():
-        print(f"{n:<22} {len(p):>4}  {d}")
+        print(f"{n:<30} {len(p):>5}  {d}")
+    print(f"\n{'case of the cap':<30} {'files':>5}  records")
+    for v in SERVE_CAP_VECTORS:
+        print(f"{v['name']:<30} {len(v['files']):>5}  {cap_summary(caps[v['name']])}")
     return 0
 
 

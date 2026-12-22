@@ -65,15 +65,21 @@ contract gets fixed.
    with the group already in it is not.
 9. When the setting is Visible, a new member gets the rows of the **last 7 days** (604,800 s), at most **500**, the
    newest ones, from **one** member online (section 3), sent oldest first:
-   - a text, as today: a member's text as `01 02`; the server's own text as `02 02` and then `01 02`, as its serve
-     today;
+   - a text, as today: a member's text as `01 02`, right after its author's `02 02` when the server keeps the
+     author's signature of it (DESIGN-ngc-signed-history-sync.md section 11); the server's own text as `02 02` and
+     then `01 02`, as its serve today;
    - a file of at most 36,701 bytes, whole, as `01 03`, as today;
    - a **voice note** (its name ends with `.file.m4a`, by the one rule of design/DESIGN.md "Files, voice and calls
      on the phone") of at most 1 MiB (1,048,576 bytes), whole, as `02 63` and `02 64` (section 4);
    - a **picture** (`jpg jpeg png gif heic heif webp`, the photo kind of docs/PUSH_PREVIEWS.md) over 36,701 bytes as
      a **preview**: a JPEG of at most 320 px on its longest side and at most 36,701 bytes, `02 62`;
    - nothing else: no video, no other file over 36,701 bytes, no voice note over 1 MiB, no picture the server cannot
-     decode or shrink under 36,701 bytes, no reaction, no edit history (a text goes as it stands now).
+     decode or shrink under 36,701 bytes, no reaction, no edit history (a text goes as it stands now);
+   - besides these rows, the **record** `02 53` of each such file that goes as a preview or not at all, without its
+     tail, for the newest 64 of them (DESIGN-ngc-signed-history-sync.md section 12, rule 4, 22.12.2026). It goes right
+     before the preview, or alone in the file's place. It gives the file its box and its download on a tap, and its
+     caption joins it. Records are no rows of rule 11: they take no place among the 500 and count nothing toward the
+     8 MiB.
 10. **Only first-hand rows** (F-6 stays): rows the server got live from the author's peer, and its own. Never a row
     that came to it by history sync, a private message of either side, a deleted row, its own text still waiting to
     go out, a row without its author.
@@ -168,9 +174,9 @@ them by their version: each one of its version-2 branches names its packet id (`
 
 ## 5. The new member's side
 
-27. **Rows of the session.** From the server of an open session, a row (`01 02`, `02 02`, `01 03`, `02 62`, `02 63`)
-    is taken when its time is from `since - 300` to `now + 300`, in place of today's 200 minutes. Any other row
-    keeps today's rules. A session is open from the `02 61` with verdict 0 to its `02 65` or its cut (rule 18).
+27. **Rows of the session.** From the server of an open session, a row (`01 02`, `02 02`, `01 03`, `02 53`, `02 62`,
+    `02 63`) is taken when its time is from `since - 300` to `now + 300`, in place of today's 200 minutes. Any other
+    row keeps today's rules. A session is open from the `02 61` with verdict 0 to its `02 65` or its cut (rule 18).
     It opens as that `02 61` is read, before any packet that comes after it is judged: the server sends its first
     rows right behind it, and toxcore may hand them over in the same iteration (the desktop opens it on the thread of
     the node, not later on the thread of the window; Android on the thread of toxcore's callbacks, not later on the
@@ -185,8 +191,9 @@ them by their version: each one of its version-2 branches names its packet id (`
     copy comes (DESIGN-ngc-signed-history-sync.md section 10). Before, the phones named a text of an author without a
     signing key for whatever author the relaying member claimed, and iOS a file too (the live check of 5 December, run
     B); rows stored so before change their label to "Author not confirmed" unless a proof is recorded for them. A
-    **file** of the session (`01 03`, `02 62`, `02 63`) has no signed form: it is named for its author only when the
-    server of the session is that author.
+    **file** of the session (`01 03`, `02 62`, `02 63`) has no signed form of its own: it is named for its author when
+    the server of the session is that author, or when the author's signed record of it (`02 53`) verifies
+    (DESIGN-ngc-signed-history-sync.md section 12, rule 5).
 29. A row of the session is **read**: no notification, no sound, no unread count, no mention badge, no delivery
     receipt (`01 04`) to anyone, no input to the sequence-gap detector. The chat opens at its newest row.
 30. The rows of a session do not count against the budget of a run (5,000 rows and 8 MiB a group): a session is

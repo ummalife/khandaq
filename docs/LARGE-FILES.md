@@ -151,7 +151,8 @@ names, order and place) belong to the settings work (task 19C); this is what eac
 - **Khandaq Community:** a file of another member comes only on a tap, under every choice, a voice note too
   (SPEC-community, item 6). A file that came whole without a tap (one packet of up to 36,701 bytes, or one a member
   relayed from the history) keeps nothing either: its entry waits for the tap, which asks its sender, for a relayed
-  one the author it names (REQUEST `0x14`). Every sender keeps a file of one packet for such a request as it keeps a
+  one the author it names (REQUEST `0x14`), or a member that holds it when its author signed it
+  (DESIGN-ngc-signed-history-sync.md section 12). Every sender keeps a file of one packet for such a request as it keeps a
   file of chunks, by its path, and answers it with a BEGIN and its one chunk, read again from the file (decision X-5,
   10.12.2026).
 - A file that would come by itself needs the free space of this section too; without it, it waits with the words of
@@ -333,7 +334,8 @@ The transfer is offered again with its id.
 **Retry** keeps the same id and what is there. It never makes a new message. In a group, Download again on a file
 of a member that stopped, was declined or was cancelled asks its sender with REQUEST: the 44 bytes of the whole file,
 a count of 0, while nothing of it is here (every client answers them with the BEGIN and every chunk, to that member
-alone), then the chunks still missing; it comes while its sender keeps the file (inbox #106).
+alone), then the chunks still missing; it comes while its sender keeps the file (inbox #106). A file its author signed
+comes from a member that holds it too, asked alone (DESIGN-ngc-signed-history-sync.md section 12, 22.12.2026).
 
 **Background.**
 - Android holds a partial wake lock while the bytes of a file move, to a person or in a group, in or out. Each chunk
@@ -534,7 +536,8 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   than at the horizon, about 11. Play stands in the middle of a video that is here, over its picture or on its plate,
   as the mark before its bytes does: light on the media shade, so that a light picture does not hide it. Before its
   bytes a file of a group may bring a poster, its shape and its length in the tail of its BEGIN (section 11.3); a file
-  of a person brings none.
+  of a person brings none. A member who was away gets that tail with the file's record in the history
+  (DESIGN-ngc-signed-history-sync.md section 12).
 
 ### 11.2 Why it stopped
 

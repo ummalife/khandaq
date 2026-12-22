@@ -13,7 +13,10 @@ person wrote while we were away, inbox #198), the
 "words" of a text, "forwarded" when its words open with the line of a forward (tools/forwards, inbox #153),
 "private" when it is a text to one member of the group, and its part of an "album" (DESIGN-media-albums.md): the index
 of an item, -1 for the caption to a person, how many items the album has, which album, and whether its items say that
-it has a caption. Every file is here and shows its picture; the "name" of one is told where a case asks for it.
+it has a caption. Every file is here and shows its picture; the "name" of one is told where a case asks for it. "via" is
+the member that relayed a row of a group that came by its history, where the client keeps it: a picture and its words
+that nobody confirmed are one when they claim one author through one member (DESIGN-ngc-signed-history-sync.md
+section 13).
 
 "shownBy" names for each row the row that shows it: itself, the picture whose caption it is, or the anchor of its album.
 "quotes" are replies begun to a row: the row whose words the reply quotes, or null for the label of the file or of the
@@ -48,6 +51,10 @@ language "wordsIn"; each of them a label of the lists above.
 "forwards" are cases as those of "cases", of texts forwarded right after a picture (inbox #153): a forwarded text is
 never a caption, whoever forwarded it and wherever; the caption a forward of a picture sends after it, words without
 the line of a forward, is one (docs/DESIGN-forward-multi.md section 5).
+
+"relayed" are cases as those of "cases", of rows that came by the history of a group with the member that relayed each
+("via"; 22.12.2026): a picture and its words that nobody confirmed are one when they claim one author through one
+member, and never with a row whose author is proved (DESIGN-ngc-signed-history-sync.md section 13).
 
 "edits" are the words a quote shows once the message it quotes was edited (docs/MESSAGE-TIME-AND-EDITS.md section 6,
 B1 of 12.12.2026): a "log" as above, an edited message marked "edited" and with its "words" now, a message deleted here
@@ -127,12 +134,27 @@ def is_picture(row):
 
 
 def fits(file, text):
-    """Whether a text to all is within the while of a caption after a file of the same confirmed author; a forwarded
-    text never is (inbox #153)."""
+    """Whether a text to all is within the while of a caption after a file of the same author, both confirmed or both
+    claiming that author through the same member (same_proof); a forwarded text never is (inbox #153)."""
     return (text["kind"] == "text" and text["words"].strip() != "" and not text.get("private")
             and not text.get("forwarded")
-            and text["author"] == file["author"] and text["confirmed"] and file["confirmed"]
+            and text["author"] == file["author"] and same_proof(file, text)
             and 0 <= text["ms"] - file["ms"] <= CAPTION_MS)
+
+
+def same_proof(file, text):
+    """Both rows are of their author for certain, or both name nobody and claim their author through one member that
+    relayed both (DESIGN-ngc-signed-history-sync.md section 13). A row that kept no such member joins nothing."""
+    if file["confirmed"] and text["confirmed"]:
+        return True
+    return (not file["confirmed"] and not text["confirmed"] and file.get("via") is not None
+            and file.get("via") == text.get("via"))
+
+
+def relayer(row):
+    """The member through whom a row nobody confirmed claims its author; None for a confirmed one, whoever relayed
+    it."""
+    return None if row["confirmed"] else row.get("via")
 
 
 def albums(one):
@@ -140,8 +162,8 @@ def albums(one):
     sets = {}
     for row in one["log"]:
         if is_picture(row) and "album" in row:
-            sets.setdefault((row["author"], row["confirmed"], row["album"]["of"]), []).append(row)
-    for (author, _, of), items in sets.items():
+            sets.setdefault((row["author"], row["confirmed"], relayer(row), row["album"]["of"]), []).append(row)
+    for (author, _, _, of), items in sets.items():
         items = sorted(items, key=lambda row: row["album"]["index"])
         if len(items) < 2:
             # One item left: a photo with its caption.
@@ -470,6 +492,11 @@ def forwarded(row, author, ms, said, words):
     return dict(text(row, author, ms, FORWARD_MARK + "Forwarded from " + said + "\n" + words), forwarded=True)
 
 
+def via(row, member):
+    """A row of a group that came by its history from a member, who relayed it."""
+    return dict(row, via=member)
+
+
 def private(row, author, ms, words):
     return dict(text(row, author, ms, words), private=True)
 
@@ -691,6 +718,48 @@ def forward_cases():
                [photo(1, "A", 0), forwarded(2, "A", 500, "Bilal", MINIMAL), photo(3, "A", MINUTE),
                 text(4, "A", MINUTE + 300, WINTER)],
                {4: 3}, quotes=[quote(1, None), quote(3, 4)], group=False)
+
+
+def relayed_cases():
+    """Rows that came by the history of a group, with the member that relayed each (DESIGN-ngc-signed-history-sync.md
+    section 13, 22.12.2026). "Z" and "W" are members who relayed them."""
+    yield case("From the history, a photo and its words that nobody confirmed, claiming one author through one "
+               "member: the words are its caption, a reply to the photo quotes them, and a tap on the quote leads to "
+               "the photo.",
+               [via(photo(2, "A", 0, confirmed=False), "Z"), via(text(3, "A", 300, SEA, confirmed=False), "Z")],
+               {3: 2}, [quote(2, 3), quote(3, 3)], [tap(0, None, SEA, 2)])
+    yield case("The same two through two members: the words stand on their own, and a reply to the photo quotes its "
+               "label.",
+               [via(photo(2, "A", 0, confirmed=False), "Z"), via(text(3, "A", 300, SEA, confirmed=False), "W")], {},
+               [quote(2, None), quote(3, 3)], [tap(0, None, "Photo", 2), tap(300, None, SEA, 3)])
+    yield case("Through one member, claiming two authors: no caption.",
+               [via(photo(2, "A", 0, confirmed=False), "Z"), via(text(3, "B", 300, SEA, confirmed=False), "Z")], {},
+               [quote(2, None), quote(3, 3)], [tap(0, None, "Photo", 2)])
+    yield case("A photo that nobody confirmed and words whose author is proved, through the same member: no caption.",
+               [via(photo(2, "A", 0, confirmed=False), "Z"), via(text(3, "A", 300, SEA), "Z")], {},
+               [quote(2, None), quote(3, 3)], [tap(0, "A", SEA, 3)])
+    yield case("Nor a proved photo with words that nobody confirmed, through the same member.",
+               [via(photo(2, "A", 0), "Z"), via(text(3, "A", 300, SEA, confirmed=False), "Z")], {},
+               [quote(2, None), quote(3, 3)], [tap(0, "A", "Photo", 2)])
+    yield case("Both proved, each through another member: one, as any photo of its author and its caption.",
+               [via(photo(2, "A", 0), "Z"), via(text(3, "A", 300, SEA), "W")], {3: 2}, [quote(2, 3), quote(3, 3)],
+               [tap(0, "A", SEA, 2)])
+    yield case("An album that nobody confirmed, its items and its words claiming one author through one member: the "
+               "words are its caption.",
+               [via(item(2, "A", 0, 0, confirmed=False), "Z"), via(item(3, "A", 700, 1, confirmed=False), "Z"),
+                via(text(4, "A", 1200, SEA, confirmed=False), "Z")], {3: 2, 4: 2}, [quote(2, 4), quote(4, 4)],
+               [tap(0, None, SEA, 2)])
+    yield case("The items of an album that nobody confirmed, through two members: no album, each item a photo of its "
+               "own.",
+               [via(item(2, "A", 0, 0, confirmed=False), "Z"), via(item(3, "A", 700, 1, confirmed=False), "W")], {},
+               [quote(2, None), quote(3, None)])
+    yield case("A photo and its words that nobody confirmed, kept without the member that relayed them (stored before "
+               "it was kept): no caption, as before.",
+               [via(photo(2, "A", 0, confirmed=False), None), via(text(3, "A", 300, SEA, confirmed=False), None)], {},
+               [quote(2, None), quote(3, 3)], [tap(0, None, "Photo", 2)])
+    yield case("Words more than five seconds after the photo, both through one member: no caption, as for any author.",
+               [via(photo(2, "A", 0, confirmed=False), "Z"),
+                via(text(3, "A", CAPTION_MS + 1, SEA, confirmed=False), "Z")], {}, [quote(2, None), quote(3, 3)])
 
 
 def day():
@@ -1153,6 +1222,10 @@ def glues():
                         "theTestersNoteInSavedMessagesQuotesItsEdit", "aHeadOfBeforeTheIdLostItsWordsFindsItsMessage"],
                ios=["testEveryCaseOfTheEdits", "testAQuoteSaysTheWordsNowOnceItsMessageIsEditedOnTheScreen",
                     "testTheTestersNoteInSavedMessagesQuotesItsEdit", "testThePreviewOfAChatQuotesTheWordsNow"])
+    yield glue("relayed",
+               "Every case of the rows that came by the history with the member that relayed each, on the rows the "
+               "client keeps and folds: a picture and its words that nobody confirmed are one when they claim one "
+               "author through one member (DESIGN-ngc-signed-history-sync.md section 13).")
 
 
 def wrong_cases(all_cases):
@@ -1315,9 +1388,10 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
-    all_forwards = list(forward_cases())
+    all_forwards, all_relayed = list(forward_cases()), list(relayed_cases())
     all_labels, all_edits = list(labels_on_the_wire()), list(edit_cases())
-    wrong = (list(wrong_cases(all_cases + all_forwards)) + list(wrong_heads(all_heads, all_drafts)) + list(wrong_edits(all_edits))
+    wrong = (list(wrong_cases(all_cases + all_forwards + all_relayed)) + list(wrong_heads(all_heads, all_drafts))
+             + list(wrong_edits(all_edits))
              + list(wrong_labels()) + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words())
              + list(missing_tests(all_glue)))
     if wrong:
@@ -1329,7 +1403,7 @@ def main(argv):
               "words": NO_LABELS}
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
-                       "forwards": all_forwards,
+                       "forwards": all_forwards, "relayed": all_relayed,
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
                                  "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
                                  "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},

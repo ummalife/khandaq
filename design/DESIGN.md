@@ -592,7 +592,10 @@ or what a message can do.
   moderators (on Android since W1 and on iOS since 18.12.2026 the name alone, as the kit's; TalkBack and VoiceOver still hear the role), at most two
   lines, whole at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
   (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
-  there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.
+  there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own. When the
+  history brought such a row, the same place and colour say the author it claims with a question mark and the
+  member that relayed it, "Amina? (via Yusuf)" (or "Author not confirmed (via Yusuf)" when this device knows no
+  name for that author), and a tap on it opens nothing (DESIGN-ngc-signed-history-sync.md section 13, 22.12.2026).
 
 #### Shape
 
@@ -827,7 +830,9 @@ its rule in `tokens.json`):
   stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
-  The caption is the one the client shows under the picture. A quote of the picture or of its caption leads
+  The caption is the one the client shows under the picture: of the picture's author, or, for a picture and words
+  that nobody confirmed, of the author both claim through the one member that relayed both
+  (DESIGN-ngc-signed-history-sync.md section 13). A quote of the picture or of its caption leads
   to the bubble of both, which comes to the middle and is lit whole (01.12.2026, inbox #109). The cases, and
   the tests that hold each client to them: `tools/replies/reply_vectors.json`. Once the message it quotes is
   edited, the quote shows its words now, live, and a picture's label or a file's name stays; a caption saved
@@ -1632,8 +1637,9 @@ shows.
   5 points in Russian; held to that share, the log keeps a third of the screen.
 - **Authors** are named in full inside the first bubble of each run, in their tone, with the role of the
   founder and the moderators ("Amina Safina, moderator"); a relayed message whose signature does not
-  check out reads "Author not confirmed" instead of a name. A message the history brought without any signature over
-  it (every message of a client that does not sign, the desktop) is drawn as any other message of its
+  check out reads "Author not confirmed" instead of a name, or the author it claims with a question mark and the
+  member that relayed it (DESIGN-ngc-signed-history-sync.md section 13). A message the history brought without any
+  signature over it (every message of a client that does not sign, the desktop) is drawn as any other message of its
   author, with their tile, which opens them; it still never notifies. The line "Relayed from history,
   sender not verified" under such a message and its dashed tile are gone (owner, 28.11.2026: they
   only annoyed people). A message that mentions you, by your key in this group or

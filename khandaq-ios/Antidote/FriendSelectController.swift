@@ -20,6 +20,52 @@ enum AirPickSheet {
         sheet.presentationController?.delegate = list
         return sheet
     }
+
+    /// KHANDAQ (22.12.2026): the page of a list to choose from, the contacts' and the groups' alike: the kit's search
+    /// field at the top, 8 under the bar and 8 over the list, at the edges of the page and on a wider screen in the
+    /// column of a page in its middle; the list on the page with no separator of the system's, its rows as high as their
+    /// words; and why it lists nothing, at its top.
+    static func lay(search: AirSearchField, table: UITableView, note: UILabel, in view: UIView) {
+        view.backgroundColor = KQColor.bg
+        table.register(AirPersonPickCell.self, forCellReuseIdentifier: AirPersonPickCell.reuseId)
+        table.rowHeight = UITableViewAutomaticDimension
+        table.estimatedRowHeight = KQSize.tileRow + 2 * KQSpacing.rowBlock
+        table.separatorStyle = .none
+        table.backgroundColor = .clear
+        table.keyboardDismissMode = .onDrag
+        table.contentInset.bottom = KQSpacing.page
+        note.textAlignment = .center
+
+        view.addSubview(table)
+        view.addSubview(search)
+        view.addSubview(note)
+        search.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x8)
+            $0.centerX.equalTo(view.safeAreaLayoutGuide)
+            // The edges of the page, and on a wider screen the column of a page in its middle, as the rows.
+            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpacing.page).priority(999)
+            $0.width.lessThanOrEqualTo(KQSize.textMeasure)
+        }
+        table.snp.makeConstraints {
+            $0.top.equalTo(search.snp.bottom).offset(KQSpace.x8)
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+        note.snp.makeConstraints {
+            $0.top.equalTo(table).offset(KQSpace.x24)
+            $0.leading.trailing.equalTo(search)
+        }
+    }
+
+    /// The list ends above the keyboard: `change` is the keyboard's notification, `view` the page of the list.
+    static func fit(_ table: UITableView, in view: UIView, to change: Notification) {
+        guard let frame = (change.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else {
+            return
+        }
+        let top = view.convert(frame, from: nil).minY
+        let covered = change.name == .UIKeyboardWillHide ? 0 : max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom)
+        table.contentInset.bottom = covered + KQSpacing.page
+        table.scrollIndicatorInsets.bottom = covered
+    }
 }
 
 /// KHANDAQ (redesign v2, C07 New call; on Android FriendSelectSingleActivity.read_rows): a contact of a list to choose one
@@ -129,7 +175,6 @@ final class FriendSelectController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = KQColor.bg
         view.accessibilityIdentifier = "air.pick.screen"
 
         search.accessibilityIdentifier = "air.pick.search"
@@ -139,34 +184,8 @@ final class FriendSelectController: UIViewController {
         table.accessibilityIdentifier = "air.pick.list"
         table.dataSource = self
         table.delegate = self
-        table.register(AirPersonPickCell.self, forCellReuseIdentifier: AirPersonPickCell.reuseId)
-        table.rowHeight = UITableViewAutomaticDimension
-        table.estimatedRowHeight = KQSize.tileRow + 2 * KQSpacing.rowBlock
-        table.separatorStyle = .none
-        table.backgroundColor = .clear
-        table.keyboardDismissMode = .onDrag
-        table.contentInset.bottom = KQSpacing.page
-        note.textAlignment = .center
         note.accessibilityIdentifier = "air.pick.nobody"
-
-        view.addSubview(table)
-        view.addSubview(search)
-        view.addSubview(note)
-        search.snp.makeConstraints {
-            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x8)
-            $0.centerX.equalTo(view.safeAreaLayoutGuide)
-            // The edges of the page, and on a wider screen the column of a page in its middle, as the rows.
-            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpacing.page).priority(999)
-            $0.width.lessThanOrEqualTo(KQSize.textMeasure)
-        }
-        table.snp.makeConstraints {
-            $0.top.equalTo(search.snp.bottom).offset(KQSpace.x8)
-            $0.leading.trailing.bottom.equalToSuperview()
-        }
-        note.snp.makeConstraints {
-            $0.top.equalTo(table).offset(KQSpace.x24)
-            $0.leading.trailing.equalTo(search)
-        }
+        AirPickSheet.lay(search: search, table: table, note: note, in: view)
 
         friendsToken = friends.addNotificationBlock { [weak self] _ in
             self?.follow()
@@ -211,13 +230,7 @@ final class FriendSelectController: UIViewController {
 
     /// The list ends above the keyboard.
     @objc private func keyboardChanged(_ change: Notification) {
-        guard let frame = (change.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else {
-            return
-        }
-        let top = view.convert(frame, from: nil).minY
-        let covered = change.name == .UIKeyboardWillHide ? 0 : max(0, view.bounds.maxY - top - view.safeAreaInsets.bottom)
-        table.contentInset.bottom = covered + KQSpacing.page
-        table.scrollIndicatorInsets.bottom = covered
+        AirPickSheet.fit(table, in: view, to: change)
     }
 }
 
@@ -324,7 +337,8 @@ extension FriendSelectController: UITableViewDataSource, UITableViewDelegate {
 /// the kit's row of a person on the card of the list: the tile of a row (44) 14 in with the dot of somebody online, the
 /// name, and under it the reach in the words of the lists, online in the live colour, by either link; nothing of it while
 /// our own node is not online. The rows draw the card between them: its corners on the first and the last, the kit's rule
-/// over every row but the first. VoiceOver reads the name, then the words.
+/// over every row but the first. VoiceOver reads the name, then the words. KHANDAQ (22.12.2026): a group to choose
+/// (GroupSelectController) stands on the same row, its topic in the place of the words and no dot.
 final class AirPersonPickCell: UITableViewCell {
     static let reuseId = "AirPersonPickCell"
 
@@ -395,6 +409,19 @@ final class AirPersonPickCell: UITableViewCell {
         reachLabel.isHidden = words.isEmpty
         accessibilityLabel = person.name
         accessibilityValue = words
+    }
+
+    /// A group: its tile or its photo, its name, and its topic under it in ink-2 while it has one.
+    func show(group title: String, topic: String, tile style: AirTileView.Style, photo: UIImage?) {
+        person = nil
+        tile.configure(style: style, photo: photo)
+        onlineDot.show(false, animated: false)
+        nameLabel.text = title
+        reachLabel.text = topic
+        reachLabel.textColor = KQColor.ink2
+        reachLabel.isHidden = topic.isEmpty
+        accessibilityLabel = title
+        accessibilityValue = topic.isEmpty ? nil : topic
     }
 
     /// The corners of the card and the rule over the row, by its place among the `count` rows.

@@ -1,0 +1,2538 @@
+{
+ "contract": "docs/NETWORK.md, rules 53 to 61 (NET-08)",
+ "maxNodes": 8,
+ "tests": {
+  "android": "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/OwnNodesVectorsTest.java",
+  "ios": "khandaq-ios/AntidoteTests/OwnNodesVectorsTests.swift",
+  "native": "khandaq-android-trifa/jni-c-toxcore/test/own_nodes_save_test.c"
+ },
+ "words": {
+  "refusals": {
+   "address": "network.own_nodes.refusal.address",
+   "addressName": "network.own_nodes.refusal.address_name",
+   "port": "network.own_nodes.refusal.port",
+   "key": "network.own_nodes.refusal.key",
+   "tcpPort": "network.own_nodes.refusal.port",
+   "same": "network.own_nodes.refusal.same",
+   "full": "network.own_nodes.refusal.full"
+  },
+  "states": {
+   "connected": "network.own_nodes.state.connected",
+   "trying": "network.own_nodes.state.trying",
+   "noAnswer": "network.own_nodes.state.no_answer",
+   "nameNotFound": "network.own_nodes.state.name_not_found",
+   "usedForUdp": "network.own_nodes.state.udp",
+   "ipv6Off": "network.own_nodes.state.ipv6_off",
+   "nameThroughProxy": "network.own_nodes.state.name_proxy"
+  },
+  "rows": {
+   "builtIn": "network.own_nodes.value.built_in",
+   "yoursFirst": "network.own_nodes.value.yours_first",
+   "yoursOnly": "network.own_nodes.value.yours_only"
+  },
+  "questions": {
+   "delete": "network.own_nodes.delete.question",
+   "deleteLast": "network.own_nodes.delete_last.question"
+  },
+  "noneAnswers": "network.own_nodes.none_answers"
+ },
+ "cases": {
+  "inputs": [
+   {
+    "says": "an IPv4 address",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "spaces and a line end around the fields",
+    "address": " 203.0.113.5\n",
+    "port": " 33445 ",
+    "key": " 00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF\n",
+    "tcpPort": " ",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "the key in lower case is kept in upper case",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "the key in groups of four, as Khandaq shows an ID",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "0011 2233 4455 6677 8899 AABB CCDD EEFF 0011 2233 4455 6677 8899 AABB CCDD EEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "the key with colons and hyphens",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF-00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a TCP port of its own",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "3389",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 3389
+     }
+    }
+   },
+   {
+    "says": "a TCP port the same as Port is kept as none",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "33445",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "loopback: a node on this device, or the walk of the tests",
+    "address": "127.0.0.1",
+    "port": "33780",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "33781",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "127.0.0.1",
+      "kind": "ipv4",
+      "port": 33780,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 33781
+     }
+    }
+   },
+   {
+    "says": "a private address: a node on the person's own network",
+    "address": "192.168.1.20",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "192.168.1.20",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "an IPv6 address, kept in its short form",
+    "address": "2001:DB8:0:0:0:0:0:1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "2001:db8::1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "an IPv6 address in brackets",
+    "address": "[2001:db8::1]",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "2001:db8::1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "one zero group is not shortened",
+    "address": "2001:db8:0:1:1:1:1:1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "2001:db8:0:1:1:1:1:1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "the first of two runs of zeros as long as each other is shortened",
+    "address": "2001:db8:0:0:1:0:0:1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "2001:db8::1:0:0:1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "IPv6 loopback",
+    "address": "::1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "::1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a name, kept in lower case",
+    "address": "Node.Example.ORG",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a name with a dot at the end",
+    "address": "node.example.org.",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a name of one label",
+    "address": "mynode",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "mynode",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a name with hyphens and digits",
+    "address": "tox-1.node-2.example",
+    "port": "443",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "tox-1.node-2.example",
+      "kind": "name",
+      "port": 443,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a name in punycode",
+    "address": "xn--80ak6aa92e.com",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "xn--80ak6aa92e.com",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "address:port typed with Port empty gives both",
+    "address": "203.0.113.5:33445",
+    "port": "",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "name:port typed with Port empty gives both",
+    "address": "node.example.org:443",
+    "port": "",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 443,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "[IPv6]:port typed with Port empty gives both",
+    "address": "[2001:db8::1]:33445",
+    "port": "",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "2001:db8::1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "address:port with Port filled in is no address",
+    "address": "203.0.113.5:33445",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a name through the own proxy",
+    "address": "node.example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": true,
+    "gives": {
+     "refused": [
+      "addressName"
+     ]
+    }
+   },
+   {
+    "says": "an IP address through the own proxy",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": true,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "empty fields",
+    "address": "",
+    "port": "",
+    "key": "",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address",
+      "port",
+      "key"
+     ]
+    }
+   },
+   {
+    "says": "a scheme",
+    "address": "tox://203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a space inside",
+    "address": "node example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an underscore",
+    "address": "my_node.example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a label that starts with a hyphen",
+    "address": "-node.example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a label of 64 characters",
+    "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a name of 254 characters",
+    "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "two dots in a row",
+    "address": "node..example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "letters other than Latin",
+    "address": "узел.example.org",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "digits and dots that are no IPv4 address",
+    "address": "203.0.113",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4 part above 255",
+    "address": "203.0.113.256",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4 part with a leading zero",
+    "address": "203.0.113.05",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "a last label of digits only",
+    "address": "node.123",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "the unspecified IPv4 address",
+    "address": "0.0.0.0",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "the broadcast address",
+    "address": "255.255.255.255",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4 multicast address",
+    "address": "239.1.2.3",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "the unspecified IPv6 address",
+    "address": "::",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv6 multicast address",
+    "address": "ff02::1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv6 address with a zone",
+    "address": "fe80::1%wlan0",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4-mapped IPv6 address",
+    "address": "::ffff:203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4-mapped IPv6 address in hexadecimal",
+    "address": "::ffff:cb00:7105",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv4-compatible IPv6 address",
+    "address": "::cb00:7105",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "brackets around IPv4",
+    "address": "[203.0.113.5]",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "an IPv6 address that is not one",
+    "address": "2001:db8:::1",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address"
+     ]
+    }
+   },
+   {
+    "says": "port 0",
+    "address": "203.0.113.5",
+    "port": "0",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "port"
+     ]
+    }
+   },
+   {
+    "says": "port 65536",
+    "address": "203.0.113.5",
+    "port": "65536",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "port"
+     ]
+    }
+   },
+   {
+    "says": "port 65535",
+    "address": "203.0.113.5",
+    "port": "65535",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "node": {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 65535,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    }
+   },
+   {
+    "says": "a port with a sign",
+    "address": "203.0.113.5",
+    "port": "+33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "port"
+     ]
+    }
+   },
+   {
+    "says": "a port of six digits",
+    "address": "203.0.113.5",
+    "port": "033445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "port"
+     ]
+    }
+   },
+   {
+    "says": "a port with letters",
+    "address": "203.0.113.5",
+    "port": "33445a",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "port"
+     ]
+    }
+   },
+   {
+    "says": "a key of 63 characters",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEF",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "key"
+     ]
+    }
+   },
+   {
+    "says": "a key of 65 characters",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF0",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "key"
+     ]
+    }
+   },
+   {
+    "says": "a whole Tox ID of 76 characters is no key",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF000000000000",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "key"
+     ]
+    }
+   },
+   {
+    "says": "a key with a letter past F",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFG",
+    "tcpPort": "",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "key"
+     ]
+    }
+   },
+   {
+    "says": "a TCP port of 0",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "0",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "tcpPort"
+     ]
+    }
+   },
+   {
+    "says": "a TCP port with letters",
+    "address": "203.0.113.5",
+    "port": "33445",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "tcp",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "tcpPort"
+     ]
+    }
+   },
+   {
+    "says": "every field wrong, in the order of the fields",
+    "address": "-",
+    "port": "x",
+    "key": "y",
+    "tcpPort": "z",
+    "ownProxy": false,
+    "gives": {
+     "refused": [
+      "address",
+      "port",
+      "key",
+      "tcpPort"
+     ]
+    }
+   },
+   {
+    "says": "a name through the own proxy and a bad port",
+    "address": "node.example.org",
+    "port": "0",
+    "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+    "tcpPort": "",
+    "ownProxy": true,
+    "gives": {
+     "refused": [
+      "addressName",
+      "port"
+     ]
+    }
+   }
+  ],
+  "lists": [
+   {
+    "says": "the first node",
+    "list": [],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "a second node",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "node.example.org",
+     "kind": "name",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "node.example.org",
+       "kind": "name",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "the same node again",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "refused": "same"
+    }
+   },
+   {
+    "says": "the same address and key on another TCP port is the same node",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 3389
+    },
+    "replacing": null,
+    "gives": {
+     "refused": "same"
+    }
+   },
+   {
+    "says": "the same address on another port is another node",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 443,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 443,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "the same address with another key is another node",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "the eighth node",
+    "list": [
+     {
+      "address": "198.51.100.1",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.2",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.3",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.4",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.6",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.7",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "list": [
+      {
+       "address": "198.51.100.1",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.2",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.3",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.4",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.6",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.7",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "a ninth node",
+    "list": [
+     {
+      "address": "198.51.100.1",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.2",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.3",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.4",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.6",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.7",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "node.example.org",
+     "kind": "name",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": null,
+    "gives": {
+     "refused": "full"
+    }
+   },
+   {
+    "says": "a node changed in its place",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "2001:db8::1",
+      "kind": "ipv6",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 443,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": 1,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 443,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "2001:db8::1",
+       "kind": "ipv6",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "a node changed into itself on another TCP port",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 3389
+    },
+    "replacing": 0,
+    "gives": {
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 3389
+      },
+      {
+       "address": "node.example.org",
+       "kind": "name",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   },
+   {
+    "says": "a node changed into another of the list",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "203.0.113.5",
+     "kind": "ipv4",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": 1,
+    "gives": {
+     "refused": "same"
+    }
+   },
+   {
+    "says": "a node of a full list changed",
+    "list": [
+     {
+      "address": "198.51.100.1",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.2",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.3",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.4",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.6",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.7",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "put": {
+     "address": "node.example.org",
+     "kind": "name",
+     "port": 33445,
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+     "tcpPort": 0
+    },
+    "replacing": 7,
+    "gives": {
+     "list": [
+      {
+       "address": "198.51.100.1",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.2",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.3",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.4",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.6",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "198.51.100.7",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      },
+      {
+       "address": "node.example.org",
+       "kind": "name",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ]
+    }
+   }
+  ],
+  "deletes": [
+   {
+    "says": "one of two",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "onlyMine": false,
+    "index": 0,
+    "gives": {
+     "asks": "delete",
+     "list": [
+      {
+       "address": "node.example.org",
+       "kind": "name",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ],
+     "onlyMine": false
+    }
+   },
+   {
+    "says": "one of two, Only my nodes on",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "onlyMine": true,
+    "index": 1,
+    "gives": {
+     "asks": "delete",
+     "list": [
+      {
+       "address": "203.0.113.5",
+       "kind": "ipv4",
+       "port": 33445,
+       "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+       "tcpPort": 0
+      }
+     ],
+     "onlyMine": true
+    }
+   },
+   {
+    "says": "the last one",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "onlyMine": false,
+    "index": 0,
+    "gives": {
+     "asks": "delete",
+     "list": [],
+     "onlyMine": false
+    }
+   },
+   {
+    "says": "the last one, Only my nodes on: it goes off",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "onlyMine": true,
+    "index": 0,
+    "gives": {
+     "asks": "deleteLast",
+     "list": [],
+     "onlyMine": false
+    }
+   }
+  ],
+  "uses": [
+   {
+    "says": "IPv4, the defaults",
+    "kind": "ipv4",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    }
+   },
+   {
+    "says": "a name, the defaults",
+    "kind": "name",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    }
+   },
+   {
+    "says": "IPv6, the defaults",
+    "kind": "ipv6",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    }
+   },
+   {
+    "says": "Use UDP off: the onion and a relay, no UDP",
+    "kind": "ipv4",
+    "udp": false,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    }
+   },
+   {
+    "says": "the own proxy: the onion and a relay, no UDP",
+    "kind": "ipv4",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "own",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    }
+   },
+   {
+    "says": "the own proxy and an IPv6 address: used",
+    "kind": "ipv6",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "own",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    }
+   },
+   {
+    "says": "the own proxy and a name: not used",
+    "kind": "name",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "own",
+    "directOnly": false,
+    "gives": {
+     "notUsed": "nameThroughProxy"
+    }
+   },
+   {
+    "says": "Use IPv6 off and an IPv6 address: not used",
+    "kind": "ipv6",
+    "udp": true,
+    "ipv6": false,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "notUsed": "ipv6Off"
+    }
+   },
+   {
+    "says": "Use IPv6 off and a name: its IPv4 addresses",
+    "kind": "name",
+    "udp": true,
+    "ipv6": false,
+    "proxy": "none",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    }
+   },
+   {
+    "says": "Use IPv6 off, an IPv6 address and the own proxy: IPv6 decides",
+    "kind": "ipv6",
+    "udp": true,
+    "ipv6": false,
+    "proxy": "own",
+    "directOnly": false,
+    "gives": {
+     "notUsed": "ipv6Off"
+    }
+   },
+   {
+    "says": "Tor: no UDP, a name looked up by Tor",
+    "kind": "name",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "tor",
+    "directOnly": false,
+    "gives": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "android": true
+   },
+   {
+    "says": "Direct connections only: no relay",
+    "kind": "ipv4",
+    "udp": true,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": true,
+    "gives": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": false
+    },
+    "android": true
+   },
+   {
+    "says": "Direct connections only without UDP holds nothing back",
+    "kind": "ipv4",
+    "udp": false,
+    "ipv6": true,
+    "proxy": "none",
+    "directOnly": true,
+    "gives": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "android": true
+   }
+  ],
+  "states": [
+   {
+    "says": "its relay connected",
+    "use": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": true,
+    "unanswered": 0,
+    "gives": "connected"
+   },
+   {
+    "says": "its relay connected, a relay only",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": true,
+    "unanswered": 3,
+    "gives": "connected"
+   },
+   {
+    "says": "the first pass",
+    "use": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "trying"
+   },
+   {
+    "says": "one pass without an answer",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 1,
+    "gives": "trying"
+   },
+   {
+    "says": "two passes without an answer, a relay only",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 2,
+    "gives": "noAnswer"
+   },
+   {
+    "says": "two passes without an answer, UDP too: toxcore says nothing of UDP",
+    "use": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 2,
+    "gives": "usedForUdp"
+   },
+   {
+    "says": "no relay at all (Direct connections only)",
+    "use": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": false
+    },
+    "kind": "ipv4",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "usedForUdp"
+   },
+   {
+    "says": "a name still being looked up",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "name",
+    "lookup": "pending",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "trying"
+   },
+   {
+    "says": "a name found",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "name",
+    "lookup": "found",
+    "connected": true,
+    "unanswered": 0,
+    "gives": "connected"
+   },
+   {
+    "says": "a name not found",
+    "use": {
+     "bootstrap": true,
+     "udp": false,
+     "relay": true
+    },
+    "kind": "name",
+    "lookup": "notFound",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "nameNotFound"
+   },
+   {
+    "says": "a name not found, though UDP is on",
+    "use": {
+     "bootstrap": true,
+     "udp": true,
+     "relay": true
+    },
+    "kind": "name",
+    "lookup": "notFound",
+    "connected": false,
+    "unanswered": 5,
+    "gives": "nameNotFound"
+   },
+   {
+    "says": "not used: IPv6 off",
+    "use": {
+     "notUsed": "ipv6Off"
+    },
+    "kind": "ipv6",
+    "lookup": "found",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "ipv6Off"
+   },
+   {
+    "says": "not used: a name through the own proxy",
+    "use": {
+     "notUsed": "nameThroughProxy"
+    },
+    "kind": "name",
+    "lookup": "pending",
+    "connected": false,
+    "unanswered": 0,
+    "gives": "nameThroughProxy"
+   }
+  ],
+  "rows": [
+   {
+    "says": "no node of the person's",
+    "count": 0,
+    "onlyMine": false,
+    "gives": "builtIn"
+   },
+   {
+    "says": "Only my nodes cannot stand without a node",
+    "count": 0,
+    "onlyMine": true,
+    "gives": "builtIn"
+   },
+   {
+    "says": "one node",
+    "count": 1,
+    "onlyMine": false,
+    "gives": "yoursFirst"
+   },
+   {
+    "says": "eight nodes",
+    "count": 8,
+    "onlyMine": false,
+    "gives": "yoursFirst"
+   },
+   {
+    "says": "Only my nodes",
+    "count": 2,
+    "onlyMine": true,
+    "gives": "yoursOnly"
+   }
+  ],
+  "noneAnswers": [
+   {
+    "says": "none answers, Only my nodes, offline",
+    "onlyMine": true,
+    "online": false,
+    "states": [
+     "noAnswer",
+     "nameNotFound"
+    ],
+    "gives": true
+   },
+   {
+    "says": "none answers, but the built-in nodes are used too",
+    "onlyMine": false,
+    "online": false,
+    "states": [
+     "noAnswer"
+    ],
+    "gives": false
+   },
+   {
+    "says": "online: something answers",
+    "onlyMine": true,
+    "online": true,
+    "states": [
+     "noAnswer"
+    ],
+    "gives": false
+   },
+   {
+    "says": "one is still being tried",
+    "onlyMine": true,
+    "online": false,
+    "states": [
+     "noAnswer",
+     "trying"
+    ],
+    "gives": false
+   },
+   {
+    "says": "one is used for UDP, of which toxcore says nothing",
+    "onlyMine": true,
+    "online": false,
+    "states": [
+     "usedForUdp"
+    ],
+    "gives": false
+   },
+   {
+    "says": "every one not used",
+    "onlyMine": true,
+    "online": false,
+    "states": [
+     "ipv6Off",
+     "nameThroughProxy"
+    ],
+    "gives": true
+   },
+   {
+    "says": "one connected",
+    "onlyMine": true,
+    "online": false,
+    "states": [
+     "connected",
+     "noAnswer"
+    ],
+    "gives": false
+   }
+  ],
+  "saves": [
+   {
+    "says": "a whole save: the three sections go, the rest stays in its order",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e070000000300ce01667269656e6473050000000400ce01416c7068611d0000000700ce0167726f75707320776974682074686569722073617665642070656572730a0000000a00ce017463702072656c617973100000000b00ce016f6e696f6e2070617468206e6f646573000000001400ce0100000000ff00ce01",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344070000000300ce01667269656e6473050000000400ce01416c7068611d0000000700ce0167726f7570732077697468207468656972207361766564207065657273000000001400ce0100000000ff00ce01",
+     "parsed": true
+    }
+   },
+   {
+    "says": "a save without them stays as it is",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344070000000300ce01667269656e647300000000ff00ce01",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344070000000300ce01667269656e647300000000ff00ce01",
+     "parsed": true
+    }
+   },
+   {
+    "says": "a section that comes twice goes twice",
+    "save": "000000001f1bed150a0000000a00ce017463702072656c617973440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40414243440a0000000a00ce017463702072656c61797300000000ff00ce01",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434400000000ff00ce01",
+     "parsed": true
+    }
+   },
+   {
+    "says": "what follows the end is kept as it is",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e00000000ff00ce01010203",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434400000000ff00ce01010203",
+     "parsed": true
+    }
+   },
+   {
+    "says": "a save that ends without its end section",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344100000000b00ce016f6e696f6e2070617468206e6f646573",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344",
+     "parsed": true
+    }
+   },
+   {
+    "says": "a section longer than what is left: as it is",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c61737420",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c61737420",
+     "parsed": false
+    }
+   },
+   {
+    "says": "another inner cookie: as it is",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40414243441900000002000000646874206e6f646573206f6620746865206c6173742072756e00000000ff00ce01",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40414243441900000002000000646874206e6f646573206f6620746865206c6173742072756e00000000ff00ce01",
+     "parsed": false
+    }
+   },
+   {
+    "says": "bytes left that are no section: as it is",
+    "save": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e010203",
+    "gives": {
+     "bytes": "000000001f1bed15440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e010203",
+     "parsed": false
+    }
+   },
+   {
+    "says": "another global cookie: as it is",
+    "save": "0000000000000000440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e00000000ff00ce01",
+    "gives": {
+     "bytes": "0000000000000000440000000100ce010102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f4041424344190000000200ce01646874206e6f646573206f6620746865206c6173742072756e00000000ff00ce01",
+     "parsed": false
+    }
+   },
+   {
+    "says": "shorter than the head: as it is",
+    "save": "000000001f1bed",
+    "gives": {
+     "bytes": "000000001f1bed",
+     "parsed": false
+    }
+   }
+  ],
+  "migrations": [
+   {
+    "says": "nothing set",
+    "list": [],
+    "udp": {
+     "address": "",
+     "port": "",
+     "key": ""
+    },
+    "tcp": {
+     "address": "",
+     "port": "",
+     "key": ""
+    },
+    "gives": []
+   },
+   {
+    "says": "one UDP node and one relay of the same node, as the walk sets them",
+    "list": [],
+    "udp": {
+     "address": "127.0.0.1",
+     "port": "33780",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "tcp": {
+     "address": "127.0.0.1",
+     "port": "33781",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "gives": [
+     {
+      "address": "127.0.0.1",
+      "kind": "ipv4",
+      "port": 33780,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 33781
+     }
+    ]
+   },
+   {
+    "says": "the relay on the same port",
+    "list": [],
+    "udp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "tcp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "gives": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ]
+   },
+   {
+    "says": "two nodes",
+    "list": [],
+    "udp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "tcp": {
+     "address": "node.example.org",
+     "port": "443",
+     "key": "FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100"
+    },
+    "gives": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 443,
+      "key": "FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100",
+      "tcpPort": 0
+     }
+    ]
+   },
+   {
+    "says": "a relay alone",
+    "list": [],
+    "udp": {
+     "address": "",
+     "port": "",
+     "key": ""
+    },
+    "tcp": {
+     "address": "203.0.113.5",
+     "port": "443",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "gives": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 443,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ]
+   },
+   {
+    "says": "a part that is no node is dropped",
+    "list": [],
+    "udp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "0011223344"
+    },
+    "tcp": {
+     "address": "203.0.113.5",
+     "port": "443",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "gives": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 443,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ]
+   },
+   {
+    "says": "a node the list holds already",
+    "list": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "udp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "tcp": {
+     "address": "",
+     "port": "",
+     "key": ""
+    },
+    "gives": [
+     {
+      "address": "203.0.113.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ]
+   },
+   {
+    "says": "a full list takes nothing more",
+    "list": [
+     {
+      "address": "198.51.100.1",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.2",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.3",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.4",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.6",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.7",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ],
+    "udp": {
+     "address": "203.0.113.5",
+     "port": "33445",
+     "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"
+    },
+    "tcp": {
+     "address": "",
+     "port": "",
+     "key": ""
+    },
+    "gives": [
+     {
+      "address": "198.51.100.1",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.2",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.3",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.4",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.5",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.6",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "198.51.100.7",
+      "kind": "ipv4",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     },
+     {
+      "address": "node.example.org",
+      "kind": "name",
+      "port": 33445,
+      "key": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF",
+      "tcpPort": 0
+     }
+    ]
+   }
+  ]
+ }
+}

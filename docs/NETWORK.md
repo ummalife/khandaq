@@ -246,6 +246,90 @@ words under the state in place of its meaning, and no Connect again, as the desk
 to take but an older build or a restore could leave, and Tox started through Orbot when its switch was on, else
 direct, as the wakes and the registration went.
 
+## Bootstrap nodes of one's own
+
+Added 22.12.2026 (task 45, NET-08). The phones take the bootstrap nodes a person gives in Settings > Network, as the
+desktop takes its file. `tools/own-nodes/build_own_nodes_vectors.py` is the reference of rules 53 to 58 and 61 and
+writes `tools/own-nodes/own_nodes_vectors.json`, which the tests of the phones read (`--check` in design/check.sh).
+
+53. **A node** is four fields, and the list holds 8 nodes at most:
+    - The address: an IPv4 address, an IPv6 address (in square brackets or not), or a name; spaces, tabs and line
+      ends around it are dropped. An IPv4 address is four numbers from 0 to 255 without a leading zero. An IPv6
+      address is kept in its short form (RFC 5952), with no IPv4 address written inside it and no zone. A name is
+      labels of 1 to 63 Latin letters, digits and hyphens, none starting or ending with a hyphen and the last not
+      all digits, 253 characters at most; a dot at the end is dropped, and it is kept in lower case. Not taken: the
+      unspecified addresses (`0.0.0.0`, `::`), multicast, `255.255.255.255`, `::/96` but `::1`, `::ffff:0:0/96`
+      (the platforms write those two differently), a scheme, a path, a space inside. Loopback and private addresses
+      are taken: a node on the person's own network or device, or the walk of the tests. While the own proxy is on
+      a name is refused, for rule 47's reason: it would be looked up past the proxy.
+    - The port, for UDP: a whole number from 1 to 65535, in 5 digits at most.
+    - The public key: 64 hexadecimal digits; spaces, line ends, colons and hyphens typed or pasted among them are
+      dropped (Khandaq shows an ID in groups of four), and it is kept in upper case.
+    - The TCP port: empty or a port as above. Empty, or the same as the port, means the port: tox-bootstrapd's
+      default configuration has its relay on 33445 too.
+
+    `address:port` or `[IPv6]:port` typed as the address while the port is empty fills both. The words of a
+    refusal stand under each field at fault. Two nodes with the same address, port and key are one: the second is
+    refused, whatever its TCP port, and so is a ninth node.
+54. **Before the built-in nodes, or instead of them.** The person's nodes come first in every pass, before the fast
+    set and the tiers (the tier `custom` of Android's `BootstrapPlanner`, `own` of iOS's `OCTBootstrapPlanner`),
+    and the built-in list follows as before. **Only my nodes**, off by default and shown only while the list holds a
+    node, leaves the built-in list out: no node of it reaches toxcore, for UDP or as a relay, in any pass (a full
+    one, the restricted mode's, a group join's, a wake's, the fallback of rule 9), and the save's nodes of the last
+    run are not loaded (rule 55). Turned on, it leaves the built-in list out of the next pass; toxcore keeps what it
+    was given until the next start, from which it holds whole, as its line says. A node added or changed is used
+    from the next pass. Deleting the last node asks first and turns Only my nodes off. Restore default network
+    settings turns Only my nodes off and keeps the list.
+55. **The save.** toxcore keeps in the save the DHT nodes (section 2), the TCP relays (section 10, 8 at most) and the
+    onion path nodes (section 11) of the last run, and goes to them as its loop starts, before any pass: under Only
+    my nodes those may be built-in nodes. While Only my nodes is on, the client hands toxcore the save without
+    these three sections (Android in `create_tox`, once the save is decrypted; iOS before `tox_new`); every other
+    section stays as it is, a group's with the peers it saved too. A save that is not as toxcore writes it (its
+    cookies, a section longer than what is left, bytes after the last section) goes to toxcore as it is: dropping
+    bytes of a save that cannot be read could lose the identity. The next save holds what this run learned through
+    the person's nodes.
+56. **What a pass takes of a node.** `tox_bootstrap` always, as the built-in nodes get it: it gives the onion its
+    first nodes, which a client without UDP reaches through a relay, and toxcore sends UDP itself only while UDP is
+    in effect (Use UDP on, and neither a proxy nor Tor, NET-03). A relay (`tox_add_tcp_relay`) on its TCP port,
+    unless Direct connections only (Android) holds relays back, which it does only while UDP is in effect. Not used
+    at all: an IPv6 address while Use IPv6 is off, and a name through the own proxy (one stored before the proxy
+    went on). With Use IPv6 off a name gives its IPv4 addresses alone, and through a proxy every address goes by
+    rule 7.
+57. **A name** is looked up when a pass needs it, never when it is typed and never on toxcore's thread: what was
+    found is used for 30 minutes and forgotten on a change of network, a pass never waits, and a later pass takes
+    what was found (rule 8; Android `BootstrapHostResolver`, iOS `OCTBootstrapResolveHost` on its queue). Without a
+    proxy the system's resolver looks it up; through Tor, Tor does (Android, `TorHelper.TorResolve`); through the
+    own proxy nothing does.
+58. **What the person sees.** The row Bootstrap nodes of Settings > Network says Built-in, "Yours, then built-in"
+    or "Yours only". Under each node its state:
+    - Connected: its relay is connected in toxcore's relay report.
+    - Connecting: not judged yet, as fewer than 2 passes in a row took its relay without its connecting, or its
+      name is being looked up.
+    - Does not answer: 2 passes in a row took its relay and it did not connect, UDP not in effect.
+    - Used for UDP: UDP is in effect and its relay did not connect, or it takes no relay; toxcore says nothing
+      of whether a UDP node answers.
+    - Name not found: the last lookup of its name found nothing.
+    - "Not used: IPv6 is off." and "Not used: a name does not go through your own proxy." (rule 56).
+
+    With Only my nodes on, while our node is offline and every node says Does not answer, Name not found or Not used,
+    the row and the network screen say under them "None of your nodes answers, and Khandaq uses only them. Check
+    the nodes or turn off Only my nodes.". That is no hold (rule 48): the passes go on by rules 41 to 46.
+59. **Kept on the device alone.** The log never names a node of the person's: a pass says `custom:<port>`, and Copy
+    diagnostics `own_nodes=<count> only_mine=<on|off>`. The list is a setting of the device: in no profile backup
+    ([PROFILE-BACKUP.md](PROFILE-BACKUP.md) section 5) and in no backup of the system (Android
+    `allowBackup="false"`; iOS a file in Application Support excluded from backup, as the memory of rule 27).
+    Erase everything removes it: the address of one's own server can tell who one is.
+60. **The desktop** keeps its own way: `bootstrapNodes.json` in its settings folder, in the format of
+    nodes.tox.chat, replaces the built-in list whenever it exists. It is Only my nodes by its nature, without rule
+    55: the save's nodes are loaded as before. `bootstrapNodes.example.json` beside it holds the built-in list.
+    Settings has no row for it (docs/PARITY-settings.md NET-08).
+61. **Android's old keys.** Debug builds kept one UDP node and one relay in `custom_bootstrap_udp_ip`,
+    `custom_bootstrap_udp_port`, `custom_bootstrap_udp_keyhex` and `custom_bootstrap_tcp_ip`,
+    `custom_bootstrap_tcp_port`, `custom_bootstrap_tcp_keyhex`. Every start that finds them moves them into the
+    list and removes them: one node when both have the same address and key (the UDP port its port, the relay's its
+    TCP port), else a node for each; a part that is no node by rule 53 is dropped, and a full list takes nothing
+    more. Every start and not once, as the kits of the walks write them before a start.
+
 ## Wave 2
 
 Designed 29.11.2026; nothing of it is built yet. Rules 15 to 40 continue the rules above and bind

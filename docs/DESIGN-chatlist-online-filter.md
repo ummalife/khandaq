@@ -87,9 +87,9 @@ stays. An open conversation is not touched when its person goes offline; back in
 While our node is not online the list never says "Nobody online": a presence that is not known is not written as
 offline (the kit's specification, section 06, "Separate signals").
 
-Under Nobody All is one section, Chats, in the usual order (PRS-02, docs/DESIGN-online-badge.md 12.8; Android since
-22.12.2026). Its cases stand in `list` of tools/presence/presence_vectors.json until both phones have the setting, then
-in version 2 of the vectors here.
+Under Nobody All is one section, Chats, in the usual order (PRS-02, docs/DESIGN-online-badge.md 12.8; Android and iOS
+since 22.12.2026). Its cases stand in `list` of tools/presence/presence_vectors.json until both phones have the setting,
+then in version 2 of the vectors here.
 
 ## 5. Words
 

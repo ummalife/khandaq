@@ -153,12 +153,53 @@ final class GroupSystemLineScreenTests: XCTestCase {
         XCTAssertEqual(sheet.title, "Amina")
     }
 
+    /// KHANDAQ (22.12.2026, found on the screen of a new group): the newest lines, of our own timer, take two lines each on
+    /// a phone 440 points wide. Opened as the app opens a group, pushed over the screen before it, each row is as tall as
+    /// its plate with the room of its neighbours, and the newest plate stands whole in the log over the field. The newest
+    /// had the height of one line, and the field cut its plate.
+    func testTheNewestLinesInTwoLinesStandWholeOverTheField() throws {
+        let screen = try openGroup(withOwnTimerLines: true, pushedOnAPhone: CGSize(width: 440, height: 956))
+        let table = try XCTUnwrap(screen.tableView)
+        let lines = systemLines(in: screen)
+        // The six lines over Amina's entry, all on the screen.
+        XCTAssertEqual(lines.count, 6)
+        let lineRows = Set(lines.compactMap { table.indexPath(for: $0)?.row })
+        let newest = try XCTUnwrap(lines.first { table.indexPath(for: $0)?.row == 0 }, "the newest row is no line")
+        let oneLine = AirSystemLineView()
+        oneLine.show(AirSystemLine.plain("Off"), styles: [])
+        XCTAssertGreaterThan(newest.lineView.frame.height, oneLine.plateSize(widest: AirServicePlate.widest(logWidth: 440)).height,
+                             "the newest line takes one line: nothing of two lines is checked")
+
+        for cell in lines {
+            let row = try XCTUnwrap(table.indexPath(for: cell)?.row)
+            // The log is flipped: the row above on the screen is the next one in the list.
+            let room = AirSystemLineMetrics.insets(systemAbove: lineRows.contains(row + 1), systemBelow: lineRows.contains(row - 1))
+            let content = cell.contentView.bounds
+            let plate = cell.lineView.plateSize(widest: AirServicePlate.widest(logWidth: content.width))
+            let said = "row \(row), \(cell.lineView.line.text.prefix(24))"
+            XCTAssertEqual(content.height, room.top + plate.height + room.bottom, accuracy: 1, said)
+            XCTAssertEqual(cell.lineView.frame.minY, room.top, accuracy: 0.5, said)
+            XCTAssertGreaterThanOrEqual(content.height - cell.lineView.frame.maxY, room.bottom - 0.5, "\(said): the row cuts its plate")
+        }
+
+        let log = table.convert(table.bounds, to: nil)
+        let plate = newest.lineView.convert(newest.lineView.bounds, to: nil)
+        let field = screen.chatInputView.convert(screen.chatInputView.bounds, to: nil)
+        XCTAssertGreaterThanOrEqual(plate.minY, log.minY - 0.5, "the newest plate goes past the top of the log")
+        XCTAssertLessThanOrEqual(plate.maxY, log.maxY + 0.5, "the newest plate goes past the bottom of the log")
+        XCTAssertLessThanOrEqual(plate.maxY, field.minY + 0.5, "the field covers the newest plate")
+    }
+
     // MARK: - The group
 
     /// A group with Amina and you, an entry of Amina's, and four lines: Amina joined (by her key), Bilal joined (an older
     /// row, no key), Amina joined (another key, which the group has no member of), you renamed yourself. With
-    /// `withUnconfirmedEntry`, last, an entry the history brought under Amina's key that nobody confirmed.
-    private func openGroup(withUnconfirmedEntry: Bool = false) throws -> ChatGroupController {
+    /// `withUnconfirmedEntry`, last, an entry the history brought under Amina's key that nobody confirmed. With
+    /// `withOwnTimerLines`, newest, the lines of our own timer: the default the group began with, then 1 day. On a phone
+    /// `pushedOnAPhone` big, the screen is pushed over another one, as the list opens a group; else it is the first screen
+    /// of a window 390 points wide.
+    private func openGroup(withUnconfirmedEntry: Bool = false, withOwnTimerLines: Bool = false,
+                           pushedOnAPhone phone: CGSize? = nil) throws -> ChatGroupController {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("system-lines-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -195,6 +236,14 @@ final class GroupSystemLineScreenTests: XCTestCase {
             relayed.messageText?.groupSenderPubkey = amina
             relayed.messageText?.groupPeerName = "Amina"
         }
+        if withOwnTimerLines {
+            try store("Your default timer applies here: your messages in this group are deleted 1 week after they are sent.",
+                      at: lastRead - 4, in: chat, realm, notice: true,
+                      payload: timerPayload(kOCTAutoDeleteLineOwnDefault, kOCTAutoDeleteWeek))
+            try store("Your messages in this group are deleted 1 day after they are sent.",
+                      at: lastRead - 3, in: chat, realm, notice: true,
+                      payload: timerPayload(kOCTAutoDeleteLineOwnSet, kOCTAutoDeleteDay))
+        }
         try realm.commitWriteTransaction()
 
         let groups = withUnconfirmedEntry ? UnconfirmingGroups(unconfirmed: relayedWords) : OCTSubmanagerGroupsMock()
@@ -217,9 +266,19 @@ final class GroupSystemLineScreenTests: XCTestCase {
                                          delegate: delegate)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
         let window = UIWindow(windowScene: scene)
-        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        window.rootViewController = UINavigationController(rootViewController: screen)
-        window.isHidden = false
+        if let phone = phone {
+            window.frame = CGRect(origin: .zero, size: phone)
+            let navigation = UINavigationController(rootViewController: UIViewController())
+            window.rootViewController = navigation
+            window.isHidden = false
+            window.layoutIfNeeded()
+            navigation.pushViewController(screen, animated: false)
+        }
+        else {
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.rootViewController = UINavigationController(rootViewController: screen)
+            window.isHidden = false
+        }
         window.layoutIfNeeded()
         self.window = window
         self.screen = screen
@@ -258,6 +317,13 @@ final class GroupSystemLineScreenTests: XCTestCase {
 
     private func payload(_ format: String, _ name: String, _ key: String) -> String {
         let data = try! JSONSerialization.data(withJSONObject: ["v": 1, "format": format, "names": [["name": name, "key": key]]],
+                                               options: [.sortedKeys])
+        return String(data: data, encoding: .utf8)!
+    }
+
+    /// What objcTox keeps with a line of a timer (OCTAutoDeleteBook): which line, and its period.
+    private func timerPayload(_ line: String, _ period: Int64) -> String {
+        let data = try! JSONSerialization.data(withJSONObject: [kOCTAutoDeleteLinePayloadKey: line, kOCTAutoDeleteLinePeriodKey: period],
                                                options: [.sortedKeys])
         return String(data: data, encoding: .utf8)!
     }

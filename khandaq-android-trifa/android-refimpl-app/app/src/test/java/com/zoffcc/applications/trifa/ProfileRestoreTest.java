@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
@@ -35,6 +36,10 @@ import static org.junit.Assert.fail;
  */
 public class ProfileRestoreTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private static final String VECTORS = "../../../tools/profile-backup/profile_backup_vectors.json";
     private static final String OLD_KEY = "the-key-of-the-profile-here";
     private static final byte[] OLD_DB = "the database of the profile here".getBytes(StandardCharsets.UTF_8);
@@ -54,7 +59,7 @@ public class ProfileRestoreTest
     @Before
     public void setUp() throws IOException
     {
-        root = Files.createTempDirectory("restore").toFile();
+        root = own.newFolder("restore");
         final File dbs = new File(root, "app_dbs");
         final File vfs = new File(root, "app_vfs");
         final File files = new File(root, "files");

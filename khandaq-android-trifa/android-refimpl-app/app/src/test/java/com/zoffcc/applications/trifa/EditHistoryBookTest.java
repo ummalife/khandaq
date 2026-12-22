@@ -350,7 +350,7 @@ public class EditHistoryBookTest
         }
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "DbSecretKeyStorage.java"),
                                                        "static void wipeUserProfile(final Context context)")).contains(
-                "deleteRecursive(context.getDir(\"dbs\",Context.MODE_PRIVATE));"));
+                "deleteRecursive(context,context.getDir(\"dbs\",Context.MODE_PRIVATE));"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AppLockHelper.java"),
                                                        "static void finishErase(final Context c)")).contains(
                 "DbSecretKeyStorage.wipeUserProfile(c);"));

@@ -112,7 +112,7 @@ public class BackupRestoreWiringTest
     public void a_deleted_profile_takes_a_waiting_restore_along()
     {
         assertTrue(body(java("DbSecretKeyStorage.java"), "static void wipeUserProfile(")
-                           .contains("deleteRecursive(context.getDir(\"restore\", Context.MODE_PRIVATE));"));
+                           .contains("deleteRecursive(context, context.getDir(\"restore\", Context.MODE_PRIVATE));"));
     }
 
     @Test

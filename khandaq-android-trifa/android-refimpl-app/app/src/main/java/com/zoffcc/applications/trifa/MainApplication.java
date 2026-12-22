@@ -269,6 +269,8 @@ public class MainApplication extends Application
         {
         }
         super.attachBaseContext(base);
+        // KHANDAQ (22.12.2026): the folders of the app for the delete guard, before any provider or onCreate deletes.
+        DeleteGuard.know(base);
         // KHANDAQ (inbox 9639): until the end of onCreate a crash goes to the system, never to a crash screen.
         CrashLoopGuard.appStarting = true;
         // KHANDAQ (crash-on-launch guard, 10389): arm the UncaughtExceptionHandler at the EARLIEST possible

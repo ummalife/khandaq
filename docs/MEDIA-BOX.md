@@ -88,7 +88,7 @@ person reaches the box does what a tap and a long press do:
 
 1. A tap opens it: a photo in the viewer (MED-03), a video in the player (MED-04). While messages are being chosen, a
    tap chooses its message or lets it go, as a tap on the rest of its row does, and opens nothing.
-2. A long press selects its message, as a long press on the rest of its row does.
+2. A long press does what a long press on the rest of its row does: its message's menu opens, Select in it.
 3. A screen reader reaches the box as a button with a name: the box itself, or the entry of its message where the
    client makes that entry one element. Its double tap is the tap of rule 1 and its double tap and hold the long press
    of rule 2. Switch Access and a keyboard do the same: Enter, Space or the middle of a D-pad is the tap, and held, the

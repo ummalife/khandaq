@@ -20,10 +20,11 @@ import androidx.annotation.Nullable;
 /**
  * KHANDAQ (accessibility A-02, docs/MEDIA-BOX.md section 7): how a photo or a video alone in its bubble opens. A finger
  * keeps its gestures, read here as before (tester feedback): a tap opens the media, or chooses its message while
- * messages are being chosen; a long press selects the message. Every other way in comes through the picture's own
- * click and long click and does the same: TalkBack's double tap and its double tap and hold, Switch Access, a
- * keyboard's Enter and its long press. Before, the picture had only a touch listener that took every touch: a click
- * that came another way did nothing, as a clickable view answers it with no listener, and the picture had no name.
+ * messages are being chosen; a long press is the long press of its row, which holds the message and opens its menu.
+ * Every other way in comes through the picture's own click and long click and does the same: TalkBack's double tap
+ * and its double tap and hold, Switch Access, a keyboard's Enter and its long press. Before, the picture had only a
+ * touch listener that took every touch: a click that came another way did nothing, as a clickable view answers it with
+ * no listener, and the picture had no name.
  */
 final class MediaTap implements View.OnTouchListener
 {
@@ -37,7 +38,7 @@ final class MediaTap implements View.OnTouchListener
     /**
      * @param selecting       whether messages are being chosen now, asked at each tap
      * @param open            what opens the media; null opens nothing
-     * @param selectionTarget the view of the message's row whose click chooses it and whose long click selects it
+     * @param selectionTarget the view of the message's row whose click chooses it and whose long click opens its menu
      */
     MediaTap(final Context context, final BooleanSupplier selecting, @Nullable final Runnable open,
              @Nullable final View selectionTarget)
@@ -75,7 +76,7 @@ final class MediaTap implements View.OnTouchListener
         }
     }
 
-    /** A long press: the long click of the message's row, which selects it; whether the row took it. */
+    /** A long press: the long click of the message's row, its menu; whether the row took it. */
     boolean longPress()
     {
         return (selectionTarget != null) && selectionTarget.performLongClick();

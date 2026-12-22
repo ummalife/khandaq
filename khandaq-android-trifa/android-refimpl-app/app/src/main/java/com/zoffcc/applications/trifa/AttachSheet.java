@@ -50,13 +50,34 @@ final class AttachSheet
      */
     static BottomSheetDialog create(final Context context)
     {
+        final Activity screen = AirSheet.activityOf(context);
         final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet)
         {
+            /**
+             * KHANDAQ (task 38): it goes with its chat as an AirSheet goes with its screen. A chat made again with the
+             * sheet up (at another font size, theme or language) left it up, and Android logged WindowLeaked.
+             */
+            private final AirSheet.ClosesWithScreen withScreen = new AirSheet.ClosesWithScreen(this, screen);
+
             // KHANDAQ (task 38): Esc of a hardware keyboard closes it as Back does (AirSheet.escapeIsBack).
             @Override
             public boolean onKeyUp(final int keyCode, @NonNull final KeyEvent event)
             {
                 return AirSheet.escapeIsBack(this, keyCode, event) || super.onKeyUp(keyCode, event);
+            }
+
+            @Override
+            protected void onStart()
+            {
+                super.onStart();
+                withScreen.follow(true);
+            }
+
+            @Override
+            protected void onStop()
+            {
+                withScreen.follow(false);
+                super.onStop();
             }
         };
         // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.

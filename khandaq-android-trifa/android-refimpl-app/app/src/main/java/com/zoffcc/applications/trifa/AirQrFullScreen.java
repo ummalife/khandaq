@@ -2,11 +2,9 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Dialog;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
@@ -173,7 +171,7 @@ final class AirQrFullScreen
             foot.setPadding(gap, vertical, gap, vertical);
             final View share = AirScreenKit.accentButton(activity, activity.getString(R.string.link_share_profile),
                                                          R.drawable.kq_ic_share);
-            share.setOnClickListener(v -> share(activity, link));
+            share.setOnClickListener(v -> share(activity, link, name));
             foot.addView(share, AirScreenKit.matchWidth());
             root.addView(foot, AirScreenKit.matchWidth());
         }
@@ -304,20 +302,13 @@ final class AirQrFullScreen
         }
     }
 
-    /** Our link to another app, in the words My profile's Share profile sends. */
-    private static void share(final Activity activity, final String link)
+    /**
+     * Our link to another app, in the words My profile's Share profile sends; KHANDAQ (task 46): with the preview of
+     * LinkShare, our name and our tile.
+     */
+    private static void share(final Activity activity, final String link, @Nullable final String name)
     {
-        final Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(activity, link));
-        try
-        {
-            activity.startActivity(Intent.createChooser(send, activity.getString(R.string.link_share_profile)));
-        }
-        catch (ActivityNotFoundException e)
-        {
-            Log.i(TAG, "share:EE:" + e.getMessage());
-        }
+        LinkShare.own(activity, link, name, activity.getString(R.string.link_share_profile));
     }
 
     /**

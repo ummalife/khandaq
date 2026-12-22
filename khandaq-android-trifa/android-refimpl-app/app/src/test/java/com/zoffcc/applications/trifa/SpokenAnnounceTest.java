@@ -40,7 +40,7 @@ public class SpokenAnnounceTest
         // No element shows the words: a copy, which the app names in its own language.
         KEPT.put("AirAppearanceExchange.copy", 1);
         KEPT.put("AirErrorDetails.copy", 1);
-        KEPT.put("AirGroupDossierActivity.copyKey", 1);
+        KEPT.put("AirGroupDossierActivity.copy", 1);
         KEPT.put("AirIdReadyActivity.copyId", 1);
         KEPT.put("AirNetworkActivity.putOnClipboard", 1);
         KEPT.put("AirQrFullScreen.copy", 1);

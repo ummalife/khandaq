@@ -120,6 +120,9 @@
     <string name="link_card_hide_id">‏ID نى يوشۇرۇش</string>
     <string name="link_error_enter_id">‏ID نى ئۆزىڭىز كىرگۈزۈڭ</string>
     <string name="link_error_update_app">‏Khandaq نى يېڭىلاش</string>
+    <string name="link_group_share_text_format">‏Khandaq تا «%1$s» گۇرۇپپىسىغا قوشۇلۇڭ: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">‏Khandaq تا گۇرۇپپىغا قوشۇلۇڭ: %1$s</string>
+    <string name="link_group_share_metadata">‏Khandaq دىكى گۇرۇپپا</string>
     <string name="air_battery_question">‏Khandaq نىڭ ئارقا سۇپىدا ئىشلىشىگە رۇخسەت قىلامسىز؟</string>
     <string name="air_transfer_plain_verb">‏‎.tox ھۆججىتىنى چىقىرىش</string>
     <string name="air_import_wait">‏Khandaq توختايدۇ، ھۆججەتتىكى ئارخىپنى بۇنىڭ ئورنىغا قويىدۇ ۋە ئۇنىڭ بىلەن قايتا ئېچىلىدۇ.</string>

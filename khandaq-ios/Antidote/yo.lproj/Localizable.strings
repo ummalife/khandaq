@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Ẹ fi mí kún un lórí Khandaq: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Pín ìjápọ̀";
+
+"link_group_share_text_format" = "Ẹ dara pọ̀ mọ́ ẹgbẹ́ “%@” lórí Khandaq: %@";
+
+"link_group_share_text_unnamed_format" = "Ẹ dara pọ̀ mọ́ ẹgbẹ́ náà lórí Khandaq: %@";
+
+"link_group_password_note" = "Ọ̀rọ̀ aṣínà kò sí nínú ìjápọ̀ náà: ẹ fi í ránṣẹ́ lọ́tọ̀.";
+
 "link_error_damaged" = "Ìjápọ̀ náà ti bàjẹ́ tàbí a gé e kúrú. Ẹ béèrè pé kí wọ́n tún un fi ránṣẹ́.";
 
 "link_error_update" = "Ìjápọ̀ yìí nílò ẹ̀yà Khandaq tí ó tuntun jù. Ẹ ṣe ìmúdójúìwọ̀n áàpù náà.";

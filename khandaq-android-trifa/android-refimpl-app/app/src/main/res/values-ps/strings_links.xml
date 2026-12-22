@@ -27,6 +27,11 @@
     <string name="link_copy">لینک کاپي کړئ</string>
     <string name="link_copied">لینک کاپي شو</string>
     <string name="link_share_text_format">په Khandaq کې ما زیات کړئ: %1$s</string>
+    <string name="link_group_share">لینک شریکول</string>
+    <string name="link_group_share_text_format">په Khandaq کې «%1$s» ګروپ ته ورګډ شئ: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">په Khandaq کې ګروپ ته ورګډ شئ: %1$s</string>
+    <string name="link_group_password_note">پاسورډ په لینک کې نشته: هغه جلا ولېږئ.</string>
+    <string name="link_group_share_metadata">په Khandaq کې ګروپ</string>
     <string name="link_reset">لینک بیا تنظیم کړئ</string>
     <string name="link_reset_title">لینک بیا تنظیم شي؟</string>
     <string name="link_reset_message">زاړه لینکونه، QR کوډونه او ستاسو زوړ ID به نوې غوښتنې نه مني. ستاسو اړیکې پاتې کېږي.</string>

@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Meni Khandaq-da goşuň: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Salgyny paýlaş";
+
+"link_group_share_text_format" = "Khandaq-da “%@” toparyna goşulyň: %@";
+
+"link_group_share_text_unnamed_format" = "Khandaq-da topara goşulyň: %@";
+
+"link_group_password_note" = "Parol salgyda ýok: ony aýratyn iberiň.";
+
 "link_error_damaged" = "Salgy zaýalanan ýa-da kesilen. Ony täzeden ibermeklerini haýyş ediň.";
 
 "link_error_update" = "Bu salgy üçin Khandaq-yň has täze wersiýasy gerek. Programmany täzeläň.";

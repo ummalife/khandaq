@@ -27,6 +27,11 @@
     <string name="link_copy">کپی لینک</string>
     <string name="link_copied">لینک کپی شد</string>
     <string name="link_share_text_format">من را در Khandaq اضافه کنید: %1$s</string>
+    <string name="link_group_share">اشتراک‌گذاری لینک</string>
+    <string name="link_group_share_text_format">در Khandaq به «%1$s» بپیوندید: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">در Khandaq به گروه بپیوندید: %1$s</string>
+    <string name="link_group_password_note">رمز عبور در لینک نیست: آن را جداگانه بفرستید.</string>
+    <string name="link_group_share_metadata">گروه در Khandaq</string>
     <string name="link_reset">بازنشانی لینک</string>
     <string name="link_reset_title">لینک بازنشانی شود؟</string>
     <string name="link_reset_message">لینک‌ها و کدهای QR قدیمی و ID قبلی شما دیگر درخواست جدید نمی‌پذیرند. مخاطبانتان می‌مانند.</string>

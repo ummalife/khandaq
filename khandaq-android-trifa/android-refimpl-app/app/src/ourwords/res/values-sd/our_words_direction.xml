@@ -106,6 +106,9 @@
     <string name="link_card_hide_id">‏ID لڪايو</string>
     <string name="link_error_enter_id">‏ID پاڻ لکو</string>
     <string name="link_error_update_app">‏Khandaq اپڊيٽ ڪريو</string>
+    <string name="link_group_share_text_format">‏Khandaq تي “%1$s” گروپ ۾ شامل ٿيو: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">‏Khandaq تي گروپ ۾ شامل ٿيو: %1$s</string>
+    <string name="link_group_share_metadata">‏Khandaq تي گروپ</string>
     <string name="air_battery_question">‏Khandaq کي پسمنظر ۾ ڪم ڪرڻ ڏيو؟</string>
     <string name="air_transfer_plain_verb">‏‎.tox فائل ايڪسپورٽ ڪريو</string>
     <string name="air_import_wait">‏Khandaq بند ٿئي ٿو، فائل وارو پروفائل هن جي جاءِ تي رکي ٿو ۽ ان سان ٻيهر کلي ٿو.</string>

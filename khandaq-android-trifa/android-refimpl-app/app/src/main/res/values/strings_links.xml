@@ -27,6 +27,12 @@
     <string name="link_copy">Copy link</string>
     <string name="link_copied">Link copied</string>
     <string name="link_share_text_format">Add me on Khandaq: %1$s</string>
+    <!-- KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), what stands under the button while the group has a password, and the line under the preview of the share sheet from Android 15. -->
+    <string name="link_group_share">Share link</string>
+    <string name="link_group_share_text_format">Join «%1$s» on Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Join the group on Khandaq: %1$s</string>
+    <string name="link_group_password_note">The password is not in the link: send it separately.</string>
+    <string name="link_group_share_metadata">Group on Khandaq</string>
     <string name="link_reset">Reset link</string>
     <string name="link_reset_title">Reset link?</string>
     <string name="link_reset_message">Old links, QR codes and your old ID will stop taking new requests. Your contacts stay.</string>

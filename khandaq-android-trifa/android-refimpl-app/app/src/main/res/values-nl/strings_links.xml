@@ -27,6 +27,11 @@
     <string name="link_copy">Link kopiëren</string>
     <string name="link_copied">Link gekopieerd</string>
     <string name="link_share_text_format">Voeg me toe op Khandaq: %1$s</string>
+    <string name="link_group_share">Link delen</string>
+    <string name="link_group_share_text_format">Word lid van “%1$s” op Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Word lid van de groep op Khandaq: %1$s</string>
+    <string name="link_group_password_note">Het wachtwoord staat niet in de link: stuur het apart.</string>
+    <string name="link_group_share_metadata">Groep op Khandaq</string>
     <string name="link_reset">Link vernieuwen</string>
     <string name="link_reset_title">Link vernieuwen?</string>
     <string name="link_reset_message">Oude links, QR-codes en je oude ID nemen geen nieuwe verzoeken meer aan. Je contacten blijven.</string>

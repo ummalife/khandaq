@@ -27,6 +27,11 @@
     <string name="link_copy">Havolani nusxalash</string>
     <string name="link_copied">Havola nusxalandi</string>
     <string name="link_share_text_format">Meni Khandaq’da qo‘shing: %1$s</string>
+    <string name="link_group_share">Havolani ulashish</string>
+    <string name="link_group_share_text_format">Khandaq’da «%1$s» guruhiga qo‘shiling: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq’da guruhga qo‘shiling: %1$s</string>
+    <string name="link_group_password_note">Parol havolada yo‘q: uni alohida yuboring.</string>
+    <string name="link_group_share_metadata">Khandaq’dagi guruh</string>
     <string name="link_reset">Havolani almashtirish</string>
     <string name="link_reset_title">Havola almashtirilsinmi?</string>
     <string name="link_reset_message">Eski havolalar, QR-kodlar va eski ID’ingiz yangi so‘rovlarni qabul qilmay qo‘yadi. Kontaktlaringiz saqlanib qoladi.</string>

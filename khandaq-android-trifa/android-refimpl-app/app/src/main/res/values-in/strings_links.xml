@@ -27,6 +27,11 @@
     <string name="link_copy">Salin tautan</string>
     <string name="link_copied">Tautan disalin</string>
     <string name="link_share_text_format">Tambahkan saya di Khandaq: %1$s</string>
+    <string name="link_group_share">Bagikan tautan</string>
+    <string name="link_group_share_text_format">Gabung ke grup “%1$s” di Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Gabung ke grup di Khandaq: %1$s</string>
+    <string name="link_group_password_note">Kata sandi tidak ada di tautan: kirimkan secara terpisah.</string>
+    <string name="link_group_share_metadata">Grup di Khandaq</string>
     <string name="link_reset">Atur ulang tautan</string>
     <string name="link_reset_title">Atur ulang tautan?</string>
     <string name="link_reset_message">Tautan lama, kode QR, dan ID lama Anda akan berhenti menerima permintaan baru. Kontak Anda tetap ada.</string>

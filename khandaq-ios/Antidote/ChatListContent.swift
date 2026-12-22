@@ -112,6 +112,12 @@ enum ChatListContent {
     /// so a "rename" changes the topic), then the immutable name. Khandaq Community is always "Khandaq
     /// Community" (KhandaqCommunity.displayName), whatever its topic.
     static func groupTitle(for chat: OCTChat) -> String {
+        return namedGroupTitle(for: chat) ?? String(localized: "group_chat_default_title")
+    }
+
+    /// KHANDAQ (task 46): the group's own title, without the word that stands in for none: the name of its link and
+    /// of Share link (LINKS §5); nil for a group with no name to show.
+    static func namedGroupTitle(for chat: OCTChat) -> String? {
         if let fixed = KhandaqCommunity.displayName(for: chat) {
             return fixed
         }
@@ -120,7 +126,6 @@ enum ChatListContent {
         // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
         let title = NameDisplay.text(chat.groupTopic) ?? NameDisplay.text(chat.groupName)
         return title.map(EmojiShown.drawn).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
-            ?? String(localized: "group_chat_default_title")
     }
 
     // KHANDAQ (audit F-6): a history-synced row whose author could not be resolved at insert time

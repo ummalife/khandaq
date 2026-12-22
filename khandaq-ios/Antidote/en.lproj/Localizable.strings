@@ -1337,6 +1337,11 @@
 "air_you_show_qr" = "Show QR code";
 "air_you_loading_id" = "Loading your ID";
 "link_share_text_format" = "Add me on Khandaq: %@";
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Share link";
+"link_group_share_text_format" = "Join «%@» on Khandaq: %@";
+"link_group_share_text_unnamed_format" = "Join the group on Khandaq: %@";
+"link_group_password_note" = "The password is not in the link: send it separately.";
 "link_error_damaged" = "The link is damaged or cut short. Ask for it to be sent again.";
 "link_error_update" = "This link needs a newer version of Khandaq. Update the app.";
 "link_error_not_khandaq" = "This is not a Khandaq link.";

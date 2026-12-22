@@ -27,6 +27,11 @@
     <string name="link_copy">复制链接</string>
     <string name="link_copied">链接已复制</string>
     <string name="link_share_text_format">在 Khandaq 上加我：%1$s</string>
+    <string name="link_group_share">分享链接</string>
+    <string name="link_group_share_text_format">在 Khandaq 上加入「%1$s」：%2$s</string>
+    <string name="link_group_share_text_unnamed_format">在 Khandaq 上加入群组：%1$s</string>
+    <string name="link_group_password_note">链接中不含密码：请另行发送。</string>
+    <string name="link_group_share_metadata">Khandaq 上的群组</string>
     <string name="link_reset">重置链接</string>
     <string name="link_reset_title">重置链接？</string>
     <string name="link_reset_message">旧的链接、二维码和旧 ID 将不再接收新的请求。联系人会保留。</string>

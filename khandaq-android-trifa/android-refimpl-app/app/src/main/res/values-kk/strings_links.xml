@@ -27,6 +27,11 @@
     <string name="link_copy">Сілтемені көшіру</string>
     <string name="link_copied">Сілтеме көшірілді</string>
     <string name="link_share_text_format">Khandaq-та мені қосыңыз: %1$s</string>
+    <string name="link_group_share">Сілтемемен бөлісу</string>
+    <string name="link_group_share_text_format">Khandaq-та «%1$s» тобына қосылыңыз: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq-та топқа қосылыңыз: %1$s</string>
+    <string name="link_group_password_note">Құпиясөз сілтемеде жоқ: оны бөлек жіберіңіз.</string>
+    <string name="link_group_share_metadata">Khandaq-тағы топ</string>
     <string name="link_reset">Сілтемені ауыстыру</string>
     <string name="link_reset_title">Сілтеме ауыстырылсын ба?</string>
     <string name="link_reset_message">Ескі сілтемелер, QR-кодтар және ескі ID-іңіз жаңа сұрауларды қабылдамайтын болады. Контактілеріңіз қалады.</string>

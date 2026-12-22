@@ -27,6 +27,11 @@
     <string name="link_copy">Kopjo lidhjen</string>
     <string name="link_copied">Lidhja u kopjua</string>
     <string name="link_share_text_format">Më shtoni në Khandaq: %1$s</string>
+    <string name="link_group_share">Ndaj lidhjen</string>
+    <string name="link_group_share_text_format">Bashkohuni me grupin „%1$s“ në Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Bashkohuni me grupin në Khandaq: %1$s</string>
+    <string name="link_group_password_note">Fjalëkalimi nuk është në lidhje: dërgojeni veçmas.</string>
+    <string name="link_group_share_metadata">Grup në Khandaq</string>
     <string name="link_reset">Rivendos lidhjen</string>
     <string name="link_reset_title">Të rivendoset lidhja?</string>
     <string name="link_reset_message">Lidhjet e vjetra, kodet QR dhe ID-ja juaj e vjetër nuk do të pranojnë më kërkesa të reja. Kontaktet tuaja mbeten.</string>

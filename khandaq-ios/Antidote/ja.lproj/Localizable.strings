@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Khandaqで追加してください：%@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "リンクを共有";
+
+"link_group_share_text_format" = "Khandaqで「%@」に参加してください：%@";
+
+"link_group_share_text_unnamed_format" = "Khandaqでグループに参加してください：%@";
+
+"link_group_password_note" = "パスワードはリンクに含まれていません。別に送ってください。";
+
 "link_error_damaged" = "リンクが破損しているか、途中で切れています。もう一度送ってもらってください。";
 
 "link_error_update" = "このリンクを開くには、新しいバージョンのKhandaqが必要です。アプリをアップデートしてください。";

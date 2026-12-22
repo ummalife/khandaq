@@ -27,6 +27,11 @@
     <string name="link_copy">リンクをコピー</string>
     <string name="link_copied">リンクをコピーしました</string>
     <string name="link_share_text_format">Khandaqで追加してください：%1$s</string>
+    <string name="link_group_share">リンクを共有</string>
+    <string name="link_group_share_text_format">Khandaqで「%1$s」に参加してください：%2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaqでグループに参加してください：%1$s</string>
+    <string name="link_group_password_note">パスワードはリンクに含まれていません。別に送ってください。</string>
+    <string name="link_group_share_metadata">Khandaqのグループ</string>
     <string name="link_reset">リンクをリセット</string>
     <string name="link_reset_title">リンクをリセットしますか？</string>
     <string name="link_reset_message">古いリンク、QRコード、以前のIDでは、新しいリクエストを受け付けなくなります。連絡先はそのまま残ります。</string>

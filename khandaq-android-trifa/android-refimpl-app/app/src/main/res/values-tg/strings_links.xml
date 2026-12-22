@@ -27,6 +27,11 @@
     <string name="link_copy">Нусха бардоштани пайванд</string>
     <string name="link_copied">Пайванд нусха бардошта шуд</string>
     <string name="link_share_text_format">Маро дар Khandaq илова кунед: %1$s</string>
+    <string name="link_group_share">Мубодилаи пайванд</string>
+    <string name="link_group_share_text_format">Дар Khandaq ба гурӯҳи «%1$s» ҳамроҳ шавед: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Дар Khandaq ба гурӯҳ ҳамроҳ шавед: %1$s</string>
+    <string name="link_group_password_note">Парол дар пайванд нест: онро алоҳида фиристед.</string>
+    <string name="link_group_share_metadata">Гурӯҳ дар Khandaq</string>
     <string name="link_reset">Иваз кардани пайванд</string>
     <string name="link_reset_title">Пайванд иваз карда шавад?</string>
     <string name="link_reset_message">Пайвандҳои кӯҳна, QR-кодҳо ва ID-и кӯҳнаи шумо дигар дархостҳои навро қабул намекунанд. Мухотабони шумо мемонанд.</string>

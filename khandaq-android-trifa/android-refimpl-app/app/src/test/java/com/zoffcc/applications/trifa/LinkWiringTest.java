@@ -119,9 +119,13 @@ public class LinkWiringTest
             assertFalse(name, source.contains("encodeAsBitmap(\"tox:\""));
             assertTrue(name, source.contains("OwnLink."));
         }
-        // Share profile sends "Add me on Khandaq: <link>", Copy link the link, Copy ID the ID as before.
+        // Share profile sends "Add me on Khandaq: <link>" (LinkShare.own, task 46), Copy link the link, Copy ID the ID
+        // as before.
         final String profile = bare(code("ProfileContentFragment.java"));
-        assertTrue(profile.contains(bare("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));")));
+        assertTrue(profile.contains(bare("LinkShare.own(activity, link, TRIFAGlobals.global_my_name,"
+                                         + " getString(R.string.link_share_profile));")));
+        assertTrue(bare(code("LinkShare.java")).contains(bare("start(activity, OwnLink.shareText(activity, link), shown,"
+                                                              + " AirTileView.Kind.ME, 0, false, null, chooserTitle);")));
         assertTrue(profile.contains(bare("copyToClipboard(myIdNow() == null ? null : OwnLink.now(), R.string.link_copy,"
                                          + " R.string.link_copied);")));
         assertTrue(profile.contains(bare("copyToClipboard(myIdNow(), R.string.profile_label_myid,"

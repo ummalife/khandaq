@@ -264,8 +264,31 @@ yourself" (opens an empty New contact) for `damaged`, the store page for `update
   `tox:<ID>` (desktop airyou.cpp:690-694, Android AirYouScreen.java:249, AirIdReadyActivity.java:206)
   and from the bare ID (iOS ProfileMainController.swift:137, AirFirstLaunch.swift:952) to the link.
   "Copy ID" stays as it is, next to "Copy link".
-- Share text: «Добавьте меня в Khandaq: <link>» / “Add me on Khandaq: <link>”. Group: «Вступайте в
-  группу в Khandaq: <link>» / “Join my group on Khandaq: <link>”.
+- Share text: «Добавьте меня в Khandaq: <link>» / “Add me on Khandaq: <link>”. Group (task 46): «Вступайте
+  в «G» в Khandaq: <link>» / “Join «G» on Khandaq: <link>”, G the group's name as the app shows it, isolated
+  (NAMES §6.2); for a group with no name to show «Вступайте в группу в Khandaq: <link>» / “Join the group on
+  Khandaq: <link>”. The link stands in the words as it is, never between isolates, in every language: the apps
+  the words go to, as `find_link` (§6), take a link from `https://` to the next space, so one between isolates
+  would be read with them or not at all. Words that start with a Latin word keep the right-to-left mark of a
+  language written right to left (Android's src/ourwords, iOS's AppLanguage.format).
+- A group's link (task 46): only an **open** group has one to give, the group its key lets in (GROUP-SETTINGS
+  §6); a group by invitation only shows no key and no link. Any member gives it, from the group's dossier,
+  wherever its key is shown (a group left with its history included): Copy link and Share link under Copy key
+  and Invite, and the QR code of the dossier is the link. Its name is the group's own, never the word that stands
+  in for none. A password is never in the link (GROUP-SETTINGS §2, rule 5): while the group has one, «Пароля в
+  ссылке нет: отправьте его отдельно.» / “The password is not in the link: send it separately.” stands under Share
+  link; a group we left says nothing of a password, as nothing here knows it any more.
+- The preview of the share sheet (task 46): what the phone shows over the apps of its sheet when Share profile or
+  Share link sends one of our links, made on the phone and never fetched (the page the link opens is not read):
+  the name as its title, one's own as other clients show it, the group's as above, and as its picture the tile
+  the screens draw: one's own, the group's initials on its tone, Khandaq Community's logo. Never a photo: a
+  group's is for its members (GROUP-PHOTO rules 39 and 40), and one's own stays out of it too. Without a name,
+  the words alone. iOS: the shared item is an `UIActivityItemSource` that gives the words and an `LPLinkMetadata`
+  (the title, the link as `url` and `originalURL`, the tile as `iconProvider`); no `LPMetadataProvider` runs.
+  Android: the `ACTION_SEND` of `text/plain` carries `EXTRA_TITLE` and a PNG of the tile in its `ClipData` with a
+  read grant (the app's FileProvider, under tmpdir); from Android 15 the chooser says «Группа в Khandaq» / “Group
+  on Khandaq” under a group's (`EXTRA_METADATA_TEXT`). What a messenger shows once the link is sent is the page's
+  preview (§11.4).
 
 ## 6. Pasted text: `find_link(text)`
 

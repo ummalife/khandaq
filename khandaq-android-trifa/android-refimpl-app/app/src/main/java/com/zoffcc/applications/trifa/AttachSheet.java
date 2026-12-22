@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.net.Uri;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -49,7 +50,15 @@ final class AttachSheet
      */
     static BottomSheetDialog create(final Context context)
     {
-        final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet);
+        final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet)
+        {
+            // KHANDAQ (task 38): Esc of a hardware keyboard closes it as Back does (AirSheet.escapeIsBack).
+            @Override
+            public boolean onKeyUp(final int keyCode, @NonNull final KeyEvent event)
+            {
+                return AirSheet.escapeIsBack(this, keyCode, event) || super.onKeyUp(keyCode, event);
+            }
+        };
         // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
         ScreenshotGuard.mark(sheet);
         return sheet;

@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ heeft de groepsfoto verwijderd";
 
+"group_system_peer_hid_list" = "%@ heeft de ledenlijst verborgen";
+
+"group_system_peer_showed_list" = "%@ heeft de ledenlijst zichtbaar gemaakt";
+
 "group_system_group_created" = "Groep gemaakt";
 
 "group_system_you_joined" = "Je bent lid geworden van de groep";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Je ziet niet wie er online is";
+
 "air_empty_presence_hidden_body" = "Bij “Wie ziet dat ik online ben” heb je “Niemand” gekozen. Het werkt twee kanten op: jij ziet ook niet wie er online is.";
+
 "air_empty_presence_hidden_open" = "Instelling openen";
 
 "air_empty_show_all" = "Alle chats tonen";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "onlangs gezien";
+
 "air_seen_week" = "binnen een week gezien";
+
 "air_seen_month" = "binnen een maand gezien";
+
 "air_seen_long_ago" = "lang geleden gezien";
 
 "air_qr_key_heading_format" = "Sleutel: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Wie ziet dat ik online ben";
+
 "air_privacy_online_seen_everyone" = "Iedereen";
+
 "air_privacy_online_seen_contacts" = "Mijn contacten";
+
 "air_privacy_online_seen_nobody" = "Niemand";
+
 "air_privacy_online_seen_note" = "De Khandaq-apps van je contacten en groepsleden laten niet zien dat je online bent. Je contacten zien nog wel wanneer hun berichten je bereiken, en oudere versies van Khandaq en andere Tox-apps kunnen het nog tonen. Het werkt twee kanten op: jij ziet ook niet wanneer de mensen voor wie je het verbergt online zijn.";
 
 "air_blocked_title" = "Geblokkeerd";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "De groep is niet verbonden. Je kunt de foto wijzigen zodra de groep verbonden is.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Ledenlijst verbergen";
+
+"air_hidden_list_note" = "Leden zien in de lijst alleen de oprichter en de moderators. Leden met een oudere versie of een andere app blijven iedereen zien. Nieuwe leden kunnen de lijst zien zolang er geen oprichter of moderator online is.";
+
+"air_hidden_list_offline" = "De groep is niet verbonden. Je kunt dit wijzigen zodra de groep verbonden is.";
+
+"air_hidden_list_others" = "De andere leden zijn verborgen";
+
 "air_group_members_count" = "%d leden";
 
 "air_group_header_format" = "%1$@, %2$d online";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Sleutel in deze groep";
 
 "air_group_member_key_note" = "Deze sleutel hoort alleen in deze groep bij deze persoon: hij voegt de persoon niet als contact toe. Gebruik “Toevoegen aan contacten”.";
+
+"air_group_member_key_note_alone" = "Deze sleutel hoort alleen in deze groep bij deze persoon: hij voegt de persoon niet als contact toe.";
 
 "air_group_member_kept_link" = "Dit lid was gekoppeld aan een van je contacten. De koppeling komt terug zodra dat contact die bevestigt in een actuele Khandaq.";
 

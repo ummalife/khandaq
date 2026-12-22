@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ የቡድኑን ፎቶ አስወግደዋል";
 
+"group_system_peer_hid_list" = "%@ የአባላትን ዝርዝር ደብቀዋል";
+
+"group_system_peer_showed_list" = "%@ የአባላትን ዝርዝር እንዲታይ አድርገዋል";
+
 "group_system_group_created" = "ቡድኑ ተፈጥሯል";
 
 "group_system_you_joined" = "እርስዎ ቡድኑን ተቀላቅለዋል";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "ማን መስመር ላይ እንዳለ አያዩም";
+
 "air_empty_presence_hidden_body" = "በ«መስመር ላይ መሆኔን ማን ያያል» ውስጥ «ማንም»ን መርጠዋል። ይህ የጋራ ነው፦ እርስዎም ማን መስመር ላይ እንዳለ አያዩም።";
+
 "air_empty_presence_hidden_open" = "ቅንብሩን ክፈት";
 
 "air_empty_show_all" = "ሁሉንም ውይይቶች አሳይ";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "በቅርቡ ታይተዋል";
+
 "air_seen_week" = "ለመጨረሻ ጊዜ የታዩት በአንድ ሳምንት ውስጥ ነው";
+
 "air_seen_month" = "ለመጨረሻ ጊዜ የታዩት በአንድ ወር ውስጥ ነው";
+
 "air_seen_long_ago" = "ለመጨረሻ ጊዜ የታዩት ከረጅም ጊዜ በፊት ነው";
 
 "air_qr_key_heading_format" = "ቁልፍ፦ %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "መስመር ላይ መሆኔን ማን ያያል";
+
 "air_privacy_online_seen_everyone" = "ሁሉም ሰው";
+
 "air_privacy_online_seen_contacts" = "እውቂያዎቼ";
+
 "air_privacy_online_seen_nobody" = "ማንም";
+
 "air_privacy_online_seen_note" = "የእውቂያዎችዎ እና የቡድን አባላትዎ የKhandaq መተግበሪያዎች መስመር ላይ መሆንዎን አያሳዩም። እውቂያዎችዎ ግን መልእክቶቻቸው መቼ እንደሚደርሱዎት አሁንም ያያሉ፤ የቆዩ የKhandaq ስሪቶች እና ሌሎች የTox መተግበሪያዎችም አሁንም ሊያሳዩት ይችላሉ። ይህ የጋራ ነው፦ እርስዎም የደበቁባቸው ሰዎች መቼ መስመር ላይ እንደሆኑ አያዩም።";
 
 "air_blocked_title" = "የታገዱ";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "ቡድኑ አልተገናኘም። ሲገናኝ ፎቶውን መቀየር ይችላሉ።";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "የአባላትን ዝርዝር ደብቅ";
+
+"air_hidden_list_note" = "አባላት በዝርዝሩ ውስጥ መሥራቹን እና አወያዮችን ብቻ ያያሉ። የቆየ ስሪት ወይም ሌላ መተግበሪያ ያላቸው አባላት አሁንም ሁሉንም ያያሉ። መሥራች ወይም አወያይ መስመር ላይ በሌለበት ጊዜ አዲስ አባላት ዝርዝሩን ሊያዩ ይችላሉ።";
+
+"air_hidden_list_offline" = "ቡድኑ አልተገናኘም። ሲገናኝ ይህን መቀየር ይችላሉ።";
+
+"air_hidden_list_others" = "ሌሎቹ አባላት ተደብቀዋል";
+
 "air_group_members_count" = "%d አባላት";
 
 "air_group_header_format" = "%1$@፣ %2$d መስመር ላይ";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "በዚህ ቡድን ውስጥ ያለ ቁልፍ";
 
 "air_group_member_key_note" = "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም። «ወደ እውቂያዎች አክል» የሚለውን ይጠቀሙ።";
+
+"air_group_member_key_note_alone" = "ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም።";
 
 "air_group_member_kept_link" = "ይህ አባል ከእውቂያዎችዎ ከአንዱ ጋር ተያይዞ ነበር። ያ እውቂያ የዘመነ Khandaq ላይ ሲያረጋግጠው ግንኙነቱ ይመለሳል።";
 

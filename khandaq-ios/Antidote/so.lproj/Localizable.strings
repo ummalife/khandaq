@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ ayaa ka saaray sawirka kooxda";
 
+"group_system_peer_hid_list" = "%@ ayaa qariyay liiska xubnaha";
+
+"group_system_peer_showed_list" = "%@ ayaa muujiyay liiska xubnaha";
+
 "group_system_group_created" = "Kooxda waa la sameeyay";
 
 "group_system_you_joined" = "Waxaad ku biirtay kooxda";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Ma arkaysid cidda khadka ku jirta";
+
 "air_empty_presence_hidden_body" = "Gudaha “Yaa arka inaan khadka ku jiro” waxaad dooratay “Qofna”. Tani waa labada dhinac: adiguna ma arkaysid cidda khadka ku jirta.";
+
 "air_empty_presence_hidden_open" = "Fur dejinta";
 
 "air_empty_show_all" = "Muuji dhammaan wada-sheekaysiyada";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "la arkay dhawaan";
+
 "air_seen_week" = "la arkay toddobaad gudihiis";
+
 "air_seen_month" = "la arkay bil gudaheed";
+
 "air_seen_long_ago" = "la arkay muddo dheer ka hor";
 
 "air_qr_key_heading_format" = "Furaha: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Yaa arka inaan khadka ku jiro";
+
 "air_privacy_online_seen_everyone" = "Qof walba";
+
 "air_privacy_online_seen_contacts" = "Xiriirradayda";
+
 "air_privacy_online_seen_nobody" = "Qofna";
+
 "air_privacy_online_seen_note" = "Barnaamijyada Khandaq ee xiriirradaada iyo xubnaha kooxahaaga ma muujin doonaan inaad khadka ku jirto. Xiriirradaadu weli way arkaan marka fariimahoodu ku soo gaaraan, noocyada hore ee Khandaq iyo barnaamijyada kale ee Tox-na weli way muujin karaan. Tani waa labada dhinac: adiguna ma arki doontid goorta ay khadka ku jiraan dadka aad ka qarisay.";
 
 "air_blocked_title" = "La xannibay";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Kooxdu kuma xirna. Waxaad beddeli kartaa sawirkeeda marka ay ku xirmato.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Qari liiska xubnaha";
+
+"air_hidden_list_note" = "Xubnuhu liiska waxay ku arki doonaan aasaasaha iyo maamulayaasha oo keliya. Xubnaha haysta nooc hore ama app kale weli way arki doonaan qof kasta. Xubnaha cusub waxay arki karaan liiska inta aasaase ama maamule midna khadka ku jirin.";
+
+"air_hidden_list_offline" = "Kooxdu kuma xirna. Waxaad beddeli kartaa tan marka ay ku xirmato.";
+
+"air_hidden_list_others" = "Xubnaha kale waa la qariyay";
+
 "air_group_members_count" = "%d xubnood";
 
 "air_group_header_format" = "%1$@, %2$d khadka ku jira";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Furaha kooxdan";
 
 "air_group_member_key_note" = "Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro. Isticmaal “Ku dar xiriirrada”.";
+
+"air_group_member_key_note_alone" = "Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro.";
 
 "air_group_member_kept_link" = "Xubintan waxay ku xirnayd mid ka mid ah xiriirradaada. Xiriirku wuu soo laabanayaa marka xiriirkaasi ku xaqiijiyo Khandaq cusub.";
 

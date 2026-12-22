@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ عکس گروه را حذف کرد";
 
+"group_system_peer_hid_list" = "%@ فهرست اعضا را پنهان کرد";
+
+"group_system_peer_showed_list" = "%@ فهرست اعضا را نمایان کرد";
+
 "group_system_group_created" = "گروه ساخته شد";
 
 "group_system_you_joined" = "شما به گروه پیوستید";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "نمی‌بینید چه کسی آنلاین است";
+
 "air_empty_presence_hidden_body" = "در «چه کسی آنلاین بودنم را می‌بیند» گزینهٔ «هیچ‌کس» را انتخاب کرده‌اید. این دوطرفه است: شما هم نمی‌بینید چه کسی آنلاین است.";
+
 "air_empty_presence_hidden_open" = "باز کردن تنظیم";
 
 "air_empty_show_all" = "نمایش همهٔ گفت‌وگوها";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "اخیراً آنلاین بود";
+
 "air_seen_week" = "در یک هفتهٔ اخیر آنلاین بود";
+
 "air_seen_month" = "در یک ماه اخیر آنلاین بود";
+
 "air_seen_long_ago" = "مدت‌ها پیش آنلاین بود";
 
 "air_qr_key_heading_format" = "کلید: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "چه کسی آنلاین بودنم را می‌بیند";
+
 "air_privacy_online_seen_everyone" = "همه";
+
 "air_privacy_online_seen_contacts" = "مخاطبانم";
+
 "air_privacy_online_seen_nobody" = "هیچ‌کس";
+
 "air_privacy_online_seen_note" = "برنامه‌های Khandaq مخاطبان و اعضای گروه‌های شما نشان نمی‌دهند که آنلاین هستید. مخاطبانتان همچنان می‌بینند پیام‌هایشان کی به شما می‌رسد، و نسخه‌های قدیمی Khandaq و دیگر برنامه‌های Tox ممکن است همچنان آن را نشان دهند. این دوطرفه است: شما هم نمی‌بینید کسانی که آن را از آن‌ها پنهان کرده‌اید کی آنلاین هستند.";
 
 "air_blocked_title" = "مسدودشده‌ها";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "گروه متصل نیست. وقتی متصل شد می‌توانید عکس آن را تغییر دهید.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "پنهان کردن فهرست اعضا";
+
+"air_hidden_list_note" = "اعضا در فهرست فقط بنیان‌گذار و مدیران را خواهند دید. اعضایی که نسخهٔ قدیمی‌تر یا برنامهٔ دیگری دارند همچنان همه را می‌بینند. تا وقتی هیچ بنیان‌گذار یا مدیری آنلاین نباشد، ممکن است اعضای جدید فهرست را ببینند.";
+
+"air_hidden_list_offline" = "گروه متصل نیست. وقتی متصل شد می‌توانید این را تغییر دهید.";
+
+"air_hidden_list_others" = "بقیهٔ اعضا پنهان هستند";
+
 "air_group_members_count" = "%d عضو";
 
 "air_group_header_format" = "%1$@، %2$d آنلاین";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "کلید در این گروه";
 
 "air_group_member_key_note" = "این کلید فقط در این گروه متعلق به اوست: او را به مخاطبان اضافه نمی‌کند. از «افزودن به مخاطبان» استفاده کنید.";
+
+"air_group_member_key_note_alone" = "این کلید فقط در این گروه متعلق به اوست: او را به مخاطبان اضافه نمی‌کند.";
 
 "air_group_member_kept_link" = "این عضو به یکی از مخاطبان شما پیوند داشت. وقتی آن مخاطب آن را در Khandaq به‌روز تأیید کند، پیوند برمی‌گردد.";
 

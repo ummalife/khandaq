@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ видаляє фото групи";
 
+"group_system_peer_hid_list" = "%@ приховує список учасників";
+
+"group_system_peer_showed_list" = "%@ відкриває список учасників";
+
 "group_system_group_created" = "Групу створено";
 
 "group_system_you_joined" = "Ви приєдналися до групи";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Ви не бачите, хто в мережі";
+
 "air_empty_presence_hidden_body" = "У налаштуванні «Хто бачить, що я в мережі» вибрано «Ніхто». Це взаємно: ви також не бачите, хто в мережі.";
+
 "air_empty_presence_hidden_open" = "Відкрити налаштування";
 
 "air_empty_show_all" = "Показати всі чати";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "востаннє в мережі нещодавно";
+
 "air_seen_week" = "востаннє в мережі цього тижня";
+
 "air_seen_month" = "востаннє в мережі цього місяця";
+
 "air_seen_long_ago" = "востаннє в мережі давно";
 
 "air_qr_key_heading_format" = "Ключ: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Хто бачить, що я в мережі";
+
 "air_privacy_online_seen_everyone" = "Усі";
+
 "air_privacy_online_seen_contacts" = "Мої контакти";
+
 "air_privacy_online_seen_nobody" = "Ніхто";
+
 "air_privacy_online_seen_note" = "Застосунки Khandaq ваших контактів і учасників груп не показуватимуть, що ви в мережі. Контакти все одно бачать, коли їхні повідомлення до вас доходять, а старі версії Khandaq та інші застосунки Tox можуть це показувати. Це взаємно: ви також не бачитимете, коли в мережі ті, від кого ви це приховали.";
 
 "air_blocked_title" = "Заблоковані";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Група не підключена. Змінити її фото можна, коли вона підключиться.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Приховати список учасників";
+
+"air_hidden_list_note" = "Учасники бачитимуть у списку лише засновника й модераторів. Учасники зі старішою версією або іншим застосунком і далі бачитимуть усіх. Нові учасники можуть побачити список, поки в мережі немає засновника чи модератора.";
+
+"air_hidden_list_offline" = "Група не підключена. Змінити це можна, коли вона підключиться.";
+
+"air_hidden_list_others" = "Інших учасників приховано";
+
 "air_group_members_count" = "%d учасника";
 
 "air_group_header_format" = "%1$@, %2$d у мережі";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Ключ у цій групі";
 
 "air_group_member_key_note" = "Цей ключ належить людині лише в цій групі: він не додає її в контакти. Скористайтеся «Додати в контакти».";
+
+"air_group_member_key_note_alone" = "Цей ключ належить людині лише в цій групі: він не додає її в контакти.";
 
 "air_group_member_kept_link" = "Цей учасник був пов’язаний з одним із ваших контактів. Зв’язок повернеться, коли цей контакт підтвердить його в актуальній версії Khandaq.";
 

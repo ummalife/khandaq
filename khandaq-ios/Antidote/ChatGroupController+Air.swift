@@ -186,6 +186,8 @@ extension ChatGroupController {
         // list of @mentions and the numbers leave them out.
         let members = counts.everyone
         groupTestClientKeys = Set(counts.testClients.map { $0.publicKey.uppercased() })
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): whom "@" offers follows the group's member list.
+        groupMemberListHidden = submanagerGroups.groupMemberListHiddenFromUs(in: chat)
         // KHANDAQ (inbox #81): the members known as contacts are read with the members, and their tiles show the photo.
         let photosChanged = groupMemberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
         let mentionsBefore = (AirGroupMembers.selfKey(in: groupMembers), selfGroupName)

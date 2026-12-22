@@ -287,7 +287,9 @@ struct AirGroupMemberMatch: Equatable {
 
     /// The member of a group of ours with the key `hex` there (64 hex characters), you left out; nil for any other
     /// text. Toxcore's list first, then every member the device knows of in each group, whether in it now or only a name
-    /// in its history (DESIGN-contact-ids.md §3, OCTSubmanagerGroups.knownMemberName).
+    /// in its history (DESIGN-contact-ids.md §3, OCTSubmanagerGroups.knownMemberName). KHANDAQ (GRP-31,
+    /// docs/GROUP-HIDDEN-LIST.md rule 22): never in a group whose member list hides them from us, so no request through
+    /// it is offered; the founder and the moderators are found as before.
     static func find(hex: String, submanagerObjects: OCTSubmanagerObjects, submanagerGroups: OCTSubmanagerGroups) -> AirGroupMemberMatch? {
         guard hex.count == AirGroupKey.length, hex.allSatisfy({ $0.isHexDigit }) else {
             return nil
@@ -301,7 +303,8 @@ struct AirGroupMemberMatch: Equatable {
                   !chat.isInvalidated, chat.isGroup,
                   !AirGroupMembers.isSelfPeer(UInt32(bitPattern: peer.peerId),
                                               selfPeerId: submanagerGroups.groupSelfPeerId(for: chat),
-                                              groupNumber: chat.groupNumber) else {
+                                              groupNumber: chat.groupNumber),
+                  !submanagerGroups.groupMemberListHidesMember(publicKey: hex, in: chat) else {
                 continue
             }
             return AirGroupMemberMatch(memberKey: hex.uppercased(),
@@ -314,7 +317,8 @@ struct AirGroupMemberMatch: Equatable {
         }
         for index in 0..<chats.count {
             guard let chat = chats.object(at: index) as? OCTChat, !chat.isInvalidated,
-                  let known = submanagerGroups.knownMemberName(forPublicKeyHex: hex, in: chat) else {
+                  let known = submanagerGroups.knownMemberName(forPublicKeyHex: hex, in: chat),
+                  !submanagerGroups.groupMemberListHidesMember(publicKey: hex, in: chat) else {
                 continue
             }
             // A member known by their key alone (a private message of ours to them) is named by the label of their
@@ -378,11 +382,19 @@ final class AirGroupMemberKeyView: UIView {
         buttons.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     }
 
-    /// The key in groups of four, on lines of four groups.
-    func configure(key: String) {
+    /// The key in groups of four, on lines of four groups. KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): without
+    /// Add to contacts, and the note without its last sentence, unless `offersContact`.
+    func configure(key: String, offersContact: Bool = true) {
         keyLabel.text = AirKeyFormat.lines(key)
         keyLabel.accessibilityLabel = String(localized: "air_group_member_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(key).joined(separator: " ")
+        addButton.isHidden = !offersContact
+        noteLabel.text = AirGroupMemberKeyView.noteText(offersContact: offersContact)
+    }
+
+    /// What the key of a member is not, under it: with "Use Add to contacts." while it is offered.
+    static func noteText(offersContact: Bool) -> String {
+        return String(localized: offersContact ? "air_group_member_key_note" : "air_group_member_key_note_alone")
     }
 
     @objc private func copyTapped() {

@@ -2288,6 +2288,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Ky çelës është bllokuar në këtë pajisje. Dërgimi i kërkesës e heq bllokimin.",
   "This key is theirs in this group only and does not add them as a contact.": "Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.",
+  "This key is theirs only in this group: it does not add them as a contact.": "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.",
   "This link needs a newer version of Khandaq. Update the app.": "Kjo lidhje kërkon një version më të ri të Khandaq. Përditësoni aplikacionin.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Kjo lidhje hap një skedar në kompjuterin ose rrjetin tuaj:\n\n{1}\n\nHapja e tij mund të nisë një program në kompjuterin tuaj. Lidhjet në mesazhe vijnë nga njerëz të tjerë.",

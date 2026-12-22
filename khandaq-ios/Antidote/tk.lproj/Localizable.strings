@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ toparyň suratyny aýyrdy";
 
+"group_system_peer_hid_list" = "%@ agzalaryň sanawyny gizledi";
+
+"group_system_peer_showed_list" = "%@ agzalaryň sanawyny görünýän etdi";
+
 "group_system_group_created" = "Topar döredildi";
 
 "group_system_you_joined" = "Siz topara goşuldyňyz";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Kimiň onlaýndygyny görmeýärsiňiz";
+
 "air_empty_presence_hidden_body" = "“Onlaýndygymy kim görýär” sazlamasynda “Hiç kim” saýlanan. Bu özara: kimiň onlaýndygyny siz hem görmeýärsiňiz.";
+
 "air_empty_presence_hidden_open" = "Sazlamany aç";
 
 "air_empty_show_all" = "Ähli çatlary görkez";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "ýakynda onlaýndy";
+
 "air_seen_week" = "bir hepdäniň içinde onlaýndy";
+
 "air_seen_month" = "bir aýyň içinde onlaýndy";
+
 "air_seen_long_ago" = "köp wagt öň onlaýndy";
 
 "air_qr_key_heading_format" = "Açar: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Onlaýndygymy kim görýär";
+
 "air_privacy_online_seen_everyone" = "Hemmeler";
+
 "air_privacy_online_seen_contacts" = "Kontaktlarym";
+
 "air_privacy_online_seen_nobody" = "Hiç kim";
+
 "air_privacy_online_seen_note" = "Kontaktlaryňyzyň we topar agzalaryňyzyň Khandaq programmalary siziň onlaýndygyňyzy görkezmez. Kontaktlaryňyz habarlarynyň size haçan ýetýändigini barybir görýärler, Khandaq programmasynyň köne wersiýalary we beýleki Tox programmalary bolsa muny entek görkezip biler. Bu özara: muny gizlän adamlaryňyzyň haçan onlaýndygyny siz hem görmersiňiz.";
 
 "air_blocked_title" = "Petiklenenler";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Topar birikmedik. Birikenden soň onuň suratyny üýtgedip bilersiňiz.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Agzalaryň sanawyny gizle";
+
+"air_hidden_list_note" = "Agzalar sanawda diňe esaslandyryjyny we moderatorlary görer. Köne wersiýaly ýa-da başga programmaly agzalar henizem hemmäni görer. Onlaýn hiç bir esaslandyryjy ýa-da moderator ýok wagty täze agzalar sanawy görüp biler.";
+
+"air_hidden_list_offline" = "Topar birikmedik. Birikenden soň muny üýtgedip bilersiňiz.";
+
+"air_hidden_list_others" = "Beýleki agzalar gizlenen";
+
 "air_group_members_count" = "%d agza";
 
 "air_group_header_format" = "%1$@, %2$d onlaýn";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Bu topardaky açary";
 
 "air_group_member_key_note" = "Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.";
+
+"air_group_member_key_note_alone" = "Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar.";
 
 "air_group_member_kept_link" = "Bu agza kontaktlaryňyzyň biri bilen baglanyşdyrylypdy. Şol kontakt Khandaq-yň täze wersiýasynda muny tassyklanda, baglanyşyk yzyna geler.";
 

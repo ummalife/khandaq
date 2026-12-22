@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ yọ fọ́tò ẹgbẹ́ kúrò";
 
+"group_system_peer_hid_list" = "%@ fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́";
+
+"group_system_peer_showed_list" = "%@ jẹ́ kí àkójọ àwọn ọmọ ẹgbẹ́ hàn";
+
 "group_system_group_created" = "A ṣẹ̀dá ẹgbẹ́";
 
 "group_system_you_joined" = "Ẹ dara pọ̀ mọ́ ẹgbẹ́";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Ẹ kò rí ẹni tó wà lórí ayélujára";
+
 "air_empty_presence_hidden_body" = "Nínú “Ta ló ń rí i pé mo wà lórí ayélujára” ẹ yan “Kò sí ẹnìkan”. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò rí ẹni tó wà lórí ayélujára.";
+
 "air_empty_presence_hidden_open" = "Ṣí ètò náà";
 
 "air_empty_show_all" = "Fi gbogbo ìjíròrò hàn";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "ó wà lórí ayélujára láìpẹ́ yìí";
+
 "air_seen_week" = "ìgbà ìkẹyìn lórí ayélujára: láàárín ọ̀sẹ̀ kan";
+
 "air_seen_month" = "ìgbà ìkẹyìn lórí ayélujára: láàárín oṣù kan";
+
 "air_seen_long_ago" = "ìgbà ìkẹyìn lórí ayélujára: tipẹ́tipẹ́";
 
 "air_qr_key_heading_format" = "Kọ́kọ́rọ́: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Ta ló ń rí i pé mo wà lórí ayélujára";
+
 "air_privacy_online_seen_everyone" = "Gbogbo ènìyàn";
+
 "air_privacy_online_seen_contacts" = "Àwọn olùbásọ̀rọ̀ mi";
+
 "air_privacy_online_seen_nobody" = "Kò sí ẹnìkan";
+
 "air_privacy_online_seen_note" = "Àwọn áàpù Khandaq ti àwọn olùbásọ̀rọ̀ yín àti àwọn ọmọ ẹgbẹ́ yín kò ní fi hàn pé ẹ wà lórí ayélujára. Àwọn olùbásọ̀rọ̀ yín ṣì máa rí ìgbà tí ìfiránṣẹ́ wọn bá dé ọ̀dọ̀ yín, àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn sì lè ṣì fi í hàn. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò ní rí ìgbà tí àwọn tí ẹ fi pamọ́ fún bá wà lórí ayélujára.";
 
 "air_blocked_title" = "Àwọn tí a dènà";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Ẹgbẹ́ náà kò sopọ̀. O lè yí fọ́tò rẹ̀ padà nígbà tí ó bá sopọ̀.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́";
+
+"air_hidden_list_note" = "Olùdásílẹ̀ àti àwọn olùṣàkóso nìkan ni àwọn ọmọ ẹgbẹ́ yóò rí nínú àkójọ náà. Àwọn ọmọ ẹgbẹ́ tó ní ẹ̀yà àtijọ́ tàbí áàpù mìíràn yóò ṣì máa rí gbogbo ènìyàn. Àwọn ọmọ ẹgbẹ́ tuntun lè rí àkójọ náà nígbà tí kò sí olùdásílẹ̀ tàbí olùṣàkóso kankan lórí ayélujára.";
+
+"air_hidden_list_offline" = "Ẹgbẹ́ náà kò sopọ̀. O lè yí èyí padà nígbà tí ó bá sopọ̀.";
+
+"air_hidden_list_others" = "A ti fi àwọn ọmọ ẹgbẹ́ yòókù pamọ́";
+
 "air_group_members_count" = "ọmọ ẹgbẹ́ %d";
 
 "air_group_header_format" = "%1$@, %2$d lórí ayélujára";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Kọ́kọ́rọ́ nínú ẹgbẹ́ yìí";
 
 "air_group_member_key_note" = "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.";
+
+"air_group_member_key_note_alone" = "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀.";
 
 "air_group_member_kept_link" = "Ọmọ ẹgbẹ́ yìí ti so mọ́ ọ̀kan nínú àwọn olùbásọ̀rọ̀ yín. Ìsopọ̀ náà yóò padà nígbà tí olùbásọ̀rọ̀ yẹn bá fìdí rẹ̀ múlẹ̀ nínú Khandaq tí a ṣe ìmúdójúìwọ̀n rẹ̀.";
 

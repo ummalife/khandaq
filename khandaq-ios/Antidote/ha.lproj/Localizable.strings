@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ ya cire hoton rukunin";
 
+"group_system_peer_hid_list" = "%@ ya ɓoye jerin membobi";
+
+"group_system_peer_showed_list" = "%@ ya bayyana jerin membobi";
+
 "group_system_group_created" = "An ƙirƙiri rukuni";
 
 "group_system_you_joined" = "Kun shiga rukunin";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Ba kwa ganin wanda ke kan layi";
+
 "air_empty_presence_hidden_body" = "A cikin “Wa yake ganin ina kan layi” kun zaɓi “Babu kowa”. Wannan na juna ne: ku ma ba kwa ganin wanda ke kan layi.";
+
 "air_empty_presence_hidden_open" = "Buɗe saitin";
 
 "air_empty_show_all" = "Nuna dukkan hirarraki";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "gani na ƙarshe kwanan nan";
+
 "air_seen_week" = "gani na ƙarshe cikin mako ɗaya";
+
 "air_seen_month" = "gani na ƙarshe cikin wata ɗaya";
+
 "air_seen_long_ago" = "gani na ƙarshe tun da daɗewa";
 
 "air_qr_key_heading_format" = "Maɓalli: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Wa yake ganin ina kan layi";
+
 "air_privacy_online_seen_everyone" = "Kowa";
+
 "air_privacy_online_seen_contacts" = "Abokan hulɗata";
+
 "air_privacy_online_seen_nobody" = "Babu kowa";
+
 "air_privacy_online_seen_note" = "Manhajojin Khandaq na abokan hulɗarku da membobin rukunoninku ba za su nuna cewa kuna kan layi ba. Abokan hulɗarku za su ci gaba da ganin lokacin da saƙonninsu suka isa gare ku, kuma tsofaffin sigogin Khandaq da sauran manhajojin Tox na iya nuna hakan har yanzu. Wannan na juna ne: ku ma ba za ku ga lokacin da waɗanda kuka ɓoye musu suke kan layi ba.";
 
 "air_blocked_title" = "Waɗanda aka toshe";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Rukunin bai haɗu ba. Za ku iya canza hotonsa da zarar ya haɗu.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Ɓoye jerin membobi";
+
+"air_hidden_list_note" = "Membobi za su ga wanda ya kafa da masu kula kaɗai a cikin jerin. Membobin da ke da tsohuwar siga ko wata manhaja za su ci gaba da ganin kowa. Sababbin membobi za su iya ganin jerin a lokacin da babu wanda ya kafa ko mai kula a kan layi.";
+
+"air_hidden_list_offline" = "Rukunin bai haɗu ba. Za ku iya canza wannan da zarar ya haɗu.";
+
+"air_hidden_list_others" = "An ɓoye sauran membobi";
+
 "air_group_members_count" = "membobi %d";
 
 "air_group_header_format" = "%1$@, %2$d a kan layi";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Maɓalli a wannan rukuni";
 
 "air_group_member_key_note" = "Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa. Ku yi amfani da “Ƙara cikin abokan hulɗa”.";
+
+"air_group_member_key_note_alone" = "Wannan maɓalli nasa ne a wannan rukuni kaɗai: ba ya ƙara shi a matsayin abokin hulɗa.";
 
 "air_group_member_kept_link" = "An haɗa wannan memba da ɗaya daga cikin abokan hulɗarku. Haɗin zai dawo idan wannan abokin hulɗa ya tabbatar da shi a sabuwar sigar Khandaq.";
 

@@ -2273,6 +2273,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "پر دې کیلي په دې وسیله کې بندیز لګېدلی. د غوښتنې لېږل بندیز لرې کوي.",
   "This key is theirs in this group only and does not add them as a contact.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.",
+  "This key is theirs only in this group: it does not add them as a contact.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده: هغوی د اړیکې په توګه نه زیاتوي.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "دا کیلي یوازې په دې ګروپ کې د هغوی ده: هغوی د اړیکې په توګه نه زیاتوي. «اړیکو ته زیاتول» وکاروئ.",
   "This link needs a newer version of Khandaq. Update the app.": "دا لینک د Khandaq نوې نسخې ته اړتیا لري. اپلیکېشن تازه کړئ.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "دا لینک ستاسو په کمپیوټر یا شبکه کې یو فایل پرانیزي:\n\n{1}\n\nپرانیستل یې کولی شي ستاسو په کمپیوټر کې یو پروګرام وچلوي. په پیغامونو کې لینکونه له نورو خلکو راځي.",

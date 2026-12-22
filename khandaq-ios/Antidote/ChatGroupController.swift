@@ -189,6 +189,11 @@ class ChatGroupController: PortraitChatController {
     var groupMembers: [AirGroupMember] = []
     /// KHANDAQ (GRP-11): the keys of the test clients among `groupMembers`, upper case: not in the list of @mentions.
     var groupTestClientKeys: Set<String> = []
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): the group's member list is hidden from us, as read with
+    /// `groupMembers`.
+    var groupMemberListHidden = false
+    /// KHANDAQ (GRP-31, rule 21): the authors of the group's log as "@" last read them, and when (groupLogAuthorKeys).
+    var groupLogAuthors: (readAt: TimeInterval, keys: Set<String>)?
     /// KHANDAQ (names, docs/NAMES.md §9): who a quote here can name, by the names the members list gives them.
     /// KHANDAQ (02.12.2026, inbox #115): every member by their key, "" for one known by the label of the key alone.
     var replyAuthorNames: ReplyAuthorNames {

@@ -569,6 +569,8 @@
 "group_system_peer_kicked" = "تمت إزالة %@ من المجموعة";
 "group_system_peer_changed_photo" = "غيّر %@ صورة المجموعة";
 "group_system_peer_removed_photo" = "حذف %@ صورة المجموعة";
+"group_system_peer_hid_list" = "أخفى %@ قائمة الأعضاء";
+"group_system_peer_showed_list" = "أظهر %@ قائمة الأعضاء";
 "group_system_group_created" = "تم إنشاء المجموعة";
 "group_system_you_joined" = "انضممت إلى المجموعة";
 "air_system_line_open_member_format" = "فتح القائمة: %@";
@@ -1013,6 +1015,11 @@
 "air_group_photo_too_small" = "هذه الصورة صغيرة جدًا.";
 "air_group_photo_unusable" = "تعذّر استخدام هذه الصورة.";
 "air_group_photo_offline" = "المجموعة غير متصلة. يمكنك تغيير صورتها عندما تتصل.";
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "إخفاء قائمة الأعضاء";
+"air_hidden_list_note" = "لن يرى الأعضاء في القائمة إلا المؤسس والمشرفين. سيظل الأعضاء الذين يستخدمون إصدارًا أقدم أو تطبيقًا آخر يرون الجميع. قد يرى الأعضاء الجدد القائمة ما دام لا يوجد مؤسس أو مشرف متصل.";
+"air_hidden_list_offline" = "المجموعة غير متصلة. يمكنك تغيير ذلك عندما تتصل.";
+"air_hidden_list_others" = "الأعضاء الآخرون مخفيون";
 "air_group_members_count" = "%d عضو";
 "air_group_header_format" = "%1$@، المتصلون: %2$d";
 "air_group_header_none_format" = "%@، لا أحد غيرك متصل";
@@ -1081,6 +1088,7 @@
 "air_group_contact_failed" = "لم يُرسل الطلب: حاول مرة أخرى";
 "air_group_member_key_title" = "المفتاح في هذه المجموعة";
 "air_group_member_key_note" = "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال. استخدم «إضافة إلى جهات الاتصال».";
+"air_group_member_key_note_alone" = "هذا المفتاح له في هذه المجموعة فقط: لا يضيفه إلى جهات الاتصال.";
 "air_group_member_kept_link" = "كان هذا العضو مرتبطًا بإحدى جهات اتصالك. سيعود الارتباط عندما تؤكده جهة الاتصال تلك في إصدار حديث من Khandaq.";
 "air_group_contact_accept_message_format" = "قبلتُ طلبك من المجموعة «%@»";
 "air_group_member_mute" = "كتم في هذه المجموعة";

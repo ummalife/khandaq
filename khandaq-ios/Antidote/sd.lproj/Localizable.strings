@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ گروپ جي تصوير هٽائي";
 
+"group_system_peer_hid_list" = "%@ ميمبرن جي لسٽ لڪائي";
+
+"group_system_peer_showed_list" = "%@ ميمبرن جي لسٽ ڏيکاري";
+
 "group_system_group_created" = "گروپ ٺهيو";
 
 "group_system_you_joined" = "اوهان گروپ ۾ شامل ٿيا";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "اوهان کي نظر نٿو اچي ته ڪير آن لائين آهي";
+
 "air_empty_presence_hidden_body" = "“منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو” ۾ اوهان “ڪوبه نه” چونڊيو آهي. هي ٻه طرفو آهي: اوهان کي به نظر نٿو اچي ته ڪير آن لائين آهي.";
+
 "air_empty_presence_hidden_open" = "سيٽنگ کوليو";
 
 "air_empty_show_all" = "سڀ چيٽون ڏيکاريو";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "آخري ڀيرو آن لائين: تازو ئي";
+
 "air_seen_week" = "آخري ڀيرو آن لائين: هڪ هفتي اندر";
+
 "air_seen_month" = "آخري ڀيرو آن لائين: هڪ مهيني اندر";
+
 "air_seen_long_ago" = "آخري ڀيرو آن لائين: گھڻو اڳ";
 
 "air_qr_key_heading_format" = "ڪنجي: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو";
+
 "air_privacy_online_seen_everyone" = "سڀ";
+
 "air_privacy_online_seen_contacts" = "منهنجا رابطا";
+
 "air_privacy_online_seen_nobody" = "ڪوبه نه";
+
 "air_privacy_online_seen_note" = "اوهان جي رابطن ۽ گروپ ميمبرن جون Khandaq ايپس اهو نه ڏيکارينديون ته اوهان آن لائين آهيو. اوهان جا رابطا پوءِ به ڏسندا ته سندن پيغام اوهان تائين ڪڏهن پهچن ٿا، ۽ Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپس اڃا به اهو ڏيکاري سگھن ٿيون. هي ٻه طرفو آهي: جن کان اوهان اهو لڪايو ٿا، اهي ڪڏهن آن لائين آهن، اهو اوهان به نه ڏسي سگھندا.";
 
 "air_blocked_title" = "بلاڪ ٿيل";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "گروپ ڳنڍيل ناهي. ڳنڍجڻ کان پوءِ توهان ان جي تصوير بدلائي سگهو ٿا.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "ميمبرن جي لسٽ لڪايو";
+
+"air_hidden_list_note" = "ميمبر لسٽ ۾ صرف باني ۽ نگران ڏسندا. پراڻي ورزن يا ٻي ايپ وارا ميمبر اڃا به سڀني کي ڏسندا. جيستائين ڪو باني يا نگران آن لائين نه هجي، تيستائين نوان ميمبر لسٽ ڏسي سگهن ٿا.";
+
+"air_hidden_list_offline" = "گروپ ڳنڍيل ناهي. ڳنڍجڻ کان پوءِ توهان هي بدلائي سگهو ٿا.";
+
+"air_hidden_list_others" = "ٻيا ميمبر لڪيل آهن";
+
 "air_group_members_count" = "%d ميمبر";
 
 "air_group_header_format" = "%1$@، %2$d آن لائين";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "هن گروپ ۾ ڪنجي";
 
 "air_group_member_key_note" = "هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي: ان سان هو رابطي طور شامل نٿا ٿين. “رابطن ۾ شامل ڪريو” استعمال ڪريو.";
+
+"air_group_member_key_note_alone" = "هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي: ان سان هو رابطي طور شامل نٿا ٿين.";
 
 "air_group_member_kept_link" = "هي ميمبر اوهان جي ڪنهن رابطي سان ڳنڍيل هو. جڏهن اهو رابطو تازي Khandaq ۾ ان جي تصديق ڪندو، ته ڳنڍ واپس ايندي.";
 

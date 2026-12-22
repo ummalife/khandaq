@@ -280,9 +280,28 @@ extension ChatGroupController {
             mentionPicker.hide()
             return
         }
-        let offered = groupMembers.filter { !groupTestClientKeys.contains($0.publicKey.uppercased()) }
+        var offered = groupMembers.filter { !groupTestClientKeys.contains($0.publicKey.uppercased()) }
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): while the member list is hidden from us, the founder, the
+        // moderators and the authors this device keeps in the group's log; a mention typed by hand stays one.
+        if groupMemberListHidden {
+            offered = AirGroupHiddenList.mentionable(offered, hidden: true, authors: groupLogAuthorKeys())
+        }
         mentionPicker.show(GroupMentionHelper.candidates(from: offered, handles: groupMentionHandles, query: typed.query),
                            photos: groupMemberPhotos.byMember)
+    }
+
+    /// The authors of the group's log (AirGroupHiddenList.authors), read again at most every 5 s while "@" is typed.
+    func groupLogAuthorKeys() -> Set<String> {
+        let now = Date().timeIntervalSince1970
+        if let read = groupLogAuthors, now >= read.readAt, now - read.readAt < 5 {
+            return read.keys
+        }
+        guard let objects = submanagerObjects else {
+            return []
+        }
+        let keys = AirGroupHiddenList.authors(in: chat, submanagerObjects: objects)
+        groupLogAuthors = (now, keys)
+        return keys
     }
 
     /// "@handle " in place of the word being typed.

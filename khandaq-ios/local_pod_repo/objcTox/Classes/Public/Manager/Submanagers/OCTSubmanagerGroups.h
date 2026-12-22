@@ -8,6 +8,7 @@
 #import "OCTToxConstants.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupPhoto.h"
+#import "OCTGroupHiddenList.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -794,5 +795,36 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * the encoder's bytes go as they are.
  */
 @property (nonatomic, copy, nullable) NSData *_Nullable (^groupPhotoClean)(NSData *_Nonnull jpeg);
+
+/**
+ * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): whether the group's member list is hidden from us: we are neither
+ * its founder nor a moderator by toxcore's role now (a group left with its history included), and the state this device
+ * holds says hidden; never in Khandaq Community. The list, its search and the @mentions then show the founder, the
+ * moderators and us; every number stays. A change of the state posts kOCTGroupPeersUpdatedNotification. Main thread.
+ */
+- (BOOL)groupMemberListHiddenFromUsInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHiddenFromUs(in:));
+
+/// KHANDAQ (GRP-31, rule 25): whether the state this device holds says the list is hidden: the switch's value.
+- (BOOL)groupMemberListHiddenInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHidden(in:));
+
+/// KHANDAQ (GRP-31, rules 1 to 3): Done while this device may hide or show the list (a founder or moderator, the group
+/// connected); NotConnected while it is not, which the switch says; NotAllowed for anyone else and Khandaq Community.
+- (OCTGroupHiddenListResult)groupMemberListEditCheckInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListEditCheck(in:));
+
+/**
+ * KHANDAQ (GRP-31, rules 7, 13, 15 and 26): hides or shows the list: kept here at once, a line in the log, and the state
+ * to the group, at most one change in 30 s (a sooner one goes when they end, the last alone). Done for what is held
+ * already, with nothing sent. Main thread.
+ */
+- (OCTGroupHiddenListResult)setGroupMemberListHidden:(BOOL)hidden
+                                              inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(setGroupMemberListHidden(_:in:));
+
+/**
+ * KHANDAQ (GRP-31, rule 22): whether the list hides the member of this key from us: it is hidden from us and the member
+ * is neither founder nor moderator by the role last known (toxcore's, else the one kept here). Such a member's menu and
+ * page offer no Add to contacts, and their key typed in New contact finds no member.
+ */
+- (BOOL)groupMemberListHidesMemberWithPublicKey:(nonnull NSString *)publicKeyHex
+                                         inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHidesMember(publicKey:in:));
 
 @end

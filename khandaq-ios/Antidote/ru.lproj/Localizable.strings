@@ -584,6 +584,8 @@
 "group_system_peer_kicked" = "%@ исключён(а) из группы";
 "group_system_peer_changed_photo" = "%@ сменил(а) фото группы";
 "group_system_peer_removed_photo" = "%@ удалил(а) фото группы";
+"group_system_peer_hid_list" = "%@ скрыл(а) список участников";
+"group_system_peer_showed_list" = "%@ открыл(а) список участников";
 "group_system_group_created" = "Группа создана";
 "group_system_you_joined" = "Вы вошли в группу";
 "air_system_line_open_member_format" = "Открыть меню: %@";
@@ -1029,6 +1031,11 @@
 "air_group_photo_too_small" = "Это изображение слишком маленькое.";
 "air_group_photo_unusable" = "Это изображение не удалось использовать.";
 "air_group_photo_offline" = "Группа не подключена. Сменить её фото можно, когда она подключится.";
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Скрыть список участников";
+"air_hidden_list_note" = "Участники увидят в списке только основателя и модераторов. Участники со старой версией или другим приложением по-прежнему увидят всех. Новые участники могут увидеть список, пока в сети нет основателя или модератора.";
+"air_hidden_list_offline" = "Группа не подключена. Изменить это можно, когда она подключится.";
+"air_hidden_list_others" = "Остальные участники скрыты";
 "air_group_members_count" = "%d участника";
 "air_group_header_format" = "%1$@, %2$d в сети";
 "air_group_header_none_format" = "%@, в сети только вы";
@@ -1097,6 +1104,7 @@
 "air_group_contact_failed" = "Запрос не ушёл: попробуйте ещё раз";
 "air_group_member_key_title" = "Ключ в этой группе";
 "air_group_member_key_note" = "Этот ключ принадлежит участнику только в этой группе: контакт по нему не добавить. Нажмите «Добавить в контакты».";
+"air_group_member_key_note_alone" = "Этот ключ принадлежит участнику только в этой группе: контакт по нему не добавить.";
 "air_group_member_kept_link" = "Этот участник был связан с одним из ваших контактов. Связь вернётся, когда контакт подтвердит её в обновлённом Khandaq.";
 "air_group_contact_accept_message_format" = "Ваш запрос из группы «%@» принят";
 "air_group_member_mute" = "Без звука в этой группе";

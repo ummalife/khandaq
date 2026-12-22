@@ -494,10 +494,13 @@ private extension GroupPeerPrivateController {
         // KHANDAQ (14.12.2026): who sees these messages is named whole, as the header, the desktop's private
         // conversation and Android's note name them: the first word alone ("AD31" for "AD31 Alpha") named two members
         // who share it as one (docs/NAMES.md 5.5).
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): no Add to contacts for a member the list hidden from us
+        // leaves out.
         intro.configure(String(localized: "air_group_private_note_format",
                                NameDisplay.isolate(groupName.isEmpty ? String(localized: "group_chat_default_title") : groupName),
                                NameDisplay.isolate(name)),
-                        memberKey: isContact ? nil : (peerKey.isEmpty ? nil : peerKey))
+                        memberKey: isContact ? nil : (peerKey.isEmpty ? nil : peerKey),
+                        offersContact: peerKey.isEmpty || !submanagerGroups.groupMemberListHidesMember(publicKey: peerKey, in: chat))
         intro.memberKeyView.onCopy = { [weak self] in
             guard let self = self else {
                 return
@@ -901,10 +904,10 @@ final class AirGroupPrivateIntroView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(_ text: String, memberKey: String? = nil) {
+    func configure(_ text: String, memberKey: String? = nil, offersContact: Bool = true) {
         label.text = text
         if let key = memberKey {
-            memberKeyView.configure(key: key)
+            memberKeyView.configure(key: key, offersContact: offersContact)
         }
         memberKeyView.isHidden = memberKey == nil
     }

@@ -2269,6 +2269,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Ev kilîl li ser vê amûrê astengkirî ye. Şandina daxwazê astengiyê radike.",
   "This key is theirs in this group only and does not add them as a contact.": "Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.",
+  "This key is theirs only in this group: it does not add them as a contact.": "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.",
   "This link needs a newer version of Khandaq. Update the app.": "Ev girêdan guhertoyeke nûtir a Khandaq dixwaze. Sepanê rojane bikin.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Ev girêdan pelekî li ser komputer an tora we vedike:\n\n{1}\n\nVekirina wê dikare bernameyekê li ser komputera we bimeşîne. Girêdanên di peyaman de ji kesên din tên.",

@@ -2251,6 +2251,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Ин калид дар ин дастгоҳ манъ шудааст. Фиристодани дархост манъро бекор мекунад.",
   "This key is theirs in this group only and does not add them as a contact.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.",
+  "This key is theirs only in this group: it does not add them as a contact.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.",
   "This link needs a newer version of Khandaq. Update the app.": "Барои ин пайванд версияи навтари Khandaq лозим аст. Барномаро навсозӣ кунед.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Ин пайванд файлро дар компютер ё шабакаи шумо мекушояд:\n\n{1}\n\nКушодани он метавонад барномаеро дар компютери шумо иҷро кунад. Пайвандҳо дар паёмҳо аз одамони дигар меоянд.",

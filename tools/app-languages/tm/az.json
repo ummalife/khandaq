@@ -2280,6 +2280,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Bu açar bu cihazda bloklanıb. Sorğunu göndərsəniz, blok götürüləcək.",
   "This key is theirs in this group only and does not add them as a contact.": "Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.",
+  "This key is theirs only in this group: it does not add them as a contact.": "Bu açar ona yalnız bu qrupda aiddir: onu kontakt kimi əlavə etmir.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Bu açar ona yalnız bu qrupda aiddir: onu kontakt kimi əlavə etmir. «Kontaktlara əlavə et» seçin.",
   "This link needs a newer version of Khandaq. Update the app.": "Bu link üçün Khandaq-ın daha yeni versiyası lazımdır. Tətbiqi yeniləyin.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Bu link kompüterinizdə və ya şəbəkədə faylı açır:\n\n{1}\n\nOnu açmaq kompüterinizdə proqram işə sala bilər. Mesajlardakı linklər başqa insanlardan gəlir.",

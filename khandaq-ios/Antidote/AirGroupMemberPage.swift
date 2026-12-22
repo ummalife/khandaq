@@ -165,9 +165,12 @@ final class AirGroupMemberPageController: AirScrollController {
             let copy = AirButton(style: .normal, title: String(localized: "air_group_member_copy_key"), icon: "copy")
             copy.accessibilityIdentifier = "air.group.memberPage.copyKey"
             copy.addTarget(self, action: #selector(copyKeyTapped), for: .touchUpInside)
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): without its last sentence, "Use Add to contacts.", for
+            // a member the list hidden from us leaves out.
+            let note = AirKit.note(AirGroupMemberKeyView.noteText(offersContact: !facts.listHides))
+            note.accessibilityIdentifier = "air.group.memberPage.keyNote"
             addSection(String(localized: "air_group_member_key_title"),
-                       views: [AirGroupCard.padded([keyLabel, AirKit.note(String(localized: "air_group_member_key_note")),
-                                                    AirKit.leading(copy)])])
+                       views: [AirGroupCard.padded([keyLabel, note, AirKit.leading(copy)])])
         }
 
         // The items of rule 2 but Key and link.

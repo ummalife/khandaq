@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ mengalih keluar foto kumpulan";
 
+"group_system_peer_hid_list" = "%@ menyembunyikan senarai ahli";
+
+"group_system_peer_showed_list" = "%@ memaparkan senarai ahli";
+
 "group_system_group_created" = "Kumpulan dicipta";
 
 "group_system_you_joined" = "Anda menyertai kumpulan";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Anda tidak melihat siapa yang dalam talian";
+
 "air_empty_presence_hidden_body" = "Dalam “Siapa yang melihat saya dalam talian” anda memilih “Tiada sesiapa”. Ini berlaku dua hala: anda juga tidak melihat siapa yang dalam talian.";
+
 "air_empty_presence_hidden_open" = "Buka tetapan";
 
 "air_empty_show_all" = "Tunjukkan semua sembang";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "kali terakhir dilihat baru-baru ini";
+
 "air_seen_week" = "kali terakhir dilihat dalam seminggu";
+
 "air_seen_month" = "kali terakhir dilihat dalam sebulan";
+
 "air_seen_long_ago" = "kali terakhir dilihat lama dahulu";
 
 "air_qr_key_heading_format" = "Kunci: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Siapa yang melihat saya dalam talian";
+
 "air_privacy_online_seen_everyone" = "Semua orang";
+
 "air_privacy_online_seen_contacts" = "Kenalan saya";
+
 "air_privacy_online_seen_nobody" = "Tiada sesiapa";
+
 "air_privacy_online_seen_note" = "Aplikasi Khandaq kenalan dan ahli kumpulan anda tidak akan menunjukkan bahawa anda dalam talian. Kenalan anda masih dapat melihat bila mesej mereka sampai kepada anda, dan versi lama Khandaq serta aplikasi Tox lain mungkin masih menunjukkannya. Ini berlaku dua hala: anda juga tidak akan melihat bila mereka yang tidak dibenarkan melihatnya berada dalam talian.";
 
 "air_blocked_title" = "Disekat";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Kumpulan tidak bersambung. Anda boleh menukar fotonya setelah ia bersambung.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Sembunyikan senarai ahli";
+
+"air_hidden_list_note" = "Ahli hanya akan melihat pengasas dan moderator dalam senarai. Ahli yang menggunakan versi lama atau aplikasi lain masih akan melihat semua orang. Ahli baharu mungkin dapat melihat senarai selagi tiada pengasas atau moderator dalam talian.";
+
+"air_hidden_list_offline" = "Kumpulan tidak bersambung. Anda boleh menukar ini setelah ia bersambung.";
+
+"air_hidden_list_others" = "Ahli lain disembunyikan";
+
 "air_group_members_count" = "%d ahli";
 
 "air_group_header_format" = "%1$@, %2$d dalam talian";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Kunci dalam kumpulan ini";
 
 "air_group_member_key_note" = "Kunci ini milik mereka dalam kumpulan ini sahaja: ia tidak menambah mereka sebagai kenalan. Gunakan “Tambah ke kenalan”.";
+
+"air_group_member_key_note_alone" = "Kunci ini milik mereka dalam kumpulan ini sahaja: ia tidak menambah mereka sebagai kenalan.";
 
 "air_group_member_kept_link" = "Ahli ini pernah dipautkan dengan salah seorang kenalan anda. Pautan akan kembali apabila kenalan itu mengesahkannya dalam Khandaq versi terkini.";
 

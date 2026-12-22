@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ guruh rasmini olib tashladi";
 
+"group_system_peer_hid_list" = "%@ a’zolar ro‘yxatini yashirdi";
+
+"group_system_peer_showed_list" = "%@ a’zolar ro‘yxatini ko‘rinadigan qildi";
+
 "group_system_group_created" = "Guruh yaratildi";
 
 "group_system_you_joined" = "Siz guruhga qo‘shildingiz";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Kim onlayn ekanini ko‘rmaysiz";
+
 "air_empty_presence_hidden_body" = "«Onlayn ekanimni kim ko‘radi» sozlamasida «Hech kim» tanlangan. Bu o‘zaro: kim onlayn ekanini siz ham ko‘rmaysiz.";
+
 "air_empty_presence_hidden_open" = "Sozlamani ochish";
 
 "air_empty_show_all" = "Barcha chatlarni ko‘rsatish";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "yaqinda onlayn edi";
+
 "air_seen_week" = "bir hafta ichida onlayn edi";
+
 "air_seen_month" = "bir oy ichida onlayn edi";
+
 "air_seen_long_ago" = "ancha oldin onlayn edi";
 
 "air_qr_key_heading_format" = "Kalit: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Onlayn ekanimni kim ko‘radi";
+
 "air_privacy_online_seen_everyone" = "Hamma";
+
 "air_privacy_online_seen_contacts" = "Kontaktlarim";
+
 "air_privacy_online_seen_nobody" = "Hech kim";
+
 "air_privacy_online_seen_note" = "Kontaktlaringiz va guruh a’zolaringizning Khandaq ilovalari onlayn ekaningizni ko‘rsatmaydi. Kontaktlaringiz baribir xabarlari sizga qachon yetib borganini ko‘radi, Khandaq ilovasining eski versiyalari va boshqa Tox ilovalari esa buni hali ham ko‘rsatishi mumkin. Bu o‘zaro: buni yashirgan odamlaringiz qachon onlayn ekanini siz ham ko‘rmaysiz.";
 
 "air_blocked_title" = "Bloklanganlar";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Guruh ulanmagan. Ulangach, uning rasmini o‘zgartirishingiz mumkin.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "A’zolar ro‘yxatini yashirish";
+
+"air_hidden_list_note" = "A’zolar ro‘yxatda faqat asoschi va moderatorlarni ko‘radi. Eski versiya yoki boshqa ilovadan foydalanadigan a’zolar hamon hammani ko‘radi. Onlayn asoschi yoki moderator bo‘lmagan paytda yangi a’zolar ro‘yxatni ko‘rishi mumkin.";
+
+"air_hidden_list_offline" = "Guruh ulanmagan. Ulangach, buni o‘zgartirishingiz mumkin.";
+
+"air_hidden_list_others" = "Boshqa a’zolar yashirilgan";
+
 "air_group_members_count" = "%d a’zo";
 
 "air_group_header_format" = "%1$@, %2$d onlayn";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Bu guruhdagi kalit";
 
 "air_group_member_key_note" = "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qo‘shmaydi. «Kontaktlarga qo‘shish»dan foydalaning.";
+
+"air_group_member_key_note_alone" = "Bu kalit unga faqat shu guruhda tegishli: u uni kontakt sifatida qo‘shmaydi.";
 
 "air_group_member_kept_link" = "Bu a’zo kontaktlaringizdan biri bilan bog‘langan edi. O‘sha kontakt Khandaq’ning yangi versiyasida buni tasdiqlaganda, bog‘lanish qaytadi.";
 

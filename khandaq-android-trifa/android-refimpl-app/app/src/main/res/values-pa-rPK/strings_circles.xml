@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">ویڈیو سنیہا، %1$s، %2$s ولوں</string>
     <string name="circle_not_played">اجے نہیں چلایا گیا</string>
     <string name="circle_play">چلاؤ</string>
+    <string name="circle_mirror_setting">شیشے ورگے ویڈیو سنیہے</string>
+    <string name="circle_mirror_setting_note">اگلے کیمرے دے ویڈیو سنیہے شیشے وانگوں پُٹھے بھیجے جاندے نیں، جیویں ریکارڈنگ ویلے تسیں اپنے آپ نوں ویکھدے او۔ ایس ویلے تہاڈے پچھے لکھیاں گلاں پُٹھیاں پڑھیاں جاندیاں نیں۔</string>
 </resources>

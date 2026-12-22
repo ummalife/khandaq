@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Videonachricht, %1$s, von %2$s</string>
     <string name="circle_not_played">Noch nicht angesehen</string>
     <string name="circle_play">Abspielen</string>
+    <string name="circle_mirror_setting">Videonachrichten spiegeln</string>
+    <string name="circle_mirror_setting_note">Videonachrichten der Frontkamera werden gespiegelt gesendet, so wie Sie sich bei der Aufnahme sehen. Schrift hinter Ihnen ist dann spiegelverkehrt.</string>
 </resources>

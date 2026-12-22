@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Videomessaggio, %1$s, da %2$s</string>
     <string name="circle_not_played">Non ancora visto</string>
     <string name="circle_play">Riproduci</string>
+    <string name="circle_mirror_setting">Videomessaggi a specchio</string>
+    <string name="circle_mirror_setting_note">I videomessaggi della fotocamera anteriore vengono inviati a specchio, come ti vedi mentre registri. Le scritte alle tue spalle si leggono quindi al contrario.</string>
 </resources>

@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Hələ baxılmayıb";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Güzgü kimi video mesajlar";
+
+"video_message_mirror_setting_note" = "Ön kameradan yazılan video mesajlar yazarkən özünüzü necə görürsünüzsə, elə güzgü kimi göndərilir. Bu zaman arxanızdakı yazılar tərsinə oxunur.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Növbəti səsli mesaj";
 

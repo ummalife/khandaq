@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Ende pa u parë";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Mesazhe video si në pasqyrë";
+
+"video_message_mirror_setting_note" = "Mesazhet video nga kamera e përparme dërgohen si në pasqyrë, ashtu siç e shihni veten gjatë regjistrimit. Shkrimet pas jush atëherë lexohen së prapthi.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Mesazhi zanor tjetër";
 

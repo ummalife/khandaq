@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Pas encore visionné";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Messages vidéo en miroir";
+
+"video_message_mirror_setting_note" = "Les messages vidéo de la caméra avant sont envoyés en miroir, comme vous vous voyez pendant l’enregistrement. Les inscriptions derrière vous se lisent alors à l’envers.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Message vocal suivant";
 

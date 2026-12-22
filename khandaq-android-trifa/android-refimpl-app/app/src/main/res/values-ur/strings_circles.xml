@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">ویڈیو پیغام، %1$s، %2$s کی طرف سے</string>
     <string name="circle_not_played">ابھی دیکھا نہیں گیا</string>
     <string name="circle_play">چلائیں</string>
+    <string name="circle_mirror_setting">آئینے جیسے ویڈیو پیغامات</string>
+    <string name="circle_mirror_setting_note">سامنے والے کیمرے کے ویڈیو پیغامات آئینے کی طرح الٹ کر بھیجے جاتے ہیں، جیسے ریکارڈنگ کے دوران آپ خود کو دیکھتے ہیں۔ تب آپ کے پیچھے لکھی تحریر الٹی پڑھی جاتی ہے۔</string>
 </resources>

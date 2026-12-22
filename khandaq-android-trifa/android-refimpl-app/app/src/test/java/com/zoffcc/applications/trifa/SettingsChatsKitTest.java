@@ -48,4 +48,25 @@ public class SettingsChatsKitTest
                                   + "textFormattingRow(context, prefs), coloredNamesRow(context, prefs)));"));
         assertFalse(body(tab, "private AirSettingRow livingBeingEmojiRow(").contains(".detail("));
     }
+
+    /**
+     * KHANDAQ (task 43, SET-16; docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): the last card of Chats, after
+     * Colored names in groups, its line the footnote; the switch reads and writes CircleMirror, off by default.
+     */
+    @Test
+    public void mirror_video_messages_is_a_card_of_its_own_after_the_group_with_its_line_under_it()
+    {
+        final String tab = java("SettingsTabFragment.java");
+        final String open = body(tab, "void openSection(final SettingsSection section)");
+        final String chats = open.substring(open.indexOf("case CHATS:"), open.indexOf("break;", open.indexOf("case CHATS:")));
+        final String card = "AirScreenKit.addSection(sectionBottom, null, getString(R.string.circle_mirror_setting_note), "
+                            + "AirScreenKit.plateOf(context, mirrorVideoMessagesRow(context, prefs)));";
+        assertTrue(chats.contains(card));
+        assertTrue("after the group of Hide emoji", chats.indexOf(card) > chats.indexOf("coloredNamesRow(context, prefs)"));
+        final String row = body(tab, "private AirSettingRow mirrorVideoMessagesRow(");
+        assertTrue(row.contains("getString(R.string.circle_mirror_setting)"));
+        assertTrue(row.contains("row.withSwitch(CircleMirror.isOn(prefs), (buttonView, isChecked) -> "
+                                + "CircleMirror.set(prefs, isChecked));"));
+        assertFalse(row.contains(".detail("));
+    }
 }

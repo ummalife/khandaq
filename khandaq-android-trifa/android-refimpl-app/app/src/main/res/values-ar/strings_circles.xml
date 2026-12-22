@@ -14,4 +14,6 @@
     <string name="circle_spoken_from_format">رسالة فيديو، %1$s، من %2$s</string>
     <string name="circle_not_played">لم يُشاهَد بعد</string>
     <string name="circle_play">تشغيل</string>
+    <string name="circle_mirror_setting">رسائل الفيديو كما في المرآة</string>
+    <string name="circle_mirror_setting_note">تُرسل رسائل الفيديو من الكاميرا الأمامية معكوسة كما ترى نفسك أثناء التسجيل. وتظهر الكتابة خلفك عندئذٍ مقلوبة.</string>
 </resources>

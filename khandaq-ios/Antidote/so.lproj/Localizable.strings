@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Weli lama daawan";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Fariimaha fiidiyowga sida muraayadda";
+
+"video_message_mirror_setting_note" = "Fariimaha fiidiyowga ee kamaradda hore waxaa loo diraa iyagoo rogan sida muraayadda, sida aad naftaada u aragto marka aad duubayso. Qoraallada gadaashaada ku yaal markaas waxay u akhrismaan si rogan.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Fariinta codka ee xigta";
 

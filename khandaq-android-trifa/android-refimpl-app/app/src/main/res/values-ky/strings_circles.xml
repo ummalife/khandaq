@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Видео билдирүү, %1$s, жөнөткөн: %2$s</string>
     <string name="circle_not_played">Азырынча көрүлө элек</string>
     <string name="circle_play">Ойнотуу</string>
+    <string name="circle_mirror_setting">Күзгүдөгүдөй видео билдирүүлөр</string>
+    <string name="circle_mirror_setting_note">Алдыңкы камерадан жазылган видео билдирүүлөр жазып жатканда өзүңүздү кандай көрсөңүз, ошондой күзгүдөгүдөй жөнөтүлөт. Ошондо артыңыздагы жазуулар тескери окулат.</string>
 </resources>

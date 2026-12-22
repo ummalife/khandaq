@@ -16,6 +16,7 @@ import java.nio.file.Files;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -30,6 +31,9 @@ import static org.junit.Assert.assertTrue;
  * vector's four corners; CameraX's turn for the target rotation is CameraOrientationUtil.getRelativeImageRotation's.
  * The recorder's own step (CircleGeometry.drawn of squareUpright, what CircleEncoder draws with) is sampled at the
  * corners of the square, and the file must show the vector's corners.
+ *
+ * <p>KHANDAQ (task 43, section 2 "Mirror video messages", vectors {@code mirrored_file}): with that setting on, the
+ * front camera's file is its live circle, through the same step (CircleGeometry.fileSquare).
  */
 public class CircleUprightTest
 {
@@ -245,6 +249,59 @@ public class CircleUprightTest
             }
         }
         assertEquals(32, checked);
+    }
+
+    @Test
+    public void with_mirror_video_messages_on_the_front_cameras_file_is_its_live_circle_and_the_back_ones_as_ever()
+    {
+        int checked = 0;
+        for (final int sensor : TURNS)
+        {
+            for (final boolean front : new boolean[]{false, true})
+            {
+                for (final int held : TURNS)
+                {
+                    final int turn = cameraXTurn(sensor, front, held);
+                    final JsonObject v = vector(front, turn);
+                    final float[] st = surfaceMatrix(cameraTransform(sensor, front), WIDTH, HEIGHT, null);
+                    final String what = v.get("case").getAsString() + ", sensor " + sensor + ", held " + held;
+                    // CameraX mirrors the live circle of the front camera only (TransformationInfo.isMirroring), and
+                    // the recorder takes that mirror for the file while the setting is on (CircleRecorder).
+                    final boolean on = CircleMirror.fileMirrored(front, true);
+                    assertEquals(what, front, on);
+                    assertFalse(what + ": off, never", CircleMirror.fileMirrored(front, false));
+                    final String[] file = drawnCorners(
+                            CircleGeometry.drawn(st, CircleGeometry.fileSquare(WIDTH, HEIGHT, turn, on)),
+                            v.getAsJsonObject("sensor"));
+                    assertArrayEquals(what + ": the file", corners(v.getAsJsonObject("mirrored_file")), file);
+                    assertArrayEquals(what + ": what the live circle showed", corners(v.getAsJsonObject("live")), file);
+                    // Off, the same step writes the file of before.
+                    assertArrayEquals(what + ": off", corners(v.getAsJsonObject("file")), drawnCorners(
+                            CircleGeometry.drawn(st, CircleGeometry.fileSquare(WIDTH, HEIGHT, turn, false)),
+                            v.getAsJsonObject("sensor")));
+                    checked++;
+                }
+            }
+        }
+        assertEquals(32, checked);
+    }
+
+    @Test
+    public void the_mirror_comes_after_the_turn_and_keeps_the_centre_square()
+    {
+        // A buffer mirrored before a sideways turn would come out upside down and not mirrored: the square is mirrored
+        // as it stands, so its centre stays and only left and right change places.
+        for (final int turn : TURNS)
+        {
+            final float[] upright = CircleGeometry.squareUpright(WIDTH, HEIGHT, turn);
+            final float[] mirrored = CircleGeometry.fileSquare(WIDTH, HEIGHT, turn, true);
+            for (final float[] at : new float[][]{{IN, IN}, {1f - IN, IN}, {IN, 1f - IN}, {0.5f, 0.5f}, {0.3f, 0.8f}})
+            {
+                assertArrayEquals("turn " + turn + " at " + at[0] + ", " + at[1],
+                                  CircleGeometry.apply(upright, 1f - at[0], at[1]),
+                                  CircleGeometry.apply(mirrored, at[0], at[1]), 1e-6f);
+            }
+        }
     }
 
     @Test

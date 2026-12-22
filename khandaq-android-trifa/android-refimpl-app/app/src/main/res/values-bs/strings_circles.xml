@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Video poruka, %1$s, od: %2$s</string>
     <string name="circle_not_played">Još nije pogledano</string>
     <string name="circle_play">Pusti</string>
+    <string name="circle_mirror_setting">Video poruke kao u ogledalu</string>
+    <string name="circle_mirror_setting_note">Video poruke s prednje kamere šalju se kao u ogledalu, onako kako vidite sebe dok snimate. Natpisi iza vas tada se čitaju obrnuto.</string>
 </resources>

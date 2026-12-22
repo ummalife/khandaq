@@ -52,6 +52,10 @@ public class CircleWordsTest
         NAMES.put("circle_failed", "The video message could not be recorded.");
         NAMES.put("circle_spoken_from_format", "Video message, %1, from %2");
         NAMES.put("circle_not_played", "Not played yet");
+        // KHANDAQ (task 43, SET-16): Settings > Chats on the phones.
+        NAMES.put("circle_mirror_setting", "Mirror video messages");
+        NAMES.put("circle_mirror_setting_note", "Video messages from the front camera are sent mirrored, as you see "
+                                                + "yourself while recording. Writing behind you then reads backwards.");
     }
 
     /** The rows of section 8: the English words, then Russian, Arabic and Chinese. */
@@ -91,7 +95,7 @@ public class CircleWordsTest
     public void every_word_of_section_8_is_the_apps_in_four_languages() throws Exception
     {
         final Map<String, String[]> table = table();
-        assertEquals("the contract's table has its 13 rows", 13, table.size());
+        assertEquals("the contract's table has its 15 rows", 15, table.size());
         for (final Map.Entry<String, String> name : NAMES.entrySet())
         {
             final String[] row = table.get(name.getValue());

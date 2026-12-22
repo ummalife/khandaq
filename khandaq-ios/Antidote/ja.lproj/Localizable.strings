@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "未再生";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "ビデオメッセージを左右反転";
+
+"video_message_mirror_setting_note" = "前面カメラのビデオメッセージは、録画中に見える自分の姿と同じように左右反転して送信されます。その場合、背後の文字は左右が逆になります。";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "次のボイスメッセージ";
 

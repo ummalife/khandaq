@@ -16,6 +16,10 @@ package com.zoffcc.applications.trifa;
  * and mirrored by itself). That turn and mirror are taken out of the matrix ({@link #rawBuffer}) before the square is
  * cut, so CameraX's turn is applied once and the file is never mirrored. Until 13.12.2026 they stayed in, and a circle
  * of a phone's camera came out turned and, from the front camera, mirrored.
+ *
+ * <p>KHANDAQ (task 43, section 2 "Mirror video messages"): with that setting on, the front camera's file is mirrored
+ * on purpose, as its live circle shows it: the upright square mirrored left to right after the turn
+ * ({@link #fileSquare}).
  */
 final class CircleGeometry
 {
@@ -179,6 +183,29 @@ final class CircleGeometry
                 break;
         }
         return m;
+    }
+
+    /**
+     * KHANDAQ (task 43, docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): the square of the file, the
+     * {@link #squareUpright} of its turn, mirrored left to right when {@code mirrored} (CircleMirror.fileMirrored: the
+     * live circle mirrored and the setting on).
+     */
+    static float[] fileSquare(final int bufferWidth, final int bufferHeight, final int rotationDegrees,
+                              final boolean mirrored)
+    {
+        final float[] upright = squareUpright(bufferWidth, bufferHeight, rotationDegrees);
+        return mirrored ? mirroredSquare(upright) : upright;
+    }
+
+    /**
+     * {@code square} mirrored left to right after it: the point (u, v) of the frame shows what (1 - u, v) showed, so the
+     * picture is mirrored as it stands upright, whatever the turn before.
+     */
+    static float[] mirroredSquare(final float[] square)
+    {
+        final float[] flip = identity();
+        set(flip, -1f, 0f, 1f, 0f, 1f, 0f);
+        return multiply(square, flip);
     }
 
     /** The whole buffer as it is: the identity, for a picture already square and upright (a re-encode). */

@@ -210,8 +210,9 @@ stays".
 | 2 | Hide emoji of living beings | its line; iOS adds that the system's emoji keyboard cannot be filtered | the same |
 | 3 | Text formatting (the phones with X-6) | Off, Keep the marks, Hide the marks; Keep the marks by default | the desktop; Android and iOS since 12.12.2026 |
 | 4 | Colored names in groups (the phones with X-6) | | the desktop (since 12.12.2026 it changes the names, on by default); Android and iOS since 12.12.2026 |
-| 5 | Check spelling (desktop, where the build has it, G-34) | | the same |
-| 6 | Smileys as pictures, their set and their size (desktop) | | the same |
+| 5 | Mirror video messages (the phones, SET-16) | "Video messages from the front camera are sent mirrored, as you see yourself while recording. Writing behind you then reads backwards."; off by default; on a card of its own, the line the note under it | Android and iOS since 22.12.2026 (task 43, docs/VIDEO-MESSAGES.md section 2); the desktop has none yet: new things come to the phones first |
+| 6 | Check spelling (desktop, where the build has it, G-34) | | the same |
+| 7 | Smileys as pictures, their set and their size (desktop) | | the same |
 
 ### Data and storage
 

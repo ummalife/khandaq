@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Паёми видеоӣ, %1$s, аз %2$s</string>
     <string name="circle_not_played">Ҳанӯз тамошо нашудааст</string>
     <string name="circle_play">Пахш кардан</string>
+    <string name="circle_mirror_setting">Паёмҳои видеоии оинавор</string>
+    <string name="circle_mirror_setting_note">Паёмҳои видеоии камераи пеш оинавор фиристода мешаванд, ҳамон тавре ки шумо ҳангоми сабт худро мебинед. Дар ин ҳолат навиштаҳои пушти сари шумо баръакс хонда мешаванд.</string>
 </resources>

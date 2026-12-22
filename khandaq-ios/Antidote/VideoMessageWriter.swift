@@ -12,8 +12,10 @@ import UIKit
 ///
 /// The pictures come not mirrored, each with the clockwise turn it still needs to stand as the phone is held (task 30,
 /// VideoMessageUpright): the writer turns its pixels before it cuts the square, so nothing is left in a rotation flag
-/// and writing behind the person reads right. The writer knows nothing of where its pictures and its sound come from:
-/// the camera in the app, a source made of generated frames and a tone in the tests.
+/// and writing behind the person reads right. With Mirror video messages on (task 43), a picture of the front camera
+/// comes with `mirrored`, and the writer mirrors it left to right once it stands, as the live circle showed it. The
+/// writer knows nothing of where its pictures and its sound come from: the camera in the app, a source made of
+/// generated frames and a tone in the tests.
 ///
 /// Not thread-safe: append and finish on one serial queue (the capture's).
 final class VideoMessageWriter {
@@ -54,7 +56,7 @@ final class VideoMessageWriter {
     private var lastTime: CMTime?
     private var ended = false
     /// What a source that is not live gave and an input was not ready for yet (appendPictureWaiting).
-    private var waitingPictures: [(buffer: CVPixelBuffer, time: CMTime, turn: Int)] = []
+    private var waitingPictures: [(buffer: CVPixelBuffer, time: CMTime, turn: Int, mirrored: Bool)] = []
     private var waitingSounds: [CMSampleBuffer] = []
     /// How much may wait before the source is held back.
     private static let mostWaiting = 30
@@ -186,15 +188,16 @@ final class VideoMessageWriter {
         return VideoMessageWriter.milliseconds(CMTimeSubtract(time, first)) < VideoMessage.Limits.maxMs
     }
 
-    /// A picture taken at `time` (a live source), turned clockwise by `turn` to stand: its centre square, scaled to the
-    /// side, written as the next frame when the encoder is ready for it. False when it was not written.
+    /// A picture taken at `time` (a live source), turned clockwise by `turn` to stand and then, when `mirrored`, mirrored
+    /// left to right: its centre square, scaled to the side, written as the next frame when the encoder is ready for it.
+    /// False when it was not written.
     @discardableResult
-    func appendPicture(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0) -> Bool {
+    func appendPicture(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0, mirrored: Bool = false) -> Bool {
         guard videoInput.isReadyForMoreMediaData, takes(pictureAt: time) else {
             return false
         }
         lastTime = time
-        return write(picture: buffer, at: time, turn: turn)
+        return write(picture: buffer, at: time, turn: turn, mirrored: mirrored)
     }
 
     /// Sound taken at the time it carries (a live source); what comes before the first picture is passed over.
@@ -210,12 +213,12 @@ final class VideoMessageWriter {
     /// input is not ready for waits here, and each call writes what the inputs take. Neither input is waited for alone:
     /// AVAssetWriter holds one back until the other catches up, and a source blocked on one never gave the other.
     @discardableResult
-    func appendPictureWaiting(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0) -> Bool {
+    func appendPictureWaiting(_ buffer: CVPixelBuffer, at time: CMTime, turn: Int = 0, mirrored: Bool = false) -> Bool {
         guard takes(pictureAt: time) else {
             return false
         }
         lastTime = time
-        waitingPictures.append((buffer, time, turn))
+        waitingPictures.append((buffer, time, turn, mirrored))
         writeWaiting(until: VideoMessageWriter.mostWaiting)
         return true
     }
@@ -239,7 +242,7 @@ final class VideoMessageWriter {
                 wrote = false
                 if let picture = waitingPictures.first, videoInput.isReadyForMoreMediaData {
                     waitingPictures.removeFirst()
-                    _ = write(picture: picture.buffer, at: picture.time, turn: picture.turn)
+                    _ = write(picture: picture.buffer, at: picture.time, turn: picture.turn, mirrored: picture.mirrored)
                     wrote = true
                 }
                 if let sound = waitingSounds.first, let input = audioInput, input.isReadyForMoreMediaData {
@@ -255,8 +258,8 @@ final class VideoMessageWriter {
         } while Date() < until
     }
 
-    private func write(picture buffer: CVPixelBuffer, at time: CMTime, turn: Int) -> Bool {
-        guard let square = squarePicture(of: buffer, turn: turn) else {
+    private func write(picture buffer: CVPixelBuffer, at time: CMTime, turn: Int, mirrored: Bool) -> Bool {
+        guard let square = squarePicture(of: buffer, turn: turn, mirrored: mirrored) else {
             return false
         }
         return adaptor.append(square, withPresentationTime: time)
@@ -311,8 +314,9 @@ final class VideoMessageWriter {
         try? FileManager.default.removeItem(at: url)
     }
 
-    /// The centre square of `buffer` turned clockwise by `turn`, scaled to the side, in a buffer of the writer's pool.
-    private func squarePicture(of buffer: CVPixelBuffer, turn: Int) -> CVPixelBuffer? {
+    /// The centre square of `buffer` turned clockwise by `turn` and, when `mirrored`, mirrored after the turn, scaled to
+    /// the side, in a buffer of the writer's pool.
+    private func squarePicture(of buffer: CVPixelBuffer, turn: Int, mirrored: Bool) -> CVPixelBuffer? {
         guard let pool = adaptor.pixelBufferPool else {
             return nil
         }
@@ -321,7 +325,8 @@ final class VideoMessageWriter {
             return nil
         }
         let side = CGFloat(settings.side)
-        let image = VideoMessageUpright.turned(CIImage(cvPixelBuffer: buffer), by: turn)
+        let standing = VideoMessageUpright.turned(CIImage(cvPixelBuffer: buffer), by: turn)
+        let image = mirrored ? VideoMessageUpright.mirrored(standing) : standing
         let crop = VideoMessageWriter.centreSquare(of: image.extent.size)
         guard crop.width > 0 else {
             return nil
@@ -397,6 +402,19 @@ enum VideoMessageUpright {
         }
         let standing = image.oriented(orientation)
         return standing.transformed(by: CGAffineTransform(translationX: -standing.extent.minX, y: -standing.extent.minY))
+    }
+
+    /// KHANDAQ (task 43, section 2 "Mirror video messages"; the reference's `sent`): whether the file is mirrored: the
+    /// live circle's mirror (the front camera's) with the setting on; never otherwise.
+    static func fileMirrored(liveMirrored: Bool, setting: Bool) -> Bool {
+        return liveMirrored && setting
+    }
+
+    /// KHANDAQ (task 43): `image` mirrored left to right, as a mirror shows it (left as its pixels are stored), its extent
+    /// from the origin: a standing picture of the front camera as the live circle showed it.
+    static func mirrored(_ image: CIImage) -> CIImage {
+        let flipped = image.oriented(.upMirrored)
+        return flipped.transformed(by: CGAffineTransform(translationX: -flipped.extent.minX, y: -flipped.extent.minY))
     }
 }
 

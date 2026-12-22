@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Mensaje de video, %1$s, de %2$s</string>
     <string name="circle_not_played">Aún no visto</string>
     <string name="circle_play">Reproducir</string>
+    <string name="circle_mirror_setting">Mensajes de video en espejo</string>
+    <string name="circle_mirror_setting_note">Los mensajes de video de la cámara frontal se envían en espejo, tal como te ves al grabar. Por eso, los textos detrás de ti se leen al revés.</string>
 </resources>

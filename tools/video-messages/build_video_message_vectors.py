@@ -14,6 +14,8 @@ What a client's port must give, exactly:
 - "uprights": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise
   turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are
   stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.
+  "mirrored_file" (task 43, the phones): the file with Mirror video messages on, the live circle's picture for the
+  front camera and the file as ever for the back one.
 - "voiceNames" (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): whether the name a file came with
   is a voice note's, and its kind: the names every client sent its voice notes under, Android's for one whose name was
   taken too, and the names that are not one.
@@ -164,7 +166,8 @@ def uprights():
             sensor = vm.turned(SCENE, (360 - turn) % 360)
             cases.append({"case": f"the {camera} camera, a turn of {turn}", "camera": camera, "turn": turn,
                           "sensor": corners(sensor), "file": corners(vm.upright(sensor, turn)),
-                          "live": corners(vm.preview(sensor, turn, camera == "front"))})
+                          "live": corners(vm.preview(sensor, turn, camera == "front")),
+                          "mirrored_file": corners(vm.sent(sensor, turn, camera == "front", True))})
     return cases
 
 
@@ -204,6 +207,10 @@ def main():
         # The file stands as the scene does and is never mirrored; the front camera's live circle is a mirror.
         assert tuple(item["file"].values()) == SCENE
         assert tuple(item["live"].values()) == (vm.mirrored(SCENE) if item["camera"] == "front" else SCENE)
+        # Mirror video messages on: the file is what the live circle showed, for either camera.
+        assert item["mirrored_file"] == item["live"]
+        sensor = tuple(item["sensor"].values())
+        assert vm.sent(sensor, item["turn"], item["camera"] == "front", False) == SCENE
     text = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv[1:]:
         if not OUT.exists() or OUT.read_text(encoding="utf-8") != text:

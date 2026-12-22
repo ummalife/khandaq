@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Mesazh video, %1$s, nga %2$s</string>
     <string name="circle_not_played">Ende pa u parë</string>
     <string name="circle_play">Luaj</string>
+    <string name="circle_mirror_setting">Mesazhe video si në pasqyrë</string>
+    <string name="circle_mirror_setting_note">Mesazhet video nga kamera e përparme dërgohen si në pasqyrë, ashtu siç e shihni veten gjatë regjistrimit. Shkrimet pas jush atëherë lexohen së prapthi.</string>
 </resources>

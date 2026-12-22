@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Message vidéo, %1$s, de %2$s</string>
     <string name="circle_not_played">Pas encore visionné</string>
     <string name="circle_play">Lire</string>
+    <string name="circle_mirror_setting">Messages vidéo en miroir</string>
+    <string name="circle_mirror_setting_note">Les messages vidéo de la caméra avant sont envoyés en miroir, comme vous vous voyez pendant l’enregistrement. Les inscriptions derrière vous se lisent alors à l’envers.</string>
 </resources>

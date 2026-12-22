@@ -1969,6 +1969,9 @@
 "video_message_failed" = "The video message could not be recorded.";
 "video_message_spoken_from_format" = "Video message, %1$@, from %2$@";
 "video_message_not_played" = "Not played yet";
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Mirror video messages";
+"video_message_mirror_setting_note" = "Video messages from the front camera are sent mirrored, as you see yourself while recording. Writing behind you then reads backwards.";
 
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Next voice message";

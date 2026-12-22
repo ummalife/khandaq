@@ -24,7 +24,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * KHANDAQ (task 26): writes a circle (docs/VIDEO-MESSAGES.md section 2) with the system's codecs only: H.264 from
  * {@link MediaCodec} on an input Surface, into which OpenGL ES ({@link CircleGl}) draws the centre square of the
- * picture upright and never mirrored, 480 by 480 at 30 frames a second at most; AAC-LC, one channel, from a
+ * picture upright and never mirrored (but the front camera's with Mirror video messages on, task 43:
+ * {@link #setFileMirrored}), 480 by 480 at 30 frames a second at most; AAC-LC, one channel, from a
  * {@link PcmSource} (the microphone through AudioRecord, or a test's tone); {@link MediaMuxer} into MP4 with no
  * rotation flag and no place. The picture comes through the SurfaceTexture {@link #newInput} gives: the camera
  * (CircleCamera), or a test's made-up frames drawn into it. The file's time starts at its first picture: sound before it
@@ -102,6 +103,12 @@ final class CircleEncoder
     private int screenTurn;
     /** The turn for how the phone is held; -1 while nothing said it. */
     private int heldTurn = -1;
+    /**
+     * KHANDAQ (task 43, docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): whether the file's square is mirrored
+     * left to right (CircleMirror.fileMirrored); the live circle's never is here, its view mirrors it. On the drawing
+     * thread.
+     */
+    private boolean fileMirrored;
     private final float[] st = new float[16];
 
     private MediaCodec aac;
@@ -236,6 +243,21 @@ final class CircleEncoder
         }
     }
 
+    /**
+     * KHANDAQ (task 43): whether the file is mirrored left to right, from the next picture on: the live circle's mirror
+     * with Mirror video messages on (CircleMirror.fileMirrored), told with each camera CameraX binds.
+     */
+    void setFileMirrored(final boolean mirrored)
+    {
+        if (gl != null)
+        {
+            gl.post(() -> {
+                fileMirrored = mirrored;
+                turns(inputWidth, inputHeight, screenTurn);
+            });
+        }
+    }
+
     /** The squares of the file and of the live circle, on the drawing thread. */
     private void turns(final int width, final int height, final int screen)
     {
@@ -244,7 +266,8 @@ final class CircleEncoder
         screenTurn = screen;
         shownCrop = CircleGeometry.squareUpright(width, height, screen);
         final int file = CircleGeometry.fileTurn(screen, heldTurn);
-        crop = (file == screen) ? shownCrop : CircleGeometry.squareUpright(width, height, file);
+        crop = ((file == screen) && !fileMirrored)
+               ? shownCrop : CircleGeometry.fileSquare(width, height, file, fileMirrored);
     }
 
     /** Draws every picture into {@code target} too (the SurfaceTexture of a view on screen); null stops it. */

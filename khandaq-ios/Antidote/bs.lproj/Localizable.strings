@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Još nije pogledano";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Video poruke kao u ogledalu";
+
+"video_message_mirror_setting_note" = "Video poruke s prednje kamere šalju se kao u ogledalu, onako kako vidite sebe dok snimate. Natpisi iza vas tada se čitaju obrnuto.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Sljedeća glasovna poruka";
 

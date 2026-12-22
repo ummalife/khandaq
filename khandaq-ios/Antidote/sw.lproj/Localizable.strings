@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Bado haujachezwa";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Jumbe za video kama kwenye kioo";
+
+"video_message_mirror_setting_note" = "Jumbe za video za kamera ya mbele hutumwa zikiwa zimegeuzwa kama kwenye kioo, jinsi unavyojiona unaporekodi. Maandishi yaliyo nyuma yako basi husomeka kinyume.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Ujumbe wa sauti unaofuata";
 

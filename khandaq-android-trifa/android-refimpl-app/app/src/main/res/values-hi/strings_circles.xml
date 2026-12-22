@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">वीडियो मैसेज, %1$s, %2$s से</string>
     <string name="circle_not_played">अभी देखा नहीं गया</string>
     <string name="circle_play">चलाएँ</string>
+    <string name="circle_mirror_setting">वीडियो मैसेज मिरर करें</string>
+    <string name="circle_mirror_setting_note">फ़्रंट कैमरे के वीडियो मैसेज मिरर करके भेजे जाते हैं, जैसे रिकॉर्डिंग के दौरान आप ख़ुद को देखते हैं। तब आपके पीछे लिखी चीज़ें उलटी पढ़ी जाती हैं।</string>
 </resources>

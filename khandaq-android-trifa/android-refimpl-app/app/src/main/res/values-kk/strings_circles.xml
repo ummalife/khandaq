@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Бейне хабар, %1$s, жіберген: %2$s</string>
     <string name="circle_not_played">Әлі көрілмеген</string>
     <string name="circle_play">Ойнату</string>
+    <string name="circle_mirror_setting">Айнадағыдай бейне хабарлар</string>
+    <string name="circle_mirror_setting_note">Алдыңғы камерадан жазылған бейне хабарлар жазу кезінде өзіңізді қалай көрсеңіз, солай айнадағыдай жіберіледі. Бұл кезде артыңыздағы жазулар кері оқылады.</string>
 </resources>

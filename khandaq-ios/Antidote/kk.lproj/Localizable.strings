@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Әлі көрілмеген";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Айнадағыдай бейне хабарлар";
+
+"video_message_mirror_setting_note" = "Алдыңғы камерадан жазылған бейне хабарлар жазу кезінде өзіңізді қалай көрсеңіз, солай айнадағыдай жіберіледі. Бұл кезде артыңыздағы жазулар кері оқылады.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Келесі дауыстық хабар";
 

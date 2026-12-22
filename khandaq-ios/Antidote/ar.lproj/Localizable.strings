@@ -1947,6 +1947,8 @@
 "video_message_failed" = "تعذّر تسجيل رسالة الفيديو.";
 "video_message_spoken_from_format" = "رسالة فيديو، %1$@، من %2$@";
 "video_message_not_played" = "لم يُشاهَد بعد";
+"video_message_mirror_setting" = "رسائل الفيديو كما في المرآة";
+"video_message_mirror_setting_note" = "تُرسل رسائل الفيديو من الكاميرا الأمامية معكوسة كما ترى نفسك أثناء التسجيل. وتظهر الكتابة خلفك عندئذٍ مقلوبة.";
 
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "الرسالة الصوتية التالية";

@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Pesan video, %1$s, dari %2$s</string>
     <string name="circle_not_played">Belum diputar</string>
     <string name="circle_play">Putar</string>
+    <string name="circle_mirror_setting">Cerminkan pesan video</string>
+    <string name="circle_mirror_setting_note">Pesan video dari kamera depan dikirim dalam keadaan dicerminkan, seperti Anda melihat diri sendiri saat merekam. Tulisan di belakang Anda pun akan terbaca terbalik.</string>
 </resources>

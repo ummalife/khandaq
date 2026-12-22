@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "هنوز دیده نشده";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "پیام‌های ویدیویی آینه‌ای";
+
+"video_message_mirror_setting_note" = "پیام‌های ویدیویی دوربین جلو به‌صورت آینه‌ای فرستاده می‌شوند، همان‌طور که هنگام ضبط خودتان را می‌بینید. در این حالت نوشته‌های پشت سر شما وارونه خوانده می‌شوند.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "پیام صوتی بعدی";
 

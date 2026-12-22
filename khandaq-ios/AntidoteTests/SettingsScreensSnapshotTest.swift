@@ -494,10 +494,19 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testChats() {
+        // KHANDAQ (task 43): Mirror video messages as a new profile has it, off, not what the simulator keeps.
+        let defaults = UserDefaultsManager()
+        let mirror = defaults.mirrorVideoMessages
+        defaults.mirrorVideoMessages = false
+        defer {
+            defaults.mirrorVideoMessages = mirror
+        }
         let controller = AirChatsController(submanagerObjects: nil)
         // KHANDAQ (task 27): the hint of Hide emoji of living beings says what the rules hide; it takes six lines.
         // KHANDAQ (X-6): Text formatting and Colored names in groups under it.
-        host(controller, size: CGSize(width: 390, height: 470), style: .light)
+        // KHANDAQ (task 43, SET-16): then Mirror video messages, its card and the three lines of its note under it, the
+        // last whole with the margin under it (at 660 it was cut in half).
+        host(controller, size: CGSize(width: 390, height: 720), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

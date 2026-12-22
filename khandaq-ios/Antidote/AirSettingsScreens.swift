@@ -663,6 +663,16 @@ final class AirChatsController: AirScrollController {
             }
         }
         addSection(nil, rows: [coloredNames])
+        // KHANDAQ (task 43, SET-16; docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): last, on a card of its
+        // own with its line as the note, as on Android; off at first. A recording reads it as it starts.
+        let mirrorLine = String(localized: "video_message_mirror_setting_note")
+        let mirror = AirSettingRow.toggle(title: String(localized: "video_message_mirror_setting"),
+                                          isOn: userDefaults.mirrorVideoMessages,
+                                          identifier: "settings.mirror-video-messages",
+                                          hint: mirrorLine) { [weak self] on in
+            self?.userDefaults.mirrorVideoMessages = on
+        }
+        addSection(nil, rows: [mirror], note: mirrorLine)
     }
 
     /// Off, Keep the marks, Hide the marks, in the order of TextFormat.Mode.

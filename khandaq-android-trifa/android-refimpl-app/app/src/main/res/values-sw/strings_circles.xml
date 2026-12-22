@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Ujumbe wa video, %1$s, kutoka %2$s</string>
     <string name="circle_not_played">Bado haujachezwa</string>
     <string name="circle_play">Cheza</string>
+    <string name="circle_mirror_setting">Jumbe za video kama kwenye kioo</string>
+    <string name="circle_mirror_setting_note">Jumbe za video za kamera ya mbele hutumwa zikiwa zimegeuzwa kama kwenye kioo, jinsi unavyojiona unaporekodi. Maandishi yaliyo nyuma yako basi husomeka kinyume.</string>
 </resources>

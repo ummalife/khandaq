@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Belum diputar";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Cerminkan pesan video";
+
+"video_message_mirror_setting_note" = "Pesan video dari kamera depan dikirim dalam keadaan dicerminkan, seperti Anda melihat diri sendiri saat merekam. Tulisan di belakang Anda pun akan terbaca terbalik.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Pesan suara berikutnya";
 

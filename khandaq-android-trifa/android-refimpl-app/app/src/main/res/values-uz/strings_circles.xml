@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">Video xabar, %1$s, yuboruvchi: %2$s</string>
     <string name="circle_not_played">Hali ko‘rilmagan</string>
     <string name="circle_play">Ijro etish</string>
+    <string name="circle_mirror_setting">Ko‘zgudagidek video xabarlar</string>
+    <string name="circle_mirror_setting_note">Old kameradan yozilgan video xabarlar yozib olish paytida o‘zingizni qanday ko‘rsangiz, xuddi shunday ko‘zgudagidek teskari yuboriladi. Bunda orqangizdagi yozuvlar teskari o‘qiladi.</string>
 </resources>

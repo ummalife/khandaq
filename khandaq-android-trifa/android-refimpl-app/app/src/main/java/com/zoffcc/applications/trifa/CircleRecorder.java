@@ -10,6 +10,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
 
@@ -96,6 +97,11 @@ final class CircleRecorder implements CircleOverlay.Actions
     private int width;
     private int height;
     /**
+     * KHANDAQ (task 43, SET-16): Mirror video messages as the recording started (CircleMirror); it holds until the
+     * recording ends.
+     */
+    private boolean mirrorOn;
+    /**
      * KHANDAQ (APP-10, 15.12.2026): the ring and the time of the recording, once a frame of the screen (CircleFrames),
      * where a timer of 50 ms stepped them 20 times a second.
      */
@@ -156,6 +162,7 @@ final class CircleRecorder implements CircleOverlay.Actions
             return false;
         }
         final File file = new File(dir, VideoMessages.newFileName(RANDOM));
+        mirrorOn = CircleMirror.isOn(PreferenceManager.getDefaultSharedPreferences(activity));
         source = CircleSource.forRecording(activity);
         encoder = new CircleEncoder(file, VideoMessages.VIDEO_KBPS, source.sound());
         try
@@ -209,6 +216,13 @@ final class CircleRecorder implements CircleOverlay.Actions
                 if (overlay != null)
                 {
                     overlay.setMirrored(mirrored);
+                }
+                // KHANDAQ (task 43, docs/VIDEO-MESSAGES.md section 2 "Mirror video messages"): the file as the live
+                // circle shows it while the setting is on, for each camera CameraX binds.
+                final CircleEncoder e = encoder;
+                if (e != null)
+                {
+                    e.setFileMirrored(CircleMirror.fileMirrored(mirrored, mirrorOn));
                 }
             }
 

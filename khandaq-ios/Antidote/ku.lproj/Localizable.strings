@@ -3577,6 +3577,11 @@
 
 "video_message_not_played" = "Hîn nehatiye lêdan";
 
+/* KHANDAQ (task 43, SET-16): Settings > Chats, the phones; the line is the note under its card. */
+"video_message_mirror_setting" = "Peyamên vîdyoyî wek di neynikê de";
+
+"video_message_mirror_setting_note" = "Peyamên vîdyoyî yên kameraya pêşîn wek di neynikê de têne şandin, wek ku hûn dema tomarkirinê xwe dibînin. Wê demê nivîsên li pişt we berevajî têne xwendin.";
+
 /* KHANDAQ (task 29, docs/PLAY-NEXT.md section 10): said to a screen reader when the next voice note or circle starts by itself. */
 "play_next_voice_spoken" = "Peyama dengî ya din";
 

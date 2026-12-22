@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">پیام ویدیویی، %1$s، از %2$s</string>
     <string name="circle_not_played">هنوز دیده نشده</string>
     <string name="circle_play">پخش</string>
+    <string name="circle_mirror_setting">پیام‌های ویدیویی آینه‌ای</string>
+    <string name="circle_mirror_setting_note">پیام‌های ویدیویی دوربین جلو به‌صورت آینه‌ای فرستاده می‌شوند، همان‌طور که هنگام ضبط خودتان را می‌بینید. در این حالت نوشته‌های پشت سر شما وارونه خوانده می‌شوند.</string>
 </resources>

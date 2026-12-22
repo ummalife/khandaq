@@ -449,6 +449,89 @@ final class VideoMessageRecordingTests: XCTestCase {
         }
     }
 
+    // MARK: - Mirror video messages (task 43, section 2, vectors `uprights`: `mirrored_file`)
+
+    /// With the setting on, every case of the vectors through the turn the camera reckons and the writer: the front
+    /// camera's file is what its live circle shows (`mirrored_file`, the same as `live`), the back camera's the file of
+    /// before, whatever the connection turned; off, nothing changes. Mirrored before the turn, a sideways case would come
+    /// out upside down and not mirrored.
+    func testWithMirrorVideoMessagesOnTheFrontCamerasFileIsItsLiveCircleAndTheBackOnesAsEver() throws {
+        var checked = 0
+        for item in try circleVectorCases("uprights") {
+            let name = try XCTUnwrap(item["case"] as? String)
+            let turn = try XCTUnwrap((item["turn"] as? NSNumber)?.intValue)
+            let front = try XCTUnwrap(item["camera"] as? String) == "front"
+            let sensor = try UprightCorners(item["sensor"])
+            let mirroredFile = try UprightCorners(item["mirrored_file"])
+            XCTAssertEqual(mirroredFile, try UprightCorners(item["live"]), "\(name): the file is what the live circle showed")
+            // What the camera says of each picture: the front camera's, which the live circle shows mirrored.
+            let liveMirrored = VideoMessageCamera.plan.previewMirroredForFront && front
+            XCTAssertFalse(VideoMessageUpright.fileMirrored(liveMirrored: liveMirrored, setting: false), "\(name): off, never")
+            let mirrored = VideoMessageUpright.fileMirrored(liveMirrored: liveMirrored, setting: true)
+            XCTAssertEqual(mirrored, front, name)
+            for connectionAngle in [0, 90, 270] {
+                let given = sensor.turned(by: connectionAngle)
+                let buffer = try XCTUnwrap(UprightCorners.picture(given, landscape: connectionAngle % 180 == 0))
+                let reckoned = VideoMessageUpright.turn(horizonLevelAngle: CGFloat((turn + 360) % 360),
+                                                        connectionAngle: CGFloat(connectionAngle))
+                let frame = try firstFrame(writing: buffer, turn: reckoned, mirrored: mirrored)
+                XCTAssertEqual(frame.width, 480, name)
+                let pixels = try XCTUnwrap(CirclePixels(frame))
+                let seen = UprightCorners(topLeft: UprightCorners.colour(pixels.at(60, 60)),
+                                          topRight: UprightCorners.colour(pixels.at(420, 60)),
+                                          bottomLeft: UprightCorners.colour(pixels.at(60, 420)),
+                                          bottomRight: UprightCorners.colour(pixels.at(420, 420)))
+                XCTAssertEqual(seen, mirroredFile, "\(name), the connection turning \(connectionAngle)")
+                checked += 1
+            }
+        }
+        XCTAssertEqual(checked, 24)
+    }
+
+    /// On the recorder's own path with the test's source: the setting on, the front camera's pictures go mirrored, the
+    /// red quarter of the source at the square's top end corner; the back camera's stay as they are, and with the setting
+    /// off so do the front camera's.
+    func testMirrorVideoMessagesWritesTheFrontCamerasPicturesAsItsLiveCircleShowsThem() throws {
+        for (mirror, front, redAtTheEnd) in [(true, true, true), (true, false, false), (false, true, false)] {
+            let written = try record(seconds: 1.2, mirror: mirror, front: front)
+            made.append(written.url)
+            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: written.url))
+            generator.appliesPreferredTrackTransform = true
+            generator.requestedTimeToleranceBefore = kCMTimeZero
+            generator.requestedTimeToleranceAfter = kCMTimeZero
+            let frame = try generator.copyCGImage(at: CMTime(value: 1, timescale: 2), actualTime: nil)
+            let pixels = try XCTUnwrap(CirclePixels(frame))
+            let topStart = pixels.at(60, 60), topEnd = pixels.at(420, 60)
+            let red = redAtTheEnd ? topEnd : topStart, blue = redAtTheEnd ? topStart : topEnd
+            let what = "the setting \(mirror ? "on" : "off"), the \(front ? "front" : "back") camera"
+            XCTAssertTrue(red.r > 150 && red.b < 100, "\(what): red \(red)")
+            XCTAssertTrue(blue.b > 150 && blue.r < 100, "\(what): blue \(blue)")
+        }
+    }
+
+    /// The recorder reads Settings > Chats > Mirror video messages as it is made, off at first; a recording keeps what it
+    /// read.
+    func testTheRecorderReadsMirrorVideoMessagesAsItStartsOffAtFirst() throws {
+        let key = "user-info/mirror-video-messages"
+        let stored = SpaceDefaults.object(forKey: key)
+        defer {
+            SpaceDefaults.set(stored, forKey: key)
+        }
+        SpaceDefaults.set(nil, forKey: key)
+        let defaults = UserDefaultsManager()
+        XCTAssertFalse(defaults.mirrorVideoMessages, "off at first")
+        let url = { () throws -> URL in try self.folder().appendingPathComponent("\(UUID().uuidString).mp4") }
+        let off = try VideoMessageRecorder(source: SyntheticVideoMessageSource(seconds: 1), url: try url())
+        XCTAssertFalse(off.mirrorsLiveMirror)
+        defaults.mirrorVideoMessages = true
+        XCTAssertTrue(UserDefaultsManager().mirrorVideoMessages)
+        let on = try VideoMessageRecorder(source: SyntheticVideoMessageSource(seconds: 1), url: try url())
+        XCTAssertTrue(on.mirrorsLiveMirror)
+        defaults.mirrorVideoMessages = false
+        XCTAssertTrue(on.mirrorsLiveMirror, "a recording keeps what it read as it started")
+        XCTAssertFalse(off.mirrorsLiveMirror)
+    }
+
     /// The turn of the cases a phone meets: what the coordinator says for a capture level with the horizon, less what
     /// the connection turns. The fixed quarter turn of before stood a camera that needs none on its side.
     func testTheTurnIsTheCoordinatorsAngleLessTheConnections() {
@@ -793,12 +876,14 @@ final class VideoMessageRecordingTests: XCTestCase {
         return manager
     }
 
-    /// The first picture of a file the writer made of `buffer` given a few times with `turn`, with no sound.
-    private func firstFrame(writing buffer: CVPixelBuffer, turn: Int) throws -> CGImage {
+    /// The first picture of a file the writer made of `buffer` given a few times with `turn` (and `mirrored`), with no
+    /// sound.
+    private func firstFrame(writing buffer: CVPixelBuffer, turn: Int, mirrored: Bool = false) throws -> CGImage {
         let url = try folder().appendingPathComponent("\(UUID().uuidString).mp4")
         let writer = try VideoMessageWriter(url: url, withAudio: false, realTime: false)
         for index in 0..<6 {
-            XCTAssertTrue(writer.appendPictureWaiting(buffer, at: CMTime(value: CMTimeValue(index), timescale: 30), turn: turn))
+            XCTAssertTrue(writer.appendPictureWaiting(buffer, at: CMTime(value: CMTimeValue(index), timescale: 30), turn: turn,
+                                                      mirrored: mirrored))
         }
         let done = expectation(description: "written")
         var result: Result<VideoMessageWriter.Written, VideoMessageWriter.Failure>?
@@ -831,12 +916,15 @@ final class VideoMessageRecordingTests: XCTestCase {
         return try XCTUnwrap(all[name] as? [[String: Any]], name)
     }
 
-    /// A recording of `seconds` of the test's source, written whole.
-    private func record(seconds: Double, noise: Bool = false,
-                        settings: VideoMessageWriter.Settings? = nil) throws -> VideoMessageWriter.Written {
+    /// A recording of `seconds` of the test's source, written whole: its pictures the front camera's unless `front` is
+    /// false, with Mirror video messages as `mirror` says (task 43; off unless a test turns it on).
+    private func record(seconds: Double, noise: Bool = false, settings: VideoMessageWriter.Settings? = nil,
+                        mirror: Bool = false, front: Bool = true) throws -> VideoMessageWriter.Written {
         let source = SyntheticVideoMessageSource(seconds: seconds, noise: noise)
+        source.front = front
         let recorder = try VideoMessageRecorder(source: source, settings: settings,
-                                                url: try folder().appendingPathComponent("\(UUID().uuidString).mp4"))
+                                                url: try folder().appendingPathComponent("\(UUID().uuidString).mp4"),
+                                                mirrorsLiveMirror: mirror)
         recorder.start()
         try waitUntil(source)
         let done = expectation(description: "written")

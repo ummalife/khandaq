@@ -15,4 +15,6 @@
     <string name="circle_spoken_from_format">የቪዲዮ መልእክት፣ %1$s፣ ከ%2$s</string>
     <string name="circle_not_played">ገና አልታየም</string>
     <string name="circle_play">አጫውት</string>
+    <string name="circle_mirror_setting">እንደ መስታወት የሚታዩ የቪዲዮ መልእክቶች</string>
+    <string name="circle_mirror_setting_note">ከፊት ካሜራ የሚቀረጹ የቪዲዮ መልእክቶች ሲቀርጹ ራስዎን እንደሚያዩት እንደ መስታወት ተገልብጠው ይላካሉ። በዚህ ጊዜ ከኋላዎ ያሉ ጽሑፎች ተገልብጠው ይነበባሉ።</string>
 </resources>

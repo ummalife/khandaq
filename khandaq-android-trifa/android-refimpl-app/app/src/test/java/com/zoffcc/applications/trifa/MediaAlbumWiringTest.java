@@ -506,7 +506,8 @@ public class MediaAlbumWiringTest
                       "durationMs=preview.durationMs;");
         assertInOrder(java("VideoPreview.java"), "retriever.setDataSource(source);",
                       "MediaAlbumShapes.keepVideoFrom(shapeKey,retriever);",
-                      "METADATA_KEY_DURATION", "returnnewVideoPreview(frameOf(retriever,side),durationMs);");
+                      "METADATA_KEY_DURATION",
+                      "returnnewVideoPreview(pictureOf(retriever,side,durationMs),durationMs);");
         final String shapes = java("MediaAlbumShapes.java");
         assertInOrder(shapes, "finalint[]size=AirFileEntry.uprightSize(app,path);",
                       "q=(size==null)?0:MediaAlbum.shapeOf(size[0],size[1]);");

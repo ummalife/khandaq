@@ -601,6 +601,9 @@ This section takes the second way.
    BEGIN or `01 11` came from the author's peer (F-6). Never a file of v2, a private one, a deleted one, or one that a
    backup restored. The record is signed when the member keeps the signature (rule 3), or signs the file itself, for
    its own. Otherwise it is unsigned.
+   It is unsigned too when the member cannot give back the signed bytes of the name (Android keeps a member's name as
+   text, which loses bytes that are not UTF-8, blanks at its ends and a character cut at 255 bytes), and a file of one
+   packet then gets no record in the 130 minutes.
 
    **Which serves carry them.**
    - **The serve of 130 minutes**: a record for each such file of the window, in its place among the rows. A file of

@@ -243,7 +243,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq && sudo apt-get install -y -qq nginx >/dev/null
           sudo mkdir -p /etc/nginx/snippets /var/www/khandaq-site
-          sudo cp infra/nginx/khandaq-security-headers.conf infra/nginx/khandaq-link-security-headers.conf /etc/nginx/snippets/
+          sudo cp infra/nginx/khandaq-security-headers.conf infra/nginx/khandaq-link-security-headers.conf infra/nginx/khandaq-og-security-headers.conf /etc/nginx/snippets/
           # Wrap the locations snippet in a minimal server block so `nginx -t` sees valid context.
           {
             echo 'events {}'

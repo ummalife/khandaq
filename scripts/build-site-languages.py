@@ -91,6 +91,9 @@ HAND = {
 # and this page. The apps never open it: they read the files under /downloads/ and open /#download.
 INDEXED = ("home", "changelog", "privacy", "downloads")
 LINK_PAGE = "link.html"
+# KHANDAQ (task 46): the copies of the invitation page with the link preview of a kind (scripts/generate-link-page.py).
+# Their picker is written here too, so the two scripts may run in either order; their h1 is link.html's by design.
+LINK_KIND_PAGE = re.compile(r"link-[a-z]\.html")
 
 # KHANDAQ (SEO, 19.12.2026): the meta description of an indexed page is what a search result shows under
 # the title. Both audits, SE Ranking and Ahrefs, are clean with 110 to 155 characters, which they count as
@@ -144,7 +147,7 @@ def shared_name_problems(files: dict[Path, str]) -> list[str]:
     for tag, pattern in PAGE_NAMES.items():
         pages: dict[str, list[str]] = {}
         for path, text in files.items():
-            if path.suffix != ".html":
+            if path.suffix != ".html" or LINK_KIND_PAGE.fullmatch(path.name):
                 continue
             for found in pattern.findall(text):
                 pages.setdefault(reader_words(found), []).append(path.relative_to(WEB).as_posix())
@@ -1219,10 +1222,10 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
         if DATE_SLOT in text:
             text = text.replace(DATE_SLOT, page_date(rel, text, known, seen))
         files[path] = text
-    link = (WEB / LINK_PAGE).read_text(encoding="utf-8")
-    files[WEB / LINK_PAGE] = replace_region(link, PICK_BEGIN, PICK_END,
-                                            lambda ind: pick_region("home", "ru", ind, lambda k: words_in(ru, k), buttons=True),
-                                            LINK_PAGE)
+    for path in [WEB / LINK_PAGE, *sorted(p for p in WEB.glob("link-*.html") if LINK_KIND_PAGE.fullmatch(p.name))]:
+        files[path] = replace_region(path.read_text(encoding="utf-8"), PICK_BEGIN, PICK_END,
+                                     lambda ind: pick_region("home", "ru", ind, lambda k: words_in(ru, k), buttons=True),
+                                     path.name)
     for key in ("@pick.label", "@pick.search", "@pick.none"):
         ru.get(key, "picker")
 

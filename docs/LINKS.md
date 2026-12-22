@@ -472,6 +472,11 @@ A name change needs nothing: the name in a link is only a hint.
 - nginx serves every `^/[a-z]$` (exactly one letter) with one page, `web/link.html`, so a kind added
   later already has a page. `/U` and `/u/x` stay 404; `/ru` keeps its 301 to `/ru/` (the Russian
   site's folder) and never reaches the invitation page; `/link.html` itself answers 404.
+- Task 46 (22.12.2026): a kind with a link preview of its own (`tools/link-preview/previews.json`, today
+  `u`, `g` and `a`) has its copy of the page, `web/link-<kind>.html`, which `scripts/generate-link-page.py`
+  writes: `web/link.html` but for the preview between the `KHANDAQ-LINK-PREVIEW` markers (§11.4). nginx
+  serves `/<kind>` with it (`try_files /link-$link_kind.html /link.html`) and every other letter with
+  `web/link.html`; `/link-<kind>.html` itself answers 404 too.
 - The page is in the site's 37 languages (task 25, `tools/site-i18n/languages.json`): the one the
   visitor chose on khandaq.org (`localStorage` `kq-lang`), else the first of the site's languages one of the
   browser's names (the rule of docs/APP-LANGUAGES.md, 2.1: Gurmukhi Punjabi is not the Shahmukhi of the site),
@@ -523,10 +528,26 @@ from the raw fragment. A download or a store opens only when a button is pressed
 
 ### 11.4 Previews in messengers
 
-A crawler never sees the fragment and runs no script: the preview is the same for every link, the
-title «Вас пригласили в Khandaq» (`og:title`, `twitter:title` and `<title>`), the app icon, one line
-of description in Russian and English. On the page itself «Приглашение в Khandaq» / “Khandaq
-invitation” is the caption above the heading. That is the price of a server that knows nothing.
+A crawler never sees the fragment and runs no script: the preview is the same for every link of a kind.
+Since task 46 (22.12.2026) each kind of `tools/link-preview/previews.json` has its own (`web/link-<kind>.html`,
+§11.1): what the link is, in Russian and English together (`<title>`, `og:title` and `twitter:title` are one
+text of at most 70 characters, the description at most 200, so that a card shows them whole), and a large
+picture (`summary_large_image`): a JPEG of 1200 by 630 under `/assets/og/`, at most 300 KB, with the
+Khandaq mark of the app icon, the same words in Russian and English and chat bubbles at the sides.
+Everything that matters is inside the middle 630 by 630, which some apps cut the picture down to; the
+bubbles may go. `tools/link-preview/render-cards.mjs` draws it (headless Edge, then ImageMagick), and a
+picture that changes gets a new name (`-v2`), since a crawler keeps a picture by its address. The pictures
+go out with the site's headers but one, `Cross-Origin-Resource-Policy: cross-origin`
+(`infra/nginx/khandaq-og-security-headers.conf`), as other sites and apps show them; the rest of
+`/assets/` keeps `same-origin`. Any other
+letter keeps the shared preview of `web/link.html`: the title «Вас пригласили в Khandaq», the app icon,
+one line of description in Russian and English.
+
+No invitation page carries a tag that gives it an address of its own (`og:url`, `rel=canonical`,
+`twitter:url`, `al:*`, `<base>`, a refresh): a service could show or open that address in place of the
+link, and the key after `#` would be lost. `scripts/check-link-page.py` checks all of this. On the
+page itself «Приглашение в Khandaq» / “Khandaq invitation” is the caption above the heading. That is the
+price of a server that knows nothing: the preview tells the kind of a link, never whose it is.
 
 ### 11.5 Browsers inside other apps
 

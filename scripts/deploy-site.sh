@@ -62,6 +62,11 @@ if [[ "${1:-}" == "--rollback" ]]; then
       cp -a '$PREV/_nginx/khandaq-link-security-headers.conf' /etc/nginx/snippets/khandaq-link-security-headers.conf
       echo '    restored: khandaq-link-security-headers.conf'
     fi
+    # KHANDAQ (task 46): the headers of the pictures of link previews, the same way.
+    if [ -f '$PREV/_nginx/khandaq-og-security-headers.conf' ]; then
+      cp -a '$PREV/_nginx/khandaq-og-security-headers.conf' /etc/nginx/snippets/khandaq-og-security-headers.conf
+      echo '    restored: khandaq-og-security-headers.conf'
+    fi
     if [ -f '$PREV/_nginx/site.conf' ]; then
       cp -a '$PREV/_nginx/site.conf' '$NGINX_SITE'
       echo '    restored: nginx site'
@@ -585,6 +590,7 @@ ssh "$REMOTE" "set -e
     mkdir -p '$SNAP_ROOT/$STAMP/_nginx'
     cp -a /etc/nginx/snippets/khandaq-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
     cp -a /etc/nginx/snippets/khandaq-link-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
+    cp -a /etc/nginx/snippets/khandaq-og-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
     cp -a '$NGINX_SITE' '$SNAP_ROOT/$STAMP/_nginx/site.conf' 2>/dev/null || true
     echo \"    snapshot: $SNAP_ROOT/$STAMP (+ nginx)\"
   else
@@ -639,8 +645,18 @@ INCOMING="$REMOTE_SITE_DIR.incoming"
 ssh "$REMOTE" "rm -rf '$INCOMING' && mkdir -p '$INCOMING/downloads' '$INCOMING/.well-known'"
 scp -p "$WEB/index.html" "$WEB/changelog.html" "$WEB/changelog.json" "$WEB/404.html" "$WEB/privacy.html" "$WEB/robots.txt" "$WEB/llms.txt" "$WEB/sitemap.xml" "$REMOTE:$INCOMING/"
 # KHANDAQ (links, task 11): the invitation page. nginx serves it at every /<one letter>, never at
-# /link.html; verify-site-deploy.py fetches it at /u and /g.
-scp -p "$WEB/link.html" "$REMOTE:$INCOMING/"
+# /link.html; verify-site-deploy.py fetches it at one letter of no kind.
+# KHANDAQ (task 46): with its copy for each kind with a link preview of its own, web/link-<kind>.html,
+# which nginx serves at /<kind> instead (generate-link-page.py --check above stops a stale or stray
+# one; verify-site-deploy.py fetches each). The copy of a kind that has none any more goes from the
+# server below: the copy into the site adds and replaces files, never deletes one, and nginx would go
+# on serving the old page, with the downloads of its day, at /<kind>.
+LINK_PAGES=("$WEB/link.html")
+GONE_LINK_PAGES=""
+for kind in {a..z}; do
+  if [[ -f "$WEB/link-$kind.html" ]]; then LINK_PAGES+=("$WEB/link-$kind.html"); else GONE_LINK_PAGES+=" link-$kind.html"; fi
+done
+scp -p "${LINK_PAGES[@]}" "$REMOTE:$INCOMING/"
 # KHANDAQ (SEO, 2026-11-13): the files that prove ownership of the site to Google Search Console and
 # Yandex Webmaster. Both services fetch them from the site root again from time to time and drop the
 # verification once they are gone, so they stay for good, byte for byte as the services issued them.
@@ -782,6 +798,9 @@ ssh "$REMOTE" "set -e
   for name in $PRUNED_DEBS; do
     rm -f '$REMOTE_SITE_DIR/downloads/'\"\$name\" '$REMOTE_SITE_DIR/downloads/'\"\$name.sig\"
   done
+  for name in $GONE_LINK_PAGES; do
+    rm -f '$REMOTE_SITE_DIR/'\"\$name\"
+  done
   rm -rf '$INCOMING'"
 # KHANDAQ (0.2.65, review of the desktop update): the update manifest last, once every download it
 # names is in place, so that an app that reads it finds those bytes. The signature first, then the
@@ -816,12 +835,29 @@ if [[ $UPDATE_V2_UPLOAD -eq 1 ]]; then
 fi
 scp -p "$ROOT/infra/nginx/khandaq-static-site.locations.conf" "$REMOTE:/tmp/khandaq-static-site.locations.conf"
 
+# KHANDAQ (task 46, 22.12.2026): the files nginx reads, as they are before this deploy writes any of
+# them. A config that nginx -t refuses, or a patch that fails, puts them back below: until then the
+# refused files stayed on disk with nothing reloaded, so the next reload of nginx, by anyone, would
+# trip over them, and a restart would leave the site down. The copy goes once the new config is loaded.
+NGINX_SNIPPETS="khandaq-security-headers.conf khandaq-link-security-headers.conf khandaq-og-security-headers.conf"
+NGINX_BEFORE="$REMOTE_BACKUP_ROOT/nginx-before-$STAMP"
+ssh "$REMOTE" "set -e
+  rm -rf '$NGINX_BEFORE'
+  mkdir -p '$NGINX_BEFORE'
+  cp -aL '$NGINX_SITE' '$NGINX_BEFORE/site.conf'
+  for f in $NGINX_SNIPPETS; do
+    if [ -f /etc/nginx/snippets/\$f ]; then cp -a /etc/nginx/snippets/\$f '$NGINX_BEFORE/'; fi
+  done
+  echo '    nginx as it was: $NGINX_BEFORE'"
+
 # Every location block includes this file, so it must exist BEFORE nginx -t runs or the reload
 # fails closed and the site keeps serving the previous config.
 ssh "$REMOTE" "mkdir -p /etc/nginx/snippets"
 scp -p "$ROOT/infra/nginx/khandaq-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-security-headers.conf"
 # KHANDAQ (links, task 11): the invitation page's location includes this one instead.
 scp -p "$ROOT/infra/nginx/khandaq-link-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-link-security-headers.conf"
+# KHANDAQ (task 46): and the location of the pictures of link previews, /assets/og/, this one.
+scp -p "$ROOT/infra/nginx/khandaq-og-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-og-security-headers.conf"
 
 echo "==> Patch nginx (static UI only; Matrix API unchanged)"
 ssh "$REMOTE" "python3 <<'PY'
@@ -878,7 +914,32 @@ new_lines = lines[:start] + [snippet] + lines[end + 1:]
 nginx.write_text(''.join(new_lines))
 print(f'Patched {nginx}: lines {start + 1}-{end + 1}')
 PY
-nginx -t && systemctl reload nginx"
+patched=\$?
+if [ \"\$patched\" -eq 0 ] && nginx -t; then
+  systemctl reload nginx && rm -rf '$NGINX_BEFORE'
+else
+  if [ \"\$patched\" -ne 0 ]; then
+    echo 'ERROR: the nginx site was not patched' >&2
+  else
+    echo 'ERROR: nginx -t refused the new config' >&2
+  fi
+  echo '    the files nginx had before go back, and nothing is reloaded' >&2
+  cat '$NGINX_BEFORE/site.conf' > '$NGINX_SITE'
+  for f in $NGINX_SNIPPETS; do
+    if [ -f '$NGINX_BEFORE/'\$f ]; then
+      cp -a '$NGINX_BEFORE/'\$f /etc/nginx/snippets/\$f
+    else
+      rm -f /etc/nginx/snippets/\$f
+    fi
+  done
+  if nginx -t; then
+    echo '    nginx -t accepts the files put back; nginx runs on the config it had' >&2
+  else
+    echo '    ERROR: the files put back fail nginx -t too: mend them before any reload ($NGINX_BEFORE)' >&2
+  fi
+  echo '    the site holds the new files: scripts/deploy-site.sh --rollback puts the previous ones back' >&2
+  exit 1
+fi"
 
 echo "==> Permissions"
 ssh "$REMOTE" "chown -R www-data:www-data '$REMOTE_SITE_DIR' && chmod -R a+r '$REMOTE_SITE_DIR' && find '$REMOTE_SITE_DIR' -type d -exec chmod 755 {} +"

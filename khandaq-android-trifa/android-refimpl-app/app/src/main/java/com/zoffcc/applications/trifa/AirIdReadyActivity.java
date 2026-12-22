@@ -404,17 +404,8 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         {
             return;
         }
-        final Intent send = new Intent(Intent.ACTION_SEND);
-        send.setType("text/plain");
-        send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(this, link));
-        try
-        {
-            startActivity(Intent.createChooser(send, getString(R.string.air_first_share)));
-        }
-        catch (android.content.ActivityNotFoundException e)
-        {
-            Log.i(TAG, "share:EE:" + e.getMessage());
-        }
+        // KHANDAQ (task 46): with the preview of LinkShare, our name and our tile.
+        LinkShare.own(this, link, TRIFAGlobals.global_my_name, getString(R.string.air_first_share));
     }
 
     /** The tap on Paste: the clipboard is read now, and only now. */

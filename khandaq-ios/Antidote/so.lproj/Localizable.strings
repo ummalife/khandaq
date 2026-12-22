@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Igu dar Khandaq: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "La wadaag xiriiriyaha";
+
+"link_group_share_text_format" = "Ku biir kooxda “%@” ee Khandaq: %@";
+
+"link_group_share_text_unnamed_format" = "Ku biir kooxda ku jirta Khandaq: %@";
+
+"link_group_password_note" = "Erayga sirta ah kuma jiro xiriiriyaha: si gaar ah u dir.";
+
 "link_error_damaged" = "Xiriiriyuhu waa jaban yahay ama waa la gooyay. Codso in mar kale laguu soo diro.";
 
 "link_error_update" = "Xiriiriyahan wuxuu u baahan yahay nooc ka cusub oo Khandaq ah. Cusboonaysii app-ka.";

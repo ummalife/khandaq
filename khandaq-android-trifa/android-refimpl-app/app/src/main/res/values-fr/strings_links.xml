@@ -27,6 +27,11 @@
     <string name="link_copy">Copier le lien</string>
     <string name="link_copied">Lien copié</string>
     <string name="link_share_text_format">Ajoutez-moi sur Khandaq : %1$s</string>
+    <string name="link_group_share">Partager le lien</string>
+    <string name="link_group_share_text_format">Rejoignez « %1$s » sur Khandaq : %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Rejoignez le groupe sur Khandaq : %1$s</string>
+    <string name="link_group_password_note">Le mot de passe n’est pas dans le lien : envoyez-le à part.</string>
+    <string name="link_group_share_metadata">Groupe sur Khandaq</string>
     <string name="link_reset">Réinitialiser le lien</string>
     <string name="link_reset_title">Réinitialiser le lien ?</string>
     <string name="link_reset_message">Les anciens liens, les anciens QR codes et votre ancien ID n’accepteront plus de nouvelles demandes. Vos contacts restent.</string>

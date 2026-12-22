@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "په Khandaq کې ما زیات کړئ: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "لینک شریکول";
+
+"link_group_share_text_format" = "په Khandaq کې «%@» ګروپ ته ورګډ شئ: %@";
+
+"link_group_share_text_unnamed_format" = "په Khandaq کې ګروپ ته ورګډ شئ: %@";
+
+"link_group_password_note" = "پاسورډ په لینک کې نشته: هغه جلا ولېږئ.";
+
 "link_error_damaged" = "لینک خراب یا نیمګړی دی. وغواړئ چې بیا درولېږل شي.";
 
 "link_error_update" = "دا لینک د Khandaq نوې نسخې ته اړتیا لري. اپلیکېشن تازه کړئ.";

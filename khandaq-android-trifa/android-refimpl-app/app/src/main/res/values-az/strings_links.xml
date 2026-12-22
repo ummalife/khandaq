@@ -27,6 +27,11 @@
     <string name="link_copy">Linki kopyala</string>
     <string name="link_copied">Link kopyalandı</string>
     <string name="link_share_text_format">Məni Khandaq-da əlavə edin: %1$s</string>
+    <string name="link_group_share">Linki paylaş</string>
+    <string name="link_group_share_text_format">Khandaq-da «%1$s» qrupuna qoşulun: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq-da qrupa qoşulun: %1$s</string>
+    <string name="link_group_password_note">Parol linkdə yoxdur: onu ayrıca göndərin.</string>
+    <string name="link_group_share_metadata">Khandaq-da qrup</string>
     <string name="link_reset">Linki sıfırla</string>
     <string name="link_reset_title">Link sıfırlansın?</string>
     <string name="link_reset_message">Köhnə linklər, QR kodlar və köhnə ID-niz yeni sorğuları qəbul etməyəcək. Kontaktlarınız qalır.</string>

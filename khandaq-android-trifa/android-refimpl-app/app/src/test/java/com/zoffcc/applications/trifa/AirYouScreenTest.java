@@ -245,7 +245,7 @@ public class AirYouScreenTest
         final int copyLink = own.indexOf("copy(root, link, R.string.link_copy, R.string.link_copied)");
         assertTrue(id >= 0 && copyId > id && copyLink > copyId);
         final String foot = body(show.substring(second), "if (ownId != null)");
-        assertTrue(foot.contains("share.setOnClickListener(v -> share(activity, link));"));
+        assertTrue(foot.contains("share.setOnClickListener(v -> share(activity, link, name));"));
         assertTrue(foot.contains("R.string.link_share_profile"));
         // Nothing of ours outside the two branches: Share profile, the ID and the copies only with our own code.
         assertEquals(1, show.split("R.string.link_share_profile", -1).length - 1);
@@ -266,13 +266,14 @@ public class AirYouScreenTest
         assertFalse(settings.contains("AirQrFullScreen.show(activity,"));
         assertTrue(show.contains("ViewCompat.setOnApplyWindowInsetsListener(root,"));
         assertTrue(show.contains("ScreenshotGuard.mark(dialog);"));
-        // The same words to another app as My profile's Share profile.
-        final String send = body(page, "private static void share(final Activity activity, final String link)");
-        assertTrue(send.contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(activity, link));"));
-        assertTrue(send.contains("Intent.createChooser(send, activity.getString(R.string.link_share_profile))"));
+        // The same words to another app as My profile's Share profile, with the same preview (task 46, LinkShare).
+        final String send = body(page, "private static void share(final Activity activity, final String link, "
+                                       + "@Nullable final String name)");
+        assertTrue(send.contains("LinkShare.own(activity, link, name, activity.getString(R.string.link_share_profile));"));
         final String fragment = bare(code("ProfileContentFragment.java"));
         assertTrue(body(fragment, "public void shareProfile()")
-                           .contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));"));
+                           .contains("LinkShare.own(activity, link, TRIFAGlobals.global_my_name, "
+                                     + "getString(R.string.link_share_profile));"));
         // The appearance's export keeps the code without our actions (Settings opens our own page since W1).
         assertTrue(body(page, "static Dialog showAppearance(final Activity activity, final String link)")
                            .contains("ErrorCorrectionLevel.M);"));

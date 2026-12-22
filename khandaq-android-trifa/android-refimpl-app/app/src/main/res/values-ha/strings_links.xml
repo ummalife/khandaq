@@ -27,6 +27,11 @@
     <string name="link_copy">Kwafi mahaɗi</string>
     <string name="link_copied">An kwafi mahaɗi</string>
     <string name="link_share_text_format">Ku ƙara ni a Khandaq: %1$s</string>
+    <string name="link_group_share">Raba mahaɗi</string>
+    <string name="link_group_share_text_format">Ku shiga rukunin “%1$s” a Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Ku shiga rukunin a Khandaq: %1$s</string>
+    <string name="link_group_password_note">Kalmar sirri ba ta cikin mahaɗin: ku aika ta daban.</string>
+    <string name="link_group_share_metadata">Rukuni a Khandaq</string>
     <string name="link_reset">Sake saita mahaɗi</string>
     <string name="link_reset_title">A sake saita mahaɗi?</string>
     <string name="link_reset_message">Tsofaffin mahaɗai, QR code da tsohon ID ɗinku za su daina karɓar sababbin buƙatu. Abokan hulɗarku za su ci gaba da kasancewa.</string>

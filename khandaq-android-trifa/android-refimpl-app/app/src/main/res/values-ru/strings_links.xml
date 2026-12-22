@@ -27,6 +27,11 @@
     <string name="link_copy">Скопировать ссылку</string>
     <string name="link_copied">Ссылка скопирована</string>
     <string name="link_share_text_format">Добавьте меня в Khandaq: %1$s</string>
+    <string name="link_group_share">Поделиться ссылкой</string>
+    <string name="link_group_share_text_format">Вступайте в «%1$s» в Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Вступайте в группу в Khandaq: %1$s</string>
+    <string name="link_group_password_note">Пароля в ссылке нет: отправьте его отдельно.</string>
+    <string name="link_group_share_metadata">Группа в Khandaq</string>
     <string name="link_reset">Сбросить ссылку</string>
     <string name="link_reset_title">Сбросить ссылку?</string>
     <string name="link_reset_message">Старые ссылки, QR-коды и прежний ID перестанут принимать новые запросы. Контакты останутся.</string>

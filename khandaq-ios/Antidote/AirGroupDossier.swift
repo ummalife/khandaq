@@ -67,6 +67,9 @@ final class AirGroupDossierController: AirScrollController {
     /// as the screen was last built.
     private var shownSynced: Bool?
     private var shownLeft: Bool?
+    /// KHANDAQ (task 46): whether the line on the group's password stood under Share link as the screen was last built;
+    /// nil while the screen shows no link of a group we are in.
+    private var shownPassword: Bool?
     private var privacyToken: RLMNotificationToken?
     /// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 1 to 4, 34 and 35; redesign v2, C06): the group's tile at the head, its
     /// photo or its initials; under the head the rows of the photo for its founder and moderators (AirGroupPhoto.rows),
@@ -257,6 +260,19 @@ final class AirGroupDossierController: AirScrollController {
         return ((try? submanagerGroups.chatIdHex(for: chat)) ?? chat.groupChatIdHex ?? "").uppercased()
     }
 
+    /// KHANDAQ (task 46, docs/LINKS.md section 5): the group's link, with the name it goes by (none for a group without
+    /// one, never the word that stands in for it); nil without a key.
+    private var groupLink: String? {
+        let key = chatIdHex
+        return key.isEmpty ? nil : KhandaqLink.groupLink(chatId: key, name: ChatListContent.namedGroupTitle(for: chat))
+    }
+
+    /// KHANDAQ (task 46): whether the group has a password, as its settings say it (GroupInfoController): what toxcore
+    /// holds, else what the profile stored.
+    private var hasPassword: Bool {
+        return !(((try? submanagerGroups.groupPassword(for: chat)) ?? chat.groupPassword) ?? "").isEmpty
+    }
+
     private var privacy: AirGroupPrivacy {
         var error: NSError?
         return AirGroupPrivacy(state: submanagerGroups.groupPrivacyState(for: chat, error: &error))
@@ -281,6 +297,7 @@ final class AirGroupDossierController: AirScrollController {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let left = isLeft
         shownLeft = left
+        shownPassword = nil
         if membersOnly {
             buildMembers(left: left)
             return
@@ -394,8 +411,18 @@ final class AirGroupDossierController: AirScrollController {
                 qr.accessibilityIdentifier = "air.group.dossier.qr"
                 qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
                 let buttons = AirKit.buttonRow([copy, invite], traits: traitCollection)
-                addSection(String(localized: "air_group_key"),
-                           views: [AirGroupCard.padded([keyLabel, AirKit.note(privacy.consequence), buttons, AirKit.leading(qr)])])
+                // KHANDAQ (task 46, docs/LINKS.md section 5): the group's link, copied or shared as one's own is, under
+                // them; that its password is not in it, under Share link.
+                var parts: [UIView] = [keyLabel, AirKit.note(privacy.consequence), buttons, linkButtons()]
+                let password = hasPassword
+                shownPassword = password
+                if password {
+                    let note = AirKit.note(String(localized: "link_group_password_note"))
+                    note.accessibilityIdentifier = "air.group.dossier.passwordNote"
+                    parts.append(note)
+                }
+                parts.append(AirKit.leading(qr))
+                addSection(String(localized: "air_group_key"), views: [AirGroupCard.padded(parts)])
             }
         }
 
@@ -479,7 +506,8 @@ final class AirGroupDossierController: AirScrollController {
             qr.accessibilityIdentifier = "air.group.dossier.qr"
             qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
             addSection(String(localized: "air_group_key"),
-                       views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])])
+                       views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection),
+                                                    linkButtons()])])
         }
 
         let delete = AirButton(style: .danger, title: String(localized: "air_group_delete"))
@@ -491,6 +519,17 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     private weak var countsLabel: UILabel?
+
+    /// KHANDAQ (task 46): Copy link and Share link, side by side, under the key.
+    private func linkButtons() -> UIStackView {
+        let copyLink = AirButton(style: .normal, title: String(localized: "air_you_copy_link"), icon: "link")
+        copyLink.accessibilityIdentifier = "air.group.dossier.copyLink"
+        copyLink.addTarget(self, action: #selector(copyLinkTapped), for: .touchUpInside)
+        let shareLink = AirButton(style: .normal, title: String(localized: "link_group_share"), icon: "share")
+        shareLink.accessibilityIdentifier = "air.group.dossier.shareLink"
+        shareLink.addTarget(self, action: #selector(shareLinkTapped(_:)), for: .touchUpInside)
+        return AirKit.buttonRow([copyLink, shareLink], traits: traitCollection)
+    }
 
     /// The row Attachments, with the files glyph, which opens the chat's gallery. KHANDAQ (redesign v2, MED-29;
     /// docs/CHAT-GALLERY.md section 11, item 8): the word of the person's dossier and of the gallery it opens; it said
@@ -1106,14 +1145,39 @@ final class AirGroupDossierController: AirScrollController {
         toast(String(localized: "air_group_key_copied"))
     }
 
+    /// KHANDAQ (task 46): the group's link, as Copy link copies one's own; given out only while the key is.
+    @objc private func copyLinkTapped() {
+        guard privacy == .openById, isLeft || submanagerGroups.isGroupSynced(for: chat), let link = groupLink else {
+            privacyMayHaveChanged()
+            return
+        }
+        AppPasteboard.current.string = link
+        toast(String(localized: "air_you_link_copied"))
+    }
+
+    /// KHANDAQ (task 46): the group's link to another app, "Join «G» on Khandaq: <link>", with the preview of its name
+    /// and its tile (KhandaqLinkShare).
+    @objc private func shareLinkTapped(_ sender: UIView) {
+        guard privacy == .openById, isLeft || submanagerGroups.isGroupSynced(for: chat), let link = groupLink else {
+            privacyMayHaveChanged()
+            return
+        }
+        let item = KhandaqLinkShare.group(link: link, name: ChatListContent.namedGroupTitle(for: chat),
+                                          style: ChatListContent.tileStyle(for: chat, title: groupName),
+                                          traits: traitCollection)
+        present(KhandaqLinkShare.sheet(item, from: sender), animated: true, completion: nil)
+    }
+
     @objc private func qrTapped() {
         let key = chatIdHex
         guard !key.isEmpty, privacy == .openById, isLeft || submanagerGroups.isGroupSynced(for: chat) else {
             privacyMayHaveChanged()
             return
         }
+        // KHANDAQ (task 46): the group's link of today (docs/LINKS.md), which a camera, a scanner of the app and the
+        // page open alike; the link of before only for a key that makes none.
         let controller = QRViewerController(theme: theme,
-                                            text: "khandaq:group:\(key)",
+                                            text: groupLink ?? "khandaq:group:\(key)",
                                             heading: String(localized: "air_group_qr_heading_format", NameDisplay.isolate(groupName)),
                                             subtitle: String(localized: "air_group_qr_subtitle"))
         navigationController?.pushViewController(controller, animated: true)
@@ -1171,7 +1235,9 @@ final class AirGroupDossierController: AirScrollController {
         // again.
         let left = isLeft
         let synced = left ? false : submanagerGroups.isGroupSynced(for: chat)
-        guard shown != privacy || shownSynced != synced || shownLeft != left else {
+        // KHANDAQ (task 46): and once the group got a password or lost it: the line under Share link follows.
+        let passwordChanged = shownPassword.map { $0 != hasPassword } ?? false
+        guard shown != privacy || shownSynced != synced || shownLeft != left || passwordChanged else {
             return
         }
         build()

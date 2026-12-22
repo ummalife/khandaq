@@ -27,6 +27,11 @@
     <string name="link_copy">ئۇلانمىنى كۆچۈرۈش</string>
     <string name="link_copied">ئۇلانما كۆچۈرۈلدى</string>
     <string name="link_share_text_format">مېنى Khandaq تا قوشۇڭ: %1$s</string>
+    <string name="link_group_share">ئۇلانمىنى ئورتاقلىشىش</string>
+    <string name="link_group_share_text_format">Khandaq تا «%1$s» گۇرۇپپىسىغا قوشۇلۇڭ: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq تا گۇرۇپپىغا قوشۇلۇڭ: %1$s</string>
+    <string name="link_group_password_note">پارول ئۇلانمىدا يوق: ئۇنى ئايرىم ئەۋەتىڭ.</string>
+    <string name="link_group_share_metadata">Khandaq دىكى گۇرۇپپا</string>
     <string name="link_reset">ئۇلانمىنى ئالماشتۇرۇش</string>
     <string name="link_reset_title">ئۇلانمىنى ئالماشتۇرامسىز؟</string>
     <string name="link_reset_message">كونا ئۇلانمىلار، QR كودلار ۋە كونا ID ڭىز يېڭى ئىلتىماسلارنى قوبۇل قىلمايدىغان بولىدۇ. ئالاقىداشلىرىڭىز قالىدۇ.</string>

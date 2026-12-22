@@ -27,6 +27,11 @@
     <string name="link_copy">لنڪ ڪاپي ڪريو</string>
     <string name="link_copied">لنڪ ڪاپي ٿي وئي</string>
     <string name="link_share_text_format">مون کي Khandaq تي شامل ڪريو: %1$s</string>
+    <string name="link_group_share">لنڪ ونڊيو</string>
+    <string name="link_group_share_text_format">Khandaq تي “%1$s” گروپ ۾ شامل ٿيو: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq تي گروپ ۾ شامل ٿيو: %1$s</string>
+    <string name="link_group_password_note">پاسورڊ لنڪ ۾ ناهي: اهو الڳ موڪليو.</string>
+    <string name="link_group_share_metadata">Khandaq تي گروپ</string>
     <string name="link_reset">لنڪ ري سيٽ ڪريو</string>
     <string name="link_reset_title">لنڪ ري سيٽ ڪريو؟</string>
     <string name="link_reset_message">پراڻيون لنڪون، QR ڪوڊ ۽ اوهان جي پراڻي ID نيون درخواستون وٺڻ بند ڪري ڇڏينديون. اوهان جا رابطا رهندا.</string>

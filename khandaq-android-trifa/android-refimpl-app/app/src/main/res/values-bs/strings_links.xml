@@ -27,6 +27,11 @@
     <string name="link_copy">Kopiraj link</string>
     <string name="link_copied">Link je kopiran</string>
     <string name="link_share_text_format">Dodajte me u Khandaqu: %1$s</string>
+    <string name="link_group_share">Podijeli link</string>
+    <string name="link_group_share_text_format">Pridružite se grupi „%1$s“ u Khandaqu: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Pridružite se grupi u Khandaqu: %1$s</string>
+    <string name="link_group_password_note">Lozinka nije u linku: pošaljite je posebno.</string>
+    <string name="link_group_share_metadata">Grupa u Khandaqu</string>
     <string name="link_reset">Poništi link</string>
     <string name="link_reset_title">Poništiti link?</string>
     <string name="link_reset_message">Stari linkovi, QR kodovi i vaš stari ID više neće primati nove zahtjeve. Vaši kontakti ostaju.</string>

@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Niongeze kwenye Khandaq: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Shiriki kiungo";
+
+"link_group_share_text_format" = "Jiunge na kikundi “%@” kwenye Khandaq: %@";
+
+"link_group_share_text_unnamed_format" = "Jiunge na kikundi kwenye Khandaq: %@";
+
+"link_group_password_note" = "Nenosiri haliko kwenye kiungo: litume kando.";
+
 "link_error_damaged" = "Kiungo kimeharibika au kimekatika. Omba kitumwe tena.";
 
 "link_error_update" = "Kiungo hiki kinahitaji toleo jipya zaidi la Khandaq. Sasisha programu.";

@@ -27,6 +27,11 @@
     <string name="link_copy">লিংক কপি করুন</string>
     <string name="link_copied">লিংক কপি হয়েছে</string>
     <string name="link_share_text_format">Khandaq-এ আমাকে যোগ করুন: %1$s</string>
+    <string name="link_group_share">লিংক শেয়ার করুন</string>
+    <string name="link_group_share_text_format">Khandaq-এ “%1$s” গ্রুপে যোগ দিন: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq-এ গ্রুপে যোগ দিন: %1$s</string>
+    <string name="link_group_password_note">পাসওয়ার্ড লিংকে নেই: সেটি আলাদাভাবে পাঠান।</string>
+    <string name="link_group_share_metadata">Khandaq-এ গ্রুপ</string>
     <string name="link_reset">লিংক রিসেট করুন</string>
     <string name="link_reset_title">লিংক রিসেট করবেন?</string>
     <string name="link_reset_message">পুরোনো লিংক, QR কোড আর আপনার পুরোনো ID আর নতুন অনুরোধ নেবে না। আপনার কন্টাক্টরা থেকে যাবেন।</string>

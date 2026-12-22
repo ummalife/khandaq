@@ -106,6 +106,9 @@
     <string name="link_error_enter_id">‏ID آپ پاؤ</string>
     <string name="link_error_update_app">‏Khandaq اپ ڈیٹ کرو</string>
     <string name="link_share_text_format">‏Khandaq اُتے مینوں جوڑو: %1$s</string>
+    <string name="link_group_share_text_format">‏Khandaq اُتے “%1$s” گروپ وچ شامل ہووو: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">‏Khandaq اُتے گروپ وچ شامل ہووو: %1$s</string>
+    <string name="link_group_share_metadata">‏Khandaq اُتے گروپ</string>
     <string name="air_battery_question">‏Khandaq نوں بیک گراؤنڈ وچ کم کرن دیو؟</string>
     <string name="air_transfer_plain_verb">‏‎.tox فائل ایکسپورٹ کرو</string>
     <string name="air_import_wait">‏Khandaq رکدا اے، فائل والا پروفائل ایس دی تھاں رکھدا اے تے اوہدے نال فیر کھلدا اے۔</string>

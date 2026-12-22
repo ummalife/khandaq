@@ -27,6 +27,11 @@
     <string name="link_copy">Salin pautan</string>
     <string name="link_copied">Pautan disalin</string>
     <string name="link_share_text_format">Tambah saya di Khandaq: %1$s</string>
+    <string name="link_group_share">Kongsi pautan</string>
+    <string name="link_group_share_text_format">Sertai kumpulan “%1$s” di Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Sertai kumpulan di Khandaq: %1$s</string>
+    <string name="link_group_password_note">Kata laluan tiada dalam pautan: hantar secara berasingan.</string>
+    <string name="link_group_share_metadata">Kumpulan di Khandaq</string>
     <string name="link_reset">Set semula pautan</string>
     <string name="link_reset_title">Set semula pautan?</string>
     <string name="link_reset_message">Pautan lama, kod QR dan ID lama anda tidak lagi menerima permintaan baharu. Kenalan anda kekal.</string>

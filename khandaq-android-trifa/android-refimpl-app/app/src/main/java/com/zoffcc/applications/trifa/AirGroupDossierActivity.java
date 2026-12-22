@@ -172,6 +172,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private View copyButton;
     @Nullable
     private View qrLine;
+    /** KHANDAQ (task 46): Copy link and Share link, shown with the key (docs/LINKS.md section 5). */
+    @Nullable
+    private View linkRow;
+    /** KHANDAQ (task 46): under Share link, while the group has a password: the link does not hold it. */
+    @Nullable
+    private TextView passwordNote;
     /** The card the key, what it lets in, Copy, Invite and the QR code stand on; gone with nothing on it. */
     @Nullable
     private View keyCard;
@@ -229,6 +235,16 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         /** KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rule 34): the group's photo, null for its initials. */
         @Nullable
         ChatBubbleUiHelper.AvatarMeta photo;
+        /**
+         * KHANDAQ (task 46): the name its link and Share link give the group, as the app shows it; "" for a group with
+         * none, where the title falls back to the start of its ID.
+         */
+        String linkName = "";
+        /**
+         * KHANDAQ (task 46): the group has a password, as its settings say it (AirGroupSettingsModel.passwordShown):
+         * what toxcore holds, else the founder's as this device set it; false while neither says.
+         */
+        boolean password;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
               final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
@@ -529,6 +545,17 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         try
         {
+            // KHANDAQ (task 46): the name of the link, toxcore's or the stored one, without the title's fallback.
+            final String named = HelperGroup.get_effective_group_title(groupNum, groupId);
+            state.linkName = named == null ? "" : named;
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "read:link name:EE:" + e.getClass().getSimpleName());
+        }
+        state.password = Boolean.TRUE.equals(passwordShown(groupNum, groupId, selfRole));
+        try
+        {
             // The database and the encrypted store: here, off the main thread (GroupPhotos.photo).
             state.photo = GroupPhotos.photo(groupId);
         }
@@ -601,12 +628,17 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             setText(keyHeading, getString(keyShown ? R.string.air_group_key : R.string.air_new_group_privacy));
         }
-        for (final View part : new View[]{keyText, copyButton, qrLine})
+        for (final View part : new View[]{keyText, copyButton, linkRow, qrLine})
         {
             if (part != null)
             {
                 part.setVisibility(keyShown ? View.VISIBLE : View.GONE);
             }
+        }
+        if (passwordNote != null)
+        {
+            // A group we left: nothing here knows its password any more, so the line says nothing of it (as on iOS).
+            passwordNote.setVisibility(keyShown && s.password && !s.left ? View.VISIBLE : View.GONE);
         }
         if (invite != null)
         {
@@ -750,13 +782,24 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             copyButton = copy;
             invite = AirScreenKit.iconButton(this, getString(R.string.air_group_invite), R.drawable.kq_ic_user_plus);
             invite.setOnClickListener(v -> invite());
+            // KHANDAQ (task 46, docs/LINKS.md section 5): the group's link, copied or shared as one's own is, under
+            // them; that its password is not in it, under Share link.
+            final View copyLink = AirScreenKit.iconButton(this, getString(R.string.link_copy), R.drawable.kq_ic_link);
+            copyLink.setOnClickListener(v -> copyLink(key));
+            final View shareLink = AirScreenKit.iconButton(this, getString(R.string.link_group_share),
+                                                           R.drawable.kq_ic_share);
+            shareLink.setOnClickListener(v -> shareLink(key));
+            linkRow = AirScreenKit.buttonRow(this, copyLink, shareLink);
+            passwordNote = AirScreenKit.note(this, getString(R.string.link_group_password_note));
+            passwordNote.setVisibility(View.GONE);
             final View qr = AirScreenKit.iconButton(this, getString(R.string.air_dossier_qr), R.drawable.kq_ic_scan);
             qr.setOnClickListener(v -> showQr(key));
             qrLine = AirScreenKit.leading(qr);
             // E21: what stopped an invitation stands under the Invite button.
             inviteNote = AirScreenKit.note(this, "");
             inviteNote.setVisibility(View.GONE);
-            final View keyParts = card(keyLines, privacyNote, AirScreenKit.buttonRow(this, copy, invite), qrLine);
+            final View keyParts = card(keyLines, privacyNote, AirScreenKit.buttonRow(this, copy, invite), linkRow,
+                                       passwordNote, qrLine);
             keyCard = keyParts;
             final LinearLayout keySection = AirScreenKit.addSection(column, getString(R.string.air_group_key), null,
                                                                     keyParts, inviteNote);
@@ -1108,21 +1151,62 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
     private void copyKey(final String key)
     {
+        if (keyShown())
+        {
+            copy(key, R.string.air_group_key, R.string.air_group_key_copied);
+        }
+    }
+
+    /** KHANDAQ (task 46): the group's link, as one's own Copy link copies it. */
+    private void copyLink(final String key)
+    {
+        final String link = link(key);
+        if (link != null)
+        {
+            copy(link, R.string.link_copy, R.string.link_copied);
+        }
+    }
+
+    /** {@code text} onto the clipboard under {@code label}; {@code copied} says it before Android 13. */
+    private void copy(final String text, @StringRes final int label, @StringRes final int copied)
+    {
         final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-        if (clipboard == null || !keyShown())
+        if (clipboard == null)
         {
             return;
         }
-        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.air_group_key), key));
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(label), text));
         // From Android 13 the system shows its own "copied" confirmation.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
         {
-            toast(R.string.air_group_key_copied);
+            toast(copied);
         }
         else
         {
-            column.announceForAccessibility(getString(R.string.air_group_key_copied));
+            column.announceForAccessibility(getString(copied));
         }
+    }
+
+    /** KHANDAQ (task 46): the group's link to another app, through the share sheet with its preview (LinkShare). */
+    private void shareLink(final String key)
+    {
+        final State s = shown;
+        final String link = link(key);
+        if (s != null && link != null)
+        {
+            LinkShare.group(this, groupId, s.linkName, link);
+        }
+    }
+
+    /**
+     * KHANDAQ (task 46, docs/LINKS.md section 5): the group's link, with the name it goes by; null when the key is not
+     * shown (a tap that lands as the group turns invitation only) or not one.
+     */
+    @Nullable
+    private String link(final String key)
+    {
+        final State s = shown;
+        return s == null || !keyShown() ? null : GroupLink.of(key, s.linkName);
     }
 
     private void showQr(final String key)
@@ -1133,9 +1217,44 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             return;
         }
         final String title = s == null ? "" : s.group.title;
-        // The group's link, as on iOS (GroupJoinHelper), so a camera that reads it knows a group from a person.
-        AirKeyQr.show(this, "khandaq:group:" + key, key, getString(R.string.air_group_qr_heading_format, NameRules.isolate(title)),
+        // KHANDAQ (task 46): the group's link of today (docs/LINKS.md), which a camera, a scanner of the app and the
+        // page open alike; the link of before ("khandaq:group:") only for a key that makes no link.
+        final String link = link(key);
+        AirKeyQr.show(this, link != null ? link : "khandaq:group:" + key, key,
+                      getString(R.string.air_group_qr_heading_format, NameRules.isolate(title)),
                       getString(R.string.air_group_qr_subtitle));
+    }
+
+    /**
+     * KHANDAQ (task 46): whether the group has a password, as its settings say it (GRP-05): toxcore's answer, else the
+     * founder's as this device set it; null while neither says. toxcore and the profile, so off the main thread.
+     */
+    @Nullable
+    private static Boolean passwordShown(final long groupNum, final String groupId, final int selfRole)
+    {
+        Boolean held = null;
+        if (groupNum >= 0)
+        {
+            try
+            {
+                held = AirGroupSettingsModel.passwordHeld(MainActivity.tox_group_get_password_size(groupNum));
+            }
+            catch (Throwable e)
+            {
+                // A native library that cannot say yet (GroupPasswordJoin.noteSetHere).
+                Log.i(TAG, "read:password:EE:" + e.getClass().getSimpleName());
+            }
+        }
+        Boolean setHere = null;
+        try
+        {
+            setHere = GroupPasswordJoin.setHere(groupId);
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "read:set here:EE:" + e.getClass().getSimpleName());
+        }
+        return AirGroupSettingsModel.passwordShown(held, selfRole == AirGroupModel.ROLE_FOUNDER, setHere);
     }
 
     private void invite()

@@ -1209,6 +1209,8 @@ final class AirIdReadyController: AirStepController {
 
     private let address: String
     private let link: String
+    /// KHANDAQ (task 46): the name the profile was made with, for the preview of Share.
+    private let name: String?
     private let qr = AirQRView()
     let idView = AirIdAssemblyView()
     private let shareButton = AirButton(style: .normal, title: String(localized: "air_first_share"), icon: "share")
@@ -1221,6 +1223,7 @@ final class AirIdReadyController: AirStepController {
     init(address: String, link: String, name: String? = nil) {
         self.address = address
         self.link = link
+        self.name = name
         super.init(title: name ?? "",
                    body: String(localized: "air_first_id_body"),
                    mainTitle: String(localized: "air_first_add_person"),
@@ -1292,10 +1295,9 @@ final class AirIdReadyController: AirStepController {
     }
 
     @objc private func shareTapped() {
-        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", link)], applicationActivities: nil)
-        share.popoverPresentationController?.sourceView = shareButton
-        share.popoverPresentationController?.sourceRect = shareButton.bounds
-        present(share, animated: true, completion: nil)
+        // KHANDAQ (task 46): with the preview of the name and the tile (KhandaqLinkShare).
+        let item = KhandaqLinkShare.own(link: link, name: name, traits: traitCollection)
+        present(KhandaqLinkShare.sheet(item, from: shareButton), animated: true, completion: nil)
     }
 
     /// The ID itself, as Copy ID on My profile copies it.

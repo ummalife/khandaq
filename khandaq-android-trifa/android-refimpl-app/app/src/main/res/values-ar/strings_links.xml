@@ -27,6 +27,11 @@
     <string name="link_copy">نسخ الرابط</string>
     <string name="link_copied">تم نسخ الرابط</string>
     <string name="link_share_text_format">أضفني على Khandaq: %1$s</string>
+    <string name="link_group_share">مشاركة الرابط</string>
+    <string name="link_group_share_text_format">انضموا إلى «%1$s» على Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">انضموا إلى المجموعة على Khandaq: %1$s</string>
+    <string name="link_group_password_note">كلمة المرور ليست في الرابط: أرسلها على حدة.</string>
+    <string name="link_group_share_metadata">مجموعة على Khandaq</string>
     <string name="link_reset">إعادة تعيين الرابط</string>
     <string name="link_reset_title">إعادة تعيين الرابط؟</string>
     <string name="link_reset_message">ستتوقف الروابط ورموز QR ومعرّفك القديم عن استقبال الطلبات الجديدة. تبقى جهات اتصالك.</string>

@@ -27,6 +27,11 @@
     <string name="link_copy">Girêdanê kopî bikin</string>
     <string name="link_copied">Girêdan hate kopîkirin</string>
     <string name="link_share_text_format">Min li Khandaq zêde bikin: %1$s</string>
+    <string name="link_group_share">Girêdanê parve bikin</string>
+    <string name="link_group_share_text_format">Li Khandaq tevlî koma «%1$s» bibin: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Li Khandaq tevlî komê bibin: %1$s</string>
+    <string name="link_group_password_note">Şîfre ne di girêdanê de ye: wê cuda bişînin.</string>
+    <string name="link_group_share_metadata">Kom li Khandaq</string>
     <string name="link_reset">Girêdanê nû bikin</string>
     <string name="link_reset_title">Girêdanê nû bikin?</string>
     <string name="link_reset_message">Girêdanên kevn, kodên QR û ID-ya we ya kevn dê êdî daxwazên nû negirin. Têkiliyên we dimînin.</string>

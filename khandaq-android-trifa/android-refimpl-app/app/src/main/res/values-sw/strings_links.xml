@@ -27,6 +27,11 @@
     <string name="link_copy">Nakili kiungo</string>
     <string name="link_copied">Kiungo kimenakiliwa</string>
     <string name="link_share_text_format">Niongeze kwenye Khandaq: %1$s</string>
+    <string name="link_group_share">Shiriki kiungo</string>
+    <string name="link_group_share_text_format">Jiunge na kikundi “%1$s” kwenye Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Jiunge na kikundi kwenye Khandaq: %1$s</string>
+    <string name="link_group_password_note">Nenosiri haliko kwenye kiungo: litume kando.</string>
+    <string name="link_group_share_metadata">Kikundi kwenye Khandaq</string>
     <string name="link_reset">Weka upya kiungo</string>
     <string name="link_reset_title">Ungependa kuweka upya kiungo?</string>
     <string name="link_reset_message">Viungo vya zamani, misimbo ya QR na ID yako ya zamani vitaacha kupokea maombi mapya. Waasiliani wako watabaki.</string>

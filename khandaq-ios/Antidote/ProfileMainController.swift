@@ -410,10 +410,10 @@ private extension ProfileMainController {
         guard idReady, let link = ownLink else {
             return
         }
-        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", link)], applicationActivities: nil)
-        share.popoverPresentationController?.sourceView = shareTile
-        share.popoverPresentationController?.sourceRect = shareTile.bounds
-        present(share, animated: true, completion: nil)
+        // KHANDAQ (task 46): with the preview of our name and our tile (KhandaqLinkShare).
+        let name = submanagerUser?.userName() // names: raw (KhandaqLinkShare cleans it)
+        let item = KhandaqLinkShare.own(link: link, name: name, traits: traitCollection)
+        present(KhandaqLinkShare.sheet(item, from: shareTile), animated: true, completion: nil)
     }
 
     /// KHANDAQ (links, task 11): your link (docs/LINKS.md §5), with your name as a hint; nil before the profile is up.
@@ -641,14 +641,14 @@ extension QRViewerController {
         guard let user = user, AirYouId.parts(of: user.userAddress) != nil else {
             return nil
         }
-        // names: raw (KhandaqLink cleans it)
-        let link = KhandaqLink.ownLink(address: user.userAddress, name: user.userName())
+        let link = KhandaqLink.ownLink(address: user.userAddress, name: user.userName()) // names: raw (KhandaqLink cleans it)
         let name = NameDisplay.own(user.userName() ?? "")
         return QRViewerController(theme: theme,
                                   text: link,
                                   heading: name.isEmpty ? nil : name,
                                   subtitle: String(localized: "air_you_qr_scan"),
-                                  own: QRViewerController.Own(address: user.userAddress, link: link),
+                                  own: QRViewerController.Own(address: user.userAddress, link: link,
+                                                              name: user.userName()), // names: raw (KhandaqLinkShare cleans it)
                                   brightness: brightness)
     }
 }

@@ -1317,6 +1317,11 @@
 "air_you_show_qr" = "显示二维码";
 "air_you_loading_id" = "正在加载你的 ID";
 "link_share_text_format" = "在 Khandaq 上加我：%@";
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "分享链接";
+"link_group_share_text_format" = "在 Khandaq 上加入「%@」：%@";
+"link_group_share_text_unnamed_format" = "在 Khandaq 上加入群组：%@";
+"link_group_password_note" = "链接中不含密码：请另行发送。";
 "link_error_damaged" = "链接已损坏或不完整。请让对方重新发送。";
 "link_error_update" = "此链接需要更新版本的 Khandaq。请更新应用。";
 "link_error_not_khandaq" = "这不是 Khandaq 链接。";

@@ -27,6 +27,11 @@
     <string name="link_copy">Koobiyee xiriiriyaha</string>
     <string name="link_copied">Xiriiriyaha waa la koobiyeeyay</string>
     <string name="link_share_text_format">Igu dar Khandaq: %1$s</string>
+    <string name="link_group_share">La wadaag xiriiriyaha</string>
+    <string name="link_group_share_text_format">Ku biir kooxda “%1$s” ee Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Ku biir kooxda ku jirta Khandaq: %1$s</string>
+    <string name="link_group_password_note">Erayga sirta ah kuma jiro xiriiriyaha: si gaar ah u dir.</string>
+    <string name="link_group_share_metadata">Koox ku jirta Khandaq</string>
     <string name="link_reset">Dib u deji xiriiriyaha</string>
     <string name="link_reset_title">Ma dib u dejisaa xiriiriyaha?</string>
     <string name="link_reset_message">Xiriiriyeyaashii hore, koodhadhka QR iyo ID-gaagii hore way joojin doonaan aqbalidda codsiyada cusub. Xiriirradaadu way sii jiri doonaan.</string>

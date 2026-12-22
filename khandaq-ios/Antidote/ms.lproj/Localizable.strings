@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Tambah saya di Khandaq: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Kongsi pautan";
+
+"link_group_share_text_format" = "Sertai kumpulan “%@” di Khandaq: %@";
+
+"link_group_share_text_unnamed_format" = "Sertai kumpulan di Khandaq: %@";
+
+"link_group_password_note" = "Kata laluan tiada dalam pautan: hantar secara berasingan.";
+
 "link_error_damaged" = "Pautan ini rosak atau terpotong. Minta supaya ia dihantar semula.";
 
 "link_error_update" = "Pautan ini memerlukan versi Khandaq yang lebih baharu. Kemas kini aplikasi.";

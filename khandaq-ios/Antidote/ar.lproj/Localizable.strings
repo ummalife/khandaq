@@ -1317,6 +1317,11 @@
 "air_you_show_qr" = "عرض رمز QR";
 "air_you_loading_id" = "جاري تحميل معرفك";
 "link_share_text_format" = "أضفني على Khandaq: %@";
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "مشاركة الرابط";
+"link_group_share_text_format" = "انضموا إلى «%@» على Khandaq: %@";
+"link_group_share_text_unnamed_format" = "انضموا إلى المجموعة على Khandaq: %@";
+"link_group_password_note" = "كلمة المرور ليست في الرابط: أرسلها على حدة.";
 "link_error_damaged" = "الرابط تالف أو مقطوع. اطلب إرساله مرة أخرى.";
 "link_error_update" = "هذا الرابط يتطلب إصدارًا أحدث من Khandaq. حدّث التطبيق.";
 "link_error_not_khandaq" = "هذا ليس رابط Khandaq.";

@@ -781,23 +781,15 @@ public class ProfileContentFragment extends Fragment
         @Override
         public void shareProfile()
         {
-            // KHANDAQ (links, task 11): our link, not the bare ID (docs/LINKS.md §5).
+            // KHANDAQ (links, task 11): our link, not the bare ID (docs/LINKS.md §5). KHANDAQ (task 46): with the
+            // preview of LinkShare, our name and our tile.
             final String link = myIdNow() == null ? null : OwnLink.now();
-            if (link == null)
+            final Activity activity = getActivity();
+            if (link == null || activity == null)
             {
                 return;
             }
-            final Intent send = new Intent(Intent.ACTION_SEND);
-            send.setType("text/plain");
-            send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));
-            try
-            {
-                startActivity(Intent.createChooser(send, getString(R.string.link_share_profile)));
-            }
-            catch (android.content.ActivityNotFoundException e)
-            {
-                Log.i(TAG, "share:EE:" + e.getMessage());
-            }
+            LinkShare.own(activity, link, TRIFAGlobals.global_my_name, getString(R.string.link_share_profile));
         }
 
         @Override

@@ -107,7 +107,8 @@ public class GroupDossierKitTest
         final String s = dossier();
         assertTrue(s.contains("getString(R.string.air_community_hint_title),null,card(communityWords));"));
         assertTrue(s.contains("getString(R.string.air_group_your_role),null,card(roleText));"));
-        assertTrue(s.contains("card(keyLines,privacyNote,AirScreenKit.buttonRow(this,copy,invite),qrLine);"));
+        assertTrue(s.contains("card(keyLines,privacyNote,AirScreenKit.buttonRow(this,copy,invite),linkRow,"
+                              + "passwordNote,qrLine);"));
         assertTrue(method(s, "privateLinearLayoutcard(").contains("AirScreenKit.card(this,true);"));
         assertTrue(s.contains("showKeyCard();if(s.left)"));
     }

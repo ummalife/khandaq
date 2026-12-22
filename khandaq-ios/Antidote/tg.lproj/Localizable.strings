@@ -2377,6 +2377,15 @@
 
 "link_share_text_format" = "Маро дар Khandaq илова кунед: %@";
 
+/* KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier: the button, the words sent with the link (the group's name, the link; and for a group with no name), and what stands under the button while the group has a password. */
+"link_group_share" = "Мубодилаи пайванд";
+
+"link_group_share_text_format" = "Дар Khandaq ба гурӯҳи «%@» ҳамроҳ шавед: %@";
+
+"link_group_share_text_unnamed_format" = "Дар Khandaq ба гурӯҳ ҳамроҳ шавед: %@";
+
+"link_group_password_note" = "Парол дар пайванд нест: онро алоҳида фиристед.";
+
 "link_error_damaged" = "Пайванд вайрон ё нопурра аст. Хоҳиш кунед, ки онро дубора фиристанд.";
 
 "link_error_update" = "Барои ин пайванд версияи навтари Khandaq лозим аст. Барномаро навсозӣ кунед.";

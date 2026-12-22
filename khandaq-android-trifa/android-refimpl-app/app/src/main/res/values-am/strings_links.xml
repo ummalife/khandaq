@@ -27,6 +27,11 @@
     <string name="link_copy">አገናኙን ቅዳ</string>
     <string name="link_copied">አገናኙ ተቀድቷል</string>
     <string name="link_share_text_format">በKhandaq ላይ ያክሉኝ፦ %1$s</string>
+    <string name="link_group_share">አገናኙን አጋራ</string>
+    <string name="link_group_share_text_format">በKhandaq ላይ «%1$s»ን ይቀላቀሉ፦ %2$s</string>
+    <string name="link_group_share_text_unnamed_format">በKhandaq ላይ ቡድኑን ይቀላቀሉ፦ %1$s</string>
+    <string name="link_group_password_note">የይለፍ ቃሉ በአገናኙ ውስጥ የለም፦ ለብቻው ይላኩት።</string>
+    <string name="link_group_share_metadata">በKhandaq ላይ ያለ ቡድን</string>
     <string name="link_reset">አገናኙን ዳግም አስጀምር</string>
     <string name="link_reset_title">አገናኙ ዳግም ይጀመር?</string>
     <string name="link_reset_message">የድሮ አገናኞች፣ QR ኮዶች እና የድሮው IDዎ አዲስ ጥያቄዎችን መቀበል ያቆማሉ። እውቂያዎችዎ ይቆያሉ።</string>

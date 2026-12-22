@@ -18,7 +18,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the tile of a group shows its photo wherever the app draws it. Every
  * file that draws a tile as a group's, by naming AirTileView.Kind.GROUP or AirUi.tileKind (which gives it for a group's
  * row), is one of the places below, each with what in it shows the photo. A new place fails here until it shows the
- * photo too and is added. An old conference has no photo in the contract; Khandaq Community has its logo.
+ * photo too and is added. An old conference has no photo in the contract; Khandaq Community has its logo. The preview
+ * of the share sheet over a group's link shows none: whoever gets the link is no member yet (rules 39 and 40).
  */
 public class GroupTilesShowTheirPhotoTest
 {
@@ -53,6 +54,9 @@ public class GroupTilesShowTheirPhotoTest
         places.put("AirGroupVideoPanel.java", List.of("AirAdapter.bindTile(face,group,photos);"));
         // The picker of contacts draws a group with its initials, as nothing asks it for groups (the test below).
         places.put("FriendSelectSingleAdapter.java", List.of("avatar.bind(AirTileView.Kind.GROUP,"));
+        // The preview of the share sheet over a group's link (task 46): its initials or Community's logo, never its
+        // photo (docs/GROUP-PHOTO.md rules 39 and 40; GroupLinkShareTest holds that nothing there reads a photo).
+        places.put("LinkShare.java", List.of("tile.bind(kind,name,tone);", "tile.showCommunityLogo();"));
         return places;
     }
 

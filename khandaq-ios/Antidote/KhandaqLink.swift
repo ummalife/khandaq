@@ -403,6 +403,12 @@ extension KhandaqLink {
         return (try? build(kind: "u", ident: address, name: name)) ?? address
     }
 
+    /// KHANDAQ (task 46, LINKS §5): the link of an open group, as its dossier copies it, shares it and shows it as a
+    /// QR code, with its name as the hint; nil for an ID that is no group's key.
+    static func groupLink(chatId: String, name: String?) -> String? {
+        return try? build(kind: "g", ident: chatId, name: name)
+    }
+
     /// What goes into a link for `name`: "" means no name field (LINKS §5).
     /// `u`: the name as other clients show it, then whole words while they fit in 64 UTF-8 bytes.
     /// `g`: the group's name as shown, cut at a code point to 48 bytes, spaces trimmed.

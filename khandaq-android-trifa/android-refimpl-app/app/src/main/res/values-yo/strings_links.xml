@@ -27,6 +27,11 @@
     <string name="link_copy">Ṣe ẹ̀dà ìjápọ̀</string>
     <string name="link_copied">A ti ṣe ẹ̀dà ìjápọ̀</string>
     <string name="link_share_text_format">Ẹ fi mí kún un lórí Khandaq: %1$s</string>
+    <string name="link_group_share">Pín ìjápọ̀</string>
+    <string name="link_group_share_text_format">Ẹ dara pọ̀ mọ́ ẹgbẹ́ “%1$s” lórí Khandaq: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Ẹ dara pọ̀ mọ́ ẹgbẹ́ náà lórí Khandaq: %1$s</string>
+    <string name="link_group_password_note">Ọ̀rọ̀ aṣínà kò sí nínú ìjápọ̀ náà: ẹ fi í ránṣẹ́ lọ́tọ̀.</string>
+    <string name="link_group_share_metadata">Ẹgbẹ́ lórí Khandaq</string>
     <string name="link_reset">Tún ìjápọ̀ ṣètò</string>
     <string name="link_reset_title">Tún ìjápọ̀ ṣètò?</string>
     <string name="link_reset_message">Àwọn ìjápọ̀ àtijọ́, kóòdù QR àti ID àtijọ́ yín kò ní gba ìbéèrè tuntun mọ́. Àwọn olùbásọ̀rọ̀ yín yóò wà níbẹ̀.</string>

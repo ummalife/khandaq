@@ -47,6 +47,8 @@ class QRViewerController: UIViewController {
     struct Own {
         let address: String
         let link: String
+        /// KHANDAQ (task 46): your name as you set it (names: raw), for the preview of Share profile.
+        var name: String? = nil
     }
 
     weak var delegate: QRViewerControllerDelegate?
@@ -191,10 +193,9 @@ extension QRViewerController {
         guard let own = own, let button = shareButton else {
             return
         }
-        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", own.link)], applicationActivities: nil)
-        share.popoverPresentationController?.sourceView = button
-        share.popoverPresentationController?.sourceRect = button.bounds
-        present(share, animated: true, completion: nil)
+        // KHANDAQ (task 46): with the preview of your name and your tile (KhandaqLinkShare).
+        let item = KhandaqLinkShare.own(link: own.link, name: own.name, traits: traitCollection)
+        present(KhandaqLinkShare.sheet(item, from: button), animated: true, completion: nil)
     }
 
     /// Brightness: full brightness on, or the earlier brightness back.

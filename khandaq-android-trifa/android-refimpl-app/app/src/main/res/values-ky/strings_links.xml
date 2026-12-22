@@ -27,6 +27,11 @@
     <string name="link_copy">Шилтемени көчүрүү</string>
     <string name="link_copied">Шилтеме көчүрүлдү</string>
     <string name="link_share_text_format">Мени Khandaq’та кошуп алыңыз: %1$s</string>
+    <string name="link_group_share">Шилтеме менен бөлүшүү</string>
+    <string name="link_group_share_text_format">Khandaq’та «%1$s» тобуна кошулуңуз: %2$s</string>
+    <string name="link_group_share_text_unnamed_format">Khandaq’та топко кошулуңуз: %1$s</string>
+    <string name="link_group_password_note">Сырсөз шилтемеде жок: аны өзүнчө жөнөтүңүз.</string>
+    <string name="link_group_share_metadata">Khandaq’тагы топ</string>
     <string name="link_reset">Шилтемени алмаштыруу</string>
     <string name="link_reset_title">Шилтеме алмаштырылсынбы?</string>
     <string name="link_reset_message">Эски шилтемелер, QR-коддор жана эски ID’ңиз жаңы сурамдарды кабыл албай калат. Контакттарыңыз калат.</string>

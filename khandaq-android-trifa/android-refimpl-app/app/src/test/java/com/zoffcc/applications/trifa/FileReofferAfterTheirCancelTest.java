@@ -165,7 +165,7 @@ public class FileReofferAfterTheirCancelTest
         }
         assertTrue(ids.toString(), ids.contains(170) && ids.contains(176));
         final String register = method(read(JAVA + "MainActivity.java"),
-                                       "private void register_khandaq_lossless_pktids()");
+                                       "static void register_khandaq_lossless_pktids(");
         final Matcher range = Pattern.compile("for \\(int pktid = (\\d+); pktid <= ([A-Za-z_.]+); pktid\\+\\+\\)")
                                      .matcher(register);
         assertTrue(range.find());

@@ -606,7 +606,7 @@ public class HelperMessageSeenTest
     public void packet_189_is_registered_dispatched_and_flushed_when_the_friend_connects() throws Exception
     {
         final String main = read(JAVA + "MainActivity.java");
-        final String register = method(main, "private void register_khandaq_lossless_pktids()");
+        final String register = method(main, "static void register_khandaq_lossless_pktids(");
         assertTrue(register.contains("for (int pktid = 184; pktid <= HelperMessageSeen.PKT_MSG_SEEN; pktid++)"));
         assertTrue(register.contains("tox_callback_friend_lossless_packet_per_pktid(pktid)"));
 

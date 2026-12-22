@@ -1311,7 +1311,7 @@ public class MainActivity extends KqActivity
         if (!TOX_SERVICE_STARTED)
         {
             HelperGeneric.logI(TAG, "M:STARTUP:start ToxThread");
-            tox_thread_start();
+            tox_thread_start(this, this);
         }
 
         // --- forground service ---
@@ -2803,7 +2803,10 @@ public class MainActivity extends KqActivity
         return SecureRandomString.next(sizeOfRandomString);
     }
 
-    void tox_thread_start()
+    // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, commit 5): the start takes a context, not an activity.
+    // The settings and the keys come from the context; natives is only the instance of the two native methods of an
+    // instance the start calls, init and the registrar of packets, whose C code takes only the class from it (Q8).
+    static void tox_thread_start(final Context context, final MainActivity natives)
     {
         try
         {
@@ -2923,7 +2926,8 @@ public class MainActivity extends KqActivity
                             init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port,
                                  PREF__ipv6_enabled_to_int, PREF__force_udp_only_to_int, PREF__ngc_video_bitrate,
                                  PREF__ngc_video_max_quantizer,
-                                 PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
+                                 PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels, context,
+                                 natives);
                         }
 
                         HelperGeneric.logI(TAG, "set_all_conferences_inactive:002");
@@ -2956,10 +2960,11 @@ public class MainActivity extends KqActivity
     //  * If the live profile is gone but a parked ".broken" exists, restore it once (guarded by a
     //    pref so a truly unloadable file can't loop) so a fresh ID isn't minted over a
     //    recoverable identity.
-    private boolean init_tox_with_heal(int udp, int localdisc, int orbot, String orbot_host,
+    private static boolean init_tox_with_heal(int udp, int localdisc, int orbot, String orbot_host,
                                        long orbot_port, int ipv6, int force_udp, int ngc_video_bitrate,
                                        int ngc_video_max_quantizer, int ngc_audio_bitrate,
-                                       int ngc_audio_samplerate, int ngc_audio_channels)
+                                       int ngc_audio_samplerate, int ngc_audio_channels,
+                                       final Context context, final MainActivity natives)
     {
         // KHANDAQ (NET-03, NET-04): the switches as create_tox takes them; never the proxy's address.
         final boolean udp_in_effect = NetworkDefaults.udp(udp == 1, orbot == 1);
@@ -2969,7 +2974,7 @@ public class MainActivity extends KqActivity
         final java.io.File sd = new java.io.File(app_files_directory, "savedata.tox");
         final java.io.File broken = new java.io.File(app_files_directory, "savedata.tox.broken");
         android.content.SharedPreferences prefs = null;
-        try { prefs = PreferenceManager.getDefaultSharedPreferences(this); } catch (Exception ignored) {}
+        try { prefs = PreferenceManager.getDefaultSharedPreferences(context); } catch (Exception ignored) {}
 
         // KHANDAQ (#244): the identity anchor — the own public key of the profile that last loaded
         // successfully. Its ONLY job is to make "we already had an identity" a hard, checkable fact,
@@ -3033,14 +3038,14 @@ public class MainActivity extends KqActivity
 
         final boolean sd_existed = sd_usable;
         final String primary_pass = savedata_passphrase_for(PREF__DB_secrect_key);
-        init(app_files_directory, udp, localdisc, orbot, orbot_host, orbot_port, primary_pass, ipv6,
+        natives.init(app_files_directory, udp, localdisc, orbot, orbot_host, orbot_port, primary_pass, ipv6,
              force_udp, ngc_video_bitrate, ngc_video_max_quantizer, ngc_audio_bitrate,
              ngc_audio_samplerate, ngc_audio_channels);
 
         if (get_my_toxid() != null)
         {
             if (!accept_loaded_identity(prefs, anchor)) { return false; }
-            register_khandaq_lossless_pktids();
+            register_khandaq_lossless_pktids(natives);
             return true;
         }
 
@@ -3050,19 +3055,19 @@ public class MainActivity extends KqActivity
         {
             try
             {
-                for (final String cand : DbSecretKeyStorage.candidateDbSecretKeys(this))
+                for (final String cand : DbSecretKeyStorage.candidateDbSecretKeys(context))
                 {
                     if (TextUtils.isEmpty(cand)) { continue; }
                     final String pass = savedata_passphrase_for(cand);
                     if (pass.equals(primary_pass)) { continue; }
-                    init(app_files_directory, udp, localdisc, orbot, orbot_host, orbot_port, pass, ipv6,
+                    natives.init(app_files_directory, udp, localdisc, orbot, orbot_host, orbot_port, pass, ipv6,
                          force_udp, ngc_video_bitrate, ngc_video_max_quantizer, ngc_audio_bitrate,
                          ngc_audio_samplerate, ngc_audio_channels);
                     if (get_my_toxid() != null)
                     {
                         if (!accept_loaded_identity(prefs, anchor)) { return false; }
                         try { update_savedata_file(primary_pass); } catch (Exception ignored) {}
-                        register_khandaq_lossless_pktids();
+                        register_khandaq_lossless_pktids(natives);
                         HelperGeneric.logI(TAG, "init_tox_with_heal: recovered identity via candidate key + re-synced savedata");
                         return true;
                     }
@@ -3113,7 +3118,7 @@ public class MainActivity extends KqActivity
 
     /** The newest parked profile copy that still holds real bytes: "savedata.tox.broken" plus any
      *  timestamped "savedata.tox.broken.<ts>" written by later failures. */
-    private java.io.File newest_usable_parked_savedata(final java.io.File legacy_broken)
+    private static java.io.File newest_usable_parked_savedata(final java.io.File legacy_broken)
     {
         java.io.File best = is_usable_savedata(legacy_broken) ? legacy_broken : null;
         try
@@ -3158,7 +3163,7 @@ public class MainActivity extends KqActivity
         }
     }
 
-    private String own_pubkey_anchor(final android.content.SharedPreferences prefs)
+    private static String own_pubkey_anchor(final android.content.SharedPreferences prefs)
     {
         try { return (prefs == null) ? "" : prefs.getString("kq_own_tox_pubkey", ""); }
         catch (Exception e) { return ""; }
@@ -3183,7 +3188,7 @@ public class MainActivity extends KqActivity
     /** Gate between "Tox came up" and "this session may run". Stores the anchor on first success;
      *  on a mismatch the loaded profile is a freshly minted one standing in for the real identity,
      *  so the session is blocked instead of being persisted over the old profile. */
-    private boolean accept_loaded_identity(final android.content.SharedPreferences prefs, final String anchor)
+    private static boolean accept_loaded_identity(final android.content.SharedPreferences prefs, final String anchor)
     {
         String pub = null;
         try
@@ -3245,34 +3250,34 @@ public class MainActivity extends KqActivity
     // delete-for-both / edit / reactions never apply on an Android peer (iOS registered them, which
     // is why Android->iOS worked but iOS/Android->Android did not). The JNI registrar already exists.
     // KHANDAQ (0.2.57): and seen (189, HelperMessageSeen), which 0.2.56 and older leave to toxcore to drop.
-    private void register_khandaq_lossless_pktids()
+    private static void register_khandaq_lossless_pktids(final MainActivity natives)
     {
         try
         {
             int last_res = -1000;
             for (int pktid = 184; pktid <= HelperMessageSeen.PKT_MSG_SEEN; pktid++)
             {
-                last_res = tox_callback_friend_lossless_packet_per_pktid(pktid);
+                last_res = natives.tox_callback_friend_lossless_packet_per_pktid(pktid);
             }
             // KHANDAQ (0.2.64): and the push preview keys and group presence (190, PushPreviewPeers).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(PushPreviewCrypto.PKT_PUSH_PREVIEW);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(PushPreviewCrypto.PKT_PUSH_PREVIEW);
             // KHANDAQ (owner, 28.11): and the reply of a file (191, HelperFileReply).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(HelperFileReply.PKT_FILE_REPLY);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(HelperFileReply.PKT_FILE_REPLY);
             // KHANDAQ (29.11.2026): and a contact's whole ID (161, ContactIds, DESIGN-contact-ids.md).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(ContactIds.PKT_CONTACT_ID);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(ContactIds.PKT_CONTACT_ID);
             // KHANDAQ (29.11.2026, inbox #70): and which member of a group a contact we invited is (162,
             // GroupInviteMembers, DESIGN-group-invite-members.md).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(GroupInviteMembers.PKT_INVITE_MEMBER);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(GroupInviteMembers.PKT_INVITE_MEMBER);
             // KHANDAQ (task 31, docs/AUTO-DELETE.md): the auto-delete timer of the chat (165) and the end of a
             // message (166), AutoDeleteFriend.
-            last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_TIMER);
-            last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_END);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_TIMER);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_END);
             // KHANDAQ (MED-18, 17.12.2026): and the ask for a file of ours again (164, HelperFileReoffer,
             // docs/LARGE-FILES.md section 10). Not registered, toxcore dropped it here: an Android sender never
             // answered Download again, from any client, and the entry there said it was not sent again (walk 9).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(FileReoffer.PKT_REOFFER);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(FileReoffer.PKT_REOFFER);
             // KHANDAQ (PRS-02): and whether a contact asks not to be shown online (163, OnlineSeenBy).
-            last_res = tox_callback_friend_lossless_packet_per_pktid(OnlineSeenBy.PKT_CONTACT);
+            last_res = natives.tox_callback_friend_lossless_packet_per_pktid(OnlineSeenBy.PKT_CONTACT);
             // plain android Log on purpose: this runs very early, before the app logger is up
             android.util.Log.i("trifa.KQREG", "registered lossless pktids 161-166, 184-191, last_res=" + last_res);
         }
@@ -3419,7 +3424,7 @@ public class MainActivity extends KqActivity
                      proxy_host, proxy_port, PREF__udp_enabled, PREF__local_discovery_enabled_to_int);
                 init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port, PREF__ipv6_enabled_to_int,
                      PREF__force_udp_only_to_int, PREF__ngc_video_bitrate, PREF__ngc_video_max_quantizer,
-                     PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels);
+                     PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels, this, this);
 
                 HelperGeneric.logI(TAG, "set_all_conferences_inactive:001");
                 HelperConference.set_all_conferences_inactive();

@@ -1,0 +1,405 @@
+package com.zoffcc.applications.trifa;
+
+import android.app.Application;
+import android.content.SharedPreferences;
+import android.preference.PreferenceManager;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
+import org.robolectric.shadows.ShadowActivity;
+
+import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (docs/DESIGN-start-without-screen.md, sections 8 and 11, commit 5): the rules that guard the identity, as the
+ * start of Tox runs them (MainActivity.init_tox_with_heal and the identity check after the core came up), held as they
+ * were before commit 5 made the start static and as they are after it. The worst a fault of that move could do is a new
+ * ID for a person, and every contact goes with the old one. So these say what a start does when only the anchor is
+ * left, when only the save is there, when the save is of another identity, when it is under an older key, when no key
+ * opens it, when a copy was set aside, and when an import asked for another identity.
+ *
+ * <p>The core is a stand-in for the native library ({@link FakeCore}): a save opens with the passphrase it was written
+ * under and gives its key; no save, or an empty one, gives a new key pair, as toxcore makes one; a save the passphrase
+ * does not open gives no Tox. The start is called as it stands, through reflection: an instance method of the main
+ * screen before commit 5 and a static one after it, with the screen as its context and as the instance of the two
+ * native methods, as the screen's own callers pass them. So the very same tests run on both sides of the move.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34, application = Application.class,
+        instrumentedPackages = "com.zoffcc.applications.trifa.MainActivity", shadows = IdentityRulesTest.FakeCore.class)
+public class IdentityRulesTest
+{
+    private static final String KEY_NOW = "the database key of now";
+    private static final String KEY_BEFORE = "the database key of before";
+    private static final String OURS = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
+    private static final String THEIRS = "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2";
+    private static final String ANCHOR = "kq_own_tox_pubkey";
+    private static final String BLOCKS = "kq_identity_block_count";
+
+    @Rule
+    public TemporaryFolder folder = new TemporaryFolder();
+
+    private MainActivity screen;
+    private SharedPreferences prefs;
+    private File save;
+    private String filesBefore;
+    private String keyBefore;
+    private String userHashBefore;
+
+    @Before
+    public void setUp()
+    {
+        filesBefore = MainActivity.app_files_directory;
+        keyBefore = MainActivity.PREF__DB_secrect_key;
+        userHashBefore = TRIFAGlobals.PREF__DB_secrect_key__user_hash;
+        MainActivity.app_files_directory = folder.getRoot().getAbsolutePath();
+        MainActivity.PREF__DB_secrect_key = KEY_NOW;
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = "";
+        MainActivity.identity_load_blocked = false;
+        MainActivity.savedata_not_opened = false;
+        FakeCore.reset();
+        screen = Robolectric.buildActivity(MainActivity.class).get();
+        prefs = PreferenceManager.getDefaultSharedPreferences(screen);
+        prefs.edit().clear().commit();
+        save = new File(folder.getRoot(), "savedata.tox");
+    }
+
+    @After
+    public void tearDown()
+    {
+        MainActivity.app_files_directory = filesBefore;
+        MainActivity.PREF__DB_secrect_key = keyBefore;
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = userHashBefore;
+        MainActivity.identity_load_blocked = false;
+        MainActivity.savedata_not_opened = false;
+        FakeCore.reset();
+    }
+
+    @Test
+    public void only_the_anchor_left_the_core_is_not_asked_for_a_key_pair() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+
+        assertFalse(start());
+        assertEquals("no Tox at all, so no new key pair", 0, FakeCore.tries.size());
+        assertTrue("the session may write nothing", MainActivity.identity_load_blocked);
+        assertEquals("one start without the profile counted", 1, prefs.getInt(BLOCKS, 0));
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(save.exists());
+    }
+
+    @Test
+    public void a_save_cut_short_is_no_profile_and_stays_as_it_is() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        Files.write(save.toPath(), new byte[31]);
+
+        assertFalse(start());
+        assertEquals(0, FakeCore.tries.size());
+        assertTrue(MainActivity.identity_load_blocked);
+        assertEquals(31, save.length());
+    }
+
+    @Test
+    public void the_anchor_goes_only_at_the_tenth_start_in_a_row_without_a_profile() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        for (int i = 1; i <= 9; i++)
+        {
+            assertFalse("start " + i, start());
+            assertEquals(i, prefs.getInt(BLOCKS, 0));
+        }
+        assertEquals(0, FakeCore.tries.size());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+
+        // The tenth forgets the anchor and lets the core make a key pair, which the identity check of that same start
+        // still holds against the anchor it read first: the session is blocked.
+        assertFalse("start 10", start());
+        assertEquals(1, FakeCore.tries.size());
+        assertEquals("", prefs.getString(ANCHOR, ""));
+        assertEquals(0, prefs.getInt(BLOCKS, -1));
+        assertTrue(MainActivity.identity_load_blocked);
+
+        // The eleventh takes the key pair the core makes then as the profile's.
+        assertTrue("start 11", start());
+        assertEquals(2, FakeCore.tries.size());
+        assertEquals(FakeCore.loaded, prefs.getString(ANCHOR, ""));
+        assertFalse(MainActivity.identity_load_blocked);
+    }
+
+    @Test
+    public void only_the_save_it_opens_under_the_key_of_now_and_becomes_the_anchor() throws Exception
+    {
+        write(save, KEY_NOW, OURS);
+
+        assertTrue(start());
+        assertEquals(Arrays.asList(pass(KEY_NOW)), FakeCore.tries);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertEquals(0, prefs.getInt(BLOCKS, -1));
+        assertFalse(MainActivity.identity_load_blocked);
+        assertEquals("nothing written again", 0, FakeCore.resaves.size());
+        assertEquals("the packets of Khandaq are taken from the first", 184, (int) FakeCore.packets.get(0));
+    }
+
+    @Test
+    public void the_anchor_in_small_letters_is_the_same_identity() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS.toLowerCase(Locale.ROOT)).commit();
+        write(save, KEY_NOW, OURS);
+
+        assertTrue(start());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    @Test
+    public void a_save_of_another_identity_than_the_anchor_is_refused() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        write(save, KEY_NOW, THEIRS);
+        final byte[] before = Files.readAllBytes(save.toPath());
+
+        assertFalse(start());
+        assertTrue("the session may write nothing over the profile", MainActivity.identity_load_blocked);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertTrue("no packets: the session does not run", FakeCore.packets.isEmpty());
+        assertArrayEquals(before, Files.readAllBytes(save.toPath()));
+    }
+
+    @Test
+    public void a_save_under_the_key_of_before_opens_and_is_written_again_under_the_key_of_now() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = KEY_BEFORE;
+        write(save, KEY_BEFORE, OURS);
+
+        assertTrue(start());
+        assertEquals(Arrays.asList(pass(KEY_NOW), pass(KEY_BEFORE)), FakeCore.tries);
+        assertEquals(Arrays.asList(pass(KEY_NOW)), FakeCore.resaves);
+        assertEquals(pass(KEY_NOW), read(save)[0]);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(MainActivity.identity_load_blocked);
+        assertEquals(184, (int) FakeCore.packets.get(0));
+    }
+
+    @Test
+    public void the_key_of_before_opening_another_identity_writes_nothing_again() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = KEY_BEFORE;
+        write(save, KEY_BEFORE, THEIRS);
+
+        assertFalse(start());
+        assertTrue(FakeCore.resaves.isEmpty());
+        assertEquals(pass(KEY_BEFORE), read(save)[0]);
+        assertTrue(MainActivity.identity_load_blocked);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    @Test
+    public void a_save_no_key_opens_is_kept_and_sends_the_next_start_to_the_sign_in() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        write(save, "a key this phone never had", OURS);
+        final byte[] before = Files.readAllBytes(save.toPath());
+
+        assertFalse(start());
+        assertTrue(MainActivity.savedata_not_opened);
+        assertEquals("no key pair made", 0, FakeCore.minted);
+        assertArrayEquals(before, Files.readAllBytes(save.toPath()));
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    @Test
+    public void the_newest_copy_set_aside_comes_back_and_stays_set_aside() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        final File older = new File(folder.getRoot(), "savedata.tox.broken");
+        write(older, KEY_NOW, THEIRS);
+        assertTrue(older.setLastModified(1_000_000_000_000L));
+        final File newer = new File(folder.getRoot(), "savedata.tox.broken.1700000000000");
+        write(newer, KEY_NOW, OURS);
+        assertTrue(newer.setLastModified(1_700_000_000_000L));
+
+        assertTrue(start());
+        assertEquals(OURS, read(save)[1]);
+        assertTrue("copied, not moved", older.exists() && newer.exists());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertEquals(0, FakeCore.minted);
+    }
+
+    @Test
+    public void an_import_moves_the_anchor_at_the_next_start_and_only_then() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true).commit();
+        write(save, KEY_NOW, THEIRS);
+
+        assertTrue(start());
+        assertEquals(THEIRS, prefs.getString(ANCHOR, ""));
+        assertFalse(prefs.contains(MainActivity.PREF_IDENTITY_REANCHOR_ONCE));
+
+        write(save, KEY_NOW, OURS);
+        assertFalse("a second identity after it is refused", start());
+        assertEquals(THEIRS, prefs.getString(ANCHOR, ""));
+        assertTrue(MainActivity.identity_load_blocked);
+    }
+
+    /**
+     * One start as it stands: init_tox_with_heal with the switches of a start with UDP and the local network, given the
+     * screen wherever it takes a context or the instance of the native methods, on the screen when it is a method of
+     * one.
+     */
+    private boolean start() throws Exception
+    {
+        Method heal = null;
+        for (final Method m : MainActivity.class.getDeclaredMethods())
+        {
+            if (m.getName().equals("init_tox_with_heal"))
+            {
+                assertNull("one init_tox_with_heal", heal);
+                heal = m;
+            }
+        }
+        assertNotNull(heal);
+        heal.setAccessible(true);
+        final Object[] switches = {1, 1, 0, "127.0.0.1", 9050L, 1, 0, 600, 47, 32000, 48000, 1};
+        final Class<?>[] types = heal.getParameterTypes();
+        final Object[] args = new Object[types.length];
+        int next = 0;
+        for (int i = 0; i < types.length; i++)
+        {
+            args[i] = types[i].isInstance(screen) ? screen : switches[next++];
+        }
+        assertEquals("the switches as before", switches.length, next);
+        return (Boolean) heal.invoke(Modifier.isStatic(heal.getModifiers()) ? null : screen, args);
+    }
+
+    private static String pass(final String key)
+    {
+        return MainActivity.savedata_passphrase_for(key);
+    }
+
+    /** A save of the stand-in: the passphrase it opens with and the key it gives. */
+    static void write(final File file, final String key, final String publicKey) throws IOException
+    {
+        Files.write(file.toPath(), (FakeCore.MAGIC + "\n" + pass(key) + "\n" + publicKey + "\n").getBytes(
+                StandardCharsets.UTF_8));
+    }
+
+    /** The passphrase and the key of a save of the stand-in; none for no file or an empty one; empty for another. */
+    static String[] read(final File file) throws IOException
+    {
+        if (!file.isFile() || (file.length() == 0))
+        {
+            return null;
+        }
+        final String[] lines = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8).split("\n");
+        if ((lines.length < 3) || !lines[0].equals(FakeCore.MAGIC))
+        {
+            return new String[]{"", ""};
+        }
+        return new String[]{lines[1], lines[2]};
+    }
+
+    /** The native methods the start calls, on the main screen's class; a shadow of an activity as the screen is one. */
+    @Implements(value = MainActivity.class, isInAndroidSdk = false)
+    public static class FakeCore extends ShadowActivity
+    {
+        static final String MAGIC = "a save of the stand-in core";
+        /** The passphrase of each init, in order. */
+        static final List<String> tries = new ArrayList<>();
+        /** The passphrase of each time the save was written again. */
+        static final List<String> resaves = new ArrayList<>();
+        static final List<Integer> packets = new ArrayList<>();
+        /** The key the last init brought up, none when it brought up no Tox. */
+        static String loaded;
+        static int minted;
+
+        static void reset()
+        {
+            tries.clear();
+            resaves.clear();
+            packets.clear();
+            loaded = null;
+            minted = 0;
+        }
+
+        @Implementation
+        protected void init(String data_dir, int udp_enabled, int local_discovery_enabled, int orbot_enabled,
+                            String orbot_host, long orbot_port, String tox_encrypt_passphrase_hash, int enable_ipv6,
+                            int force_udp_only_mode, int ngc_video_bitrate, int max_quantizer, int ngc_audio_bitrate,
+                            int ngc_audio_sampling_rate, int ngc_audio_channel_count)
+        {
+            tries.add(tox_encrypt_passphrase_hash);
+            final String[] inside;
+            try
+            {
+                inside = read(new File(data_dir, "savedata.tox"));
+            }
+            catch (IOException e)
+            {
+                throw new IllegalStateException(e);
+            }
+            if (inside == null)
+            {
+                minted++;
+                loaded = String.format(Locale.ROOT, "%064X", minted);
+                return;
+            }
+            loaded = inside[0].equals(tox_encrypt_passphrase_hash) ? inside[1] : null;
+        }
+
+        @Implementation
+        protected static String get_my_toxid()
+        {
+            return (loaded == null) ? null : (loaded + "0102030405AB");
+        }
+
+        @Implementation
+        protected static void update_savedata_file(String tox_encrypt_passphrase_hash)
+        {
+            resaves.add(tox_encrypt_passphrase_hash);
+            try
+            {
+                Files.write(new File(MainActivity.app_files_directory, "savedata.tox").toPath(),
+                            (MAGIC + "\n" + tox_encrypt_passphrase_hash + "\n" + loaded + "\n").getBytes(
+                                    StandardCharsets.UTF_8));
+            }
+            catch (IOException e)
+            {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @Implementation
+        protected int tox_callback_friend_lossless_packet_per_pktid(int pktid)
+        {
+            packets.add(pktid);
+            return 0;
+        }
+    }
+}

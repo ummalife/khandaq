@@ -23,7 +23,7 @@ public class ContactIdsWiringTest
     public void packet_161_is_registered_and_dispatched()
     {
         final String main = read(TRIFA + "MainActivity.java");
-        final String register = method(main, "private void register_khandaq_lossless_pktids()");
+        final String register = method(main, "static void register_khandaq_lossless_pktids(");
         assertTrue(register.contains("tox_callback_friend_lossless_packet_per_pktid(ContactIds.PKT_CONTACT_ID)"));
         final String dispatch = method(main, "static void android_tox_callback_friend_lossless_packet_cb_method(");
         final int branch = dispatch.indexOf("else if (data[0] == (byte) ContactIds.PKT_CONTACT_ID)");

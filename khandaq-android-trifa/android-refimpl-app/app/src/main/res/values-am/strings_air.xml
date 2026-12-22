@@ -60,7 +60,6 @@
     <string name="air_filter_requests">ጥያቄዎች</string>
     <string name="air_filter_transit">በመንገድ ላይ</string>
     <string name="air_section_live">አሁን መስመር ላይ</string>
-    <string name="air_section_away">ከመስመር ውጭ</string>
     <string name="air_section_saved">ለእርስዎ ብቻ</string>
     <string name="air_section_messages">መልእክቶች</string>
     <string name="air_request_tag">ገቢ ጥያቄ</string>

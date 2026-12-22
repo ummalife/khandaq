@@ -70,7 +70,6 @@
   "android:air_pref_resolution_entries[1]": "عالية الدقة (HD)",
   "android:air_privacy_read_receipts_note": "عند الإيقاف لا يرى الآخرون أنك قرأت رسائلهم.",
   "android:air_reach_group_online": "متصلون: {1}",
-  "android:air_section_away": "غير متصلين",
   "android:air_seen_long_ago": "آخر ظهور منذ مدة طويلة",
   "android:air_seen_recently": "آخر ظهور مؤخرًا",
   "android:air_size_m_spoken": "متوسط",

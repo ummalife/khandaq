@@ -439,7 +439,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   22.12.2026; before, a plain table with no search): the same search field ("Search chats", as the list of a
   share on Android), the groups on one card with a hairline between two, the one with the latest activity
   first, each with its tile or its photo, its name and its topic under it in `ink-2`; no row moves while it is
-  open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it.
+  open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it. Only
+  the groups we are in: one we left is not listed, as in Forward, since nothing sent there would reach it
+  (22.12.2026).
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

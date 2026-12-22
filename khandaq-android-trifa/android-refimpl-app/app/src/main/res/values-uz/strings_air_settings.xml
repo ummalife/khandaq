@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Qo‘ng‘iroq videosi</string>
     <string name="air_pref_section_system">Tizim</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Qayta yoqilgandan keyin ishga tushish</string>
-    <string name="air_pref_boot_message">Android 10 va undan keyingi versiyalar telefon qayta yoqilgandan keyin ilovaning o‘zi ochilishiga ruxsat bermaydi, shuning uchun bu telefonda bu parametr hech narsani o‘zgartirmaydi. Qayta yoqilgandan keyin onlayn bo‘lish uchun Khandaq’ni bir marta oching.</string>
     <string name="air_cmd_paste_id">ID qo‘yish</string>
     <string name="air_cmd_paste_none">Buferda ID ham, guruh kaliti ham yo‘q</string>
     <string name="air_cmd_join_group">Shu kalit bilan guruhga qo‘shilish</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Oxirgi tuguningiz o‘chirilsinmi? Khandaq o‘rnatilgan tugunlarga qaytadi.</string>
     <string name="air_own_nodes_none_answers">Tugunlaringizdan hech biri javob bermayapti, Khandaq esa faqat ulardan foydalanadi. Tugunlarni tekshiring yoki «Faqat mening tugunlarim» sozlamasini o‘chiring.</string>
     <string name="air_pref_start_after_restart_title">Qayta yoqilgandan keyin ishga tushirish</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 va undan oldingi versiyalarda telefon qayta yoqilgandan keyin Khandaq’ni ochadi. Android 10 va undan keyingilari bunga ruxsat bermaydi: qayta yoqilgandan keyin Khandaq’ni bir marta oching.</string>
+    <string name="air_pref_start_after_restart_online">Telefon qayta yoqilib, qulfdan chiqarilgandan keyin Khandaq o‘zi yana onlayn bo‘ladi.</string>
     <string name="air_pref_background_work">Fonda ishlash</string>
     <string name="air_pref_background_work_on">Ruxsat berilgan: yangi xabarlar darhol keladi.</string>
     <string name="air_pref_background_work_off">Android batareyani tejash uchun Khandaq’ni to‘xtatib qo‘yishi mumkin, shunda yangi xabarlar kechroq keladi.</string>

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video ya simu</string>
     <string name="air_pref_section_system">Mfumo</string>
     <string name="air_pref_ok">Sawa</string>
-    <string name="air_pref_boot_title">Kuanza baada ya kuwasha upya</string>
-    <string name="air_pref_boot_message">Android 10 na matoleo mapya hayaruhusu programu kujifungua yenyewe baada ya simu kuwashwa upya, kwa hiyo kwenye simu hii swichi haibadilishi chochote. Baada ya kuwasha upya, fungua Khandaq mara moja ili uwe mtandaoni.</string>
     <string name="air_cmd_paste_id">Bandika ID</string>
     <string name="air_cmd_paste_none">Ubao wa kunakili hauna ID wala ufunguo wa kikundi</string>
     <string name="air_cmd_join_group">Jiunge na kikundi kwa ufunguo huu</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Ungependa kufuta kituo chako cha mwisho? Khandaq hurudi kwenye vituo vilivyojengwa ndani.</string>
     <string name="air_own_nodes_none_answers">Hakuna kituo chako kinachojibu, na Khandaq hutumia vituo hivyo tu. Kagua vituo au zima “Vituo vyangu pekee”.</string>
     <string name="air_pref_start_after_restart_title">Anza baada ya kuwasha upya</string>
-    <string name="air_pref_start_after_restart_summary">Hufungua Khandaq baada ya simu kuwashwa upya, kwenye Android 9 na za zamani zaidi. Android 10 na mpya zaidi haziruhusu hili: fungua Khandaq mara moja baada ya kuwasha upya.</string>
+    <string name="air_pref_start_after_restart_online">Baada ya simu kuwashwa upya na ukaifungua, Khandaq huwa mtandaoni tena yenyewe.</string>
     <string name="air_pref_background_work">Fanya kazi chinichini</string>
     <string name="air_pref_background_work_on">Imeruhusiwa: jumbe mpya hufika mara moja.</string>
     <string name="air_pref_background_work_off">Android inaweza kusitisha Khandaq ili kuokoa betri, na jumbe mpya basi hufika baadaye.</string>

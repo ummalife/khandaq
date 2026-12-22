@@ -20,7 +20,10 @@ import org.robolectric.RuntimeEnvironment;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 import androidx.annotation.NonNull;
@@ -113,6 +116,12 @@ public final class OldAndroidProfile
         Files.write(new File(app.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME).toPath(),
                     new byte[1024]);
         PreferenceManager.getDefaultSharedPreferences(app).edit().putString("kq_own_tox_pubkey", CONTACT).commit();
+    }
+
+    /** And the save of Tox, that holds the profile (StartGate, row 10). */
+    public static void leaveSave(final Context app) throws IOException
+    {
+        Files.write(new File(Spaces.savedataDir(app), "savedata.tox").toPath(), new byte[64]);
     }
 
     private static FriendList contact()
@@ -277,6 +286,158 @@ public final class OldAndroidProfile
     private static String hash(final int number)
     {
         return String.format(Locale.ROOT, "%064x", number);
+    }
+
+    // ---- what the core tells a start by itself (SYS-03, commit 8) ----
+
+    /** Who asks to be a contact. */
+    private static final String NEWCOMER = "22B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F92";
+    /** An invitation to a group: the group's ID, then the rest toxcore sends. */
+    private static final int GROUP_INVITE_BYTES = 64;
+    /** The cookie of an invitation to an old conference: its type and number, then its ID. */
+    private static final int CONFERENCE_COOKIE_BYTES = 35;
+
+    /**
+     * What the start by itself made before Tox ran, with no screen (ToxStart.alone and ToxStart.start): the start
+     * taken, the metrics, the context and the handler of the application, the folders, the audio manager and the
+     * channels, and the instance of the native methods, which nothing shows. Returns that instance.
+     */
+    public static Activity startedByItself(final Context app)
+    {
+        ToxStart.claim();
+        ToxStart.takeMetrics(app);
+        ToxStart.takeApplicationContextIfNone(app);
+        ToxStart.takeHandlerIfNone();
+        ToxStart.makeFoldersAudioAndChannels(app);
+        return ToxStart.natives();
+    }
+
+    /** The context the callbacks use, and the main screen, which none made. */
+    public static Context callbacksContext()
+    {
+        return MainActivity.context_s;
+    }
+
+    public static boolean noMainScreen()
+    {
+        return MainActivity.main_activity_s == null;
+    }
+
+    /** The contact, friend 0 of the core, writes {@code text}, as toxcore hands a text on. */
+    public static void contactWrites(final String text)
+    {
+        MainActivity.android_tox_callback_friend_message_cb_method(0L, 0, text, text.length(), null, 0L);
+    }
+
+    /** Whether the text the contact wrote is kept, theirs. */
+    public static boolean kept(final String text)
+    {
+        for (final Message m : ((InMemoryOrma) TrifaToxService.orma).messages.all())
+        {
+            if (m.direction == 0 && CONTACT.equals(m.tox_friendpubkey) && text.equals(m.text))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Someone who is no contact asks to be one, with {@code message}. */
+    public static void someoneAsks(final String message)
+    {
+        MainActivity.android_tox_callback_friend_request_cb_method(NEWCOMER, message, message.length());
+    }
+
+    /** Whether the request waits as a card in Requests. */
+    public static boolean requestWaits()
+    {
+        for (final AirRequestStore.Pending waiting : AirRequestStore.snapshot())
+        {
+            if (NEWCOMER.equals(waiting.publicKey))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The contact offers the file {@code name} of {@code size} bytes. */
+    public static void contactOffers(final String name, final long size)
+    {
+        MainActivity.android_tox_callback_file_recv_cb_method(0L, 1L, ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_DATA.value,
+                                                              size, name, name.length());
+    }
+
+    /** Whether the file waits in the chat: its entry, and the transfer the entry names. */
+    public static boolean offered(final String name)
+    {
+        final InMemoryOrma orma = (InMemoryOrma) TrifaToxService.orma;
+        for (final Message m : orma.messages.all())
+        {
+            if (m.direction == 0 && CONTACT.equals(m.tox_friendpubkey) && m.text != null
+                && m.text.startsWith(name + "\n"))
+            {
+                for (final Filetransfer f : orma.transfers.all())
+                {
+                    if (f.id == m.filetransfer_id && CONTACT.equals(f.tox_public_key_string))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The words of a notification for the file {@code name}. */
+    public static String fileWords(final Context app, final String name)
+    {
+        return HelperMsgNotification.media_label_for_filename(app, name);
+    }
+
+    /**
+     * How the contact is shown, so its notifications name it: its stored name "Contact" is a placeholder, so the
+     * label of its key (docs/NAMES.md 5.2, HelperFriend).
+     */
+    public static String contactShown()
+    {
+        return HelperFriend.get_friend_name_from_pubkey(CONTACT);
+    }
+
+    /** The contact invites us to the group {@code name}, then to an old conference. */
+    public static void contactInvites(final String name)
+    {
+        final byte[] group = new byte[GROUP_INVITE_BYTES];
+        Arrays.fill(group, (byte) 0x44);
+        MainActivity.android_tox_callback_group_invite_cb_method(0L, group, group.length, name);
+        final byte[] cookie = new byte[CONFERENCE_COOKIE_BYTES];
+        Arrays.fill(cookie, (byte) 0x55);
+        MainActivity.android_tox_callback_conference_invite_cb_method(
+                0L, ToxVars.TOX_CONFERENCE_TYPE.TOX_CONFERENCE_TYPE_TEXT.value, cookie, cookie.length);
+    }
+
+    /** The invitations that wait as cards in Requests, by kind: GROUP, CONFERENCE. */
+    public static String invitations()
+    {
+        final List<String> kinds = new ArrayList<>();
+        for (final AirInviteStore.Invite invite : AirInviteStore.snapshot())
+        {
+            kinds.add(invite.kind.name());
+        }
+        Collections.sort(kinds);
+        return kinds.toString();
+    }
+
+    /** The contact calls, with sound only. */
+    public static void contactCalls()
+    {
+        MainActivity.android_toxav_callback_call_cb_method(0L, 1, 0);
+    }
+
+    /** Whether a call of the contact comes in. */
+    public static boolean ringing()
+    {
+        return Callstate.state == 1 && CONTACT.equals(Callstate.friend_pubkey);
     }
 
     // ---- the lock ----

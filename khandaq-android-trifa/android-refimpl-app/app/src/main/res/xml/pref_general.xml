@@ -9,10 +9,13 @@
             android:summary="@string/pref_description_dark_mode"
             android:title="@string/pref_title_dark_mode" />
 
+        <!-- KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 10, commit 8): a key of its own, on by
+             default. The one before, start_on_boot, held Off in everyone who opened Settings once: the page wrote its
+             default there, so a choice of a person cannot be told from it, and it is not read any more. -->
         <SwitchPreference
-            android:defaultValue="false"
-            android:key="start_on_boot"
-            android:summary="@string/air_pref_start_after_restart_summary"
+            android:defaultValue="true"
+            android:key="start_after_restart"
+            android:summary="@string/air_pref_start_after_restart_online"
             android:title="@string/air_pref_start_after_restart_title" />
 
         <!-- KHANDAQ (task 19C, SYS-04): asks again for the battery exemption the first start asks for once. -->

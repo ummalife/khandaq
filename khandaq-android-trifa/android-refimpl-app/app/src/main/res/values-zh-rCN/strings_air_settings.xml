@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">通话视频</string>
     <string name="air_pref_section_system">系统</string>
     <string name="air_pref_ok">确定</string>
-    <string name="air_pref_boot_title">重启后启动</string>
-    <string name="air_pref_boot_message">Android 10 及更高版本不允许应用在手机重启后自行打开，因此这个开关在这部手机上不起作用。重启后请打开一次 Khandaq 以保持在线。</string>
     <!-- The command line (E3, stage 3b): Paste ID and joining a group by its key or link -->
     <string name="air_cmd_paste_id">粘贴 ID</string>
     <string name="air_cmd_paste_none">剪贴板中没有 ID 或群组密钥</string>
@@ -120,7 +118,7 @@
     <string name="air_own_nodes_delete_last_question">删除你的最后一个节点？Khandaq 将改回使用内置节点。</string>
     <string name="air_own_nodes_none_answers">你的节点都没有响应，而 Khandaq 只使用它们。请检查节点，或关闭“只用我的节点”。</string>
     <string name="air_pref_start_after_restart_title">手机重启后启动</string>
-    <string name="air_pref_start_after_restart_summary">在 Android 9 及更早版本上，手机重启后会打开 Khandaq。Android 10 及更高版本不允许这样做：重启后请打开一次 Khandaq。</string>
+    <string name="air_pref_start_after_restart_online">手机重启并解锁后，Khandaq 会自动重新上线。</string>
     <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
     <string name="air_pref_background_work">后台运行</string>
     <string name="air_pref_background_work_on">已允许：新消息会立即送达。</string>

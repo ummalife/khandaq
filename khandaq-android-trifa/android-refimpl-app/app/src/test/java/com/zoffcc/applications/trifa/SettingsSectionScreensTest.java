@@ -314,7 +314,7 @@ public class SettingsSectionScreensTest
         }
         assertTrue(String.valueOf(keys), keys > 30);
         assertEquals(SettingsSection.STARTUP, SettingsActivity.GeneralPreferenceFragment.sectionOf("background_work"));
-        assertEquals(SettingsSection.STARTUP, SettingsActivity.GeneralPreferenceFragment.sectionOf("start_on_boot"));
+        assertEquals(SettingsSection.STARTUP, SettingsActivity.GeneralPreferenceFragment.sectionOf(StartGate.PREF_SWITCH));
         assertEquals(SettingsSection.CHATS,
                      SettingsActivity.GeneralPreferenceFragment.sectionOf("conference_show_system_messages"));
         assertEquals(SettingsSection.DATA_AND_STORAGE,

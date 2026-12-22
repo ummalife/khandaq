@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Zəngdə video</string>
     <string name="air_pref_section_system">Sistem</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Telefon yenidən başladıqdan sonra işə düşmə</string>
-    <string name="air_pref_boot_message">Android 10 və daha yeni versiyalar telefon yenidən başladıqdan sonra tətbiqin özünü açmasına icazə vermir, ona görə bu telefonda bu ayar heç nəyi dəyişmir. Telefon yenidən başladıqdan sonra onlayn olmaq üçün Khandaq-ı bir dəfə açın.</string>
     <string name="air_cmd_paste_id">ID-ni yapışdır</string>
     <string name="air_cmd_paste_none">Mübadilə buferində ID və ya qrup açarı yoxdur</string>
     <string name="air_cmd_join_group">Bu açarla qrupa qoşul</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Son qovşağınız silinsin? Khandaq daxili qovşaqlara qayıdır.</string>
     <string name="air_own_nodes_none_answers">Qovşaqlarınızın heç biri cavab vermir, Khandaq isə yalnız onlardan istifadə edir. Qovşaqları yoxlayın və ya «Yalnız mənim qovşaqlarım» ayarını söndürün.</string>
     <string name="air_pref_start_after_restart_title">Telefon yenidən başladıqdan sonra işə sal</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 və daha köhnə versiyalarda telefon yenidən başladıqdan sonra Khandaq-ı açır. Android 10 və daha yeni versiyalar buna icazə vermir: telefon yenidən başladıqdan sonra Khandaq-ı bir dəfə açın.</string>
+    <string name="air_pref_start_after_restart_online">Telefon yenidən başladıqdan və kilidini açdıqdan sonra Khandaq özü yenidən onlayn olur.</string>
     <string name="air_pref_background_work">Fonda işləmə</string>
     <string name="air_pref_background_work_on">İcazə verilib: yeni mesajlar dərhal gəlir.</string>
     <string name="air_pref_background_work_off">Android batareyaya qənaət üçün Khandaq-ı dayandıra bilər, bu zaman yeni mesajlar gec gəlir.</string>

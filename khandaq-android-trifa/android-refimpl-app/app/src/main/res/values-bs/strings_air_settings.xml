@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video u pozivima</string>
     <string name="air_pref_section_system">Sistem</string>
     <string name="air_pref_ok">U redu</string>
-    <string name="air_pref_boot_title">Pokretanje nakon ponovnog pokretanja telefona</string>
-    <string name="air_pref_boot_message">Android 10 i noviji ne dozvoljavaju aplikaciji da se sama otvori nakon ponovnog pokretanja telefona, pa na ovom telefonu prekidač ništa ne mijenja. Nakon ponovnog pokretanja jednom otvorite Khandaq da biste bili na mreži.</string>
     <string name="air_cmd_paste_id">Zalijepi ID</string>
     <string name="air_cmd_paste_none">U međuspremniku nema ID-a ni ključa grupe</string>
     <string name="air_cmd_join_group">Pridruži se grupi s ovim ključem</string>
@@ -118,7 +116,7 @@
     <string name="air_own_nodes_delete_last_question">Izbrisati vaš posljednji čvor? Khandaq se vraća na ugrađene čvorove.</string>
     <string name="air_own_nodes_none_answers">Nijedan od vaših čvorova ne odgovara, a Khandaq koristi samo njih. Provjerite čvorove ili isključite „Samo moji čvorovi“.</string>
     <string name="air_pref_start_after_restart_title">Pokreni nakon ponovnog pokretanja</string>
-    <string name="air_pref_start_after_restart_summary">Otvara Khandaq nakon ponovnog pokretanja telefona, na Androidu 9 i starijem. Android 10 i noviji to ne dozvoljavaju: nakon ponovnog pokretanja jednom otvorite Khandaq.</string>
+    <string name="air_pref_start_after_restart_online">Nakon ponovnog pokretanja telefona i kada ga otključate, Khandaq je sam ponovo na mreži.</string>
     <string name="air_pref_background_work">Rad u pozadini</string>
     <string name="air_pref_background_work_on">Dozvoljeno: nove poruke stižu odmah.</string>
     <string name="air_pref_background_work_off">Android može pauzirati Khandaq radi uštede baterije, i tada nove poruke stižu kasnije.</string>

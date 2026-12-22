@@ -42,6 +42,7 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -87,6 +88,9 @@ import static org.robolectric.Shadows.shadowOf;
  * same tests run on both sides of commit 6, and five of them say what it changed: a service the system made no longer
  * keeps the screen from starting Tox; a second start before the service is up, or many at once, start one core; two
  * opens at once are one, and one with another key opens after the one under way.
+ *
+ * <p>Commit 8 (section 6): the start by itself opens the profile too, before any screen; the person's open with the
+ * same key takes what it opened, under way or done, and a log out ends that.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class,
@@ -443,8 +447,8 @@ public class OneStartTest
     }
 
     /**
-     * An open with another key, or for the other kind of start, does not take what the one under way found: it opens
-     * after it, never beside it.
+     * An open with another key does not take what the one under way found: it opens after it, never beside it. One with
+     * the same key takes it, whichever kind of start each is: before commit 8 one for the other kind opened after it.
      */
     @Test
     public void an_open_with_another_key_opens_after_the_one_under_way() throws Exception
@@ -476,9 +480,8 @@ public class OneStartTest
             letGo.countDown();
             assertEquals(KEY, first.get(WAIT_S, TimeUnit.SECONDS).key);
             assertEquals(OTHER_KEY, other.get(WAIT_S, TimeUnit.SECONDS).key);
-            assertNotSame(first.get(), byItself.get(WAIT_S, TimeUnit.SECONDS));
-            assertEquals("opens", 3, keys.size());
-            assertEquals(KEY, keys.get(0));
+            assertSame("the same key by itself", first.get(), byItself.get(WAIT_S, TimeUnit.SECONDS));
+            assertEquals("opens", Arrays.asList(KEY, OTHER_KEY), keys);
             assertEquals("opens at once", 1, most.get());
         }
         finally
@@ -486,6 +489,53 @@ public class OneStartTest
             letGo.countDown();
             stop(three);
         }
+    }
+
+    /**
+     * The start by itself opened the profile before the person signed in: their open with its key takes it while the
+     * database is open. Their own open of the database after it, another key, the database closed or a log out
+     * (ToxStart.stopped) open again.
+     */
+    @Test
+    public void the_open_by_itself_is_taken_by_the_person_while_it_stands() throws Exception
+    {
+        final AtomicInteger opens = new AtomicInteger();
+        ProfileStore.opener = (path, key) -> {
+            opens.incrementAndGet();
+            TrifaToxService.orma = new com.zoffcc.applications.sorm.InMemoryOrma();
+        };
+        standInStore();
+        final ExecutorService other = Executors.newSingleThreadExecutor();
+        try
+        {
+            final ProfileStore.Opened alone = open(other, KEY, false);
+            assertSame(alone, open(other, KEY, true));
+            assertEquals("the database opened", 1, opens.get());
+            assertNotSame(alone, open(other, OTHER_KEY, true));
+            assertEquals(2, opens.get());
+            open(other, KEY, true);
+            assertEquals("after the person's own open", 3, opens.get());
+
+            final ProfileStore.Opened again = open(other, KEY, false);
+            TrifaToxService.orma = null;
+            assertNotSame("the database closed", again, open(other, KEY, true));
+            assertEquals(5, opens.get());
+
+            final ProfileStore.Opened before = open(other, KEY, false);
+            giveBack();
+            assertNotSame("after a log out", before, open(other, KEY, true));
+            assertEquals(7, opens.get());
+        }
+        finally
+        {
+            stop(other);
+        }
+    }
+
+    private ProfileStore.Opened open(final ExecutorService thread, final String key, final boolean byPerson)
+        throws Exception
+    {
+        return thread.submit(() -> ProfileStore.open(app, key, byPerson)).get(WAIT_S, TimeUnit.SECONDS);
     }
 
     @Test
@@ -783,7 +833,7 @@ public class OneStartTest
                             StandardCharsets.UTF_8));
     }
 
-    private static void standInStore()
+    static void standInStore()
     {
         ProfileStore.appearance = new ProfileAppearance.Store()
         {

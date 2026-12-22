@@ -32,6 +32,7 @@ import android.widget.TextView;
 import org.khandaq.messenger.R;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -393,6 +394,10 @@ public class StartMainActivityWrapper extends KqActivity
             final Intent lock = new Intent(this, PinActivity.class);
             lock.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_UNLOCK);
             AppLockHelper.markGateRaised();
+            if (target == CheckPasswordActivity.class)
+            {
+                startUnderLock(this);
+            }
             // Only the last of them is made now; the screen under the lock is made when the lock finishes.
             startActivities(new Intent[]{screen, lock});
         }
@@ -401,6 +406,29 @@ public class StartMainActivityWrapper extends KqActivity
             startActivity(screen);
         }
         finish();
+    }
+
+    /**
+     * KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, item 3 of commit 8): the sign-in page waits under
+     * the PIN, and Tox starts by itself meanwhile, as after a restart, where the gate lets it (rows 1 to 11; the switch
+     * and the days unused are the person's start's, who opened the app). Once, until Tox runs again: a start under the
+     * lock that brought no Tox is not tried again at each opening (StartGate.triedUnderLock). Main thread; nothing of it
+     * keeps the PIN page from coming.
+     */
+    static void startUnderLock(@NonNull final Context context)
+    {
+        try
+        {
+            if (!StartGate.triedUnderLock(context)
+                && StartGate.row(StartGate.read(context, ToxStart.Why.UNDER_LOCK)) == StartGate.Row.START)
+            {
+                ToxStart.ask(context, ToxStart.Why.UNDER_LOCK);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "startUnderLock:EE:" + e.getClass().getSimpleName());
+        }
     }
 
     /**

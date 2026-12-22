@@ -16,15 +16,15 @@ because a matrix with no owner is a list, not an accountability.
 | `CAMERA` | all | Video calls; scanning a Tox ID QR code | `CallActivity`, QR scanner |
 | `RECORD_AUDIO` | all | Audio/video calls; voice messages | `CallActivity`, voice recorder |
 | `MODIFY_AUDIO_SETTINGS` | all | Speaker/earpiece routing during a call | `HeadsetStateReceiver` |
-| `WAKE_LOCK` | all | Keeping the CPU up for the duration of a call | Tox service |
+| `WAKE_LOCK` | all | Keeping the CPU up for the duration of a call; while the bytes of a file move, until 20 s after the last (task 14); for one wake, a wake push or the service's alarm, 20 s, and for a new push token, 10 s (`EXTERN_RECV` holds 10 s too, but nothing in the app sends it); while Khandaq starts by itself after an update or a restart, until it is online, 3 minutes at most (SYS-03) | Tox service, `TransferWakeLock`, `WakeupAlarmReceiver`, `MyTokenReceiver`, `MyExternReceiver`, `StartWakeLock` |
 | `BLUETOOTH` | ≤ 30 | Detecting a connected headset during a call | `HeadsetStateReceiver` |
 | `BLUETOOTH_CONNECT` | 31+ | Same, under the API-31 permission split | `HeadsetStateReceiver` |
 | `USE_FULL_SCREEN_INTENT` | all | Ringing an incoming call over the lock screen | `HelperNotification` |
-| `FOREGROUND_SERVICE` | all | The Tox connection is a foreground service | `ToxService` |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | 34+ | Type declaration required from API 34 | `ToxService` |
+| `FOREGROUND_SERVICE` | all | The Tox connection is a foreground service | `TrifaToxService` |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | 34+ | Type declaration required from API 34 | `TrifaToxService` |
 | `FOREGROUND_SERVICE_MICROPHONE` | 34+ | A call keeps its microphone when the app goes to the background: the call's service is a `microphone` service as well (the type from API 30, its permission from API 34) | `CallAudioService` |
-| `RECEIVE_BOOT_COMPLETED` | all | After a restart of the phone: opening Khandaq (Android 8 and 9, with Start after a restart on), else a notification that asks to open it (SYS-03) | `BootReceiver` |
-| `SCHEDULE_EXACT_ALARM` | all | DHT keepalive/re-bootstrap | `ToxService` alarm |
+| `RECEIVE_BOOT_COMPLETED` | all | After a restart of the phone: Khandaq starts by itself, with no screen, while Start after a restart is on and nothing needs the person; else a notification that asks to open it (SYS-03) | `BootReceiver` |
+| `SCHEDULE_EXACT_ALARM` | all | DHT keepalive/re-bootstrap | `TrifaToxService` alarm |
 | `POST_NOTIFICATIONS` | 33+ | Message and call notifications: asked once on the device, never again after a refusal; Settings > Notifications > Allow notifications is the way back (PARITY NOT-10) | `NotificationPermission`, from `MainActivity` and `SettingsTabFragment` |
 | `ACCESS_FINE_LOCATION` | all | "Share my location" as a chat message | `ShareLocationHelper` |
 | `ACCESS_COARSE_LOCATION` | all | Same, when the user grants only approximate | `ShareLocationHelper` |

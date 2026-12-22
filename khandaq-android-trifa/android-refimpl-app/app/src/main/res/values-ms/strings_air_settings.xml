@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video panggilan</string>
     <string name="air_pref_section_system">Sistem</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Bermula selepas but semula</string>
-    <string name="air_pref_boot_message">Android 10 dan lebih baharu tidak membenarkan aplikasi membuka dirinya sendiri selepas telefon dimulakan semula, jadi pada telefon ini suis tidak mengubah apa-apa. Selepas dimulakan semula, buka Khandaq sekali untuk berada dalam talian.</string>
     <string name="air_cmd_paste_id">Tampal ID</string>
     <string name="air_cmd_paste_none">Papan keratan tidak mengandungi ID atau kunci kumpulan</string>
     <string name="air_cmd_join_group">Sertai kumpulan dengan kunci ini</string>
@@ -116,7 +114,7 @@
     <string name="air_own_nodes_delete_last_question">Padam nod terakhir anda? Khandaq kembali kepada nod terbina dalam.</string>
     <string name="air_own_nodes_none_answers">Tiada nod anda yang memberi respons, dan Khandaq hanya menggunakan nod itu. Semak nod atau matikan “Nod saya sahaja”.</string>
     <string name="air_pref_start_after_restart_title">Mula selepas but semula</string>
-    <string name="air_pref_start_after_restart_summary">Membuka Khandaq selepas telefon dimulakan semula, pada Android 9 dan lebih awal. Android 10 dan lebih baharu tidak membenarkannya: buka Khandaq sekali selepas dimulakan semula.</string>
+    <string name="air_pref_start_after_restart_online">Selepas telefon dimulakan semula dan anda membuka kuncinya, Khandaq kembali dalam talian dengan sendirinya.</string>
     <string name="air_pref_background_work">Berfungsi di latar belakang</string>
     <string name="air_pref_background_work_on">Dibenarkan: mesej baharu diterima serta-merta.</string>
     <string name="air_pref_background_work_off">Android mungkin menjeda Khandaq untuk menjimatkan bateri, dan mesej baharu kemudian diterima lewat.</string>

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Muuqaalka wicitaanka</string>
     <string name="air_pref_section_system">Nidaamka</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Kicinta dib u bilaabidda kadib</string>
-    <string name="air_pref_boot_message">Android 10 iyo wixii ka dambeeya uma oggola app inuu iskiis u furmo marka taleefanku dib u kaco, sidaa darteed taleefankan doorashadani waxba ma beddesho. Dib u kicinta kadib, hal mar fur Khandaq si aad khadka ugu jirto.</string>
     <string name="air_cmd_paste_id">Dheji ID</string>
     <string name="air_cmd_paste_none">Wixii aad koobiyeysay kuma jiro ID ama furaha koox</string>
     <string name="air_cmd_join_group">Ku biir kooxda furahan</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Ma tirtirtaa node-kaaga ugu dambeeya? Khandaq wuxuu ku noqonayaa node-yada app-ka ku jira.</string>
     <string name="air_own_nodes_none_answers">Node-yadaada midkoodna ma jawaabo, iyadoo Khandaq uu isticmaalo iyaga oo keliya. Hubi node-yada ama dami “Node-yadayda oo keliya”.</string>
     <string name="air_pref_start_after_restart_title">Bilow marka taleefanku dib u kaco</string>
-    <string name="air_pref_start_after_restart_summary">Wuxuu furaa Khandaq marka taleefanku dib u kaco, Android 9 iyo wixii ka horreeyay. Android 10 iyo wixii ka dambeeya uma oggola: hal mar fur Khandaq dib u kicinta kadib.</string>
+    <string name="air_pref_start_after_restart_online">Marka taleefanku dib u kaco oo aad furto, Khandaq iskiis ayuu mar kale khadka ugu soo noqdaa.</string>
     <string name="air_pref_background_work">Ka shaqee gadaasha</string>
     <string name="air_pref_background_work_on">Waa la oggol yahay: fariimaha cusub isla markiiba way yimaadaan.</string>
     <string name="air_pref_background_work_off">Android wuxuu hakad gelin karaa Khandaq si uu u badbaadiyo batteriga, fariimaha cusubna markaas way soo daahaan.</string>

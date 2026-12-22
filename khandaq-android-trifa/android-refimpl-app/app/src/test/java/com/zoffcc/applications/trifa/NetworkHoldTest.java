@@ -164,9 +164,11 @@ public class NetworkHoldTest
         assertTrue(main.contains("SocksProxy.load(settings);if(PREF__orbot_enabled){"));
         final String begin = "finalNetworkHold.Startstart=NetworkHold.begin(PREF__own_proxy_fault,"
                              + "PREF__orbot_enabled_to_int,proxy_host,proxy_port,PREF__udp_enabled,"
-                             + "PREF__local_discovery_enabled_to_int);init_tox_with_heal(start.udp,start.lan,"
-                             + "start.proxy,start.host,start.port,";
-        assertEquals("both places that start Tox", 2, count(main, begin));
+                             + "PREF__local_discovery_enabled_to_int);";
+        final String init = "init_tox_with_heal(start.udp,start.lan,start.proxy,start.host,start.port,";
+        // KHANDAQ (SYS-03, commit 8): the thread of the start keeps what the init brought (loaded).
+        assertEquals("both places that start Tox", 2,
+                     count(main, begin + init) + count(main, begin + "loaded=" + init));
         assertEquals("and no other", 2, count(main, "init_tox_with_heal(start."));
         assertEquals("the two and the method itself", 3, count(main, "init_tox_with_heal("));
         assertEquals(1, count(main, "privatestaticbooleaninit_tox_with_heal("));

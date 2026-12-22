@@ -79,14 +79,14 @@ public class BackgroundWorkRowTest
     public void advanced_system_holds_the_row_after_start_after_a_restart()
     {
         final String prefs = flat(read(SettingsParitySource.RES + "xml/pref_general.xml"));
-        final int boot = prefs.indexOf("android:key=\"start_on_boot\"");
+        final int boot = prefs.indexOf("android:key=\"start_after_restart\"");
         final int row = prefs.indexOf("<Preference android:key=\"background_work\" android:persistent=\"false\" "
                                       + "android:summary=\"@string/air_pref_background_work_off\" "
                                       + "android:title=\"@string/air_pref_background_work\" />");
         assertTrue(boot > 0 && row > boot);
 
         final String settings = java("SettingsActivity.java");
-        assertTrue(settings.contains("{\"start_on_boot\", BACKGROUND_WORK_KEY}};"));
+        assertTrue(settings.contains("{StartGate.PREF_SWITCH, BACKGROUND_WORK_KEY}};"));
         assertTrue(settings.contains("private static final String BACKGROUND_WORK_KEY = \"background_work\";"));
         assertTrue(settings.contains("backgroundWork.setOnPreferenceClickListener(preference -> { "
                                      + "final Activity activity = getActivity(); if (activity != null) "
@@ -105,7 +105,7 @@ public class BackgroundWorkRowTest
     public void what_android_allows_stands_under_the_card_of_startup()
     {
         assertTrue(SettingsActivity.GeneralPreferenceFragment.lineUnderCard("background_work"));
-        assertFalse(SettingsActivity.GeneralPreferenceFragment.lineUnderCard("start_on_boot"));
+        assertFalse(SettingsActivity.GeneralPreferenceFragment.lineUnderCard(StartGate.PREF_SWITCH));
         final String settings = java("SettingsActivity.java");
         assertTrue(body(settings, "private void buildAirRows()").contains(
                 "else if (lineUnderCard(key)) { addPlateWithLine(column, title, rows, preference); rows.clear(); "

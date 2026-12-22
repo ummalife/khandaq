@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Vidéo des appels</string>
     <string name="air_pref_section_system">Système</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Démarrage après un redémarrage</string>
-    <string name="air_pref_boot_message">Android 10 et versions ultérieures ne permettent pas à une application de s’ouvrir d’elle-même après le redémarrage du téléphone : sur ce téléphone, l’interrupteur ne change donc rien. Après un redémarrage, ouvrez Khandaq une fois pour être en ligne.</string>
     <string name="air_cmd_paste_id">Coller l’ID</string>
     <string name="air_cmd_paste_none">Le presse-papiers ne contient ni ID ni clé de groupe</string>
     <string name="air_cmd_join_group">Rejoindre le groupe avec cette clé</string>
@@ -118,7 +116,7 @@
     <string name="air_own_nodes_delete_last_question">Supprimer votre dernier nœud ? Khandaq revient aux nœuds intégrés.</string>
     <string name="air_own_nodes_none_answers">Aucun de vos nœuds ne répond, et Khandaq n’utilise qu’eux. Vérifiez les nœuds ou désactivez « Mes nœuds uniquement ».</string>
     <string name="air_pref_start_after_restart_title">Démarrer après un redémarrage</string>
-    <string name="air_pref_start_after_restart_summary">Ouvre Khandaq après le redémarrage du téléphone, sur Android 9 et versions antérieures. Android 10 et versions ultérieures ne le permettent pas : ouvrez Khandaq une fois après un redémarrage.</string>
+    <string name="air_pref_start_after_restart_online">Une fois le téléphone redémarré et déverrouillé, Khandaq est de nouveau en ligne tout seul.</string>
     <string name="air_pref_background_work">Fonctionnement en arrière-plan</string>
     <string name="air_pref_background_work_on">Autorisé : les nouveaux messages arrivent immédiatement.</string>
     <string name="air_pref_background_work_off">Android peut mettre Khandaq en pause pour économiser la batterie, et les nouveaux messages arrivent alors plus tard.</string>

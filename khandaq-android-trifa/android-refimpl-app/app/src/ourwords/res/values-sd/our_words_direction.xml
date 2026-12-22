@@ -68,7 +68,6 @@
     <string name="air_lock_forgot_title">‏PIN کانسواءِ کوليو</string>
     <string name="air_lock_section_note">‏Khandaq کلڻ وقت، جڏهن اوهان ان کي تالو لڳايو ۽ هيٺ ڏنل وقت کان پوءِ، PIN يا پاسورڊ گھري ٿو.</string>
     <string name="air_lock_erase_failed">‏Khandaq ميٽڻ شروع نه ڪري سگھيو. ٻيهر ڪوشش ڪريو.</string>
-    <string name="air_pref_boot_message">‏Android 10 ۽ ان کان پوءِ وارا ورزن ڪنهن ايپ کي فون ٻيهر شروع ٿيڻ کان پوءِ پاڻ کلڻ نٿا ڏين، تنهنڪري هن فون تي هي سوئچ ڪجھ به نٿو بدلائي. ٻيهر شروع ٿيڻ کان پوءِ، آن لائين ٿيڻ لاءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string name="air_cmd_paste_id">‏ID پيسٽ ڪريو</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سڌو ڪنيڪٽ ٿئي ٿو، ڪڏهن به وچولي ذريعي نه، تنهنڪري سڌا رستا بند ڪندڙ نيٽ ورڪن تي رابطن تائين پهچ نه ٿيندي. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
     <string name="air_pref_udp_title">‏UDP استعمال ڪريو</string>
@@ -85,7 +84,6 @@
     <string name="air_own_nodes_tcp_port">‏TCP پورٽ</string>
     <string name="air_own_nodes_bad_address">‏IP ايڊريس يا نالو لکو، جھڙوڪ 203.0.113.5 يا node.example.org.</string>
     <string name="air_own_nodes_state_udp">‏UDP لاءِ استعمال ٿئي ٿو</string>
-    <string name="air_pref_start_after_restart_summary">‏Android 9 ۽ ان کان اڳ تي، فون ٻيهر شروع ٿيڻ کان پوءِ Khandaq کولي ٿو. Android 10 ۽ ان کان پوءِ ان جي اجازت نٿا ڏين: ٻيهر شروع ٿيڻ کان پوءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string-array name="air_pref_resolution_entries">
         <item>معياري</item>
         <item>‏HD</item>

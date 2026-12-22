@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video de las llamadas</string>
     <string name="air_pref_section_system">Sistema</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Inicio tras un reinicio</string>
-    <string name="air_pref_boot_message">Android 10 y posteriores no permiten que una app se abra sola después de reiniciar el teléfono, así que en este teléfono el interruptor no cambia nada. Después de un reinicio, abre Khandaq una vez para estar en línea.</string>
     <string name="air_cmd_paste_id">Pegar ID</string>
     <string name="air_cmd_paste_none">El portapapeles no contiene ningún ID ni clave de grupo</string>
     <string name="air_cmd_join_group">Unirse al grupo con esta clave</string>
@@ -118,7 +116,7 @@
     <string name="air_own_nodes_delete_last_question">¿Eliminar tu último nodo? Khandaq vuelve a los nodos integrados.</string>
     <string name="air_own_nodes_none_answers">Ninguno de tus nodos responde y Khandaq solo usa esos. Comprueba los nodos o desactiva «Solo mis nodos».</string>
     <string name="air_pref_start_after_restart_title">Iniciar tras un reinicio</string>
-    <string name="air_pref_start_after_restart_summary">Abre Khandaq después de reiniciar el teléfono, en Android 9 y anteriores. Android 10 y posteriores no lo permiten: abre Khandaq una vez después de reiniciar.</string>
+    <string name="air_pref_start_after_restart_online">Después de reiniciar el teléfono y desbloquearlo, Khandaq vuelve a estar en línea por sí solo.</string>
     <string name="air_pref_background_work">Funcionar en segundo plano</string>
     <string name="air_pref_background_work_on">Permitido: los mensajes nuevos llegan al momento.</string>
     <string name="air_pref_background_work_off">Android puede pausar Khandaq para ahorrar batería y, entonces, los mensajes nuevos llegan más tarde.</string>

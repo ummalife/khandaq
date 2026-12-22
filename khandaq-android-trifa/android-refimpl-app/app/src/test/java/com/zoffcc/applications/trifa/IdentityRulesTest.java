@@ -48,6 +48,11 @@ import static org.junit.Assert.assertTrue;
  * does not open gives no Tox. The start is called as it stands, through reflection: an instance method of the main
  * screen before commit 5 and a static one after it, with the screen as its context and as the instance of the two
  * native methods, as the screen's own callers pass them. So the very same tests run on both sides of the move.
+ *
+ * <p>Commit 8 (section 6): a start by itself, with no screen (ToxStart), runs the same rules with one difference: what
+ * only a person's start may do it leaves to that start. It makes no key pair, brings no copy set aside back, counts no
+ * start without the profile and moves no anchor for an import; it stops, and the person is asked (StartGate). Each case
+ * above is held for it too, as {@link #byItself()}.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class,
@@ -268,12 +273,192 @@ public class IdentityRulesTest
         assertTrue(MainActivity.identity_load_blocked);
     }
 
+    // ---- the start by itself (commit 8) ----
+
+    @Test
+    public void by_itself_only_the_anchor_left_is_left_to_the_person_and_not_counted() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+
+        assertFalse(byItself());
+        assertEquals("no Tox at all, so no new key pair", 0, FakeCore.tries.size());
+        assertTrue("the session may write nothing", MainActivity.identity_load_blocked);
+        assertEquals("a start without the profile counted", 0, prefs.getInt(BLOCKS, 0));
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(save.exists());
+        assertNull("the core holds nothing", MainActivity.get_my_toxid());
+    }
+
+    @Test
+    public void by_itself_a_save_cut_short_stays_as_it_is_and_is_not_counted() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        Files.write(save.toPath(), new byte[31]);
+
+        assertFalse(byItself());
+        assertEquals(0, FakeCore.tries.size());
+        assertTrue(MainActivity.identity_load_blocked);
+        assertEquals(31, save.length());
+        assertEquals(0, prefs.getInt(BLOCKS, 0));
+    }
+
+    /** However many starts by itself come, only the person's own count toward the tenth that takes the anchor away. */
+    @Test
+    public void by_itself_no_start_counts_toward_the_tenth() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        for (int i = 1; i <= 12; i++)
+        {
+            assertFalse("start by itself " + i, byItself());
+        }
+        assertEquals(0, prefs.getInt(BLOCKS, 0));
+        for (int i = 1; i <= 9; i++)
+        {
+            assertFalse("start " + i, start());
+            assertFalse("start by itself after " + i, byItself());
+            assertEquals(i, prefs.getInt(BLOCKS, 0));
+        }
+        assertEquals(0, FakeCore.tries.size());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    @Test
+    public void by_itself_the_save_it_opens_under_the_key_of_now_becomes_the_anchor() throws Exception
+    {
+        write(save, KEY_NOW, OURS);
+
+        assertTrue(byItself());
+        assertEquals(Arrays.asList(pass(KEY_NOW)), FakeCore.tries);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertFalse(MainActivity.identity_load_blocked);
+        assertEquals(0, FakeCore.resaves.size());
+        assertEquals(184, (int) FakeCore.packets.get(0));
+    }
+
+    @Test
+    public void by_itself_the_anchor_in_small_letters_is_the_same_identity() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS.toLowerCase(Locale.ROOT)).commit();
+        write(save, KEY_NOW, OURS);
+
+        assertTrue(byItself());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    /** The core holds the identity it refused: the person's start goes on with it (ToxStart, End.REFUSED). */
+    @Test
+    public void by_itself_a_save_of_another_identity_is_refused_and_the_core_keeps_it() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        write(save, KEY_NOW, THEIRS);
+        final byte[] before = Files.readAllBytes(save.toPath());
+
+        assertFalse(byItself());
+        assertTrue(MainActivity.identity_load_blocked);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertTrue(FakeCore.packets.isEmpty());
+        assertArrayEquals(before, Files.readAllBytes(save.toPath()));
+        assertNotNull("the core holds the refused one", MainActivity.get_my_toxid());
+        assertEquals(0, prefs.getInt(BLOCKS, 0));
+    }
+
+    @Test
+    public void by_itself_a_save_under_the_key_of_before_is_written_again_under_the_key_of_now() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = KEY_BEFORE;
+        write(save, KEY_BEFORE, OURS);
+
+        assertTrue(byItself());
+        assertEquals(Arrays.asList(pass(KEY_NOW), pass(KEY_BEFORE)), FakeCore.tries);
+        assertEquals(Arrays.asList(pass(KEY_NOW)), FakeCore.resaves);
+        assertEquals(pass(KEY_NOW), read(save)[0]);
+        assertFalse(MainActivity.identity_load_blocked);
+    }
+
+    @Test
+    public void by_itself_the_key_of_before_opening_another_identity_writes_nothing_again() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = KEY_BEFORE;
+        write(save, KEY_BEFORE, THEIRS);
+
+        assertFalse(byItself());
+        assertTrue(FakeCore.resaves.isEmpty());
+        assertEquals(pass(KEY_BEFORE), read(save)[0]);
+        assertTrue(MainActivity.identity_load_blocked);
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+    }
+
+    @Test
+    public void by_itself_a_save_no_key_opens_is_kept_and_no_key_pair_is_made() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        write(save, "a key this phone never had", OURS);
+        final byte[] before = Files.readAllBytes(save.toPath());
+
+        assertFalse(byItself());
+        assertEquals(0, FakeCore.minted);
+        assertArrayEquals(before, Files.readAllBytes(save.toPath()));
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertNull(MainActivity.get_my_toxid());
+    }
+
+    /** A copy set aside is the person's to bring back: their start does, as before, and none by itself. */
+    @Test
+    public void by_itself_no_copy_set_aside_comes_back() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).commit();
+        final File newer = new File(folder.getRoot(), "savedata.tox.broken.1700000000000");
+        write(newer, KEY_NOW, OURS);
+        final byte[] kept = Files.readAllBytes(newer.toPath());
+
+        assertFalse(byItself());
+        assertFalse("brought back", save.exists());
+        assertArrayEquals(kept, Files.readAllBytes(newer.toPath()));
+        assertEquals(0, FakeCore.tries.size());
+        assertEquals(0, FakeCore.minted);
+        assertEquals(0, prefs.getInt(BLOCKS, 0));
+
+        assertTrue("the person's start", start());
+        assertEquals(OURS, read(save)[1]);
+    }
+
+    /** The import's start is the person's: one by itself moves no anchor and leaves the mark for it. */
+    @Test
+    public void by_itself_an_import_moves_no_anchor() throws Exception
+    {
+        prefs.edit().putString(ANCHOR, OURS).putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true).commit();
+        write(save, KEY_NOW, THEIRS);
+
+        assertFalse(byItself());
+        assertEquals(OURS, prefs.getString(ANCHOR, ""));
+        assertTrue(prefs.getBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, false));
+        assertTrue(MainActivity.identity_load_blocked);
+
+        MainActivity.identity_load_blocked = false;
+        assertTrue("the person's start", start());
+        assertEquals(THEIRS, prefs.getString(ANCHOR, ""));
+        assertFalse(prefs.contains(MainActivity.PREF_IDENTITY_REANCHOR_ONCE));
+    }
+
+    private boolean start() throws Exception
+    {
+        return start(true);
+    }
+
+    /** A start by itself (commit 8); before it there was none, and the start always ran as a person's. */
+    private boolean byItself() throws Exception
+    {
+        return start(false);
+    }
+
     /**
      * One start as it stands: init_tox_with_heal with the switches of a start with UDP and the local network, given the
      * screen wherever it takes a context or the instance of the native methods, on the screen when it is a method of
-     * one.
+     * one; {@code byPerson} where it takes whether the start is a person's.
      */
-    private boolean start() throws Exception
+    private boolean start(final boolean byPerson) throws Exception
     {
         Method heal = null;
         for (final Method m : MainActivity.class.getDeclaredMethods())
@@ -290,11 +475,21 @@ public class IdentityRulesTest
         final Class<?>[] types = heal.getParameterTypes();
         final Object[] args = new Object[types.length];
         int next = 0;
+        boolean told = false;
         for (int i = 0; i < types.length; i++)
         {
-            args[i] = types[i].isInstance(screen) ? screen : switches[next++];
+            if (types[i] == boolean.class)
+            {
+                args[i] = byPerson;
+                told = true;
+            }
+            else
+            {
+                args[i] = types[i].isInstance(screen) ? screen : switches[next++];
+            }
         }
         assertEquals("the switches as before", switches.length, next);
+        assertTrue("the start cannot be told it is one by itself", byPerson || told);
         return (Boolean) heal.invoke(Modifier.isStatic(heal.getModifiers()) ? null : screen, args);
     }
 

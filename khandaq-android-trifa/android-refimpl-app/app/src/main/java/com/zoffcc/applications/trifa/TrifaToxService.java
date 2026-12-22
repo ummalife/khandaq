@@ -239,6 +239,12 @@ public class TrifaToxService extends Service
         // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, commit 6): the service does not count as the
         // start of Tox (ToxStart.claim), and a second command to it does nothing twice: the notification is made in
         // onCreate, the thread of Tox by the start that took it, the worker by the application.
+        // KHANDAQ (SYS-03, commit 8): but the command of a start by itself (ToxStart.ask) starts Tox with no screen,
+        // once it takes the start. Only the app sends it: the service is not exported.
+        if (intent != null && ToxStart.ACTION_ALONE.equals(intent.getAction()))
+        {
+            ToxStart.alone(this, intent, in_foreground);
+        }
         return START_NOT_STICKY; // START_STICKY;
     }
 
@@ -2070,11 +2076,25 @@ public class TrifaToxService extends Service
         {
             type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         }
-        ServiceCompat.startForeground(this,
-                                      HelperToxNotification.ONGOING_NOTIFICATION_ID,
-                                      notification2,
-                                      type);
+        try
+        {
+            ServiceCompat.startForeground(this,
+                                          HelperToxNotification.ONGOING_NOTIFICATION_ID,
+                                          notification2,
+                                          type);
+            in_foreground = true;
+        }
+        catch (RuntimeException e)
+        {
+            // KHANDAQ (SYS-03, section 7, commit 8): Android 12 and later may refuse the foreground to an app in the
+            // background (ForegroundServiceStartNotAllowedException), 14 and later a type it does not allow. A start by
+            // itself then ends as one that brought no Tox (ToxStart.alone); before, the exception ended the process.
+            HelperGeneric.logI(TAG, "start_me:EE:" + e.getClass().getSimpleName());
+        }
     }
+
+    /** Whether the system took the service into the foreground (start_me). */
+    private boolean in_foreground = false;
 
     /** KHANDAQ (RU 2026-11, C5): the app came to the front; restricted-network passes go at full speed again. */
     static void on_app_foreground()

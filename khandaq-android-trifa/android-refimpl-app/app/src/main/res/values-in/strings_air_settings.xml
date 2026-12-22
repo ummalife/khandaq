@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video panggilan</string>
     <string name="air_pref_section_system">Sistem</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Mulai setelah perangkat dinyalakan ulang</string>
-    <string name="air_pref_boot_message">Android 10 dan yang lebih baru tidak mengizinkan aplikasi terbuka sendiri setelah ponsel dinyalakan ulang, jadi di ponsel ini sakelar ini tidak berpengaruh. Setelah ponsel dinyalakan ulang, buka Khandaq sekali agar online.</string>
     <string name="air_cmd_paste_id">Tempel ID</string>
     <string name="air_cmd_paste_none">Papan klip tidak berisi ID atau kunci grup</string>
     <string name="air_cmd_join_group">Gabung ke grup dengan kunci ini</string>
@@ -116,7 +114,7 @@
     <string name="air_own_nodes_delete_last_question">Hapus node terakhir Anda? Khandaq kembali ke node bawaan.</string>
     <string name="air_own_nodes_none_answers">Tidak ada node Anda yang merespons, dan Khandaq hanya menggunakan node itu. Periksa node atau nonaktifkan “Hanya node saya”.</string>
     <string name="air_pref_start_after_restart_title">Mulai setelah dinyalakan ulang</string>
-    <string name="air_pref_start_after_restart_summary">Membuka Khandaq setelah ponsel dinyalakan ulang, di Android 9 dan versi sebelumnya. Android 10 dan yang lebih baru tidak mengizinkannya: buka Khandaq sekali setelah dinyalakan ulang.</string>
+    <string name="air_pref_start_after_restart_online">Setelah ponsel dinyalakan ulang dan Anda membuka kuncinya, Khandaq kembali online dengan sendirinya.</string>
     <string name="air_pref_background_work">Bekerja di latar belakang</string>
     <string name="air_pref_background_work_on">Diizinkan: pesan baru langsung masuk.</string>
     <string name="air_pref_background_work_off">Android mungkin menjeda Khandaq untuk menghemat baterai, sehingga pesan baru masuk lebih lambat.</string>

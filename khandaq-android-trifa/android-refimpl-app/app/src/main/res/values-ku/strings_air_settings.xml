@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Vîdyoya bangê</string>
     <string name="air_pref_section_system">Pergal</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Destpêkirin piştî destpêkirina ji nû ve ya telefonê</string>
-    <string name="air_pref_boot_message">Android 10 û nûtir nahêlin ku sepanek piştî ku telefon ji nû ve dest pê dike bi serê xwe vebe, ji ber vê li ser vê telefonê ev mîheng tiştekî naguherîne. Piştî destpêkirina ji nû ve, carekê Khandaq vekin da ku serhêl bin.</string>
     <string name="air_cmd_paste_id">ID-yê pêve bikin</string>
     <string name="air_cmd_paste_none">Di panoyê de ID an kilîla komê tune</string>
     <string name="air_cmd_join_group">Bi vê kilîlê tevlî komê bibin</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Girêka xwe ya dawî jê bibin? Khandaq vedigere girêkên sepanê.</string>
     <string name="air_own_nodes_none_answers">Yek ji girêkên we jî bersiv nade, û Khandaq tenê wan bi kar tîne. Girêkan kontrol bikin an «Tenê girêkên min» vemirînin.</string>
     <string name="air_pref_start_after_restart_title">Destpêkirin piştî destpêkirina ji nû ve ya telefonê</string>
-    <string name="air_pref_start_after_restart_summary">Li ser Android 9 û kevntir, piştî ku telefon ji nû ve dest pê dike Khandaq vedike. Android 10 û nûtir destûrê nadin: piştî destpêkirina ji nû ve carekê Khandaq vekin.</string>
+    <string name="air_pref_start_after_restart_online">Piştî ku telefon ji nû ve dest pê dike û hûn kilîta wê vedikin, Khandaq bi serê xwe dîsa serhêl dibe.</string>
     <string name="air_pref_background_work">Xebata di paşxaneyê de</string>
     <string name="air_pref_background_work_on">Destûr heye: peyamên nû yekser tên.</string>
     <string name="air_pref_background_work_off">Dibe ku Android ji bo parastina pîlê Khandaq rawestîne, û wê demê peyamên nû paşê tên.</string>

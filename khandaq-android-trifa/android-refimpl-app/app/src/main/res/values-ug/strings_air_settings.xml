@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">چاقىرىق سىنى</string>
     <string name="air_pref_section_system">سىستېما</string>
     <string name="air_pref_ok">ماقۇل</string>
-    <string name="air_pref_boot_title">قايتا قوزغىتىلغاندىن كېيىن قوزغىلىش</string>
-    <string name="air_pref_boot_message">Android 10 ۋە ئۇنىڭدىن يېڭى نەشرلىرى تېلېفون قايتا قوزغالغاندىن كېيىن ئەپنىڭ ئۆزلۈكىدىن ئېچىلىشىغا يول قويمايدۇ، شۇڭا بۇ تېلېفوندا ئالماشتۇرغۇچ ھېچنېمىنى ئۆزگەرتمەيدۇ. قايتا قوزغالغاندىن كېيىن توردا بولۇش ئۈچۈن Khandaq نى بىر قېتىم ئېچىڭ.</string>
     <string name="air_cmd_paste_id">ID چاپلاش</string>
     <string name="air_cmd_paste_none">چاپلاش تاختىسىدا ID ياكى گۇرۇپپا ئاچقۇچى يوق</string>
     <string name="air_cmd_join_group">بۇ ئاچقۇچ بىلەن گۇرۇپپىغا قوشۇلۇش</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">ئاخىرقى تۈگۈنىڭىزنى ئۆچۈرەمسىز؟ Khandaq ئىچكى تۈگۈنلەرگە قايتىدۇ.</string>
     <string name="air_own_nodes_none_answers">تۈگۈنلىرىڭىزنىڭ ھېچقايسىسى جاۋاب بەرمەيۋاتىدۇ، Khandaq بولسا پەقەت ئۇلارنىلا ئىشلىتىدۇ. تۈگۈنلەرنى تەكشۈرۈڭ ياكى «پەقەت مېنىڭ تۈگۈنلىرىم» تەڭشىكىنى تاقاڭ.</string>
     <string name="air_pref_start_after_restart_title">قايتا قوزغىتىلغاندىن كېيىن ئېچىش</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 ۋە ئۇنىڭدىن كونا نەشرلىرىدە تېلېفون قايتا قوزغالغاندىن كېيىن Khandaq نى ئاچىدۇ. Android 10 ۋە ئۇنىڭدىن يېڭىسى بۇنىڭغا يول قويمايدۇ: قايتا قوزغالغاندىن كېيىن Khandaq نى بىر قېتىم ئېچىڭ.</string>
+    <string name="air_pref_start_after_restart_online">تېلېفون قايتا قوزغالغاندىن كېيىن قۇلۇپىنى ئاچسىڭىز، Khandaq ئۆزلۈكىدىن قايتىدىن توردا بولىدۇ.</string>
     <string name="air_pref_background_work">ئارقا سۇپىدا ئىشلەش</string>
     <string name="air_pref_background_work_on">رۇخسەت قىلىنغان: يېڭى ئۇچۇرلار دەرھال كېلىدۇ.</string>
     <string name="air_pref_background_work_off">Android باتارېيە تېجەش ئۈچۈن Khandaq نى توختىتىپ قويۇشى مۇمكىن، بۇ چاغدا يېڭى ئۇچۇرلار كېيىنرەك كېلىدۇ.</string>

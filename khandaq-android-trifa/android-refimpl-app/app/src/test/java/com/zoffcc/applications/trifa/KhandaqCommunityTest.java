@@ -558,8 +558,11 @@ public class KhandaqCommunityTest
         assertTrue(wentOnline > 0);
         assertTrue("the join starts where the node comes online", join > wentOnline);
         assertTrue(join < callback.indexOf('}', wentOnline));
-        assertTrue(bare(callback.substring(0, wentOnline)).endsWith(
-                "if((connection_status_prev==TOX_CONNECTION_NONE.value)&&(a_TOX_CONNECTION!=TOX_CONNECTION_NONE.value)){"));
+        // KHANDAQ (SYS-03, commit 8): a start by itself lets its wake lock go first, as the node comes online; the
+        // words without the comments.
+        assertTrue(ChatPinsTest.bare(callback.substring(0, wentOnline)).endsWith(
+                "if((connection_status_prev==TOX_CONNECTION_NONE.value)&&(a_TOX_CONNECTION!=TOX_CONNECTION_NONE.value)){"
+                + "StartWakeLock.release();"));
     }
 
     @Test

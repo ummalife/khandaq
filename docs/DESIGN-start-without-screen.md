@@ -9,7 +9,9 @@ mornings.
 notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8);
 commit 3, what a running Tox needs made by `ToxStart` from a context (§8); commit 4, the file store opened with the
 database, off the main thread (§8); commit 5, the start of Tox taking a context, not an activity (§8); commit 6, one
-start at a time (§6, §8); and commit 7, the lock before an open profile (§4, §8). The rest is not built.
+start at a time (§6, §8); commit 7, the lock before an open profile (§4, §8); and commit 8, Khandaq starting by itself
+after an update, after a restart and under the PIN of the first screen, with the switch (§2, §4, §6, §8, §10). The
+rest is not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -144,6 +146,10 @@ Commit 1 starts nothing yet, so there a start is a notification too, and rows th
 | 11 | Two starts by itself of this version did not reach a running Tox | notification | no such starts yet |
 | 12 | None of these | **start** | notification |
 
+**Built** (commit 8): every row, in this order; row 12 starts. The start under the PIN of the first screen (§4) asks
+them too, but not 6 and 6a: the person opened the app, whatever the switch and however long it was not used. For it,
+row 0 holds only when the start was taken: a screen of ours, the PIN's, is open anyway.
+
 **That Khandaq was online before** is read from two facts older versions write already, so the first update that
 brings this works at once:
 
@@ -155,8 +161,8 @@ Three marks are new. Commit 1 writes the day Tox ran last, at each of its starts
 day (row 6a). No older version wrote it, so with nothing noted the profile counts as in use, and the first update asks
 everyone. Commit 8 adds the phone's own count of its starts
 ([`BOOT_COUNT`](https://developer.android.com/reference/android/provider/Settings.Global#BOOT_COUNT)), noted when Tox
-runs (row 6), and the starts by itself of this version, counted before the database opens and cleared when Tox runs or
-a person opens the app (row 11).
+runs (row 6), and the starts by itself of this version, counted before the database opens and cleared when Tox runs,
+whoever started it; a new version counts from none (row 11).
 
 **Stopped by the person.** After Force stop Android sends the app nothing (§7). After Stop in the list of active apps
 Khandaq stays off until the person opens it, the phone restarts or an update comes (Q3): the worker and the push below
@@ -223,6 +229,15 @@ PIN, as after every cold start. Commit 7 closed the two gaps there were before K
   first screen now, not the main screen (`HelperToxNotification.java:124-130`), with a request code of its own. What
   the recent apps show was covered already: with the lock on they take no picture of a screen
   (`ScreenshotGuard.java:33-35`).
+- **Tox starts under the PIN** (commit 8, **Built**). Where the first screen puts the PIN in front of the sign-in
+  page, it asks the service at once to start Tox by itself, as after a restart, where the gate lets it (§2;
+  `StartMainActivityWrapper.startUnderLock`). So Khandaq is online while the PIN is typed, and the sign-in page after
+  the PIN takes the profile that start opened (§6). The PIN page never goes from under the person's fingers. A start
+  that fails before its init gives the start back in silence, and the sign-in page starts as a person's start does.
+  An init that brings no Tox ends the process only where no screen of ours is open and the PIN is not in: the PIN
+  page keeps it; after the PIN the sign-in page goes on as a person's start does now; a person who leaves without the
+  PIN ends it in the background (`ToxStart.screensGone`, from `AppLockHelper` when the last screen of ours goes). It
+  is tried once until Tox runs again (`kq_start_alone_under_lock`), and counts toward row 11.
 
 A lock without a PIN, older than PINs, asks nothing at a cold start (`AppLockHelper.java:754-762`), today and after
 this, and hides nothing: its page opens a session still logged in by itself.
@@ -288,11 +303,11 @@ opening after a force stop brings `BOOT_COMPLETED`.
   (`ToxStart.claim`) by the main screen, which then asks for the service and runs the thread of the start; a start after
   it starts nothing, while the first is in its init or before its service is up. Opening is `ProfileStore`'s (below);
   starting and running are told apart by `is_tox_started`, as before. A later screen does not wait: it needs nothing of
-  the start; the wait of a screen for a start by itself comes with commit 8. A start that failed keeps the start taken,
-  as `TOX_SERVICE_STARTED` kept it: where the start fails and the process lives on (an exception before the init or in
-  it, or no service after 10 s), the code before commit 6 did not start again in that process either, until Log out,
-  an import or a crash; an init that brings no Tox ends the process. So the rules of the identity run once in a
-  process, and the starts in a row without a profile are counted no faster than before.
+  the start; the wait of a screen for a start by itself came with commit 8 (below). A start that failed keeps the
+  start taken, as `TOX_SERVICE_STARTED` kept it: where the start fails and the process lives on (an exception before
+  the init or in it, or no service after 10 s), the code before commit 6 did not start again in that process either,
+  until Log out, an import or a crash; an init that brings no Tox ends the process. So the rules of the identity run
+  once in a process, and the starts in a row without a profile are counted no faster than before.
 - `ProfileStore` opens the database and the file store once, for everyone; meanwhile the sign-in page shows "Opening
   the profile", as today. Before commit 6 a second caller opened the database again (`ProfileStore.java:165`) and took
   the connection from the first. **Built**: one that comes while an open is under way waits for it and takes what it
@@ -301,9 +316,17 @@ opening after a force stop brings `BOOT_COMPLETED`.
   open of another thread (an ANR comes after 5 s), it is refused at once.
 - A failed open is not kept: the person's start tries again and goes today's way to the sign-in page and its reason.
   **Built**: one that waited for it opens itself, and the next open opens again.
+- **A start by itself** (commit 8, **Built**) takes the one start before it opens the profile (`ToxStart.alone`), on
+  the main thread, in the service's `onStartCommand`, and opens on a thread of its own, `kq-start-alone`, with the key
+  read as the sign-in page reads it. A main screen made meanwhile waits for it (`ToxStart.screenStarts`) and takes what
+  it opened: one open of the database, one core. A person's open takes the open of a start by itself with the same key
+  while its database stays open, and the reverse (`ProfileStore`). When the start by itself brings no Tox, the screen
+  that waits starts as a person's start does; a core the rules of the identity refused goes on when the person opens
+  Khandaq, as a person's start went on after a refused identity before.
 - A screen the system brings back without `MainActivity`, after it ended the process, asks for the start too. Today such
   a chat is empty, and Khandaq offline, until the person goes back to the main screen (as the code reads; not tested).
-  Not in commit 6: that screen would start Tox with no main screen, which is the start by itself of commit 8.
+  Not in commit 6, nor in commit 8: a task of its own after commit 8 (§8), where such a chat asks for the start and
+  loads its content again.
 - `TOX_SERVICE_STARTED` goes. It says both "the service is there" and "Tox was started", so a service the system made
   by itself keeps `MainActivity` from ever starting Tox (`:1718-1730`; seen on 08.12, `SpaceKeeper.java:521-525`). What
   sets it back tells `ToxStart` instead: Log out (`ProfileContentFragment.java:1790`), an import
@@ -313,7 +336,9 @@ opening after a force stop brings `BOOT_COMPLETED`.
   second command to the service that runs makes nothing twice: it only takes the service (`onStartCommand`).
 - The start no longer hangs on its screen. Today a person who leaves during a long open stays offline (`:897-901`).
   Not in commit 6: a start that goes on after its screen is gone is a start without a screen, and its service may go
-  into the foreground from the background only where the start by itself may (§7); it comes with commit 8.
+  into the foreground from the background only where the start by itself may (§7). Commit 8 brings it where a PIN is
+  set: there Tox starts by itself under the PIN (§4) and needs no screen. Without a PIN the person's start still runs
+  from its main screen, as before.
 
 **A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the starts in a row
 without a profile (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out, clears
@@ -322,6 +347,12 @@ in a row, the tenth takes the anchor away and lets the core make a key pair, but
 the anchor it read first and refuses it (MISMATCH); a new identity comes at the eleventh, as `IdentityRulesTest` holds.
 When a start by itself fails, it stops the service, posts the notification and ends the process, so the person's start
 is a fresh one; a screen that already waits gets the failure.
+
+**Built** (commit 8): the rules run with `byPerson` false (`MainActivity.init_tox_with_heal`). With no save that holds a
+profile the start stops before them and the person is asked (row 10); the new anchor of an import waits for the
+person's start (row 9); nothing is counted, set aside or made. `IdentityRulesTest` holds each rule so. The process ends
+only where no screen of ours is open and nobody is in (§4): the service leaves the foreground and stops first, and the
+notification follows the row the gate gives then.
 
 ## 7. What Android allows
 
@@ -387,9 +418,12 @@ fault of the move shows itself before anything starts alone. Every commit brings
 | 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes. **Built**: the four are `own_pubkey_anchor`, `newest_usable_parked_savedata`, `accept_loaded_identity` and `register_khandaq_lossless_pktids`. The start takes the context its settings and keys come from, and the instance of the two native methods of an instance it calls, `init` and the registrar of packets, whose C code takes only the class from it (§1, Q8); the main screen passes itself for both, as `this` was before, and `global_start_tox` stays a method of the screen. Inside the rules only those receivers changed. `TrifaToxService` needed nothing: its part of the start, `tox_thread_start_fg`, is a method of the service already | `MainActivity.java` |
 | 6 | One start at a time (§6). **Built**: the main screen takes the start once in a process (`ToxStart.claim`) and asks for the service and runs the thread of the start under it; Log out, an import and a crash give it back (`ToxStart.stopped`); `TOX_SERVICE_STARTED` is gone, so a service the system made counts for nothing, and a second command to the service makes nothing twice. `ProfileStore.open` is one at a time, and the main thread waits for no open of another thread. Not a line of the identity rules moves. A screen the system brings back, and a start that goes on after its screen is gone, come with commit 8 (§6). `CheckPasswordActivity` and `StartMainActivityWrapper` needed nothing: the open is one at a time where it is | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java`, `StartGate.java` |
 | 7 | The lock before an open profile (§4). **Built**: the first screen puts the PIN in front of the main screen whenever the lock is due, and the sign-in page keeps its rule, so when Tox starts does not change (§4); the code that raises the PIN over a screen hides what the screen shows until the PIN is in; a tap on the service's notification opens the first screen. The first screen leaves the second space as it was; a lock without a PIN, the calls and the crash screen hide nothing | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
-| 8 | **Khandaq starts by itself** after an update and a restart; a wake lock of 3 minutes at most, until it is online; the switch | `ToxStart.java`, `TrifaToxService.java`, `BootReceiver.java`, `StartNotice.java`, `SettingsActivity.java`, `res/xml/pref_general.xml`, `res/values*`, `design/DESIGN.md`, in `docs/`: `PARITY.md`, `PARITY-settings.md`, `POWER.md`, `ANDROID-PERMISSIONS.md` |
+| 8 | **Khandaq starts by itself** after an update and a restart; a wake lock of 3 minutes at most, until it is online; the switch. **Built**: the receiver asks the gate in `onReceive` and, at row 12, the service, with a command of its own (`ToxStart.ask`, `ACTION_ALONE`); the service takes the start, opens the profile on a thread of its own, makes on the main thread what the main screen made, sets the core's volume (Q14) and starts Tox with the instance never shown (Q16, B) and `byPerson` false (§6). A partial wake lock (`StartWakeLock`) holds from the command until Tox is online or brings none, 3 minutes at most. A foreground the system refuses ends the start as one that brought no Tox; before, the exception ended the process. The first screen starts Tox so under its PIN (§4). The switch is a key of its own, on by default and not drawn at level 2 (§10). Android 8 and 9 no longer open a screen after a restart | `ToxStart.java`, `StartGate.java`, new `StartWakeLock.java`, `TrifaToxService.java`, `BootReceiver.java`, `StartNotice.java`, `StartMainActivityWrapper.java`, `AppLockHelper.java`, `MainActivity.java`, `ProfileStore.java`, `SettingsActivity.java`, `res/xml/pref_general.xml`, `res/values*`, the translation memory, `design/DESIGN.md`, in `docs/`: `PARITY.md`, `PARITY-settings.md`, `POWER.md`, `ANDROID-PERMISSIONS.md` |
 | 9 | A wake push and the 15-minute worker start it | `WakePush.java`, `PushPreviewReceiver.java`, `KhandaqFirebaseMessagingService.java`, `NetworkKeepAliveWorker.java`, `docs/WAKE.md` |
 | 10 | The system brings it back: `START_STICKY`; the places that end the process on purpose stop the service first | `TrifaToxService.java`, `SpaceKeeper.java` and the other callers of `System.exit` |
+
+**After commit 8, a task of its own** (main, 22.12.2026): a chat the system brings back in a new process asks for the
+start and loads its content again (§6).
 
 **Risk, honestly: medium.** The worst that can happen is not a crash but a new identity, because every contact is lost
 with the old one. It stands in commits 5 and 6. What holds it: the rules stay where they are, a start by itself may not
@@ -425,12 +459,14 @@ and true.
 - **Settings, Startup:** Start after a restart stands on every version again, on by default (Q2), with new words under
   it: "After the phone restarts and you unlock it, Khandaq is online again by itself." The old words go
   (`air_pref_start_after_restart_summary`, `air_pref_boot_title`, `air_pref_boot_message`). At level 2 the row is not
-  drawn; the lock's page says why already (`air_lock_level2_note`).
+  drawn; the lock's page says why already (`air_lock_level2_note`). **Built** (commit 8).
 - **No switch for updates:** Khandaq comes back as it was. With the switch off, that is only when it ran since the
   phone started.
-- **A new key for the switch.** The old one, `start_on_boot`, cannot tell a choice from the default: the settings page
-  stores Off as soon as it is built (`res/xml/pref_general.xml:13`; `TwoStatePreference` stores the value it starts
-  with). Who turned it off by hand on Android 8 or 9 finds it on once more.
+- **A new key for the switch,** `start_after_restart`. The old one, `start_on_boot`, is not carried over, because it
+  cannot tell a choice from the default: its default is false (`res/xml/pref_general.xml:13`), and the framework
+  writes that default as soon as the settings page is built (`SettingsActivity.java:464`, `addPreferencesFromResource`;
+  `TwoStatePreference` stores the value it starts with), so Off there is mostly nobody's choice; lines of `1ed007a45`.
+  Who turned it off by hand on Android 8 or 9 finds it on once more.
 
 New words in all, each in 37 languages: the sentence of §3, in commit 1, and the line above.
 
@@ -438,7 +474,10 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
 
 **Plain JVM**
 
-- `StartGateTest`: every row of §2, alone and in its order (commit 1 brought it, with the rows it has).
+- `StartGateTest`: every row of §2, alone and in its order (commit 1 brought it, with the rows it has). Commit 8 added
+  rows 6 and 8 to 11: the switch off keeps Khandaq offline after a restart, and after an update unless Tox ran since
+  the phone started; under the lock the switch and the days unused do not hold; two starts by itself of one version
+  that brought no Tox ask the person; a running Tox notes the start of the phone and ends the count.
 - `AppSettingsTest`: every setting of the two old blocks with its default; they agreed wherever both read one (commit 2
   brought it).
   `PushRoutesWiringTest` holds already that the proxy is read before anything can ask.
@@ -448,7 +487,8 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   no screen and no service, and the screens and the QA receiver take it from `ToxStart` where they made it before.
   Commit 6 brought its second: the main screen takes the one start and starts the service and the thread under it,
   three give it back, the first two once Tox is down, and the rest read it there; the starts themselves are
-  `OneStartTest`'s. A start by itself comes with commit 8.
+  `OneStartTest`'s. Commit 8 brought its third: the start by itself takes the steps of the main screen in their order,
+  and the instance never shown reaches only the two native methods of an instance.
 - `OneStartTest` (Robolectric, commit 6), with the stand-in core of `IdentityRulesTest` and the app's own service, made
   as the system makes it, the very same tests before commit 6 and after it. The service alone starts no core; a
   second command to the service that runs makes nothing twice (one notification, no receiver, no thread of Tox, and
@@ -459,7 +499,8 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   open: two at once are one; one with another key, or for the other kind of start, opens after the one under way; a
   failed open is not kept, and one that waited for it opens itself; the main thread waits for no open of another
   thread. Before commit 6 five fail: the service the system made, the second start before the service is up, many
-  at once, and both of two opens at once.
+  at once, and both of two opens at once. Commit 8 added one: the open by itself is taken by the person's open while
+  it stands.
 - `ProfileStoreTest`, with a stand-in for IOCipher (commit 4): the file store opens after the database and the mode,
   with their key, on one thread that outlives the open and is the same for every open; an interrupt does not cut the
   open short; what the store throws reaches the open as it was; a mounted store is taken as it is; a mount that throws
@@ -481,6 +522,10 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   refused, nothing written over it. A save under the key of before: opened with that key and written again under
   the key of now, after the check and never before it. A save that no key opens: kept as it is, and the next start
   goes to the sign-in page. The newest copy set aside comes back as a copy. An import moves the anchor once.
+  Commit 8 runs the rules by itself too, in 11 tests: only the anchor is left to the person and not counted, no start
+  counts toward the tenth, a save cut short stays as it is, a save of another identity is refused and the core keeps
+  it, a save no key opens is kept and no key pair is made, no copy set aside comes back, an import moves no anchor;
+  the save under the key of before is written again under the key of now, as by a person.
 - `LockHidesScreenTest` (Robolectric, commit 7): a screen the PIN is raised over as it starts, in a new process or
   back after the interval, shows nothing until the PIN is in and shows again when it comes back, also the main screen
   under a chat that came back first, and no second PIN comes. A lock without a PIN, a screen with no lock, the calls
@@ -489,9 +534,26 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   lock is due, at level 2 too, and not in the second space; in front of the sign-in page only while the gate is up and
   not at level 2, so after the interval in a process unlocked before the page comes first, as before. By the words of
   the code: the screen under the lock is made when the lock finishes, the gate up from then, and the tap on the
-  service's notification goes through the first screen, with a request code of its own.
+  service's notification goes through the first screen, with a request code of its own. Since commit 8: under the PIN
+  in front of the sign-in page, Tox starts by itself before either screen is asked for.
+- `StartByItselfTest` (Robolectric, commit 8), with the stand-in core of `IdentityRulesTest`, the app's own service
+  and folders of its own (`OwnFolders`, as `DeleteGuardTest` asks of every test that runs a delete of the app): a
+  restart starts Tox with no screen, the service in the foreground, one open and one core, the wake lock held until
+  Tox is online, and the open kept for the person's; a main screen made meanwhile waits, and the sign-in takes the
+  open; a start taken already is not taken again; with no screen, a start that brings no Tox, or a core the rules
+  refused, ends the process and asks the person, and once the person is in it ends nothing; a screen that waits takes
+  over when no Tox came; the PIN page keeps the process until the person leaves it, as the lock's own callbacks tell,
+  and leaving ends nothing without a start by itself that failed; a refused core goes on when the person opens
+  Khandaq; a service the system keeps out of the foreground gives the start back, and the service tells the start
+  whether it is; under the lock Khandaq starts once until Tox runs.
+- `StartWakeLockTest` (commit 8): the lock of the system is partial and goes by itself after 3 minutes; only a start
+  that holds it lets it go; the start by itself holds it, and online or no Tox lets it go.
+- `StartAfterRestartTest` (commit 8 rewrote it): the switch is a key of its own, on by default, with no row at
+  level 2; the key before changes nothing, Off or On; a restart and an update start Khandaq with no screen; with the
+  switch off a restart starts nothing and asks nothing; a service the system refuses is said.
 - These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,
-  `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`, `SocksProxyTest`,
+  `SettingsSectionScreensTest`, `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`,
+  `SocksProxyTest`, `KhandaqCommunityTest`,
   `WakePushTest`, `WakeWiringTest`, `QaReceiverInBackgroundTest`, `BackgroundWorkRowTest`, `SettingsContractWordsTest`,
   `SettingsNetworkKitTest`, `ToxStartTest`; the registrar of packets is held by `ContactIdsWiringTest`,
   `GroupInviteMembersWiringTest`, `HelperMessageSeenTest`, `PushPreviewWiringTest` and
@@ -499,11 +561,27 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
 
 **Robolectric, `:app:testOldAndroid`**, on Android 8.1, 9, 10, 11 and 14, one test in a class as `OnOldAndroid` asks
 
-- `StartWithoutScreenTest`: both broadcasts ask for the service and start no activity; it is a foreground service before
-  anything opens; the core is made once; a `MainActivity` that is never shown can be made.
-- `StartNoticeTest` (commit 1): both broadcasts reach the receiver of the manifest and give one silent notification,
-  whose tap opens the first screen; a screen, the PIN's here, takes it away, and none comes while one is open; on 8 and
-  9 the switch opens the screen instead; with notifications off there is none. Commit 8 adds level 2.
+- `NeverShownScreenTest` (commit 8): Tox started by itself, no screen; each kind of callback comes in with its
+  notification, a message, a request to be a contact, a file, an invitation to a group and to an old conference, and a
+  call with its screen over the lock; the instance of the native methods is never attached as an activity, and no
+  main screen is made. The plan named a `StartWithoutScreenTest`; its other parts are in `StartNoticeTest` (no activity)
+  and `StartByItselfTest` (the foreground, one core), which hold them on the JVM.
+- `StartNoticeTest` (commit 1; commit 8 changed it): both broadcasts reach the receiver of the manifest. Where Khandaq
+  can start by itself they ask its service, on every version, and open no screen; where it cannot they give one silent
+  notification, with no save that holds the profile and after two starts by itself that brought no Tox, whose tap opens
+  the first screen; a screen, the PIN's here, takes it away, and nothing is asked or started while one is open; with
+  the switch off a restart starts nothing and asks nothing, and the key before opens no screen on 8 and 9 either; with
+  notifications off there is none. Level 2 is `StartGateTest`'s.
+
+**Before commit 8**, on the code of `1ed007a45`: `StartGateTest`, `StartByItselfTest`, `StartWakeLockTest` and
+`StartAfterRestartTest` do not compile, as they call what commit 8 adds. The rest run with three words of the tests
+made by hand (the key of the switch as its string; the handler and the instance in `OldAndroidProfile`): 11 of
+`IdentityRulesTest` fail, every test of a start by itself, as the start cannot be told it is one; 5 of `ToxStartTest`; 2
+of `OneStartTest`; one each of `StartLockFirstTest`, `BackgroundWorkRowTest`, `SettingsSectionScreensTest` and
+`KhandaqCommunityTest` (the wake lock let go as the node comes online); and `StartNoticeTest` on every version, at the
+key of the switch and, without that step, at the start after a restart.
+`NeverShownScreenTest` passes before commit 8 too: commits 3 and 5 made the callbacks work with no screen, and it holds
+that from now on. `DeleteGuardTest` holds the tests themselves, before and after.
 - `PinBeforeOpenProfileTest` (commit 7): Tox runs, started without a screen, its service in the foreground, a PIN set.
   A chat the system brings back gets the PIN and shows nothing under it; the first screen, from the icon and from a
   tap on the service's notification, starts the main screen and the PIN at once, the PIN on top, the gate up; the main
@@ -529,6 +607,13 @@ the service in the foreground, `dumpsys activity activities` shows no screen of 
 
 Not in it: Orbot itself, a large profile, Android 12 and 13, the makers' phones. Commits 9 and 10 need a short window
 each. `design/check.sh`, the unit tests and `scan_apk.py` run for each commit as always.
+
+**Two windows ran** on 23.12.2026, each 28 minutes at most, with master's debug build and commit 8's, signed with one
+debug key. The contact was a second emulator with Android 9, and there was no network but five DHT nodes started for
+the test on the loopback of the computer that ran them, each emulator and each node in a sandbox. Window 8b, Android
+16 on 16 KB pages, ran rows 1, 2, 4, 5, 6 and 8 of the table; window 8a2, Android 11, ran row 2 with a file in place
+of the message, and row 9. Rows 3 (`screenrecord`), 7 (Orbot) and 10 (level 2) were not run. Both passed; the message
+of commit 8 has what each showed.
 
 ## 12. iOS and the desktop
 
@@ -558,7 +643,9 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 - How long the first open after an update takes on a phone with a large profile. The wake lock's 3 minutes are a guess
   until it is measured.
 - Whether an update keeps a stopped app stopped on every version, and whether a sticky service comes back after Stop in
-  the list of active apps. The window and commit 10 answer these.
+  the list of active apps. On Android 16 an update after a force stop started nothing before the tap, and after Stop
+  nothing started by itself for a minute and no service stood (window 8b, 23.12.2026). The other versions, and a
+  sticky service, are commit 10's.
 - Whether Orbot is ever found running by its process on today's Android (`:3277`). I expect not: then every start with
   Orbot waits the full time, as now.
 - How often Google lowers the priority of our wakes, and what each maker's autostart blocker does.
@@ -567,9 +654,9 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 ## 14. Questions
 
 1 to 12 were decided by main on 21.12.2026, all as recommended; the owner is told and may change 1 to 6. 13 came with
-commit 1 and was decided by main on 22.12.2026, as recommended. 14 came with commit 3 and is open until commit 8. 15
-came with commit 4 and was decided by main on 22.12.2026. 16 came with commit 5 and was decided by main on
-22.12.2026.
+commit 1 and was decided by main on 22.12.2026, as recommended. 14 came with commit 3 and was decided by main on
+22.12.2026, as recommended. 15 came with commit 4 and was decided by main on 22.12.2026. 16 came with commit 5 and was
+decided by main on 22.12.2026.
 
 | Q | Question | Whose | Decided |
 |---|---|---|---|
@@ -586,6 +673,6 @@ came with commit 4 and was decided by main on 22.12.2026. 16 came with commit 5 
 | 11 | The Play Console's text for `specialUse` says that the service also starts after an update and a restart? | main | Yes, before commit 8 ships; main looks at the text there. |
 | 12 | `START_STICKY` one release after the rest? | main | Yes: it can bring a crash back in a loop, and by then the counter of row 11 is proven. |
 | 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Yes: no update should bring an app back to life that nobody opened for a month. |
-| 14 | The volume of the native audio in a process without the main screen. The main screen sets it to 100 percent (step 17, `na_set_audio_play_volume_percent(100)`); before that, and in a process without the screen until a call or a group sets it, its factor is the start value, `native_audio_volumeMultiplier = -20.0f` (`khandaq-android-trifa/android-refimpl-app/native-audio-jni/src/main/cpp/native-audio-jni.c:210`). As the code reads, the factor is used only for a volume above 0 and below 100 (`native-audio-jni.c:479-481`), the volume starts at 100 (`native-audio-jni.c:208`), and the one setter sets both for a volume from 0 to 100, so such a process plays at full volume as one with the screen does; not tried on a phone. The factor of toxcore's side, `volumeMultiplier = -20.0f` (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:238`), is set only by the screens of calls, with or without the main screen. Does the start without the screen set the volume as the main screen does? I recommend it does, so both ways start alike. | main | Open, for commit 8. |
+| 14 | The volume of the native audio in a process without the main screen. The main screen sets it to 100 percent (step 17, `na_set_audio_play_volume_percent(100)`); before that, and in a process without the screen until a call or a group sets it, its factor is the start value, `native_audio_volumeMultiplier = -20.0f` (`khandaq-android-trifa/android-refimpl-app/native-audio-jni/src/main/cpp/native-audio-jni.c:210`). As the code reads, the factor is used only for a volume above 0 and below 100 (`native-audio-jni.c:479-481`), the volume starts at 100 (`native-audio-jni.c:208`), and the one setter sets both for a volume from 0 to 100, so such a process plays at full volume as one with the screen does; not tried on a phone. The factor of toxcore's side, `volumeMultiplier = -20.0f` (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:238`), is set only by the screens of calls, with or without the main screen. Does the start without the screen set the volume as the main screen does? I recommend it does, so both ways start alike. | main | Yes: the start by itself sets it as the main screen does, the core's own volume; the phone's is not touched (`ToxStart`, commit 8). |
 | 15 | Where does an unmount of the file store run, once some code needs one? IOCipher keeps a mount twice: as the own connection of the thread that made it (libsqlfs in `libiocipher2.so` of IOCipher 1.0.28 sets it with `pthread_setspecific` under a key whose destructor is `sqlfs_t_finalize`) and as the pointer that `unmount()` closes. When that thread ends, its connection is closed while the store still counts as mounted, and an unmount after that would free it a second time. Neither mount nor unmount takes a lock: no `pthread_mutex` call in the native functions of `VirtualFileSystem` nor in the open and close of libsqlfs (read in the x86_64 build). An unmount closes only the connection of the mount; those that other threads opened at their first touch of the store stay counted, so `isMounted()` stays true after it. No code unmounts today (§8, row 4), and commit 4 opens the store on `kq-files`, a thread that lives as long as the process (`ProfileStore.FILES_THREAD`). | main | On `kq-files`, through `ProfileStore` as the mount, so the two never run at once and the connection of the mount is closed once. |
 | 16 | How does the start without the screen (commit 8) call the two native methods of an instance, `init` and the registrar of packets? Since commit 5 the start takes them through `natives`. The C code of `init` takes only the class from it (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:3105-3107`), and that of the registrar does not read it (`jni-c-toxcore.c:3721-3732`). The ways, and their cost. **A: static natives, the C changed.** The C of `init` takes the class it is given, or finds `MainActivity` by its name, as it does already when built with `JAVA_LINUX` (`jni-c-toxcore.c:3108-3110`). That is a new native library for the four ABIs, which the pins in `khandaq-android-trifa/android-refimpl-app/app/nativelibs/SHA256SUMS.txt` take only with a deliberate rebuild of the native stack, and the Java and the library in one commit: a library of before under a static `init` would take the class of `Class` for that of `MainActivity` and find none of its callbacks. The registrar alone needs no C: its JNI name is the same for a static method, and it does not read what it is given. **B: an instance never shown** (Q8, now). `new MainActivity()`, made once and kept for the process; nothing to build. It must be made on the main thread: the constructor of androidx's `ComponentActivity` adds lifecycle observers, and androidx allows that only on the main thread (`LifecycleRegistry`, read in activity 1.9.0 and lifecycle-runtime 2.7.0). The fields of `MainActivity` that its constructor fills are nulls, flags, numbers and two objects (`:672`, `:683`). It is not a context, so it may go only where `natives` goes. **C: another way.** The natives on a class of their own (other names in the C, or `RegisterNatives`) cost the rebuild of A and more C. An object made without its constructor (`sun.misc.Unsafe.allocateInstance`) is a hidden API of Android, which a later version may refuse. I recommend B for commit 8, and A with the next planned build of the native library, as Q8 says. | main | B for commit 8; A with the next planned build of the native library. |

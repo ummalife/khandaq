@@ -697,6 +697,16 @@ public class AppLockHelper
         return started_count > 0;
     }
 
+    /**
+     * KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, commit 8): whether the person is in, in this
+     * process: the PIN or the password typed, or nothing to gate with (markProcessUnlocked). A start by itself that
+     * brought no Tox ends the process only before that (ToxStart.screensGone).
+     */
+    static boolean processUnlocked()
+    {
+        return process_unlocked;
+    }
+
     static void register(final Application app)
     {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks()
@@ -855,6 +865,9 @@ public class AppLockHelper
                                            && withinPickerWindow(SystemClock.elapsedRealtime(), suppress_next_lock_ts);
                     SpaceAutoLock.left(a.getApplicationContext(), (long) timeoutSec(a) * 1000L
                                                                   + (picker ? SUPPRESS_LOCK_WINDOW_MS : 0L));
+                    // KHANDAQ (SYS-03, section 6, commit 8): the person left the PIN page of a start by itself that
+                    // brought no Tox: the process ends in the background.
+                    ToxStart.screensGone(a);
                 }
             }
 

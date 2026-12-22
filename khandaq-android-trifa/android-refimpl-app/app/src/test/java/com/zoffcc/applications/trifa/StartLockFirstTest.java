@@ -56,8 +56,10 @@ public class StartLockFirstTest
         assertTrue(go.contains("if(lockFirst(target,AppLockHelper.isGateUp(this),AppLockHelper.isLockDue(this),"
                                + "DbSecretKeyStorage.deviceCopiesForbidden(this),Spaces.secondLive()))"));
         assertTrue(go.contains("lock.putExtra(PinActivity.EXTRA_MODE,PinActivity.MODE_UNLOCK);"));
-        // The gate is up until the PIN is in, as when the gate raises it over a screen.
-        assertTrue(go.contains("AppLockHelper.markGateRaised();startActivities(newIntent[]{screen,lock});"));
+        // The gate is up until the PIN is in, as when the gate raises it over a screen. Under the sign-in page Tox starts
+        // by itself meanwhile (commit 8, StartByItselfTest), before either screen is asked for.
+        assertTrue(go.contains("AppLockHelper.markGateRaised();if(target==CheckPasswordActivity.class){"
+                               + "startUnderLock(this);}startActivities(newIntent[]{screen,lock});"));
     }
 
     @Test

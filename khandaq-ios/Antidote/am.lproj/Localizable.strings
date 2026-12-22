@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "የእኔ ኖዶች ብቻ";
 
-"air_own_nodes_only_mine_line" = "Khandaq ወደ አውታረ መረቡ የሚገባው በእርስዎ ኖዶች በኩል ብቻ ነው፣ አብሮ በተሰሩት ኖዶች በኩል በጭራሽ። ከኖዶችዎ አንዱም ምላሽ ካልሰጠ Khandaq ከመስመር ውጭ ይቆያል። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።";
+"air_own_nodes_only_mine_detail" = "Khandaq ወደ አውታረ መረቡ የሚገባው በእርስዎ ኖዶች በኩል ብቻ ነው፣ አብሮ በተሰሩት ኖዶች በኩል በጭራሽ። ከኖዶችዎ አንዱም ምላሽ ካልሰጠ Khandaq ከመስመር ውጭ ይቆያል።";
 
 "air_own_nodes_add" = "ኖድ አክል";
 

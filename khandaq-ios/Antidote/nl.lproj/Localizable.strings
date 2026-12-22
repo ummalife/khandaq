@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Alleen mijn knooppunten";
 
-"air_own_nodes_only_mine_line" = "Khandaq komt het netwerk alleen binnen via je knooppunten, nooit via de ingebouwde. Als geen van de jouwe reageert, blijft Khandaq offline. Geldt vanaf de volgende keer dat Khandaq start.";
+"air_own_nodes_only_mine_detail" = "Khandaq komt het netwerk alleen binnen via je knooppunten, nooit via de ingebouwde. Als geen van de jouwe reageert, blijft Khandaq offline.";
 
 "air_own_nodes_add" = "Knooppunt toevoegen";
 

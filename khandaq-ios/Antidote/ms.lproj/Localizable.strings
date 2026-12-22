@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Nod saya sahaja";
 
-"air_own_nodes_only_mine_line" = "Khandaq memasuki rangkaian hanya melalui nod anda, tidak sekali-kali melalui nod terbina dalam. Jika tiada nod anda yang memberi respons, Khandaq kekal luar talian. Berkuat kuasa apabila Khandaq dimulakan seterusnya.";
+"air_own_nodes_only_mine_detail" = "Khandaq memasuki rangkaian hanya melalui nod anda, tidak sekali-kali melalui nod terbina dalam. Jika tiada nod anda yang memberi respons, Khandaq kekal luar talian.";
 
 "air_own_nodes_add" = "Tambah nod";
 

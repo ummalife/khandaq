@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Faqat mening tugunlarim";
 
-"air_own_nodes_only_mine_line" = "Khandaq tarmoqqa faqat sizning tugunlaringiz orqali kiradi, hech qachon o‘rnatilgan tugunlar orqali emas. Tugunlaringizdan hech biri javob bermasa, Khandaq oflayn qoladi. Khandaq keyingi safar ishga tushganda qo‘llanadi.";
+"air_own_nodes_only_mine_detail" = "Khandaq tarmoqqa faqat sizning tugunlaringiz orqali kiradi, hech qachon o‘rnatilgan tugunlar orqali emas. Tugunlaringizdan hech biri javob bermasa, Khandaq oflayn qoladi.";
 
 "air_own_nodes_add" = "Tugun qo‘shish";
 

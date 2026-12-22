@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Vituo vyangu pekee";
 
-"air_own_nodes_only_mine_line" = "Khandaq huingia kwenye mtandao kupitia vituo vyako tu, kamwe si kupitia vile vilivyojengwa ndani. Ikiwa hakuna hata kimoja chako kinachojibu, Khandaq hubaki nje ya mtandao. Hutumika Khandaq itakapoanza tena.";
+"air_own_nodes_only_mine_detail" = "Khandaq huingia kwenye mtandao kupitia vituo vyako tu, kamwe si kupitia vile vilivyojengwa ndani. Ikiwa hakuna hata kimoja chako kinachojibu, Khandaq hubaki nje ya mtandao.";
 
 "air_own_nodes_add" = "Ongeza kituo";
 

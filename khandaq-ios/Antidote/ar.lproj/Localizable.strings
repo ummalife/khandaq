@@ -1465,7 +1465,7 @@
 "air_own_nodes_value_yours_only" = "عقدك فقط";
 "air_own_nodes_note" = "يدخل Khandaq شبكة Tox عبر عقدك (عقد bootstrap في Tox) قبل العقد المدمجة. وبعد الدخول يتواصل مع عقد أخرى ومع الخوادم الوسيطة لجهات اتصالك، كما يفعل Tox.";
 "air_own_nodes_only_mine" = "عقدي فقط";
-"air_own_nodes_only_mine_line" = "يدخل Khandaq الشبكة عبر عقدك فقط، ولا يدخلها أبدًا عبر العقد المدمجة. إذا لم تستجب أي عقدة من عقدك، يبقى Khandaq غير متصل. يسري عند تشغيل Khandaq في المرة القادمة.";
+"air_own_nodes_only_mine_detail" = "يدخل Khandaq الشبكة عبر عقدك فقط، ولا يدخلها أبدًا عبر العقد المدمجة. إذا لم تستجب أي عقدة من عقدك، يبقى Khandaq غير متصل.";
 "air_own_nodes_add" = "إضافة عقدة";
 "air_own_nodes_address" = "العنوان";
 "air_own_nodes_address_hint" = "IPv4 أو IPv6 أو اسم";

@@ -1061,6 +1061,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq tidak dapat membuka log sembang anda; log akan dilumpuhkan.",
   "Khandaq crashed": "Khandaq ranap",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq memasuki rangkaian Tox melalui nod anda (nod bootstrap Tox) sebelum nod terbina dalam. Selepas masuk, ia berhubung dengan nod lain dan dengan geganti kenalan anda, seperti yang dilakukan oleh Tox.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq memasuki rangkaian hanya melalui nod anda, tidak sekali-kali melalui nod terbina dalam. Jika tiada nod anda yang memberi respons, Khandaq kekal luar talian.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq memasuki rangkaian hanya melalui nod anda, tidak sekali-kali melalui nod terbina dalam. Jika tiada nod anda yang memberi respons, Khandaq kekal luar talian. Berkuat kuasa apabila Khandaq dimulakan seterusnya.",
   "Khandaq icon": "Ikon Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq berasaskan qTox, yang dibuat oleh penyumbang qTox.",

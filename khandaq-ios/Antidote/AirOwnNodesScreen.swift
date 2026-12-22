@@ -97,8 +97,10 @@ final class AirOwnNodesController: AirScrollController {
     /// The state of each node as last read; nil before a read, or while objcTox holds another list.
     private(set) var states: [OwnNodeState]?
 
+    /// Only my nodes, with its line for VoiceOver's hint. The line of iOS says no time, as its Use UDP: the question
+    /// before the restart says it, and the network starts again at once (Android's applies at the next start).
     private(set) lazy var onlyMineRow: AirSettingRow = {
-        let line = String(localized: "air_own_nodes_only_mine_line")
+        let line = String(localized: "air_own_nodes_only_mine_detail")
         return AirSettingRow.toggle(title: String(localized: "air_own_nodes_only_mine"),
                                     isOn: self.kept.onlyMineInEffect,
                                     identifier: "settings.own-nodes.only-mine",
@@ -139,7 +141,8 @@ final class AirOwnNodesController: AirScrollController {
         view.accessibilityIdentifier = "settings.own-nodes.screen"
 
         column.addArrangedSubview(AirKit.note(String(localized: "air_own_nodes_note")))
-        onlyMineSection = addSection(nil, rows: [onlyMineRow], note: String(localized: "air_own_nodes_only_mine_line"))
+        onlyMineSection = addSection(nil, rows: [onlyMineRow],
+                                     note: String(localized: "air_own_nodes_only_mine_detail"))
         showList()
     }
 

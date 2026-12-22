@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Só os meus nós";
 
-"air_own_nodes_only_mine_line" = "O Khandaq entra na rede só pelos seus nós, nunca pelos integrados. Se nenhum dos seus responder, o Khandaq fica offline. Vale na próxima vez que o Khandaq iniciar.";
+"air_own_nodes_only_mine_detail" = "O Khandaq entra na rede só pelos seus nós, nunca pelos integrados. Se nenhum dos seus responder, o Khandaq fica offline.";
 
 "air_own_nodes_add" = "Adicionar um nó";
 

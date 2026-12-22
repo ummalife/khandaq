@@ -1080,6 +1080,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq chat jurnallaringizni ocha olmadi, ular o‘chirib qo‘yiladi.",
   "Khandaq crashed": "Khandaq’da nosozlik yuz berdi",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq Tox tarmog‘iga o‘rnatilgan tugunlardan oldin sizning tugunlaringiz (Tox bootstrap tugunlari) orqali kiradi. Tarmoqqa kirgach, Tox’da bo‘lgani kabi, boshqa tugunlar va kontaktlaringizning vositachilari bilan aloqa qiladi.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq tarmoqqa faqat sizning tugunlaringiz orqali kiradi, hech qachon o‘rnatilgan tugunlar orqali emas. Tugunlaringizdan hech biri javob bermasa, Khandaq oflayn qoladi.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq tarmoqqa faqat sizning tugunlaringiz orqali kiradi, hech qachon o‘rnatilgan tugunlar orqali emas. Tugunlaringizdan hech biri javob bermasa, Khandaq oflayn qoladi. Khandaq keyingi safar ishga tushganda qo‘llanadi.",
   "Khandaq icon": "Khandaq belgisi",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq qTox ishtirokchilari yaratgan qTox asosida qurilgan.",

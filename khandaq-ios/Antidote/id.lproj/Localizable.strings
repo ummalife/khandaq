@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Hanya node saya";
 
-"air_own_nodes_only_mine_line" = "Khandaq masuk ke jaringan hanya lewat node Anda, tidak pernah lewat node bawaan. Jika tidak ada node Anda yang merespons, Khandaq tetap offline. Berlaku saat Khandaq dimulai berikutnya.";
+"air_own_nodes_only_mine_detail" = "Khandaq masuk ke jaringan hanya lewat node Anda, tidak pernah lewat node bawaan. Jika tidak ada node Anda yang merespons, Khandaq tetap offline.";
 
 "air_own_nodes_add" = "Tambahkan node";
 

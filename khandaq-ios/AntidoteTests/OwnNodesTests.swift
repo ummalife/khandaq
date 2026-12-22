@@ -541,7 +541,16 @@ final class OwnNodesTests: XCTestCase {
         XCTAssertFalse(toggle.isOn)
         XCTAssertEqual(toggle.accessibilityIdentifier, "settings.own-nodes.only-mine")
         XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_own_nodes_only_mine"))
-        XCTAssertEqual(toggle.accessibilityHint, String(localized: "air_own_nodes_only_mine_line"))
+        let line = String(localized: "air_own_nodes_only_mine_detail")
+        XCTAssertEqual(toggle.accessibilityHint, line)
+        let section = try XCTUnwrap(screen.onlyMineSection)
+        XCTAssertTrue(views(section).contains { ($0 as? UILabel)?.text == line }, "the line under the card")
+        // The line says no time, as Use UDP's: the question before the restart says it, and the network starts again
+        // at once; Android's line adds that it applies at the next start.
+        let english = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(english.localizedString(forKey: "air_own_nodes_only_mine_detail", value: nil, table: nil),
+                       "Khandaq enters the network only through your nodes, never through the built-in ones. "
+                           + "If none of yours answers, Khandaq stays offline.")
         XCTAssertEqual(screen.nodeRows.map { $0.titleLabel.text },
                        ["\u{2066}203.0.113.5:33445\u{2069}", "\u{2066}[2001:db8::7]:33445\u{2069}"])
         XCTAssertEqual(screen.nodeRows.map { $0.accessibilityIdentifier ?? "" },

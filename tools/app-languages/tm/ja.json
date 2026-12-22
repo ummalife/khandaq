@@ -1067,6 +1067,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaqはチャットログを開けなかったため、ログは無効になります。",
   "Khandaq crashed": "Khandaqがクラッシュしました",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaqは内蔵ノードより先に、独自のノード（Toxのbootstrapノード）を経由してToxネットワークに入ります。入った後は、Toxの仕組みどおり、ほかのノードや連絡先のリレーと通信します。",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaqは独自のノードだけを経由してネットワークに入り、内蔵ノードは経由しません。独自のノードがどれも応答しない場合、Khandaqはオフラインのままです。",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaqは独自のノードだけを経由してネットワークに入り、内蔵ノードは経由しません。独自のノードがどれも応答しない場合、Khandaqはオフラインのままです。次回Khandaqを起動したときに適用されます。",
   "Khandaq icon": "Khandaqのアイコン",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaqは、qTox貢献者が開発したqToxをベースにしています。",

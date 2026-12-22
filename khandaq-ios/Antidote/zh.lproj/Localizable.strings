@@ -1465,7 +1465,7 @@
 "air_own_nodes_value_yours_only" = "只用你的";
 "air_own_nodes_note" = "Khandaq 先通过你的节点（Tox 的 bootstrap 节点）进入 Tox 网络，然后才用内置节点。进入网络后，它会像 Tox 一样与其他节点和你联系人的中继服务器通信。";
 "air_own_nodes_only_mine" = "只用我的节点";
-"air_own_nodes_only_mine_line" = "Khandaq 只通过你的节点进入网络，从不使用内置节点。如果你的节点都没有响应，Khandaq 将保持离线。下次启动 Khandaq 时生效。";
+"air_own_nodes_only_mine_detail" = "Khandaq 只通过你的节点进入网络，从不使用内置节点。如果你的节点都没有响应，Khandaq 将保持离线。";
 "air_own_nodes_add" = "添加节点";
 "air_own_nodes_address" = "地址";
 "air_own_nodes_address_hint" = "IPv4、IPv6 或域名";

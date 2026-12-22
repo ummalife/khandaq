@@ -1085,6 +1085,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq ma furi karin diiwaannada wada-sheekaysigaaga, waana la damin doonaa.",
   "Khandaq crashed": "Khandaq wuu burburay",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq wuxuu shabakadda Tox ku galaa node-yadaada (node-yada bootstrap ee Tox) ka hor kuwa app-ka ku jira. Marka uu galo, wuxuu la xiriiraa node-yo kale iyo gudbiyeyaasha xiriirradaada, sida Tox u sameeyo.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq wuxuu shabakadda ku galaa node-yadaada oo keliya, weligiis kuma galo kuwa app-ka ku jira. Haddii kuwaaga midkoodna uusan jawaabin, Khandaq wuxuu ahaanayaa khadka ka maqan.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq wuxuu shabakadda ku galaa node-yadaada oo keliya, weligiis kuma galo kuwa app-ka ku jira. Haddii kuwaaga midkoodna uusan jawaabin, Khandaq wuxuu ahaanayaa khadka ka maqan. Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.",
   "Khandaq icon": "Astaanta Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq wuxuu ku salaysan yahay qTox, oo ay sameeyeen ka-qaybgalayaasha qTox.",

@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Samo moji čvorovi";
 
-"air_own_nodes_only_mine_line" = "Khandaq ulazi u mrežu samo preko vaših čvorova, nikad preko ugrađenih. Ako nijedan od vaših čvorova ne odgovara, Khandaq ostaje van mreže. Važi od sljedećeg pokretanja Khandaqa.";
+"air_own_nodes_only_mine_detail" = "Khandaq ulazi u mrežu samo preko vaših čvorova, nikad preko ugrađenih. Ako nijedan od vaših čvorova ne odgovara, Khandaq ostaje van mreže.";
 
 "air_own_nodes_add" = "Dodaj čvor";
 

@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Node-yadayda oo keliya";
 
-"air_own_nodes_only_mine_line" = "Khandaq wuxuu shabakadda ku galaa node-yadaada oo keliya, weligiis kuma galo kuwa app-ka ku jira. Haddii kuwaaga midkoodna uusan jawaabin, Khandaq wuxuu ahaanayaa khadka ka maqan. Wuxuu dhaqan gelayaa marka xigta ee Khandaq kaco.";
+"air_own_nodes_only_mine_detail" = "Khandaq wuxuu shabakadda ku galaa node-yadaada oo keliya, weligiis kuma galo kuwa app-ka ku jira. Haddii kuwaaga midkoodna uusan jawaabin, Khandaq wuxuu ahaanayaa khadka ka maqan.";
 
 "air_own_nodes_add" = "Ku dar node";
 

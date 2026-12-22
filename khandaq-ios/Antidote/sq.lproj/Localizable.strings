@@ -2660,7 +2660,7 @@
 
 "air_own_nodes_only_mine" = "Vetëm nyjet e mia";
 
-"air_own_nodes_only_mine_line" = "Khandaq hyn në rrjet vetëm përmes nyjeve tuaja, kurrë përmes atyre të integruara. Nëse asnjëra nga nyjet tuaja nuk përgjigjet, Khandaq mbetet jashtë linje. Vlen herën tjetër që niset Khandaq.";
+"air_own_nodes_only_mine_detail" = "Khandaq hyn në rrjet vetëm përmes nyjeve tuaja, kurrë përmes atyre të integruara. Nëse asnjëra nga nyjet tuaja nuk përgjigjet, Khandaq mbetet jashtë linje.";
 
 "air_own_nodes_add" = "Shto një nyje";
 

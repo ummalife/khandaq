@@ -1069,6 +1069,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq የውይይት መዝገቦችዎን መክፈት አልቻለም፤ ይጠፋሉ።",
   "Khandaq crashed": "Khandaq ተበላሽቷል",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq አብሮ ከተሰሩት ኖዶች በፊት በእርስዎ ኖዶች (የTox bootstrap ኖዶች) በኩል ወደ Tox አውታረ መረብ ይገባል። ከገባ በኋላ፣ Tox እንደሚያደርገው፣ ከሌሎች ኖዶች እና ከእውቂያዎችዎ አስተላላፊዎች ጋር ይገናኛል።",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq ወደ አውታረ መረቡ የሚገባው በእርስዎ ኖዶች በኩል ብቻ ነው፣ አብሮ በተሰሩት ኖዶች በኩል በጭራሽ። ከኖዶችዎ አንዱም ምላሽ ካልሰጠ Khandaq ከመስመር ውጭ ይቆያል።",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq ወደ አውታረ መረቡ የሚገባው በእርስዎ ኖዶች በኩል ብቻ ነው፣ አብሮ በተሰሩት ኖዶች በኩል በጭራሽ። ከኖዶችዎ አንዱም ምላሽ ካልሰጠ Khandaq ከመስመር ውጭ ይቆያል። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።",
   "Khandaq icon": "የKhandaq አዶ",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq በqTox አስተዋጽዖ አበርካቾች በተሠራው qTox ላይ የተመሠረተ ነው።",

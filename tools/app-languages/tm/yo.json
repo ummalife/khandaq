@@ -1071,6 +1071,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq kò lè ṣí àkọsílẹ̀ ìjíròrò yín, a ó pa wọ́n.",
   "Khandaq crashed": "Khandaq ní jàǹbá",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq ń wọ nẹ́tíwọ́ọ̀kì Tox nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín (àwọn ẹ̀rọ bootstrap Tox) ṣáájú àwọn ti àtilẹ̀wá. Nígbà tí ó bá ti wọlé, ó ń bá àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mìíràn àti àwọn alárinà àwọn olùbásọ̀rọ̀ yín sọ̀rọ̀, bí Tox ti ń ṣe.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq ń wọ nẹ́tíwọ́ọ̀kì nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín nìkan, kì í ṣe nípasẹ̀ àwọn ti àtilẹ̀wá láé. Tí kò bá sí ọ̀kankan nínú tiyín tí ó dáhùn, Khandaq kò ní sopọ̀.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq ń wọ nẹ́tíwọ́ọ̀kì nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín nìkan, kì í ṣe nípasẹ̀ àwọn ti àtilẹ̀wá láé. Tí kò bá sí ọ̀kankan nínú tiyín tí ó dáhùn, Khandaq kò ní sopọ̀. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.",
   "Khandaq icon": "Àmì Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "A gbé Khandaq ka qTox, tí àwọn olùkópa qTox ṣe.",

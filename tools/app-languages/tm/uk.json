@@ -1107,6 +1107,7 @@
   "Khandaq couldn't open your chat logs, they will be disabled.": "Khandaq не вдалося відкрити ваші журнали чатів, їх буде вимкнено.",
   "Khandaq crashed": "У Khandaq стався збій",
   "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.": "Khandaq входить у мережу Tox через ваші вузли (bootstrap-вузли Tox) раніше за вбудовані. Після входу він, як заведено в Tox, зв’язується з іншими вузлами та з ретрансляторами ваших контактів.",
+  "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline.": "Khandaq входить у мережу лише через ваші вузли, ніколи через вбудовані. Якщо жоден із ваших вузлів не відповідає, Khandaq залишається не в мережі.",
   "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.": "Khandaq входить у мережу лише через ваші вузли, ніколи через вбудовані. Якщо жоден із ваших вузлів не відповідає, Khandaq залишається не в мережі. Діє з наступного запуску Khandaq.",
   "Khandaq icon": "Значок Khandaq",
   "Khandaq is based on qTox, made by the qTox contributors.": "Khandaq створено на основі qTox, розробленого учасниками проєкту qTox.",

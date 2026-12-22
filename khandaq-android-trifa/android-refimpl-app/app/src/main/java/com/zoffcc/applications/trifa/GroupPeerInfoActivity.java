@@ -118,6 +118,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     private View keptSection;
     /** KHANDAQ (GRP-02): their key in this group with its sentence and Copy, while they are not a contact. */
     private View keySection;
+    /** The sentence under their key: without "Use Add to contacts." for a member the list hides (GRP-31, rule 22). */
+    private TextView keyNote;
 
     /** What the screen shows, read off the main thread. */
     private static final class State
@@ -379,6 +381,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         boolean hidden = false;
         boolean left = false;
         boolean keptLink = false;
+        boolean hiddenByList = false;
         try
         {
             // KHANDAQ (26.11.2026): the contact behind the member is the one the two traded IDs for; their key
@@ -390,6 +393,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             hidden = GroupHiddenMembers.isHidden(groupId, peerKey);
             left = HelperGroup.is_group_we_left(groupId);
             keptLink = GroupContactExchange.keptLinkWaits(groupId, peerKey);
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): no Add to contacts for a member the list hides.
+            hiddenByList = !self && GroupHiddenList.hidesMember(groupId, groupNum, selfRole, peerKey);
         }
         catch (Throwable e)
         {
@@ -412,6 +417,7 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         facts.botName = HelperGroup.is_automated_test_name(member.name);
         facts.role = member.role;
         facts.selfRole = selfRole;
+        facts.hiddenByList = hiddenByList;
         return state;
     }
 
@@ -495,9 +501,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final String key = peer_pubkey.toUpperCase(Locale.ROOT);
         final View copy = AirScreenKit.iconButton(this, getString(R.string.air_dossier_copy_key), R.drawable.kq_ic_copy);
         copy.setOnClickListener(v -> copyKey(key));
-        keySection = AirScreenKit.addSection(column, getString(R.string.air_group_member_key_title),
-                                             getString(R.string.air_group_member_key_note),
-                                             card(AirScreenKit.keyText(this, key), AirScreenKit.leading(copy)));
+        keyNote = AirScreenKit.note(this, getString(R.string.air_group_member_key_note));
+        keySection = AirScreenKit.addSection(column, getString(R.string.air_group_member_key_title), null,
+                                             card(AirScreenKit.keyText(this, key), AirScreenKit.leading(copy)),
+                                             keyNote);
         keySection.setVisibility(View.GONE);
     }
 
@@ -559,6 +566,9 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         actionsSection.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
         // KHANDAQ (GRP-02, section 7, rule 5): a contact's page has Open the conversation and Copy ID in its place.
         keySection.setVisibility(AirGroupMemberChoices.pageShowsKey(s.facts) ? View.VISIBLE : View.GONE);
+        // KHANDAQ (GRP-31, rule 22): the page of a member the list hides offers no Add to contacts to point to.
+        keyNote.setText(s.facts.hiddenByList ? R.string.air_group_member_key_note_alone
+                                             : R.string.air_group_member_key_note);
         keptSection.setVisibility(s.keptLink ? View.VISIBLE : View.GONE);
 
         final int linkWords;

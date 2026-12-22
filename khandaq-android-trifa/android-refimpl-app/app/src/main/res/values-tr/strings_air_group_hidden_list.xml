@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Üye listesini gizle</string>
+    <string name="air_hidden_list_note">Üyeler listede yalnızca kurucuyu ve moderatörleri görecek. Eski bir sürümü veya başka bir uygulamayı kullanan üyeler herkesi görmeye devam edecek. Çevrimiçi kurucu veya moderatör yokken yeni üyeler listeyi görebilir.</string>
+    <string name="air_hidden_list_offline">Grup bağlı değil. Bağlandığında bunu değiştirebilirsiniz.</string>
+    <string name="air_hidden_list_others">Diğer üyeler gizli</string>
+    <string name="air_group_member_key_note_alone">Bu anahtar kişiye yalnızca bu grupta aittir ve onu kişi olarak eklemez.</string>
+</resources>

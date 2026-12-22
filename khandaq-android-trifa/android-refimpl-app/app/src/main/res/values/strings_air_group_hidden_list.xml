@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the
+         group's settings with its note, the line under a list it leaves rows out of, and the note under the key of
+         a member it hides, without the sentence that points to Add to contacts -->
+    <string name="air_hidden_list_switch">Hide the member list</string>
+    <string name="air_hidden_list_note">Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.</string>
+    <string name="air_hidden_list_offline">The group is not connected. You can change this once it connects.</string>
+    <string name="air_hidden_list_others">The other members are hidden</string>
+    <string name="air_group_member_key_note_alone">This key is theirs in this group only and does not add them as a contact.</string>
+</resources>

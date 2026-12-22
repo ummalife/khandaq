@@ -38,7 +38,8 @@ public class GroupMemberPageKitTest
     {
         final String s = page();
         assertTrue(s.contains("getString(R.string.air_dossier_link_title),null,card(linkText));"));
-        assertTrue(s.contains("card(AirScreenKit.keyText(this,key),AirScreenKit.leading(copy)));"));
+        // The sentence under the key is a note of its own, shorter for a member a hidden list hides (GRP-31).
+        assertTrue(s.contains("card(AirScreenKit.keyText(this,key),AirScreenKit.leading(copy)),keyNote);"));
         assertTrue(s.contains("finalLinearLayoutcard=AirScreenKit.card(this,true);"));
     }
 }

@@ -4833,8 +4833,10 @@ public class HelperGroup
             }
             HelperGeneric.logI(TAG, "on_group_leave_notice:id=" + group_identifier_short(group_identifier, false)
                     + " pid=" + peer_id + " pubkey=" + pubkey.substring(0, 6));
-            // The name now, while toxcore still has the peer; its exit is told nothing more.
+            // The name now, while toxcore still has the peer; its exit is told nothing more. KHANDAQ (GRP-31,
+            // docs/GROUP-HIDDEN-LIST.md rule 23): no line while the member list is hidden from us.
             final String left_message = should_show_group_system_messages(group_identifier)
+                                        && GroupHiddenList.writesPeerLines(group_identifier)
                     ? formatGroupPeerLeftMessage(group_number, group_identifier, peer_id,
                                                  ToxVars.Tox_Group_Exit_Type.TOX_GROUP_EXIT_TYPE_QUIT.value, pubkey)
                     : null;
@@ -5608,6 +5610,8 @@ public class HelperGroup
             ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
             // KHANDAQ (docs/GROUP-PHOTO.md rule 30): and its photo, the state and the JPEG.
             GroupPhotos.groupGone(group_identifier);
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): and the state of its member list.
+            GroupHiddenList.groupGone(group_identifier);
         }
         catch (Exception e)
         {
@@ -6050,6 +6054,11 @@ public class HelperGroup
             {
                 return;
             }
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 23): not while the member list is hidden from us.
+            if (!GroupHiddenList.writesPeerLines(group_identifier))
+            {
+                return;
+            }
             if (shouldSuppressReconnectJoin(group_identifier, peer_id))
             {
                 return;
@@ -6088,6 +6097,11 @@ public class HelperGroup
             }
 
             if (!should_show_group_system_messages(group_identifier))
+            {
+                return;
+            }
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 23): not while the member list is hidden from us.
+            if (!GroupHiddenList.writesPeerLines(group_identifier))
             {
                 return;
             }
@@ -6170,6 +6184,11 @@ public class HelperGroup
                 return;
             }
             if (!should_show_group_system_messages(group_identifier))
+            {
+                return;
+            }
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 23): not while the member list is hidden from us.
+            if (!GroupHiddenList.writesPeerLines(group_identifier))
             {
                 return;
             }
@@ -6572,6 +6591,27 @@ public class HelperGroup
         catch (Throwable e)
         {
             HelperGeneric.logI(TAG, "add_group_photo_line:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): "%1 hid the member list" or "%1 made the member list
+     * visible", naming the founder or moderator who changed it, ourselves for our own change ({@code peer_id} below
+     * 0). A service line of this device alone, shown and hidden with the others (SET-04).
+     */
+    static void add_group_hidden_list_line(final String group_identifier, final long group_number, final long peer_id,
+                                           final boolean hidden)
+    {
+        try
+        {
+            final long peer = peer_id >= 0 ? peer_id : MainActivity.tox_group_self_get_peer_id(group_number);
+            add_system_message_to_group_chat(group_identifier, group_member_line(
+                    hidden ? GroupSystemLine.Kind.LIST_HIDDEN : GroupSystemLine.Kind.LIST_SHOWN,
+                    resolveGroupPeerKey(group_number, peer), resolveGroupPeerLabel(group_number, peer), 0));
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "add_group_hidden_list_line:EE:" + e.getMessage());
         }
     }
 

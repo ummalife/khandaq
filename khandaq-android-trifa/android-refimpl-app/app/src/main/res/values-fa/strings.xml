@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s نام خود را تغییر داد</string>
     <string name="group_sys_peer_changed_photo">%1$s عکس گروه را تغییر داد</string>
     <string name="group_sys_peer_removed_photo">%1$s عکس گروه را حذف کرد</string>
+    <string name="group_sys_peer_hid_list">%1$s فهرست اعضا را پنهان کرد</string>
+    <string name="group_sys_peer_showed_list">%1$s فهرست اعضا را نمایان کرد</string>
     <string name="group_sys_open_member_menu">باز کردن منوی %1$s</string>
     <string name="group_sys_peer_number">عضو %1$d</string>
     <string name="group_sys_privacy_changed">حریم خصوصی تغییر کرد به:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Ficha orodha ya wanachama</string>
+    <string name="air_hidden_list_note">Wanachama wataona kwenye orodha mwanzilishi na wadhibiti pekee. Wanachama wenye toleo la zamani au programu nyingine wataendelea kuona kila mtu. Wanachama wapya wanaweza kuona orodha wakati hakuna mwanzilishi wala mdhibiti aliye mtandaoni.</string>
+    <string name="air_hidden_list_offline">Kikundi hakijaunganishwa. Unaweza kubadilisha hili kikishaunganishwa.</string>
+    <string name="air_hidden_list_others">Wanachama wengine wamefichwa</string>
+    <string name="air_group_member_key_note_alone">Ufunguo huu ni wake kwenye kikundi hiki tu na haumwongezi kama mwasiliani.</string>
+</resources>

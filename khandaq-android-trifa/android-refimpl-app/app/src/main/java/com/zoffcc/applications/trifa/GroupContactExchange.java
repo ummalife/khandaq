@@ -950,6 +950,13 @@ final class GroupContactExchange
                 {
                     continue;
                 }
+                // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): a member the group's list hides from us is not
+                // found, so no request through the group goes to them; the founder and the moderators are, as before.
+                if (GroupHiddenList.hidesMember(gid, group.getValue(),
+                                                MainActivity.tox_group_self_get_role(group.getValue()), key))
+                {
+                    continue;
+                }
                 if (get_group_peernum_from_peer_pubkey(gid, key) >= 0)
                 {
                     return member(gid, key, null);

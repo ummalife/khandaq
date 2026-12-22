@@ -73,8 +73,9 @@ public class GroupMembersScreenTest
     {
         final String build = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),
                                                                  "private void buildMembers()"));
+        // "The other members are hidden" right under the rows (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 18).
         assertTrue(build.contains("AirScreenKit.addSection(column,null,null,inviteNote,search,members,"
-                                  + "membersHeading,membersNote,memberActionNote);"));
+                                  + "othersHidden,membersHeading,membersNote,memberActionNote);"));
         assertTrue(build.contains("members.addView(currentRows.plate,AirScreenKit.matchWidth());"));
         assertTrue(build.contains("membersHeading=AirScreenKit.note(this,\"\");"));
         final String members = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),

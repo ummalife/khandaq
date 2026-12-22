@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s নাম বদলেছেন</string>
     <string name="group_sys_peer_changed_photo">%1$s গ্রুপের ছবি বদলেছেন</string>
     <string name="group_sys_peer_removed_photo">%1$s গ্রুপের ছবি সরিয়েছেন</string>
+    <string name="group_sys_peer_hid_list">%1$s সদস্য তালিকা লুকিয়েছেন</string>
+    <string name="group_sys_peer_showed_list">%1$s সদস্য তালিকা দৃশ্যমান করেছেন</string>
     <string name="group_sys_open_member_menu">%1$s-এর মেনু খুলুন</string>
     <string name="group_sys_peer_number">সদস্য %1$d</string>
     <string name="group_sys_privacy_changed">গোপনীয়তা বদলানো হয়েছে:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Ocultar la lista de miembros</string>
+    <string name="air_hidden_list_note">Los miembros solo verán en la lista al fundador y a los moderadores. Los miembros con una versión anterior o con otra app seguirán viendo a todos. Los nuevos miembros pueden ver la lista mientras no haya ningún fundador ni moderador en línea.</string>
+    <string name="air_hidden_list_offline">El grupo no está conectado. Podrás cambiar esto cuando se conecte.</string>
+    <string name="air_hidden_list_others">Los demás miembros están ocultos</string>
+    <string name="air_group_member_key_note_alone">Esta clave es de este miembro solo en este grupo y no lo añade como contacto.</string>
+</resources>

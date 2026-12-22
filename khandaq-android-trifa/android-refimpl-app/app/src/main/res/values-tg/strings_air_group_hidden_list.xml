@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Пинҳон кардани рӯйхати аъзоён</string>
+    <string name="air_hidden_list_note">Аъзоён дар рӯйхат танҳо асосгузор ва модераторҳоро мебинанд. Аъзоёне, ки версияи кӯҳна ё барномаи дигар доранд, ҳамоно ҳамаро мебинанд. То даме ки ягон асосгузор ё модератор дар шабака набошад, аъзоёни нав метавонанд рӯйхатро бинанд.</string>
+    <string name="air_hidden_list_offline">Гурӯҳ пайваст нест. Вақте пайваст шавад, инро иваз карда метавонед.</string>
+    <string name="air_hidden_list_others">Аъзоёни дигар пинҳон шудаанд</string>
+    <string name="air_group_member_key_note_alone">Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст ва ӯро ҳамчун мухотаб илова намекунад.</string>
+</resources>

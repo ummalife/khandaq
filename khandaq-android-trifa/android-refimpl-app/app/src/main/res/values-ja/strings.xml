@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$sが名前を変更しました</string>
     <string name="group_sys_peer_changed_photo">%1$sがグループの写真を変更しました</string>
     <string name="group_sys_peer_removed_photo">%1$sがグループの写真を削除しました</string>
+    <string name="group_sys_peer_hid_list">%1$sがメンバー一覧を非表示にしました</string>
+    <string name="group_sys_peer_showed_list">%1$sがメンバー一覧を表示するようにしました</string>
     <string name="group_sys_open_member_menu">%1$sのメニューを開く</string>
     <string name="group_sys_peer_number">メンバー%1$d</string>
     <string name="group_sys_privacy_changed">プライバシーが変更されました：</string>

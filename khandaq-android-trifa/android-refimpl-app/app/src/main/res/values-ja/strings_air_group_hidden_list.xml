@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">メンバー一覧を非表示</string>
+    <string name="air_hidden_list_note">メンバーには、一覧に創設者とモデレーターだけが表示されます。古いバージョンやほかのアプリを使っているメンバーには、引き続き全員が表示されます。創設者やモデレーターが誰もオンラインでない間は、新しいメンバーに一覧が表示されることがあります。</string>
+    <string name="air_hidden_list_offline">グループに接続されていません。接続されると変更できます。</string>
+    <string name="air_hidden_list_others">ほかのメンバーは非表示です</string>
+    <string name="air_group_member_key_note_alone">この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。</string>
+</resources>

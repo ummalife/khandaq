@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Mitgliederliste ausblenden</string>
+    <string name="air_hidden_list_note">Mitglieder sehen in der Liste nur den Gründer und die Moderatoren. Mitglieder mit einer älteren Version oder einer anderen App sehen weiterhin alle. Neue Mitglieder sehen die Liste möglicherweise, solange kein Gründer und kein Moderator online ist.</string>
+    <string name="air_hidden_list_offline">Die Gruppe ist nicht verbunden. Sie können das ändern, sobald sie verbunden ist.</string>
+    <string name="air_hidden_list_others">Die anderen Mitglieder sind ausgeblendet</string>
+    <string name="air_group_member_key_note_alone">Dieser Schlüssel gehört der Person nur in dieser Gruppe und fügt sie nicht als Kontakt hinzu.</string>
+</resources>

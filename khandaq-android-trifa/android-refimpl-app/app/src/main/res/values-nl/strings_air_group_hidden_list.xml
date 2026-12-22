@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Ledenlijst verbergen</string>
+    <string name="air_hidden_list_note">Leden zien in de lijst alleen de oprichter en de moderators. Leden met een oudere versie of een andere app blijven iedereen zien. Nieuwe leden kunnen de lijst zien zolang er geen oprichter of moderator online is.</string>
+    <string name="air_hidden_list_offline">De groep is niet verbonden. Je kunt dit wijzigen zodra de groep verbonden is.</string>
+    <string name="air_hidden_list_others">De andere leden zijn verborgen</string>
+    <string name="air_group_member_key_note_alone">Deze sleutel hoort alleen in deze groep bij deze persoon en voegt de persoon niet als contact toe.</string>
+</resources>

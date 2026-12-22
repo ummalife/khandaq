@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́</string>
+    <string name="air_hidden_list_note">Olùdásílẹ̀ àti àwọn olùṣàkóso nìkan ni àwọn ọmọ ẹgbẹ́ yóò rí nínú àkójọ náà. Àwọn ọmọ ẹgbẹ́ tó ní ẹ̀yà àtijọ́ tàbí áàpù mìíràn yóò ṣì máa rí gbogbo ènìyàn. Àwọn ọmọ ẹgbẹ́ tuntun lè rí àkójọ náà nígbà tí kò sí olùdásílẹ̀ tàbí olùṣàkóso kankan lórí ayélujára.</string>
+    <string name="air_hidden_list_offline">Ẹgbẹ́ náà kò sopọ̀. O lè yí èyí padà nígbà tí ó bá sopọ̀.</string>
+    <string name="air_hidden_list_others">A ti fi àwọn ọmọ ẹgbẹ́ yòókù pamọ́</string>
+    <string name="air_group_member_key_note_alone">Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan, kò sì fi wọ́n kún olùbásọ̀rọ̀.</string>
+</resources>

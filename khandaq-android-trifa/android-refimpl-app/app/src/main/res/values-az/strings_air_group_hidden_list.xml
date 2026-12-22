@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Üzv siyahısını gizlət</string>
+    <string name="air_hidden_list_note">Üzvlər siyahıda yalnız təsisçini və moderatorları görəcək. Köhnə versiyadan və ya başqa tətbiqdən istifadə edən üzvlər yenə də hamını görəcək. Təsisçi və ya moderator onlayn olmayanda yeni üzvlər siyahını görə bilər.</string>
+    <string name="air_hidden_list_offline">Qrup qoşulmayıb. Qoşulduqdan sonra bunu dəyişə bilərsiniz.</string>
+    <string name="air_hidden_list_others">Digər üzvlər gizlədilib</string>
+    <string name="air_group_member_key_note_alone">Bu açar ona yalnız bu qrupda aiddir və onu kontakt kimi əlavə etmir.</string>
+</resources>

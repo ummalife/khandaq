@@ -24,8 +24,10 @@ public class AirGroupDossierSearchWiringTest
     public void the_dossier_offers_its_search_as_the_model_says_and_never_empties_the_field_itself()
     {
         final String dossier = bare(AntispamOnRequestTest.code(read(JAVA + "AirGroupDossierActivity.java")));
-        // What the screen offered goes into the question, and the answer is what the screen offers from then on.
-        assertEquals(1, count(dossier, "searchOffered=AirGroupModel.offersSearch(members.size(),searchOffered);"));
+        // What the screen offered goes into the question, and the answer is what the screen offers from then on: of
+        // the rows the list shows (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 20).
+        assertEquals(1, count(dossier, "searchOffered=AirGroupModel.offersSearch(listed.size(),searchOffered);"));
+        assertEquals(1, count(dossier, "finalList<AirGroupModel.Member>listed=listedMembers(s.group,members);"));
         assertEquals(1, count(dossier, "privatebooleansearchOffered;"));
         assertFalse(dossier.contains("searchOffered=false"));
         // The rule is the model's alone, and the words in the field are the member's: no line of the screen sets them.

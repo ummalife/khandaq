@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s yí orúkọ rẹ̀ padà</string>
     <string name="group_sys_peer_changed_photo">%1$s yí fọ́tò ẹgbẹ́ padà</string>
     <string name="group_sys_peer_removed_photo">%1$s yọ fọ́tò ẹgbẹ́ kúrò</string>
+    <string name="group_sys_peer_hid_list">%1$s fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́</string>
+    <string name="group_sys_peer_showed_list">%1$s jẹ́ kí àkójọ àwọn ọmọ ẹgbẹ́ hàn</string>
     <string name="group_sys_open_member_menu">Ṣí mẹ́nù fún %1$s</string>
     <string name="group_sys_peer_number">Ọmọ ẹgbẹ́ %1$d</string>
     <string name="group_sys_privacy_changed">A yí àṣírí padà sí:</string>

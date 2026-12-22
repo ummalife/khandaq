@@ -103,6 +103,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             refresh();
         }
     };
+    /**
+     * KHANDAQ (GRP-31): the member list of this group was hidden or shown here (on the main thread): Members follow.
+     */
+    private final GroupHiddenList.Listener hiddenListChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && !isFinishing())
+        {
+            refresh();
+        }
+    };
     private final Runnable poll = new Runnable()
     {
         @Override
@@ -162,6 +171,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     /** E21: what a member's action could not do (a role, a removal, adding them), under the members. */
     @Nullable
     private TextView memberActionNote;
+    /** KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 18): "The other members are hidden", while a row is left out. */
+    @Nullable
+    private TextView othersHidden;
     private TextView privacyNote;
     /** 0.2.56: the key, Copy and the QR code, shown for an open group only (AirGroupModel.showsKey). */
     @Nullable
@@ -386,6 +398,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         main.postDelayed(poll, POLL_MS);
         AirMemberContacts.addListener(memberPhotosChanged);
         GroupPhotos.addListener(photoChanged);
+        GroupHiddenList.addListener(hiddenListChanged);
         if (shown != null)
         {
             // KHANDAQ (0.2.56): back from the group settings, where the founder may have opened the group to
@@ -408,6 +421,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         main.removeCallbacks(poll);
         AirMemberContacts.removeListener(memberPhotosChanged);
         GroupPhotos.removeListener(photoChanged);
+        GroupHiddenList.removeListener(hiddenListChanged);
         super.onPause();
     }
 
@@ -881,12 +895,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         members.addView(currentRows.plate, AirScreenKit.matchWidth());
         oldRows = new AirMemberRows(this, this::openMember);
         oldSection = AirScreenKit.addSection(members, getString(R.string.air_group_members_old), null, oldRows.plate);
+        othersHidden = AirScreenKit.note(this, getString(R.string.air_hidden_list_others));
+        othersHidden.setVisibility(View.GONE);
         membersHeading = AirScreenKit.note(this, "");
         membersNote = AirScreenKit.note(this, "");
         memberActionNote = AirScreenKit.note(this, "");
         memberActionNote.setVisibility(View.GONE);
-        AirScreenKit.addSection(column, null, null, inviteNote, search, members, membersHeading, membersNote,
-                                memberActionNote);
+        AirScreenKit.addSection(column, null, null, inviteNote, search, members, othersHidden, membersHeading,
+                                membersNote, memberActionNote);
     }
 
     /**
@@ -977,10 +993,13 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             return;
         }
         final List<AirGroupModel.Member> members = s.group.members;
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18 to 20): while the list is hidden from us, its rows and
+        // its search are the founder's, the moderators' and yours; its numbers stay those of every member.
+        final List<AirGroupModel.Member> listed = listedMembers(s.group, members);
         // KHANDAQ (inbox #55, 29.11.2026; as iOS #331): once offered, the search stays, with its words, until the
         // screen closes. It went away, and emptied the field, as soon as the list fell under 20 members: with a
         // member who left a group of 20, or one the list lost for a moment.
-        searchOffered = AirGroupModel.offersSearch(members.size(), searchOffered);
+        searchOffered = AirGroupModel.offersSearch(listed.size(), searchOffered);
         final boolean searchable = searchOffered;
         search.setVisibility(searchable ? View.VISIBLE : View.GONE);
         final boolean writes = s.group.right == AirGroupModel.ComposeRight.WRITE;
@@ -991,8 +1010,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
         // KHANDAQ (inbox #105): the current members, then those not seen for a long time under a heading of their own.
         final String words = searchable ? query : "";
-        final List<AirGroupModel.Member> current = AirGroupModel.filtered(s.group.counts.current, words);
-        final List<AirGroupModel.Member> old = AirGroupModel.filtered(s.group.counts.old, words);
+        final List<AirGroupModel.Member> current = listedMembers(s.group,
+                                                                 AirGroupModel.filtered(s.group.counts.current, words));
+        final List<AirGroupModel.Member> old = listedMembers(s.group,
+                                                             AirGroupModel.filtered(s.group.counts.old, words));
+        if (othersHidden != null)
+        {
+            othersHidden.setVisibility(listed.size() < members.size() ? View.VISIBLE : View.GONE);
+        }
         final String note;
         if (current.isEmpty() && old.isEmpty() && searchable && !query.isEmpty())
         {
@@ -1024,6 +1049,28 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             oldParams.topMargin = gap;
             oldSection.setLayoutParams(oldParams);
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 18): the rows the list shows, in their order: all of them, or,
+     * while the list is hidden from us, the founder's, the moderators' (by the role last known) and yours.
+     */
+    static List<AirGroupModel.Member> listedMembers(final AirGroupPanel.Snapshot group,
+                                                    final List<AirGroupModel.Member> rows)
+    {
+        if (!group.listHidden)
+        {
+            return rows;
+        }
+        final List<AirGroupModel.Member> listed = new ArrayList<>();
+        for (final AirGroupModel.Member member : rows)
+        {
+            if (GroupHiddenListRules.shows(true, group.managers.contains(member.publicKey), member.self))
+            {
+                listed.add(member);
+            }
+        }
+        return listed;
     }
 
     private List<AirMemberRows.Line> memberLines(final State s, final List<AirGroupModel.Member> members)

@@ -219,6 +219,15 @@ public class GroupInfoActivity extends AirScreenActivity
         @Nullable
         ChatBubbleUiHelper.AvatarMeta photo;
         /**
+         * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): we may hide or show the member list now
+         * (GroupHiddenList.allowed).
+         */
+        boolean listEditable;
+        /** We are a founder or a moderator of a group that is not connected: the switch is off, with why (rule 2). */
+        boolean listOff;
+        /** The state held says the list is hidden: the switch is on. */
+        boolean listHidden;
+        /**
          * KHANDAQ (redesign v2, W4): the group as its chat's header reads it (title, counts, members), for the card at
          * the top and Invite; null when it could not be read. Not in sameAs: the card follows it on every read.
          */
@@ -253,6 +262,8 @@ public class GroupInfoActivity extends AirScreenActivity
                    && unsynced == other.unsynced && left == other.left && ownPeriod == other.ownPeriod
                    && photoEditable == other.photoEditable && photoOff == other.photoOff
                    && AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))
+                   && listEditable == other.listEditable && listOff == other.listOff
+                   && listHidden == other.listHidden
                    && mutedUntil == other.mutedUntil
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
@@ -385,6 +396,20 @@ public class GroupInfoActivity extends AirScreenActivity
     private SwitchCompat historySwitch;
     /** The switch is set back by the screen, not by a tap. */
     private boolean historyQuiet = false;
+    /** KHANDAQ (GRP-31): Hide the member list, and why it did not change under the card. */
+    @Nullable
+    private SwitchCompat hiddenListSwitch;
+    @Nullable
+    private TextView hiddenListFailure;
+    /** The switch is set back by the screen, not by a tap. */
+    private boolean hiddenListQuiet = false;
+    /** The member list of this group was hidden or shown here (on the main thread): the switch says it. */
+    private final GroupHiddenList.Listener hiddenListChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && this.open == null)
+        {
+            refresh(false);
+        }
+    };
     @Nullable
     private AirSettingRow notificationsRow;
     @Nullable
@@ -451,6 +476,7 @@ public class GroupInfoActivity extends AirScreenActivity
         groupId = id;
         words = AirGroupSettingsModel.topicWords(id);
         GroupPhotos.addListener(photoChanged);
+        GroupHiddenList.addListener(hiddenListChanged);
         getOnBackPressedDispatcher().addCallback(this, fieldBack);
         final String legacy = getIntent().getStringExtra(EXTRA_FIX_SELF_NAME);
         if (savedInstanceState == null && legacy != null)
@@ -551,6 +577,7 @@ public class GroupInfoActivity extends AirScreenActivity
     {
         destroyed = true;
         GroupPhotos.removeListener(photoChanged);
+        GroupHiddenList.removeListener(hiddenListChanged);
         if (lastShown.get() == this)
         {
             lastShown = new WeakReference<>(null);
@@ -668,6 +695,12 @@ public class GroupInfoActivity extends AirScreenActivity
         s.photoOff = photoRights == GroupPhotos.Result.NOT_CONNECTED && GroupPhotoRules.isManager(s.selfRole);
         // KHANDAQ (redesign v2, W4): for the group's card too, whoever looks.
         s.photo = ask("photo", () -> GroupPhotos.photo(groupId));
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 1 to 3 and 25): the switch, for a founder or a moderator of
+        // a group that is not Khandaq Community; off for one of a group that is not connected.
+        final GroupHiddenList.Result listRights = ask("list rights", () -> GroupHiddenList.allowed(groupId));
+        s.listEditable = listRights == GroupHiddenList.Result.DONE;
+        s.listOff = listRights == GroupHiddenList.Result.NOT_CONNECTED;
+        s.listHidden = Boolean.TRUE.equals(ask("list", () -> GroupHiddenList.isHidden(groupId)));
         s.group = ask("snapshot", () -> AirGroupPanel.read(groupId));
         final Long muted = ask("muted", () -> ChatMuteStore.read(ChatMuteStore.Kind.GROUP, groupId));
         s.mutedUntil = muted == null ? 0L : muted;
@@ -776,6 +809,8 @@ public class GroupInfoActivity extends AirScreenActivity
         historyNote = null;
         historyFailure = null;
         historySwitch = null;
+        hiddenListSwitch = null;
+        hiddenListFailure = null;
         photoNote = null;
         groupRow = null;
         groupTile = null;
@@ -799,6 +834,7 @@ public class GroupInfoActivity extends AirScreenActivity
         buildWrite(s, options);
         buildPasswordAndLimit(s, options);
         buildHistory(s, options);
+        buildHiddenList(s, options);
         buildTopicLock(s, options);
         options.addTo(this, column);
         buildNotifications(s);
@@ -1394,6 +1430,69 @@ public class GroupInfoActivity extends AirScreenActivity
         historyQuiet = true;
         view.setChecked(visible);
         historyQuiet = false;
+    }
+
+    /**
+     * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list, to the founder and the moderators and
+     * never for Khandaq Community, on while the state held says hidden, with what it does and does not do under the
+     * card; off, with why, while the group is not connected (rule 2).
+     */
+    private void buildHiddenList(final State s, final Card card)
+    {
+        if (!s.listEditable && !s.listOff)
+        {
+            return;
+        }
+        final String title = getString(R.string.air_hidden_list_switch);
+        final AirSettingRow row = new AirSettingRow(this, title, false);
+        hiddenListSwitch = row.withSwitch(s.listHidden, (button, checked) -> setHiddenList(checked));
+        if (!s.listEditable)
+        {
+            offRow(row, title);
+        }
+        card.row(row);
+        card.under(AirScreenKit.note(this, getString(R.string.air_hidden_list_note)));
+        if (!s.listEditable)
+        {
+            card.under(AirScreenKit.note(this, getString(R.string.air_hidden_list_offline)));
+        }
+        hiddenListFailure = failureLine();
+        card.under(hiddenListFailure);
+    }
+
+    private void setHiddenList(final boolean hidden)
+    {
+        if (hiddenListQuiet)
+        {
+            return;
+        }
+        if (busy || shown == null || !shown.listEditable)
+        {
+            setHiddenListQuietly(!hidden);
+            return;
+        }
+        final String id = groupId;
+        change(() -> GroupHiddenList.set(id, hidden) == GroupHiddenList.Result.DONE ? Outcome.DONE
+                                                                                   : Outcome.failed(null), () -> {
+            endLine(hiddenListFailure);
+            toast(R.string.air_gs_saved);
+        }, code -> {
+            // The switch goes back to what the group keeps.
+            setHiddenListQuietly(!hidden);
+            sayFailure(hiddenListFailure, code);
+        });
+    }
+
+    private void setHiddenListQuietly(final boolean hidden)
+    {
+        final SwitchCompat view = hiddenListSwitch;
+        if (view == null)
+        {
+            return;
+        }
+        hiddenListQuiet = true;
+        view.setChecked(hidden);
+        hiddenListQuiet = false;
     }
 
     /** Your name in this group, then the topic, each with what it does. */

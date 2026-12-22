@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">隐藏成员列表</string>
+    <string name="air_hidden_list_note">成员在列表中只会看到创建者和管理员。使用旧版本或其他应用的成员仍会看到所有人。在没有创建者或管理员在线时，新成员可能会看到列表。</string>
+    <string name="air_hidden_list_offline">群组未连接。连接后即可更改此设置。</string>
+    <string name="air_hidden_list_others">其他成员已隐藏</string>
+    <string name="air_group_member_key_note_alone">此密钥只在此群组中有效，不能用来添加联系人。</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Lîsteya endaman veşêrin</string>
+    <string name="air_hidden_list_note">Endam dê di lîsteyê de tenê damezrîner û serperiştan bibînin. Endamên bi guhertoyeke kevn an sepaneke din dê hê jî her kesî bibînin. Heta ku tu damezrîner an serperişt serhêl nebe, dibe ku endamên nû lîsteyê bibînin.</string>
+    <string name="air_hidden_list_offline">Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin vê biguherin.</string>
+    <string name="air_hidden_list_others">Endamên din veşartî ne</string>
+    <string name="air_group_member_key_note_alone">Ev kilîl tenê di vê komê de ya wan e û wan wek têkilî zêde nake.</string>
+</resources>

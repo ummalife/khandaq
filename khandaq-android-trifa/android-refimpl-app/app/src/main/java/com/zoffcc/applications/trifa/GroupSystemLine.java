@@ -76,7 +76,10 @@ final class GroupSystemLine
         NOW_OBSERVER("observer", R.string.group_sys_peer_now_observer, "M"),
         // KHANDAQ (docs/GROUP-PHOTO.md rule 37): a founder or moderator changed or removed the group's photo.
         PHOTO_CHANGED("photo", R.string.group_sys_peer_changed_photo, "M"),
-        PHOTO_REMOVED("photoRemoved", R.string.group_sys_peer_removed_photo, "M");
+        PHOTO_REMOVED("photoRemoved", R.string.group_sys_peer_removed_photo, "M"),
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): a founder or moderator hid or showed the member list.
+        LIST_HIDDEN("listHidden", R.string.group_sys_peer_hid_list, "M"),
+        LIST_SHOWN("listShown", R.string.group_sys_peer_showed_list, "M");
 
         final String token;
         @StringRes

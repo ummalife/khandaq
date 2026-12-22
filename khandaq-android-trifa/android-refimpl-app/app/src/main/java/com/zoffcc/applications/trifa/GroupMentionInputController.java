@@ -56,6 +56,11 @@ final class GroupMentionInputController
      * the conversation counts them (AirGroupPanel.show); nobody before its first read and while our node is offline.
      */
     private Set<String> online = Collections.emptySet();
+    /**
+     * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): the founder and the moderators by their key, from the
+     * header's read, while the group's member list is hidden from us; empty otherwise.
+     */
+    private Set<String> managers = Collections.emptySet();
 
     void bind(final Activity activity,
               final EmojiEditText inputField,
@@ -115,6 +120,7 @@ final class GroupMentionInputController
     void showGroup(final AirGroupPanel.Snapshot group)
     {
         online = onlineKeys(group.members, AirNetworkActivity.stateNow());
+        managers = group.listHidden ? group.managers : Collections.emptySet();
         if (adapter != null)
         {
             adapter.showOnline(online);
@@ -211,8 +217,14 @@ final class GroupMentionInputController
         final Map<String, String> handles = GroupMentionHelper.mentionHandles(all);
         // KHANDAQ (PRS-01): online first by the same word as the dot on their tiles.
         final Set<String> now = online;
-        final List<HelperGroup.GroupMemberDisplay> filtered = matchingMembers(all, handles, query,
-                                                                              member -> isOnline(now, member));
+        List<HelperGroup.GroupMemberDisplay> filtered = matchingMembers(all, handles, query,
+                                                                        member -> isOnline(now, member));
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): while the list is hidden from us, the founder, the
+        // moderators and the authors this device keeps in the group's log; a mention typed by hand stays one.
+        if (GroupHiddenList.hiddenFrom(groupId))
+        {
+            filtered = mentionable(filtered, managers, GroupHiddenList.authors(groupId));
+        }
         if (filtered.isEmpty())
         {
             dismiss();
@@ -221,6 +233,27 @@ final class GroupMentionInputController
 
         adapter.setMembers(filtered, handles, now);
         showPopup();
+    }
+
+    /**
+     * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): of the members "@" offers, in their order, those a member
+     * who sees the list hidden may still pick: the founder, the moderators ({@code managers}) and the authors of a
+     * message this device keeps in the group's log ({@code authors}), keys in upper case.
+     */
+    static List<HelperGroup.GroupMemberDisplay> mentionable(final List<HelperGroup.GroupMemberDisplay> members,
+                                                            final Set<String> managers, final Set<String> authors)
+    {
+        final List<HelperGroup.GroupMemberDisplay> kept = new ArrayList<>();
+        for (final HelperGroup.GroupMemberDisplay member : members)
+        {
+            final String key = member == null || member.pubkey == null ? ""
+                                                                     : member.pubkey.trim().toUpperCase(Locale.ROOT);
+            if (!key.isEmpty() && GroupHiddenListRules.mentionable(true, managers.contains(key), authors.contains(key)))
+            {
+                kept.add(member);
+            }
+        }
+        return kept;
     }
 
     static List<HelperGroup.GroupMemberDisplay> matchingMembers(final List<HelperGroup.GroupMemberDisplay> all,

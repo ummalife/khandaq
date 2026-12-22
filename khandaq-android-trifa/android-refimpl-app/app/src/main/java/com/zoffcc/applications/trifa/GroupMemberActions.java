@@ -139,6 +139,8 @@ final class GroupMemberActions
         member.botName = HelperGroup.is_automated_test_name(display_name);
         member.role = peer_role;
         member.selfRole = self_role;
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): no Add to contacts for a member the list hides from us.
+        member.hiddenByList = GroupHiddenList.hidesMember(group_id, group_num, self_role, peer_pubkey);
         final java.util.List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(member);
         // A menu with no item does not open.
         if (choices.isEmpty())

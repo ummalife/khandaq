@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s adyny üýtgetdi</string>
     <string name="group_sys_peer_changed_photo">%1$s toparyň suratyny üýtgetdi</string>
     <string name="group_sys_peer_removed_photo">%1$s toparyň suratyny aýyrdy</string>
+    <string name="group_sys_peer_hid_list">%1$s agzalaryň sanawyny gizledi</string>
+    <string name="group_sys_peer_showed_list">%1$s agzalaryň sanawyny görünýän etdi</string>
     <string name="group_sys_open_member_menu">Menýuny aç: %1$s</string>
     <string name="group_sys_peer_number">Agza %1$d</string>
     <string name="group_sys_privacy_changed">Gizlinlik üýtgedildi:</string>

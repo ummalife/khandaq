@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s navê xwe guherand</string>
     <string name="group_sys_peer_changed_photo">%1$s wêneyê komê guherand</string>
     <string name="group_sys_peer_removed_photo">%1$s wêneyê komê rakir</string>
+    <string name="group_sys_peer_hid_list">%1$s lîsteya endaman veşart</string>
+    <string name="group_sys_peer_showed_list">%1$s lîsteya endaman xuya kir</string>
     <string name="group_sys_open_member_menu">Menûya %1$s vekin</string>
     <string name="group_sys_peer_number">Endam %1$d</string>
     <string name="group_sys_privacy_changed">Nepenî hate guhertin:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Приховати список учасників</string>
+    <string name="air_hidden_list_note">Учасники бачитимуть у списку лише засновника й модераторів. Учасники зі старішою версією або іншим застосунком і далі бачитимуть усіх. Нові учасники можуть побачити список, поки в мережі немає засновника чи модератора.</string>
+    <string name="air_hidden_list_offline">Група не підключена. Змінити це можна, коли вона підключиться.</string>
+    <string name="air_hidden_list_others">Інших учасників приховано</string>
+    <string name="air_group_member_key_note_alone">Цей ключ належить людині лише в цій групі й не додає її в контакти.</string>
+</resources>

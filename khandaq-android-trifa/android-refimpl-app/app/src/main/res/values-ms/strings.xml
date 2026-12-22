@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s menukar namanya</string>
     <string name="group_sys_peer_changed_photo">%1$s menukar foto kumpulan</string>
     <string name="group_sys_peer_removed_photo">%1$s mengalih keluar foto kumpulan</string>
+    <string name="group_sys_peer_hid_list">%1$s menyembunyikan senarai ahli</string>
+    <string name="group_sys_peer_showed_list">%1$s memaparkan senarai ahli</string>
     <string name="group_sys_open_member_menu">Buka menu untuk %1$s</string>
     <string name="group_sys_peer_number">Ahli %1$d</string>
     <string name="group_sys_privacy_changed">Privasi ditukar kepada:</string>

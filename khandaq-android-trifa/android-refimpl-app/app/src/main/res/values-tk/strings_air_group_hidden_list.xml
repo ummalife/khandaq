@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Agzalaryň sanawyny gizle</string>
+    <string name="air_hidden_list_note">Agzalar sanawda diňe esaslandyryjyny we moderatorlary görer. Köne wersiýaly ýa-da başga programmaly agzalar henizem hemmäni görer. Onlaýn hiç bir esaslandyryjy ýa-da moderator ýok wagty täze agzalar sanawy görüp biler.</string>
+    <string name="air_hidden_list_offline">Topar birikmedik. Birikenden soň muny üýtgedip bilersiňiz.</string>
+    <string name="air_hidden_list_others">Beýleki agzalar gizlenen</string>
+    <string name="air_group_member_key_note_alone">Bu açar onuňky diňe şu toparda we ony kontakt hökmünde goşmaýar.</string>
+</resources>

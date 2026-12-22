@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s amebadilisha jina lake</string>
     <string name="group_sys_peer_changed_photo">%1$s amebadilisha picha ya kikundi</string>
     <string name="group_sys_peer_removed_photo">%1$s ameondoa picha ya kikundi</string>
+    <string name="group_sys_peer_hid_list">%1$s ameficha orodha ya wanachama</string>
+    <string name="group_sys_peer_showed_list">%1$s ameonyesha orodha ya wanachama</string>
     <string name="group_sys_open_member_menu">Fungua menyu ya %1$s</string>
     <string name="group_sys_peer_number">Mwanachama %1$d</string>
     <string name="group_sys_privacy_changed">Faragha imebadilishwa kuwa:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">सदस्य सूची छिपाएँ</string>
+    <string name="air_hidden_list_note">सदस्यों को सूची में सिर्फ़ संस्थापक और मॉडरेटर दिखेंगे। पुराने वर्शन या दूसरे ऐप वाले सदस्यों को फिर भी सभी दिखेंगे। जब तक कोई संस्थापक या मॉडरेटर ऑनलाइन न हो, नए सदस्यों को सूची दिख सकती है।</string>
+    <string name="air_hidden_list_offline">ग्रुप कनेक्ट नहीं है। कनेक्ट होने पर आप इसे बदल सकते हैं।</string>
+    <string name="air_hidden_list_others">बाकी सदस्य छिपे हुए हैं</string>
+    <string name="air_group_member_key_note_alone">यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है और इससे वे संपर्क के रूप में नहीं जुड़ते।</string>
+</resources>

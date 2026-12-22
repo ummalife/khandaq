@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Ɓoye jerin membobi</string>
+    <string name="air_hidden_list_note">Membobi za su ga wanda ya kafa da masu kula kaɗai a cikin jerin. Membobin da ke da tsohuwar siga ko wata manhaja za su ci gaba da ganin kowa. Sababbin membobi za su iya ganin jerin a lokacin da babu wanda ya kafa ko mai kula a kan layi.</string>
+    <string name="air_hidden_list_offline">Rukunin bai haɗu ba. Za ku iya canza wannan da zarar ya haɗu.</string>
+    <string name="air_hidden_list_others">An ɓoye sauran membobi</string>
+    <string name="air_group_member_key_note_alone">Wannan maɓalli nasa ne a wannan rukuni kaɗai, kuma ba ya ƙara shi a matsayin abokin hulɗa.</string>
+</resources>

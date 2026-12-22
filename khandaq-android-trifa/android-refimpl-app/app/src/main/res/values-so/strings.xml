@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s ayaa magaca beddelay</string>
     <string name="group_sys_peer_changed_photo">%1$s ayaa beddelay sawirka kooxda</string>
     <string name="group_sys_peer_removed_photo">%1$s ayaa ka saaray sawirka kooxda</string>
+    <string name="group_sys_peer_hid_list">%1$s ayaa qariyay liiska xubnaha</string>
+    <string name="group_sys_peer_showed_list">%1$s ayaa muujiyay liiska xubnaha</string>
     <string name="group_sys_open_member_menu">Fur liiska doorashooyinka: %1$s</string>
     <string name="group_sys_peer_number">Xubin %1$d</string>
     <string name="group_sys_privacy_changed">Asturnaanta waxaa loo beddelay:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">اراکین کی فہرست چھپائیں</string>
+    <string name="air_hidden_list_note">اراکین کو فہرست میں صرف بانی اور ماڈریٹرز نظر آئیں گے۔ پرانے ورژن یا کسی دوسری ایپ والے اراکین کو اب بھی سب نظر آئیں گے۔ جب تک کوئی بانی یا ماڈریٹر آن لائن نہ ہو، نئے اراکین کو فہرست نظر آ سکتی ہے۔</string>
+    <string name="air_hidden_list_offline">گروپ منسلک نہیں ہے۔ منسلک ہونے پر آپ اسے بدل سکتے ہیں۔</string>
+    <string name="air_hidden_list_others">باقی اراکین چھپے ہوئے ہیں</string>
+    <string name="air_group_member_key_note_alone">یہ کلید صرف اس گروپ میں ان کی ہے اور اس سے وہ رابطے کے طور پر شامل نہیں ہوتے۔</string>
+</resources>

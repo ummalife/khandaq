@@ -5,11 +5,13 @@
 import XCTest
 @testable import Antidote
 
-/// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 12.6 to 12.8): the screens "Who sees that I'm online"
-/// changes, as they are before it, light, dark and in an Arabic session (the pictures of before of PRS-02; the commit
-/// after it holds the same tests on its code): Settings > Privacy, which has no such row; the filter Online of the chat
-/// list, which shows who is linked whatever they chose; and, with contacts who chose Nobody on another client, the
-/// Contacts page, a group's members and New group, which show their dot and presence as toxcore has it.
+/// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 12.6 to 12.8): what "Who sees that I'm online" changes on
+/// the screens, light, dark and in an Arabic session. Settings > Privacy with its row and note, and the page of its three
+/// choices; the filter Online of the chat list under Nobody, which says why it is empty and opens Privacy; and, with
+/// contacts who chose Nobody, the Contacts page, a group's members and New group: no dot, the approximate words in place
+/// of their presence, and nothing said of what an invitation waits for.
+///
+/// The pictures of before are those of the same tests on the code of master (the commit "Before" of PRS-02's branch).
 /// Not throwing tests: the name of a throwing test ends in "AndReturnError:", and its pictures would be named so (a
 /// colon no checkout on Windows takes).
 final class OnlineSeenSnapshotTest: CellSnapshotTest {
@@ -23,6 +25,8 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
     private var languageBefore: Any?
     private var privacyBefore: [Any?] = []
     private var networkBefore: AirNetworkState?
+    private var settingBefore = OnlineSeenBy.everyone
+    private var restoredBefore: TimeInterval = 0
 
     override func setUp() {
         super.setUp()
@@ -37,6 +41,8 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         }
         networkBefore = AirSelfNetwork.state
         AirSelfNetwork.update(.direct)
+        settingBefore = OnlineSeenNow.setting
+        restoredBefore = OnlineSeenNow.restoredAt
     }
 
     override func tearDown() {
@@ -52,13 +58,16 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         if let network = networkBefore {
             AirSelfNetwork.update(network)
         }
+        OnlineSeenNow.update(setting: settingBefore, restoredAt: restoredBefore)
         super.tearDown()
     }
 
     // MARK: - Settings > Privacy
 
-    /// Privacy, with no row for who sees that I'm online.
+    /// Privacy: Who sees that I'm online after Show that I'm typing, on a card of its own, Nobody chosen, and its note:
+    /// what the setting cannot hide, and that it is mutual.
     func testWhoSeesThatImOnlineInPrivacy() {
+        OnlineSeenNow.update(setting: .nobody, restoredAt: 0)
         for style in [UIUserInterfaceStyle.light, .dark] {
             verifyScreen(style: style, identifier: name(style)) {
                 AirPrivacyController()
@@ -71,10 +80,26 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         }
     }
 
+    /// The page the row opens: Everyone, My contacts and Nobody, Nobody held.
+    func testThePageOfTheThreeChoices() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            verifyScreen(style: style, identifier: name(style)) {
+                AirOnlineSeenChoicesController(held: .nobody)
+            }
+        }
+        inArabic {
+            verifyScreen(style: .light, identifier: "arabic", rightToLeft: true) {
+                AirOnlineSeenChoicesController(held: .nobody)
+            }
+        }
+    }
+
     // MARK: - The chat list
 
-    /// The filter Online: those linked now, with the dot, whatever they chose and whatever you would choose.
+    /// The filter Online under Nobody: no row, since nobody's presence shows to whom shows theirs to nobody (it is
+    /// mutual), and the list says why, its button opening Privacy.
     func testTheFilterOnlineUnderNobody() {
+        OnlineSeenNow.update(setting: .nobody, restoredAt: 0)
         for style in [UIUserInterfaceStyle.light, .dark] {
             verifyList(filterOnline(english: true), style: style, identifier: name(style))
         }
@@ -85,8 +110,8 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
 
     // MARK: - Contacts, a group's members, New group
 
-    /// The Contacts page: Amina, linked now, and Omar, seen five days ago, chose Nobody on another client: Online with
-    /// the dot, and the time Omar was seen; Yusuf, through a relay, and Khadija, seen an hour ago.
+    /// The Contacts page: Amina, linked now, and Omar, seen five days ago, chose Nobody: no dot, and the approximate
+    /// words in the second ink; Yusuf, through a relay, and Khadija, seen an hour ago, show as they are.
     func testTheContactsPageWithContactsWhoChoseNobody() {
         for style in [UIUserInterfaceStyle.light, .dark] {
             verifyContacts(english: true, style: style, identifier: name(style))
@@ -96,8 +121,9 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         }
     }
 
-    /// A group's members on their plate: Bilal, linked now, and Omar, seen five days ago, chose Nobody on another
-    /// client: Bilal online with the dot, Omar's time; you, Amina online and Ibrahim seen 25 minutes ago.
+    /// A group's members on their plate: Bilal, linked now, and Omar, seen five days ago, chose Nobody: no dot, the
+    /// approximate words, and a place among those offline without a date; you, Amina online and Ibrahim seen 25 minutes
+    /// ago as they are.
     func testTheMembersOfAGroupWithMembersWhoChoseNobody() {
         for style in [UIUserInterfaceStyle.light, .dark] {
             verifyMembers(english: true, style: style, identifier: name(style))
@@ -107,8 +133,8 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         }
     }
 
-    /// New group, whom to invite: Kamil chose Nobody on another client, and the list says that his invitation waits
-    /// until he is online; Leila and Yusuf online and Musa offline.
+    /// New group, whom to invite: Kamil chose Nobody: his approximate words alone, not that his invitation waits until he
+    /// is online, and no dot; Leila and Yusuf online and Musa offline as they are.
     func testNewGroupWithAContactWhoChoseNobody() {
         for style in [UIUserInterfaceStyle.light, .dark] {
             verifyNewGroup(english: true, style: style, identifier: name(style))
@@ -120,12 +146,13 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
 
     // MARK: - What the pictures are of
 
-    /// What the filter Online has of the chat list: Amina and Yusuf linked now, a group and Saved Messages.
+    /// What the filter Online has of the chat list: Amina and Yusuf linked now, a group and Saved Messages. Under Nobody
+    /// each person shows approximately, as AirListDataSource makes them (OnlineSeenNow.contact).
     private func filterOnline(english: Bool) -> AirSnapshot {
         let entries = [
-            entry("p1", .direct, english ? "Amina Safina" : "أمينة صافينا", .direct,
+            entry("p1", .direct, english ? "Amina Safina" : "أمينة صافينا", AirReach.direct.shownAs(approximately: true),
                   preview: english ? "See you at the gate" : "نلتقي عند البوابة", time: english ? "12:41" : "١٢:٤١", tone: 1),
-            entry("p2", .direct, english ? "Yusuf Karimov" : "يوسف كريموف", .relay,
+            entry("p2", .direct, english ? "Yusuf Karimov" : "يوسف كريموف", AirReach.relay.shownAs(approximately: true),
                   preview: english ? "And the burner, if yours is in repair" : "والموقد إن كان موقدك في التصليح",
                   time: english ? "12:31" : "١٢:٣١", tone: 0),
             entry("g1", .group, english ? "Book club" : "نادي الكتاب", .group(online: 4),
@@ -134,7 +161,8 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
                   preview: english ? "For Saturday: water 3 l, torch" : "للسبت: ماء ٣ لتر، مصباح", time: english ? "8:30" : "٨:٣٠",
                   tone: 0),
         ]
-        return AirListBuilder.build(entries: entries, requests: [], filter: .online, query: "", ownNode: .direct)
+        return AirListBuilder.build(entries: entries, requests: [], filter: .online, query: "", ownNode: .direct,
+                                    onlineSeenBy: OnlineSeenNow.setting)
     }
 
     private func entry(_ id: String, _ kind: AirEntry.Kind, _ title: String, _ reach: AirReach, preview: String,
@@ -147,10 +175,10 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
     private func verifyContacts(english: Bool, style: UIUserInterfaceStyle, identifier: String, rightToLeft: Bool = false,
                                 file: StaticString = #filePath, line: UInt = #line) {
         let people: [(String, String, AirReach)] = [
-            ("Amina Safina", "أمينة صافينا", .direct),
+            ("Amina Safina", "أمينة صافينا", AirReach.direct.shownAs(approximately: true)),
             ("Yusuf Karimov", "يوسف كريموف", .relay),
             ("Khadija Yunusova", "خديجة يونسوفا", .away(secondsAgo: 3_600)),
-            ("Omar Khasanov", "عمر حسانوف", .away(secondsAgo: 5 * 86_400)),
+            ("Omar Khasanov", "عمر حسانوف", AirReach.away(secondsAgo: 5 * 86_400).shownAs(approximately: true)),
         ]
         let rows = people.enumerated().map { index, values -> UIView in
             let person = AirContactPerson(publicKey: "\(index)", name: english ? values.0 : values.1, reach: values.2,
@@ -165,18 +193,19 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         let now = OnlineSeenSnapshotTest.now
         // Toxcore lists those online; this device keeps the others with when it last saw them.
         func member(_ peerId: UInt32, _ names: (String, String), _ key: String, _ role: OCTToxGroupRole, online: Bool,
-                    seen: TimeInterval, isSelf: Bool = false) -> AirGroupMember {
+                    seen: TimeInterval, isSelf: Bool = false, approximate: Bool = false) -> AirGroupMember {
             return AirGroupMember(peerId: peerId, name: english ? names.0 : names.1, publicKey: key, role: role,
-                                  isOnline: online, lastSeen: seen, isSelf: isSelf)
+                                  isOnline: online, lastSeen: seen, isSelf: isSelf, approximate: approximate)
         }
         let members = AirGroupRoster.sorted([
             member(0, ("Samir Valiev", "سمير ولييف"), "", .founder, online: true, seen: 0, isSelf: true),
             member(1, ("Amina Safina", "أمينة صافينا"), String(repeating: "A1", count: 32), .moderator, online: true, seen: 0),
-            member(2, ("Bilal Haddad", "بلال حداد"), String(repeating: "B2", count: 32), .user, online: true, seen: 0),
+            member(2, ("Bilal Haddad", "بلال حداد"), String(repeating: "B2", count: 32), .user, online: true, seen: 0,
+                   approximate: true),
             member(AirGroupMember.unlistedPeerId, ("Ibrahim Gasanov", "إبراهيم حسنوف"), String(repeating: "C3", count: 32),
                    .user, online: false, seen: now - 25 * 60),
             member(AirGroupMember.unlistedPeerId, ("Omar Khasanov", "عمر حسانوف"), String(repeating: "D4", count: 32),
-                   .user, online: false, seen: now - 5 * 86_400),
+                   .user, online: false, seen: now - 5 * 86_400, approximate: true),
         ])
         let rows = members.map { member in
             AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
@@ -197,9 +226,10 @@ final class OnlineSeenSnapshotTest: CellSnapshotTest {
         let candidates = [
             AirInviteCandidate(friendNumber: 1, publicKey: String(repeating: "A1", count: 32),
                                name: english ? "Leila Abbasova" : "ليلى عباسوفا", isOnline: true, isMember: false),
-            // Offline now.
+            // Offline now, which the list does not say of somebody who chose Nobody (12.6, rule 8).
             AirInviteCandidate(friendNumber: 2, publicKey: String(repeating: "B2", count: 32),
-                               name: english ? "Kamil Akhmedov" : "كامل أحمدوف", isOnline: false, isMember: false),
+                               name: english ? "Kamil Akhmedov" : "كامل أحمدوف", isOnline: false, isMember: false,
+                               approximate: .recently),
             AirInviteCandidate(friendNumber: 3, publicKey: String(repeating: "C3", count: 32),
                                name: english ? "Musa Aliev" : "موسى علييف", isOnline: false, isMember: false),
             AirInviteCandidate(friendNumber: 4, publicKey: String(repeating: "D4", count: 32),

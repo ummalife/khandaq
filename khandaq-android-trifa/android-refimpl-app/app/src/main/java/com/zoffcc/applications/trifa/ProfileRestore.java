@@ -609,7 +609,9 @@ final class ProfileRestore
         }
         // The parked copies of the old identity (MainActivity.newest_usable_parked_savedata) go with it: a start
         // that found the restored save unusable must never bring the replaced identity back.
-        final File[] parked = places.save.getParentFile().listFiles(
+        // KHANDAQ (22.12.2026): only in a folder of the app's own (DeleteGuard).
+        final File saves = places.save.getParentFile();
+        final File[] parked = !DeleteGuard.allows(null, saves) ? null : saves.listFiles(
                 (dir, name) -> name.startsWith(places.save.getName() + ".broken"));
         if (parked != null)
         {
@@ -652,7 +654,8 @@ final class ProfileRestore
         deleteWithSidecars(staged(places.store));
         //noinspection ResultOfMethodCallIgnored
         sibling(places.save, ".new").delete();
-        final File[] inside = places.folder.listFiles();
+        // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+        final File[] inside = !DeleteGuard.allows(null, places.folder) ? null : places.folder.listFiles();
         if (inside != null)
         {
             for (final File f : inside)

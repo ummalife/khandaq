@@ -4,6 +4,7 @@
     <string name="air_call_incoming">来电</string>
     <string name="air_call_calling">正在呼叫</string>
     <string name="air_call_ended">通话已结束</string>
+    <string name="air_call_connected">已连接</string>
     <string name="air_call_decline">拒绝</string>
     <string name="air_call_answer">接听</string>
     <string name="air_call_answer_video">视频接听</string>

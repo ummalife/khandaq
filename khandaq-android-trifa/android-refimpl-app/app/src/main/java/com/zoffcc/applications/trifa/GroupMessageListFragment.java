@@ -96,6 +96,8 @@ public class GroupMessageListFragment extends Fragment
     AirArrival arrival = null;
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the group's own.
     final ReplyReturn reply_return = new ReplyReturn();
+    // KHANDAQ (accessibility A-10): what TalkBack is told of the messages that come while the group is open.
+    private final AirChatSpeech speech = new AirChatSpeech();
     // KHANDAQ (wave 1, 30.11.2026): the plate of the pinned message over the log looks again after a burst of changes.
     private final Runnable pinned_refresh = this::refresh_pinned_bar;
     /** KHANDAQ (MSG-13): the search of the group looks again once a burst of changes of the log settled. */
@@ -774,6 +776,11 @@ public class GroupMessageListFragment extends Fragment
         {
             badge_jumps.leaving();
         }
+        // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a video asked for that comes while the chat
+        // is away is not said to TalkBack once it is back (TheirVideosAskedFor).
+        TheirVideosAskedFor.away();
+        // KHANDAQ (accessibility A-10): nor is a message that waited to be told; the PIN pauses the group, too.
+        speech.stop();
 
         global_showing_anygroupview = false;
         MainActivity.group_message_list_fragment = null;
@@ -872,6 +879,11 @@ public class GroupMessageListFragment extends Fragment
 
     synchronized void add_message(final GroupMessage m)
     {
+        // KHANDAQ (accessibility A-10): what TalkBack is told of a member's message, read here, off the main thread
+        // (the member's name, an album's caption), and only while a screen reader listens.
+        final View list = listingsView;
+        final String said = ((list != null) && AirChatSpeech.speaks(m) && AirChatSpeech.listening(list.getContext()))
+                            ? AirChatSpeech.words(list.getContext(), m) : null;
         Runnable myRunnable = new Runnable()
         {
             @Override
@@ -911,6 +923,12 @@ public class GroupMessageListFragment extends Fragment
                     if (missed)
                     {
                         return;
+                    }
+                    // KHANDAQ (accessibility A-10, WCAG 4.1.3): a member's message that comes while the group is open
+                    // is told to TalkBack, whatever part of the log is in view; what was missed is told by its mark.
+                    if ((said != null) && (adapter.getItemCount() > rows_before) && isResumed())
+                    {
+                        speech.came(listingsView, said);
                     }
                     if (is_at_bottom)
                     {

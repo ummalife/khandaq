@@ -531,6 +531,7 @@
         </activity>
         <activity
             android:name="com.zoffcc.applications.trifa.Aboutpage"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:label="@string/title_activity_aboutpage">
         </activity>
         <activity

@@ -269,6 +269,8 @@ public class MainApplication extends Application
         {
         }
         super.attachBaseContext(base);
+        // KHANDAQ (22.12.2026): the folders of the app for the delete guard, before any provider or onCreate deletes.
+        DeleteGuard.know(base);
         // KHANDAQ (inbox 9639): until the end of onCreate a crash goes to the system, never to a crash screen.
         CrashLoopGuard.appStarting = true;
         // KHANDAQ (crash-on-launch guard, 10389): arm the UncaughtExceptionHandler at the EARLIEST possible
@@ -712,7 +714,7 @@ public class MainApplication extends Application
         TrifaToxService.vfs = null;
         TrifaToxService.trifa_service_thread = null;
         // TrifaToxService.need_wakeup_now = true;
-        TrifaToxService.TOX_SERVICE_STARTED = false;
+        ToxStart.stopped();
 
         final Thread.UncaughtExceptionHandler system = systemHandler;
         if (toSystem && system != null)

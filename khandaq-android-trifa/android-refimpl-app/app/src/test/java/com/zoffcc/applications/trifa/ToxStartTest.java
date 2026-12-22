@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -50,9 +52,10 @@ import static org.robolectric.Shadows.shadowOf;
  * main thread and the context of the helpers, the folders for files with their dummy file, the audio manager, the
  * notification channels with their ids, and the folder of the save. Making them opens no database, makes no profile,
  * and starts no screen and no service. The main screen, the first screen and the QA receiver take them from ToxStart
- * where they made them before. The rest of ToxStartTest, one start at a time and a start by itself, comes with the
- * commits that build them. A plain Application, so that only these tests make channels; xhdpi, so that metrics taken
- * differ from none: without metrics dp2px gives back the size it got.
+ * where they made them before. One start at a time (commit 6): the main screen takes the start, three give it back,
+ * and the rest read it from here; OneStartTest runs the starts themselves. A start by itself comes with the commit that
+ * builds it. A plain Application, so that only these tests make channels; xhdpi, so that metrics taken differ from
+ * none: without metrics dp2px gives back the size it got.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class, qualifiers = "xhdpi")
@@ -63,6 +66,9 @@ public class ToxStartTest
     /** The picture the dummy file copies (HelperGeneric.make_some_static_dummy_file), as this context gives it. */
     private static final int PLUS_SIGN = 0x7f08ff01;
     private static final byte[] PLUS_SIGN_BYTES = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+
+    @Rule
+    public final OwnFolders own = new OwnFolders();
 
     /** Every static of MainActivity as it was: they live on in the next test of this JVM. */
     private final Map<Field, Object> kept = new HashMap<>();
@@ -91,13 +97,9 @@ public class ToxStartTest
         MainActivity.channelId_toxservice = null;
         MainActivity.channelId_newmessage_vibrate = null;
         MainActivity.channelId_newmessage_silent = null;
-        MainActivity.SD_CARD_TMP_DIR = "";
-        MainActivity.SD_CARD_STATIC_DIR = "";
-        MainActivity.SD_CARD_FILES_EXPORT_DIR = "";
-        MainActivity.SD_CARD_FILES_DEBUG_DIR = "";
-        MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR = "";
+        // The folders are those of the test (OwnFolders), never "": a cleanup with them empty deletes from the root of
+        // the disk of the computer that runs the tests.
         MainActivity.SD_CARD_TMP_DUMMYFILE = null;
-        MainActivity.app_files_directory = "";
         app = ApplicationProvider.getApplicationContext();
     }
 
@@ -245,7 +247,7 @@ public class ToxStartTest
         assertInOrder(create, "PREF__DB_secrect_key=handedOver!=null",
                       "ToxStart.takeContext(this.getBaseContext());main_handler=main_handler_s;main_activity_s=this;",
                       "TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX=(int)HelperGeneric.dp2px(10);",
-                      "if(ProfileStore.mustOpen(handedOver,TOX_SERVICE_STARTED,orma!=null))");
+                      "if(ProfileStore.mustOpen(handedOver,ToxStart.started(),orma!=null))");
         final String go = bare(body(main, "private void onCreateContinue(final Bundle savedInstanceState)"));
         assertInOrder(go, "normal_container.setVisibility(View.VISIBLE);ToxStart.makeFoldersAudioAndChannels(this);",
                       "na_set_audio_play_volume_percent(100);", "AppSettings.load(this,settings);");
@@ -298,6 +300,68 @@ public class ToxStartTest
         }
         assertEquals("[ToxStart.java context_s 2, ToxStart.java main_handler_s 1, ToxStart.java audio_manager_s 1, "
                      + "ToxStart.java resources 1, ToxStart.java metrics 1]", setters.toString());
+    }
+
+    /**
+     * Commit 6, one start at a time (section 6): the main screen takes the one start of Tox and starts the service and
+     * the thread of the start under it; the flag the service set is gone, so a service the system made counts for
+     * nothing; Log out and an import give the start back once Tox is down, a crash before the process ends; and the
+     * rest read it here: the open of the main screen, the 15-minute worker, the QA receiver, the start gate and the
+     * restart after an import.
+     */
+    @Test
+    public void the_main_screen_takes_the_one_start_and_three_give_it_back()
+    {
+        final String go = bare(body(read(JAVA[0] + "MainActivity.java"),
+                                    "private void onCreateContinue(final Bundle savedInstanceState)"));
+        assertTrue(go.contains("if(!ToxStart.started()){HelperGeneric.logI(TAG,"
+                               + "\"M:STARTUP:cleanup_temp_dirs(background)\");HelperGeneric.cleanup_temp_dirs();}"));
+        assertTrue(go.contains("if(ToxStart.claim()){HelperGeneric.logI(TAG,\"M:STARTUP:startToxService\");"
+                               + "HelperGeneric.logI(TAG,\"set_all_conferences_inactive:005\");"
+                               + "HelperConference.set_all_conferences_inactive();startService(i);"
+                               + "HelperGeneric.logI(TAG,\"M:STARTUP:startToxThread\");tox_thread_start(this,this);}"));
+        assertEquals("{MainActivity.java=1}", callers("ToxStart.claim()"));
+        // In one step: with a read and a write apart, two starts that come at once may both take it, and the eight of
+        // OneStartTest at once do not show a gap that narrow.
+        assertEquals("{returnSTARTED.compareAndSet(false,true);}",
+                     bare(body(read(JAVA[0] + "ToxStart.java"), "static boolean claim()")));
+        assertEquals("{}", callers("TOX_SERVICE_STARTED"));
+        assertEquals("{HelperGeneric.java=1, MainApplication.java=1, ProfileContentFragment.java=1}",
+                     callers("ToxStart.stopped()"));
+        assertEquals("{HelperGeneric.java=2, MainActivity.java=2, NetworkKeepAliveWorker.java=1, "
+                     + "QaGroupBroadcastReceiver.java=2, StartGate.java=1}", callers("ToxStart.started()"));
+
+        assertInOrder(bare(body(read(JAVA[0] + "ProfileContentFragment.java"), "private void performLogout()")),
+                      "while(is_tox_started&&guard<200)", "ToxStart.stopped();if(act!=null)");
+        final String helpers = bare(read(JAVA[0] + "HelperGeneric.java"));
+        assertInOrder(helpers, "finalbooleanrestart_in_process=copied&&tox_is_down;if(restart_in_process){",
+                      "putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE,true)", "ToxStart.stopped();}",
+                      "while((restart_guard<100)&&(!ToxStart.started()))", "if(!ToxStart.started()){Log.i(TAG,");
+        assertInOrder(bare(read(JAVA[0] + "MainApplication.java")), "TrifaToxService.trifa_service_thread=null;",
+                      "ToxStart.stopped();finalThread.UncaughtExceptionHandlersystem=systemHandler;");
+        assertTrue(bare(read(JAVA[0] + "NetworkKeepAliveWorker.java")).contains(
+                "if(!ToxStart.started()){NetworkDiagnosticsLog.log(\"background_wake\",\"toxservicenotstarted,skip\");"
+                + "returnResult.success();}"));
+        assertTrue(bare(read(JAVA[0] + "StartGate.java")).contains(
+                "facts.running=AppLockHelper.screenOpen()||ToxStart.started();"));
+        final String qa = bare(read(JAVA[0] + "QaGroupBroadcastReceiver.java"));
+        assertTrue(qa.contains("if(!ToxStart.started()&&!in_front.getAsBoolean()){"));
+        assertInOrder(qa, "context.startService(svc);", "if(!ToxStart.started()){try{finalIntentlaunch=");
+    }
+
+    /** The files of the app's code that call {@code call}, with how often, in their code without comments. */
+    private static String callers(final String call)
+    {
+        final Map<String, Integer> found = new TreeMap<>();
+        for (final File f : sources())
+        {
+            final int n = count(bare(read(f.getPath())), call);
+            if (n > 0)
+            {
+                found.put(f.getName(), n);
+            }
+        }
+        return found.toString();
     }
 
     /**

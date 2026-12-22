@@ -112,7 +112,7 @@ final class StartGate
     {
         final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         final Facts facts = new Facts();
-        facts.running = AppLockHelper.screenOpen() || TrifaToxService.TOX_SERVICE_STARTED;
+        facts.running = AppLockHelper.screenOpen() || ToxStart.started();
         facts.secondSpace = Spaces.secondLive();
         facts.erasing = AppLockHelper.erasePending(context)
                         || prefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false);

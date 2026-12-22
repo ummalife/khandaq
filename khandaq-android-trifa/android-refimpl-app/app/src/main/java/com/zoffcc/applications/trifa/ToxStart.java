@@ -9,6 +9,8 @@ import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_DEBUG_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_EXPORT_DIR;
 import static com.zoffcc.applications.trifa.MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR;
@@ -32,10 +34,18 @@ import static com.zoffcc.applications.trifa.MainActivity.resources;
  * main screen, the first screen and the QA receiver take them from here, each where it made them before; no other
  * caller comes yet, so nothing changes. The settings are AppSettings and the proxy SocksProxy (commit 2); the key and
  * the look of the profile come with the open (ProfileStore).
+ *
+ * <p>Commit 6, one start at a time (section 6): the start of Tox is taken once in a process (claim). The first start
+ * takes it, and any start after it starts nothing: the main screen made again or a second one, while the first is in
+ * its init or after it. Log out, an import and a crash give it back once Tox is down (stopped). The service no longer
+ * counts as the start: the system makes it by itself, in a new process with no Tox, and then no screen started Tox.
  */
 final class ToxStart
 {
     private static final String TAG = "trifa.ToxStart";
+
+    /** Whether the start of Tox was taken in this process and not given back. */
+    private static final AtomicBoolean STARTED = new AtomicBoolean(false);
 
     private ToxStart()
     {
@@ -109,5 +119,28 @@ final class ToxStart
     static void takeSaveFolder(final Context context)
     {
         app_files_directory = Spaces.savedataDir(context).getAbsolutePath();
+    }
+
+    /**
+     * Takes the start of Tox: true for the one caller that is to start it, false when it was taken in this process. A
+     * start that failed keeps it, as the flag of the service before (TOX_SERVICE_STARTED): the rules of the identity
+     * run once in a process (MainActivity.init_tox_with_heal), and an init with no Tox ends the process
+     * (TrifaToxService.tox_thread_start_fg).
+     */
+    static boolean claim()
+    {
+        return STARTED.compareAndSet(false, true);
+    }
+
+    /** Whether the start of Tox was taken in this process: Tox runs, starts, or failed to start. */
+    static boolean started()
+    {
+        return STARTED.get();
+    }
+
+    /** Log out, an import or a crash, once Tox is down: the next start starts Tox again. */
+    static void stopped()
+    {
+        STARTED.set(false);
     }
 }

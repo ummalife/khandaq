@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq жабылғанда жүктеп алу тоқтады.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s желіде емес. Ол қайта қосылғанда қайтадан жүктеп алыңыз.</string>
     <string name="air_file_stopped_silence_format">Бір минут бойы %1$s ештеңе жібермеді.</string>
+    <string name="air_file_video_downloaded">Бейне жүктеп алынды</string>
     <string name="air_file_send_title">Файл жіберілсін бе?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

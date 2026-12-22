@@ -24,6 +24,12 @@
       var comparisonSuccess = false
 
       if let envReferenceImageDirectory = envReferenceImageDirectory {
+        // KHANDAQ (22.12.2026): a picture that fails is one failure, the one that says why. The references are all under
+        // the first suffix (ReferenceImages_64); a picture that differed there was compared again under the next one
+        // (ReferenceImages_32, which holds none) and failed a second time with "Unable to load reference image ...
+        // Reference image not found" (the full run of 143051). As the macro of Objective-C does, the comparison ends
+        // with the first reference found and its error is told; "not found" only when no suffix has the picture.
+        var errors: [NSError] = []
         for suffix in suffixes {
           let referenceImagesDirectory = "\(envReferenceImageDirectory)\(suffix)"
           if viewOrLayer.isKind(of: UIView.self) {
@@ -52,7 +58,16 @@
             break
           }
 
-          assert(comparisonSuccess, message: "Snapshot comparison failed: \(error)", file: file, line: line)
+          if let error = error {
+            errors.append(error)
+            if error.code != FBSnapshotTestControllerErrorCode.needsRecord.rawValue {
+              break
+            }
+          }
+        }
+        if !comparisonSuccess && !recordMode {
+          let told = errors.first { $0.code != FBSnapshotTestControllerErrorCode.needsRecord.rawValue } ?? errors.first
+          assert(false, message: "Snapshot comparison failed: \(String(describing: told))", file: file, line: line)
         }
       } else {
         XCTFail("Missing value for referenceImagesDirectory - Set FB_REFERENCE_IMAGE_DIR as Environment variable in your scheme.")

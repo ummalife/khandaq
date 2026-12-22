@@ -69,7 +69,7 @@ public class QaReceiverInBackgroundTest
     public void keep()
     {
         inFrontBefore = QaGroupBroadcastReceiver.in_front;
-        startedBefore = TrifaToxService.TOX_SERVICE_STARTED;
+        startedBefore = ToxStart.started();
         appBefore = MainActivity.context_s;
     }
 
@@ -77,7 +77,11 @@ public class QaReceiverInBackgroundTest
     public void putBack()
     {
         QaGroupBroadcastReceiver.in_front = inFrontBefore;
-        TrifaToxService.TOX_SERVICE_STARTED = startedBefore;
+        ToxStart.stopped();
+        if (startedBefore)
+        {
+            ToxStart.claim();
+        }
         MainActivity.context_s = appBefore;
     }
 
@@ -100,7 +104,7 @@ public class QaReceiverInBackgroundTest
     public void in_the_background_with_the_profile_not_running_a_broadcast_starts_nothing()
     {
         final Starts context = new Starts(RuntimeEnvironment.getApplication());
-        TrifaToxService.TOX_SERVICE_STARTED = false;
+        ToxStart.stopped();
         QaGroupBroadcastReceiver.in_front = () -> false;
 
         new QaGroupBroadcastReceiver().onReceive(context, new Intent(NOTHING_KNOWN));
@@ -111,14 +115,14 @@ public class QaReceiverInBackgroundTest
     @Test
     public void in_front_or_with_the_profile_running_it_starts_the_service_as_before()
     {
-        TrifaToxService.TOX_SERVICE_STARTED = false;
+        ToxStart.stopped();
         QaGroupBroadcastReceiver.in_front = () -> true;
         final Starts front = new Starts(RuntimeEnvironment.getApplication());
         new QaGroupBroadcastReceiver().onReceive(front, new Intent(NOTHING_KNOWN));
         assertEquals("service " + TrifaToxService.class.getName(), front.started.get(0));
 
-        // The service runs already: a start of it only reaches onStartCommand, nothing is put in front.
-        TrifaToxService.TOX_SERVICE_STARTED = true;
+        // Tox was started: a start of the service only reaches onStartCommand, nothing is put in front.
+        assertTrue(ToxStart.claim());
         QaGroupBroadcastReceiver.in_front = () -> false;
         final Starts running = new Starts(RuntimeEnvironment.getApplication());
         new QaGroupBroadcastReceiver().onReceive(running, new Intent(NOTHING_KNOWN));

@@ -151,6 +151,8 @@ public class MessageListFragment extends Fragment
     AirArrival arrival = null;
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the chat's own.
     final ReplyReturn reply_return = new ReplyReturn();
+    // KHANDAQ (accessibility A-10): what TalkBack is told of the messages that come while the chat is open.
+    private final AirChatSpeech speech = new AirChatSpeech();
 
     /**
      * KHANDAQ (user request 17.08): keep only the attachments of the selected kind.
@@ -726,6 +728,11 @@ public class MessageListFragment extends Fragment
         {
             badge_jumps.leaving();
         }
+        // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a video asked for that comes while the chat
+        // is away is not said to TalkBack once it is back (TheirVideosAskedFor).
+        TheirVideosAskedFor.away();
+        // KHANDAQ (accessibility A-10): nor is a message that waited to be told; the PIN pauses the chat, too.
+        speech.stop();
 
         global_showing_messageview = false;
         MainActivity.message_list_fragment = null;
@@ -1037,6 +1044,12 @@ public class MessageListFragment extends Fragment
     synchronized void add_message(final Message m, final boolean is_real_new_message, final boolean stay_at_top)
     {
         // Log.i(TAG, "add_message:001");
+        // KHANDAQ (accessibility A-10): what TalkBack is told of one of theirs, read here, off the main thread (the
+        // caption of an album is read from the database), and only while a screen reader listens.
+        final View list = listingsView;
+        final String said = (is_real_new_message && (list != null) && AirChatSpeech.speaks(m)
+                             && AirChatSpeech.listening(list.getContext())) ? AirChatSpeech.words(list.getContext(), m)
+                                                                             : null;
         Runnable myRunnable = new Runnable()
         {
             @Override
@@ -1088,6 +1101,12 @@ public class MessageListFragment extends Fragment
                     if (missed)
                     {
                         return;
+                    }
+                    // KHANDAQ (accessibility A-10, WCAG 4.1.3): one of theirs that comes while the chat is open is told
+                    // to TalkBack, whatever part of the log is in view; what was missed is told by its mark.
+                    if ((said != null) && (adapter.getItemCount() > rows_before) && isResumed() && is_of_open_chat(m))
+                    {
+                        speech.came(listingsView, said);
                     }
 
                     if (stay_at_top)

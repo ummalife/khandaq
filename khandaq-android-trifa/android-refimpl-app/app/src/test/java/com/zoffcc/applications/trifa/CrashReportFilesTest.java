@@ -2,7 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 
 import java.io.File;
 import java.io.IOException;
@@ -25,7 +24,7 @@ public class CrashReportFilesTest
     private static final String RES = "src/main/res/";
 
     @Rule
-    public TemporaryFolder tmp = new TemporaryFolder();
+    public OwnFolders tmp = new OwnFolders();
 
     private static File write(final File dir, final String name, final String text, final long modified)
             throws IOException

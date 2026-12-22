@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import org.junit.Rule;
 import org.junit.Test;
 
 import java.io.File;
@@ -25,6 +26,10 @@ import static org.junit.Assert.assertTrue;
  */
 public class FileResumeTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String ID = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
     private static final long SIZE = 52_428_800L;
@@ -527,7 +532,7 @@ public class FileResumeTest
     @Test
     public void the_cleanup_at_start_leaves_the_bytes_of_a_file_under_way_and_takes_the_rest() throws IOException
     {
-        final File temp = Files.createTempDirectory("khandaq-tempdir").toFile();
+        final File temp = own.newFolder("khandaq-tempdir");
         try
         {
             final File friend = new File(temp, "KEY");
@@ -567,7 +572,7 @@ public class FileResumeTest
     @Test
     public void the_cleanup_at_start_keeps_the_folder_of_a_row_under_way_and_takes_the_others() throws IOException
     {
-        final File temp = Files.createTempDirectory("khandaq-tempdir").toFile();
+        final File temp = own.newFolder("khandaq-tempdir");
         try
         {
             // Two files of one friend with the same name, each in its row's folder, and the empty folder a

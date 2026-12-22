@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Llamada entrante</string>
     <string name="air_call_calling">Llamando</string>
     <string name="air_call_ended">Llamada finalizada</string>
+    <string name="air_call_connected">Conectado</string>
     <string name="air_call_decline">Rechazar</string>
     <string name="air_call_answer">Contestar</string>
     <string name="air_call_answer_video">Con video</string>

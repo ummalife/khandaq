@@ -4,6 +4,7 @@
     <string name="air_call_incoming">آوݨ والی کال</string>
     <string name="air_call_calling">کال جا رہی اے</string>
     <string name="air_call_ended">کال مک گئی</string>
+    <string name="air_call_connected">جڑیا ہویا</string>
     <string name="air_call_decline">انکار کرو</string>
     <string name="air_call_answer">چُکو</string>
     <string name="air_call_answer_video">ویڈیو نال</string>

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Gələn zəng</string>
     <string name="air_call_calling">Zəng edilir</string>
     <string name="air_call_ended">Zəng bitdi</string>
+    <string name="air_call_connected">Qoşulub</string>
     <string name="air_call_decline">Rədd et</string>
     <string name="air_call_answer">Cavab ver</string>
     <string name="air_call_answer_video">Video ilə</string>

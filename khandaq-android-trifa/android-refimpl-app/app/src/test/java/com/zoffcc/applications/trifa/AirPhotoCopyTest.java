@@ -16,7 +16,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
 import org.robolectric.Robolectric;
@@ -54,7 +53,7 @@ public class AirPhotoCopyTest
     private static final byte[] PHOTO = "the bytes of a photo".getBytes(StandardCharsets.UTF_8);
 
     @Rule
-    public final TemporaryFolder folder = new TemporaryFolder();
+    public final OwnFolders folder = new OwnFolders();
 
     private Context app;
     private ClipboardManager clipboardBefore;

@@ -683,7 +683,7 @@ public final class DbSecretKeyStorage
         // 1) delete the encrypted DB directory (main.db, files.db, -wal, -journal, ...)
         try
         {
-            deleteRecursive(context.getDir("dbs", Context.MODE_PRIVATE));
+            deleteRecursive(context, context.getDir("dbs", Context.MODE_PRIVATE));
         }
         catch (Exception ignored)
         {
@@ -696,22 +696,22 @@ public final class DbSecretKeyStorage
         // plaintext copies of files opened from the store go with the cache.
         try
         {
-            deleteRecursive(context.getDir("vfs", Context.MODE_PRIVATE));
+            deleteRecursive(context, context.getDir("vfs", Context.MODE_PRIVATE));
         }
         catch (Exception ignored)
         {
         }
-        deleteToxSaves(context.getFilesDir());
+        deleteToxSaves(context, context.getFilesDir());
         // KHANDAQ (testers' ideas, 0.2.67): a photo of the first launch still waiting for the profile.
-        deleteRecursive(AirFirstPhoto.file(context));
-        deleteChildren(context.getCacheDir());
+        deleteRecursive(context, AirFirstPhoto.file(context));
+        deleteChildren(context, context.getCacheDir());
         try
         {
             final File external = context.getExternalFilesDir(null);
             if (external != null)
             {
-                deleteRecursive(new File(external, "tmpdir"));
-                deleteRecursive(new File(external, "vfs_export"));
+                deleteRecursive(context, new File(external, "tmpdir"));
+                deleteRecursive(context, new File(external, "vfs_export"));
             }
         }
         catch (Exception ignored)
@@ -722,7 +722,7 @@ public final class DbSecretKeyStorage
         // with the folders above).
         try
         {
-            deleteRecursive(context.getDir("restore", Context.MODE_PRIVATE));
+            deleteRecursive(context, context.getDir("restore", Context.MODE_PRIVATE));
         }
         catch (Exception ignored)
         {
@@ -777,7 +777,7 @@ public final class DbSecretKeyStorage
         catch (Exception ignored)
         {
         }
-        deleteRecursive(new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS));
+        deleteRecursive(context, new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS));
         // 2b) KHANDAQ (0.2.64): the push previews of the deleted profile: its master key, so that no K its contacts
         // were given opens anything any more, the keys they gave it, and the rest of what previews keep.
         try
@@ -815,9 +815,10 @@ public final class DbSecretKeyStorage
     }
 
     /** The Tox save of the profile with the copies MainActivity parks and DbRekeyHelper stages. */
-    private static void deleteToxSaves(final File filesDir)
+    private static void deleteToxSaves(final Context context, final File filesDir)
     {
-        final File[] files = filesDir == null ? null : filesDir.listFiles();
+        // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+        final File[] files = (filesDir == null) || !DeleteGuard.allows(context, filesDir) ? null : filesDir.listFiles();
         if (files == null)
         {
             return;
@@ -826,43 +827,20 @@ public final class DbSecretKeyStorage
         {
             if (f.getName().startsWith("savedata.tox"))
             {
-                deleteRecursive(f);
+                deleteRecursive(context, f);
             }
         }
     }
 
-    private static void deleteChildren(final File dir)
+    private static void deleteChildren(final Context context, final File dir)
     {
-        final File[] kids = dir == null ? null : dir.listFiles();
-        if (kids == null)
-        {
-            return;
-        }
-        for (final File k : kids)
-        {
-            deleteRecursive(k);
-        }
+        DeleteGuard.emptyFolder(context, dir, null);
     }
 
-    private static void deleteRecursive(final File f)
+    /** KHANDAQ (22.12.2026): with all it holds, through no link, inside the app's folders only (DeleteGuard). */
+    private static void deleteRecursive(final Context context, final File f)
     {
-        if (f == null || !f.exists())
-        {
-            return;
-        }
-        if (f.isDirectory())
-        {
-            final File[] kids = f.listFiles();
-            if (kids != null)
-            {
-                for (final File k : kids)
-                {
-                    deleteRecursive(k);
-                }
-            }
-        }
-        //noinspection ResultOfMethodCallIgnored
-        f.delete();
+        DeleteGuard.deleteTree(context, f);
     }
 
     static void persistLastWorkingDbSecretKey(final Context context, final String dbSecretKey)

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-21T20:59:24Z",
+  "generated_at": "2026-12-22T06:16:33Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,79 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.119",
+      "date": "2026-12-22",
+      "title": "Who sees that I'm online",
+      "summary": "Android gets 0.2.119. You choose who sees that you are online, the chat list no longer jumps as people come online, a video can be played before sending and shows its picture even when it opens on a blank frame, and a PIN typed on a keyboard no longer loses its first digit. The computer stays at 0.2.116, and the iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "important",
+          "title": "Android: a PIN typed on a keyboard no longer loses its first digit",
+          "description": "With a hardware keyboard the first digit of a PIN went to moving the focus, so every PIN typed on a keyboard was a digit short and counted as a wrong try, toward the waits and, with Erase after 10 wrong tries on, the erase. Now the digits and Delete of the keyboard reach the keypad, the focus starts on the key 1, and after a wrong try or a wait it comes back to the key it was on instead of Forgot PIN?. With TalkBack each step of setting, changing or resetting a PIN says its title, and the end of a wait is said when the keys work again (#2006).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: Who sees that I'm online",
+          "description": "Settings, Privacy has Who sees that I'm online: Everyone, My contacts or Nobody. It starts at Everyone, so nothing changes until you pick another. The people you hide it from see no online dot of yours in Khandaq for Android, and in place of online or a time they see last seen recently, within a week, within a month or a long time ago. It is mutual: you see them the same way, and with Nobody the filter Online says why it is empty. Your contacts still see when their messages reach you, older versions of Khandaq and other Tox apps may still show that you are online, and the iPhone app and the computer do not follow the setting yet. The choice goes into the profile backup (#1998).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: the chat list no longer jumps as people come online",
+          "description": "In All the chats stood in Online now and Offline by presence, so while the phone connected its contacts came up one after another and the whole list jumped. Now every chat that is not pinned stands in Chats whoever is online: a person coming online or going away changes only the dot on their photo, and no row moves. While Khandaq connects, the list waits for the contacts to report, 6 seconds at the most, so that their dots come together. Online now is left to the filter Online, and Offline is gone (#2008, #2009).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a video can be played before sending",
+          "description": "On the send screen the page of a video showed its frame and Play, but a touch did nothing. Now a touch on the frame or on Play opens the chat's player, and Back brings back the send screen as you left it, with the caption, the items and the keyboard as they were. TalkBack reads Play as a button, Play video (#2007).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: a video shows its picture past a blank start, and a tap on its box never cancels it",
+          "description": "A video whose first frame is nearly one colour, such as a screen recording that opens on a page still loading, stood in the chat as a grey box. Now its picture is the first of these that is not blank: its first frame, one from 1 second on and, in a video longer than 2 seconds, one from its middle (#2010). A tap on the box of a photo or a video sent to you that is still coming could cancel it. Now the tap starts it, as Accept does, or asks for it again, as Download again does, and never cancels, declines or pauses it: Cancel and Decline stay the buttons of its row. Once a video you asked for is all here while its message is on the screen, TalkBack says Video downloaded (#2018).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: an update of the database cut short goes on where it stopped",
+          "description": "An update of Khandaq brings steps for its database. A step that failed was only noted and never run again, and a start cut short in the middle ran every step again at the next one. Now each step goes through whole or not at all: one cut short by a kill or a power cut, or one that failed, runs again at the next start, and the steps after it wait for it. A step that fails at two starts in a row runs the old way at the third, so it never holds the others back (#1999).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: no longer offline after Android restarts Khandaq",
+          "description": "When Android closed Khandaq after a crash or when memory ran low and then started it again by itself, the app could stay offline until it was closed once more. Now it goes online as usual (#2021).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: no message when the charger is plugged in or out",
+          "description": "Plugging the phone in or out showed Charger connected or Charger disconnected with the Khandaq icon. It came from an old part of the app that did nothing else; that part is gone, with its two texts (#1995).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.118",
       "date": "2026-12-22",

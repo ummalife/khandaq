@@ -8,12 +8,16 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Base64;
+import android.view.View;
 
 import androidx.preference.PreferenceManager;
 
 import java.io.File;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF__DB_secrect_key__user_hash;
 
@@ -87,6 +91,9 @@ public class AppLockHelper
     // reveals content (further activity starts, the deferred notification chat-open) must key off
     // this instead. Cleared only by a real authentication — see markProcessUnlocked().
     private static volatile boolean gate_raised = false;
+    // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md §4): the screens the gate raised the PIN over, whose content
+    // stays hidden until the PIN is in (hideUnderLock). Main thread only; a screen that ends goes from it by itself.
+    private static final Set<Activity> hidden_under_lock = Collections.newSetFromMap(new WeakHashMap<>());
     // KHANDAQ (#12): set right before the app launches its OWN picker (file/camera/gallery/audio).
     // The system picker sends us to the background, and coming back would otherwise trip the lock.
     // This suppresses exactly one lock check — the return from that picker. Real backgrounding
@@ -346,24 +353,13 @@ public class AppLockHelper
         new LockKeystoreBinding.Keys(app).deleteKeys();
         LockStateStore.of(app, false).delete();
         LockStateStore.deleteKey();
-        deleteTree(vaultFile(app).getParentFile());
+        deleteTree(app, vaultFile(app).getParentFile());
     }
 
-    static void deleteTree(final File file)
+    /** The file or folder with all it holds, through no link, inside the app's folders only (DeleteGuard). */
+    static void deleteTree(final Context context, final File file)
     {
-        final File[] inside = file == null ? null : file.listFiles();
-        if (inside != null)
-        {
-            for (final File each : inside)
-            {
-                deleteTree(each);
-            }
-        }
-        if (file != null)
-        {
-            // noinspection ResultOfMethodCallIgnored
-            file.delete();
-        }
+        DeleteGuard.deleteTree(context, file);
     }
 
     /**
@@ -650,6 +646,51 @@ public class AppLockHelper
                                   backgrounded_at_ms, (long) timeoutSec(c) * 1000L);
     }
 
+    /**
+     * KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md §4): the first screen put the PIN in front of the screen it
+     * opens. The gate is up until the PIN is in, as when the gate raises the PIN over a screen, so nothing shows over
+     * the PIN meanwhile (the chat of a notification waits for it).
+     */
+    static void markGateRaised()
+    {
+        gate_raised = true;
+    }
+
+    /**
+     * KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md §4): the gate raised the PIN over a screen as it started,
+     * and the screen draws before the PIN comes: a chat the system brings back from the recent apps, the main screen
+     * it makes again after the process died, a screen back after the interval. What the screen shows is hidden until
+     * the PIN is in; its window shows only its background. Never the screens a person must reach under the lock, the
+     * calls and the crash screen (isColdStartLockExempt).
+     */
+    private static void hideUnderLock(final Activity a)
+    {
+        if (isColdStartLockExempt(a) || a.getWindow() == null)
+        {
+            return;
+        }
+        final View content = a.getWindow().getDecorView().findViewById(android.R.id.content);
+        if (content != null && content.getVisibility() == View.VISIBLE)
+        {
+            content.setVisibility(View.INVISIBLE);
+            hidden_under_lock.add(a);
+        }
+    }
+
+    /** What hideUnderLock hid shows again as the screen comes back once the PIN is in. */
+    private static void showOnceUnlocked(final Activity a)
+    {
+        if (gate_raised || !process_unlocked || !hidden_under_lock.remove(a))
+        {
+            return;
+        }
+        final View content = a.getWindow().getDecorView().findViewById(android.R.id.content);
+        if (content != null)
+        {
+            content.setVisibility(View.VISIBLE);
+        }
+    }
+
     /** Whether a screen of ours is open, the lock's own included; main thread only. */
     static boolean screenOpen()
     {
@@ -694,6 +735,7 @@ public class AppLockHelper
                             i.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                             a.startActivity(i);
                             gate_raised = true;
+                            hideUnderLock(a);
                         }
                         catch (Exception ignored)
                         {
@@ -780,6 +822,7 @@ public class AppLockHelper
                                 // the PIN screen. Only for the PIN: the password fallback auto-unlocks a
                                 // still logged-in session, so it is not a gate we can hold anything on.
                                 gate_raised = true;
+                                hideUnderLock(a);
                             }
                         }
                     }
@@ -819,7 +862,10 @@ public class AppLockHelper
             public void onActivityCreated(final Activity a, final Bundle b) { }
 
             @Override
-            public void onActivityResumed(final Activity a) { }
+            public void onActivityResumed(final Activity a)
+            {
+                showOnceUnlocked(a);
+            }
 
             @Override
             public void onActivityPaused(final Activity a) { }

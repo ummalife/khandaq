@@ -239,48 +239,13 @@ public class ExportActivity extends KqActivity
                 return;
             }
 
-            final File[] stale = new File(dir_path).listFiles();
-
-            if (stale == null)
-            {
-                return;
-            }
-
-            for (File f : stale)
-            {
-                if (f.isDirectory())
-                {
-                    sweep_dir_recursive(f);
-                }
-
-                //noinspection ResultOfMethodCallIgnored
-                f.delete();
-            }
+            // KHANDAQ (22.12.2026): through DeleteGuard, which empties only a folder of the app's own (never the
+            // external files folder itself, were SD_CARD_FULL_FILES_EXPORT_DIR empty) and goes through no link.
+            DeleteGuard.emptyFolder(context, new File(dir_path), null);
         }
         catch (Exception e)
         {
             e.printStackTrace();
-        }
-    }
-
-    private static void sweep_dir_recursive(final File dir)
-    {
-        final File[] children = dir.listFiles();
-
-        if (children == null)
-        {
-            return;
-        }
-
-        for (File f : children)
-        {
-            if (f.isDirectory())
-            {
-                sweep_dir_recursive(f);
-            }
-
-            //noinspection ResultOfMethodCallIgnored
-            f.delete();
         }
     }
 

@@ -1,12 +1,16 @@
 package com.zoffcc.applications.trifa;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -17,12 +21,18 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentDialog;
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.widget.NestedScrollView;
 import androidx.core.widget.TextViewCompat;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
+import androidx.lifecycle.LifecycleOwner;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -40,7 +50,17 @@ final class AirSheet
     final BottomSheetDialog dialog;
     /** The sheet's own themed context, for the views put on it. */
     final Context context;
-    private final LinearLayout content;
+    /** The sheet's column: the body up to the first verb, the foot from it on ({@link Frame}). */
+    private final Frame frame;
+    /** Where {@link #add} puts a view: the body, and the foot from the first verb on ({@link #addToFoot}). */
+    private LinearLayout into;
+    /**
+     * KHANDAQ (task 38): the sheet goes with its screen. A screen made again (turned where it does not take the turn
+     * itself, or at another font size, theme or language) left its sheet up: no one dismissed it, Android logged
+     * WindowLeaked, and the dialog said isShowing() for good, so UpdateFlow took the update window for open and Check
+     * for updates showed nothing until the app started again.
+     */
+    private final ClosesWithScreen closeWithScreen;
     /** A sheet with fields ({@link #withKeyboard}): it takes the keyboard down as it closes. */
     private boolean fields;
     /** A verb in the danger colour, which cannot be taken back: the focus starts on Cancel (X-8). */
@@ -96,18 +116,39 @@ final class AirSheet
                 }
                 super.dismiss();
             }
+
+            @Override
+            public boolean onKeyUp(final int keyCode, @NonNull final KeyEvent event)
+            {
+                return escapeIsBack(this, keyCode, event) || super.onKeyUp(keyCode, event);
+            }
+
+            @Override
+            protected void onStart()
+            {
+                super.onStart();
+                closeWithScreen.follow(true);
+            }
+
+            @Override
+            protected void onStop()
+            {
+                closeWithScreen.follow(false);
+                super.onStop();
+            }
         };
+        closeWithScreen = new ClosesWithScreen(dialog, activity);
         // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
         ScreenshotGuard.mark(dialog);
         context = dialog.getContext();
         final Resources res = context.getResources();
 
-        content = new LinearLayout(context);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundResource(R.drawable.air_bg_sheet);
+        frame = new Frame(context);
+        frame.setBackgroundResource(R.drawable.air_bg_sheet);
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        content.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_8), side,
-                                   res.getDimensionPixelSize(R.dimen.kq_space_24));
+        frame.column.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_8), side,
+                                        res.getDimensionPixelSize(R.dimen.kq_space_24));
+        into = frame.top;
 
         final View grip = new View(context);
         grip.setBackgroundResource(R.drawable.air_bg_grip);
@@ -116,7 +157,8 @@ final class AirSheet
                 res.getDimensionPixelSize(R.dimen.kq_size_grip_width), res.getDimensionPixelSize(R.dimen.kq_size_grip_height));
         gripParams.gravity = Gravity.CENTER_HORIZONTAL;
         gripParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        content.addView(grip, gripParams);
+        // The grip stands over the body, out of its scroll.
+        frame.column.addView(grip, 0, gripParams);
 
         final TextView titleView;
         if (hero == null)
@@ -129,17 +171,17 @@ final class AirSheet
         {
             final LinearLayout.LayoutParams heroParams = AirScreenKit.matchWidth();
             heroParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
-            content.addView(hero, heroParams);
+            into.addView(hero, heroParams);
             // Display, centred, a heading: AirScreenKit.pageTitle in the sheet's own context.
             titleView = AirScreenKit.pageTitle(context, title);
         }
-        content.addView(titleView, AirScreenKit.matchWidth());
+        into.addView(titleView, AirScreenKit.matchWidth());
 
         if (words != null && words.length() > 0)
         {
             words(words);
         }
-        dialog.setContentView(content);
+        dialog.setContentView(frame);
     }
 
     /**
@@ -189,13 +231,26 @@ final class AirSheet
         return add(view, R.dimen.kq_space_8);
     }
 
-    /** Any view in the width of the sheet, such as a field or the note under it. */
+    /**
+     * Any view in the width of the sheet, such as a field or the note under it: in the body, which scrolls, or in the
+     * foot once a verb is on the sheet ({@link Frame}).
+     */
     <V extends View> V add(final V view, @DimenRes final int topMargin)
     {
         final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
         params.topMargin = context.getResources().getDimensionPixelSize(topMargin);
-        content.addView(view, params);
+        into.addView(view, params);
         return view;
+    }
+
+    /**
+     * A view in the foot, which stays in sight under the body ({@link Frame}): every verb's button, the first of them
+     * starting the foot. Whatever comes after it stays with the verbs, in the order it came.
+     */
+    <V extends View> V addToFoot(final V view, @DimenRes final int topMargin)
+    {
+        into = frame.foot;
+        return add(view, topMargin);
     }
 
     /**
@@ -214,7 +269,7 @@ final class AirSheet
                                                              AirUi.color(context, R.color.kq_danger)}));
         }
         button.setOnClickListener(onClick);
-        return add(button, R.dimen.kq_space_24);
+        return addToFoot(button, R.dimen.kq_space_24);
     }
 
     /** The verb that closes the sheet first and then acts, so whatever it opens comes in over the screen. */
@@ -248,7 +303,7 @@ final class AirSheet
             danger = true;
         }
         button.setOnClickListener(onClick);
-        return add(button, R.dimen.kq_space_24);
+        return addToFoot(button, R.dimen.kq_space_24);
     }
 
     /** Cancel of the kit's question card: the quiet link under the verb, apart from it. */
@@ -257,7 +312,7 @@ final class AirSheet
         final TextView cancel = AirScreenKit.linkButton(context, context.getString(R.string.cancel), 0);
         cancel.setOnClickListener(v -> dismiss());
         cancelButton = cancel;
-        return add(cancel, R.dimen.kq_space_12);
+        return addToFoot(cancel, R.dimen.kq_space_12);
     }
 
     /** A second way on, under the verb, in the plain button. */
@@ -265,7 +320,7 @@ final class AirSheet
     {
         final TextView button = AirScreenKit.button(context, label, false);
         button.setOnClickListener(v -> dismissThen(action));
-        return add(button, R.dimen.kq_space_12);
+        return addToFoot(button, R.dimen.kq_space_12);
     }
 
     /** Cancel, apart from the verb so a hurried thumb does not take the one for the other. */
@@ -286,7 +341,7 @@ final class AirSheet
             }
         });
         cancelButton = cancel;
-        return add(cancel, R.dimen.kq_space_12);
+        return addToFoot(cancel, R.dimen.kq_space_12);
     }
 
     /** Closes the sheet and runs {@code after} once it is gone. */
@@ -351,6 +406,78 @@ final class AirSheet
         if (decor != null && keyboard != null)
         {
             keyboard.hideSoftInputFromWindow(decor.getWindowToken(), 0);
+        }
+    }
+
+    /**
+     * KHANDAQ (task 38): Esc of a hardware keyboard closes a sheet as Back does, one Back for one Esc. The app takes
+     * the system's Back itself (android:enableOnBackInvokedCallback), and from Android 13 on a dialog then leaves Esc
+     * alone: Dialog.onKeyUp hands Esc on to onBackPressed only below 13, and from 13 on only the Back key goes back.
+     * A tracked Esc is answered here on every version and not handed on to Dialog.onKeyUp, so below 13 it does not go
+     * back twice. A sheet held open ({@link #holdOpen}) stays, as with Back. AttachSheet's dialog takes it too.
+     */
+    static boolean escapeIsBack(final ComponentDialog dialog, final int keyCode, final KeyEvent event)
+    {
+        if (keyCode != KeyEvent.KEYCODE_ESCAPE || !event.isTracking() || event.isCanceled())
+        {
+            return false;
+        }
+        dialog.getOnBackPressedDispatcher().onBackPressed();
+        return true;
+    }
+
+    /**
+     * KHANDAQ (task 38): a dialog goes with the screen it stands over. Its dialog follows the screen's lifecycle while
+     * it is up, from the dialog's onStart to its onStop, and the screen's ON_DESTROY dismisses it: a screen made again
+     * left it up, and Android logged WindowLeaked. AirSheet's dialog and AttachSheet's.
+     */
+    static final class ClosesWithScreen implements LifecycleEventObserver
+    {
+        private final Dialog dialog;
+        @Nullable
+        private final Lifecycle lifecycle;
+
+        ClosesWithScreen(final Dialog dialog, @Nullable final Activity screen)
+        {
+            this.dialog = dialog;
+            lifecycle = (screen instanceof LifecycleOwner) ? ((LifecycleOwner) screen).getLifecycle() : null;
+        }
+
+        /** From the dialog's onStart (true) to its onStop (false). */
+        void follow(final boolean follow)
+        {
+            if (lifecycle == null)
+            {
+                return;
+            }
+            if (follow)
+            {
+                lifecycle.addObserver(this);
+            }
+            else
+            {
+                lifecycle.removeObserver(this);
+            }
+        }
+
+        @Override
+        public void onStateChanged(@NonNull final LifecycleOwner source, @NonNull final Lifecycle.Event event)
+        {
+            if (event != Lifecycle.Event.ON_DESTROY)
+            {
+                return;
+            }
+            try
+            {
+                if (dialog.isShowing())
+                {
+                    dialog.dismiss();
+                }
+            }
+            catch (Exception ignored)
+            {
+                // Its window went with the screen already.
+            }
         }
     }
 
@@ -437,6 +564,163 @@ final class AirSheet
                     fill.setScaleX(part);
                 });
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (task 38): the sheet's own scroll. A sheet was one column with nothing to scroll it: taller than its
+     * window (a large font, a phone on its side, the keyboard up), its verbs stood below the screen, out of reach. At
+     * font 2.0 the update window showed its title and the start of its notes, Update and Later were gone; on a phone
+     * on its side they were gone at 1.0 already. The column is now the grip, the body (everything up to the first
+     * verb, in a scroll of its own) and the foot (the first verb and all after it), in one of three ways:
+     * <ul>
+     * <li>the column fits: as it was;</li>
+     * <li>it does not: the foot stays whole at the bottom, and the body above it takes the rest and scrolls;</li>
+     * <li>the foot alone takes more than half the room (four verbs at 2.0 on a phone on its side): the whole column
+     * scrolls in the frame, so that no verb is out of reach.</li>
+     * </ul>
+     * BottomSheetBehavior follows one scroll, the first view with nested scrolling on (findScrollingChild). In the
+     * first two ways that is the body: the frame lets its drags and its nested scroll by, so the body scrolls under the
+     * finger, and a drag down on it takes the sheet down only from the body's top. In the third it is the frame.
+     */
+    static final class Frame extends NestedScrollView
+    {
+        /** The grip, the body and the foot, in this order. */
+        final LinearLayout column;
+        /** Everything up to the first verb, in a scroll of its own. */
+        final NestedScrollView body;
+        /** What the body scrolls. */
+        final LinearLayout top;
+        /** The first verb and everything after it. */
+        final LinearLayout foot;
+        /** The third way: the whole column scrolls in the frame. */
+        private boolean folded;
+
+        Frame(final Context context)
+        {
+            super(context);
+            setFocusable(false);
+            setNestedScrollingEnabled(false);
+            column = new LinearLayout(context);
+            column.setOrientation(LinearLayout.VERTICAL);
+            body = new Body(context);
+            // A keyboard stops on the body only while it has more to show (onLayout).
+            body.setFocusable(false);
+            top = new LinearLayout(context);
+            top.setOrientation(LinearLayout.VERTICAL);
+            body.addView(top, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+            foot = new LinearLayout(context);
+            foot.setOrientation(LinearLayout.VERTICAL);
+            // The body keeps its own height while the column fits, and gives up what the column lacks when it does not.
+            column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                               ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            column.addView(foot, AirScreenKit.matchWidth());
+            addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                         ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+
+        /** The third way ({@link Frame}): the whole column scrolls in the frame. */
+        boolean folded()
+        {
+            return folded;
+        }
+
+        /** The column in the room the sheet gives it, in one of the three ways ({@link Frame}). */
+        @Override
+        protected void measureChildWithMargins(final View child, final int parentWidthMeasureSpec, final int widthUsed,
+                                               final int parentHeightMeasureSpec, final int heightUsed)
+        {
+            final MarginLayoutParams params = (MarginLayoutParams) child.getLayoutParams();
+            final int width = getChildMeasureSpec(parentWidthMeasureSpec, getPaddingLeft() + getPaddingRight()
+                                                  + params.leftMargin + params.rightMargin + widthUsed, params.width);
+            final int whole = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            if (MeasureSpec.getMode(parentHeightMeasureSpec) == MeasureSpec.UNSPECIFIED)
+            {
+                child.measure(width, whole);
+                fold(false);
+                return;
+            }
+            final int room = Math.max(0, MeasureSpec.getSize(parentHeightMeasureSpec) - getPaddingTop()
+                                         - getPaddingBottom() - params.topMargin - params.bottomMargin - heightUsed);
+            child.measure(width, MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST));
+            final boolean fold = 2 * (foot.getMeasuredHeight() + column.getPaddingBottom()) > room;
+            if (fold)
+            {
+                child.measure(width, whole);
+            }
+            fold(fold);
+        }
+
+        private void fold(final boolean fold)
+        {
+            if (folded != fold)
+            {
+                folded = fold;
+                setNestedScrollingEnabled(fold);
+            }
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
+        {
+            super.onLayout(changed, l, t, r, b);
+            // A keyboard reaches words that scroll: Tab stops on the body only while it has more to show, and there
+            // its arrows scroll it. A scroll view stops Tab on itself only when nothing in it takes the keyboard, so
+            // the body comes before what does (More at khandaq.org of the update window).
+            final boolean scrolls = !folded && (body.canScrollVertically(1) || body.canScrollVertically(-1));
+            if (body.isFocusable() != scrolls)
+            {
+                body.setFocusable(scrolls);
+                body.setDescendantFocusability(scrolls ? FOCUS_BEFORE_DESCENDANTS : FOCUS_AFTER_DESCENDANTS);
+            }
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(final MotionEvent event)
+        {
+            // Unfolded the frame has nothing to scroll: a drag is the body's, or the sheet's.
+            return folded && super.onInterceptTouchEvent(event);
+        }
+
+        @SuppressLint("ClickableViewAccessibility") // No button: unfolded the frame takes no touch at all.
+        @Override
+        public boolean onTouchEvent(final MotionEvent event)
+        {
+            return folded && super.onTouchEvent(event);
+        }
+
+        @Override
+        public boolean onStartNestedScroll(@NonNull final View child, @NonNull final View target, final int axes,
+                                           final int type)
+        {
+            // Unfolded the body's scroll goes past the frame, to the behavior, which follows the body.
+            return folded && super.onStartNestedScroll(child, target, axes, type);
+        }
+    }
+
+    /**
+     * The body's scroll, with a list of the sheet's own in it (the chats of Forward, a member's choices, who reacted).
+     * The list's scroll goes through the body, and BottomSheetBehavior takes of a drag down whatever the body cannot
+     * scroll back (onNestedPreScroll): the sheet would go down with the list still scrolled. A drag down scrolls the
+     * list back first, then the body, and only then takes the sheet down.
+     */
+    static final class Body extends NestedScrollView
+    {
+        Body(final Context context)
+        {
+            super(context);
+        }
+
+        @Override
+        public void onNestedPreScroll(@NonNull final View target, final int dx, final int dy,
+                                      @NonNull final int[] consumed, final int type)
+        {
+            if (dy < 0 && target.canScrollVertically(-1))
+            {
+                return;
+            }
+            super.onNestedPreScroll(target, dx, dy, consumed, type);
         }
     }
 

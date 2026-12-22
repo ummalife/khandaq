@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq жабылганда жүктөп алуу токтоп калды.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s офлайн. Ал онлайн болгондо аны кайра жүктөп алыңыз.</string>
     <string name="air_file_stopped_silence_format">%1$s тараптан бир мүнөт бою эч нерсе келген жок.</string>
+    <string name="air_file_video_downloaded">Видео жүктөлүп алынды</string>
     <string name="air_file_send_title">Файл жөнөтүлсүнбү?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Le téléchargement s’est arrêté à la fermeture de Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s est hors ligne. Téléchargez-le à nouveau à son retour.</string>
     <string name="air_file_stopped_silence_format">Rien n’est arrivé de %1$s depuis une minute.</string>
+    <string name="air_file_video_downloaded">Vidéo téléchargée</string>
     <string name="air_file_send_title">Envoyer le fichier ?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

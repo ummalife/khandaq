@@ -110,7 +110,7 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
         // screen of the app is in front (Back on its first page) started TrifaToxService from the background, whose
         // startForeground Android 12+ refuses there: the app crashed (ForegroundServiceStartNotAllowedException). Then
         // the broadcast does nothing; the app starts its service from its first screen, as at any start.
-        if (!TrifaToxService.TOX_SERVICE_STARTED && !in_front.getAsBoolean())
+        if (!ToxStart.started() && !in_front.getAsBoolean())
         {
             HelperGeneric.logI(TAG, "qa_group_broadcast:app in background, nothing done: action=" + action);
             return;
@@ -151,7 +151,7 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
         {
             Log.w(TAG, "qa_group_broadcast:startService:EE:" + e.getMessage());
         }
-        if (!TrifaToxService.TOX_SERVICE_STARTED)
+        if (!ToxStart.started())
         {
             try
             {

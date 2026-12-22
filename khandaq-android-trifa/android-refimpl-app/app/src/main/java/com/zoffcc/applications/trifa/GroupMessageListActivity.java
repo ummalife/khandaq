@@ -2150,9 +2150,10 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     @Override
     public boolean dispatchKeyEvent(KeyEvent event)
     {
-        // Only a physical keyboard's Enter (or the IME's explicit send action) sends; the soft
-        // keyboard's Enter falls through to the multi-line field as a line break.
-        if (ChatInputBarHelper.isSendKeyEvent(event))
+        // Only a physical keyboard's Enter (or the IME's explicit send action) sends, and only from the field; the
+        // soft keyboard's Enter falls through to the multi-line field as a line break. On any other view of the chat
+        // Enter presses that view (accessibility A-09).
+        if (ChatInputBarHelper.sendsFromField(event, getCurrentFocus(), ml_new_group_message))
         {
             send_message_onclick(null);
             return true;
@@ -5110,10 +5111,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             return;
         }
         final AirRepository.Data data = AirRepository.snapshot();
-        final String groupKey = AirRepository.GROUP_PREFIX + group_id;
-        final AirModel.Entry group = data.entry(groupKey);
-        ngc_video_their_face.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
-                                  (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+        final AirModel.Entry group = data.entry(AirRepository.GROUP_PREFIX + group_id);
+        AirGroupVideoPanel.showGroupFace(ngc_video_their_face, group, group_id, data.photos);
         ngc_video_own_face.bind(AirTileView.Kind.ME,
                                 data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         // KHANDAQ (redesign v2, C07; W7): the call's end shows the same two faces.
@@ -5121,8 +5120,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         final AirTileView endedOwnFace = findViewById(R.id.ngc_call_ended_own_face);
         if ((endedGroupFace != null) && (endedOwnFace != null))
         {
-            endedGroupFace.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
-                                (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+            AirGroupVideoPanel.showGroupFace(endedGroupFace, group, group_id, data.photos);
             endedOwnFace.bind(AirTileView.Kind.ME,
                               data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         }

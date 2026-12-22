@@ -16,6 +16,7 @@ import com.google.gson.JsonParser;
 import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -65,6 +66,10 @@ import static org.robolectric.Shadows.shadowOf;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class AppearanceExchangeTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
     private static final String OLD_PHOTO = "fedcba9876543210";

@@ -4,6 +4,7 @@
     <string name="air_call_incoming">كەلگەن چاقىرىق</string>
     <string name="air_call_calling">چاقىرىۋاتىدۇ</string>
     <string name="air_call_ended">چاقىرىق ئاخىرلاشتى</string>
+    <string name="air_call_connected">ئۇلاندى</string>
     <string name="air_call_decline">رەت قىلىش</string>
     <string name="air_call_answer">جاۋاب بېرىش</string>
     <string name="air_call_answer_video">سىن بىلەن</string>

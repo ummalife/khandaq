@@ -197,7 +197,8 @@ final class BackupSpill implements Closeable
     /** Takes away the files of backups that ended with their process: their key went with it. */
     static void sweep(final File folder, final long now)
     {
-        final File[] left = folder == null ? null : folder.listFiles();
+        // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+        final File[] left = (folder == null) || !DeleteGuard.allows(null, folder) ? null : folder.listFiles();
         if (left == null)
         {
             return;

@@ -162,7 +162,7 @@ final class ChatFileBubbleHelper
         {
             preview.setVisibility(View.GONE);
             preview.setImageDrawable(null);
-            preview.setOnTouchListener(null);
+            MediaTap.set(preview, null, null);
         }
         hideMediaChrome(itemRoot);
     }

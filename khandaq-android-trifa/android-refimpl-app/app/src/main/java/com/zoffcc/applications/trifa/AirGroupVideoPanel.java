@@ -169,4 +169,22 @@ final class AirGroupVideoPanel
     {
         return ((senders <= 0) || (name == null)) ? "" : name.trim();
     }
+
+    /**
+     * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's face, on the sender's tile while nobody sends and at
+     * the call's end, is the tile of its row in the chat list ({@code group}): its photo over its initials, Khandaq
+     * Community's logo, or its initials. While the list has no row for it, no initials, on the tone that row has (the
+     * group id's, AirRepository.groupEntry).
+     */
+    static void showGroupFace(final AirTileView face, @Nullable final AirModel.Entry group, final String groupId,
+                              final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+    {
+        if (group != null)
+        {
+            AirAdapter.bindTile(face, group, photos);
+            return;
+        }
+        ChatBubbleUiHelper.show_member_photo(face, null);
+        face.bind(AirTileView.Kind.GROUP, "", AirModel.Tone.index(groupId));
+    }
 }

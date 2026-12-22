@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Kiruvchi qo‘ng‘iroq</string>
     <string name="air_call_calling">Qo‘ng‘iroq qilinmoqda</string>
     <string name="air_call_ended">Qo‘ng‘iroq tugadi</string>
+    <string name="air_call_connected">Ulangan</string>
     <string name="air_call_decline">Rad etish</string>
     <string name="air_call_answer">Javob berish</string>
     <string name="air_call_answer_video">Video bilan</string>

@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Khandaq تاقالغاندا چۈشۈرۈش توختاپ قالدى.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s تورسىز. ئۇ قايتىپ كەلگەندە قايتا چۈشۈرۈڭ.</string>
     <string name="air_file_stopped_silence_format">%1$s دىن بىر مىنۇت ھېچنېمە كەلمىدى.</string>
+    <string name="air_file_video_downloaded">سىن چۈشۈرۈلدى</string>
     <string name="air_file_send_title">ھۆججەتنى يوللامسىز؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>
     <string name="air_voice_speed_format">%1$s ھەسسە</string>

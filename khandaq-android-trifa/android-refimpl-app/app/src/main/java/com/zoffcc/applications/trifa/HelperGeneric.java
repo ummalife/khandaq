@@ -385,7 +385,8 @@ public class HelperGeneric
                     Log.i(TAG, "clearCache:bg:start");
                     File cacheDir = Glide.getPhotoCacheDir(c);
 
-                    if (cacheDir.isDirectory())
+                    // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+                    if ((cacheDir != null) && cacheDir.isDirectory() && DeleteGuard.allows(c, cacheDir))
                     {
                         for (File child : cacheDir.listFiles())
                         {
@@ -492,49 +493,22 @@ public class HelperGeneric
 
     /**
      * Empties the directory but for the files in kept (paths as FileResume.tempFileKey gives them) and the
-     * directories that hold them. True when it kept a file.
+     * directories that hold them, the folders under it included. True when it kept a file. KHANDAQ (22.12.2026):
+     * through DeleteGuard, which empties only a folder of the app's own and goes through no link; with the name of
+     * the folder still empty ("" + "/" is a root of the disk) nothing goes.
      */
     static boolean vfs_deleteFilesAndFilesSubDirectories_real(String directoryName, Set<String> kept)
     {
-        File directory1 = new File(directoryName);
-        File[] fList1 = directory1.listFiles();
-        boolean kept_one = false;
-
-        for (File file : fList1)
-        {
-            if (file.isFile())
-            {
-                if (kept.contains(FileResume.tempFileKey(file.getAbsolutePath())))
-                {
-                    kept_one = true;
-                }
-                else
-                {
-                    // Log.i(TAG, "VFS:REAL:rm:" + file);
-                    file.delete();
-                }
-            }
-            else if (file.isDirectory())
-            {
-                // Log.i(TAG, "VFS:REAL:rm:D:" + file);
-                if (vfs_deleteFilesAndFilesSubDirectories_real(file.getAbsolutePath(), kept))
-                {
-                    kept_one = true;
-                }
-                else
-                {
-                    file.delete();
-                }
-            }
-        }
-        return kept_one;
+        return DeleteGuard.emptyFolder(null, (directoryName == null) ? null : new File(directoryName),
+                                       file -> kept.contains(FileResume.tempFileKey(file.getAbsolutePath())));
     }
 
     /** As vfs_deleteFilesAndFilesSubDirectories_real, in the encrypted store. True when it kept a file. */
     static boolean vfs_deleteFilesAndFilesSubDirectories_vfs(String directoryName, Set<String> kept)
     {
         boolean kept_one = false;
-        if (MainActivity.VFS_ENCRYPT)
+        // KHANDAQ (22.12.2026): only inside the store's folder of temporary files (DeleteGuard.allowsInStore).
+        if (MainActivity.VFS_ENCRYPT && DeleteGuard.allowsInStore(directoryName))
         {
             Log.i(TAG, "cleanup_temp_dirs:00a");
             info.guardianproject.iocipher.File directory1 = new info.guardianproject.iocipher.File(directoryName);
@@ -5414,8 +5388,8 @@ public class HelperGeneric
 
             // KHANDAQ (#249): the import stops tox, but NOTHING in this process ever starts it again:
             // stop_tox_fg() clears is_tox_started only, while the sole start path
-            // "if (!TOX_SERVICE_STARTED) { startService(); tox_thread_start(); }"
-            // (MainActivity.java:1668/1676) stays shut for as long as TOX_SERVICE_STARTED is true.
+            // "if (ToxStart.claim()) { startService(); tox_thread_start(); }"
+            // (MainActivity.onCreateContinue) stays shut for as long as the start is taken.
             // The entire restart hung on the System.exit(0) behind the OK button below, so a user who
             // pressed Home or swiped the task away instead of tapping OK kept a live process (the
             // foreground service holds it up) with a dead tox: the app sat offline / "connecting"
@@ -5449,7 +5423,7 @@ public class HelperGeneric
                     logI(TAG, "import: could not arm re-anchor:" + e.getMessage());
                 }
 
-                TrifaToxService.TOX_SERVICE_STARTED = false;
+                ToxStart.stopped();
             }
 
             // back on the UI thread: dismiss progress and show the final restart dialog
@@ -5529,20 +5503,20 @@ public class HelperGeneric
                 // KHANDAQ (#249): make sure the re-entry actually took. Android 10+ silently drops an
                 // activity launch from a backgrounded app — which is precisely the situation this fix
                 // exists for (the user pressed Home / swiped the task away during the import). The new
-                // MainActivity.onCreate re-issues startService(), so TOX_SERVICE_STARTED flipping back
-                // to true is the proof it ran; if it never does, fall back to the old exit so that the
+                // MainActivity.onCreate takes the start again (ToxStart.claim), so the start taken again
+                // is the proof it ran; if it never is, fall back to the old exit so that the
                 // next cold start brings tox up instead of leaving the process online-less forever.
                 try
                 {
                     int restart_guard = 0;
-                    while ((restart_guard < 100) && (!TrifaToxService.TOX_SERVICE_STARTED)) // ~5s
+                    while ((restart_guard < 100) && (!ToxStart.started())) // ~5s
                     {
                         //noinspection BusyWait
                         Thread.sleep(50);
                         restart_guard++;
                     }
 
-                    if (!TrifaToxService.TOX_SERVICE_STARTED)
+                    if (!ToxStart.started())
                     {
                         Log.i(TAG, "Import ToxSaveFile: restart did not take, now exiting the application.");
                         System.exit(0);

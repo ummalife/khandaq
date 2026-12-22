@@ -114,9 +114,9 @@ final class SpaceKeeper
         }
         for (final String id : ids(device.getFilesDir()))
         {
-            AppLockHelper.deleteTree(SpaceRoots.photosDir(device.getNoBackupFilesDir(), id));
+            AppLockHelper.deleteTree(device, SpaceRoots.photosDir(device.getNoBackupFilesDir(), id));
         }
-        AppLockHelper.deleteTree(SpaceRoots.spacesDir(device.getFilesDir()));
+        AppLockHelper.deleteTree(device, SpaceRoots.spacesDir(device.getFilesDir()));
         emptyTemporary(device);
         SpaceNotifications.removeAll(device);
     }
@@ -125,11 +125,11 @@ final class SpaceKeeper
     static void emptyTemporary(@NonNull final Context context)
     {
         final Context device = Spaces.unwrapped(context);
-        AppLockHelper.deleteTree(new File(device.getCacheDir(), Spaces.FOLDER));
+        AppLockHelper.deleteTree(device, new File(device.getCacheDir(), Spaces.FOLDER));
         final File external = device.getExternalFilesDir(null);
         if (external != null)
         {
-            AppLockHelper.deleteTree(new File(external, Spaces.FOLDER));
+            AppLockHelper.deleteTree(device, new File(external, Spaces.FOLDER));
         }
     }
 
@@ -213,12 +213,12 @@ final class SpaceKeeper
             Arrays.fill(secretUtf8, (byte) 0);
             if (keyBin == null || !dir.mkdirs() || !writeFile(SpaceRoots.keyFile(dir), keyBin))
             {
-                AppLockHelper.deleteTree(dir);
+                AppLockHelper.deleteTree(device, dir);
                 return null;
             }
             if (imported != null && !sealImport(primitives, dir, id, sk, imported))
             {
-                AppLockHelper.deleteTree(dir);
+                AppLockHelper.deleteTree(device, dir);
                 return null;
             }
             final SpacePreferences.Store settings = stores.at(SpaceRoots.settingsDb(dir), secret);
@@ -230,14 +230,14 @@ final class SpaceKeeper
             final LockVault.Slot made = session.makeSecond(id, sk, typed, recoveryKey);
             if (made == null)
             {
-                AppLockHelper.deleteTree(dir);
+                AppLockHelper.deleteTree(device, dir);
             }
             return made;
         }
         catch (Exception e)
         {
             HelperGeneric.logI(TAG, "create: not made (" + e.getClass().getSimpleName() + ")");
-            AppLockHelper.deleteTree(dir);
+            AppLockHelper.deleteTree(device, dir);
             return null;
         }
         finally

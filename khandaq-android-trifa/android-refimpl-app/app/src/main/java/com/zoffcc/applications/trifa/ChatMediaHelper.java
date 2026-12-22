@@ -14,7 +14,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.Gravity;
-import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
@@ -1080,44 +1079,13 @@ public final class ChatMediaHelper
     // row's long-click never fired over the thumbnail. Use a GestureDetector: a single tap opens the
     // media (or TOGGLES selection when the row is already in selection mode), and a long press forwards
     // to the row's selection long-click via the passed selectionTarget.
-    public static View.OnTouchListener groupMediaOpenTouchListener(final Context context, final GroupMessage message,
-                                                                   final String exportPath, final View selectionTarget)
+    // KHANDAQ (accessibility A-02): the gestures are MediaTap's, which a picture is given by MediaTap.set, so a click
+    // that is no finger's (TalkBack, Switch Access, a keyboard) does the same (docs/MEDIA-BOX.md section 7).
+    public static MediaTap groupMediaOpenTouchListener(final Context context, final GroupMessage message,
+                                                       final String exportPath, final View selectionTarget)
     {
-        final android.view.GestureDetector gd = new android.view.GestureDetector(context,
-                new android.view.GestureDetector.SimpleOnGestureListener()
-        {
-            @Override
-            public boolean onSingleTapUp(MotionEvent e)
-            {
-                if ((selectionTarget != null) && !MainActivity.selected_group_messages.isEmpty())
-                {
-                    selectionTarget.performClick();
-                }
-                else
-                {
-                    openGroupMessageMedia(context, message, exportPath);
-                }
-                return true;
-            }
-
-            @Override
-            public void onLongPress(MotionEvent e)
-            {
-                if (selectionTarget != null)
-                {
-                    selectionTarget.performLongClick();
-                }
-            }
-        });
-        return new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                gd.onTouchEvent(event);
-                return true;
-            }
-        };
+        return new MediaTap(context, () -> !MainActivity.selected_group_messages.isEmpty(),
+                            () -> openGroupMessageMedia(context, message, exportPath), selectionTarget);
     }
 
     // Same gesture behaviour for OUTGOING media, whose open action differs (open_outgoing_message_file):
@@ -1172,84 +1140,17 @@ public final class ChatMediaHelper
         }
     }
 
-    public static View.OnTouchListener gestureMediaOpenTouchListener(final Context context, final Runnable openAction,
-                                                                     final View selectionTarget)
+    public static MediaTap gestureMediaOpenTouchListener(final Context context, final Runnable openAction,
+                                                         final View selectionTarget)
     {
-        final android.view.GestureDetector gd = new android.view.GestureDetector(context,
-                new android.view.GestureDetector.SimpleOnGestureListener()
-        {
-            @Override
-            public boolean onSingleTapUp(MotionEvent e)
-            {
-                if ((selectionTarget != null) && !MainActivity.selected_messages.isEmpty())
-                {
-                    selectionTarget.performClick();
-                }
-                else if (openAction != null)
-                {
-                    openAction.run();
-                }
-                return true;
-            }
-
-            @Override
-            public void onLongPress(MotionEvent e)
-            {
-                if (selectionTarget != null)
-                {
-                    selectionTarget.performLongClick();
-                }
-            }
-        });
-        return new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                gd.onTouchEvent(event);
-                return true;
-            }
-        };
+        return new MediaTap(context, () -> !MainActivity.selected_messages.isEmpty(), openAction, selectionTarget);
     }
 
-    public static View.OnTouchListener mediaOpenTouchListener(final Context context, final Message message,
-                                                              final String exportPath, final View selectionTarget)
+    public static MediaTap mediaOpenTouchListener(final Context context, final Message message,
+                                                  final String exportPath, final View selectionTarget)
     {
-        final android.view.GestureDetector gd = new android.view.GestureDetector(context,
-                new android.view.GestureDetector.SimpleOnGestureListener()
-        {
-            @Override
-            public boolean onSingleTapUp(MotionEvent e)
-            {
-                if ((selectionTarget != null) && !MainActivity.selected_messages.isEmpty())
-                {
-                    selectionTarget.performClick();
-                }
-                else
-                {
-                    openMessageMedia(context, message, exportPath);
-                }
-                return true;
-            }
-
-            @Override
-            public void onLongPress(MotionEvent e)
-            {
-                if (selectionTarget != null)
-                {
-                    selectionTarget.performLongClick();
-                }
-            }
-        });
-        return new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                gd.onTouchEvent(event);
-                return true;
-            }
-        };
+        return new MediaTap(context, () -> !MainActivity.selected_messages.isEmpty(),
+                            () -> openMessageMedia(context, message, exportPath), selectionTarget);
     }
 
     static String resolveVfsToCachedPath(String vfsPath, String suffix) throws Exception

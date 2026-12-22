@@ -1030,9 +1030,11 @@ public class AirFragment extends Fragment
         final String note;
         boolean failed = false;
         final boolean member = HelperGroup.is_member(key);
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): a group we are in has the tile of its row in the list.
+        final AirModel.Entry group = member ? groupEntry(key) : null;
         if (member)
         {
-            final String name = groupTitle(key);
+            final String name = (group == null || group.title == null) ? "" : group.title;
             title = name.isEmpty() ? getString(R.string.air_cmd_group_open) : name;
             note = getString(R.string.air_cmd_group_member);
         }
@@ -1059,7 +1061,7 @@ public class AirFragment extends Fragment
                          : getString(R.string.air_cmd_group_note_nobody);
             }
         }
-        groupKeyRow.show(key, title, AirUi.localDigits(requireContext(), note), failed, member);
+        groupKeyRow.show(key, title, AirUi.localDigits(requireContext(), note), failed, member, group, data.photos);
     }
 
     /** The row "Hamza in the group G: send a contact request", or none for null. */
@@ -1146,18 +1148,19 @@ public class AirFragment extends Fragment
         return online == 0 && approximate ? NOT_COUNTED : online;
     }
 
-    /** The group's name as the list shows it, or "" while the list does not have the group. */
-    private String groupTitle(final String key)
+    /** The group's row in the list (its name, tone and photo), or null while the list does not have the group. */
+    @Nullable
+    private AirModel.Entry groupEntry(final String key)
     {
         for (final AirModel.Entry entry : data.entries)
         {
             final AirRepository.Source source = data.sources.get(entry.id);
             if (source != null && source.group != null && key.equalsIgnoreCase(source.group.group_identifier))
             {
-                return entry.title == null ? "" : entry.title;
+                return entry;
             }
         }
-        return "";
+        return null;
     }
 
     /** The tap on the group row: a group we are in opens; any other is joined by its key, off the main thread. */
@@ -2332,7 +2335,7 @@ public class AirFragment extends Fragment
      * (or the group's name when we are in it) and what the join will do. The row of AirAdapter.CommandIdRow
      * with its own words.
      */
-    private static final class GroupKeyRow extends RecyclerView.Adapter<GroupKeyRow.Holder>
+    static final class GroupKeyRow extends RecyclerView.Adapter<GroupKeyRow.Holder>
     {
         interface Listener
         {
@@ -2350,6 +2353,11 @@ public class AirFragment extends Fragment
         private boolean person;
         /** The person's name, for the initials of their tile. */
         private String personName = "";
+        /** KHANDAQ (GRP-25): the row in the list of the group we are in, null while the list does not have it. */
+        @Nullable
+        private AirModel.Entry group;
+        /** The list's photos, by the key of a row's photo (AirRepository.Data.photos). */
+        private Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();
 
         GroupKeyRow(final Listener listener)
         {
@@ -2360,22 +2368,33 @@ public class AirFragment extends Fragment
         void show(@Nullable final String nextKey, final String nextTitle, final String nextNote, final boolean nextFailed,
                   final boolean nextMember)
         {
-            show(nextKey, nextTitle, nextNote, nextFailed, nextMember, false);
+            show(nextKey, nextTitle, nextNote, nextFailed, nextMember, null, Collections.emptyMap());
+        }
+
+        /** The same, for a group we are in with its row in the list ({@code nextGroup}) and the list's photos. */
+        void show(@Nullable final String nextKey, final String nextTitle, final String nextNote,
+                  final boolean nextFailed, final boolean nextMember, @Nullable final AirModel.Entry nextGroup,
+                  final Map<String, ChatBubbleUiHelper.AvatarMeta> nextPhotos)
+        {
+            show(nextKey, nextTitle, nextNote, nextFailed, nextMember, false, nextGroup, nextPhotos);
         }
 
         /** The row of a member of one of our groups: their tile, who they are and where, and what a tap does. */
         void showPerson(final String nextKey, final String name, final String nextTitle, final String nextNote)
         {
             personName = name == null ? "" : name;
-            show(nextKey, nextTitle, nextNote, false, false, true);
+            show(nextKey, nextTitle, nextNote, false, false, true, null, Collections.emptyMap());
         }
 
         private void show(@Nullable final String nextKey, final String nextTitle, final String nextNote,
-                          final boolean nextFailed, final boolean nextMember, final boolean nextPerson)
+                          final boolean nextFailed, final boolean nextMember, final boolean nextPerson,
+                          @Nullable final AirModel.Entry nextGroup,
+                          final Map<String, ChatBubbleUiHelper.AvatarMeta> nextPhotos)
         {
             final boolean was = key != null;
             if (was && nextKey != null && nextKey.equals(key) && nextTitle.equals(title) && nextNote.equals(note)
-                && nextFailed == failed && nextMember == member && nextPerson == person)
+                && nextFailed == failed && nextMember == member && nextPerson == person
+                && tileOf(nextGroup).equals(tileOf(group)))
             {
                 return;
             }
@@ -2385,6 +2404,8 @@ public class AirFragment extends Fragment
             failed = nextFailed;
             member = nextMember;
             person = nextPerson;
+            group = nextGroup;
+            photos = nextPhotos == null ? Collections.emptyMap() : nextPhotos;
             if (was && nextKey == null)
             {
                 notifyItemRemoved(0);
@@ -2427,26 +2448,47 @@ public class AirFragment extends Fragment
             }
             holder.note.setText(note);
             holder.note.setTextColor(AirUi.color(context, failed ? R.color.kq_danger : R.color.kq_ink_3));
-            // A group we are in has its own tile, as in the list; one to join is dashed with the group glyph. A
-            // member of a group has a person's tile, in the tone of their key.
+            bindTile(holder.tile);
+            holder.itemView.setContentDescription(title + ", " + note);
+        }
+
+        /** What the tile of a group we are in shows of its row in the list: "" for none. */
+        private static String tileOf(@Nullable final AirModel.Entry row)
+        {
+            return row == null ? "" : row.id + "\n" + row.title + "\n" + row.tone + "\n" + row.photoKey;
+        }
+
+        /**
+         * The row's tile. A group we are in has its own tile, as in the list; one to join is dashed with the group
+         * glyph. A member of a group has a person's tile, in the tone of their key.
+         */
+        void bindTile(final AirTileView tile)
+        {
+            if (member && !person && key != null && group != null)
+            {
+                // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the tile of its row in the list, its photo over its
+                // initials or Khandaq Community's logo.
+                AirAdapter.bindTile(tile, group, photos);
+                return;
+            }
+            // No photo of a group this tile showed for another key loads into it now (rule 39 for one to join).
+            ChatBubbleUiHelper.show_member_photo(tile, null);
             if (person && key != null)
             {
-                holder.tile.bind(AirTileView.Kind.PERSON, personName.isEmpty() ? title : personName,
-                                 AirModel.Tone.index(key));
+                tile.bind(AirTileView.Kind.PERSON, personName.isEmpty() ? title : personName, AirModel.Tone.index(key));
             }
             else if (member && key != null)
             {
-                holder.tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(key));
+                tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(key));
                 if (KhandaqCommunity.isCommunity(key))
                 {
-                    holder.tile.showCommunityLogo(); // KHANDAQ (0.2.60)
+                    tile.showCommunityLogo(); // KHANDAQ (0.2.60)
                 }
             }
             else
             {
-                holder.tile.bind(AirTileView.Kind.PENDING_GROUP, "", 0);
+                tile.bind(AirTileView.Kind.PENDING_GROUP, "", 0);
             }
-            holder.itemView.setContentDescription(title + ", " + note);
         }
 
         final class Holder extends RecyclerView.ViewHolder

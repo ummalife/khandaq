@@ -2,152 +2,152 @@
  "comment": "The day each home page of khandaq.org last changed, by the hash of its content: written by scripts/build-site-languages.py (page_date), the dateModified of the page's WebPage. Do not edit.",
  "pages": {
   "am/index.html": {
-   "sha256": "164a2bfb0589a6936e0e4eb3696a34ddbe5b03ec81fdce46e120a3b9aecbbcdb",
-   "date": "2026-12-21"
+   "sha256": "ee3dbc3d77085e623201bee7a18461ff9d49c7e5741322194bfc0ae9ddea4c38",
+   "date": "2026-12-22"
   },
   "ar/index.html": {
-   "sha256": "23773917cf17efb5796d0e388d883e1ff9caa5e6e9c01e7b8b291479a9139a90",
-   "date": "2026-12-21"
+   "sha256": "2907298466abfed8202d7bb69f8fb8e54ce257d8561e13f6c301e0186526868a",
+   "date": "2026-12-22"
   },
   "az/index.html": {
-   "sha256": "7964c650699fddba692044e6db1c2618a88b1305b82fba1cd7a84f3bb7d8dd18",
-   "date": "2026-12-21"
+   "sha256": "395a199246330dfb65c294076be9d517022626fed412d90ebae636524da8a913",
+   "date": "2026-12-22"
   },
   "bn/index.html": {
-   "sha256": "c685082862bbd42e42bade53b846fd522eef4595aa817fdc323a22424e105311",
-   "date": "2026-12-21"
+   "sha256": "8d60fc714954599fbbd4f0cb19167550dd46ee8a4bcf41b174cd8d3cd63448f7",
+   "date": "2026-12-22"
   },
   "bs/index.html": {
-   "sha256": "48b514cb5e536f44089a87d9203601dc3178f3a0c647328ddbb92c9e98df85f6",
-   "date": "2026-12-21"
+   "sha256": "e30d6e4bf76948a4a0b115016db9595f70450b1261e0f814422b647bcb4286af",
+   "date": "2026-12-22"
   },
   "de/index.html": {
-   "sha256": "c747a364ccd27c620f612f72805166fe4882e29bf05b9aa0ea229151c8d9fbaa",
-   "date": "2026-12-21"
+   "sha256": "a7d2c883051116dc35e2c8ae8a23075d4c3d3e908850ab6ddc241a41924cd24f",
+   "date": "2026-12-22"
   },
   "es/index.html": {
-   "sha256": "fce516a290fe211934d10b2d894efc5564ab4dc107bc9acb966822ee0c1aabb1",
-   "date": "2026-12-21"
+   "sha256": "92c4e036685fddf131cb7e339ac5e7d04e521be13cbec8f00a3977f1e5716a2f",
+   "date": "2026-12-22"
   },
   "fa/index.html": {
-   "sha256": "e73897d9a7e2579939c1d94b25b665d457bc238f5bdf1ac357c5d1ce40e671fb",
-   "date": "2026-12-21"
+   "sha256": "0411b83e357333f96a7278ea11af8a3375923480c957de00032bd32570fa4af1",
+   "date": "2026-12-22"
   },
   "fr/index.html": {
-   "sha256": "db1ff3889167ac8fd462b2a2d68169c609221cf152928ad861e7a20990a7c403",
-   "date": "2026-12-21"
+   "sha256": "f70977e4593af73e33a0acaf7e0e1b1fb97a929880b5b3df66d57d919d298b01",
+   "date": "2026-12-22"
   },
   "ha/index.html": {
-   "sha256": "855ceaaac3a0075c3ac74c52465bcb8ba91c599e7dc3ea4f0d20237caf5ae3c4",
-   "date": "2026-12-21"
+   "sha256": "e9986ff38080dc9b8b7ebc7ff551e150384072a0efe3db62f711e2d4f6551d98",
+   "date": "2026-12-22"
   },
   "hi/index.html": {
-   "sha256": "cfda774bced13c230c11de3b8f9263e33a499376d97a0ada11906ce6f60328b4",
-   "date": "2026-12-21"
+   "sha256": "215e900c0b45c4a334b2d89439f2067c5ef8c483cc47cac79522f9398106c5a7",
+   "date": "2026-12-22"
   },
   "id/index.html": {
-   "sha256": "abd9bc0a81be0fabd02d49f6404eb7731dd30cf2db543ba80c2cdeea757fe8e1",
-   "date": "2026-12-21"
+   "sha256": "2db71a36e92d28ea21b4e8d85ce7b4df28652e74a5c38277db2ae7c46cdbfdfa",
+   "date": "2026-12-22"
   },
   "index.html": {
-   "sha256": "c348c88223171f337f560265417b2b8758ae388f1a89e8417e1152d3ecf9c76f",
-   "date": "2026-12-21"
+   "sha256": "11219aba8e7e27f5086749529dd5fecdc22ba78197d5503a0f37ad16f8c22d64",
+   "date": "2026-12-22"
   },
   "it/index.html": {
-   "sha256": "54e5231c2ee398dba05bb73d8de9f0b12db1228bdb76b9687e906103c63c0564",
-   "date": "2026-12-21"
+   "sha256": "5e676571232c30d76093dd295b5ad5456827430f79dccac45192df39bc7b3f65",
+   "date": "2026-12-22"
   },
   "ja/index.html": {
-   "sha256": "82704e6e8865cdd8f0d7070f318b4607a31b041beae0cb54a9c69583f5efdadd",
-   "date": "2026-12-21"
+   "sha256": "91c8a5e987529f1fd80e93f367009f5333312a66c5928f87d8dbcdc737e4a384",
+   "date": "2026-12-22"
   },
   "kk/index.html": {
-   "sha256": "2e11226866530bfd7d608129a785ee0586e6c9e898e654245a8de20e196fc6e3",
-   "date": "2026-12-21"
+   "sha256": "f6383925cf55f7f20084cc7b8d3c799e062a06ce4487d7e98b027ec2c8e8715a",
+   "date": "2026-12-22"
   },
   "ku/index.html": {
-   "sha256": "f161111e595866f6de6ec1039d0412af7d67d056c74a21652c7781ee15250d4a",
-   "date": "2026-12-21"
+   "sha256": "6761e8305f1a80d6e44482522186142789a18ad2da46d55406ef979c349c01a6",
+   "date": "2026-12-22"
   },
   "ky/index.html": {
-   "sha256": "fb61135ca06b591f041758af856a1a78218e7f6b5441a408583428a752e9f069",
-   "date": "2026-12-21"
+   "sha256": "038fcb72956b9a2dca1f25199322af5d40ab392aff12b47f31cddcd0b694c751",
+   "date": "2026-12-22"
   },
   "ms/index.html": {
-   "sha256": "500711eeac707989834538da17afd4c85cdf7cf5cec3b6d25a98b074a1a3bdf0",
-   "date": "2026-12-21"
+   "sha256": "614833e266e6ec9fd0feeae43594e7ef6e42227e2ebbe361e4a5c468910335d0",
+   "date": "2026-12-22"
   },
   "nl/index.html": {
-   "sha256": "e2f21f4d365c19a154f4dcd06c3c1913bf7aee2b5415a03797b6febe69771f83",
-   "date": "2026-12-21"
+   "sha256": "79a24758400b948f3c62f67213fb5ff0cac33c47605b710219c0ae079f8a042f",
+   "date": "2026-12-22"
   },
   "pnb/index.html": {
-   "sha256": "3a19214fdf2bd77cc5f047ef2bb26830555fb3e2df8f0c733bf25c288b8833b7",
-   "date": "2026-12-21"
+   "sha256": "af40a0537ab3a1507c7e660c2884a2640908f848b7b0b299b2aa0edea19c86b8",
+   "date": "2026-12-22"
   },
   "ps/index.html": {
-   "sha256": "5d21656a006a21278c2a81612298dac024c081be732288756c8adf6d097f16b8",
-   "date": "2026-12-21"
+   "sha256": "e41ee229b5182cb5373ebe3adbd4dee74fb53efa5cd01be280b465e1020f673a",
+   "date": "2026-12-22"
   },
   "pt/index.html": {
-   "sha256": "5c51da718f707e2781a94b0f8dea7c577ac968a5c84cfb34be82eec55b57df00",
-   "date": "2026-12-21"
+   "sha256": "210cf7dc20d5184520ba9e0dd554b21e6443adf4d34efba6d7923c77e8f78a6b",
+   "date": "2026-12-22"
   },
   "ru/index.html": {
-   "sha256": "86cfe803d0d880e32436af073ecc8b40dfed9ede88f827f04910d33ca2fa7e04",
-   "date": "2026-12-21"
+   "sha256": "eaace28ed0dd4e28e69f5ec89bd4513d7cbc9decd1ec3301dfacc81be2e64c36",
+   "date": "2026-12-22"
   },
   "sd/index.html": {
-   "sha256": "79222eb43246dfe4d788077a57041dd0c6091397af3a84c8cf430d9a656016cd",
-   "date": "2026-12-21"
+   "sha256": "10aac9313b6b1cbeacfe54f8a25f94e93a059fe8d0e049c10067900241bdbaab",
+   "date": "2026-12-22"
   },
   "so/index.html": {
-   "sha256": "280522c0651ffc411ab0ee93c400cf1a0321b688ff0108626bd4d88cc5febe13",
-   "date": "2026-12-21"
+   "sha256": "1c4de2718c38ae87946e3a6bd3e6cab306162f469768415bbed771084b45d75c",
+   "date": "2026-12-22"
   },
   "sq/index.html": {
-   "sha256": "9f1a7a89171164fef43745101844932e134fd9a06965e4045f4cb3b994c84038",
-   "date": "2026-12-21"
+   "sha256": "bbd3b768a1b4763d43c8a8a8cdfaa928a1e4a4848709136721a67a5aea5c36c5",
+   "date": "2026-12-22"
   },
   "sw/index.html": {
-   "sha256": "d789f8455f465622730aec528f9610acf2746e2a9916cb3844622d4c12195261",
-   "date": "2026-12-21"
+   "sha256": "ed40af269dd0835320816151c29db33b8c3656cc6339ee231b8743c7e20b7ee7",
+   "date": "2026-12-22"
   },
   "tg/index.html": {
-   "sha256": "b7db5abfe9838211296dc99a414eae15ef07667f4746ef9b7834cfa3d1a998f4",
-   "date": "2026-12-21"
+   "sha256": "152c5c98875f61afa976426a3c4bd2f8b10ec0f97b840e3f2f7efd8d70d32064",
+   "date": "2026-12-22"
   },
   "tk/index.html": {
-   "sha256": "ab9f2ed7dbc598fc326d100af15b8a4fc0e6563a7c0de994128da75b24dc2aa4",
-   "date": "2026-12-21"
+   "sha256": "71ef05d24459545c87c166f553a5330144a30c690b069ac3276118008908a17d",
+   "date": "2026-12-22"
   },
   "tr/index.html": {
-   "sha256": "ef466baf460af638d8605061335ab91f3a58e47e3e791eb030924ec7cfeb3fda",
-   "date": "2026-12-21"
+   "sha256": "d05920f16141e77bb218fc0e597b704815ee05b1b085be3c9cf86d6babcae6d0",
+   "date": "2026-12-22"
   },
   "ug/index.html": {
-   "sha256": "b9a25b86cab9ee132597d33924aecd4e254e05ebd98f2ce8a89e1b44741a023a",
-   "date": "2026-12-21"
+   "sha256": "55a0493d69c3fc66f8cf9c4f9aed5bc6981b3e0a1c0354680af2e6d46003a47c",
+   "date": "2026-12-22"
   },
   "uk/index.html": {
-   "sha256": "77c4bd048dd538326d361c6edb4e899914bc2127a06a796e0820bda4463a9f85",
-   "date": "2026-12-21"
+   "sha256": "a2a5b4c5965e9bd6e0b1f6b20976c082fa06ce5a3479b11e9eb4bbb3843e52cd",
+   "date": "2026-12-22"
   },
   "ur/index.html": {
-   "sha256": "7749c297b7bb6f51fcd2bd4994d03beecadd8d4d6423b19e181f48751a2d1224",
-   "date": "2026-12-21"
+   "sha256": "3b6ace54dc3c1d7cfa1ffcdf6a31a5086511d3548dd51cce3f853115fc2e70af",
+   "date": "2026-12-22"
   },
   "uz/index.html": {
-   "sha256": "385ce2438012be43f0a79e8a9a5b49b180c6841706bf88850b263d024f92b1bd",
-   "date": "2026-12-21"
+   "sha256": "d243ff8580e1aa3b7744d32f9fb5a38a508db228b6fdacc975c12e3d85c4e783",
+   "date": "2026-12-22"
   },
   "yo/index.html": {
-   "sha256": "53eca85ec5d57f1b898e09ca1830d46f28b39ca686d45c09d0e1ed8644b35654",
-   "date": "2026-12-21"
+   "sha256": "993509c550270591dd4f83032e547318a13a9120f4423009cd35717f54d23ffe",
+   "date": "2026-12-22"
   },
   "zh/index.html": {
-   "sha256": "b2e9655a10a33b3ab456b5ed054f547301ecae242fc79e3974625498b9a5a049",
-   "date": "2026-12-21"
+   "sha256": "8517cc27ed1ecfcc652e166e540d3363e9e8c55fa1aa97b77343997dcac69d73",
+   "date": "2026-12-22"
   }
  }
 }

@@ -265,6 +265,20 @@ final class ChatInputBarHelper
                          physicalKeyboard);
     }
 
+    /**
+     * Whether a key event sends the message: a send key ({@link #isSendKeyEvent}) while the chat's input field has the
+     * focus. {@code field} is the field whose text the chat sends.
+     *
+     * KHANDAQ (accessibility A-09, WCAG 2.1.1, 22.12.2026): the chats of a person, of a group and of an old conference
+     * sent on every Enter of a hardware keyboard, whatever had the focus, so no other control of the chat could be
+     * pressed from a keyboard. Enter on any other view (the microphone, Attach, the header, a bubble, Retry, Read
+     * more) is that view's now, and presses it.
+     */
+    static boolean sendsFromField(final KeyEvent event, @Nullable final View focused, @Nullable final View field)
+    {
+        return (field != null) && (focused == field) && isSendKeyEvent(event);
+    }
+
     /** The decision behind {@link #isSendKeyEvent}, on plain values so it can be unit tested. */
     static boolean isSendKey(final int keyCode, final boolean shiftPressed, final int flags, final int deviceId,
                              final boolean physicalKeyboard)

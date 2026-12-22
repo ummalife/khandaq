@@ -314,7 +314,6 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_PUBLIC_KEY_SIZE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STATUS_AWAY;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STATUS_BUSY;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STATUS_NONE;
-import static com.zoffcc.applications.trifa.TrifaToxService.TOX_SERVICE_STARTED;
 import static com.zoffcc.applications.trifa.TrifaToxService.is_tox_started;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -842,7 +841,7 @@ public class MainActivity extends KqActivity
         TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(10);
         TRIFAGlobals.CONFERENCE_CHAT_DRAWER_ICON_CORNER_RADIUS_IN_PX = (int) HelperGeneric.dp2px(20);
 
-        if (ProfileStore.mustOpen(handedOver, TOX_SERVICE_STARTED, orma != null))
+        if (ProfileStore.mustOpen(handedOver, ToxStart.started(), orma != null))
         {
             HelperGeneric.logI(TAG, "M:STARTUP:init DB (background)");
 
@@ -1274,7 +1273,7 @@ public class MainActivity extends KqActivity
         update_main_profile_bar();
 
         // cleanup temp dirs --------
-        if (!TOX_SERVICE_STARTED)
+        if (!ToxStart.started())
         {
             HelperGeneric.logI(TAG, "M:STARTUP:cleanup_temp_dirs (background)");
             HelperGeneric.cleanup_temp_dirs();
@@ -1300,16 +1299,16 @@ public class MainActivity extends KqActivity
         // --- forground service ---
         Intent i = new Intent(this, TrifaToxService.class);
 
-        if (!TOX_SERVICE_STARTED)
+        // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 6, commit 6): one start at a time. The first
+        // start takes it and starts the service and the thread of the start; the main screen made again, or a second
+        // one, starts nothing, while the first is in its init too. The service no longer counts as the start: one the
+        // system made by itself, with no Tox, kept every screen of that process from starting Tox.
+        if (ToxStart.claim())
         {
             HelperGeneric.logI(TAG, "M:STARTUP:start ToxService");
             HelperGeneric.logI(TAG, "set_all_conferences_inactive:005");
             HelperConference.set_all_conferences_inactive();
             startService(i);
-        }
-
-        if (!TOX_SERVICE_STARTED)
-        {
             HelperGeneric.logI(TAG, "M:STARTUP:start ToxThread");
             tox_thread_start(this, this);
         }
@@ -2568,12 +2567,11 @@ public class MainActivity extends KqActivity
         // so no screen of this session is drawn again, and the sign-in follows the system by itself.
         ProfileAppearance.close();
         global_stop_tox();
-        // KHANDAQ: do NOT reset TOX_SERVICE_STARTED here. Doing so made MainActivity.onCreate's
-        // "if (!TOX_SERVICE_STARTED) tox_thread_start()" guard fire during logout and start a SECOND
-        // iterate thread on the tox that stop_tox_fg is simultaneously killing → tox_iterate() on a
-        // freed/NULL tox → native SIGSEGV/SIGABRT crash (reproduced on logout). The Service stays
-        // "started" across logout (known-good); a proper race-free same-process re-login is a separate
-        // fix. Crash-avoidance takes priority.
+        // KHANDAQ: do NOT give the start back here (ToxStart.stopped; TOX_SERVICE_STARTED before commit 6). Doing so
+        // made MainActivity.onCreate's "if (!TOX_SERVICE_STARTED) tox_thread_start()" guard fire during logout and
+        // start a SECOND iterate thread on the tox that stop_tox_fg is simultaneously killing → tox_iterate() on a
+        // freed/NULL tox → native SIGSEGV/SIGABRT crash (reproduced on logout). The start stays taken across
+        // logout (known-good) until performLogout gives it back once tox is down. Crash-avoidance takes priority.
         try
         {
             final Thread t = new Thread()

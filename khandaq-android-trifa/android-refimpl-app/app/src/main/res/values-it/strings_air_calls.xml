@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Chiamata in arrivo</string>
     <string name="air_call_calling">Chiamata in corso</string>
     <string name="air_call_ended">Chiamata terminata</string>
+    <string name="air_call_connected">Connesso</string>
     <string name="air_call_decline">Rifiuta</string>
     <string name="air_call_answer">Rispondi</string>
     <string name="air_call_answer_video">Con video</string>

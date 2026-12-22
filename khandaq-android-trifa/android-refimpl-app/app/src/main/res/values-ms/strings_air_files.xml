@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Muat turun terhenti apabila Khandaq ditutup.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s di luar talian. Muat turun semula apabila mereka kembali.</string>
     <string name="air_file_stopped_silence_format">Tiada apa-apa diterima daripada %1$s selama seminit.</string>
+    <string name="air_file_video_downloaded">Video telah dimuat turun</string>
     <string name="air_file_send_title">Hantar fail ini?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

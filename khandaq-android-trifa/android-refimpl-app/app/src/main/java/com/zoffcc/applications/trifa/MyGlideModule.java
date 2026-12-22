@@ -67,25 +67,10 @@ public final class MyGlideModule extends AppGlideModule
         final File dir = oldDiskCacheDir(context);
         if (dir != null && dir.exists())
         {
-            final boolean removed = deleteTree(dir);
+            // A link is removed as itself; what it points to is not ours to delete (DeleteGuard).
+            final boolean removed = DeleteGuard.deleteTree(context, dir);
             Log.i(TAG, "removeOldDiskCache:removed=" + removed);
         }
-    }
-
-    private static boolean deleteTree(File f)
-    {
-        boolean ok = true;
-        // A link is removed as itself; what it points to is not ours to delete.
-        final boolean link = java.nio.file.Files.isSymbolicLink(f.toPath());
-        final File[] children = (!link && f.isDirectory()) ? f.listFiles() : null;
-        if (children != null)
-        {
-            for (File child : children)
-            {
-                ok &= deleteTree(child);
-            }
-        }
-        return f.delete() && ok;
     }
 
     @Override

@@ -130,6 +130,10 @@ which every shipped client drops (section 8). Id `0x6D` is free under version 2 
 22. **Add to contacts** (and any other way to ask a member to be a contact) is not offered to a member who sees the
     list hidden, on the page or the menu of a member who is neither founder nor moderator (Q3), wherever it is opened
     from: the log, a mention, a reaction, a call. A member who is a contact already stays one.
+    - **A member's key typed or pasted** in New contact or in the line over the list finds no such member, so no
+      request through the group is offered for them (Q10); the founder and the moderators are found as before. A key
+      that finds nobody says what it says of any other key.
+    - **On their page,** the note under their key leaves out its last sentence, "Use Add to contacts.".
 23. **The service lines that name another member** are not written while the list is hidden to this member: their
     join, their exit and their change of name ("%1 joined the group", "%1 left the group", "%1 changed their name",
     Q4), and a new role of member or observer ("%1 is now a member", "%1 is now an observer", Q9). A new role of
@@ -248,8 +252,8 @@ docs/PARITY.md has the row GRP-31.
 ## 12. Decisions (22.12.2026)
 
 Decided by the coordinator on 22.12.2026; the packet and rules 1 to 7 of the proposal (here rules 1 to 16, 27 to 29
-and 32) as proposed. Q1 to Q4 and Q9 decide what the screens show; the packet is the protocol: a change of it after the
-clients ship is a new version of the wire.
+and 32) as proposed. Q1 to Q4, Q9 and Q10 decide what the screens show; the packet is the protocol: a change of it
+after the clients ship is a new version of the wire.
 
 | | Question | Decided | Other way |
 |---|---|---|---|
@@ -262,11 +266,12 @@ clients ship is a new version of the wire.
 | Q7 | The desktop, and the note | the desktop reads it in the same task and ships with the phones; the note names older versions, other apps and newcomers alone (rules 25 and 35) | the phones alone, and a note that names the computers |
 | Q8 | "Online in «G»" on a contact's page | it stays (rule 24) | not shown for a group with a hidden list |
 | Q9 | The lines of another member's new role | only "is now a moderator" while the list is hidden (rule 23): a moderator made member just leaves the list, as the switch's note says | all of them: "is now an observer" names a member the list hides |
+| Q10 | A member's key typed or pasted in New contact | finds no member the list hides (rule 22): the request through the group would add the contact the page no longer offers | found as today: the key on the member's page is enough to ask |
 
 ## 13. Where it goes
 
 | | Packets and rules | The store | What the screens use |
 |---|---|---|---|
-| Android | both packet callbacks of `MainActivity` (before the mute check, as `02 66` and `02 6A`), a new reader of the rules and the vectors, the sends of rule 14 on the peer join | the preferences, as `NewMemberHistoryStore` | the Members screen and its search, `GroupMentionInputController`, the member's page (`GroupPeerInfoActivity`), the service lines `group_sys_peer_joined`, `group_sys_peer_left`, `group_sys_peer_renamed`, `group_sys_peer_now_member` and `group_sys_peer_now_observer`, `GroupInfoActivity` |
-| iOS | `OCTSubmanagerGroupsImpl` (both packet paths, `groupPeerJoinWithGroupNumber`), a new reader of the rules and the vectors in objcTox | `OCTNgcKeyValue`, as `OCTNewMemberHistoryStore` | `AirGroupModel` (the list and its search), `AirMentionPicker`, `AirGroupMemberPageController` and `AirGroupMemberMenu`, the service lines `group_system_peer_joined`, `group_system_peer_left` and `group_system_peer_renamed`, `GroupInfoController` |
-| Desktop | `Core::onGroupCustomPacket`, `Core::onGroupCustomPrivatePacket`, the peer join | `LocalStore`, as `newMemberHistoryHeld` | `AirGroupDossier` (the list, its search, `showMemberMenu`), the list of @mentions, the service lines, `airgroupsetup` |
+| Android | both packet callbacks of `MainActivity` (before the mute check, as `02 66` and `02 6A`), a new reader of the rules and the vectors, the sends of rule 14 on the peer join | the preferences, as `NewMemberHistoryStore` | the Members screen and its search, `GroupMentionInputController`, the member's page (`GroupPeerInfoActivity`) and a pasted member key (`GroupContactExchange.findMember`), the service lines `group_sys_peer_joined`, `group_sys_peer_left`, `group_sys_peer_renamed`, `group_sys_peer_now_member` and `group_sys_peer_now_observer`, `GroupInfoActivity` |
+| iOS | `OCTSubmanagerGroupsImpl` (both packet paths, `groupPeerJoinWithGroupNumber`), a new reader of the rules and the vectors in objcTox | `OCTNgcKeyValue`, as `OCTNewMemberHistoryStore` | `AirGroupModel` (the list and its search), `AirMentionPicker`, `AirGroupMemberPageController` and `AirGroupMemberMenu`, a pasted member key (`AirGroupMemberMatch.find`), the service lines `group_system_peer_joined`, `group_system_peer_left` and `group_system_peer_renamed`, `GroupInfoController` |
+| Desktop | `Core::onGroupCustomPacket`, `Core::onGroupCustomPrivatePacket`, the peer join | `LocalStore`, as `newMemberHistoryHeld` | `AirGroupDossier` (the list, its search, `showMemberMenu`), the list of @mentions, a pasted member key (`Widget::groupMemberWithKey`), the service lines, `airgroupsetup` |

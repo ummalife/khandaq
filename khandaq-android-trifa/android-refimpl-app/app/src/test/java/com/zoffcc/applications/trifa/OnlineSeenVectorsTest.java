@@ -3,6 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.preference.PreferenceManager;
 
+import androidx.annotation.NonNull;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -667,18 +669,10 @@ public class OnlineSeenVectorsTest
             {
                 kinds.add(section.kind);
             }
-            // PRS-03 (DESIGN-online-badge.md section 4): since 22.12.2026 All stands by presence nowhere, and so the
-            // cases say. Android takes that in a task of its own; till then its All goes by presence while our node is
-            // online and we see who is (ListBuilder), as the cases said before, and that is held here as it is.
-            final boolean beforePrs03 = own.isOnline() && !setting.asksContacts();
-            if (c.get("byPresence").getAsBoolean() || beforePrs03)
-            {
-                assertEquals(name, new HashSet<>(Arrays.asList(SectionKind.LIVE, SectionKind.AWAY)), kinds);
-            }
-            else
-            {
-                assertEquals(name, Collections.singleton(SectionKind.CHATS), kinds);
-            }
+            // PRS-03 (DESIGN-online-badge.md section 4, the owner's task 36): since 22.12.2026 All stands by presence
+            // in no case, whatever the setting and our own node: every row in Chats.
+            assertFalse(name, c.get("byPresence").getAsBoolean());
+            assertEquals(name, Collections.singleton(SectionKind.CHATS), kinds);
             // The Online filter with no row to show: Bilal is away, and Amina is not there at all.
             final Snapshot online = ListBuilder.build(Collections.singletonList(away), Collections.<Request>emptyList(),
                                                       Collections.<MessageHit>emptyList(), Filter.ONLINE,
@@ -802,6 +796,7 @@ public class OnlineSeenVectorsTest
     {
         final Context context = RuntimeEnvironment.getApplication();
         final ProfileStore.Opener openerBefore = ProfileStore.opener;
+        final ProfileStore.Files filesBefore = ProfileStore.files;
         final File database = new File(ProfileStore.databasePath(context));
         final File save = new File(Spaces.savedataDir(context), "savedata.tox");
         final FriendList[] friend = new FriendList[1];
@@ -816,6 +811,7 @@ public class OnlineSeenVectorsTest
             friend[0] = row;
         };
         ProfileStore.appearance = new ProfileAppearanceTest.Row(null);
+        ProfileStore.files = new MountedFiles();
         //noinspection ResultOfMethodCallIgnored
         database.delete();
         //noinspection ResultOfMethodCallIgnored
@@ -824,7 +820,7 @@ public class OnlineSeenVectorsTest
         {
             // A new profile: no save before its database.
             fresh();
-            ProfileStore.open(context, "0123456789abcdef");
+            ProfileStore.open(context, "0123456789abcdef", true);
             assertNull("a new profile", OnlineAsks.told());
             assertEquals(NOW - 60_000L, lastSeen());
 
@@ -832,7 +828,7 @@ public class OnlineSeenVectorsTest
             fresh();
             Files.write(save.toPath(), new byte[]{1, 2, 3});
             OnlineAsks.contactSaid(KEY, true);
-            ProfileStore.open(context, "0123456789abcdef");
+            ProfileStore.open(context, "0123456789abcdef", true);
             assertEquals(OnlineSeenBy.EVERYONE, OnlineAsks.told());
             assertEquals("everyone", rows.get(OnlineAsks.SETTING_ROW));
             assertFalse("what was asked of the profile before is gone", OnlineAsks.contactAsks(KEY));
@@ -844,7 +840,7 @@ public class OnlineSeenVectorsTest
             rows.put(OnlineAsks.SETTING_ROW, "contacts");
             PreferenceManager.getDefaultSharedPreferences(context).edit()
                              .putBoolean(MainActivity.PREF_IDENTITY_REANCHOR_ONCE, true).commit();
-            ProfileStore.open(context, "0123456789abcdef");
+            ProfileStore.open(context, "0123456789abcdef", true);
             assertEquals(OnlineSeenBy.CONTACTS, OnlineAsks.told());
             assertEquals(TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_OFFLINE, lastSeen());
 
@@ -852,7 +848,7 @@ public class OnlineSeenVectorsTest
             fresh();
             PreferenceManager.getDefaultSharedPreferences(context).edit().clear().commit();
             OnlineAsks.contactSaid(KEY, true);
-            ProfileStore.open(context, "0123456789abcdef");
+            ProfileStore.open(context, "0123456789abcdef", true);
             assertNull(OnlineAsks.told());
             assertTrue(OnlineAsks.contactAsks(KEY));
             assertEquals(NOW - 60_000L, lastSeen());
@@ -860,12 +856,46 @@ public class OnlineSeenVectorsTest
         finally
         {
             ProfileStore.opener = openerBefore;
+            ProfileStore.files = filesBefore;
             ProfileStore.appearance = null;
             ProfileAppearance.close();
             //noinspection ResultOfMethodCallIgnored
             database.delete();
             //noinspection ResultOfMethodCallIgnored
             save.delete();
+        }
+    }
+
+    /** The file store, mounted already, that an open takes as it is: IOCipher's class loads a native library. */
+    private static final class MountedFiles implements ProfileStore.Files
+    {
+        @Override
+        public void take()
+        {
+        }
+
+        @Override
+        public boolean isMounted()
+        {
+            return true;
+        }
+
+        @Override
+        public void mount(@NonNull final String path, @NonNull final String key)
+        {
+            throw new AssertionError("a mounted store is not mounted again");
+        }
+
+        @Override
+        public void createNewContainer(@NonNull final String path, @NonNull final String key)
+        {
+            throw new AssertionError("a mounted store is not made again");
+        }
+
+        @Override
+        public void mount(@NonNull final String key)
+        {
+            throw new AssertionError("a mounted store is not mounted again");
         }
     }
 

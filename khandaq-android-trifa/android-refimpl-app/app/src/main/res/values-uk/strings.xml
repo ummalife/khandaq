@@ -569,6 +569,7 @@
     <string name="media_send_edit_photo">Редагувати фото</string>
     <string name="media_send_edit_failed">Не вдалося відредагувати фото</string>
     <string name="media_send_add_more">Додати фото або відео</string>
+    <string name="media_send_play_video">Відтворити відео</string>
     <string name="media_viewer_more">Більше</string>
     <string name="media_viewer_open_elsewhere">Відкрити в іншому застосунку</string>
     <string name="pdf_viewer_page_format">Сторінка %1$d з %2$d</string>

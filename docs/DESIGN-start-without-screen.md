@@ -6,8 +6,9 @@ it. Updates come often: 19 builds got Play notes from 1 to 21 December 2026
 mornings.
 
 **Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
-notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8); and
-commit 3, what a running Tox needs made by `ToxStart` from a context (§8). The rest is not built.
+notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8);
+commit 3, what a running Tox needs made by `ToxStart` from a context (§8); and commit 4, the file store opened with
+the database, off the main thread (§8). The rest is not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -344,7 +345,7 @@ fault of the move shows itself before anything starts alone. Every commit brings
 | 1 | The notification after an update or a restart, where the gate would start or notify. **Built** (§9) | new `StartGate.java`, `StartNotice.java`; `BootReceiver.java`, `AndroidManifest.xml` (one action more), `AppLockHelper.java` (the first screen takes it back), `TrifaToxService.java` and `NetworkKeepAliveWorker.java` (the day Tox ran), `res/values*`, the translation memory |
 | 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`). **Built**: `AppSettings`, which the main screen reads as it did. A process without the screen has, as before, the proxy and, of the main screen's settings, only the notification switches and Hide emoji of living beings | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
 | 3 | What a running Tox needs is made without an activity (§1, second table). **Built**: `ToxStart` makes from a context the metrics, the handler of the main thread and the context of the helpers, the folders for files, the audio manager, the notification channels with their ids and the folder of the save. The main screen, the first screen and the QA receiver call it where they made them before, so nothing else changes yet. The settings: `AppSettings.load` takes a context since commit 2; a process without the main screen reads only those of row 2 until the commit that starts Tox without it. The key and the look of the profile come with the open (§3, §6) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
-| 4 | The file store opens with the database, off the main thread; only a person's start makes a new one | `ProfileStore.java`, `MainActivity.java` |
+| 4 | The file store opens with the database, off the main thread; only a person's start makes a new one. **Built**: `ProfileStore.open` opens it after the database and the profile's mode, the order of before, and waits for it; the main screen no longer opens it on the main thread. It opens on one thread, `kq-files`, that lasts as long as the process, as the main thread did: IOCipher keeps a mount as the connection of the thread that made it and closes it when that thread ends, while the store still counts as mounted, so an unmount after that would free it a second time (read in `libiocipher2.so` of IOCipher 1.0.28). No code reaches such an unmount today (`TrifaToxService.stop_me` has one, and its one caller, `MainActivity.exit_application_from_menu`, is called by nothing); the thread keeps the state of before for a commit that adds one (Q15). Any other thread opens a connection of its own at its first touch of the store, as before; the main thread is now one of them, so its first touch pays for that opening, which the mount paid before; not measured. Every way to the main screen comes after such an open in its process, and the crash that forgets the store forgets the database too (`MainApplication.java:705-706`), so the next start opens both. A store that does not mount, also after a second try, is made new only when a person started the open, which both callers are until commit 8; a start by itself fails instead. A new profile has no store, and IOCipher does not mount a path that is not there (its native library says "does not exist or is not readable"), so every new profile is made that way, as before | `ProfileStore.java`, `MainActivity.java` |
 | 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes | `MainActivity.java`, `TrifaToxService.java` |
 | 6 | One start at a time (§6) | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `CheckPasswordActivity.java`, `StartMainActivityWrapper.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java` |
 | 7 | The lock before an open profile (§4) | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
@@ -406,6 +407,12 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   not kept; Log out, an import and a crash allow the next start; a start by itself makes, counts and renames nothing.
   Commit 3 brought its first part: what a running Tox needs is made from the application's context with no database,
   no screen and no service, and the screens and the QA receiver take it from `ToxStart` where they made it before.
+- `ProfileStoreTest`, with a stand-in for IOCipher (commit 4): the file store opens after the database and the mode,
+  with their key, on one thread that outlives the open and is the same for every open; an interrupt does not cut the
+  open short; what the store throws reaches the open as it was; a mounted store is taken as it is; a mount that throws
+  is tried once more; a store that does not mount is made by a person's start and never by a start by itself; one that
+  is not made fails the open, which goes to the sign-in page as before; the main screen opens none of its own. The tests
+  of the versions of Android open the store as the sign-in does (`OldAndroidProfile`).
 - `OpenCutShortTest` (Robolectric, built with Q9): the steps after 10242 on an SQLite file, made as `AppSchemaForTest`
   makes them with two rows in every table, cut after each one, failed at each statement, and cut by the old way after
   each statement, then run again by the next start: the same schema, the same rows. Also a rebuild of a table cut short
@@ -476,7 +483,8 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 ## 14. Questions
 
 1 to 12 were decided by main on 21.12.2026, all as recommended; the owner is told and may change 1 to 6. 13 came with
-commit 1 and was decided by main on 22.12.2026, as recommended.
+commit 1 and was decided by main on 22.12.2026, as recommended. 14 came with commit 3 and is open until commit 8. 15
+came with commit 4 and was decided by main on 22.12.2026.
 
 | Q | Question | Whose | Decided |
 |---|---|---|---|
@@ -493,3 +501,5 @@ commit 1 and was decided by main on 22.12.2026, as recommended.
 | 11 | The Play Console's text for `specialUse` says that the service also starts after an update and a restart? | main | Yes, before commit 8 ships; main looks at the text there. |
 | 12 | `START_STICKY` one release after the rest? | main | Yes: it can bring a crash back in a loop, and by then the counter of row 11 is proven. |
 | 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Yes: no update should bring an app back to life that nobody opened for a month. |
+| 14 | The volume of the native audio in a process without the main screen. The main screen sets it to 100 percent (step 17, `na_set_audio_play_volume_percent(100)`); before that, and in a process without the screen until a call or a group sets it, its factor is the start value, `native_audio_volumeMultiplier = -20.0f` (`khandaq-android-trifa/android-refimpl-app/native-audio-jni/src/main/cpp/native-audio-jni.c:210`). As the code reads, the factor is used only for a volume above 0 and below 100 (`native-audio-jni.c:479-481`), the volume starts at 100 (`native-audio-jni.c:208`), and the one setter sets both for a volume from 0 to 100, so such a process plays at full volume as one with the screen does; not tried on a phone. The factor of toxcore's side, `volumeMultiplier = -20.0f` (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:238`), is set only by the screens of calls, with or without the main screen. Does the start without the screen set the volume as the main screen does? I recommend it does, so both ways start alike. | main | Open, for commit 8. |
+| 15 | Where does an unmount of the file store run, once some code needs one? IOCipher keeps a mount twice: as the own connection of the thread that made it (libsqlfs in `libiocipher2.so` of IOCipher 1.0.28 sets it with `pthread_setspecific` under a key whose destructor is `sqlfs_t_finalize`) and as the pointer that `unmount()` closes. When that thread ends, its connection is closed while the store still counts as mounted, and an unmount after that would free it a second time. Neither mount nor unmount takes a lock: no `pthread_mutex` call in the native functions of `VirtualFileSystem` nor in the open and close of libsqlfs (read in the x86_64 build). An unmount closes only the connection of the mount; those that other threads opened at their first touch of the store stay counted, so `isMounted()` stays true after it. No code unmounts today (§8, row 4), and commit 4 opens the store on `kq-files`, a thread that lives as long as the process (`ProfileStore.FILES_THREAD`). | main | On `kq-files`, through `ProfileStore` as the mount, so the two never run at once and the connection of the mount is closed once. |

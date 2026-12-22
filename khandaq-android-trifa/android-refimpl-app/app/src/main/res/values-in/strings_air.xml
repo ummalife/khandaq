@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Permintaan</string>
     <string name="air_filter_transit">Dalam pengiriman</string>
     <string name="air_section_live">Sedang online</string>
-    <string name="air_section_away">Offline</string>
     <string name="air_section_saved">Khusus untuk Anda</string>
     <string name="air_section_messages">Pesan</string>
     <string name="air_request_tag">Permintaan masuk</string>

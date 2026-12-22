@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Wêneyê biguherînin</string>
     <string name="media_send_edit_failed">Wêne nehat guhertin</string>
     <string name="media_send_add_more">Wêne an vîdyoyan lê zêde bikin</string>
+    <string name="media_send_play_video">Vîdyoyê lê bidin</string>
     <string name="media_viewer_more">Bêtir</string>
     <string name="media_viewer_open_elsewhere">Di sepaneke din de vekin</string>
     <string name="pdf_viewer_page_format">Rûpel %1$d ji %2$d</string>

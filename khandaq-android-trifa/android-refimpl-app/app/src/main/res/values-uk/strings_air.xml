@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Запити</string>
     <string name="air_filter_transit">У дорозі</string>
     <string name="air_section_live">Зараз у мережі</string>
-    <string name="air_section_away">Не в мережі</string>
     <string name="air_section_saved">Для себе</string>
     <string name="air_section_messages">Повідомлення</string>
     <string name="air_request_tag">Вхідний запит</string>

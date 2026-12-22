@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">تصوير ۾ ترميم ڪريو</string>
     <string name="media_send_edit_failed">تصوير ۾ ترميم نه ٿي سگھي</string>
     <string name="media_send_add_more">تصويرون يا وڊيوز شامل ڪريو</string>
+    <string name="media_send_play_video">وڊيو هلايو</string>
     <string name="media_viewer_more">وڌيڪ</string>
     <string name="media_viewer_open_elsewhere">ٻي ايپ ۾ کوليو</string>
     <string name="pdf_viewer_page_format">صفحو %2$d مان %1$d</string>

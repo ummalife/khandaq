@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Kërkesat</string>
     <string name="air_filter_transit">Në tranzit</string>
     <string name="air_section_live">Në linjë tani</string>
-    <string name="air_section_away">Jashtë linje</string>
     <string name="air_section_saved">Vetëm për ju</string>
     <string name="air_section_messages">Mesazhet</string>
     <string name="air_request_tag">Kërkesë hyrëse</string>

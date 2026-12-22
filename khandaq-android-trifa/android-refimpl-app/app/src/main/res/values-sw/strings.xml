@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Hariri picha</string>
     <string name="media_send_edit_failed">Imeshindwa kuhariri picha</string>
     <string name="media_send_add_more">Ongeza picha au video</string>
+    <string name="media_send_play_video">Cheza video</string>
     <string name="media_viewer_more">Zaidi</string>
     <string name="media_viewer_open_elsewhere">Fungua kwenye programu nyingine</string>
     <string name="pdf_viewer_page_format">Ukurasa %1$d kati ya %2$d</string>

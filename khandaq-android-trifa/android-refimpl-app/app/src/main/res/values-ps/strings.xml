@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">انځور سمول</string>
     <string name="media_send_edit_failed">انځور سم نشو</string>
     <string name="media_send_add_more">انځورونه یا ویډیوګانې زیاتې کړئ</string>
+    <string name="media_send_play_video">ویډیو چلول</string>
     <string name="media_viewer_more">نور</string>
     <string name="media_viewer_open_elsewhere">په بل اپلیکېشن کې پرانیستل</string>
     <string name="pdf_viewer_page_format">پاڼه %1$d له %2$d څخه</string>

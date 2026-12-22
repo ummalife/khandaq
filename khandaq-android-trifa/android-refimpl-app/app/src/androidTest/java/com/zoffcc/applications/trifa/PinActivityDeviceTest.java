@@ -25,6 +25,7 @@ import java.security.MessageDigest;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -67,7 +68,7 @@ public class PinActivityDeviceTest
         AppLockHelper.vaultOn = AppLockHelper.LOCK_VAULT;
     }
 
-    private static void waitUntilClosed(final ActivityScenario<PinActivity> lock)
+    static void waitUntilClosed(final ActivityScenario<PinActivity> lock)
     {
         final long until = SystemClock.uptimeMillis() + ANSWER_MS;
         while (lock.getState() != Lifecycle.State.DESTROYED)
@@ -160,7 +161,7 @@ public class PinActivityDeviceTest
         return new Intent(context, PinActivity.class).putExtra(PinActivity.EXTRA_MODE, mode);
     }
 
-    private static void type(final String digits)
+    static void type(final String digits)
     {
         for (int i = 0; i < digits.length(); i++)
         {
@@ -169,7 +170,7 @@ public class PinActivityDeviceTest
     }
 
     /** The words appear within the time an attempt takes (Argon2id of 64 MiB on an emulator). */
-    private static void waitForWords(final int words)
+    static void waitForWords(final int words)
     {
         final long until = SystemClock.uptimeMillis() + ANSWER_MS;
         while (true)
@@ -205,6 +206,9 @@ public class PinActivityDeviceTest
             waitForWords(R.string.air_lock_cannot_use_pin);
             type("582039");
             type("582039");
+            // A new lock ends on its recovery key (11): the result comes once the key is kept.
+            waitForWords(R.string.air_lock_recovery_title);
+            onView(withText(R.string.air_lock_recovery_kept)).perform(scrollTo(), click());
             assertEquals(Activity.RESULT_OK, result(set).getResultCode());
         }
         final LockSession session = AppLockHelper.lockSession(context);

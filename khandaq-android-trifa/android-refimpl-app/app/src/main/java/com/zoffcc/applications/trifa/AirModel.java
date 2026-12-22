@@ -726,18 +726,13 @@ final class AirModel
             }
         }
 
-        SectionKind section()
-        {
-            return section(true);
-        }
-
         /**
-         * KHANDAQ (UX-1, NET-01): {@code byPresence} false while our own node is not online: the rows that went by
-         * presence go in one section, Chats, in the usual order; the pinned and Saved Messages keep theirs. KHANDAQ
-         * (PRS-02): so they do while we ask not to be shown online to anybody; and somebody approximate stands under
-         * Offline, connected or not.
+         * KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): every row not pinned stands
+         * in Chats whatever anybody's presence and our own node, so a change of presence moves no row; the pinned and
+         * Saved Messages keep their places. {@code underOnline}: the filter Online, whose rows stand under Online now.
+         * Before 22.12.2026 All went by presence too, Online now and Offline, and its rows jumped as a phone connected.
          */
-        SectionKind section(final boolean byPresence)
+        SectionKind section(final boolean underOnline)
         {
             if (pinned)
             {
@@ -747,11 +742,7 @@ final class AirModel
             {
                 return SectionKind.SAVED;
             }
-            if (!byPresence)
-            {
-                return SectionKind.CHATS;
-            }
-            return reach.showsOnline() ? SectionKind.LIVE : SectionKind.AWAY;
+            return underOnline ? SectionKind.LIVE : SectionKind.CHATS;
         }
 
         /**
@@ -994,13 +985,11 @@ final class AirModel
          */
         PINNED("pinned"),
         REQUESTS("requests"),
+        /** KHANDAQ (PRS-03): the rows of the filter Online, Online now, and no other list's. */
         LIVE("live"),
-        AWAY("away"),
         /**
-         * KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online, when nothing of
-         * presence is known: one section in place of live and away. KHANDAQ (PRS-02): and while nobody's presence
-         * shows,
-         * for our own setting is Nobody.
+         * KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online. KHANDAQ (PRS-03, O5):
+         * whatever our node and anybody's presence since 22.12.2026, where Online now and Offline stood before.
          */
         CHATS("chats"),
         /** Saved Messages once the person unpinned it. */
@@ -1009,7 +998,7 @@ final class AirModel
 
         /** The order sections stand in, top to bottom; ListBuilder.build follows it. */
         static final List<SectionKind> ORDER = Collections.unmodifiableList(
-                java.util.Arrays.asList(PINNED, REQUESTS, LIVE, AWAY, CHATS, SAVED, MESSAGES));
+                java.util.Arrays.asList(PINNED, REQUESTS, LIVE, CHATS, SAVED, MESSAGES));
 
         final String accessibilityName;
 
@@ -1279,17 +1268,18 @@ final class AirModel
         }
 
         /**
-         * KHANDAQ (UX-1, NET-01): {@code ownNode}, our own node; while it is not online the rows go in one section,
-         * Chats, not by presence, whatever their reach still reads: the list asks our node, not the rows. KHANDAQ
-         * (PRS-02, docs/DESIGN-online-badge.md 12.8): {@code ours}, who sees that we are online; under Nobody the rows
-         * go
-         * the same way, for then nobody's presence shows.
+         * KHANDAQ (UX-1, NET-01): {@code ownNode}, our own node; while it is not online the filter Online shows nobody,
+         * whatever the rows' reach still reads: the list asks our node, not the rows. KHANDAQ (PRS-02,
+         * docs/DESIGN-online-badge.md 12.8): {@code ours}, who sees that we are online; under Nobody the same, for then
+         * nobody's presence shows. KHANDAQ (PRS-03, O5, section 4): neither moves a row of any other filter: their rows
+         * stand in Chats whatever anybody's presence (Entry.section).
          */
         static Snapshot build(final List<Entry> entries, final List<Request> requests,
                               final List<MessageHit> messageHits, final Filter filter, final String query,
                               final NetworkState ownNode, final OnlineSeenBy ours)
         {
             final boolean byPresence = (ownNode == null || ownNode.isOnline()) && !ours.asksContacts();
+            final boolean underOnline = filter == Filter.ONLINE;
             int transit = 0;
             for (final Entry entry : entries)
             {
@@ -1345,7 +1335,7 @@ final class AirModel
                         final List<Entry> inSection = new ArrayList<>();
                         for (final Entry entry : visible)
                         {
-                            if (entry.section(byPresence) == kind)
+                            if (entry.section(underOnline) == kind)
                             {
                                 inSection.add(entry);
                             }

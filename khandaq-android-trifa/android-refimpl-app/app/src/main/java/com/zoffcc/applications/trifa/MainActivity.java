@@ -135,7 +135,6 @@ import android.renderscript.ScriptIntrinsicYuvToRGB;
 import android.renderscript.Type;
 import info.guardianproject.iocipher.FileInputStream;
 import info.guardianproject.iocipher.FileOutputStream;
-import info.guardianproject.iocipher.VirtualFileSystem;
 import info.guardianproject.netcipher.proxy.OrbotHelper;
 import info.guardianproject.netcipher.proxy.StatusCallback;
 
@@ -228,7 +227,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_ID_LENGTH;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONNECTION_STATUS_MANUAL_LOGOUT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PROXY_PUBKEY_FOR_FRIEND;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.DELETE_SQL_AND_VFS_ON_ERROR;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.FRIEND_AVATAR_FILENAME;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_INIT_PLAY_DELAY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_MIN_AUDIO_BITRATE;
@@ -319,7 +317,6 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STA
 import static com.zoffcc.applications.trifa.TrifaToxService.TOX_SERVICE_STARTED;
 import static com.zoffcc.applications.trifa.TrifaToxService.is_tox_started;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
-import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 
 /*
 
@@ -854,6 +851,7 @@ public class MainActivity extends KqActivity
             // thread, which triggered an ANR ("приложение не отвечает") that looked like a crash.
             // onCreate now returns immediately; the rest of startup runs in onCreateContinue() once
             // the database is ready.
+            // KHANDAQ (SYS-03): the file store opens with it, as a person's start (ProfileStore.open).
             new Thread(new Runnable()
             {
                 @Override
@@ -862,7 +860,7 @@ public class MainActivity extends KqActivity
                     final ProfileStore.Opened opened;
                     try
                     {
-                        opened = ProfileStore.open(MainActivity.this, PREF__DB_secrect_key);
+                        opened = ProfileStore.open(MainActivity.this, PREF__DB_secrect_key, true);
                     }
                     catch (Exception e)
                     {
@@ -1271,103 +1269,7 @@ public class MainActivity extends KqActivity
         HelperGeneric.logI(TAG, "loaded:jni-c-toxcore:v" + jnictoxcore_version());
         HelperGeneric.logI(TAG, "loaded:libavutil:v" + libavutil_version());
 
-        if ((!TOX_SERVICE_STARTED) || (vfs == null))
-        {
-            HelperGeneric.logI(TAG, "M:STARTUP:init VFS");
-
-            if (VFS_ENCRYPT)
-            {
-                try
-                {
-                    String dbFile = getDir("vfs", MODE_PRIVATE).getAbsolutePath() + "/" + MAIN_VFS_NAME;
-                    File database_dir = new File(new File(dbFile).getParent());
-                    database_dir.mkdirs();
-                    // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
-                    vfs = VirtualFileSystem.get();
-
-                    try
-                    {
-                        if (!vfs.isMounted())
-                        {
-                            HelperGeneric.logI(TAG, "VFS:mount:[1]:start:" + Thread.currentThread().getId() + ":" +
-                                       Thread.currentThread().getName());
-                            vfs.mount(dbFile, PREF__DB_secrect_key);
-                            HelperGeneric.logI(TAG, "VFS:mount:[1]:end");
-                        }
-                    }
-                    catch (Exception ee)
-                    {
-                        HelperGeneric.logI(TAG, "vfs:EE1:" + ee.getMessage());
-                        ee.printStackTrace();
-                        HelperGeneric.logI(TAG, "VFS:mount:[2]:start:" + Thread.currentThread().getId() + ":" +
-                                   Thread.currentThread().getName());
-                        vfs.mount(dbFile, PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[2]:end");
-                    }
-
-                    // HelperGeneric.logI(TAG, "vfs:open(1)=OK:path=" + dbFile);
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                    HelperGeneric.logI(TAG, "vfs:EE2:" + e.getMessage());
-                    String dbFile = getDir("vfs", MODE_PRIVATE).getAbsolutePath() + "/" + MAIN_VFS_NAME;
-
-                    if (DELETE_SQL_AND_VFS_ON_ERROR)
-                    {
-                        try
-                        {
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
-                            new File(dbFile).delete();
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                        }
-                        catch (Exception e3)
-                        {
-                            e3.printStackTrace();
-                            HelperGeneric.logI(TAG, "vfs:EE3:" + e3.getMessage());
-                        }
-                    }
-
-                    try
-                    {
-                        // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
-                        vfs = VirtualFileSystem.get();
-                        vfs.createNewContainer(dbFile, PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[3]:start:" + Thread.currentThread().getId() + ":" +
-                                   Thread.currentThread().getName());
-                        vfs.mount(PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[3]:end");
-                        // HelperGeneric.logI(TAG, "vfs:open(2)=OK:path=" + dbFile);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                        HelperGeneric.logI(TAG, "vfs:EE4:" + e2.getMessage());
-                        show_profile_not_opened();
-                        return;
-                    }
-                }
-
-                // HelperGeneric.logI(TAG, "vfs:encrypted:(1)prefix=" + VFS_PREFIX);
-            }
-            else
-            {
-                // VFS not encrypted -------------
-                VFS_PREFIX = getExternalFilesDir(null).getAbsolutePath() + "/vfs/";
-                // HelperGeneric.logI(TAG, "vfs:not_encrypted:(2)prefix=" + VFS_PREFIX);
-                // VFS not encrypted -------------
-            }
-        }
+        // KHANDAQ (SYS-03): the file store opened with the database, off the main thread (ProfileStore.openFiles).
 
         update_main_profile_bar();
 

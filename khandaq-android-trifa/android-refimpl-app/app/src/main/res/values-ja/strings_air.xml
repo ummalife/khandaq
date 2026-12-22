@@ -60,7 +60,6 @@
     <string name="air_filter_requests">リクエスト</string>
     <string name="air_filter_transit">送信待ち</string>
     <string name="air_section_live">現在オンライン</string>
-    <string name="air_section_away">オフライン</string>
     <string name="air_section_saved">自分用</string>
     <string name="air_section_messages">メッセージ</string>
     <string name="air_request_tag">受信したリクエスト</string>

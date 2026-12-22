@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">تصویر میں ترمیم کریں</string>
     <string name="media_send_edit_failed">تصویر میں ترمیم نہیں ہو سکی</string>
     <string name="media_send_add_more">تصاویر یا ویڈیوز شامل کریں</string>
+    <string name="media_send_play_video">ویڈیو چلائیں</string>
     <string name="media_viewer_more">مزید</string>
     <string name="media_viewer_open_elsewhere">کسی دوسری ایپ میں کھولیں</string>
     <string name="pdf_viewer_page_format">%2$d میں سے صفحہ %1$d</string>

@@ -63,7 +63,6 @@
     <string name="air_filter_requests">Requests</string>
     <string name="air_filter_transit">In transit</string>
     <string name="air_section_live">Online now</string>
-    <string name="air_section_away">Offline</string>
     <string name="air_section_saved">Just for you</string>
     <string name="air_section_messages">Messages</string>
     <string name="air_request_tag">Incoming request</string>

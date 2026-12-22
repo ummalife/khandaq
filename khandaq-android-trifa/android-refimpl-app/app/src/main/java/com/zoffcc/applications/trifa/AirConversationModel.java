@@ -274,9 +274,9 @@ final class AirConversationModel
     }
 
     /**
-     * KHANDAQ (inbox #81): the groups in the order of the chat list (AirModel.ListBuilder: the pinned row, the
-     * live ones, the others, each by its last activity), each with what {@link #groupSeenIn} weighs of it:
-     * {@code sightings} by the id of the group's row. A row without a sighting is left out.
+     * KHANDAQ (inbox #81): the groups in the order of the chat list (AirModel.ListBuilder: the pinned row, then the
+     * others by their last activity, whatever anybody's presence since PRS-03), each with what {@link #groupSeenIn}
+     * weighs of it: {@code sightings} by the id of the group's row. A row without a sighting is left out.
      */
     static List<GroupSighting> inListOrder(final List<AirModel.Entry> groups,
                                            final Map<String, GroupSighting> sightings)

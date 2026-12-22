@@ -211,7 +211,11 @@ final class OnlineAsks
     {
         final Kept k = kept();
         final String key = ContactIds.cleanKey(contactKey);
-        if (key == null || !(asks ? k.contacts.add(key) : k.contacts.remove(key)))
+        final boolean changed = key != null && (asks ? k.contacts.add(key) : k.contacts.remove(key));
+        // KHANDAQ (PRS-03, the owner's task 36): with the list's log (trifa.AirPresence), the first seconds after a
+        // start: when a contact's word came and whether it changed what this profile keeps. Debug builds only; no key.
+        HelperGeneric.logI(TAG, "contactSaid:asks=" + asks + (changed ? ":kept now" : ":as kept"));
+        if (!changed)
         {
             return;
         }
@@ -481,7 +485,8 @@ final class OnlineAsks
         /** A contact asks otherwise: their rows and chat, and the members who stand for them in our groups. */
         void contact(final String contactKey)
         {
-            AirRepository.requestRefresh();
+            // KHANDAQ (PRS-03): a report Air's first seconds online wait for, as for a link.
+            AirRepository.presenceReported();
             AirMemberPresence.contactChanged(contactKey);
         }
 

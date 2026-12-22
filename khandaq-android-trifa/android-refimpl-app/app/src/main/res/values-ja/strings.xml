@@ -551,6 +551,7 @@
     <string name="media_send_edit_photo">写真を編集</string>
     <string name="media_send_edit_failed">写真を編集できませんでした</string>
     <string name="media_send_add_more">写真や動画を追加</string>
+    <string name="media_send_play_video">動画を再生</string>
     <string name="media_viewer_more">その他</string>
     <string name="media_viewer_open_elsewhere">ほかのアプリで開く</string>
     <string name="pdf_viewer_page_format">%2$dページ中%1$dページ</string>

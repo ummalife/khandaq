@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">ویرایش عکس</string>
     <string name="media_send_edit_failed">ویرایش عکس ممکن نشد</string>
     <string name="media_send_add_more">افزودن عکس یا ویدیو</string>
+    <string name="media_send_play_video">پخش ویدیو</string>
     <string name="media_viewer_more">بیشتر</string>
     <string name="media_viewer_open_elsewhere">باز کردن در برنامهٔ دیگر</string>
     <string name="pdf_viewer_page_format">صفحهٔ %1$d از %2$d</string>

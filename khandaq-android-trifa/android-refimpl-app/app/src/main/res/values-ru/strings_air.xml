@@ -63,7 +63,6 @@
     <string name="air_filter_requests">Запросы</string>
     <string name="air_filter_transit">В пути</string>
     <string name="air_section_live">В сети сейчас</string>
-    <string name="air_section_away">Не в сети</string>
     <string name="air_section_saved">Для себя</string>
     <string name="air_section_messages">Сообщения</string>
     <string name="air_request_tag">Входящий запрос</string>

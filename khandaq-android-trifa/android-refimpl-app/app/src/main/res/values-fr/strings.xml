@@ -563,6 +563,7 @@
     <string name="media_send_edit_photo">Modifier la photo</string>
     <string name="media_send_edit_failed">Impossible de modifier la photo</string>
     <string name="media_send_add_more">Ajouter des photos ou des vidéos</string>
+    <string name="media_send_play_video">Lire la vidéo</string>
     <string name="media_viewer_more">Plus</string>
     <string name="media_viewer_open_elsewhere">Ouvrir dans une autre application</string>
     <string name="pdf_viewer_page_format">Page %1$d sur %2$d</string>

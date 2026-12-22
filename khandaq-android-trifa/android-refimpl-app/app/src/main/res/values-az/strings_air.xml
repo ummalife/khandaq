@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Sorğular</string>
     <string name="air_filter_transit">Yolda</string>
     <string name="air_section_live">İndi onlayn</string>
-    <string name="air_section_away">Oflayn</string>
     <string name="air_section_saved">Yalnız sizin üçün</string>
     <string name="air_section_messages">Mesajlar</string>
     <string name="air_request_tag">Gələn sorğu</string>

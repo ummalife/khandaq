@@ -1756,6 +1756,28 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 46): a group's link of today pasted whole into the field reads as its key (docs/LINKS.md section 6):
+    /// its web form with or without the name, its app form, the sentence it was shared in; a person's link says it is a
+    /// person's; a damaged one is not a key. The links are build-g and build-g-name of tools/links.
+    func testJoinKeyFieldReadsAGroupsLinkOfTodayAsItsKey() {
+        let group = "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+        let web = "https://khandaq.org/g#1." + group + ".0KHQtdC80YzRjw.D9A2F0"
+        let stranger: (String) -> Bool = { _ in false }
+
+        XCTAssertEqual(AirGroupKeyVerdict.of(web, isMember: stranger), .ok(group))
+        XCTAssertEqual(AirGroupKeyVerdict.of("https://khandaq.org/g#1." + group + ".6ABFC3", isMember: stranger), .ok(group))
+        XCTAssertEqual(AirGroupKeyVerdict.of("khandaq://g/1." + group + ".0KHQtdC80YzRjw.D9A2F0", isMember: stranger), .ok(group))
+        XCTAssertEqual(AirGroupKeyVerdict.of("Join «Семья» on Khandaq: " + web + "\n", isMember: stranger), .ok(group))
+        XCTAssertEqual(AirGroupKeyVerdict.of(web, isMember: { $0 == group }), .member(group))
+        let person = "https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A.AE7226"
+        XCTAssertEqual(AirGroupKeyVerdict.of(person, isMember: stranger), .personId)
+        XCTAssertEqual(AirGroupKeyVerdict.of("https://khandaq.org/g#1." + group + ".6ABFC4", isMember: stranger), .notKey)
+        XCTAssertEqual(AirGroupKeyVerdict.of("https://example.org/g#1." + group + ".6ABFC3", isMember: stranger), .notKey)
+        // The legacy forms are read as they always were; the reader of links of today leaves them to that.
+        XCTAssertNil(AirGroupKey.linked("khandaq:group:" + group))
+        XCTAssertEqual(AirGroupKey.linked(web), group)
+    }
+
     func testJoinRefusalsAreWords() {
         let badKey = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.badChatId.rawValue)
         let longPassword = NSError(domain: "OCTToxErrorDomain", code: OCTToxErrorGroupJoin.password.rawValue)

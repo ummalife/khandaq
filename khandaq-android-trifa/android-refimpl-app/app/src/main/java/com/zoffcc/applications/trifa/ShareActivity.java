@@ -415,18 +415,18 @@ public class ShareActivity extends KqActivity
             hexPart = url.substring("khandaq:group:".length());
         }
 
-        if (hexPart == null)
+        if (hexPart != null)
         {
-            return null;
+            final String sanitized = filter_out_non_hex_chars(hexPart);
+            if (sanitized.length() == (TOX_GROUP_CHAT_ID_SIZE * 2))
+            {
+                return sanitized.toUpperCase();
+            }
         }
 
-        final String sanitized = filter_out_non_hex_chars(hexPart);
-        if (sanitized.length() == (TOX_GROUP_CHAT_ID_SIZE * 2))
-        {
-            return sanitized.toUpperCase();
-        }
-
-        return null;
+        // KHANDAQ (task 46): a group's link of today (https://khandaq.org/g#..., khandaq://g/...) reads as its key too,
+        // wherever the text holds it (docs/LINKS.md section 6).
+        return KhandaqLink.groupKeyIn(url);
     }
 
     void handleSendText(Intent intent, String friend_pubkey)

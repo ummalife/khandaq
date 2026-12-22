@@ -10,7 +10,8 @@ import androidx.annotation.Nullable;
  * KHANDAQ (redesign v2, C02; as iOS's AirGroupKey and AirGroupKeyVerdict): what the key field of "Join a group" holds:
  * nothing yet, the start of a key, a person's ID, something that is not a key, a group already on this device, or a key
  * to join with. The field takes the key typed, pasted or scanned, with the spacing of its groups, the link of a group
- * ("khandaq:group:", "khandaq://group/") and the full-width letters and digits of a Chinese or Japanese keyboard.
+ * ("khandaq:group:", "khandaq://group/"; since task 46 its link of today, https://khandaq.org/g#... and
+ * khandaq://g/...) and the full-width letters and digits of a Chinese or Japanese keyboard.
  */
 final class AirGroupKeyVerdict
 {
@@ -97,7 +98,16 @@ final class AirGroupKeyVerdict
         }
         if (!isHex(text))
         {
-            return new AirGroupKeyVerdict(Kind.NOT_KEY, null, 0);
+            // KHANDAQ (task 46): a link of today pasted whole (docs/LINKS.md section 6): a group's reads as its key, a
+            // person's says it is a person's.
+            final String linked = KhandaqLink.groupKeyIn(raw);
+            if (linked != null)
+            {
+                return isMember.test(linked) ? new AirGroupKeyVerdict(Kind.MEMBER, linked, 0)
+                                             : new AirGroupKeyVerdict(Kind.OK, linked, 0);
+            }
+            return KhandaqLink.findLink(raw).isPerson() ? new AirGroupKeyVerdict(Kind.PERSON_ID, null, 0)
+                                                        : new AirGroupKeyVerdict(Kind.NOT_KEY, null, 0);
         }
         if (text.length() == AirNewContactModel.LENGTH)
         {

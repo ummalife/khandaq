@@ -341,7 +341,17 @@ public key, so any nospam — then blocked, friend, request sent, request receiv
 
 Group card: `member` → Открыть группу / Open the group; `not_member` → Вступить в группу / Join the
 group (the existing join-by-key flow: desktop `Widget::openGroupByKey` widget.cpp:6147, Android
-`HelperGroup.join_public_group_by_id`, iOS `ChatsTabCoordinator.joinGroupFromExternal` :288).
+`HelperGroup.join_public_group_by_id`, iOS `ChatsTabCoordinator.joinGroupFromExternal` :288). On the
+phones the join goes through Join a group with the key in it, so that a password the founder set is
+asked before anything is sent (GROUP-SETTINGS.md section 4): iOS's card is that sheet; Android's Join
+the group opens it (task 46, 22.12.2026; it joined at once before, and asked the password after the
+refusal).
+
+A group's link (`g`, web or scheme form) is also read wherever a group's key is typed or pasted
+(task 46): the key field of Join a group (pasted whole, by Paste and by the scanner) reads it as its
+key, and a person's link there says it is a person's; the command line takes it as a group's key,
+which it offers alone (Android puts its web form on the line, iOS opens Join a group with it). The
+legacy forms are read there as before.
 
 Every card shows the key label (`#A1B2C3`, NAMES §5.2) and "Show the whole ID". A hint is shown as
 `display_name` with «Имя указано в ссылке» / “Name given in the link” under it; an empty

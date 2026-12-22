@@ -528,8 +528,8 @@ final class AirNewContactModel
     private static final String PASTE_SEPARATORS = "[\\s\\p{Z},.;!?()\\[\\]{}<>\"'«»“”]+";
 
     /**
-     * Reads a group link ("khandaq:group:" or "khandaq://group/" and the key) to its 64-character key, or
-     * returns null: ShareActivity.parseKhandaqGroupId, the parser of the group dossier's QR.
+     * Reads a group link ("khandaq:group:" or "khandaq://group/" and the key; since task 46 a link of today too) to its
+     * 64-character key, or returns null: ShareActivity.parseKhandaqGroupId, the parser of the group dossier's QR.
      */
     interface GroupLinkReader
     {
@@ -538,7 +538,8 @@ final class AirNewContactModel
 
     /**
      * What "Paste ID" puts on the command line from the clipboard's text, which is read only on that tap: a
-     * group link as it is written; the text itself when it reads as an ID or its start (a whole ID, a group
+     * legacy group link as it is written, a group's link of today in its web form (with a reader of links only);
+     * the text itself when it reads as an ID or its start (a whole ID, a group
      * key, 12 hex characters or more with a digit, spaces and a "tox:" prefix aside); or a whole ID or a
      * 64-character key standing among other words. Null when the text holds none of them: nothing is pasted.
      */
@@ -563,6 +564,12 @@ final class AirNewContactModel
                 {
                     return word;
                 }
+            }
+            // KHANDAQ (task 46): a group's link of today, which the words above cut at its dots, goes on the line in
+            // its web form, and the line offers that group alone (docs/LINKS.md section 6).
+            if (KhandaqLink.groupKeyIn(text) != null)
+            {
+                return KhandaqLink.findLink(text).canonical;
             }
         }
         final String whole = commandCandidate(text);

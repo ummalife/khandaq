@@ -653,6 +653,14 @@ class AirListModelTests: XCTestCase {
         XCTAssertEqual(AirCommand.parse("khandaq://group/" + publicKey.lowercased()), .groupKey(publicKey))
         XCTAssertEqual(AirCommand.parse(" KHANDAQ:GROUP:" + publicKey + " "), .groupKey(publicKey))
         XCTAssertNotEqual(AirCommand.parse("KHANDAQ:GROUP:" + String(publicKey.prefix(60))), .groupKey(String(publicKey.prefix(60))))
+        // KHANDAQ (task 46): a group's link of today says it is a group's too, alone or in the sentence it was shared in;
+        // a damaged one does not (build-g-name of tools/links).
+        let group = "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604"
+        let web = "https://khandaq.org/g#1." + group + ".0KHQtdC80YzRjw.D9A2F0"
+        XCTAssertEqual(AirCommand.parse(web), .groupKey(group))
+        XCTAssertEqual(AirCommand.parse("khandaq://g/1." + group + ".0KHQtdC80YzRjw.D9A2F0"), .groupKey(group))
+        XCTAssertEqual(AirCommand.parse("Join «Семья» on Khandaq: " + web), .groupKey(group))
+        XCTAssertNotEqual(AirCommand.parse("https://khandaq.org/g#1." + group + ".6ABFC4"), .groupKey(group))
         XCTAssertEqual(AirCommand.parse(String(address.prefix(11))), .query(String(address.prefix(11))))
         // Twelve hex letters without a digit are still a name.
         XCTAssertEqual(AirCommand.parse("Abba Deedcafe"), .query("Abba Deedcafe"))

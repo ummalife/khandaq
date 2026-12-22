@@ -16,7 +16,8 @@ public class AirCommandPasteTest
 
     /**
      * Stands in for ShareActivity.parseKhandaqGroupId, which cannot load in a JVM test: the two link
-     * forms, the hex after them, exactly 64 characters, in upper case.
+     * forms, the hex after them, exactly 64 characters, in upper case; else a group's link of today
+     * (KhandaqLink.groupKeyIn, as the parser ends since task 46).
      */
     private static final AirNewContactModel.GroupLinkReader LINKS = link -> {
         final String lower = link.toLowerCase(Locale.ROOT);
@@ -31,10 +32,10 @@ public class AirCommandPasteTest
         }
         else
         {
-            return null;
+            return KhandaqLink.groupKeyIn(link);
         }
         final String hex = rest.toUpperCase(Locale.ROOT).replaceAll("[^0-9A-F]", "");
-        return hex.length() == 64 ? hex : null;
+        return hex.length() == 64 ? hex : KhandaqLink.groupKeyIn(link);
     };
 
     private static String paste(final String clip)
@@ -70,6 +71,27 @@ public class AirCommandPasteTest
         assertEquals("khandaq:group:" + GROUP_KEY, paste("khandaq:group:" + GROUP_KEY));
         assertEquals("khandaq://group/" + GROUP_KEY, paste(" khandaq://group/" + GROUP_KEY + " "));
         assertEquals("khandaq:group:" + GROUP_KEY, paste("Join us: khandaq:group:" + GROUP_KEY + " see you"));
+    }
+
+    /**
+     * KHANDAQ (task 46): a group's link of today goes on the line in its web form, whole, though its dots part the
+     * words of a sentence; the line then offers that group alone (docs/LINKS.md section 6). Before, the key alone
+     * went, and the line offered a contact with that ID too. The links are build-g-name of tools/links.
+     */
+    @Test
+    public void a_group_s_link_of_today_goes_on_the_line_in_its_web_form()
+    {
+        final String group = "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604";
+        final String web = "https://khandaq.org/g#1." + group + ".0KHQtdC80YzRjw.D9A2F0";
+        assertEquals(web, paste(web));
+        assertEquals(web, paste("Join «Семья» on Khandaq: " + web));
+        assertEquals(web, paste("khandaq://g/1." + group + ".0KHQtdC80YzRjw.D9A2F0"));
+        assertEquals(group, LINKS.groupKey(web));
+        // A person's link is not a group's: its ID goes on the line as before.
+        final String person = "112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00DB16A";
+        assertEquals(person, paste("https://khandaq.org/u#1." + person + ".AE7226"));
+        // A damaged link is no group's either.
+        assertEquals(group, paste("https://khandaq.org/g#1." + group + ".6ABFC4"));
     }
 
     @Test

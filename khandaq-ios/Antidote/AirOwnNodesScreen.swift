@@ -93,6 +93,10 @@ final class AirOwnNodesController: AirScrollController {
     var confirm: (UIViewController, UIView, @escaping () -> Void) -> Void = SettingsAdvancedController.askRestart
     /// The restart of the network that applies Only my nodes (OwnNodes.askForRestart), or a test's own.
     var restart: () -> Void = OwnNodes.askForRestart
+    /// Takes VoiceOver to a row once the list is in front again; the tests write it down instead.
+    var focusVoiceOver: (UIView) -> Void = { row in
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, row)
+    }
     private(set) var kept: OwnNodesKept
     /// The state of each node as last read; nil before a read, or while objcTox holds another list.
     private(set) var states: [OwnNodeState]?
@@ -155,7 +159,7 @@ final class AirOwnNodesController: AirScrollController {
         super.viewDidAppear(animated)
         if let row = focusAfterChange {
             focusAfterChange = nil
-            UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, row)
+            focusVoiceOver(row)
         }
     }
 

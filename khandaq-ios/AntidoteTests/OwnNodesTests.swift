@@ -21,6 +21,8 @@ final class OwnNodesTests: XCTestCase {
     private static let keyB = String(repeating: "FFEEDDCCBBAA99887766554433221100", count: 2)
 
     private var folder: URL!
+    /// The windows of the tests that push and pop (inWindow).
+    private var windows: [UIWindow] = []
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -30,6 +32,11 @@ final class OwnNodesTests: XCTestCase {
     }
 
     override func tearDown() {
+        for window in windows {
+            window.rootViewController = nil
+            window.isHidden = true
+        }
+        windows = []
         try? FileManager.default.removeItem(at: folder)
         super.tearDown()
     }
@@ -472,16 +479,19 @@ final class OwnNodesTests: XCTestCase {
 
     // MARK: - The screens (docs/PARITY-settings.md "Network", row 6)
 
-    /// What the screens of a test asked: the questions, in their words, and the restarts of the network.
+    /// What the screens of a test asked: the questions, in their words, the restarts of the network, and the rows
+    /// VoiceOver was taken to.
     private final class Asked {
         var questions: [String] = []
         var restarts = 0
         /// The answer to the question of the restart.
         var yes = true
+        /// Each row the list took VoiceOver to as it came back in front, in order.
+        var focused: [UIView] = []
     }
 
-    /// The screen of the nodes on the test's own file and objcTox, in a navigation of its own; its questions and
-    /// restarts are the test's.
+    /// The screen of the nodes on the test's own file and objcTox, in a navigation of its own; its questions,
+    /// restarts and moves of VoiceOver are the test's.
     private func nodesScreen(_ kept: OwnNodesKept, _ asked: Asked,
                              bootstrap: OCTSubmanagerBootstrapMock = OCTSubmanagerBootstrapMock())
         -> (screen: AirOwnNodesController, navigation: UINavigationController) {
@@ -497,9 +507,37 @@ final class OwnNodesTests: XCTestCase {
         screen.restart = {
             asked.restarts += 1
         }
+        screen.focusVoiceOver = { row in
+            asked.focused.append(row)
+        }
         let navigation = UINavigationController(rootViewController: screen)
         screen.loadViewIfNeeded()
         return (screen: screen, navigation: navigation)
+    }
+
+    /// The navigation in a window of its own in the app's scene, where a push and a pop end as in the app: in no
+    /// window, or one of no scene, a push never ends and a pop asked after it never comes
+    /// (AutoDeleteScreensSnapshotTest).
+    private func inWindow(_ navigation: UINavigationController) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no window scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        windows.append(window)
+        // The list appears on the next turns of the loop, as the app's first screen does.
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+    }
+
+    /// The turns of the main loop until `left`, the screen a push or a pop left, is out of the window and nothing
+    /// moves, five seconds at most: as a person waits for a sheet to slide in or out before the next tap.
+    private func settle(_ navigation: UINavigationController, leaving left: UIViewController) {
+        let deadline = Date().addingTimeInterval(5)
+        while (left.viewIfLoaded?.window != nil || navigation.transitionCoordinator != nil) && Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
     }
 
     /// The sheet a tap opened, its question of Delete the test's.
@@ -604,8 +642,10 @@ final class OwnNodesTests: XCTestCase {
         let bootstrap = OCTSubmanagerBootstrapMock()
         let (screen, navigation) = nodesScreen(OwnNodesKept(nodes: [node("203.0.113.5")], onlyMine: false), asked,
                                                bootstrap: bootstrap)
+        try inWindow(navigation)
         try XCTUnwrap(screen.addRow).sendActions(for: .touchUpInside)
         let sheet = try openedSheet(navigation, asked)
+        settle(navigation, leaving: screen)
         XCTAssertEqual(sheet.titleLabel.text, String(localized: "air_own_nodes_add"))
         XCTAssertFalse(sheet.deleteRow.isDescendant(of: sheet.view), "a new node has no Delete")
         sheet.addressField.text = " [2001:DB8::7]:33445 "
@@ -616,9 +656,11 @@ final class OwnNodesTests: XCTestCase {
         XCTAssertEqual(screen.kept.nodes, [node("203.0.113.5"), added])
         XCTAssertEqual(store().load().nodes, [node("203.0.113.5"), added])
         XCTAssertEqual(bootstrap.addedNodes.map { $0.ipv6Host }, [nil, "2001:db8::7"])
+        settle(navigation, leaving: sheet)
         XCTAssertTrue(navigation.topViewController === screen)
         XCTAssertEqual(screen.nodeRows.count, 2)
-        XCTAssertTrue(screen.focusAfterChange === screen.nodeRows[1], "VoiceOver goes to the node added")
+        XCTAssertEqual(asked.focused.count, 1, "VoiceOver is taken once, as the list comes back")
+        XCTAssertTrue(asked.focused.last === screen.nodeRows[1], "VoiceOver goes to the node added")
         XCTAssertEqual(asked.restarts, 0, "a node added is used from the next pass")
     }
 
@@ -760,22 +802,31 @@ final class OwnNodesTests: XCTestCase {
         let bootstrap = OCTSubmanagerBootstrapMock()
         let (screen, navigation) = nodesScreen(OwnNodesKept(nodes: [node("203.0.113.5"), node("203.0.113.6")],
                                                             onlyMine: true), asked, bootstrap: bootstrap)
+        try inWindow(navigation)
         screen.nodeRows[1].sendActions(for: .touchUpInside)
-        try openedSheet(navigation, asked).deleteRow.sendActions(for: .touchUpInside)
+        let sheet = try openedSheet(navigation, asked)
+        settle(navigation, leaving: screen)
+        sheet.deleteRow.sendActions(for: .touchUpInside)
         XCTAssertEqual(asked.questions, [String(localized: "air_own_nodes_delete_question")])
         XCTAssertEqual(store().load(), OwnNodesKept(nodes: [node("203.0.113.5")], onlyMine: true))
         XCTAssertEqual(asked.restarts, 0)
+        settle(navigation, leaving: sheet)
         XCTAssertTrue(navigation.topViewController === screen)
 
         screen.nodeRows[0].sendActions(for: .touchUpInside)
-        try openedSheet(navigation, asked).deleteRow.sendActions(for: .touchUpInside)
+        let last = try openedSheet(navigation, asked)
+        settle(navigation, leaving: screen)
+        last.deleteRow.sendActions(for: .touchUpInside)
         XCTAssertEqual(asked.questions.last, String(localized: "air_own_nodes_delete_last_question"))
         XCTAssertEqual(asked.questions.count, 2, "no question of the restart besides")
         XCTAssertEqual(store().load(), .empty)
         XCTAssertEqual(asked.restarts, 1)
         XCTAssertEqual(screen.onlyMineSection?.isHidden, true)
         XCTAssertTrue(bootstrap.addedNodes.isEmpty)
-        XCTAssertTrue(screen.focusAfterChange === screen.addRow)
+        settle(navigation, leaving: last)
+        XCTAssertTrue(navigation.topViewController === screen)
+        XCTAssertEqual(asked.focused.count, 2, "VoiceOver is taken as the list comes back, after each delete")
+        XCTAssertTrue(asked.focused.last === screen.addRow, "VoiceOver goes to Add a node")
     }
 
     /// Rule 58: row 6 of Settings > Network says whose nodes the passes take; the network screen has the row while

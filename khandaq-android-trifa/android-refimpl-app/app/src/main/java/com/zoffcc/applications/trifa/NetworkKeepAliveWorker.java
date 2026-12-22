@@ -30,7 +30,7 @@ public final class NetworkKeepAliveWorker extends Worker
         NetworkDiagnosticsLog.log("background_wake", "WorkManager keepalive");
         try
         {
-            if (!TrifaToxService.TOX_SERVICE_STARTED)
+            if (!ToxStart.started())
             {
                 NetworkDiagnosticsLog.log("background_wake", "tox service not started, skip");
                 return Result.success();

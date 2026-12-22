@@ -5414,8 +5414,8 @@ public class HelperGeneric
 
             // KHANDAQ (#249): the import stops tox, but NOTHING in this process ever starts it again:
             // stop_tox_fg() clears is_tox_started only, while the sole start path
-            // "if (!TOX_SERVICE_STARTED) { startService(); tox_thread_start(); }"
-            // (MainActivity.java:1668/1676) stays shut for as long as TOX_SERVICE_STARTED is true.
+            // "if (ToxStart.claim()) { startService(); tox_thread_start(); }"
+            // (MainActivity.onCreateContinue) stays shut for as long as the start is taken.
             // The entire restart hung on the System.exit(0) behind the OK button below, so a user who
             // pressed Home or swiped the task away instead of tapping OK kept a live process (the
             // foreground service holds it up) with a dead tox: the app sat offline / "connecting"
@@ -5449,7 +5449,7 @@ public class HelperGeneric
                     logI(TAG, "import: could not arm re-anchor:" + e.getMessage());
                 }
 
-                TrifaToxService.TOX_SERVICE_STARTED = false;
+                ToxStart.stopped();
             }
 
             // back on the UI thread: dismiss progress and show the final restart dialog
@@ -5529,20 +5529,20 @@ public class HelperGeneric
                 // KHANDAQ (#249): make sure the re-entry actually took. Android 10+ silently drops an
                 // activity launch from a backgrounded app — which is precisely the situation this fix
                 // exists for (the user pressed Home / swiped the task away during the import). The new
-                // MainActivity.onCreate re-issues startService(), so TOX_SERVICE_STARTED flipping back
-                // to true is the proof it ran; if it never does, fall back to the old exit so that the
+                // MainActivity.onCreate takes the start again (ToxStart.claim), so the start taken again
+                // is the proof it ran; if it never is, fall back to the old exit so that the
                 // next cold start brings tox up instead of leaving the process online-less forever.
                 try
                 {
                     int restart_guard = 0;
-                    while ((restart_guard < 100) && (!TrifaToxService.TOX_SERVICE_STARTED)) // ~5s
+                    while ((restart_guard < 100) && (!ToxStart.started())) // ~5s
                     {
                         //noinspection BusyWait
                         Thread.sleep(50);
                         restart_guard++;
                     }
 
-                    if (!TrifaToxService.TOX_SERVICE_STARTED)
+                    if (!ToxStart.started())
                     {
                         Log.i(TAG, "Import ToxSaveFile: restart did not take, now exiting the application.");
                         System.exit(0);

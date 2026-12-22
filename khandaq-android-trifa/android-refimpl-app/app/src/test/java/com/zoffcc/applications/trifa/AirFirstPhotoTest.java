@@ -116,7 +116,7 @@ public class AirFirstPhotoTest
         // Deleting the profile forgets it too.
         final String wipe = method(read(JAVA + "DbSecretKeyStorage.java"), "static void wipeUserProfile(final Context context)");
         assertTrue(wipe.contains(".remove(AirFirstPhoto.PREF_PENDING)"));
-        assertTrue(wipe.contains("deleteRecursive(AirFirstPhoto.file(context));"));
+        assertTrue(wipe.contains("deleteRecursive(context, AirFirstPhoto.file(context));"));
     }
 
     @Test

@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -33,6 +34,10 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, application = Application.class)
 public class SpaceKeeperTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private Context app;
     private LockSession session;
     private LockSecondSpaceTest.Binding binding;
@@ -98,7 +103,7 @@ public class SpaceKeeperTest
     public void tearDown()
     {
         SpaceKeeper.eraseAll(app);
-        AppLockHelper.deleteTree(new File(app.getFilesDir(), "lock"));
+        AppLockHelper.deleteTree(app, new File(app.getFilesDir(), "lock"));
         Spaces.runMain();
         Spaces.spacesOn = Spaces.SPACES;
     }

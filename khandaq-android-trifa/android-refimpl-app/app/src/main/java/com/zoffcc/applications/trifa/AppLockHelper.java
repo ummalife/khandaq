@@ -353,24 +353,13 @@ public class AppLockHelper
         new LockKeystoreBinding.Keys(app).deleteKeys();
         LockStateStore.of(app, false).delete();
         LockStateStore.deleteKey();
-        deleteTree(vaultFile(app).getParentFile());
+        deleteTree(app, vaultFile(app).getParentFile());
     }
 
-    static void deleteTree(final File file)
+    /** The file or folder with all it holds, through no link, inside the app's folders only (DeleteGuard). */
+    static void deleteTree(final Context context, final File file)
     {
-        final File[] inside = file == null ? null : file.listFiles();
-        if (inside != null)
-        {
-            for (final File each : inside)
-            {
-                deleteTree(each);
-            }
-        }
-        if (file != null)
-        {
-            // noinspection ResultOfMethodCallIgnored
-            file.delete();
-        }
+        DeleteGuard.deleteTree(context, file);
     }
 
     /**

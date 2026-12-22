@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.khandaq.messenger.R;
@@ -66,6 +67,9 @@ public class ToxStartTest
     private static final int PLUS_SIGN = 0x7f08ff01;
     private static final byte[] PLUS_SIGN_BYTES = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
 
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     /** Every static of MainActivity as it was: they live on in the next test of this JVM. */
     private final Map<Field, Object> kept = new HashMap<>();
     private Application app;
@@ -93,13 +97,9 @@ public class ToxStartTest
         MainActivity.channelId_toxservice = null;
         MainActivity.channelId_newmessage_vibrate = null;
         MainActivity.channelId_newmessage_silent = null;
-        MainActivity.SD_CARD_TMP_DIR = "";
-        MainActivity.SD_CARD_STATIC_DIR = "";
-        MainActivity.SD_CARD_FILES_EXPORT_DIR = "";
-        MainActivity.SD_CARD_FILES_DEBUG_DIR = "";
-        MainActivity.SD_CARD_FILES_OUTGOING_WRAPPER_DIR = "";
+        // The folders are those of the test (OwnFolders), never "": a cleanup with them empty deletes from the root of
+        // the disk of the computer that runs the tests.
         MainActivity.SD_CARD_TMP_DUMMYFILE = null;
-        MainActivity.app_files_directory = "";
         app = ApplicationProvider.getApplicationContext();
     }
 

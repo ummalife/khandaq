@@ -83,6 +83,23 @@ python3 ../../tools/old-android/scan_apk.py <the APK of the release>
 - **lint** holds the same in the sources: `NewApi` and `InlinedApi` are errors (`app/lint.xml`), so a release build
   stops on them (`lintVitalRelease`).
 
+### What the app deletes, and its unit tests
+
+Every delete of the app that goes through a folder (a folder with all it holds, or what a folder holds) asks
+`DeleteGuard` first. It goes only inside the app's own folders on the device: its data folder, every external files
+folder and every external cache folder. An empty name, a relative one, a root of the file system, one of those folders
+itself and anything outside them are refused, with a line in the log (`trifa.DeleteGuard`) and nothing deleted. A name
+is judged where it really leads, every link on the way to it resolved (`Path.toRealPath`: on Windows `getCanonicalPath`
+leaves a junction as it is). A link, or a junction on Windows, goes as itself, and what it points to stays. The reason:
+a unit test ran the cleanup of the temporary files while the name of their folder was still empty, and the cleanup
+deleted from the root of the disk of the computer that ran the tests (22.12.2026).
+
+A unit test that runs such a delete has the rule `OwnFolders`: the static folders of the app (`MainActivity.SD_CARD_*`,
+`app_files_directory`) are folders of the test's own temporary folder, and the guard takes that folder for one of the
+app's. The rule's remover deletes only inside it and the folders Robolectric gives the app, which must lie in the
+temporary folder of the JVM, and throws on any other delete. `DeleteGuardTest` holds both sides: no method of the app
+that lists a folder and deletes goes around the guard, and no test that runs one goes without the rule.
+
 ## iOS (Antidote fork)
 
 **Build the vendored native libraries first.** `.gitignore` excludes `*.a`, so

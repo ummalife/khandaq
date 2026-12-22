@@ -107,7 +107,8 @@ final class CrashReportFiles
     /** Deletes the reports sent before, so that the folder keeps the crash files and one report at most. */
     static void dropReports(@Nullable final File folder)
     {
-        final File[] files = folder == null ? null : folder.listFiles();
+        // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+        final File[] files = (folder == null) || !DeleteGuard.allows(null, folder) ? null : folder.listFiles();
         if (files == null)
         {
             return;

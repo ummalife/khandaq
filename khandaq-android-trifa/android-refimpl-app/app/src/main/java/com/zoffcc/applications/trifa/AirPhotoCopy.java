@@ -186,7 +186,12 @@ final class AirPhotoCopy
     @WorkerThread
     static File write(final Context context, final Source source, final File dir) throws IOException
     {
-        emptyFolder(dir);
+        // KHANDAQ (22.12.2026): the copies live in a folder of the app's own (DeleteGuard), or nothing is written.
+        if (!DeleteGuard.allows(context, dir))
+        {
+            throw new IOException("clipboard dir not the app's");
+        }
+        DeleteGuard.emptyFolder(context, dir, null);
         final File folder = new File(dir, System.currentTimeMillis() + "-" + SEQUENCE.incrementAndGet());
         if (!folder.isDirectory() && !folder.mkdirs())
         {
@@ -199,7 +204,7 @@ final class AirPhotoCopy
         }
         catch (IOException | RuntimeException e)
         {
-            emptyFolder(dir);
+            DeleteGuard.emptyFolder(context, dir, null);
             throw e;
         }
         return copy;
@@ -218,35 +223,5 @@ final class AirPhotoCopy
             extension = (fromType != null) && EXTENSION.matcher(fromType).matches() ? fromType : "";
         }
         return extension.isEmpty() ? NAME : NAME + "." + extension.toLowerCase(Locale.ROOT);
-    }
-
-    /** Everything under {@code dir}, the folder itself kept. */
-    private static void emptyFolder(final File dir)
-    {
-        final File[] children = dir.listFiles();
-        if (children == null)
-        {
-            return;
-        }
-        for (final File child : children)
-        {
-            remove(child);
-        }
-    }
-
-    private static void remove(final File file)
-    {
-        final File[] children = file.isDirectory() ? file.listFiles() : null;
-        if (children != null)
-        {
-            for (final File child : children)
-            {
-                remove(child);
-            }
-        }
-        if (file.exists() && !file.delete())
-        {
-            Log.w(TAG, "remove:copy left");
-        }
     }
 }

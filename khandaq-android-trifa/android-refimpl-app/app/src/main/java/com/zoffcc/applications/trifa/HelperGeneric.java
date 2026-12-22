@@ -385,7 +385,8 @@ public class HelperGeneric
                     Log.i(TAG, "clearCache:bg:start");
                     File cacheDir = Glide.getPhotoCacheDir(c);
 
-                    if (cacheDir.isDirectory())
+                    // KHANDAQ (22.12.2026): only a folder of the app's own (DeleteGuard).
+                    if ((cacheDir != null) && cacheDir.isDirectory() && DeleteGuard.allows(c, cacheDir))
                     {
                         for (File child : cacheDir.listFiles())
                         {
@@ -492,49 +493,22 @@ public class HelperGeneric
 
     /**
      * Empties the directory but for the files in kept (paths as FileResume.tempFileKey gives them) and the
-     * directories that hold them. True when it kept a file.
+     * directories that hold them, the folders under it included. True when it kept a file. KHANDAQ (22.12.2026):
+     * through DeleteGuard, which empties only a folder of the app's own and goes through no link; with the name of
+     * the folder still empty ("" + "/" is a root of the disk) nothing goes.
      */
     static boolean vfs_deleteFilesAndFilesSubDirectories_real(String directoryName, Set<String> kept)
     {
-        File directory1 = new File(directoryName);
-        File[] fList1 = directory1.listFiles();
-        boolean kept_one = false;
-
-        for (File file : fList1)
-        {
-            if (file.isFile())
-            {
-                if (kept.contains(FileResume.tempFileKey(file.getAbsolutePath())))
-                {
-                    kept_one = true;
-                }
-                else
-                {
-                    // Log.i(TAG, "VFS:REAL:rm:" + file);
-                    file.delete();
-                }
-            }
-            else if (file.isDirectory())
-            {
-                // Log.i(TAG, "VFS:REAL:rm:D:" + file);
-                if (vfs_deleteFilesAndFilesSubDirectories_real(file.getAbsolutePath(), kept))
-                {
-                    kept_one = true;
-                }
-                else
-                {
-                    file.delete();
-                }
-            }
-        }
-        return kept_one;
+        return DeleteGuard.emptyFolder(null, (directoryName == null) ? null : new File(directoryName),
+                                       file -> kept.contains(FileResume.tempFileKey(file.getAbsolutePath())));
     }
 
     /** As vfs_deleteFilesAndFilesSubDirectories_real, in the encrypted store. True when it kept a file. */
     static boolean vfs_deleteFilesAndFilesSubDirectories_vfs(String directoryName, Set<String> kept)
     {
         boolean kept_one = false;
-        if (MainActivity.VFS_ENCRYPT)
+        // KHANDAQ (22.12.2026): only inside the store's folder of temporary files (DeleteGuard.allowsInStore).
+        if (MainActivity.VFS_ENCRYPT && DeleteGuard.allowsInStore(directoryName))
         {
             Log.i(TAG, "cleanup_temp_dirs:00a");
             info.guardianproject.iocipher.File directory1 = new info.guardianproject.iocipher.File(directoryName);

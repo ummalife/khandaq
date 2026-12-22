@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -35,6 +36,10 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34, application = Application.class)
 public class LockEraseTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
     private Context context;

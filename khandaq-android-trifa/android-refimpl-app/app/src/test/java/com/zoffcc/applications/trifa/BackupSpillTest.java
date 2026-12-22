@@ -2,7 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -28,7 +27,7 @@ import static org.junit.Assert.fail;
 public class BackupSpillTest
 {
     @Rule
-    public final TemporaryFolder cache = new TemporaryFolder();
+    public final OwnFolders cache = new OwnFolders();
 
     @Test
     public void what_goes_in_comes_back_in_its_order_across_chunks_in_memory_and_in_a_file() throws IOException
@@ -140,16 +139,18 @@ public class BackupSpillTest
     @Test
     public void a_backup_that_ended_before_its_close_leaves_a_file_the_next_one_takes_away() throws IOException
     {
-        final File old = new File(cache.getRoot(), BackupSpill.PREFIX + "1.bin");
-        final File running = new File(cache.getRoot(), BackupSpill.PREFIX + "2.bin");
-        final File other = new File(cache.getRoot(), "photo.jpg");
+        // As on a phone (AndroidBackupSource.spillFolder): a folder inside the app's own, never one of them itself.
+        final File folder = cache.newFolder("backup-spill");
+        final File old = new File(folder, BackupSpill.PREFIX + "1.bin");
+        final File running = new File(folder, BackupSpill.PREFIX + "2.bin");
+        final File other = new File(folder, "photo.jpg");
         for (final File f : new File[]{old, running, other})
         {
             Files.write(f.toPath(), new byte[]{1});
         }
         final long now = System.currentTimeMillis();
         assertTrue(old.setLastModified(now - BackupSpill.STALE_MS - 1000L));
-        BackupSpill.sweep(cache.getRoot(), now);
+        BackupSpill.sweep(folder, now);
         assertFalse(old.exists());
         assertTrue("one written now may belong to a backup still running", running.exists());
         assertTrue(other.exists());

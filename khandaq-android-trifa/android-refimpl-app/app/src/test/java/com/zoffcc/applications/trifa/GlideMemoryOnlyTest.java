@@ -8,6 +8,7 @@ import com.bumptech.glide.GlideBuilder;
 import com.bumptech.glide.load.engine.cache.DiskCache;
 import com.bumptech.glide.signature.ObjectKey;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -33,6 +34,10 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class GlideMemoryOnlyTest
 {
+    /** The folders of the app are those of the test (DeleteGuard). */
+    @Rule
+    public final OwnFolders own = new OwnFolders();
+
     private static DiskCache.Factory diskCacheFactoryOf(final GlideBuilder builder) throws Exception
     {
         final Field field = GlideBuilder.class.getDeclaredField("diskCacheFactory");

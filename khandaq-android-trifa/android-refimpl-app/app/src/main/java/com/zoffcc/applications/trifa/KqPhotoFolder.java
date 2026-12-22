@@ -154,16 +154,9 @@ final class KqPhotoFolder
         return gone;
     }
 
+    /** KHANDAQ (22.12.2026): with all a folder holds, through no link, inside the app's folders only (DeleteGuard). */
     private static boolean delete(@NonNull final File file)
     {
-        final File[] inside = file.isDirectory() ? file.listFiles() : null;
-        if (inside != null)
-        {
-            for (final File each : inside)
-            {
-                delete(each);
-            }
-        }
-        return file.delete();
+        return DeleteGuard.deleteTree(null, file);
     }
 }

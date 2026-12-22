@@ -487,9 +487,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        // KHANDAQ (task 42, compact composer): the microphone is a bare glyph as the paperclip is, and only Send
-        // takes the round plate of the action colour (ChatInputBarHelper.applyPlate).
-        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        // KHANDAQ (task 42, compact composer): the microphone is a bare glyph in the paperclip's tint, and only Send
+        // takes the round plate of the action colour (ChatInputBarHelper.applyLook).
+        micSend.setTag(R.id.air_mic_tint, bareTint(activity));
         micSend.setTag(R.id.air_mic_plate, Boolean.TRUE);
         final View replyBar = activity.findViewById(R.id.chat_reply_preview_bar);
         if (replyBar != null)
@@ -2612,6 +2612,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         ImageViewCompat.setImageTintList(video, iconTint);
     }
 
+    /**
+     * KHANDAQ (task 42, compact composer): the tint of the composer's bare glyphs, the paperclip's as its layout gives
+     * it (ink-2 at rest, ink while pressed); the microphone takes it between the turns of Send (R.id.air_mic_tint).
+     */
+    static ColorStateList bareTint(final Activity activity)
+    {
+        final View clip = activity.findViewById(R.id.ml_button_01);
+        return clip instanceof ImageView ? ImageViewCompat.getImageTintList((ImageView) clip) : null;
+    }
+
     /** The composer of a conversation, one person's or a group's, over what the activity bound. */
     static void styleComposer(final Activity activity, final View composer, final TextView field, final View micSend)
     {
@@ -2633,11 +2643,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();
             ((com.vanniktech.emoji.EmojiEditText) field).setEmojiSize(Math.round(metrics.descent - metrics.ascent));
         }
-        // KHANDAQ (task 42): the microphone bare, Send on the plate of the action colour, as the button stands now;
-        // ChatInputBarHelper changes the plate with the glyph from then on.
+        // KHANDAQ (task 42): the microphone bare in the paperclip's tint, Send on the plate of the action colour, as
+        // the button stands now; ChatInputBarHelper changes both with the glyph from then on.
         if (micSend instanceof ImageButton)
         {
-            ChatInputBarHelper.applyPlate((ImageButton) micSend);
+            ChatInputBarHelper.applyLook((ImageButton) micSend);
         }
         final View emoji = activity.findViewById(R.id.insert_emoji);
         if (emoji != null)

@@ -95,9 +95,11 @@ public class ComposerLookTest
             {
                 assertEquals(layout, "@dimen/kq_size_target_android", button.getAttribute("android:layout_width"));
                 assertEquals(layout, "@dimen/kq_size_target_android", button.getAttribute("android:layout_height"));
-                // Bare glyphs in their targets, right against the field (task 42): the microphone as the paperclip.
+                // Bare glyphs in their targets, right against the field (task 42): the microphone as the paperclip,
+                // in the paperclip's tint from the code (AirChatPanel.bareTint), in ink-2 until then.
                 assertEquals(layout, "@drawable/air_bg_composer_button", button.getAttribute("android:background"));
-                assertEquals(layout, "@color/air_icon_button_tint", button.getAttribute("app:tint"));
+                assertEquals(layout, button == action ? "?attr/kqInk2" : "@color/air_icon_button_tint",
+                             button.getAttribute("app:tint"));
                 assertEquals(layout, "", button.getAttribute("android:layout_marginStart"));
                 assertEquals(layout, "", button.getAttribute("android:layout_marginEnd"));
             }
@@ -185,9 +187,10 @@ public class ComposerLookTest
         final String glyph = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Drawable emojiGlyph("));
         assertTrue(glyph.contains("panelOpen?R.drawable.kq_ic_keyboard:R.drawable.kq_ic_smile"));
         final String style = ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleComposer("));
-        // The plate as the button stands when the panel styles it, a draft's Send too; it turns with the glyph later.
+        // The tint and the plate as the button stands when the panel styles it, a draft's Send too; they turn with the
+        // glyph later.
         assertTrue(style.contains("if(micSendinstanceofImageButton){"
-                                  + "ChatInputBarHelper.applyPlate((ImageButton)micSend);}"));
+                                  + "ChatInputBarHelper.applyLook((ImageButton)micSend);}"));
         assertFalse(style.contains("micSend.setBackgroundResource("));
         // The glyphs are the kit's 22 (icon-composer), centred in their 48.
         assertEquals(22f, BubbleTokens.dimension("kq_size_icon_composer"), 0f);
@@ -201,21 +204,28 @@ public class ComposerLookTest
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleVoiceBar("))
                                .contains("send.setBackgroundResource(SEND_PLATE);"));
 
-        // Both conversations ask for the bare microphone in the paperclip's tint and for the plate that turns with
-        // the glyph.
-        final String micTint = "micSend.setTag(R.id.air_mic_tint,ContextCompat.getColorStateList(activity,"
-                               + "R.color.air_icon_button_tint));";
+        // Both conversations ask for the bare microphone in the paperclip's tint (as its layout gives it: no colour
+        // resource of its own) and for the plate that turns with the glyph.
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static ColorStateList bareTint("))
+                               .contains("finalViewclip=activity.findViewById(R.id.ml_button_01);returnclipinstanceof"
+                                         + "ImageView?ImageViewCompat.getImageTintList((ImageView)clip):null;"));
         final String micPlate = "micSend.setTag(R.id.air_mic_plate,Boolean.TRUE);";
-        for (final String source : new String[]{panel, ChatPinsTest.read(JAVA + "AirGroupPanel.java")})
+        final String group = ChatPinsTest.read(JAVA + "AirGroupPanel.java");
+        assertEquals(1, count(ChatPinsTest.bare(panel), "micSend.setTag(R.id.air_mic_tint,bareTint(activity));"));
+        assertEquals(1, count(ChatPinsTest.bare(group),
+                              "micSend.setTag(R.id.air_mic_tint,AirChatPanel.bareTint(activity));"));
+        for (final String source : new String[]{panel, group})
         {
-            assertEquals(1, count(ChatPinsTest.bare(source), micTint));
+            assertEquals(1, count(ChatPinsTest.bare(source), "R.id.air_mic_tint,"));
             assertEquals(1, count(ChatPinsTest.bare(source), micPlate));
-            assertFalse(ChatPinsTest.bare(source).contains("R.id.air_mic_tint,AirGlyphButton.words("));
         }
 
         // The plate turns where the glyph does: at a reset to the microphone, at once with animations off, and at the
         // middle of the turn otherwise; only in the design's composer.
         final String helper = ChatPinsTest.read(JAVA + "ChatInputBarHelper.java");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper, "static void applyLook("))
+                               .contains("finalbooleansendMode=isSendMode(button);applyIconTint(button,sendMode);"
+                                         + "applyPlate(button,sendMode);"));
         final String plate = ChatPinsTest.bare(ChatPinsTest.body(helper, "private static void applyPlate("));
         assertTrue(plate.contains("if(Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate))){"
                                   + "button.setBackgroundResource("

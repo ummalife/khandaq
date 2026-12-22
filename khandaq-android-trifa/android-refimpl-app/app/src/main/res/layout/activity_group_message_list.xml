@@ -800,7 +800,7 @@
                         android:contentDescription="@string/circle_record_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="@color/air_icon_button_tint" />
+                        app:tint="?attr/kqInk2" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />

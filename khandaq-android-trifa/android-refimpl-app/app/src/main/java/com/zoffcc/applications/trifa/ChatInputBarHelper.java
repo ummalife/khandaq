@@ -411,12 +411,14 @@ final class ChatInputBarHelper
         }
     }
 
-    /// KHANDAQ (task 42, compact composer): the plate of the button as it stands now (isSendMode).
-    static void applyPlate(final ImageButton button)
+    /// KHANDAQ (task 42, compact composer): the tint and the plate of the button as it stands now (isSendMode).
+    static void applyLook(final ImageButton button)
     {
         if (button != null)
         {
-            applyPlate(button, isSendMode(button));
+            final boolean sendMode = isSendMode(button);
+            applyIconTint(button, sendMode);
+            applyPlate(button, sendMode);
         }
     }
 

@@ -27,6 +27,8 @@
     <item name="air_band_close" type="id" />
     <!-- The conversation: the mic tint a chat asks of ChatInputBarHelper, and the mark an entry shows. -->
     <item name="air_mic_tint" type="id" />
+    <!-- KHANDAQ (task 42): the microphone stands bare, Send on its plate (ChatInputBarHelper.applyPlate). -->
+    <item name="air_mic_plate" type="id" />
     <item name="air_entry_status" type="id" />
     <!-- The words last put on the line an entry's meta may end (AirEntryMetaLayout.setAnchorWords). -->
     <item name="air_entry_anchor_words" type="id" />

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (task 42, compact composer, 22.12.2026): Send in the composer and the microphone of the recording bar: the
+     round plate of the action colour (air_bg_accent_round, its pressed scrim and focus ring with it) 36 across (size
+     `control`), 6 in from each side of the button's 48dp target. The space is a layer's, not an inset: an
+     InsetDrawable gives its insets to the button as padding, and the glyph would grow to fill it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="@dimen/kq_space_6"
+        android:drawable="@drawable/air_bg_accent_round"
+        android:left="@dimen/kq_space_6"
+        android:right="@dimen/kq_space_6"
+        android:top="@dimen/kq_space_6" />
+</layer-list>

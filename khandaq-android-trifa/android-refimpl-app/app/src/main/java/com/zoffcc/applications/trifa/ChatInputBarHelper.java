@@ -381,6 +381,7 @@ final class ChatInputBarHelper
         micSendButton.setAlpha(1f);
         micSendButton.setTag(TAG_MIC_SEND_MODE, Boolean.FALSE);
         applyIconTint(micSendButton, false);
+        applyPlate(micSendButton, false);
         // KHANDAQ (task 26): the microphone or the camera, as the button was switched (CircleButton).
         CircleButton.show(micSendButton, micIcon);
         micSendButton.setColorFilter(null);
@@ -407,6 +408,25 @@ final class ChatInputBarHelper
                     ? (android.content.res.ColorStateList) airTint
                     : android.content.res.ColorStateList.valueOf(
                             button.getResources().getColor(R.color.tg_chat_input_icon)));
+        }
+    }
+
+    /// KHANDAQ (task 42, compact composer): the plate of the button as it stands now (isSendMode).
+    static void applyPlate(final ImageButton button)
+    {
+        if (button != null)
+        {
+            applyPlate(button, isSendMode(button));
+        }
+    }
+
+    /// KHANDAQ (task 42, compact composer): in the design's composer (R.id.air_mic_plate) the microphone is a bare
+    /// glyph and Send stands on the round plate of the action colour; the plate turns with the glyph.
+    private static void applyPlate(final ImageButton button, final boolean sendMode)
+    {
+        if (Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate)))
+        {
+            button.setBackgroundResource(sendMode ? AirChatPanel.SEND_PLATE : AirChatPanel.MIC_PLATE);
         }
     }
 
@@ -441,6 +461,7 @@ final class ChatInputBarHelper
             button.setScaleY(1f);
             button.setAlpha(1f);
             applyIconTint(button, showSend);
+            applyPlate(button, showSend);
             button.setImageDrawable(showSend ? sendDrawable : CircleButton.glyph(button.getContext(), micDrawable));
             return;
         }
@@ -455,6 +476,7 @@ final class ChatInputBarHelper
                     // brings its own colours (white plane on a green circle), and leaving the tint on
                     // flattened it into a plain grey disc — clear it in send mode, restore for the mic.
                     applyIconTint(button, showSend);
+                    applyPlate(button, showSend);
                     button.setImageDrawable(showSend ? sendDrawable
                                                      : CircleButton.glyph(button.getContext(), micDrawable));
                     button.animate()

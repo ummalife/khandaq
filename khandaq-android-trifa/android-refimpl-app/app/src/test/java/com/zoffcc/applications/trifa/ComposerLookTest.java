@@ -14,11 +14,14 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (redesign v2, C04 chat): the composer as the kit draws it, in a conversation with one person and in a group:
- * 10 in from the sides and the top, 2 over the hint; the paperclip, the write field 48 high at radius 20 on field-fill
- * with the emoji button inside at its end and the action colour round it while it has the focus, and the microphone
- * or send on the round 48 plate of the action colour, 4 apart; no rule over it. What the composer does (the mic and
- * send swap, the circle switch, the five lines, the hold to record) is unchanged and tested where it was. Read from
- * the layouts, the drawables and the sources, as the other audit tests.
+ * the paperclip, the write field at radius 20 on field-fill with the emoji button inside at its end, and the
+ * microphone or send; no rule over it. Since task 42 (compact composer, 22.12.2026) one line is a bar 48 high, the row
+ * itself, 4 in from the sides: the field drawn 36 high (size control) in its 48dp row, the targets right against it,
+ * the microphone a bare glyph as the paperclip, and only Send on the round plate of the action colour, 36 across; the
+ * hint row 24 when it shows. Before it the bar stood 10 in from the sides and the top and 2 over the hint, the field 48
+ * high, the microphone and send on the round 48 plate, 4 apart. What the composer does (the mic and send swap, the
+ * circle switch, the five lines, the hold to record) is unchanged and tested where it was. Read from the layouts, the
+ * drawables and the sources, as the other audit tests.
  */
 public class ComposerLookTest
 {
@@ -28,19 +31,23 @@ public class ComposerLookTest
                                              RES + "layout/activity_group_message_list.xml"};
 
     @Test
-    public void the_row_is_the_paperclip_the_field_with_the_emoji_inside_and_the_action_plate()
+    public void one_line_is_a_bar_48_high_the_row_itself_4_in_from_the_sides()
     {
-        assertEquals(10f, BubbleTokens.dimension("kq_space_10"), 0f);
+        assertEquals(4f, BubbleTokens.dimension("kq_space_4"), 0f);
         assertEquals(48f, BubbleTokens.dimension("kq_size_target_android"), 0f);
         for (final String layout : LAYOUTS)
         {
             final Element root = PresenceInTitleTest.xml(layout).getDocumentElement();
             final Element bar = PresenceInTitleTest.byId(root, "emoji_bar");
             assertEquals(layout, "@drawable/air_bg_composer", bar.getAttribute("android:background"));
-            assertEquals(layout, "@dimen/kq_space_10", bar.getAttribute("android:paddingStart"));
-            assertEquals(layout, "@dimen/kq_space_10", bar.getAttribute("android:paddingEnd"));
-            assertEquals(layout, "@dimen/kq_space_10", bar.getAttribute("android:paddingTop"));
-            assertEquals(layout, "@dimen/kq_space_2", bar.getAttribute("android:paddingBottom"));
+            assertEquals(layout, "@dimen/kq_space_4", bar.getAttribute("android:paddingStart"));
+            assertEquals(layout, "@dimen/kq_space_4", bar.getAttribute("android:paddingEnd"));
+            // Nothing over or under the row: one line is the 48 of its targets.
+            for (final String side : new String[]{"padding", "paddingTop", "paddingBottom", "paddingVertical",
+                                                  "minHeight"})
+            {
+                assertEquals(layout + " " + side, "", bar.getAttribute("android:" + side));
+            }
 
             final Element row = PresenceInTitleTest.byId(bar, "emoji_bar_input");
             assertEquals(layout, "bottom", row.getAttribute("android:gravity"));
@@ -49,7 +56,6 @@ public class ComposerLookTest
             final Element clip = parts.get(0);
             assertEquals(layout, "@+id/ml_button_01", clip.getAttribute("android:id"));
             assertEquals(layout, "@drawable/kq_ic_paperclip", clip.getAttribute("android:src"));
-            assertEquals(layout, "@dimen/kq_space_4", clip.getAttribute("android:layout_marginEnd"));
             assertEquals(layout, "@string/air_compose_attach", clip.getAttribute("android:contentDescription"));
 
             final Element field = parts.get(1);
@@ -59,13 +65,24 @@ public class ComposerLookTest
             assertEquals(layout, "@dimen/kq_size_target_android", field.getAttribute("android:minHeight"));
             assertEquals(layout, "true", field.getAttribute("android:addStatesFromChildren"));
             assertEquals(layout, "", field.getAttribute("android:layout_marginTop"));
+            // The smile keeps to the last line, as the paperclip and the microphone do in the row.
+            assertEquals(layout, "bottom", field.getAttribute("android:gravity"));
+            // The field draws its own space round the pill (a layer of its background), no padding of its own.
+            assertEquals(layout, "", field.getAttribute("android:padding"));
+            assertEquals(layout, "", field.getAttribute("android:paddingTop"));
+            assertEquals(layout, "", field.getAttribute("android:paddingBottom"));
             final List<Element> inField = children(field);
             assertEquals(layout, 2, inField.size());
             final Element text = inField.get(0);
             assertEquals(layout, "@+id/ml_new_message", text.getAttribute("android:id"));
             assertEquals(layout, "1", text.getAttribute("android:layout_weight"));
             assertEquals(layout, "@dimen/kq_space_12", text.getAttribute("android:paddingStart"));
+            // 12 over and under the words: one line stands in the middle of the 36 of the pill, and more lines keep 6
+            // of the pill over and under them (12 less the 6 of the field's layer).
+            assertEquals(layout, "@dimen/kq_space_12", text.getAttribute("android:paddingTop"));
+            assertEquals(layout, "@dimen/kq_space_12", text.getAttribute("android:paddingBottom"));
             assertEquals(layout, "@dimen/kq_size_target_android", text.getAttribute("android:minHeight"));
+            assertEquals(layout, "wrap_content", text.getAttribute("android:layout_height"));
             assertEquals(layout, "5", text.getAttribute("android:maxLines"));
             final Element emoji = inField.get(1);
             assertEquals(layout, "@+id/insert_emoji", emoji.getAttribute("android:id"));
@@ -73,33 +90,68 @@ public class ComposerLookTest
 
             final Element action = parts.get(2);
             assertEquals(layout, "@+id/ml_button_recaudio", action.getAttribute("android:id"));
-            assertEquals(layout, "@drawable/air_bg_accent_round", action.getAttribute("android:background"));
-            assertEquals(layout, "?attr/kqOnAccent", action.getAttribute("app:tint"));
-            assertEquals(layout, "@dimen/kq_space_4", action.getAttribute("android:layout_marginStart"));
 
             for (final Element button : new Element[]{clip, emoji, action})
             {
                 assertEquals(layout, "@dimen/kq_size_target_android", button.getAttribute("android:layout_width"));
                 assertEquals(layout, "@dimen/kq_size_target_android", button.getAttribute("android:layout_height"));
+                // Bare glyphs in their targets, right against the field (task 42): the microphone as the paperclip.
+                assertEquals(layout, "@drawable/air_bg_composer_button", button.getAttribute("android:background"));
+                assertEquals(layout, "@color/air_icon_button_tint", button.getAttribute("app:tint"));
+                assertEquals(layout, "", button.getAttribute("android:layout_marginStart"));
+                assertEquals(layout, "", button.getAttribute("android:layout_marginEnd"));
             }
-            for (final Element round : new Element[]{clip, emoji})
-            {
-                assertEquals(layout, "@drawable/air_bg_composer_button", round.getAttribute("android:background"));
-                assertEquals(layout, "@color/air_icon_button_tint", round.getAttribute("app:tint"));
-            }
+
+            // The hint row is there only while it says something (AirChatPanel, AirGroupPanel), 24 high with 4 under
+            // its words.
+            final Element hintRow = PresenceInTitleTest.byId(root, "air_compose_hint_row");
+            assertEquals(layout, "@dimen/kq_space_24", hintRow.getAttribute("android:minHeight"));
+            assertEquals(layout, "@dimen/kq_space_4", hintRow.getAttribute("android:paddingBottom"));
+            assertEquals(layout, "", hintRow.getAttribute("android:paddingTop"));
         }
+        assertEquals(24f, BubbleTokens.dimension("kq_space_24"), 0f);
     }
 
     @Test
-    public void the_field_is_field_fill_at_radius_20_with_no_ring_and_buttons_are_round()
+    public void the_field_is_field_fill_at_radius_20_drawn_36_high_in_its_48_row_with_no_ring()
     {
         assertEquals(20f, BubbleTokens.dimension("kq_radius_composer"), 0f);
+        assertEquals(36f, BubbleTokens.dimension("kq_size_control"), 0f);
+        assertEquals(6f, BubbleTokens.dimension("kq_space_6"), 0f);
+        // One line: the 48 of the row less 6 over and 6 under it is the 36 of a control; the radius of 20 stops at half
+        // of that (GradientDrawable), so one line is round at its ends.
+        assertEquals(BubbleTokens.dimension("kq_size_control"),
+                     BubbleTokens.dimension("kq_size_target_android") - 2 * BubbleTokens.dimension("kq_space_6"), 0f);
         final String field = PresenceInTitleTest.read(RES + "drawable/air_bg_composer_field.xml");
+        final Element layers = PresenceInTitleTest.xml(RES + "drawable/air_bg_composer_field.xml").getDocumentElement();
+        assertEquals("layer-list", layers.getTagName());
+        final List<Element> items = children(layers);
+        assertEquals(1, items.size());
+        assertEquals("@dimen/kq_space_6", items.get(0).getAttribute("android:top"));
+        assertEquals("@dimen/kq_space_6", items.get(0).getAttribute("android:bottom"));
+        assertEquals("", items.get(0).getAttribute("android:left"));
+        assertEquals("", items.get(0).getAttribute("android:start"));
+        // An InsetDrawable would hand its insets to the field as padding, and the field would grow by them.
+        assertFalse(field.contains("<inset"));
+        assertFalse(field.contains("<padding"));
         assertEquals(1, count(field, "<solid android:color=\"?attr/kqFieldFill\" />"));
         assertEquals(1, count(field, "<corners android:radius=\"@dimen/kq_radius_composer\" />"));
         // KHANDAQ (redesign v2, W1): no ring of the action colour while focused, as the kit's field.
         assertEquals(0, count(field, "<stroke"));
         assertFalse(field.contains("state_focused"));
+
+        // Send: the round plate of the action colour, 6 in from each side of its 48 target, so 36 across.
+        final String send = PresenceInTitleTest.read(RES + "drawable/air_bg_composer_send.xml");
+        final Element plate = PresenceInTitleTest.xml(RES + "drawable/air_bg_composer_send.xml").getDocumentElement();
+        assertEquals("layer-list", plate.getTagName());
+        final List<Element> plateItems = children(plate);
+        assertEquals(1, plateItems.size());
+        assertEquals("@drawable/air_bg_accent_round", plateItems.get(0).getAttribute("android:drawable"));
+        for (final String side : new String[]{"top", "bottom", "left", "right"})
+        {
+            assertEquals(side, "@dimen/kq_space_6", plateItems.get(0).getAttribute("android:" + side));
+        }
+        assertFalse(send.contains("<inset"));
 
         final String button = PresenceInTitleTest.read(RES + "drawable/air_bg_composer_button.xml");
         assertFalse(button.contains("<inset"));
@@ -112,10 +164,12 @@ public class ComposerLookTest
     }
 
     @Test
-    public void the_microphone_and_send_stand_on_the_action_plate_and_the_emoji_glyph_is_the_kits()
+    public void the_microphone_is_bare_send_stands_on_the_action_plate_and_the_emoji_glyph_is_the_kits()
     {
         final String panel = ChatPinsTest.read(JAVA + "AirChatPanel.java");
-        assertTrue(ChatPinsTest.bare(panel).contains("staticfinalintMIC_SEND_PLATE=R.drawable.air_bg_accent_round;"));
+        assertTrue(ChatPinsTest.bare(panel).contains("staticfinalintMIC_PLATE=R.drawable.air_bg_composer_button;"));
+        assertTrue(ChatPinsTest.bare(panel).contains("staticfinalintSEND_PLATE=R.drawable.air_bg_composer_send;"));
+        assertFalse(panel.contains("MIC_SEND_PLATE"));
         final String send = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Drawable sendIcon(final Context context)"));
         assertTrue(send.contains("newLayerDrawable(newDrawable[]{arrow});"));
         // KHANDAQ (redesign v2, C04): the kit's paper plane of Android, mirrored right to left; the locked recording's
@@ -131,7 +185,10 @@ public class ComposerLookTest
         final String glyph = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Drawable emojiGlyph("));
         assertTrue(glyph.contains("panelOpen?R.drawable.kq_ic_keyboard:R.drawable.kq_ic_smile"));
         final String style = ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleComposer("));
-        assertTrue(style.contains("micSend.setBackgroundResource(MIC_SEND_PLATE);"));
+        // The plate as the button stands when the panel styles it, a draft's Send too; it turns with the glyph later.
+        assertTrue(style.contains("if(micSendinstanceofImageButton){"
+                                  + "ChatInputBarHelper.applyPlate((ImageButton)micSend);}"));
+        assertFalse(style.contains("micSend.setBackgroundResource("));
         // The glyphs are the kit's 22 (icon-composer), centred in their 48.
         assertEquals(22f, BubbleTokens.dimension("kq_size_icon_composer"), 0f);
         assertTrue(style.contains("finalintinset=(res.getDimensionPixelSize(R.dimen.kq_size_target_android)"
@@ -140,12 +197,33 @@ public class ComposerLookTest
                                   + "micSend}){if(buttoninstanceofImageView){((ImageView)button).setScaleType("
                                   + "ImageView.ScaleType.FIT_CENTER);button.setPaddingRelative(inset,inset,inset,"
                                   + "inset);}}"));
+        // The microphone of the recording bar stands on Send's plate.
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleVoiceBar("))
-                               .contains("send.setBackgroundResource(MIC_SEND_PLATE);"));
+                               .contains("send.setBackgroundResource(SEND_PLATE);"));
 
-        final String micTint = "micSend.setTag(R.id.air_mic_tint,AirGlyphButton.words(activity,R.color.kq_on_accent));";
-        assertTrue(ChatPinsTest.bare(panel).contains(micTint));
-        assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AirGroupPanel.java")).contains(micTint));
+        // Both conversations ask for the bare microphone in the paperclip's tint and for the plate that turns with
+        // the glyph.
+        final String micTint = "micSend.setTag(R.id.air_mic_tint,ContextCompat.getColorStateList(activity,"
+                               + "R.color.air_icon_button_tint));";
+        final String micPlate = "micSend.setTag(R.id.air_mic_plate,Boolean.TRUE);";
+        for (final String source : new String[]{panel, ChatPinsTest.read(JAVA + "AirGroupPanel.java")})
+        {
+            assertEquals(1, count(ChatPinsTest.bare(source), micTint));
+            assertEquals(1, count(ChatPinsTest.bare(source), micPlate));
+            assertFalse(ChatPinsTest.bare(source).contains("R.id.air_mic_tint,AirGlyphButton.words("));
+        }
+
+        // The plate turns where the glyph does: at a reset to the microphone, at once with animations off, and at the
+        // middle of the turn otherwise; only in the design's composer.
+        final String helper = ChatPinsTest.read(JAVA + "ChatInputBarHelper.java");
+        final String plate = ChatPinsTest.bare(ChatPinsTest.body(helper, "private static void applyPlate("));
+        assertTrue(plate.contains("if(Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate))){"
+                                  + "button.setBackgroundResource("
+                                  + "sendMode?AirChatPanel.SEND_PLATE:AirChatPanel.MIC_PLATE);}"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(helper, "static void resetMicSendIcon("))
+                               .contains("applyIconTint(micSendButton,false);applyPlate(micSendButton,false);"));
+        final String update = ChatPinsTest.bare(ChatPinsTest.body(helper, "static void updateMicSendIcon("));
+        assertEquals(2, count(update, "applyIconTint(button,showSend);applyPlate(button,showSend);"));
 
         for (final String name : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
@@ -160,7 +238,7 @@ public class ComposerLookTest
             assertFalse(name, activity.contains("air_bg_composer_button"));
         }
         assertEquals(3, count(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "MessageListActivity.java")),
-                              "ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);"));
+                              "ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_PLATE);"));
     }
 
     private static List<Element> children(final Element parent)

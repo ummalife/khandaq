@@ -19,6 +19,7 @@ import androidx.annotation.ColorInt;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 
@@ -213,7 +214,10 @@ final class AirGroupPanel
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
+        // KHANDAQ (task 42, compact composer): the microphone is a bare glyph as the paperclip is, and only Send
+        // takes the round plate of the action colour (ChatInputBarHelper.applyPlate).
+        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        micSend.setTag(R.id.air_mic_plate, Boolean.TRUE);
         if (replyBar != null)
         {
             replyBar.setTag(R.id.air_reply_style, Boolean.TRUE);

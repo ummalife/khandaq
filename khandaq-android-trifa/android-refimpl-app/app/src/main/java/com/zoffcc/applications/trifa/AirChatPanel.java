@@ -487,7 +487,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
+        // KHANDAQ (task 42, compact composer): the microphone is a bare glyph as the paperclip is, and only Send
+        // takes the round plate of the action colour (ChatInputBarHelper.applyPlate).
+        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        micSend.setTag(R.id.air_mic_plate, Boolean.TRUE);
         final View replyBar = activity.findViewById(R.id.chat_reply_preview_bar);
         if (replyBar != null)
         {
@@ -2510,13 +2513,21 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * KHANDAQ (redesign v2, C04): the plate of the button that records or sends, the round 48 of the action colour
-     * (kit `accent`), in the layouts and wherever the conversation puts the button back.
+     * KHANDAQ (task 42, compact composer, 22.12.2026): the microphone of the composer stands bare in its 48dp target,
+     * as the paperclip does: no plate at rest, the round press and the focus ring of the composer's buttons. Before
+     * task 42 it stood on the round 48 of the action colour, as Send did.
      */
-    static final int MIC_SEND_PLATE = R.drawable.air_bg_accent_round;
+    static final int MIC_PLATE = R.drawable.air_bg_composer_button;
 
     /**
-     * The send button's glyph, in the colour on the action plate (MIC_SEND_PLATE) it stands on, the size of the
+     * KHANDAQ (task 42, compact composer, 22.12.2026): Send in the composer and the microphone of the recording bar
+     * stand on the round plate of the action colour (kit `accent`, air_bg_accent_round), 36 across (size `control`)
+     * in the 48dp target.
+     */
+    static final int SEND_PLATE = R.drawable.air_bg_composer_send;
+
+    /**
+     * The send button's glyph, in the colour on the action plate (SEND_PLATE) it stands on, the size of the
      * microphone it replaces, in the middle of the button. KHANDAQ (redesign v2, C04): the kit's paper plane of
      * Android (send-horizontal; was the arrow up), pointing the way the words run: mirrored right to left, as the
      * preview's Send.
@@ -2622,7 +2633,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();
             ((com.vanniktech.emoji.EmojiEditText) field).setEmojiSize(Math.round(metrics.descent - metrics.ascent));
         }
-        micSend.setBackgroundResource(MIC_SEND_PLATE);
+        // KHANDAQ (task 42): the microphone bare, Send on the plate of the action colour, as the button stands now;
+        // ChatInputBarHelper changes the plate with the glyph from then on.
+        if (micSend instanceof ImageButton)
+        {
+            ChatInputBarHelper.applyPlate((ImageButton) micSend);
+        }
         final View emoji = activity.findViewById(R.id.insert_emoji);
         if (emoji != null)
         {
@@ -2685,7 +2701,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     /**
      * The recording bar: a still red dot, the time in ink, "Cancel" in the second ink, the microphone on the action
-     * plate as the composer's.
+     * plate as the composer's Send.
      */
     static void styleVoiceBar(final Activity activity, final ChatVoiceRecordingUiHelper helper)
     {
@@ -2744,10 +2760,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ImageButton send = activity.findViewById(R.id.voice_recording_send);
         if (send != null)
         {
-            // The round 48 of the action colour over the button it stands for (MIC_SEND_PLATE), as the composer's.
+            // The round plate of the action colour, 36 in the 48 target of the button it stands over (SEND_PLATE), as
+            // the composer's Send (task 42; the round 48 before it).
             final Resources res = activity.getResources();
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
-            send.setBackgroundResource(MIC_SEND_PLATE);
+            send.setBackgroundResource(SEND_PLATE);
             send.setImageResource(R.drawable.kq_ic_mic);
             send.setScaleType(ImageView.ScaleType.CENTER);
             send.setPadding(0, 0, 0, 0);

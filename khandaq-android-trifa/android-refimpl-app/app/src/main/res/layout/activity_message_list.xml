@@ -351,19 +351,20 @@
             <!-- KHANDAQ (redesign v2, C04): Cancel and Lock over the recording bar, outside the composer. -->
             <include layout="@layout/chat_voice_recording_hints" />
 
-            <!-- KHANDAQ (redesign v2, C04): the kit's composer, 10 in from the sides and the top, 2 over the hint:
-                 the paperclip, the write field 48 high (radius 20 on field-fill) with the emoji button inside at its
-                 end, and the microphone or send on the round plate of the action colour, 4 apart. Every button is
-                 its 48dp target, round. -->
+            <!-- KHANDAQ (redesign v2, C04): the kit's composer: the paperclip, the write field (radius 20 on
+                 field-fill) with the emoji button inside at its end, and the microphone or send. Every button is its
+                 48dp target, round.
+                 KHANDAQ (task 42, compact composer, 22.12.2026): one line is a bar 48 high, the row itself, 4 in from
+                 the sides; the field is drawn 36 high in its 48dp row (air_bg_composer_field), the targets stand right
+                 against it, the microphone is a bare glyph as the paperclip is, and only Send takes the round plate of
+                 the action colour, 36 across (AirChatPanel.SEND_PLATE, ChatInputBarHelper.applyPlate). -->
             <FrameLayout
                 android:id="@+id/emoji_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/air_bg_composer"
-                android:paddingStart="@dimen/kq_space_10"
-                android:paddingTop="@dimen/kq_space_10"
-                android:paddingEnd="@dimen/kq_space_10"
-                android:paddingBottom="@dimen/kq_space_2">
+                android:paddingStart="@dimen/kq_space_4"
+                android:paddingEnd="@dimen/kq_space_4">
 
                 <!-- KHANDAQ (inbox #20, 27.11): not baseline-aligned. None of the row's views has a baseline, and
                      to look for one the row measured the input field a second time at the width its text wants:
@@ -380,7 +381,6 @@
                         android:id="@+id/ml_button_01"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
-                        android:layout_marginEnd="@dimen/kq_space_4"
                         android:background="@drawable/air_bg_composer_button"
                         android:clickable="true"
                         android:contentDescription="@string/air_compose_attach"
@@ -396,7 +396,7 @@
                         android:addStatesFromChildren="true"
                         android:background="@drawable/air_bg_composer_field"
                         android:baselineAligned="false"
-                        android:gravity="center_vertical"
+                        android:gravity="bottom"
                         android:minHeight="@dimen/kq_size_target_android"
                         android:orientation="horizontal">
 
@@ -441,12 +441,11 @@
                         android:id="@+id/ml_button_recaudio"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
-                        android:layout_marginStart="@dimen/kq_space_4"
-                        android:background="@drawable/air_bg_accent_round"
+                        android:background="@drawable/air_bg_composer_button"
                         android:contentDescription="@string/circle_record_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="?attr/kqOnAccent" />
+                        app:tint="@color/air_icon_button_tint" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />
@@ -459,7 +458,7 @@
                 android:layout_height="wrap_content"
                 android:background="?attr/kqSurface"
                 android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_control_small"
+                android:minHeight="@dimen/kq_space_24"
                 android:orientation="horizontal"
                 android:paddingStart="@dimen/kq_space_16"
                 android:paddingEnd="@dimen/kq_space_16"

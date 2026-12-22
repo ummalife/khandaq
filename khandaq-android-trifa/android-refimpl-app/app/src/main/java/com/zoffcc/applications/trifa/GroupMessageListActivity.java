@@ -920,7 +920,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // KHANDAQ (18.08): one design across platforms: the attachment menu opens from the button at the start
         // of the input bar, on iOS as here; nothing was removed.
         // KHANDAQ (redesign v2, C04): the kit's paperclip, tinted by the button; the send button is the arrow on the
-        // round plate of the action colour (AirChatPanel.MIC_SEND_PLATE), and the microphone is the design system's.
+        // round plate of the action colour (AirChatPanel.SEND_PLATE), and the microphone is the design system's,
+        // bare as the paperclip (task 42, AirChatPanel.MIC_PLATE).
         final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_paperclip);
         final Drawable send_message_icon = AirChatPanel.sendIcon(this);
         final Drawable mic_icon = AirChatPanel.micIcon(this);

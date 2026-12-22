@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Боргирӣ ҳангоми пӯшидани Khandaq қатъ шуд.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s дар шабака нест. Вақте ки ӯ баргардад, онро боз боргирӣ кунед.</string>
     <string name="air_file_stopped_silence_format">Дар давоми як дақиқа аз %1$s чизе наомад.</string>
+    <string name="air_file_video_downloaded">Видео боргирӣ шуд</string>
     <string name="air_file_send_title">Файл фиристода шавад?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

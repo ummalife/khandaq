@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Daxistin gava Khandaq hate girtin rawestiya.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ne serhêl e. Gava vegere, wê dîsa daxînin.</string>
     <string name="air_file_stopped_silence_format">Deqîqeyekê tiştek ji %1$s nehat.</string>
+    <string name="air_file_video_downloaded">Vîdyo hate daxistin</string>
     <string name="air_file_send_title">Pelê bişînin?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

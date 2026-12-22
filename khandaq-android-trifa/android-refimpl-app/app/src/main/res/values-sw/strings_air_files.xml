@@ -34,6 +34,7 @@
     <string name="air_file_stopped_app_closed">Upakuaji ulisimama Khandaq ilipofungwa.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s yuko nje ya mtandao. Ipakue tena atakaporudi.</string>
     <string name="air_file_stopped_silence_format">Hakuna kilichofika kutoka kwa %1$s kwa dakika moja.</string>
+    <string name="air_file_video_downloaded">Video imepakuliwa</string>
     <string name="air_file_send_title">Ungependa kutuma faili?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>
     <string name="air_voice_speed_format">%1$sx</string>

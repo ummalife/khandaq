@@ -774,6 +774,9 @@ public class GroupMessageListFragment extends Fragment
         {
             badge_jumps.leaving();
         }
+        // KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a video asked for that comes while the chat
+        // is away is not said to TalkBack once it is back (TheirVideosAskedFor).
+        TheirVideosAskedFor.away();
 
         global_showing_anygroupview = false;
         MainActivity.group_message_list_fragment = null;

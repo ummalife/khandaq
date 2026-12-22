@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ریکارڈنگ روکو";
 
 "voice_recording_resume" = "ریکارڈنگ جاری رکھو";
+
 "voice_recording_lock" = "لاک کرو";
 
 "voice_recording_slide_hint" = "‹ رد کرو   ⌃ لاک کرو";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "آواز سنیہے";
 
 "attachments_empty" = "اجے ایتھے کجھ نہیں";
+
 "chat_gallery_tab_media" = "تصویراں تے ویڈیوز";
+
 "chat_gallery_tab_voice" = "آواز سنیہے";
+
 "chat_gallery_read_failed" = "اٹیچمنٹاں پڑھیاں نہیں جا سکیاں۔";
+
 "chat_gallery_show_in_chat" = "چیٹ وچ وکھاؤ";
 
 "attachments_not_downloaded" = "ایہہ فائل اجے ڈاؤن لوڈ نہیں ہوئی۔";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "فیر آن لائن";
 
 "air_filter_all" = "ساریاں";
+
 "air_filter_online" = "آن لائن";
 
 "air_filter_requests" = "درخواستاں";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "رستے وچ";
 
 "air_section_live" = "ہݨ آن لائن";
-
 
 "air_section_saved" = "صرف تہاڈے لئی";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "اجے کوئی پسندیدہ نہیں";
 
 "air_empty_no_favorites_body" = "کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔";
+
 "air_empty_no_online_title" = "کوئی آن لائن نہیں";
+
 "air_empty_no_online_body" = "رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔";
 
 "air_empty_show_all" = "ساریاں چیٹاں وکھاؤ";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d بائٹ باقی";
 
 "air_compose_bytes_over" = "حد توں %d بائٹ ودھ";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "ایہہ نوٹ صرف ایس ڈیوائس اُتے رہندا اے";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "تسیں ودھ توں ودھ %d چیٹاں پن کر سکدے او";
 
 "air_pinned_a11y" = "پن کیتی ہوئی";
+
 "air_row_muted" = "اطلاعاں بند";
 
 "air_presence_away_days" = "%d دناں توں آف لائن";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "ایس چیٹ دی ہسٹری صاف کرو؟";
 
 "air_dossier_clear_history_message" = "سنیہے تے اوہناں دیاں فائلاں صرف ایس ڈیوائس توں ہٹدیاں نیں؛ دوجے بندے کول اوہناں دیاں رہندیاں نیں۔";
+
 "air_dossier_page_title" = "رابطے دا پروفائل";
 
 "air_group_settings" = "گروپ دیاں سیٹنگاں";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "ایس گروپ وچ کنجی";
 
 "air_group_member_key_note" = "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے: ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔";
+
 "air_group_member_kept_link" = "ایہہ ممبر تہاڈے کسے رابطے نال جُڑیا ہویا سی۔ جدوں اوہ رابطہ نویں Khandaq وچ ایہدی تصدیق کرے گا تاں جوڑ واپس آ جاوے گا۔";
 
 "air_group_contact_accept_message_format" = "میں گروپ “%@” والی تہاڈی درخواست قبول کر لئی";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "ایس ناں دا کوئی رابطہ نہیں";
 
 "air_invite_search" = "رابطہ لبھو";
+
 "air_contacts_search" = "لبھو";
 
 "air_new_group_title" = "نواں گروپ";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) بہت وڈی اے: فائل %3$@ تک ہو سکدی اے۔";
 
 "air_file_too_large_unnamed_format" = "فائل بہت وڈی اے: فائل %@ تک ہو سکدی اے۔";
+
 "air_file_their_limit_format" = "اوہناں دا Khandaq %@ تک دیاں فائلاں لیندا اے۔";
+
 "air_file_no_space_format" = "تھاں کافی نہیں: %1$@ نوں %2$@ لوڑیندی اے، %3$@ خالی اے۔";
+
 "air_file_keep_open" = "جدوں تک فائل نہیں جاندی، Khandaq کھلا رکھو";
 
 "air_video_not_small_enough_format" = "ویڈیو %@ توں چھوٹی نہیں ہو سکی۔ کوئی چھوٹی ویڈیو گھلو۔";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "جاݨ والی کال";
 
 "air_calls_empty" = "اجے کوئی کال نہیں";
+
 "air_call_new" = "نویں کال";
 
 "air_call_ended" = "کال مک گئی";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "ویڈیو نال";
 
 "air_call_end" = "مکاؤ";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "چھوٹا کرو";
+
 "air_group_video_stop_name" = "گروپ ویڈیو روکو";
+
 "air_group_video_next" = "اگلی ویڈیو";
 
 "air_call_mic" = "مائیکروفون";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "عام";
 
 "air_settings_notify_level_note" = "“بغیر لکھت” دسدا اے کس نے لکھیا تے لفظ نہیں وکھاندا۔ “گھلݨ والے دے ناں بغیر” لفظ وکھاندا اے پر ناں، گروپ یا تصویر نہیں، بھاویں لفظ آپ وی دس سکدے نیں کہ کس نے لکھے۔ “بند” ایس پروفائل لئی کجھ نہیں وکھاندا۔";
-
 
 "air_settings_chat_sounds" = "چیٹ وچ آوازاں";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "تہاڈی ID تیار اے";
 
 "air_first_id_body" = "اپݨی ID اوہناں لوکاں نوں گھلو جنہاں نوں تسیں لکھݨا چاہندے او، یا اوہناں نوں QR کوڈ وکھاؤ۔";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "سانجھا کرو";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "جیہڑیاں فائلاں اجے ایس ڈیوائس اُتے نہیں، اوہ اگے نہیں گھلیاں جا سکدیاں";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "“سانبھے سنیہے” وچ سانبھو";
 
 "air_msg_saved_to_saved" = "“سانبھے سنیہے” وچ سانبھیا گیا";
+
 "air_file_save" = "فون اُتے سانبھو";
+
 "air_file_export_title" = "فون اُتے کاپی سانبھو؟";
+
 "air_file_export_message" = "کاپی Khandaq توں باہر رکھی جاندی اے تے انکرپٹ نہیں ہوندی۔";
+
 "air_file_export_action" = "سانبھو";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "ایتھے تہاڈا اصل ٹائمر لاگو اے: %@۔ ایس گروپ وچ تہاڈے سنیہے گھلݨ توں اینے ویلے بعد مٹ جاندے نیں۔";
 
-"air_autodelete_days" = "%d دن";
-
-"air_autodelete_hours" = "%d گھنٹے";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d منٹ";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d گھنٹے";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d دن";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d ہفتے";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d مہینے";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d سنیہے پہلاں ای آپوں آپ مٹ چکے سن۔";
-
-"air_autodelete_weeks" = "%d ہفتے";

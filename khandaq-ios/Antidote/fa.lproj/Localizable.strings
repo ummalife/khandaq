@@ -85,6 +85,7 @@
 "voice_recording_pause" = "توقف موقت ضبط";
 
 "voice_recording_resume" = "ادامهٔ ضبط";
+
 "voice_recording_lock" = "قفل کردن";
 
 "voice_recording_slide_hint" = "‹ لغو   ⌃ قفل";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "صوتی";
 
 "attachments_empty" = "هنوز چیزی اینجا نیست";
+
 "chat_gallery_tab_media" = "عکس‌ها و ویدیوها";
+
 "chat_gallery_tab_voice" = "پیام‌های صوتی";
+
 "chat_gallery_read_failed" = "پیوست‌ها خوانده نشدند.";
+
 "chat_gallery_show_in_chat" = "نمایش در گفت‌وگو";
 
 "attachments_not_downloaded" = "این فایل هنوز دانلود نشده است.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "دوباره آنلاین";
 
 "air_filter_all" = "همه";
+
 "air_filter_online" = "آنلاین";
 
 "air_filter_requests" = "درخواست‌ها";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "در راه";
 
 "air_section_live" = "اکنون آنلاین";
-
 
 "air_section_saved" = "فقط برای شما";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "هنوز برگزیده‌ای نیست";
 
 "air_empty_no_favorites_body" = "گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.";
+
 "air_empty_no_online_title" = "هیچ‌کس آنلاین نیست";
+
 "air_empty_no_online_body" = "مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.";
 
 "air_empty_show_all" = "نمایش همهٔ گفت‌وگوها";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d بایت باقی مانده";
 
 "air_compose_bytes_over" = "%d بایت بیش از حد مجاز";
+
 "air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "یادداشت فقط روی این دستگاه می‌ماند";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "حداکثر %d گفت‌وگو را می‌توانید سنجاق کنید";
 
 "air_pinned_a11y" = "سنجاق‌شده";
+
 "air_row_muted" = "بی‌صدا";
 
 "air_presence_away_days" = "آفلاین از %d روز پیش";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "تاریخچهٔ این گفت‌وگو پاک شود؟";
 
 "air_dossier_clear_history_message" = "پیام‌ها و فایل‌هایشان فقط از این دستگاه حذف می‌شوند؛ طرف مقابل نسخهٔ خودش را نگه می‌دارد.";
+
 "air_dossier_page_title" = "پروفایل مخاطب";
 
 "air_group_settings" = "تنظیمات گروه";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "کلید در این گروه";
 
 "air_group_member_key_note" = "این کلید فقط در این گروه متعلق به اوست: او را به مخاطبان اضافه نمی‌کند. از «افزودن به مخاطبان» استفاده کنید.";
+
 "air_group_member_kept_link" = "این عضو به یکی از مخاطبان شما پیوند داشت. وقتی آن مخاطب آن را در Khandaq به‌روز تأیید کند، پیوند برمی‌گردد.";
 
 "air_group_contact_accept_message_format" = "درخواست شما را از گروه «%@» پذیرفتم";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "مخاطبی با این نام نیست";
 
 "air_invite_search" = "یافتن مخاطب";
+
 "air_contacts_search" = "جست‌وجو";
 
 "air_new_group_title" = "گروه جدید";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) خیلی بزرگ است: حجم فایل حداکثر می‌تواند %3$@ باشد.";
 
 "air_file_too_large_unnamed_format" = "فایل خیلی بزرگ است: حجم فایل حداکثر می‌تواند %@ باشد.";
+
 "air_file_their_limit_format" = "Khandaq او فایل‌ها را تا %@ می‌پذیرد.";
+
 "air_file_no_space_format" = "فضای کافی نیست: %1$@ به %2$@ نیاز دارد، %3$@ آزاد است.";
+
 "air_file_keep_open" = "تا ارسال فایل، Khandaq را باز نگه دارید";
 
 "air_video_not_small_enough_format" = "کوچک‌تر کردن ویدیو به کمتر از %@ ممکن نشد. ویدیوی کوتاه‌تری بفرستید.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "تماس خروجی";
 
 "air_calls_empty" = "هنوز تماسی نیست";
+
 "air_call_new" = "تماس جدید";
 
 "air_call_ended" = "تماس پایان یافت";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "با ویدیو";
 
 "air_call_end" = "پایان";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "کوچک کردن";
+
 "air_group_video_stop_name" = "توقف ویدیوی گروهی";
+
 "air_group_video_next" = "ویدیوی بعدی";
 
 "air_call_mic" = "میکروفون";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "عادی";
 
 "air_settings_notify_level_note" = "«بدون متن» نام فرستنده را نشان می‌دهد و متن را نه. «بدون نام فرستنده» متن را بدون نام، گروه یا عکس نشان می‌دهد، هرچند خود متن ممکن است نشان دهد چه کسی آن را نوشته است. «خاموش» برای این پروفایل چیزی نشان نمی‌دهد.";
-
 
 "air_settings_chat_sounds" = "صداهای گفت‌وگو";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID شما آماده است";
 
 "air_first_id_body" = "ID خود را برای کسانی که می‌خواهید با آن‌ها گفت‌وگو کنید بفرستید، یا کد QR را به آن‌ها نشان دهید.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "اشتراک‌گذاری";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "فایل‌هایی که هنوز روی این دستگاه نیستند قابل بازارسال نیستند";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "ذخیره در «پیام‌های ذخیره‌شده»";
 
 "air_msg_saved_to_saved" = "در «پیام‌های ذخیره‌شده» ذخیره شد";
+
 "air_file_save" = "ذخیره در گوشی";
+
 "air_file_export_title" = "یک نسخه در گوشی ذخیره شود؟";
+
 "air_file_export_message" = "این نسخه بیرون از Khandaq نگه داشته می‌شود و رمزگذاری نشده است.";
+
 "air_file_export_action" = "ذخیره";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "زمان‌سنج پیش‌فرض شما اینجا اعمال می‌شود: پیام‌های شما در این گروه %@ پس از ارسال حذف می‌شوند.";
 
-"air_autodelete_days" = "%d روز";
-
-"air_autodelete_hours" = "%d ساعت";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d دقیقه";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d ساعت";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d روز";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d هفته";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d ماه";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d پیام پیش‌تر به‌طور خودکار حذف شده بود.";
-
-"air_autodelete_weeks" = "%d هفته";

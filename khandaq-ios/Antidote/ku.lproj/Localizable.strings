@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Tomarkirinê rawestînin";
 
 "voice_recording_resume" = "Tomarkirinê bidomînin";
+
 "voice_recording_lock" = "Kilît bike";
 
 "voice_recording_slide_hint" = "‹ betal   ⌃ kilît";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Dengî";
 
 "attachments_empty" = "Li vir hîn tiştek tune";
+
 "chat_gallery_tab_media" = "Wêne û vîdyo";
+
 "chat_gallery_tab_voice" = "Peyamên dengî";
+
 "chat_gallery_read_failed" = "Pêvek nehatin xwendin.";
+
 "chat_gallery_show_in_chat" = "Di sohbetê de nîşan bidin";
 
 "attachments_not_downloaded" = "Ev pel hîn nehatiye daxistin.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Dîsa serhêl";
 
 "air_filter_all" = "Hemû";
+
 "air_filter_online" = "Serhêl";
 
 "air_filter_requests" = "Daxwaz";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Di rê de";
 
 "air_section_live" = "Niha serhêl";
-
 
 "air_section_saved" = "Tenê ji bo we";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Hîn bijare tune";
 
 "air_empty_no_favorites_body" = "Sohbetekê di menûya wê de nîşan bikin û ew ê li vir be.";
+
 "air_empty_no_online_title" = "Kes serhêl tune";
+
 "air_empty_no_online_body" = "Têkilî dema ku serhêl in li vir xuya dibin.";
 
 "air_empty_show_all" = "Hemû sohbetan nîşan bidin";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d bayt man";
 
 "air_compose_bytes_over" = "%d bayt ji sînor zêdetir in";
+
 "air_compose_emoji" = "Emojî";
 
 "air_compose_hint_saved" = "Têbînî tenê li ser vê amûrê dimîne";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "Hûn dikarin heta %d sohbetan bizeliqînin";
 
 "air_pinned_a11y" = "Zeliqandî";
+
 "air_row_muted" = "bêdeng";
 
 "air_presence_away_days" = "%d roj e ne serhêl e";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "Dîroka vê sohbetê paqij bikin?";
 
 "air_dossier_clear_history_message" = "Peyam û pelên wan tenê ji vê amûrê tên rakirin; yên kesê din li ba wî dimînin.";
+
 "air_dossier_page_title" = "Profîla têkiliyê";
 
 "air_group_settings" = "Mîhengên komê";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "Kilîl di vê komê de";
 
 "air_group_member_key_note" = "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.";
+
 "air_group_member_kept_link" = "Ev endam bi yek ji têkiliyên we ve girêdayî bû. Girêdan dê vegere gava ew têkilî wê bi guhertoyeke nû ya Khandaq piştrast bike.";
 
 "air_group_contact_accept_message_format" = "Min daxwaza we ya ji koma «%@» qebûl kir";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "Têkiliyeke bi vî navî tune";
 
 "air_invite_search" = "Têkiliyekê bibînin";
+
 "air_contacts_search" = "Lêgerîn";
 
 "air_new_group_title" = "Koma nû";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) pir mezin e: pelek dikare heta %3$@ be.";
 
 "air_file_too_large_unnamed_format" = "Pel pir mezin e: pelek dikare heta %@ be.";
+
 "air_file_their_limit_format" = "Sepana Khandaq a wan pelan heta %@ digire.";
+
 "air_file_no_space_format" = "Cih têr nake: %1$@ %2$@ dixwaze, %3$@ vala ye.";
+
 "air_file_keep_open" = "Heta ku pel bê şandin Khandaq vekirî bihêlin";
 
 "air_video_not_small_enough_format" = "Vîdyo ji %@ biçûktir nehat kirin. Yeke kurttir bişînin.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "Banga derketî";
 
 "air_calls_empty" = "Hîn bang tune";
+
 "air_call_new" = "Banga nû";
 
 "air_call_ended" = "Bang qediya";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "Bi vîdyoyê";
 
 "air_call_end" = "Biqedînin";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Biçûk bike";
+
 "air_group_video_stop_name" = "Vîdyoya komê bisekinînin";
+
 "air_group_video_next" = "Vîdyoya din";
 
 "air_call_mic" = "Mîkrofon";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "Asayî";
 
 "air_settings_notify_level_note" = "«Bê nivîs» nîşan dide kê nivîsiye û peyvan vedişêre. «Bê navê şander» peyvan bê nav, kom an wêne nîşan dide, lê dibe ku peyv bi xwe bibêjin kê ew nivîsîne. «Girtî» ji bo vê profîlê tiştekî nîşan nade.";
-
 
 "air_settings_chat_sounds" = "Dengên di sohbetê de";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID-ya we amade ye";
 
 "air_first_id_body" = "ID-ya xwe ji kesên ku hûn dixwazin ji wan re binivîsin re bişînin, an koda QR nîşanî wan bidin.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Parve bikin";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "Pelên ku hîn li ser vê amûrê nînin nayên pêşve şandin";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Di «Peyamên tomarkirî» de tomar bike";
 
 "air_msg_saved_to_saved" = "Di «Peyamên tomarkirî» de hate tomarkirin";
+
 "air_file_save" = "Li telefonê tomar bikin";
+
 "air_file_export_title" = "Kopiyekê li telefonê tomar bikin?";
+
 "air_file_export_message" = "Kopî li derveyî Khandaq tê hilanîn û ne şîfrekirî ye.";
+
 "air_file_export_action" = "Tomar bikin";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Li vir demjimêra we ya jixweber derbas dibe: %@. Peyamên we di vê komê de piştî şandinê bi qasî vê demê têne jêbirin.";
 
-"air_autodelete_days" = "%d roj";
-
-"air_autodelete_hours" = "%d saet";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d deqîqe";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d saet";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d roj";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d hefte";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d meh";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d peyam berê bi xweber hatibûn jêbirin.";
-
-"air_autodelete_weeks" = "%d hefte";

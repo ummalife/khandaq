@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Jeda rakaman";
 
 "voice_recording_resume" = "Sambung rakaman";
+
 "voice_recording_lock" = "Kunci";
 
 "voice_recording_slide_hint" = "‹ batal   ⌃ kunci";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Suara";
 
 "attachments_empty" = "Belum ada apa-apa di sini";
+
 "chat_gallery_tab_media" = "Foto dan video";
+
 "chat_gallery_tab_voice" = "Mesej suara";
+
 "chat_gallery_read_failed" = "Lampiran tidak dapat dibaca.";
+
 "chat_gallery_show_in_chat" = "Tunjukkan dalam sembang";
 
 "attachments_not_downloaded" = "Fail ini belum dimuat turun.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Kembali dalam talian";
 
 "air_filter_all" = "Semua";
+
 "air_filter_online" = "Dalam talian";
 
 "air_filter_requests" = "Permintaan";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Dalam perjalanan";
 
 "air_section_live" = "Dalam talian sekarang";
-
 
 "air_section_saved" = "Khas untuk anda";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Belum ada kegemaran";
 
 "air_empty_no_favorites_body" = "Tandai sembang dalam menunya dan ia akan berada di sini.";
+
 "air_empty_no_online_title" = "Tiada sesiapa dalam talian";
+
 "air_empty_no_online_body" = "Kenalan dipaparkan di sini semasa mereka dalam talian.";
 
 "air_empty_show_all" = "Tunjukkan semua sembang";
@@ -1438,6 +1445,7 @@
 "air_compose_bytes_left" = "%d bait lagi";
 
 "air_compose_bytes_over" = "%d bait melebihi had";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Nota ini kekal pada peranti ini sahaja";
@@ -1523,6 +1531,7 @@
 "air_pin_limit" = "Anda boleh menyemat sehingga %d sembang";
 
 "air_pinned_a11y" = "Disemat";
+
 "air_row_muted" = "disenyapkan";
 
 "air_presence_away_days" = "luar talian selama %d hari";
@@ -1862,6 +1871,7 @@
 "air_dossier_clear_history_title" = "Kosongkan sejarah sembang ini?";
 
 "air_dossier_clear_history_message" = "Mesej dan failnya dialih keluar daripada peranti ini sahaja; orang itu mengekalkan salinan mereka.";
+
 "air_dossier_page_title" = "Profil kenalan";
 
 "air_group_settings" = "Tetapan kumpulan";
@@ -1893,6 +1903,7 @@
 "air_group_member_key_title" = "Kunci dalam kumpulan ini";
 
 "air_group_member_key_note" = "Kunci ini milik mereka dalam kumpulan ini sahaja: ia tidak menambah mereka sebagai kenalan. Gunakan “Tambah ke kenalan”.";
+
 "air_group_member_kept_link" = "Ahli ini pernah dipautkan dengan salah seorang kenalan anda. Pautan akan kembali apabila kenalan itu mengesahkannya dalam Khandaq versi terkini.";
 
 "air_group_contact_accept_message_format" = "Saya telah menerima permintaan anda daripada kumpulan “%@”";
@@ -2004,6 +2015,7 @@
 "air_invite_nobody_found" = "Tiada kenalan dengan nama itu";
 
 "air_invite_search" = "Cari kenalan";
+
 "air_contacts_search" = "Cari";
 
 "air_new_group_title" = "Kumpulan baharu";
@@ -2135,8 +2147,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) terlalu besar: saiz fail maksimum ialah %3$@.";
 
 "air_file_too_large_unnamed_format" = "Fail terlalu besar: saiz fail maksimum ialah %@.";
+
 "air_file_their_limit_format" = "Khandaq mereka menerima fail sehingga %@.";
+
 "air_file_no_space_format" = "Ruang tidak mencukupi: %1$@ memerlukan %2$@, %3$@ kosong.";
+
 "air_file_keep_open" = "Biarkan Khandaq terbuka sehingga fail dihantar";
 
 "air_video_not_small_enough_format" = "Video tidak dapat dikecilkan di bawah %@. Hantar video yang lebih pendek.";
@@ -2213,6 +2228,7 @@
 "air_call_outgoing" = "Panggilan keluar";
 
 "air_calls_empty" = "Belum ada panggilan";
+
 "air_call_new" = "Panggilan baharu";
 
 "air_call_ended" = "Panggilan tamat";
@@ -2230,8 +2246,12 @@
 "air_call_answer_video" = "Dengan video";
 
 "air_call_end" = "Tamatkan";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Kecilkan";
+
 "air_group_video_stop_name" = "Hentikan video kumpulan";
+
 "air_group_video_next" = "Video seterusnya";
 
 "air_call_mic" = "Mikrofon";
@@ -2476,7 +2496,6 @@
 "air_notify_level_normal" = "Biasa";
 
 "air_settings_notify_level_note" = "“Tanpa teks” menamakan penulis tetapi menyembunyikan kandungan. “Tanpa nama penghantar” memaparkan kandungan tanpa nama, kumpulan atau foto, walaupun kandungan itu sendiri mungkin mendedahkan siapa penulisnya. “Mati” tidak memaparkan apa-apa untuk profil ini.";
-
 
 "air_settings_chat_sounds" = "Bunyi dalam sembang";
 
@@ -2814,6 +2833,7 @@
 "air_first_id_title" = "ID anda sudah sedia";
 
 "air_first_id_body" = "Hantar ID anda kepada orang yang anda ingin hubungi, atau tunjukkan kod QR kepada mereka.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Kongsi";
@@ -3263,12 +3283,17 @@
 
 "air_forward_files_away" = "Fail yang belum ada pada peranti ini tidak boleh dimajukan";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Simpan ke Mesej Disimpan";
 
 "air_msg_saved_to_saved" = "Disimpan ke Mesej Disimpan";
+
 "air_file_save" = "Simpan ke telefon";
+
 "air_file_export_title" = "Simpan salinan ke telefon?";
+
 "air_file_export_message" = "Salinan disimpan di luar Khandaq dan tidak disulitkan.";
+
 "air_file_export_action" = "Simpan";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3678,14 +3703,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Pemasa lalai Anda terpakai di sini: mesej Anda dalam kumpulan ini dipadam %@ selepas dihantar.";
 
-"air_autodelete_days" = "%d hari";
-
-"air_autodelete_hours" = "%d jam";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d minit";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d jam";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d hari";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d minggu";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d bulan";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d mesej telah pun dipadam secara automatik.";
-
-"air_autodelete_weeks" = "%d minggu";

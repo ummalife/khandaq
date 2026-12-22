@@ -9467,23 +9467,28 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         }
     }
 
-    /// KHANDAQ (redesign v2, C03 Select, client only; Android's action mode): the bar of a person's chat counts the
-    /// messages picked between Forward and Delete, in the words of the list's Select, with the glyphs of the message menu
-    /// and Delete in danger, on the surface with a hairline as the composer it covers. Forward and Delete wait for a
-    /// message, and taking back the last one picked ends Select, as in the list (CNT-07) and on Android.
+    /// KHANDAQ (redesign v2, C03 Select, client only; Android's bar): the bar of a person's chat counts the messages
+    /// picked between Forward and Copy at its start and Delete at its end, in the words of the list's Select, with the
+    /// glyphs of the message menu and Delete in danger, on the surface with a hairline as the composer it covers. Its
+    /// buttons wait for a message, and taking back the last one picked ends Select, as in the list (CNT-07) and on
+    /// Android.
     func testTheSelectBarCountsThePickedAndTheLastTakenBackEndsSelect() throws {
         let screen = try personChat(words: ["Salam", "The lesson is at nine"])
         let table = try logTable(of: screen)
         let bar = try XCTUnwrap(screen.editMessagesToolbar)
         let items = bar.items ?? []
-        XCTAssertEqual(items.count, 5)
+        XCTAssertEqual(items.count, 7)
         XCTAssertTrue(items.first === bar.forwardItem && items.last === bar.deleteItem, "Forward and Delete are not at the ends")
-        XCTAssertTrue(items.dropFirst(2).first?.customView === bar.countLabel, "the count is not between them")
+        XCTAssertTrue(items.dropFirst().first === bar.copyItem && bar.copyItem.customView === bar.copyButton, "no Copy after Forward")
+        XCTAssertTrue(items.dropFirst(3).first?.customView === bar.countLabel, "the count is not between them")
         XCTAssertEqual(bar.forwardItem.tintColor, KQColor.ink)
+        XCTAssertEqual(bar.copyButton.tintColor, KQColor.ink)
+        XCTAssertEqual(bar.copyButton.actions(forTarget: screen, forControlEvent: .touchUpInside),
+                       [NSStringFromSelector(#selector(ChatPrivateController.editMessagesCopyButtonPressed))])
+        XCTAssertEqual(bar.copyButton.accessibilityLabel, String(localized: "group_messages_copy_action"))
+        XCTAssertEqual(bar.copyButton.accessibilityIdentifier, "chat.select.copy")
         XCTAssertEqual(bar.deleteItem.tintColor, KQColor.danger)
         XCTAssertEqual(bar.deleteItem.accessibilityIdentifier, "chat.select.delete")
-        XCTAssertNil(bar.copyItem, "a person's bar has Copy")
-        XCTAssertNil(bar.balanceItem)
         XCTAssertEqual(bar.forwardItem.image?.size, CGSize(width: KQSize.icon, height: KQSize.icon))
         XCTAssertEqual(bar.standardAppearance.backgroundColor?.resolvedColor(with: bar.traitCollection),
                        KQColor.surface.resolvedColor(with: bar.traitCollection))
@@ -9503,7 +9508,7 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.2)
         XCTAssertFalse(bar.isHidden)
         XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 1))
-        XCTAssertTrue(bar.forwardItem.isEnabled && bar.deleteItem.isEnabled)
+        XCTAssertTrue(bar.forwardItem.isEnabled && bar.copyButton.isEnabled && bar.deleteItem.isEnabled)
 
         let other = IndexPath(row: 1, section: 0)
         table.selectRow(at: other, animated: false, scrollPosition: .none)
@@ -9525,14 +9530,15 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         XCTAssertFalse(table.isEditing, "taking back the last message picked did not end Select")
         XCTAssertTrue(bar.isHidden)
         XCTAssertNil(bar.countLabel.text)
-        XCTAssertFalse(bar.forwardItem.isEnabled || bar.deleteItem.isEnabled, "Forward or Delete waits for nothing")
+        XCTAssertFalse(bar.forwardItem.isEnabled || bar.copyButton.isEnabled || bar.deleteItem.isEnabled,
+                       "a button waits for nothing")
     }
 
-    /// KHANDAQ (redesign v2, C06-group Select, client only; Android's action mode in a group): a group's bar is a
-    /// person's with Copy after Forward; a blank twin of Copy before Delete, a plain view that VoiceOver passes by,
-    /// keeps the count in the middle; the check of a row stands on the switch's colour. Forward, Copy and Delete wait
-    /// for a message, and taking back the last one picked ends Select.
-    func testAGroupsSelectBarIsAPersonsWithCopyAndTheLastTakenBackEndsSelect() throws {
+    /// KHANDAQ (redesign v2, C06-group Select, client only; Android's bar in a group): a group's bar is a person's:
+    /// Copy after Forward; a blank twin of Copy before Delete, a plain view that VoiceOver passes by, keeps the count in
+    /// the middle; the check of a row stands on the switch's colour. Forward, Copy and Delete wait for a message, and
+    /// taking back the last one picked ends Select.
+    func testAGroupsSelectBarIsAPersonsAndTheLastTakenBackEndsSelect() throws {
         let (chat, realmManager) = try group()
         try store("Bring the books", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 41)
         try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
@@ -9540,9 +9546,9 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         settle(for: 0.4)
         let table = try XCTUnwrap(screen.tableView)
         let bar = try XCTUnwrap(screen.editMessagesToolbar)
-        let copy = try XCTUnwrap(bar.copyButton, "a group's bar has no Copy")
-        let copyItem = try XCTUnwrap(bar.copyItem)
-        let balance = try XCTUnwrap(bar.balanceItem?.customView)
+        let copy = bar.copyButton
+        let copyItem = bar.copyItem
+        let balance = try XCTUnwrap(bar.balanceItem.customView)
         let items = bar.items ?? []
         XCTAssertEqual(items.count, 7)
         XCTAssertTrue(items.first === bar.forwardItem && items.dropFirst().first === copyItem,
@@ -9746,6 +9752,232 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         personScreen = screen
         settle(for: 0.4)
         return screen
+    }
+}
+
+/**
+ KHANDAQ (redesign v2, C03 Select; 21.12.2026): Copy of the Select bar in a chat with a person, which had none, and in a
+ group: the words of the messages picked, each on lines of its own, the oldest first whatever order they were picked in,
+ as on Android. A reply gives its own words; a photo and an album their caption; a file without one what it is; a call
+ gives nothing, and a choice with no words at all leaves the clipboard as it was.
+ */
+final class SelectCopyTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+    private var pasteboard: UIPasteboard!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        pasteboard = try XCTUnwrap(UIPasteboard(name: UIPasteboard.Name("khandaq.tests.select-copy.\(UUID().uuidString)"),
+                                                create: true))
+        pasteboard.string = "what was here"
+    }
+
+    override func tearDown() {
+        if let pasteboard = pasteboard {
+            UIPasteboard.remove(withName: pasteboard.name)
+        }
+        pasteboard = nil
+        closeGroupScreen()
+        super.tearDown()
+    }
+
+    func testAPersonsChatCopiesTheWordsOfThePickedTheOldestFirst() throws {
+        let world = try person()
+        let salam = try add(words("Salam"), at: 0, theirs: true, in: world)
+        var quote = MessageReplyHelper.ReplyMeta()
+        quote.senderName = "Amina"
+        quote.previewText = "Salam"
+        let reply = try add(words(MessageReplyHelper.encode(quote, bodyText: "At nine")), at: 20, in: world)
+        let photo = try add(file("photo.jpg"), at: 40, theirs: true, in: world)
+        _ = try add(words("The gate"), at: 41, theirs: true, in: world)
+        let voice = try add(file("voice_1A2B3C4D.file.m4a"), at: 60, in: world)
+        let captioned = try album("The garden", at: 80, in: world)
+        let plain = try album(nil, at: 100, in: world)
+        let call = try add(self.call(), at: 120, theirs: true, in: world)
+        let screen = try open(world)
+
+        try pick([plain, photo, call, salam, captioned, voice, reply], in: screen)
+        XCTAssertEqual(screen.pickedMessageIds.count, 7)
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string?.components(separatedBy: "\n"),
+                       ["Salam", "At nine", "The gate", MessageReplyHelper.previewText(for: voice) ?? "", "The garden",
+                        MediaAlbum.title(count: 2, videos: 0)])
+        XCTAssertFalse(try table(of: screen).isEditing, "Select stayed after Copy")
+        XCTAssertEqual(screen.pickedMessageIds, [])
+    }
+
+    func testAChoiceWithoutWordsLeavesTheClipboard() throws {
+        let world = try person()
+        let call = try add(self.call(), at: 0, theirs: true, in: world)
+        let screen = try open(world)
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string, "what was here", "nothing picked")
+        try pick([call], in: screen)
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string, "what was here")
+        XCTAssertFalse(try table(of: screen).isEditing, "Select stayed after Copy")
+    }
+
+    /// It took them in the order they were picked, and of a photo the word "Photo" whatever its caption. A mention is
+    /// copied as the message shows it, without the block that names the member's key.
+    func testAGroupCopiesTheWordsOfThePickedTheOldestFirst() throws {
+        let (chat, realmManager) = try group()
+        let named = GroupMentionHelper.block(for: [GroupMentionHelper.MentionEntry(pubkey: amina, handle: "Amina")])
+        let books = try store(named + "Bring the books, @Amina", at: lastRead - 60, in: chat, realmManager, peer: 8,
+                              messageId: 41)
+        let photo = try storePicture(of: amina, at: lastRead - 40, in: chat, realmManager)
+        try storeWords("The gate", of: amina, at: lastRead - 39, in: chat, realmManager)
+        let bare = try storePicture(of: bilal, at: lastRead - 20, in: chat, realmManager, peer: 8)
+        let six = try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.4)
+        screen.menuPasteboard = pasteboard
+
+        try pick([six, photo, books, bare], in: screen)
+        screen.editMessagesCopyButtonPressed()
+        XCTAssertEqual(pasteboard.string?.components(separatedBy: "\n"),
+                       ["Bring the books, @Amina", "The gate", MessageReplyHelper.previewText(for: bare) ?? "",
+                        "See you at six"])
+        XCTAssertFalse(pasteboard.string?.contains(GroupMentionHelper.mentionBlockPrefix) ?? true,
+                       "the block of a mention was copied")
+        XCTAssertFalse(try table(of: screen).isEditing)
+    }
+
+    // MARK: - Helpers
+
+    private struct World {
+        let realmManager: OCTRealmManager
+        let friend: OCTFriend
+        let chat: OCTChat
+    }
+
+    private func person() throws -> World {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("select-copy-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManager = try XCTUnwrap(appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "1A5A", count: 16)
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        return World(realmManager: realmManager, friend: friend,
+                     chat: try XCTUnwrap(realmManager.getOrCreateChat(with: friend)))
+    }
+
+    private func words(_ text: String, id: String? = nil) throws -> OCTMessageText {
+        let words = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        words.text = text
+        words.isDelivered = true
+        words.msgv3HashHex = id
+        return words
+    }
+
+    private func file(_ name: String, id: String? = nil) throws -> OCTMessageFile {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalFilePath = "Documents/select-copy/" + name
+        file.fileType = .ready
+        file.fileIdHex = id
+        return file
+    }
+
+    private func call() throws -> OCTMessageCall {
+        let call = try appClass("OCTMessageCall", as: OCTMessageCall.Type.self).init()
+        call.callEvent = .answered
+        call.callDuration = 60
+        return call
+    }
+
+    /// `body`, `second` seconds into the chat, of ours or of Amina's.
+    private func add(_ body: AnyObject, at second: TimeInterval, theirs: Bool = false, in world: World) throws -> OCTMessageAbstract {
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = world.chat.uniqueIdentifier
+        message.senderUniqueIdentifier = theirs ? world.friend.uniqueIdentifier : nil
+        message.dateInterval = lastRead - 600 + second
+        message.sortTimestamp = message.dateInterval
+        message.setValue(body, forKey: body is OCTMessageText ? "messageText" : body is OCTMessageFile ? "messageFile" : "messageCall")
+        world.realmManager.add(message)
+        return message
+    }
+
+    /// Two photos of one album of ours, with its caption or without; the item its entry stands at.
+    private func album(_ caption: String?, at second: TimeInterval, in world: World) throws -> OCTMessageAbstract {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: caption != nil))
+        let items = try plan.itemIds.enumerated().map { index, id in
+            try add(file("photo_\(index).jpg", id: id), at: second + TimeInterval(index), in: world)
+        }
+        if let caption = caption {
+            _ = try add(words(caption, id: plan.captionId), at: second + 2, in: world)
+        }
+        return items[0]
+    }
+
+    private func open(_ world: World) throws -> ChatPrivateController {
+        let realm: RLMRealm = world.realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietConversationDelegate()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                           chat: world.chat,
+                                           submanagerChats: chats,
+                                           submanagerObjects: objects,
+                                           submanagerFiles: files,
+                                           submanagerUser: user,
+                                           delegate: delegate)
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UINavigationController(rootViewController: screen)
+        window.isHidden = false
+        window.layoutIfNeeded()
+        self.window = window
+        settle(for: 0.6)
+        screen.menuPasteboard = pasteboard
+        return screen
+    }
+
+    private func table(of screen: UIViewController) throws -> UITableView {
+        func tables(in view: UIView) -> [UITableView] {
+            return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
+        }
+        return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    /// Select with the rows of `messages` marked in this order: a person's chat goes into it by Select in the menu of the
+    /// first, the rest are taps.
+    private func pick(_ messages: [OCTMessageAbstract], in screen: PortraitChatController & ChatSearchStepperHost) throws {
+        let table = try self.table(of: screen)
+        (screen as? ChatGroupController)?.toggleTableViewEditing(true, animated: false)
+        table.layoutIfNeeded()
+        for message in messages {
+            let row = try XCTUnwrap((0..<table.numberOfRows(inSection: 0)).first {
+                screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier == message.uniqueIdentifier
+            }, "the chat has no such entry")
+            let indexPath = IndexPath(row: row, section: 0)
+            if table.cellForRow(at: indexPath) == nil {
+                table.scrollToRow(at: indexPath, at: .middle, animated: false)
+                table.layoutIfNeeded()
+            }
+            if let person = screen as? ChatPrivateController, !table.isEditing {
+                person.chatMovableDateCellMorePressed(try XCTUnwrap(table.cellForRow(at: indexPath) as? ChatMovableDateCell))
+                settle(for: 0.2)
+                continue
+            }
+            table.selectRow(at: indexPath, animated: false, scrollPosition: .none)
+            table.delegate?.tableView?(table, didSelectRowAt: indexPath)
+        }
     }
 }
 

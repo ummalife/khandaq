@@ -915,6 +915,19 @@ final class KhandaqLink
         return refused != null ? refused : fail(CODE_NO_LINK);
     }
 
+    /**
+     * KHANDAQ (task 46): the key of the group whose link of today, its web or app form, {@link #findLink} finds in
+     * {@code text}; null when the link found is a person's, a legacy one (read where it always was), damaged or too
+     * new, or there is none.
+     */
+    @Nullable
+    static String groupKeyIn(@Nullable final String text)
+    {
+        final Result found = findLink(text);
+        return found.isGroup() && (FORM_WEB.equals(found.form) || FORM_SCHEME.equals(found.form)) ? found.groupKey
+                                                                                                    : null;
+    }
+
     // ---- route ----
 
     /** Where the app is when a link reaches it. */

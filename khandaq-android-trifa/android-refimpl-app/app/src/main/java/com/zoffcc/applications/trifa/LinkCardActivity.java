@@ -12,7 +12,6 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
-import androidx.lifecycle.Lifecycle;
 
 import com.zoffcc.applications.sorm.FriendList;
 
@@ -432,34 +431,12 @@ public final class LinkCardActivity extends AirScreenActivity
         @Override
         public void joinGroup(final String groupKey, final LinkCardModel.JoinDone done)
         {
-            // Android's join by key, as Air's group row does it: it waits for the node, so off the main thread.
-            final String[] failure = new String[1];
-            final LinkCardModel asked = model;
-            new Thread(() -> {
-                final boolean joined = HelperGroup.join_public_group_by_id(groupKey, null, false,
-                                                                           words -> failure[0] = words);
-                handler.post(() -> {
-                    if (destroyed)
-                    {
-                        return;
-                    }
-                    done.done(joined, joined ? null
-                                             : failure[0] != null ? failure[0]
-                                                                  : getString(R.string.air_invite_join_failed));
-                    if (model != asked)
-                    {
-                        // Another link took the card meanwhile: the group joined waits in the list.
-                        return;
-                    }
-                    if (joined && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED))
-                    {
-                        GroupListHolder.open_group_chat(LinkCardActivity.this, groupKey.toLowerCase(Locale.ROOT));
-                        finish();
-                        return;
-                    }
-                    render();
-                });
-            }, "link-join-group").start();
+            // KHANDAQ (task 46): as iOS's card, Join a group with the key in it: the password, when the founder set
+            // one, is asked there before anything is sent, and Join goes from there (docs/LINKS.md section 7,
+            // docs/GROUP-SETTINGS.md section 4).
+            done.done(false, null);
+            AirJoinGroupActivity.open(LinkCardActivity.this, groupKey);
+            finish();
         }
     };
 }

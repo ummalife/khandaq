@@ -1356,7 +1356,8 @@ enum AirHiddenMembers {
 }
 
 /// A group key as people pass it around (E15): 64 hex characters, bare, after "khandaq:group:" (the QR
-/// code of the dossier) or in a khandaq://group/ link, with spaces and line breaks anywhere.
+/// code of the dossier) or in a khandaq://group/ link, with spaces and line breaks anywhere; since task 46 in a
+/// group's link of today too (https://khandaq.org/g#..., khandaq://g/...).
 enum AirGroupKey {
     static let length = 64
     private static let prefixes = ["KHANDAQ:GROUP:", "KHANDAQ://GROUP/"]
@@ -1383,9 +1384,20 @@ enum AirGroupKey {
     static func command(_ raw: String) -> String? {
         let cleaned = clean(raw)
         guard cleaned.prefixed, cleaned.text.count == length, isHex(cleaned.text) else {
-            return nil
+            return linked(raw)
         }
         return cleaned.text
+    }
+
+    /// KHANDAQ (task 46): the key of the group whose link of today, its web or app form, `KhandaqLink.find` finds in
+    /// `raw` (docs/LINKS.md section 6); nil for a person's link, a legacy one (read above, as always), one damaged or too
+    /// new, or none.
+    static func linked(_ raw: String) -> String? {
+        guard case .link(let target) = KhandaqLink.find(raw), target.kind == "g",
+              target.form == .web || target.form == .scheme else {
+            return nil
+        }
+        return target.ident
     }
 }
 
@@ -1406,6 +1418,14 @@ enum AirGroupKeyVerdict: Equatable {
             return .empty
         }
         guard AirGroupKey.isHex(text) else {
+            // KHANDAQ (task 46): a link of today pasted whole (docs/LINKS.md section 6): a group's reads as its key, a
+            // person's says it is a person's.
+            if let key = AirGroupKey.linked(raw) {
+                return isMember(key) ? .member(key) : .ok(key)
+            }
+            if case .link(let target) = KhandaqLink.find(raw), target.kind == "u" {
+                return .personId
+            }
             return .notKey
         }
         if text.count == AirToxId.length {

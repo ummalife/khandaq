@@ -67,4 +67,29 @@ public class AirGroupKeyVerdictTest
         assertEquals(KEY, of(wide.toString()).joinKey());
         assertEquals("", AirGroupKeyVerdict.clean(null));
     }
+
+    /**
+     * KHANDAQ (task 46): a group's link of today, pasted whole into the field, reads as its key (docs/LINKS.md section
+     * 6): its web form with or without the name, its app form, the sentence it was shared in; a person's link says it
+     * is a person's; a damaged one is not a key. The links are build-g and build-g-name of tools/links.
+     */
+    @Test
+    public void links_of_today_read_as_the_group_s_key_or_say_a_person_s()
+    {
+        final String group = "C28CE59C13D3BCD9F8A398F570803A46F74901571C7F832AA3CF31101CFE6604";
+        final String web = "https://khandaq.org/g#1." + group + ".0KHQtdC80YzRjw.D9A2F0";
+        assertEquals(group, of(web).joinKey());
+        assertEquals(group, of("https://khandaq.org/g#1." + group + ".6ABFC3").joinKey());
+        assertEquals(group, of("khandaq://g/1." + group + ".0KHQtdC80YzRjw.D9A2F0").joinKey());
+        assertEquals(group, of("Join «Семья» on Khandaq: " + web + "\n").joinKey());
+        final AirGroupKeyVerdict member = AirGroupKeyVerdict.of(web, group::equals);
+        assertEquals(AirGroupKeyVerdict.Kind.MEMBER, member.kind);
+        assertEquals(group, member.key);
+        assertNull(member.joinKey());
+        assertEquals(AirGroupKeyVerdict.Kind.PERSON_ID,
+                     of("https://khandaq.org/u#1.112C80E4A4C4B233B013958343C1D6068127EF7D1ED4D1B5AA60E6A3035293080BADF00"
+                        + "DB16A.AE7226").kind);
+        assertEquals(AirGroupKeyVerdict.Kind.NOT_KEY, of("https://khandaq.org/g#1." + group + ".6ABFC4").kind);
+        assertEquals(AirGroupKeyVerdict.Kind.NOT_KEY, of("https://example.org/g#1." + group + ".6ABFC3").kind);
+    }
 }

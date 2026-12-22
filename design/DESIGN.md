@@ -1468,7 +1468,8 @@ what differs from iOS, or is particular to Android, is listed here.
   line of delivery) had no height left and no way to them. The reactions stay whole over the card, the full list of
   reactions is lower in such a room as well, and a phone turned with the menu open has it placed again by its message.
   Select (no mockup; iOS since 19.12.2026, ios-C03 and C06-group): in a chat with a person and in a group the bar of
-  the messages picked takes the place of the field and its look (`surface`, a hairline of `line` over it): Forward,
+  the messages picked takes the place of the field and its look (`surface`, no rule over it since task 42; a hairline
+  of `line` before it): Forward,
   Copy and Delete with the glyphs of the menu, Forward and Copy in `ink` and Delete in `danger`, and between them the
   count of the picked in the words of the list's Select (`label` 600, `ink`), which a blank twin of Copy before Delete
   keeps in the middle; a picked bubble has its selected fill and its row the check at the start edge on `switch-on`,

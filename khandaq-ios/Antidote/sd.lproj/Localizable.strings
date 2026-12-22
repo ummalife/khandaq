@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "بحال ڪريو";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "داخلا جا نوڊ";
+
+"air_own_nodes_value_built_in" = "ايپ جا";
+
+"air_own_nodes_value_yours_first" = "اوهان جا، پوءِ ايپ جا";
+
+"air_own_nodes_value_yours_only" = "صرف اوهان جا";
+
+"air_own_nodes_note" = "Khandaq ايپ جي نوڊن کان اڳ اوهان جي نوڊن (Tox جي bootstrap نوڊن) ذريعي Tox نيٽ ورڪ ۾ داخل ٿئي ٿو. داخل ٿيڻ کان پوءِ، جيئن Tox ۾ ٿئي ٿو، اهو ٻين نوڊن ۽ اوهان جي رابطن جي وچولن سان ڪنيڪٽ ٿئي ٿو.";
+
+"air_own_nodes_only_mine" = "صرف منهنجا نوڊ";
+
+"air_own_nodes_only_mine_line" = "Khandaq صرف اوهان جي نوڊن ذريعي نيٽ ورڪ ۾ داخل ٿئي ٿو، ڪڏهن به ايپ جي نوڊن ذريعي نه. جيڪڏهن اوهان جو ڪو به نوڊ جواب نه ڏئي ته Khandaq آف لائين رهي ٿو. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.";
+
+"air_own_nodes_add" = "نوڊ شامل ڪريو";
+
+"air_own_nodes_address" = "ايڊريس";
+
+"air_own_nodes_address_hint" = "IPv4، IPv6 يا نالو";
+
+"air_own_nodes_port" = "پورٽ";
+
+"air_own_nodes_key" = "عوامي ڪنجي";
+
+"air_own_nodes_key_hint" = "64 اکر، 0 کان 9 ۽ A کان F";
+
+"air_own_nodes_tcp_port" = "TCP پورٽ";
+
+"air_own_nodes_tcp_port_hint" = "خالي: ساڳيو پورٽ";
+
+"air_own_nodes_bad_address" = "IP ايڊريس يا نالو لکو، جھڙوڪ 203.0.113.5 يا node.example.org.";
+
+"air_own_nodes_address_name" = "پنهنجي پراڪسي سان IP ايڊريس لکو: نالي جي ڳولا پراڪسي کان ٻاهر ٿيندي.";
+
+"air_own_nodes_bad_port" = "1 کان 65535 تائين پورٽ لکو.";
+
+"air_own_nodes_bad_key" = "ڪنجي لکو: 64 اکر، 0 کان 9 ۽ A کان F.";
+
+"air_own_nodes_same" = "هي نوڊ اڳ ئي لسٽ ۾ آهي.";
+
+"air_own_nodes_full" = "8 نوڊن تائين. ٻيو شامل ڪرڻ لاءِ هڪ ميٽيو.";
+
+"air_own_nodes_state_connected" = "ڪنيڪٽ ٿيل";
+
+"air_own_nodes_state_trying" = "ڪنيڪٽ ٿي رهيو آهي";
+
+"air_own_nodes_state_no_answer" = "جواب نٿو ڏئي";
+
+"air_own_nodes_state_name_not_found" = "نالو نه مليو";
+
+"air_own_nodes_state_udp" = "UDP لاءِ استعمال ٿئي ٿو";
+
+"air_own_nodes_state_ipv6_off" = "استعمال نٿو ٿئي: IPv6 بند آهي.";
+
+"air_own_nodes_state_name_proxy" = "استعمال نٿو ٿئي: نالو اوهان جي پنهنجي پراڪسي مان نٿو گذري.";
+
+"air_own_nodes_delete_question" = "هي نوڊ ميٽيو؟";
+
+"air_own_nodes_delete_last_question" = "پنهنجو آخري نوڊ ميٽيو؟ Khandaq ايپ جي نوڊن تي واپس ويندو.";
+
+"air_own_nodes_none_answers" = "اوهان جو ڪو به نوڊ جواب نٿو ڏئي، ۽ Khandaq صرف انهن کي ئي استعمال ڪري ٿو. نوڊ جانچيو يا “صرف منهنجا نوڊ” بند ڪريو.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "آن لائين، سڌو";
 

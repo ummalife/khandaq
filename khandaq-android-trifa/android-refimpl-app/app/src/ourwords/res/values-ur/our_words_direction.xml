@@ -80,6 +80,11 @@
     <string name="air_pref_own_proxy_summary">‏Khandaq آپ کی چلائی ہوئی پراکسی کے ذریعے کنیکٹ ہوتا ہے، جیسے v2rayNG، NekoBox یا Hiddify کا مقامی پورٹ، اور پھر صرف ریلے کے ذریعے۔ پراکسی کو پاس ورڈ نہیں مانگنا چاہیے۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor آن ہے۔ Khandaq ایک وقت میں ایک ہی پراکسی کے ذریعے کنیکٹ ہوتا ہے: پہلے Tor بند کریں۔</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا آپ کی اپنی پراکسی آن ہے۔ پراکسی کے ذریعے Khandaq صرف ریلے سے کنیکٹ ہوتا ہے، کبھی براہ راست نہیں: پہلے پراکسی بند کریں۔</string>
+    <string name="air_own_nodes_note">‏Khandaq بلٹ ان نوڈز سے پہلے آپ کے نوڈز (Tox کے bootstrap نوڈز) کے ذریعے Tox نیٹ ورک میں داخل ہوتا ہے۔ داخل ہونے کے بعد، جیسا کہ Tox میں ہوتا ہے، یہ دوسرے نوڈز اور آپ کے رابطوں کے ریلے سے جڑتا ہے۔</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq صرف آپ کے نوڈز کے ذریعے نیٹ ورک میں داخل ہوتا ہے، کبھی بلٹ ان نوڈز کے ذریعے نہیں۔ اگر آپ کا کوئی بھی نوڈ جواب نہ دے تو Khandaq آف لائن رہتا ہے۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا نام</string>
+    <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
+    <string name="air_own_nodes_state_udp">‏UDP کے لیے استعمال ہو رہا ہے</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 اور اس سے پہلے کے ورژنز پر فون ری اسٹارٹ ہونے کے بعد Khandaq کھولتا ہے۔ Android 10 اور بعد کے ورژن اس کی اجازت نہیں دیتے: ری اسٹارٹ کے بعد Khandaq ایک بار کھولیں۔</string>
     <string-array name="air_pref_resolution_entries">
         <item>معیاری</item>

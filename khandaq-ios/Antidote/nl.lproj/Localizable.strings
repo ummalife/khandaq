@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Terugzetten";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Toegangsknooppunten";
+
+"air_own_nodes_value_built_in" = "Ingebouwd";
+
+"air_own_nodes_value_yours_first" = "Eigen, dan ingebouwd";
+
+"air_own_nodes_value_yours_only" = "Alleen eigen";
+
+"air_own_nodes_note" = "Khandaq komt het Tox-netwerk binnen via je knooppunten (bootstrapknooppunten van Tox) vóór de ingebouwde. Eenmaal binnen praat het met andere knooppunten en met de relays van je contacten, zoals Tox dat doet.";
+
+"air_own_nodes_only_mine" = "Alleen mijn knooppunten";
+
+"air_own_nodes_only_mine_line" = "Khandaq komt het netwerk alleen binnen via je knooppunten, nooit via de ingebouwde. Als geen van de jouwe reageert, blijft Khandaq offline. Geldt vanaf de volgende keer dat Khandaq start.";
+
+"air_own_nodes_add" = "Knooppunt toevoegen";
+
+"air_own_nodes_address" = "Adres";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 of een naam";
+
+"air_own_nodes_port" = "Poort";
+
+"air_own_nodes_key" = "Openbare sleutel";
+
+"air_own_nodes_key_hint" = "64 tekens, 0 tot en met 9 en A tot en met F";
+
+"air_own_nodes_tcp_port" = "TCP-poort";
+
+"air_own_nodes_tcp_port_hint" = "Leeg: dezelfde als Poort";
+
+"air_own_nodes_bad_address" = "Voer een IP-adres of een naam in, zoals 203.0.113.5 of node.example.org.";
+
+"air_own_nodes_address_name" = "Voer met je eigen proxy een IP-adres in: een naam zou buiten de proxy om worden opgezocht.";
+
+"air_own_nodes_bad_port" = "Voer een poort in van 1 tot 65535.";
+
+"air_own_nodes_bad_key" = "Voer de sleutel in: 64 tekens, 0 tot en met 9 en A tot en met F.";
+
+"air_own_nodes_same" = "Dit knooppunt staat al in de lijst.";
+
+"air_own_nodes_full" = "Maximaal 8 knooppunten. Verwijder er een om een ander toe te voegen.";
+
+"air_own_nodes_state_connected" = "Verbonden";
+
+"air_own_nodes_state_trying" = "Verbinden";
+
+"air_own_nodes_state_no_answer" = "Reageert niet";
+
+"air_own_nodes_state_name_not_found" = "Naam niet gevonden";
+
+"air_own_nodes_state_udp" = "Gebruikt voor UDP";
+
+"air_own_nodes_state_ipv6_off" = "Niet gebruikt: IPv6 staat uit.";
+
+"air_own_nodes_state_name_proxy" = "Niet gebruikt: een naam gaat niet via je eigen proxy.";
+
+"air_own_nodes_delete_question" = "Dit knooppunt verwijderen?";
+
+"air_own_nodes_delete_last_question" = "Je laatste knooppunt verwijderen? Khandaq gaat terug naar de ingebouwde knooppunten.";
+
+"air_own_nodes_none_answers" = "Geen van je knooppunten reageert, en Khandaq gebruikt alleen die. Controleer de knooppunten of zet “Alleen mijn knooppunten” uit.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, direct";
 

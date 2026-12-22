@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Vegerînin";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Girêkên têketinê";
+
+"air_own_nodes_value_built_in" = "Yên sepanê";
+
+"air_own_nodes_value_yours_first" = "Yên we, paşê yên sepanê";
+
+"air_own_nodes_value_yours_only" = "Tenê yên we";
+
+"air_own_nodes_note" = "Khandaq berî girêkên sepanê bi rêya girêkên we (girêkên bootstrap ên Tox) dikeve tora Tox. Piştî ketinê, wek ku Tox dike, bi girêkên din û navbeynkarên têkiliyên we re pêwendiyê datîne.";
+
+"air_own_nodes_only_mine" = "Tenê girêkên min";
+
+"air_own_nodes_only_mine_line" = "Khandaq tenê bi rêya girêkên we dikeve torê, qet bi rêya girêkên sepanê na. Heke yek ji girêkên we jî bersiv nede, Khandaq ne serhêl dimîne. Cara din ku Khandaq dest pê bike derbasdar dibe.";
+
+"air_own_nodes_add" = "Girêkekê zêde bikin";
+
+"air_own_nodes_address" = "Navnîşan";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 an nav";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Kilîla giştî";
+
+"air_own_nodes_key_hint" = "64 tîp, 0 heta 9 û A heta F";
+
+"air_own_nodes_tcp_port" = "Porta TCP";
+
+"air_own_nodes_tcp_port_hint" = "Vala: heman Port";
+
+"air_own_nodes_bad_address" = "Navnîşaneke IP an navekî binivîsin, wek 203.0.113.5 an node.example.org.";
+
+"air_own_nodes_address_name" = "Bi proksiya xwe navnîşaneke IP binivîsin: nav dê ji derveyî proksiyê bê lêgerîn.";
+
+"air_own_nodes_bad_port" = "Portekê ji 1 heta 65535 binivîsin.";
+
+"air_own_nodes_bad_key" = "Kilîlê binivîsin: 64 tîp, 0 heta 9 û A heta F.";
+
+"air_own_nodes_same" = "Ev girêk jixwe di lîsteyê de ye.";
+
+"air_own_nodes_full" = "Heta 8 girêk. Ji bo ku yeke din zêde bikin, yekê jê bibin.";
+
+"air_own_nodes_state_connected" = "Girêdayî";
+
+"air_own_nodes_state_trying" = "Tê girêdan";
+
+"air_own_nodes_state_no_answer" = "Bersiv nade";
+
+"air_own_nodes_state_name_not_found" = "Nav nehat dîtin";
+
+"air_own_nodes_state_udp" = "Ji bo UDP tê bikaranîn";
+
+"air_own_nodes_state_ipv6_off" = "Nayê bikaranîn: IPv6 girtî ye.";
+
+"air_own_nodes_state_name_proxy" = "Nayê bikaranîn: nav di proksiya we re naçe.";
+
+"air_own_nodes_delete_question" = "Vê girêkê jê bibin?";
+
+"air_own_nodes_delete_last_question" = "Girêka xwe ya dawî jê bibin? Khandaq vedigere girêkên sepanê.";
+
+"air_own_nodes_none_answers" = "Yek ji girêkên we jî bersiv nade, û Khandaq tenê wan bi kar tîne. Girêkan kontrol bikin an «Tenê girêkên min» vemirînin.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Serhêl, rasterast";
 

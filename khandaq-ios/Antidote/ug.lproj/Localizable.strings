@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "ئەسلىگە قايتۇرۇش";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "كىرىش تۈگۈنلىرى";
+
+"air_own_nodes_value_built_in" = "ئىچكى";
+
+"air_own_nodes_value_yours_first" = "سىزنىڭكى، ئاندىن ئىچكى";
+
+"air_own_nodes_value_yours_only" = "پەقەت سىزنىڭكى";
+
+"air_own_nodes_note" = "Khandaq ئىچكى تۈگۈنلەردىن بۇرۇن تۈگۈنلىرىڭىز (Tox نىڭ bootstrap تۈگۈنلىرى) ئارقىلىق Tox تورىغا كىرىدۇ. كىرگەندىن كېيىن، Tox تىكىدەك، باشقا تۈگۈنلەر ۋە ئالاقىداشلىرىڭىزنىڭ ۋاسىتىچىلىرى بىلەن ئالاقە قىلىدۇ.";
+
+"air_own_nodes_only_mine" = "پەقەت مېنىڭ تۈگۈنلىرىم";
+
+"air_own_nodes_only_mine_line" = "Khandaq تورغا پەقەت تۈگۈنلىرىڭىز ئارقىلىقلا كىرىدۇ، ھەرگىز ئىچكى تۈگۈنلەر ئارقىلىق ئەمەس. تۈگۈنلىرىڭىزنىڭ ھېچقايسىسى جاۋاب بەرمىسە، Khandaq تورسىز تۇرىدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.";
+
+"air_own_nodes_add" = "تۈگۈن قوشۇش";
+
+"air_own_nodes_address" = "ئادرېس";
+
+"air_own_nodes_address_hint" = "IPv4، IPv6 ياكى نام";
+
+"air_own_nodes_port" = "ئېغىز";
+
+"air_own_nodes_key" = "ئاشكارا ئاچقۇچ";
+
+"air_own_nodes_key_hint" = "64 ھەرپ، 0 دىن 9 غىچە ۋە A دىن F گىچە";
+
+"air_own_nodes_tcp_port" = "TCP ئېغىزى";
+
+"air_own_nodes_tcp_port_hint" = "بوش: ئېغىز بىلەن ئوخشاش";
+
+"air_own_nodes_bad_address" = "IP ئادرېسى ياكى نام كىرگۈزۈڭ، مەسىلەن 203.0.113.5 ياكى node.example.org.";
+
+"air_own_nodes_address_name" = "ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئارقىلىق IP ئادرېسى كىرگۈزۈڭ: نامنى ئىزدەش ۋاكالەتچى مۇلازىمېتىرنى ئايلىنىپ ئۆتۈپ كېتىدۇ.";
+
+"air_own_nodes_bad_port" = "1 دىن 65535 گىچە بولغان ئېغىز نومۇرى كىرگۈزۈڭ.";
+
+"air_own_nodes_bad_key" = "ئاچقۇچنى كىرگۈزۈڭ: 64 ھەرپ، 0 دىن 9 غىچە ۋە A دىن F گىچە.";
+
+"air_own_nodes_same" = "بۇ تۈگۈن تىزىملىكتە ئاللىبۇرۇن بار.";
+
+"air_own_nodes_full" = "ئەڭ كۆپ 8 تۈگۈن. يەنە بىرنى قوشۇش ئۈچۈن بىرنى ئۆچۈرۈڭ.";
+
+"air_own_nodes_state_connected" = "ئۇلاندى";
+
+"air_own_nodes_state_trying" = "ئۇلىنىۋاتىدۇ";
+
+"air_own_nodes_state_no_answer" = "جاۋاب بەرمەيۋاتىدۇ";
+
+"air_own_nodes_state_name_not_found" = "نام تېپىلمىدى";
+
+"air_own_nodes_state_udp" = "UDP ئۈچۈن ئىشلىتىلىۋاتىدۇ";
+
+"air_own_nodes_state_ipv6_off" = "ئىشلىتىلمەيدۇ: IPv6 تاقاق.";
+
+"air_own_nodes_state_name_proxy" = "ئىشلىتىلمەيدۇ: نام ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئارقىلىق ئۆتمەيدۇ.";
+
+"air_own_nodes_delete_question" = "بۇ تۈگۈننى ئۆچۈرەمسىز؟";
+
+"air_own_nodes_delete_last_question" = "ئاخىرقى تۈگۈنىڭىزنى ئۆچۈرەمسىز؟ Khandaq ئىچكى تۈگۈنلەرگە قايتىدۇ.";
+
+"air_own_nodes_none_answers" = "تۈگۈنلىرىڭىزنىڭ ھېچقايسىسى جاۋاب بەرمەيۋاتىدۇ، Khandaq بولسا پەقەت ئۇلارنىلا ئىشلىتىدۇ. تۈگۈنلەرنى تەكشۈرۈڭ ياكى «پەقەت مېنىڭ تۈگۈنلىرىم» تەڭشىكىنى تاقاڭ.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "توردا، بىۋاسىتە";
 

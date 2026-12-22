@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Dikelt";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Giriş düwünleri";
+
+"air_own_nodes_value_built_in" = "Içki";
+
+"air_own_nodes_value_yours_first" = "Siziňkiler, soň içkiler";
+
+"air_own_nodes_value_yours_only" = "Diňe siziňkiler";
+
+"air_own_nodes_note" = "Khandaq Tox toruna içki düwünlerden öň siziň düwünleriňiz (Tox bootstrap düwünleri) arkaly girýär. Tora girenden soň, Tox-da bolşy ýaly, beýleki düwünler we kontaktlaryňyzyň aralykçylary bilen aragatnaşyk saklaýar.";
+
+"air_own_nodes_only_mine" = "Diňe meniň düwünlerim";
+
+"air_own_nodes_only_mine_line" = "Khandaq tora hiç haçan içki düwünler arkaly däl-de, diňe siziň düwünleriňiz arkaly girýär. Düwünleriňiziň hiç biri jogap bermese, Khandaq oflaýn galýar. Khandaq indiki gezek açylanda güýje girýär.";
+
+"air_own_nodes_add" = "Düwün goş";
+
+"air_own_nodes_address" = "Salgy";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ýa-da at";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Açyk açar";
+
+"air_own_nodes_key_hint" = "64 nyşan, 0-dan 9-a çenli we A-dan F-e çenli";
+
+"air_own_nodes_tcp_port" = "TCP porty";
+
+"air_own_nodes_tcp_port_hint" = "Boş: Port bilen deň";
+
+"air_own_nodes_bad_address" = "IP salgysy ýa-da at giriziň, meselem, 203.0.113.5 ýa-da node.example.org.";
+
+"air_own_nodes_address_name" = "Öz proksiňiz arkaly birikende IP salgysy giriziň: ady gözlemek proksiden aýlanyp geçerdi.";
+
+"air_own_nodes_bad_port" = "1 bilen 65535 aralygynda port giriziň.";
+
+"air_own_nodes_bad_key" = "Açary giriziň: 64 nyşan, 0-dan 9-a çenli we A-dan F-e çenli.";
+
+"air_own_nodes_same" = "Bu düwün eýýäm sanawda bar.";
+
+"air_own_nodes_full" = "Iň köp 8 düwün. Başgasyny goşmak üçin birini pozuň.";
+
+"air_own_nodes_state_connected" = "Birikdi";
+
+"air_own_nodes_state_trying" = "Birikdirilýär";
+
+"air_own_nodes_state_no_answer" = "Jogap bermeýär";
+
+"air_own_nodes_state_name_not_found" = "At tapylmady";
+
+"air_own_nodes_state_udp" = "UDP arkaly ulanylýar";
+
+"air_own_nodes_state_ipv6_off" = "Ulanylmaýar: IPv6 öçük.";
+
+"air_own_nodes_state_name_proxy" = "Ulanylmaýar: at öz proksiňizden geçmeýär.";
+
+"air_own_nodes_delete_question" = "Bu düwün pozulsynmy?";
+
+"air_own_nodes_delete_last_question" = "Soňky düwüniňiz pozulsynmy? Khandaq içki düwünlere gaýdyp gelýär.";
+
+"air_own_nodes_none_answers" = "Düwünleriňiziň hiç biri jogap bermeýär, Khandaq bolsa diňe olary ulanýar. Düwünleri barlaň ýa-da “Diňe meniň düwünlerim” sazlamasyny öçüriň.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Onlaýn, göni";
 

@@ -1474,6 +1474,38 @@
 "air_settings_restore_network_question" = "Restore default network settings?";
 "air_settings_restore_network_note" = "UDP, IPv6, the local network and the proxy go back to the values of a new profile. The app will restart to apply network settings. Stay in Khandaq until restart completes.";
 "air_settings_restore_network_verb" = "Restore";
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Bootstrap nodes";
+"air_own_nodes_value_built_in" = "Built-in";
+"air_own_nodes_value_yours_first" = "Yours, then built-in";
+"air_own_nodes_value_yours_only" = "Yours only";
+"air_own_nodes_note" = "Khandaq enters the Tox network through your nodes before the built-in ones. Once in, it talks to other nodes and to your contacts' relays, as Tox does.";
+"air_own_nodes_only_mine" = "Only my nodes";
+"air_own_nodes_only_mine_line" = "Khandaq enters the network only through your nodes, never through the built-in ones. If none of yours answers, Khandaq stays offline. Applies the next time Khandaq starts.";
+"air_own_nodes_add" = "Add a node";
+"air_own_nodes_address" = "Address";
+"air_own_nodes_address_hint" = "IPv4, IPv6 or a name";
+"air_own_nodes_port" = "Port";
+"air_own_nodes_key" = "Public key";
+"air_own_nodes_key_hint" = "64 characters, 0 to 9 and A to F";
+"air_own_nodes_tcp_port" = "TCP port";
+"air_own_nodes_tcp_port_hint" = "Empty: the same as Port";
+"air_own_nodes_bad_address" = "Enter an IP address or a name, such as 203.0.113.5 or node.example.org.";
+"air_own_nodes_address_name" = "Through your own proxy, enter an IP address: a name would be looked up past the proxy.";
+"air_own_nodes_bad_port" = "Enter a port from 1 to 65535.";
+"air_own_nodes_bad_key" = "Enter the key: 64 characters, 0 to 9 and A to F.";
+"air_own_nodes_same" = "This node is already in the list.";
+"air_own_nodes_full" = "Up to 8 nodes. Delete one to add another.";
+"air_own_nodes_state_connected" = "Connected";
+"air_own_nodes_state_trying" = "Connecting";
+"air_own_nodes_state_no_answer" = "Does not answer";
+"air_own_nodes_state_name_not_found" = "Name not found";
+"air_own_nodes_state_udp" = "Used for UDP";
+"air_own_nodes_state_ipv6_off" = "Not used: IPv6 is off.";
+"air_own_nodes_state_name_proxy" = "Not used: a name does not go through your own proxy.";
+"air_own_nodes_delete_question" = "Delete this node?";
+"air_own_nodes_delete_last_question" = "Delete your last node? Khandaq goes back to the built-in nodes.";
+"air_own_nodes_none_answers" = "None of your nodes answers, and Khandaq uses only them. Check the nodes or turn off Only my nodes.";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, direct";

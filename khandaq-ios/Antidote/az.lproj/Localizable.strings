@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Bərpa et";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Giriş qovşaqları";
+
+"air_own_nodes_value_built_in" = "Daxili";
+
+"air_own_nodes_value_yours_first" = "Sizinkilər, sonra daxililər";
+
+"air_own_nodes_value_yours_only" = "Yalnız sizinkilər";
+
+"air_own_nodes_note" = "Khandaq Tox şəbəkəsinə daxili qovşaqlardan əvvəl sizin qovşaqlarınız (Tox bootstrap qovşaqları) vasitəsilə daxil olur. Daxil olduqdan sonra, Tox-da olduğu kimi, digər qovşaqlarla və kontaktlarınızın retranslyatorları ilə əlaqə saxlayır.";
+
+"air_own_nodes_only_mine" = "Yalnız mənim qovşaqlarım";
+
+"air_own_nodes_only_mine_line" = "Khandaq şəbəkəyə yalnız sizin qovşaqlarınız vasitəsilə daxil olur, heç vaxt daxili qovşaqlar vasitəsilə yox. Qovşaqlarınızdan heç biri cavab verməsə, Khandaq oflayn qalır. Khandaq növbəti dəfə başlayanda tətbiq olunur.";
+
+"air_own_nodes_add" = "Qovşaq əlavə et";
+
+"air_own_nodes_address" = "Ünvan";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 və ya ad";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Açıq açar";
+
+"air_own_nodes_key_hint" = "64 simvol, 0-dan 9-a qədər və A-dan F-ə qədər";
+
+"air_own_nodes_tcp_port" = "TCP portu";
+
+"air_own_nodes_tcp_port_hint" = "Boş: Port ilə eyni";
+
+"air_own_nodes_bad_address" = "IP ünvanı və ya ad daxil edin, məsələn, 203.0.113.5 və ya node.example.org.";
+
+"air_own_nodes_address_name" = "Öz proksiniz vasitəsilə qoşulanda IP ünvanı daxil edin: adı axtarmaq proksidən yan keçərdi.";
+
+"air_own_nodes_bad_port" = "1-dən 65535-ə qədər port daxil edin.";
+
+"air_own_nodes_bad_key" = "Açarı daxil edin: 64 simvol, 0-dan 9-a qədər və A-dan F-ə qədər.";
+
+"air_own_nodes_same" = "Bu qovşaq artıq siyahıdadır.";
+
+"air_own_nodes_full" = "8 qovşağa qədər. Başqasını əlavə etmək üçün birini silin.";
+
+"air_own_nodes_state_connected" = "Qoşulub";
+
+"air_own_nodes_state_trying" = "Qoşulur";
+
+"air_own_nodes_state_no_answer" = "Cavab vermir";
+
+"air_own_nodes_state_name_not_found" = "Ad tapılmadı";
+
+"air_own_nodes_state_udp" = "UDP üzərindən istifadə olunur";
+
+"air_own_nodes_state_ipv6_off" = "İstifadə olunmur: IPv6 söndürülüb.";
+
+"air_own_nodes_state_name_proxy" = "İstifadə olunmur: ad öz proksinizdən keçmir.";
+
+"air_own_nodes_delete_question" = "Bu qovşaq silinsin?";
+
+"air_own_nodes_delete_last_question" = "Son qovşağınız silinsin? Khandaq daxili qovşaqlara qayıdır.";
+
+"air_own_nodes_none_answers" = "Qovşaqlarınızın heç biri cavab vermir, Khandaq isə yalnız onlardan istifadə edir. Qovşaqları yoxlayın və ya «Yalnız mənim qovşaqlarım» ayarını söndürün.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Onlayn, birbaşa";
 

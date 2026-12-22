@@ -64,6 +64,10 @@
     <string name="air_pref_own_proxy_host_summary">‏IP پته، لکه 127.0.0.1 په دې تلیفون کې د یوه اپلیکېشن لپاره. نوم نه منل کېږي: د هغه لټون به له پراکسي پرته ترسره شي.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor فعال دی. Khandaq په یو وخت کې د یوه پراکسي له لارې نښلي: لومړی Tor بند کړئ.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا ستاسو خپل پراکسي فعال دی. د پراکسي له لارې Khandaq یوازې د رېلې له لارې نښلي، هېڅکله مستقیم نه: لومړی پراکسي بند کړئ.</string>
+    <string name="air_own_nodes_note">‏Khandaq د اپلیکېشن له نوډونو مخکې ستاسو د نوډونو (د Tox bootstrap نوډونو) له لارې Tox شبکې ته ننوځي. له ننوتلو وروسته، لکه څنګه چې Tox کوي، له نورو نوډونو او ستاسو د اړیکو رېلې سره نښلي.</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq یوازې ستاسو د نوډونو له لارې شبکې ته ننوځي، هېڅکله د اپلیکېشن د نوډونو له لارې نه. که ستاسو هېڅ نوډ ځواب ورنکړي، Khandaq آفلاین پاتې کېږي. کله چې Khandaq بل ځل پیل شي، پلي کېږي.</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا نوم</string>
+    <string name="air_own_nodes_bad_address">‏IP پته یا نوم ولیکئ، لکه 203.0.113.5 یا node.example.org.</string>
     <string name="air_pref_background_work_off">‏Android کېدای شي د بیټرۍ د سپمولو لپاره Khandaq ودروي، او بیا نوي پیغامونه وروسته راځي.</string>
     <string-array name="air_pref_resolution_entries">
         <item>معیاري</item>

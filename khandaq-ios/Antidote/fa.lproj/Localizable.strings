@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "بازگرداندن";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "گره‌های ورود";
+
+"air_own_nodes_value_built_in" = "داخلی";
+
+"air_own_nodes_value_yours_first" = "گره‌های شما، سپس داخلی";
+
+"air_own_nodes_value_yours_only" = "فقط گره‌های شما";
+
+"air_own_nodes_note" = "Khandaq از طریق گره‌های شما (گره‌های bootstrap در Tox) پیش از گره‌های داخلی وارد شبکهٔ Tox می‌شود. پس از ورود، همان‌طور که Tox کار می‌کند، با گره‌های دیگر و رله‌های مخاطبانتان ارتباط برقرار می‌کند.";
+
+"air_own_nodes_only_mine" = "فقط گره‌های من";
+
+"air_own_nodes_only_mine_line" = "Khandaq فقط از طریق گره‌های شما وارد شبکه می‌شود و هرگز از گره‌های داخلی استفاده نمی‌کند. اگر هیچ‌کدام از گره‌های شما پاسخ ندهد، Khandaq آفلاین می‌ماند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.";
+
+"air_own_nodes_add" = "افزودن گره";
+
+"air_own_nodes_address" = "نشانی";
+
+"air_own_nodes_address_hint" = "IPv4، IPv6 یا نام دامنه";
+
+"air_own_nodes_port" = "پورت";
+
+"air_own_nodes_key" = "کلید عمومی";
+
+"air_own_nodes_key_hint" = "64 کاراکتر، 0 تا 9 و A تا F";
+
+"air_own_nodes_tcp_port" = "پورت TCP";
+
+"air_own_nodes_tcp_port_hint" = "خالی: همان پورت";
+
+"air_own_nodes_bad_address" = "یک نشانی IP یا نام دامنه وارد کنید، مثلاً 203.0.113.5 یا node.example.org.";
+
+"air_own_nodes_address_name" = "از طریق پروکسی خودتان، یک نشانی IP وارد کنید: پیدا کردن نام دامنه پروکسی را دور می‌زند.";
+
+"air_own_nodes_bad_port" = "پورتی از 1 تا 65535 وارد کنید.";
+
+"air_own_nodes_bad_key" = "کلید را وارد کنید: 64 کاراکتر، 0 تا 9 و A تا F.";
+
+"air_own_nodes_same" = "این گره از قبل در فهرست است.";
+
+"air_own_nodes_full" = "حداکثر 8 گره. برای افزودن گرهٔ دیگر، یکی را حذف کنید.";
+
+"air_own_nodes_state_connected" = "متصل";
+
+"air_own_nodes_state_trying" = "در حال اتصال";
+
+"air_own_nodes_state_no_answer" = "پاسخ نمی‌دهد";
+
+"air_own_nodes_state_name_not_found" = "نام دامنه پیدا نشد";
+
+"air_own_nodes_state_udp" = "برای UDP استفاده می‌شود";
+
+"air_own_nodes_state_ipv6_off" = "استفاده نمی‌شود: IPv6 خاموش است.";
+
+"air_own_nodes_state_name_proxy" = "استفاده نمی‌شود: نام دامنه از پروکسی خودتان عبور نمی‌کند.";
+
+"air_own_nodes_delete_question" = "این گره حذف شود؟";
+
+"air_own_nodes_delete_last_question" = "آخرین گرهٔ شما حذف شود؟ Khandaq به گره‌های داخلی برمی‌گردد.";
+
+"air_own_nodes_none_answers" = "هیچ‌کدام از گره‌های شما پاسخ نمی‌دهد و Khandaq فقط از آن‌ها استفاده می‌کند. گره‌ها را بررسی کنید یا «فقط گره‌های من» را خاموش کنید.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "آنلاین، مستقیم";
 

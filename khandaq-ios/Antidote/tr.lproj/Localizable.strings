@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Geri yükle";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Giriş düğümleri";
+
+"air_own_nodes_value_built_in" = "Yerleşik";
+
+"air_own_nodes_value_yours_first" = "Sizinkiler, sonra yerleşikler";
+
+"air_own_nodes_value_yours_only" = "Yalnızca sizinkiler";
+
+"air_own_nodes_note" = "Khandaq, Tox ağına yerleşik düğümlerden önce sizin düğümleriniz (Tox bootstrap düğümleri) üzerinden girer. Ağa girdikten sonra, Tox’ta olduğu gibi diğer düğümlerle ve kişilerinizin aktarıcılarıyla iletişim kurar.";
+
+"air_own_nodes_only_mine" = "Yalnızca düğümlerim";
+
+"air_own_nodes_only_mine_line" = "Khandaq ağa yalnızca sizin düğümleriniz üzerinden girer, hiçbir zaman yerleşik düğümler üzerinden girmez. Düğümlerinizden hiçbiri yanıt vermezse Khandaq çevrimdışı kalır. Ayar, Khandaq’ın bir sonraki açılışında geçerli olur.";
+
+"air_own_nodes_add" = "Düğüm ekle";
+
+"air_own_nodes_address" = "Adres";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ya da ad";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Açık anahtar";
+
+"air_own_nodes_key_hint" = "64 karakter, 0 ile 9 arası rakamlar ve A ile F arası harfler";
+
+"air_own_nodes_tcp_port" = "TCP portu";
+
+"air_own_nodes_tcp_port_hint" = "Boş: Port ile aynı";
+
+"air_own_nodes_bad_address" = "203.0.113.5 ya da node.example.org gibi bir IP adresi ya da ad girin.";
+
+"air_own_nodes_address_name" = "Kendi proxy’nizle bağlanırken bir IP adresi girin: adın çözümlenmesi proxy’yi atlar.";
+
+"air_own_nodes_bad_port" = "1 ile 65535 arasında bir port girin.";
+
+"air_own_nodes_bad_key" = "Anahtarı girin: 64 karakter, 0 ile 9 arası rakamlar ve A ile F arası harfler.";
+
+"air_own_nodes_same" = "Bu düğüm zaten listede.";
+
+"air_own_nodes_full" = "En fazla 8 düğüm. Başka bir düğüm eklemek için birini silin.";
+
+"air_own_nodes_state_connected" = "Bağlı";
+
+"air_own_nodes_state_trying" = "Bağlanıyor";
+
+"air_own_nodes_state_no_answer" = "Yanıt vermiyor";
+
+"air_own_nodes_state_name_not_found" = "Ad bulunamadı";
+
+"air_own_nodes_state_udp" = "UDP üzerinden kullanılıyor";
+
+"air_own_nodes_state_ipv6_off" = "Kullanılmıyor: IPv6 kapalı.";
+
+"air_own_nodes_state_name_proxy" = "Kullanılmıyor: ad, kendi proxy’nizden geçmez.";
+
+"air_own_nodes_delete_question" = "Bu düğüm silinsin mi?";
+
+"air_own_nodes_delete_last_question" = "Son düğümünüz silinsin mi? Khandaq yerleşik düğümlere geri döner.";
+
+"air_own_nodes_none_answers" = "Düğümlerinizin hiçbiri yanıt vermiyor ve Khandaq yalnızca onları kullanıyor. Düğümleri kontrol edin ya da “Yalnızca düğümlerim” ayarını kapatın.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Çevrimiçi, doğrudan";
 

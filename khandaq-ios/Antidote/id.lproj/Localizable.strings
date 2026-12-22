@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Pulihkan";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Node pintu masuk";
+
+"air_own_nodes_value_built_in" = "Bawaan";
+
+"air_own_nodes_value_yours_first" = "Milik Anda, lalu bawaan";
+
+"air_own_nodes_value_yours_only" = "Hanya milik Anda";
+
+"air_own_nodes_note" = "Khandaq masuk ke jaringan Tox lewat node Anda (node bootstrap Tox) sebelum node bawaan. Setelah masuk, Khandaq berkomunikasi dengan node lain dan dengan relay kontak Anda, seperti yang dilakukan Tox.";
+
+"air_own_nodes_only_mine" = "Hanya node saya";
+
+"air_own_nodes_only_mine_line" = "Khandaq masuk ke jaringan hanya lewat node Anda, tidak pernah lewat node bawaan. Jika tidak ada node Anda yang merespons, Khandaq tetap offline. Berlaku saat Khandaq dimulai berikutnya.";
+
+"air_own_nodes_add" = "Tambahkan node";
+
+"air_own_nodes_address" = "Alamat";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6, atau nama";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Kunci publik";
+
+"air_own_nodes_key_hint" = "64 karakter, 0 sampai 9 dan A sampai F";
+
+"air_own_nodes_tcp_port" = "Port TCP";
+
+"air_own_nodes_tcp_port_hint" = "Kosong: sama dengan Port";
+
+"air_own_nodes_bad_address" = "Masukkan alamat IP atau nama, seperti 203.0.113.5 atau node.example.org.";
+
+"air_own_nodes_address_name" = "Lewat proxy Anda sendiri, masukkan alamat IP: pencarian nama akan berjalan di luar proxy.";
+
+"air_own_nodes_bad_port" = "Masukkan port dari 1 sampai 65535.";
+
+"air_own_nodes_bad_key" = "Masukkan kunci: 64 karakter, 0 sampai 9 dan A sampai F.";
+
+"air_own_nodes_same" = "Node ini sudah ada di daftar.";
+
+"air_own_nodes_full" = "Maksimal 8 node. Hapus satu untuk menambahkan yang lain.";
+
+"air_own_nodes_state_connected" = "Terhubung";
+
+"air_own_nodes_state_trying" = "Menghubungkan";
+
+"air_own_nodes_state_no_answer" = "Tidak merespons";
+
+"air_own_nodes_state_name_not_found" = "Nama tidak ditemukan";
+
+"air_own_nodes_state_udp" = "Digunakan untuk UDP";
+
+"air_own_nodes_state_ipv6_off" = "Tidak digunakan: IPv6 nonaktif.";
+
+"air_own_nodes_state_name_proxy" = "Tidak digunakan: nama tidak melewati proxy Anda sendiri.";
+
+"air_own_nodes_delete_question" = "Hapus node ini?";
+
+"air_own_nodes_delete_last_question" = "Hapus node terakhir Anda? Khandaq kembali ke node bawaan.";
+
+"air_own_nodes_none_answers" = "Tidak ada node Anda yang merespons, dan Khandaq hanya menggunakan node itu. Periksa node atau nonaktifkan “Hanya node saya”.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Online, langsung";
 

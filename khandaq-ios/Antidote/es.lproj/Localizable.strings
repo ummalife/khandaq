@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Restablecer";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Nodos de entrada";
+
+"air_own_nodes_value_built_in" = "Integrados";
+
+"air_own_nodes_value_yours_first" = "Los tuyos, luego los integrados";
+
+"air_own_nodes_value_yours_only" = "Solo los tuyos";
+
+"air_own_nodes_note" = "Khandaq entra en la red Tox a través de tus nodos (nodos bootstrap de Tox) antes que por los integrados. Una vez dentro, se comunica con otros nodos y con los repetidores de tus contactos, como hace Tox.";
+
+"air_own_nodes_only_mine" = "Solo mis nodos";
+
+"air_own_nodes_only_mine_line" = "Khandaq entra en la red solo a través de tus nodos, nunca a través de los integrados. Si ninguno de los tuyos responde, Khandaq sigue sin conexión. Se aplica la próxima vez que se inicie Khandaq.";
+
+"air_own_nodes_add" = "Añadir un nodo";
+
+"air_own_nodes_address" = "Dirección";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 o un nombre";
+
+"air_own_nodes_port" = "Puerto";
+
+"air_own_nodes_key" = "Clave pública";
+
+"air_own_nodes_key_hint" = "64 caracteres, del 0 al 9 y de la A a la F";
+
+"air_own_nodes_tcp_port" = "Puerto TCP";
+
+"air_own_nodes_tcp_port_hint" = "Vacío: el mismo que Puerto";
+
+"air_own_nodes_bad_address" = "Escribe una dirección IP o un nombre, como 203.0.113.5 o node.example.org.";
+
+"air_own_nodes_address_name" = "Con tu propio proxy, escribe una dirección IP: al resolver un nombre se saltaría el proxy.";
+
+"air_own_nodes_bad_port" = "Escribe un puerto del 1 al 65535.";
+
+"air_own_nodes_bad_key" = "Escribe la clave: 64 caracteres, del 0 al 9 y de la A a la F.";
+
+"air_own_nodes_same" = "Este nodo ya está en la lista.";
+
+"air_own_nodes_full" = "Hasta 8 nodos. Elimina uno para añadir otro.";
+
+"air_own_nodes_state_connected" = "Conectado";
+
+"air_own_nodes_state_trying" = "Conectando";
+
+"air_own_nodes_state_no_answer" = "No responde";
+
+"air_own_nodes_state_name_not_found" = "Nombre no encontrado";
+
+"air_own_nodes_state_udp" = "Se usa para UDP";
+
+"air_own_nodes_state_ipv6_off" = "No se usa: IPv6 está desactivado.";
+
+"air_own_nodes_state_name_proxy" = "No se usa: un nombre no pasa por tu propio proxy.";
+
+"air_own_nodes_delete_question" = "¿Eliminar este nodo?";
+
+"air_own_nodes_delete_last_question" = "¿Eliminar tu último nodo? Khandaq vuelve a los nodos integrados.";
+
+"air_own_nodes_none_answers" = "Ninguno de tus nodos responde y Khandaq solo usa esos. Comprueba los nodos o desactiva «Solo mis nodos».";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "En línea, conexión directa";
 

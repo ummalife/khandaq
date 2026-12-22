@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Maido";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Naʼurorin shiga";
+
+"air_own_nodes_value_built_in" = "Na asali";
+
+"air_own_nodes_value_yours_first" = "Naku, sannan na asali";
+
+"air_own_nodes_value_yours_only" = "Naku kawai";
+
+"air_own_nodes_note" = "Khandaq yana shiga hanyar sadarwa ta Tox ta naʼurorinku (naʼurorin bootstrap na Tox) kafin naʼurori na asali. Da zarar ya shiga, yana sadarwa da wasu naʼurori da kuma masu isarwa na abokan hulɗarku, kamar yadda Tox ke yi.";
+
+"air_own_nodes_only_mine" = "Naʼurorina kawai";
+
+"air_own_nodes_only_mine_line" = "Khandaq yana shiga hanyar sadarwa ta naʼurorinku kawai, ba ta naʼurori na asali ba kwata-kwata. Idan babu ko ɗaya daga cikin naku da ta amsa, Khandaq zai kasance ba a kan layi ba. Yana fara aiki lokacin da Khandaq ya sake farawa.";
+
+"air_own_nodes_add" = "Ƙara naʼura";
+
+"air_own_nodes_address" = "Adireshi";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ko suna";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Maɓallin fili";
+
+"air_own_nodes_key_hint" = "Haruffa 64, 0 zuwa 9 da A zuwa F";
+
+"air_own_nodes_tcp_port" = "Port na TCP";
+
+"air_own_nodes_tcp_port_hint" = "Fanko: daidai da Port";
+
+"air_own_nodes_bad_address" = "Ku shigar da adireshin IP ko suna, kamar 203.0.113.5 ko node.example.org.";
+
+"air_own_nodes_address_name" = "Ta proxy ɗinku, ku shigar da adireshin IP: nemo suna zai wuce ta wajen proxy.";
+
+"air_own_nodes_bad_port" = "Ku shigar da port daga 1 zuwa 65535.";
+
+"air_own_nodes_bad_key" = "Ku shigar da maɓallin: haruffa 64, 0 zuwa 9 da A zuwa F.";
+
+"air_own_nodes_same" = "Wannan naʼura tana cikin jerin tuni.";
+
+"air_own_nodes_full" = "Naʼurori har 8. Ku goge ɗaya don ku ƙara wata.";
+
+"air_own_nodes_state_connected" = "An haɗa";
+
+"air_own_nodes_state_trying" = "Ana haɗawa";
+
+"air_own_nodes_state_no_answer" = "Ba ta amsawa";
+
+"air_own_nodes_state_name_not_found" = "Ba a sami sunan ba";
+
+"air_own_nodes_state_udp" = "Ana amfani da ita don UDP";
+
+"air_own_nodes_state_ipv6_off" = "Ba a amfani da ita: IPv6 a kashe yake.";
+
+"air_own_nodes_state_name_proxy" = "Ba a amfani da ita: suna ba ya wucewa ta proxy ɗinku.";
+
+"air_own_nodes_delete_question" = "A goge wannan naʼura?";
+
+"air_own_nodes_delete_last_question" = "A goge naʼurarku ta ƙarshe? Khandaq zai koma naʼurori na asali.";
+
+"air_own_nodes_none_answers" = "Babu ko ɗaya daga cikin naʼurorinku da ke amsawa, kuma Khandaq yana amfani da su kawai. Ku duba naʼurorin ko ku kashe “Naʼurorina kawai”.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Kan layi, kai tsaye";
 

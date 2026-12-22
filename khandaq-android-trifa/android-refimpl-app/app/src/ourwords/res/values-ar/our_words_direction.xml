@@ -11,6 +11,7 @@
     <string name="air_font_plex">‏Plex</string>
     <string name="air_font_plex_spoken">‏IBM Plex</string>
     <string name="air_voice_speed_format">‏%1$sx</string>
+    <string name="air_own_nodes_address_hint">‏IPv4 أو IPv6 أو اسم</string>
     <string name="restore_made_on_android">‏Android</string>
     <string name="restore_made_on_iphone">‏iPhone</string>
 </resources>

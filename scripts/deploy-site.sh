@@ -912,6 +912,27 @@ if ! python3 "$ROOT/scripts/indexnow-submit.py" submit --since "$INDEXNOW_BEFORE
   echo "    WARNING: the IndexNow submission failed; the site itself is deployed and verified" >&2
 fi
 
+# KHANDAQ (22.12.2026): what only the site holds. The copy above never deletes (cp -a), so a file that
+# leaves web/ stays on the site: 629 of them were found there on 22.12.2026, the oldest from June,
+# screenshots, mockups, fonts, icons and a script of designs long gone, served and crawled, and removed
+# by hand under the deploy lock with an archive kept. This step only lists such files, so that the next
+# ones show at the deploy that leaves them behind. It removes nothing and never fails the deploy.
+echo "==> Only on the site: files no deploy sends any more (nothing is removed)"
+SITE_FILES="$(ssh "$REMOTE" "cd '$REMOTE_SITE_DIR' && find . ! -type d | sed 's#^\./##'")" || SITE_FILES=""
+if [[ -z "$SITE_FILES" ]]; then
+  echo "    WARNING: the files of the site could not be listed; the site itself is deployed and verified" >&2
+elif ! LIVE_ONLY="$(LC_ALL=C comm -13 <(cd "$WEB" && find . ! -type d ! -name .DS_Store | sed 's#^\./##' | LC_ALL=C sort) \
+    <(LC_ALL=C sort <<< "$SITE_FILES"))"; then
+  echo "    WARNING: the files of the site could not be compared with web/; the site itself is deployed and verified" >&2
+elif [[ -z "$LIVE_ONLY" ]]; then
+  echo "    none"
+else
+  echo "    $(grep -c . <<< "$LIVE_ONLY" || true) files; each stays until it is removed by hand, under the deploy lock:"
+  awk -F/ '{ g = (NF > 2 ? $1 "/" $2 : $1); n[g]++ } END { for (g in n) printf "      %s: %d\n", g, n[g] }' <<< "$LIVE_ONLY" \
+    | LC_ALL=C sort
+  head -20 <<< "$LIVE_ONLY" | sed 's/^/        /'
+fi
+
 echo "==> Done"
 echo "    https://khandaq.org/"
 echo "    Backup: $REMOTE_BACKUP_ROOT/element-matrix-$STAMP"

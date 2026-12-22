@@ -121,9 +121,13 @@ public class HelperToxNotification
     private static Notification build_foreground_notification(final Context c)
     {
         ensureChannel(c);
-        final Intent notificationIntent = new Intent(c, MainActivity.class);
-        notificationIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        final PendingIntent pendingIntent = PendingIntent.getActivity(c, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE);
+        // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md §4): the tap opens the first screen, as that of a
+        // message does, which puts the lock in front of the open profile when it is due. Its own request code: with 0
+        // it would be the PendingIntent of another notification that opens the first screen (MyExternReceiver).
+        final Intent notificationIntent = new Intent(c, StartMainActivityWrapper.class);
+        notificationIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        final PendingIntent pendingIntent = PendingIntent.getActivity(c, ONGOING_NOTIFICATION_ID, notificationIntent,
+                                                                      PendingIntent.FLAG_IMMUTABLE);
 
         final NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL_ID_TOX_SERVICE);
         b.setContentTitle(c.getString(R.string.notification_fgs_title));

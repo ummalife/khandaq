@@ -279,6 +279,43 @@ public final class OldAndroidProfile
         return String.format(Locale.ROOT, "%064x", number);
     }
 
+    // ---- the lock ----
+
+    /**
+     * A PIN guards the profile and asks again as soon as the app was away: the PIN record of the builds before the lock
+     * vault, which is the lock until its first right entry moves it into one. The profile's key stays where the sign-in
+     * leaves it (CheckPasswordActivity), so the first screen finds the profile open.
+     */
+    public static void lockWithPin(final Context app)
+    {
+        PreferenceManager.getDefaultSharedPreferences(app).edit().putBoolean(AppLockHelper.PREF_ENABLED, true)
+                         .putString(AppLockHelper.PREF_PIN_HASH, "the PIN").putInt(AppLockHelper.PREF_TIMEOUT, 0)
+                         .putBoolean(AppLockHelper.PREF_TIMEOUT_USER_SET, true).commit();
+        TRIFAGlobals.PREF__DB_secrect_key__user_hash = "a key";
+    }
+
+    /**
+     * Tox runs, started without a screen (ToxStart): the one start of the process is taken, so a screen made now starts
+     * nothing, and the metrics the rows of a chat take their sizes from are made from the app, not from a screen.
+     */
+    public static void startedWithoutScreen(final Context app)
+    {
+        ToxStart.claim();
+        ToxStart.takeMetrics(app);
+    }
+
+    /** The PIN typed right: what PinActivity does then. */
+    public static void pinIn()
+    {
+        AppLockHelper.markProcessUnlocked();
+    }
+
+    /** Whether the gate is up: what shows over the PIN, the chat of a message notification, waits for it. */
+    public static boolean gateUp(final Context app)
+    {
+        return AppLockHelper.isGateUp(app);
+    }
+
     // ---- the screens ----
 
     public static Intent main(final Context from)

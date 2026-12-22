@@ -13,6 +13,16 @@ that mirrors video circles"). What changed: on the phones, Settings > Chats > Mi
 sends a circle of the front camera as its live circle shows it (sections 1, 2, 6 and 8, `sent`, vectors `uprights`:
 `mirrored_file`; SET-16). The desktop is as it was: new things come to the phones first.
 
+Version 1.3, 22 December 2026 (task 47). The owner, 22.12.2026, on a circle recorded and then sent: both stood dark
+until they played; «сделай как в телеграм что бы сразу играл кружочек или нормально выглядел» ("make it as in
+Telegram, so that the circle plays at once or looks right"). The first frames a camera gives as it starts are dark
+until its exposure settles, and a circle showed its first frame. What changed: a circle shows its **cover**, a second
+in (section 5, vectors `covers`), in the log, in a reply's quote, in the gallery and as the poster of its BEGIN, whose
+tail iOS now writes with the tag's length and side (section 4); on iOS Play stands on a disc of `media-shade`, as on a
+video, where it was the outline alone (Android had its dark disc already); iOS autoplays no circle while the system's
+Auto-Play Video Previews is off; a tap on the circle of the preview pauses it and the next plays it on (section 1).
+No packet and no field changes. The phones first: the desktop shows its first frame until its stage.
+
 A video message, a "circle", is a short square video recorded in the conversation and shown round. This is the contract
 the three clients follow for it: recording, the file, how it travels, how it plays, and the words. What the clients share
 and can test is in `tools/video-messages/video_messages.py`, with its vectors in `video_message_vectors.json`
@@ -29,7 +39,9 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
   ruled out for the reasons of the albums contract: old clients show the whole name, and iOS drops a group file whose
   name and size a recent one had.
 - **The length travels in the id**, so a circle not yet downloaded shows how long it is. A poster frame cannot travel
-  (no field carries it): every client takes the first picture of the file once it is here, as it does for a video.
+  (no field carries it): every client takes the picture of the file once it is here, its cover (section 5, v1.3; the
+  first picture before it, and on the desktop until its stage). A group BEGIN in chunks may carry a small poster of it
+  (section 4).
 - **H.264 and AAC-LC in MP4**: the one pair every platform can encode with its own system codecs (iOS AVFoundation,
   Android MediaCodec) and every client can decode (the phones' players; the desktop's FFmpeg has the H.264 and AAC
   decoders and the MOV/MP4 demuxer). Opus in MP4 is out: the desktop's FFmpeg has no Opus decoder.
@@ -40,6 +52,9 @@ and can test is in `tools/video-messages/video_messages.py`, with its vectors in
   library every desktop build already ships for the H.264 of calls, the sound by FFmpeg's own AAC encoder, the MP4
   written by the app's own box writer, as its voice notes are (section 7). The FFmpeg the desktop ships does not
   change.
+- **No warm-up of the camera** (decided 22.12.2026, task 47): it never starts at the touch, which would light its
+  indicator at every tap, and the file never starts late, which would lose the person's first words; the cover
+  (section 5) hides the camera's dark start.
 
 ## 1. Recording on the phones
 
@@ -70,7 +85,11 @@ button, as in Telegram, in every conversation: with a person, in a group and in 
 - the finger lifted on a held recording sends it; Stop on a locked one opens the preview.
 
 **The preview** (a locked recording only): the circle plays with sound, looping, in the middle of the screen; Send and
-Delete (Delete asks nothing: recording again is as easy). Nothing goes until Send.
+Delete (Delete asks nothing: recording again is as easy). Nothing goes until Send. A tap on the circle pauses it where
+it stands and the next plays it on from there (v1.3, task 47; Send and Delete stay as they are); off the screen it is
+silent and back on it plays on, unless a tap paused it. To a screen reader the circle is a button that says what it
+does, Pause while it plays and Play while it is paused, in the words a circle in the log has for them, and its double
+tap is the tap.
 
 **Access.** The camera and the microphone are both needed. The first hold asks for what is missing (the camera first,
 then the microphone); the answer comes after the finger has left, so a recording starts only while its hold is on and
@@ -183,13 +202,15 @@ a new tag with the same length and side.
 - **To a person:** a Tox file transfer as any file (`docs/LARGE-FILES.md`).
 - **In Saved Messages** (task 30): nothing travels. The file is kept on this device as any saved file is
   (`docs/LARGE-FILES.md` section 4: moved or copied into the saved files, a copy over a second says it saves), with the
-  tag as its id, and it stands as one of ours: round, its first picture, autoplayed and played with sound as in a
+  tag as its id, and it stands as one of ours: round, its cover (section 5), autoplayed and played with sound as in a
   conversation, with no transfer ring and no unread dot, its plate as any saved file's. Forward of a circle into Saved Messages
   keeps a new circle there, as into any conversation (section 6).
 - **In a group:** a v1 group file. A circle is at most 10 MiB, under the 200 MiB of v1, so `LargeFileRules.GROUP_V2_SEND`
   (off) never comes into it, and every member gets it. When it goes in chunks its BEGIN carries the tail of
-  `docs/LARGE-FILES.md` section 11.3 with the tag's length and its side as width and height, and a poster of its first
-  frame; a receiver ignores a tail on a circle's id that says another length or side, and the tag decides.
+  `docs/LARGE-FILES.md` section 11.3 with the tag's length and its side as width and height, and a poster of its cover
+  (section 5, v1.3; of its first frame before it, and on the desktop until its stage); a receiver ignores a tail on a
+  circle's id that says another length or side, and the tag decides. Until v1.3 iOS wrote the file's own length and
+  shape there, which a receiver ignored as it should; its tail now says the tag's (objcTox `OCTBeginTail`, by the id).
 - **Automatic download:** the rule of `docs/LARGE-FILES.md` section 2 for any file: it comes by itself under Always and
   under Wi-Fi only on Wi-Fi, up to the phone limit; under Never it waits for a tap. It is not a voice note there.
   Khandaq Community: only on a tap, as every file of another member.
@@ -206,10 +227,22 @@ a new tag with the same length and side.
   forwarded line, when it has one, on a plate above it;
 - before it is here: `sunken`, the length from the tag in the middle (tabular figures), the size, and Download or the
   transfer's ring, as a file shows them;
-- once here: its first picture, then **autoplay, muted and looping, while it is at least half on screen**. At most one
+- once here: its cover, then **autoplay, muted and looping, while it is at least half on screen**. At most one
   circle autoplays, the one nearest the end of the log; none when the system asks for reduced motion, in Low Power
-  Mode (iOS), in Battery Saver (Android), or while the window is not active (the desktop). Then it shows its first
-  picture with a play mark.
+  Mode (iOS), while Auto-Play Video Previews is off (iOS, Settings > Accessibility > Motion; v1.3), in Battery Saver
+  (Android), or while the window is not active (the desktop). Then it shows its cover with a play mark: the glyph of
+  Play in `fixed-white` on a dark disc (iOS a disc of `media-shade` the size of a control, 36, as on a video,
+  design/DESIGN.md "Play on a video"; Android its own), never the outline alone, which a light picture hid (v1.3).
+
+**The cover** (v1.3, task 47; `cover_ms`, vectors `covers`) is the picture a circle shows wherever it stands still: its
+tile before and between plays, a reply's quote, the gallery, the poster of its BEGIN. It is the frame a second in, or
+the middle of a circle shorter than two seconds, decoded at that time exactly, never at a sync frame before it, which
+may be the first; the first frame when that one is blank by the rule of `docs/LARGE-FILES.md` section 11.1 (the spread
+of its brightness under 6 of 255) or cannot be read, and when the length is not known. The first frames a camera gives
+as it starts are dark until its exposure settles; dark is not blank, so the first frame stood as the picture until
+v1.3. The length read is the file's own, as the player reads it. Android `VideoPreview.coverOf`, iOS
+`ChatFileMediaLoader.cover` and objcTox's tail of a circle; each keeps the cover apart from the picture of the same file
+as a video.
 
 **A tap plays it with sound** from the start: it grows to 280 across on the phones and 320 on the desktop (with reduced
 motion, at once), a progress ring in `accent`, 3 wide, runs around it, and the time left counts down on its plate. A
@@ -234,7 +267,7 @@ any file shows.
 
 **Elsewhere:**
 - the chat list says **Video message** with its length ("Video message, 0:12"; in a group "Amina: Video message, 0:12");
-- a reply quotes it as a small circle (its first picture, round, 32 across) and **Video message**;
+- a reply quotes it as a small circle (its cover, round, 32 across) and **Video message**;
 - the notifications follow the push kind `video` (section 4).
 
 **The desktop plays circles in the app** (no new dependency): the frames with its FFmpeg (the H.264 decoder, the MOV/MP4
@@ -331,20 +364,25 @@ Send, Delete, Cancel, Play, Pause, Download and Open Settings keep the words the
 ## 9. Tests every client adds
 
 - `video_message_vectors.json` whole: `tags_written` (exactly), `tags_read`, `kinds`, `names`, `recordings`,
-  `budgets`, `lengths`, against the client's port; `uprights` through the client's own turning step: a picture with the
-  vector's four corners as the sensor gives it, turned by its turn, makes a file with the vector's corners for both
-  cameras and every turn, and the live circle of the front camera is mirrored (the phones; the desktop: the turn 0).
-  Mutants the tests catch: no turn, a fixed quarter turn, the file mirrored, and on Android the surface's own turn
-  applied with CameraX's on top. With Mirror video messages on (the phones, task 43), the same step makes
-  `mirrored_file` for both cameras and every turn: the front camera's file is its live circle, the back camera's the
-  file of before; off, nothing changes. Mutants: no mirror, the back camera mirrored too, the mirror before the turn.
+  `budgets`, `lengths`, `covers`, against the client's port; `uprights` through the client's own turning step: a
+  picture with the vector's four corners as the sensor gives it, turned by its turn, makes a file with the vector's
+  corners for both cameras and every turn, and the live circle of the front camera is mirrored (the phones; the
+  desktop: the turn 0). Mutants the tests catch: no turn, a fixed quarter turn, the file mirrored, and on Android the
+  surface's own turn applied with CameraX's on top. With Mirror video messages on (the phones, task 43), the same
+  step makes `mirrored_file` for both cameras and every turn: the front camera's file is its live circle, the back
+  camera's the file of before; off, nothing changes. Mutants: no mirror, the back camera mirrored too, the mirror
+  before the turn.
 - On the client's own path: a circle it writes is H.264 and AAC in MP4, square at 480, at most the cap, its id a tag
   whose length is within 100 ms of the file's own and whose side is the file's; a circle under a second sends nothing;
-  the minute stops a recording; a circle of theirs before and after download (the length from the tag, then the first
-  picture); autoplay off with reduced motion and in the power savers; one autoplay at a time; a tap with sound and the
-  ring; the unread dot until played to the end; the chat list's and the reply's words; an `.mp4` with an ordinary id
-  stays a video; a circle sent to a client without circles is a video there (the old client's behaviour, by reading); a
-  circle recorded in Saved Messages is kept with its tag, nothing sent, and stands round as ours.
+  the minute stops a recording; a circle of theirs before and after download (the length from the tag, then its
+  cover: a file dark for its first second shows the frame a second in, one of 1.5 s its middle, one blank a second in
+  its first frame; the BEGIN of one of ours in a group carries that cover with the tag's length and side, and one that
+  is no circle its first frame); a tap on the circle of the preview pauses it and the next plays it on; autoplay off
+  with reduced motion, in the power savers and, on iOS, with Auto-Play Video Previews off; one autoplay at a time; a
+  tap with sound and the ring; the unread dot until played to the end; the chat list's and the reply's words; an
+  `.mp4` with an ordinary id stays a video; a circle sent to a client without circles is a video there (the old
+  client's behaviour, by reading); a circle recorded in Saved Messages is kept with its tag, nothing sent, and stands
+  round as ours.
 - Red on the old code or on mutants, then green, with numbers.
 
 A circle's file and the id it is sent with can be checked against section 2 and the tag rule above with

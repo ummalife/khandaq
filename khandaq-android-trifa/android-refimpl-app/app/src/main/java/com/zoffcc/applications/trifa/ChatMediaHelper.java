@@ -748,10 +748,13 @@ public final class ChatMediaHelper
      */
     static void bindVideoPreviewSavedLater(final Context context, final String vfsPath, final long messageId,
                                            final Supplier<String> exportPath, final ImageView previewImage,
-                                           final VideoLengthShown onLength, final boolean playOnFrame)
+                                           final VideoLengthShown onLength, final boolean playOnFrame,
+                                           final boolean circle)
     {
-        final String cacheKey = playOnFrame ? vfsPath : "frame:" + vfsPath;
-        final String previewSig = (playOnFrame ? "vid:" : "vidframe:") + messageId + ":" + vfsPath;
+        // KHANDAQ (task 47): a circle's cover is kept apart from the picture of the same file as a video.
+        final String cacheKey = (circle ? "cover:" : "") + (playOnFrame ? vfsPath : "frame:" + vfsPath);
+        final String previewSig = (circle ? "cover:" : "") + (playOnFrame ? "vid:" : "vidframe:") + messageId + ":"
+                                  + vfsPath;
         final RequestOptions glideOptions = new RequestOptions().centerCrop();
 
         // Cached composed thumb → bind synchronously, no spinner, no flicker (#172).
@@ -818,7 +821,7 @@ public final class ChatMediaHelper
                         // Its frame, its length and (task 14, part 2) its shape for the grid of an album, from one
                         // read of the file.
                         final VideoPreview preview = VideoPreview.read(vfsPath, localPath, storePath,
-                                                                       videoThumbMaxSide(context));
+                                                                       videoThumbMaxSide(context), circle);
                         frame = preview.frame;
                         durationMs = preview.durationMs;
                     }
@@ -890,6 +893,26 @@ public final class ChatMediaHelper
                 });
             }
         }.start();
+    }
+
+    /** As above, for any video but a circle. */
+    static void bindVideoPreviewSavedLater(final Context context, final String vfsPath, final long messageId,
+                                           final Supplier<String> exportPath, final ImageView previewImage,
+                                           final VideoLengthShown onLength, final boolean playOnFrame)
+    {
+        bindVideoPreviewSavedLater(context, vfsPath, messageId, exportPath, previewImage, onLength, playOnFrame, false);
+    }
+
+    /**
+     * KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): the picture of a circle, its cover (VideoPreview.coverOf),
+     * in the conversation, in a reply's quote and in the gallery.
+     */
+    static void bindCirclePreview(final Context context, final String vfsPath, final long messageId,
+                                  final String exportPath, final ImageView previewImage,
+                                  final VideoLengthShown onLength, final boolean playOnFrame)
+    {
+        bindVideoPreviewSavedLater(context, vfsPath, messageId, () -> exportPath, previewImage, onLength, playOnFrame,
+                                   true);
     }
 
     /** As above, with the play button on the frame. */

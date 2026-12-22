@@ -1481,9 +1481,10 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                 if (!key.equals(circleShown))
                 {
                     circleShown = key;
-                    ChatMediaHelper.bindVideoPreview(row.getContext(), item.mediaPath, item.id, item.exportPath,
-                                                     circle, durationMs -> {
-                                                     }, false);
+                    // KHANDAQ (task 47): the circle's cover, as the conversation shows it.
+                    ChatMediaHelper.bindCirclePreview(row.getContext(), item.mediaPath, item.id, item.exportPath,
+                                                      circle, durationMs -> {
+                                                      }, false);
                 }
                 circle.setVisibility(View.VISIBLE);
             }

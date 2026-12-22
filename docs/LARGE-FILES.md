@@ -537,7 +537,10 @@ entry as a file, and iOS took the file still coming for one whose bytes were gon
   as the mark before its bytes does: light on the media shade, so that a light picture does not hide it. Before its
   bytes a file of a group may bring a poster, its shape and its length in the tail of its BEGIN (section 11.3); a file
   of a person brings none. A member who was away gets that tail with the file's record in the history
-  (DESIGN-ngc-signed-history-sync.md section 12).
+  (DESIGN-ngc-signed-history-sync.md section 12). A circle that is here (`docs/VIDEO-MESSAGES.md` section 5, task 47)
+  shows its cover, not the picture above: the frame a second in, or its middle when it is shorter than two seconds,
+  and its first frame when that one is blank by the rule above; the first frames of a camera that has only just
+  started are dark, not blank.
 
 ### 11.2 Why it stopped
 
@@ -620,7 +623,8 @@ when a check fails; the box is drawn without it then, with the rest of the tail:
 - its SOF says a width and a height of 1 to 160 pixels each; the decoder is given that cap and refuses anything larger.
 
 **Sending.** Every client that has a picture of the file writes the tail, the phones and the desktop alike: a photo
-from the photo itself, a video from its first frame, a circle from its first frame with its tag's length and side.
+from the photo itself, a video from its first frame, a circle from its cover (`docs/VIDEO-MESSAGES.md` section 5, the
+phones since task 47; the desktop from its first frame until its stage) with its tag's length and side.
 The poster is made from that picture only, never from anything else on the device: scaled so its longer side is at
 most 160 px, written as a JPEG with nothing but its pixels (as a photo of stage 3), at a quality that brings it within
 12,288 bytes, and left out (length 0) when it cannot. Without a picture (a video the client cannot read) the tail says

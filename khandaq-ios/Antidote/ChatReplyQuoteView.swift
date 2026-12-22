@@ -114,14 +114,14 @@ final class ChatReplyQuoteView: UIControl {
         isHidden = false
     }
 
-    /// KHANDAQ (task 26): the first picture of the quoted circle, or none.
+    /// KHANDAQ (task 26): the picture of the quoted circle, or none; its cover, as the conversation shows it (task 47).
     private func showCircle(_ path: String?) {
         shownCirclePath = path
         circleThumb.isHidden = path == nil
-        showThumb(path.flatMap { ChatFileMediaLoader.cachedPreview(for: $0)?.image }, path: path)
+        showThumb(path.flatMap { ChatFileMediaLoader.cachedPreview(for: $0, circle: true)?.image }, path: path)
         nameLeading?.update(offset: ChatReplyQuoteView.padding.width + thumbRoom)
         if let path = path, circleThumb.contents == nil {
-            ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
+            ChatFileMediaLoader.loadPreview(at: path, circle: true) { [weak self] preview in
                 guard let self = self, self.shownCirclePath == path else {
                     return
                 }

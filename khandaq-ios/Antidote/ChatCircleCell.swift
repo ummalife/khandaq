@@ -139,12 +139,14 @@ final class ChatCircleCell: ChatGenericFileCell {
             circleView.showPoster(nil, key: nil)
             return
         }
-        if let cached = ChatFileMediaLoader.cachedPreview(for: path) {
+        // KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): its cover, not its first frame, which a camera that has
+        // only just started gives dark.
+        if let cached = ChatFileMediaLoader.cachedPreview(for: path, circle: true) {
             circleView.showPoster(cached.image, key: path)
             return
         }
         circleView.showPoster(nil, key: nil)
-        ChatFileMediaLoader.loadPreview(at: path) { [weak self] preview in
+        ChatFileMediaLoader.loadPreview(at: path, circle: true) { [weak self] preview in
             guard let self = self, self.playablePath == path else {
                 return
             }
@@ -356,7 +358,9 @@ final class VideoCircleView: UIView {
     /// wallpaper that is not one colour the player's layer is cut by a circle instead, only while it plays.
     let corners = UIImageView()
     let ring = CAShapeLayer()
-    let playMark = UIImageView()
+    /// KHANDAQ (task 47, design/DESIGN.md "Play on a video"): Play in `fixed-white` on a disc of `media-shade` the size
+    /// of a control, as on a video; the outline alone was lost on a light picture.
+    let playMark = ChatGalleryMarkView(onMedia: true)
     let lengthLabel = UILabel()
     let sizeLabel = UILabel()
     let actionButton = UIButton(type: .custom)
@@ -396,9 +400,7 @@ final class VideoCircleView: UIView {
         ring.strokeEnd = 0
         layer.addSublayer(ring)
 
-        playMark.image = UIImage.templateNamed("chat-file-play-big")
-        playMark.tintColor = KQColor.fixedWhite
-        playMark.contentMode = .center
+        playMark.show(symbol: ChatGenericFileCell.playSymbol, ring: nil)
         playMark.isHidden = true
         addSubview(playMark)
 
@@ -571,8 +573,8 @@ final class VideoCircleView: UIView {
         // From the top, clockwise.
         ring.path = UIBezierPath(arcCenter: CGPoint(x: side / 2, y: side / 2), radius: side / 2 - inset,
                                  startAngle: -CGFloat.pi / 2, endAngle: 3 * CGFloat.pi / 2, clockwise: true).cgPath
-        playMark.frame = CGRect(x: (side - KQSize.targetIos) / 2, y: (side - KQSize.targetIos) / 2,
-                                width: KQSize.targetIos, height: KQSize.targetIos)
+        playMark.frame = CGRect(x: (side - KQSize.control) / 2, y: (side - KQSize.control) / 2,
+                                width: KQSize.control, height: KQSize.control)
         let button = KQSize.targetIos
         actionButton.frame = CGRect(x: (side - button) / 2, y: side / 2 - button - KQSpace.x4, width: button, height: button)
         actionButton.layer.cornerRadius = button / 2
@@ -970,9 +972,9 @@ final class VideoCirclePlayed {
 }
 
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): which circle of a conversation autoplays: at most one, the one
-/// nearest the end of the log among those here and at least half on screen; none with reduced motion, in Low Power Mode
-/// or while the app is not active, nor while one plays with sound. One per table, told of every scroll and every drawn
-/// circle; it checks again on the next turn of the run loop.
+/// nearest the end of the log among those here and at least half on screen; none with reduced motion, in Low Power Mode,
+/// with the system's Auto-Play Video Previews off (task 47) or while the app is not active, nor while one plays with
+/// sound. One per table, told of every scroll and every drawn circle; it checks again on the next turn of the run loop.
 final class VideoCircleAutoplay {
     struct Candidate: Equatable {
         let id: String
@@ -988,12 +990,16 @@ final class VideoCircleAutoplay {
         var lowPower: Bool
         var active: Bool
         var soundPlays: Bool
+        /// KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): Settings > Accessibility > Motion > Auto-Play Video
+        /// Previews; off, no circle plays by itself, as no video of the system does.
+        var videoAutoplay = true
 
         static var now: Conditions {
             return Conditions(reduceMotion: UIAccessibilityIsReduceMotionEnabled(),
                               lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
                               active: UIApplication.shared.applicationState == .active,
-                              soundPlays: VideoCirclePlayer.shared.withSound)
+                              soundPlays: VideoCirclePlayer.shared.withSound,
+                              videoAutoplay: UIAccessibility.isVideoAutoplayEnabled)
         }
     }
 
@@ -1006,7 +1012,8 @@ final class VideoCircleAutoplay {
 
     /// The circle that autoplays among `candidates`, or none.
     static func choose(_ candidates: [Candidate], _ conditions: Conditions) -> String? {
-        guard !conditions.reduceMotion, !conditions.lowPower, conditions.active, !conditions.soundPlays else {
+        guard !conditions.reduceMotion, !conditions.lowPower, conditions.active, !conditions.soundPlays,
+              conditions.videoAutoplay else {
             return nil
         }
         return candidates.filter { $0.here && $0.shown >= 0.5 }.max { $0.nearEnd < $1.nearEnd }?.id
@@ -1035,7 +1042,8 @@ final class VideoCircleAutoplay {
         }
         let center = NotificationCenter.default
         let names: [Notification.Name] = [.UIApplicationDidBecomeActive, .UIApplicationWillResignActive,
-                                          .NSProcessInfoPowerStateDidChange, .UIAccessibilityReduceMotionStatusDidChange]
+                                          .NSProcessInfoPowerStateDidChange, .UIAccessibilityReduceMotionStatusDidChange,
+                                          UIAccessibility.videoAutoplayStatusDidChangeNotification]
         for name in names {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.schedule()

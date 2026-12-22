@@ -200,6 +200,21 @@ public class VideoMessagesVectorsTest
         }
     }
 
+    /** KHANDAQ (task 47, section 5): where the cover of a circle is taken, as VideoPreview.coverOf takes it. */
+    @Test
+    public void covers_are_taken_where_the_vectors_say()
+    {
+        assertEquals(1000L, VideoMessages.COVER_AT_MS);
+        final JsonArray all = vectors.getAsJsonArray("covers");
+        assertFalse(all.size() == 0);
+        for (final JsonElement e : all)
+        {
+            final JsonObject v = e.getAsJsonObject();
+            assertEquals(v.toString(), v.get("cover_ms").getAsLong(),
+                         VideoMessages.coverMs(v.get("duration_ms").getAsLong(), v.get("blank").getAsBoolean()));
+        }
+    }
+
     @Test
     public void a_tag_is_never_written_outside_its_bounds()
     {

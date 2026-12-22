@@ -50,7 +50,8 @@ final class CircleQuote
         final long id = (row instanceof Message) ? ((Message) row).id : ((GroupMessage) row).id;
         if (here(context, row) && path != null)
         {
-            ChatMediaHelper.bindVideoPreview(context, path, id, null, picture, durationMs -> {
+            // KHANDAQ (task 47): the circle's cover, as the conversation shows it.
+            ChatMediaHelper.bindCirclePreview(context, path, id, null, picture, durationMs -> {
             }, false);
         }
         else

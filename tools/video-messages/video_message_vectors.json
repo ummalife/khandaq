@@ -1,5 +1,5 @@
 {
- "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n- \"uprights\": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise\n  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are\n  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.\n  \"mirrored_file\" (task 43, the phones): the file with Mirror video messages on, the live circle's picture for the\n  front camera and the file as ever for the back one.\n- \"voiceNames\" (14.12.2026, design/DESIGN.md \"Files, voice and calls on the phone\"): whether the name a file came with\n  is a voice note's, and its kind: the names every client sent its voice notes under, Android's for one whose name was\n  taken too, and the names that are not one.\n",
+ "how_to_read": "Writes tools/video-messages/video_message_vectors.json, the vectors of video messages (task 26;\ndocs/VIDEO-MESSAGES.md; video_messages.py the reference). --check compares without writing; design/check.sh runs it.\n\nWhat a client's port must give, exactly:\n\n- \"limits\": the numbers of the contract.\n- \"tags_written\": the 32-byte id of a circle from its length, its side and 20 random bytes (hex).\n- \"tags_read\": what an id says (a circle with its length and side, or an ordinary id).\n- \"kinds\": what a client shows for a file from its name, its size and its id.\n- \"names\": the name a circle is sent under from 4 random bytes.\n- \"recordings\": what happens when a recording ends, and whether it stops by itself.\n- \"budgets\": the bytes of a circle of a length at a bit rate.\n- \"lengths\": a length as it is shown and said.\n- \"uprights\": the file's picture and the live circle's from the picture as a camera's sensor gives it and the clockwise\n  turn the platform gives for it (section 2): four corners of different colours, left and right as the pixels are\n  stored. The file is the sensor's picture turned, never mirrored; the live circle of the front camera is it mirrored.\n  \"mirrored_file\" (task 43, the phones): the file with Mirror video messages on, the live circle's picture for the\n  front camera and the file as ever for the back one.\n- \"voiceNames\" (14.12.2026, design/DESIGN.md \"Files, voice and calls on the phone\"): whether the name a file came with\n  is a voice note's, and its kind: the names every client sent its voice notes under, Android's for one whose name was\n  taken too, and the names that are not one.\n- \"covers\" (task 47, section 5): the time in milliseconds of a circle's cover from its length and whether the frame\n  there is blank (or cannot be read): a second in, or its middle when it is shorter than two seconds; its first frame\n  when that one is blank or the length is not known.\n",
  "limits": {
   "min-ms": 1000,
   "max-ms": 60000,
@@ -842,6 +842,62 @@
    "name": "voice_1A2B3C4D.file.m4a_OfjVgYeIe0gf5wn3syPyuHbZ9SLp96vgVwgiQhKNtc.m4a",
    "voice": false,
    "kind": "file"
+  }
+ ],
+ "covers": [
+  {
+   "case": "a circle of 12.5 s: a second in",
+   "duration_ms": 12500,
+   "blank": false,
+   "cover_ms": 1000
+  },
+  {
+   "case": "the longest, a minute: a second in",
+   "duration_ms": 60000,
+   "blank": false,
+   "cover_ms": 1000
+  },
+  {
+   "case": "2 s: a second in, its middle",
+   "duration_ms": 2000,
+   "blank": false,
+   "cover_ms": 1000
+  },
+  {
+   "case": "1.999 s: its middle",
+   "duration_ms": 1999,
+   "blank": false,
+   "cover_ms": 999
+  },
+  {
+   "case": "1.5 s: its middle",
+   "duration_ms": 1500,
+   "blank": false,
+   "cover_ms": 750
+  },
+  {
+   "case": "the shortest, a second: its middle",
+   "duration_ms": 1000,
+   "blank": false,
+   "cover_ms": 500
+  },
+  {
+   "case": "the frame a second in is blank: the first frame",
+   "duration_ms": 12500,
+   "blank": true,
+   "cover_ms": 0
+  },
+  {
+   "case": "the middle of a short one is blank: the first frame",
+   "duration_ms": 1500,
+   "blank": true,
+   "cover_ms": 0
+  },
+  {
+   "case": "no length known: the first frame",
+   "duration_ms": 0,
+   "blank": false,
+   "cover_ms": 0
   }
  ]
 }

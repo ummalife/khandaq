@@ -2408,10 +2408,11 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         [self appendU32BE:(uint32_t)kOCTNgcChunkPayloadMax toData:begin];
         [self appendU32BE:(uint32_t)totalChunks toData:begin];
         // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a photo or a video of ours carries the tail made
-        // from its picture, once, and kept for every BEGIN of it after; a file carries none.
+        // from its picture, once, and kept for every BEGIN of it after; a file carries none. KHANDAQ (task 47): a
+        // circle's, by its id, says its tag's length and side, with its cover as its poster.
         NSData *tail = [OCTBeginTail oursForPath:filePath];
         if (tail == nil) {
-            tail = [OCTBeginTail tailOfFileAtPath:filePath name:fileName] ?: [NSData data];
+            tail = [OCTBeginTail tailOfFileAtPath:filePath name:fileName fileId:msgId] ?: [NSData data];
             [OCTBeginTail keepOurs:tail path:filePath];
         }
         [begin appendData:tail];

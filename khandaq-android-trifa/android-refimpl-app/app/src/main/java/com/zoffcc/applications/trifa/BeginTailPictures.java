@@ -78,8 +78,8 @@ final class BeginTailPictures
 
     /**
      * The tail of a group file of ours, from its own file: a photo decoded at POSTER_MAX_SIDE with its upright shape, a
-     * video's first frame, shape and length; null for a file, or one that cannot be read at all. Reads the file: never
-     * on the main thread.
+     * video's first frame (a circle's cover, task 47), shape and length; null for a file, or one that cannot be read at
+     * all. Reads the file: never on the main thread.
      */
     @Nullable
     static byte[] tailOf(@Nullable final GroupMessage g)
@@ -236,8 +236,9 @@ final class BeginTailPictures
             {
                 retriever.setDataSource(path);
             }
-            long durationMs = Math.max(0L, number(retriever.extractMetadata(
+            final long lengthMs = Math.max(0L, number(retriever.extractMetadata(
                     MediaMetadataRetriever.METADATA_KEY_DURATION)));
+            long durationMs = lengthMs;
             int width = (int) number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
             int height = (int) number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             final long rotation = number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
@@ -258,7 +259,12 @@ final class BeginTailPictures
                 height = circle.side;
                 durationMs = circle.durationMs;
             }
-            final byte[] poster = posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));
+            // KHANDAQ (task 47, docs/VIDEO-MESSAGES.md sections 4 and 5): a circle's poster is its cover, the picture
+            // it shows once it is here, taken at the file's own length as the conversation takes it; any other video's
+            // is its first frame (docs/LARGE-FILES.md section 11.3).
+            final byte[] poster = (circle != null)
+                                  ? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs))
+                                  : posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));
             return BeginTail.write(LargeFileRules.TheirFileKind.VIDEO, width, height,
                                    Math.min(durationMs, 0xFFFFFFFFL), poster);
         }

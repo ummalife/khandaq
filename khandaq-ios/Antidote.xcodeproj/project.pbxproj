@@ -197,6 +197,8 @@
 		KQVVIDEOMESSAGETESB00000 /* VideoMessageTestSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */; };
 		KQVVIDEOMESSAGEVECB00000 /* VideoMessageVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */; };
 		KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */; };
+		KQVVIDEOMESSAGECOVB00000 /* VideoMessageCoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGECOVR00000 /* VideoMessageCoverTests.swift */; };
+		KQVVIDEOMESSAGEPTAB00000 /* VideoMessagePreviewTapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQVVIDEOMESSAGEPTAR00000 /* VideoMessagePreviewTapTests.swift */; };
 		KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */; };
 		KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */; };
 		KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000004 /* EditHistoryTests.swift */; };
@@ -1112,6 +1114,8 @@
 		KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageTestSource.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageVectorTests.swift; sourceTree = "<group>"; };
 		KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageShotsTests.swift; sourceTree = "<group>"; };
+		KQVVIDEOMESSAGECOVR00000 /* VideoMessageCoverTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessageCoverTests.swift; sourceTree = "<group>"; };
+		KQVVIDEOMESSAGEPTAR00000 /* VideoMessagePreviewTapTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VideoMessagePreviewTapTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumCellSnapshotTest.swift; sourceTree = "<group>"; };
 		KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedNoteEditTests.swift; sourceTree = "<group>"; };
 		KQEDITHIST00000000000004 /* EditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EditHistoryTests.swift; sourceTree = "<group>"; };
@@ -2255,6 +2259,8 @@
 				KQVVIDEOMESSAGETESR00000 /* VideoMessageTestSource.swift */,
 				KQVVIDEOMESSAGEVECR00000 /* VideoMessageVectorTests.swift */,
 				KQVVIDEOMESSAGESHOR00000 /* VideoMessageShotsTests.swift */,
+				KQVVIDEOMESSAGECOVR00000 /* VideoMessageCoverTests.swift */,
+				KQVVIDEOMESSAGEPTAR00000 /* VideoMessagePreviewTapTests.swift */,
 				KQALBUMTST02R00000000000 /* MediaAlbumCellSnapshotTest.swift */,
 				KQSAVEDEDIT0000000000002 /* SavedNoteEditTests.swift */,
 				KQEDITHIST00000000000004 /* EditHistoryTests.swift */,
@@ -3816,6 +3822,8 @@
 				KQVVIDEOMESSAGETESB00000 /* VideoMessageTestSource.swift in Sources */,
 				KQVVIDEOMESSAGEVECB00000 /* VideoMessageVectorTests.swift in Sources */,
 				KQVVIDEOMESSAGESHOB00000 /* VideoMessageShotsTests.swift in Sources */,
+				KQVVIDEOMESSAGECOVB00000 /* VideoMessageCoverTests.swift in Sources */,
+				KQVVIDEOMESSAGEPTAB00000 /* VideoMessagePreviewTapTests.swift in Sources */,
 				KQALBUMTST02B00000000000 /* MediaAlbumCellSnapshotTest.swift in Sources */,
 				KQSAVEDEDIT0000000000001 /* SavedNoteEditTests.swift in Sources */,
 				KQEDITHIST00000000000003 /* EditHistoryTests.swift in Sources */,

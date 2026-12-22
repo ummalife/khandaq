@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -27,11 +28,14 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -630,17 +634,195 @@ public class VideoPreviewTest
 
     /**
      * Only the picture in the log looks past a blank frame: the poster of a BEGIN is made from the first frame still
-     * (docs/LARGE-FILES.md section 11.3), as on iOS, and the bubble's picture comes from {@link VideoPreview#read}.
+     * (docs/LARGE-FILES.md section 11.3), as on iOS, and the bubble's picture comes from {@link VideoPreview#read}. A
+     * circle's poster is its cover (task 47, below).
      */
     @Test
     public void the_poster_of_a_begin_is_still_made_from_the_first_frame() throws Exception
     {
         final String pictures = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/BeginTailPictures.java")), StandardCharsets.UTF_8);
-        assertTrue(pictures.contains("posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE))"));
+        assertTrue(pictures.contains(": posterOf(VideoPreview.frameOf(retriever, BeginTail.POSTER_MAX_SIDE));"));
+        assertTrue(pictures.contains(
+                "? posterOf(VideoPreview.coverOf(retriever, BeginTail.POSTER_MAX_SIDE, lengthMs))"));
         assertFalse(pictures.contains("pictureOf("));
         final String preview = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/VideoPreview.java")), StandardCharsets.UTF_8);
-        assertTrue(preview.contains("return new VideoPreview(pictureOf(retriever, side, durationMs), durationMs);"));
+        assertTrue(preview.contains("final Bitmap frame = circle ? coverOf(retriever, side, durationMs) "
+                                    + ": pictureOf(retriever, side, durationMs);"));
+    }
+
+    /**
+     * KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): wherever a circle stands still it shows its cover: its tile
+     * in the conversation, a reply's quote and the gallery's row of a circle bind it through bindCirclePreview, which
+     * reads it as a circle under a key of its own, apart from the picture of the same file as a video.
+     */
+    @Test
+    public void a_circle_stands_still_on_its_cover_in_the_log_the_quote_and_the_gallery()
+    {
+        final String java = "src/main/java/com/zoffcc/applications/trifa/";
+        for (final String place : new String[]{"CircleTileView.java", "CircleQuote.java"})
+        {
+            final String source = ChatPinsTest.bare(ChatPinsTest.read(java + place));
+            assertTrue(place, source.contains("ChatMediaHelper.bindCirclePreview("));
+            assertFalse(place, source.contains("bindVideoPreview"));
+        }
+        ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.read(java + "ChatMediaGalleryActivity.java")),
+                                   "if((item.kind==ChatGallery.Kind.CIRCLE)&&isHere&&(item.mediaPath!=null))",
+                                   "ChatMediaHelper.bindCirclePreview(row.getContext(),item.mediaPath,item.id,");
+        final String helper = ChatPinsTest.bare(ChatPinsTest.read(java + "ChatMediaHelper.java"));
+        assertTrue(ChatPinsTest.body(helper, "staticvoidbindCirclePreview(").contains(
+                "bindVideoPreviewSavedLater(context,vfsPath,messageId,()->exportPath,previewImage,onLength,"
+                + "playOnFrame,true);"));
+        final String worker = ChatPinsTest.body(helper, "staticvoidbindVideoPreviewSavedLater(finalContextcontext,"
+                + "finalStringvfsPath,finallongmessageId,finalSupplier<String>exportPath,finalImageViewpreviewImage,"
+                + "finalVideoLengthShownonLength,finalbooleanplayOnFrame,finalbooleancircle)");
+        assertTrue(worker.contains(
+                "finalStringcacheKey=(circle?\"cover:\":\"\")+(playOnFrame?vfsPath:\"frame:\"+vfsPath);"));
+        assertTrue(worker.contains("VideoPreview.read(vfsPath,localPath,storePath,videoThumbMaxSide(context),circle)"));
+    }
+
+    // KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): the cover of a circle, a second in or its middle, its first
+    // frame when the frame there is blank. A camera that has only just started gives the first frames of a circle dark,
+    // the owner's screenshot of 22.12.2026; dark is not blank (a street at night stands here for it), so the picture of
+    // a video took it.
+
+    private static final String CIRCLE = "/khandaq-test/circle_1a2b3c4d.mp4";
+
+    private static VideoPreview readCircle(final CountingRetriever retriever)
+    {
+        VideoPreview.retrievers = () -> retriever;
+        return VideoPreview.read("vfs:/chat/circle_1a2b3c4d.mp4", CIRCLE, null, 1200, true);
+    }
+
+    @Test
+    public void a_circle_shows_its_cover_a_second_in_not_the_dark_start_of_its_camera()
+    {
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "12500");
+        final Bitmap night = streetAtNight();
+        final Bitmap sky = evenSky();
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 0, 480, 480, night);
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 1_000_000L, 480, 480, sky);
+        // As a video, its picture is its first frame, dark as it is.
+        final CountingRetriever asVideo = new CountingRetriever();
+        VideoPreview.retrievers = () -> asVideo;
+        assertSame(night, VideoPreview.read("vfs:/chat/circle_1a2b3c4d.mp4", CIRCLE, null, 1200).frame);
+
+        final CountingRetriever retriever = new CountingRetriever();
+        final VideoPreview preview = readCircle(retriever);
+
+        assertSame("not the frame a second in", sky, preview.frame);
+        // Decoded exactly there, not at a sync frame before it, which may be the first; nothing else is read.
+        assertEquals(Collections.singletonList("1000000 480x480"), retriever.asked);
+        assertEquals(Collections.singletonList(MediaMetadataRetriever.OPTION_CLOSEST), retriever.options);
+        assertEquals(12500, preview.durationMs);
+    }
+
+    @Test
+    public void a_circle_shorter_than_two_seconds_shows_its_middle()
+    {
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "1500");
+        final Bitmap sky = evenSky();
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 0, 480, 480, streetAtNight());
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 750_000L, 480, 480, sky);
+        final CountingRetriever retriever = new CountingRetriever();
+
+        assertSame(sky, readCircle(retriever).frame);
+        assertEquals(Collections.singletonList("750000 480x480"), retriever.asked);
+    }
+
+    @Test
+    public void a_circle_blank_at_its_cover_shows_its_first_frame()
+    {
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "12500");
+        final Bitmap night = streetAtNight();
+        final Bitmap page = loadingPage();
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 0, 480, 480, night);
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 1_000_000L, 480, 480, page);
+        final CountingRetriever retriever = new CountingRetriever();
+
+        assertSame(night, readCircle(retriever).frame);
+        assertEquals(Arrays.asList("1000000 480x480", "0 480x480"), retriever.asked);
+        assertEquals(Arrays.asList(MediaMetadataRetriever.OPTION_CLOSEST, MediaMetadataRetriever.OPTION_CLOSEST_SYNC),
+                     retriever.options);
+        assertTrue("the blank frame is kept", page.isRecycled());
+        assertFalse(night.isRecycled());
+    }
+
+    @Test
+    public void a_circle_whose_length_is_not_known_shows_its_first_frame_and_a_blank_cover_stays_when_it_has_none()
+    {
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "0");
+        final Bitmap night = streetAtNight();
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 0, 480, 480, night);
+        final CountingRetriever retriever = new CountingRetriever();
+        assertSame(night, readCircle(retriever).frame);
+        assertEquals(Collections.singletonList("0 480x480"), retriever.asked);
+
+        ShadowMediaMetadataRetriever.reset();
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "1500");
+        final Bitmap page = loadingPage();
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 750_000L, 480, 480, page);
+        final CountingRetriever none = new CountingRetriever();
+        assertSame("no first frame to read: the blank cover all the same", page, readCircle(none).frame);
+        // The cover, then the first frame as frameOf looks for it: at 0, at 1 s, wherever the extractor finds one.
+        assertEquals(Arrays.asList("750000 480x480", "0 480x480", "1000000 480x480", "-1 480x480"), none.asked);
+        assertFalse(page.isRecycled());
+    }
+
+    /**
+     * A circle's BEGIN (docs/VIDEO-MESSAGES.md section 4) carries the tag's length and side and, since task 47, its
+     * cover as its poster, the picture the receiver shows once it is here; any other video its first frame.
+     */
+    @Test
+    public void a_circles_begin_carries_its_cover_as_its_poster()
+    {
+        header(DataSource.toDataSource(CIRCLE), "480", "480", "0", "12533");
+        final int side = BeginTail.POSTER_MAX_SIDE;
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 0, side, side, streetAtNight());
+        ShadowMediaMetadataRetriever.addScaledFrame(DataSource.toDataSource(CIRCLE), 1_000_000L, side, side, evenSky());
+        VideoPreview.retrievers = CountingRetriever::new;
+        final com.zoffcc.applications.sorm.GroupMessage g = new com.zoffcc.applications.sorm.GroupMessage();
+        g.file_name = "circle_1a2b3c4d.mp4";
+        g.filesize = 1_600_000L;
+        g.msg_id_hash = VideoMessages.writeTagHex(12_500L, 480, new byte[VideoMessages.RANDOM_BYTES]);
+        g.filename_fullpath = CIRCLE;
+
+        final ByteBuffer circle = ByteBuffer.wrap(BeginTailPictures.tailOf(g)).order(ByteOrder.BIG_ENDIAN);
+        assertEquals(480, circle.getShort(5) & 0xFFFF);
+        assertEquals(480, circle.getShort(7) & 0xFFFF);
+        assertEquals(12_500, circle.getInt(9));
+        assertTrue("its cover, the sky", brightness(poster(circle)) > 150);
+
+        // The same file under an id that is no circle's: a video, whose poster is its first frame.
+        g.msg_id_hash = "5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c5d0f7a1c";
+        final ByteBuffer video = ByteBuffer.wrap(BeginTailPictures.tailOf(g)).order(ByteOrder.BIG_ENDIAN);
+        assertEquals(12_533, video.getInt(9));
+        assertTrue("its first frame, the night", brightness(poster(video)) < 60);
+    }
+
+    /** The poster of a tail (docs/LARGE-FILES.md section 11.3: its length at 13, its JPEG from 15), decoded. */
+    private static Bitmap poster(final ByteBuffer tail)
+    {
+        final int length = tail.getShort(13) & 0xFFFF;
+        assertTrue(length > 0);
+        final Bitmap decoded = BitmapFactory.decodeByteArray(tail.array(), 15, length);
+        assertNotNull(decoded);
+        return decoded;
+    }
+
+    /** The mean of 0.299 R + 0.587 G + 0.114 B over a picture, 0 to 255. */
+    private static double brightness(final Bitmap picture)
+    {
+        double sum = 0;
+        for (int y = 0; y < picture.getHeight(); y++)
+        {
+            for (int x = 0; x < picture.getWidth(); x++)
+            {
+                final int pixel = picture.getPixel(x, y);
+                sum += 0.299 * Color.red(pixel) + 0.587 * Color.green(pixel) + 0.114 * Color.blue(pixel);
+            }
+        }
+        return sum / ((double) picture.getWidth() * picture.getHeight());
     }
 }

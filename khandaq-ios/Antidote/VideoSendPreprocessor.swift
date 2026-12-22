@@ -1302,8 +1302,14 @@ enum ChatFileMediaLoader {
         return UIImage(cgImage: image)
     }
 
-    static func cachedPreview(for path: String) -> Preview? {
-        return previewCache.object(forKey: path as NSString)?.preview
+    /// The preview of `path` kept; a circle's (`circle`) is its cover (task 47), kept apart from the picture of the
+    /// same file as a video.
+    static func cachedPreview(for path: String, circle: Bool = false) -> Preview? {
+        return previewCache.object(forKey: cacheKey(path, circle: circle))?.preview
+    }
+
+    private static func cacheKey(_ path: String, circle: Bool) -> NSString {
+        return (circle ? path + "|cover" : path) as NSString
     }
 
     /// KHANDAQ (task 18, I9): another space opens: the previews of its videos, kept by file, go.
@@ -1311,8 +1317,10 @@ enum ChatFileMediaLoader {
         previewCache.removeAllObjects()
     }
 
-    static func loadPreview(at path: String, completion: @escaping (Preview?) -> Void) {
-        if let cached = cachedPreview(for: path) {
+    /// The preview of the video at `path`: its picture and its length; for a circle (`circle`, task 47,
+    /// docs/VIDEO-MESSAGES.md section 5) its cover in the place of its picture.
+    static func loadPreview(at path: String, circle: Bool = false, completion: @escaping (Preview?) -> Void) {
+        if let cached = cachedPreview(for: path, circle: circle) {
             DispatchQueue.main.async {
                 completion(cached)
             }
@@ -1333,13 +1341,14 @@ enum ChatFileMediaLoader {
 
             let length = CMTimeGetSeconds(asset.duration)
             let seconds: TimeInterval? = length.isFinite && length > 0 ? length : nil
-            guard let frame = picture(of: generator, seconds: seconds) else {
+            let taken = circle ? cover(of: generator, seconds: seconds) : picture(of: generator, seconds: seconds)
+            guard let frame = taken else {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
 
             let preview = Preview(image: UIImage(cgImage: frame), seconds: seconds)
-            previewCache.setObject(CachedPreview(preview), forKey: path as NSString)
+            previewCache.setObject(CachedPreview(preview), forKey: cacheKey(path, circle: circle))
 
             DispatchQueue.main.async {
                 completion(preview)
@@ -1429,6 +1438,29 @@ enum ChatFileMediaLoader {
             }
         }
         return firstRead
+    }
+
+    /// KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): the cover of a circle, its picture wherever it stands still:
+    /// the frame `VideoMessage.coverMs` says (a second in, or its middle), decoded exactly there; its first frame when
+    /// that one is blank or cannot be read, or the length is not known; the blank one when the first frame cannot be
+    /// read either. A camera that has only just started gives the first frames of a circle dark, which its first frame
+    /// showed (Android's VideoPreview.coverOf; objcTox's tail of a circle takes the same).
+    static func cover(of generator: AVAssetImageGenerator, seconds: TimeInterval?) -> CGImage? {
+        let durationMs = seconds.map { $0.isFinite && $0 > 0 ? Int(min($0, 86_400) * 1_000) : 0 } ?? 0
+        let atMs = VideoMessage.coverMs(durationMs: durationMs)
+        var cover: CGImage?
+        if atMs > 0 {
+            generator.requestedTimeToleranceBefore = kCMTimeZero
+            generator.requestedTimeToleranceAfter = kCMTimeZero
+            cover = try? generator.copyCGImage(at: CMTime(seconds: Double(atMs) / 1_000, preferredTimescale: 1_000),
+                                               actualTime: nil)
+            if let cover = cover, !isBlank(cover) {
+                return cover
+            }
+        }
+        generator.requestedTimeToleranceBefore = kCMTimePositiveInfinity
+        generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity
+        return (try? generator.copyCGImage(at: kCMTimeZero, actualTime: nil)) ?? cover
     }
 }
 

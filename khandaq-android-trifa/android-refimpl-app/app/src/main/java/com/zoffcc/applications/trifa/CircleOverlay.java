@@ -14,13 +14,18 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -36,7 +41,8 @@ import java.util.Locale;
  * front camera's mirrored as a mirror is (the file is not); a progress ring around it that fills in a minute, in
  * {@code accent}, 3 wide; in the field's row a red dot that does not blink and the time in tabular figures, then "Slide
  * to cancel" while it is held, or Cancel (the trash glyph), Switch camera and Stop once locked. The preview plays the
- * circle with sound, looping, with Delete and Send. Every button has its words for the screen reader.
+ * circle with sound, looping, with Delete and Send; a tap on the circle pauses it and the next plays it on (task 47).
+ * Every button has its words for the screen reader.
  */
 final class CircleOverlay extends FrameLayout
 {
@@ -333,7 +339,11 @@ final class CircleOverlay extends FrameLayout
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
     }
 
-    /** The preview: the circle plays with sound, looping, with Delete and Send. Nothing goes until Send. */
+    /**
+     * The preview: the circle plays with sound, looping, with Delete and Send. Nothing goes until Send. KHANDAQ (task
+     * 47, docs/VIDEO-MESSAGES.md section 1): a tap on the circle pauses it where it stands and the next plays it on from
+     * there; to the screen reader the circle is a button that says what it does, Pause or Play.
+     */
     void showPreview(final File file)
     {
         show(false, false, false, true);
@@ -349,10 +359,58 @@ final class CircleOverlay extends FrameLayout
         made.prepare();
         made.play();
         player = made;
+        round.setOnClickListener(v -> togglePreview());
+        round.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        ViewCompat.setAccessibilityDelegate(round, new AccessibilityDelegateCompat()
+        {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(@NonNull final View host,
+                                                          @NonNull final AccessibilityNodeInfoCompat info)
+            {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        sayPreview();
         if (AirStepKit.exploringByTouch(getContext()))
         {
             send.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
         }
+    }
+
+    /** The preview pauses where it stands, or plays on from there. */
+    void togglePreview()
+    {
+        if (player == null)
+        {
+            return;
+        }
+        toggle(player);
+        sayPreview();
+    }
+
+    /** A tap on a circle that plays pauses it; on one that is paused, plays it on from where it stood. */
+    static void toggle(final Player player)
+    {
+        if (player.getPlayWhenReady())
+        {
+            player.pause();
+        }
+        else
+        {
+            player.play();
+        }
+    }
+
+    /** What a tap on the circle of the preview does, in the words of a circle's player: Pause, or Play. */
+    static int previewWords(final boolean plays)
+    {
+        return plays ? R.string.air_voice_pause : R.string.circle_play;
+    }
+
+    private void sayPreview()
+    {
+        round.setContentDescription(getContext().getString(previewWords(previewPlays())));
     }
 
     void dismiss()
@@ -400,6 +458,12 @@ final class CircleOverlay extends FrameLayout
     float liveScaleX()
     {
         return live.getScaleX();
+    }
+
+    /** Whether the preview plays, or would once ready; false while it is paused and when there is none. */
+    boolean previewPlays()
+    {
+        return player != null && player.getPlayWhenReady();
     }
 
     Rect circleBox()

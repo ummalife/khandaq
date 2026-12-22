@@ -53,6 +53,16 @@ final class VideoPreview
     static VideoPreview read(@Nullable String shapeKey, @Nullable String localPath, @Nullable String vfsPath,
                              int maxSide)
     {
+        return read(shapeKey, localPath, vfsPath, maxSide, false);
+    }
+
+    /**
+     * The same; for a {@code circle} (task 47, docs/VIDEO-MESSAGES.md section 5) the frame is its cover
+     * ({@link #coverOf}), for any other video its picture ({@link #pictureOf}).
+     */
+    static VideoPreview read(@Nullable String shapeKey, @Nullable String localPath, @Nullable String vfsPath,
+                             int maxSide, boolean circle)
+    {
         if (localPath == null && vfsPath == null)
         {
             return new VideoPreview(null, -1);
@@ -77,7 +87,8 @@ final class VideoPreview
                     number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)),
                     number(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)));
             final int side = Math.max(1, (largest > 0) ? Math.min(maxSide, largest) : maxSide);
-            return new VideoPreview(pictureOf(retriever, side, durationMs), durationMs);
+            final Bitmap frame = circle ? coverOf(retriever, side, durationMs) : pictureOf(retriever, side, durationMs);
+            return new VideoPreview(frame, durationMs);
         }
         catch (Exception e)
         {
@@ -246,6 +257,34 @@ final class VideoPreview
             return firstRead;
         }
         return frameAt(retriever, -1, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side);
+    }
+
+    /**
+     * KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): the cover of a circle {@code durationMs} long, its picture
+     * wherever it stands still: the frame {@link VideoMessages#coverMs} says (a second in, or its middle), decoded
+     * exactly there; its first frame when that one is blank or cannot be read, or the length is not known. A camera
+     * that has only just started gives the first frames of a circle dark, which its first frame showed. The cover
+     * frame not taken is recycled at once; when the first frame cannot be read either, the blank one stays the cover.
+     */
+    static Bitmap coverOf(MediaMetadataRetriever retriever, int side, long durationMs)
+    {
+        final long atMs = VideoMessages.coverMs(durationMs, false);
+        final Bitmap cover = (atMs > 0)
+                             ? frameAt(retriever, atMs * 1000L, MediaMetadataRetriever.OPTION_CLOSEST, side) : null;
+        if (cover != null && !isBlank(cover))
+        {
+            return cover;
+        }
+        final Bitmap first = frameOf(retriever, side);
+        if (first == null)
+        {
+            return cover;
+        }
+        if (cover != null && cover != first)
+        {
+            cover.recycle();
+        }
+        return first;
     }
 
     private static Bitmap frameAt(MediaMetadataRetriever retriever, long timeUs, int option, int side)

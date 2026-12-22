@@ -489,7 +489,8 @@ public class ChatWallpaperTest
         assertTrue("over what Apply writes", screen.contains("onWallpaper(preview, model.written());"));
         assertTrue("one Set back, on the first line", screen.contains("            if (first)\n            {\n"
                                                                       + "                final TextView setBack"));
-        assertTrue(screen.contains("setBack.setOnClickListener(v -> changed(model::setBack));"));
+        assertTrue(screen.contains("setBack.setOnClickListener(v -> changed(KEY_SET_BACK, model::setBack, "
+                                   + "this::chosenKey));"));
         assertTrue(screen.contains("warning.setText(AirWallpapers.blendsLine(this, model.blends()));"));
         assertTrue("the tiles in order", screen.contains("for (int i = 0; i < model.tileCount(); i++)"));
         assertTrue("the tile chosen is said selected", screen.contains("tile.setSelected(marked);"));
@@ -655,7 +656,8 @@ public class ChatWallpaperTest
                    screenSource.contains("if (model.canReset())"));
         assertTrue(screenSource.contains(
                 "AirScreenKit.button(this, getString(R.string.air_wallpaper_reset_chat), false);"));
-        assertTrue(screenSource.contains("reset.setOnClickListener(v -> changed(model::reset));"));
+        assertTrue(screenSource.contains("reset.setOnClickListener(v -> changed(KEY_RESET, model::reset, "
+                                         + "this::chosenKey));"));
         assertTrue("titled with the chat's name", screenSource.contains("actionBar.setTitle(name);"));
     }
 
@@ -805,9 +807,10 @@ public class ChatWallpaperTest
         assertEquals(KqDerive.parse("#204060"), night.otherStart());
 
         final String screen = BubbleTokens.read(JAVA + "AirWallpaperActivity.java");
-        assertTrue(screen.contains("flow.addView(AirColoursActivity.swatch(this, swatches[i][side], chosen == i,"));
+        assertTrue(screen.contains("flow.addView(AirFocusKeep.mark(AirColoursActivity.swatch(this, swatches[i][side], "
+                                   + "chosen == i,"));
         assertTrue(screen.contains("AirColoursActivity.colourSheet("));
-        assertTrue(screen.contains("picked -> changed(() -> model.pickOther(picked)))));"));
+        assertTrue(screen.contains("picked -> changed(KEY_OTHER, () -> model.pickOther(picked)))),"));
     }
 
     @Test
@@ -828,7 +831,7 @@ public class ChatWallpaperTest
         final String activity = BubbleTokens.read(JAVA + "AirWallpaperActivity.java");
         assertTrue("a line for each side that blends", activity.contains("for (final String side : model.blends())"));
         assertTrue(activity.contains("AirWallpapers.blendsLine(this, java.util.Collections.singletonList(side)),"));
-        assertTrue(activity.contains("() -> changed(() -> model.pickFix(side))"));
+        assertTrue(activity.contains("() -> changed(KEY_FIX + side, () -> model.pickFix(side), this::swatchKey),"));
     }
 
     @Test
@@ -921,7 +924,7 @@ public class ChatWallpaperTest
         assertTrue(screen.contains("finalAirGlyphButtonapply=AirScreenKit.accentButton(this,"
                                    + "getString(R.string.air_theme_apply),R.drawable.kq_ic_check);"));
         assertTrue(screen.contains("apply.setOnClickListener(v->apply());"));
-        assertTrue("Cancel stays", screen.contains("cancel.setOnClickListener(v->changed(this::cancelChoice));"));
+        assertTrue("Cancel stays", screen.contains("cancel.setOnClickListener(v->barGoes(this::cancelChoice));"));
     }
 
     /**

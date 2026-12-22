@@ -16,6 +16,7 @@ import androidx.core.view.ViewCompat;
 import org.khandaq.messenger.R;
 
 import java.text.NumberFormat;
+import java.util.function.Consumer;
 
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Font settings"): the text settings of Settings > Appearance on
@@ -24,6 +25,11 @@ import java.text.NumberFormat;
  * (ProfileAppearance); message text takes it at its next bind, the interface when the activity is made again in it
  * (KqInterfaceSize). The controls show what the profile holds. The static picks are what the controls do, so the unit
  * tests, which run without the app's resources, take the same path.
+ * <p>
+ * KHANDAQ (accessibility A-21, A-22, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"): each
+ * control carries its key (AirFocusKeep), and a choice that draws the section again or makes the activity again names
+ * the control it came from, which gets the focus back. A step of the interface size's slider that no finger made waits
+ * for a pause before it is chosen (AirFocusKeep.Steps).
  */
 final class AirTextSettings
 {
@@ -33,19 +39,25 @@ final class AirTextSettings
                                                            KqTypeScale.Spacing.RELAXED};
     private static final KqTypeScale.Kind[] KINDS = {KqTypeScale.Kind.MESSAGE, KqTypeScale.Kind.INTERFACE};
 
+    /** The keys of the controls (AirFocusKeep): Heavier, the line spacing's answers and Default. */
+    static final String KEY_HEAVIER = "text:heavier";
+    static final String KEY_SPACING = "text:spacing";
+    static final String KEY_DEFAULT = "text:default";
+
     private final Context context;
-    /** Default changed the faces too: the section is drawn again. */
-    private final Runnable restored;
-    /** The interface size changed: the activity is made again in it. */
-    private final Runnable resized;
-    /** The controls of each size, by KINDS: the presets, the value, the slider, and whether it is being dragged. */
+    /** Default changed the faces too: the section is drawn again, the focus on the control with the key given. */
+    private final Consumer<String> restored;
+    /** The interface size changed: the activity is made again in it, the focus on the control with the key given. */
+    private final Consumer<String> resized;
+    /** The controls of each size, by KINDS: the presets, the value, the slider and its steps. */
     private final View[] segments = new View[KINDS.length];
     private final TextView[] values = new TextView[KINDS.length];
     private final SeekBar[] sliders = new SeekBar[KINDS.length];
-    private final boolean[] dragging = new boolean[KINDS.length];
+    private final AirFocusKeep.Steps[] steps = new AirFocusKeep.Steps[KINDS.length];
     private AirSettingRow defaultRow;
 
-    AirTextSettings(@NonNull final Context context, @NonNull final Runnable restored, @NonNull final Runnable resized)
+    AirTextSettings(@NonNull final Context context, @NonNull final Consumer<String> restored,
+                    @NonNull final Consumer<String> resized)
     {
         this.context = context;
         this.restored = restored;
@@ -86,6 +98,7 @@ final class AirTextSettings
             pickHeavier(checked);
             showDefault();
         });
+        AirFocusKeep.mark(heavierRow, KEY_HEAVIER);
         return AirScreenKit.plateOf(context, exactRow(KqTypeScale.Kind.MESSAGE), heavierRow);
     }
 
@@ -106,19 +119,21 @@ final class AirTextSettings
         return AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {
             pickSpacing(index);
             showDefault();
-        });
+        }, KEY_SPACING);
     }
 
     /** The plate of Default, under the line spacing. */
     View spacingPlate()
     {
         defaultRow = new AirSettingRow(context, context.getString(R.string.air_settings_text_default), false);
+        AirFocusKeep.mark(defaultRow, KEY_DEFAULT);
         defaultRow.setOnClickListener(v -> {
             if (Callstate.state != 0 && ProfileAppearance.interfaceSize() != 1f)
             {
                 return; // the interface is not made again during a call, as a theme is not
             }
-            (pickDefault() ? resized : restored).run();
+            dropWaiting();
+            (pickDefault() ? resized : restored).accept(KEY_DEFAULT);
         });
         showDefault();
         return AirScreenKit.plateOf(context, defaultRow);
@@ -135,8 +150,14 @@ final class AirTextSettings
                                        context.getString(R.string.air_size_l_spoken),
                                        context.getString(R.string.air_size_xl_spoken)};
         final int at = kind.ordinal();
-        segments[at] = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),
-                                            index -> chosen(kind, KqTypeScale.preset(index)));
+        segments[at] = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind), index -> {
+            // A step of the same size's slider that waits goes: the preset is the choice now.
+            if (steps[at] != null)
+            {
+                steps[at].drop();
+            }
+            chosen(kind, KqTypeScale.preset(index), AirFocusKeep.key(sizeKey(kind), index));
+        }, sizeKey(kind));
         // The section's heading names the size; each option says "<size>: <preset>" to TalkBack.
         return segments[at];
     }
@@ -144,7 +165,7 @@ final class AirTextSettings
     /**
      * The exact size: its title and value over the fine slider of its range in steps of 5 %. TalkBack hears the
      * slider by the title and its value as the percentage. A drag is chosen when it ends; a step by the keyboard or
-     * TalkBack at once.
+     * TalkBack at once, and of the interface size, which makes the activity again, after a pause (AirFocusKeep.Steps).
      */
     private View exactRow(final KqTypeScale.Kind kind)
     {
@@ -176,38 +197,11 @@ final class AirTextSettings
         slider.setProgressBackgroundTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_line_strong)));
         slider.setThumbTintList(ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
         slider.setContentDescription(name);
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener()
-        {
-            @Override
-            public void onProgressChanged(final SeekBar seekBar, final int progress, final boolean fromUser)
-            {
-                if (!fromUser)
-                {
-                    return;
-                }
-                if (dragging[at])
-                {
-                    showExact(kind, sliderFactor(kind, progress));
-                }
-                else
-                {
-                    chosen(kind, sliderFactor(kind, progress));
-                }
-            }
-
-            @Override
-            public void onStartTrackingTouch(final SeekBar seekBar)
-            {
-                dragging[at] = true;
-            }
-
-            @Override
-            public void onStopTrackingTouch(final SeekBar seekBar)
-            {
-                dragging[at] = false;
-                chosen(kind, sliderFactor(kind, seekBar.getProgress()));
-            }
-        });
+        AirFocusKeep.mark(slider, exactKey(kind));
+        steps[at] = new AirFocusKeep.Steps(slider, kind == KqTypeScale.Kind.INTERFACE,
+                                           progress -> showExact(kind, sliderFactor(kind, progress)),
+                                           progress -> chosen(kind, sliderFactor(kind, progress), exactKey(kind)));
+        slider.setOnSeekBarChangeListener(steps[at]);
 
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
@@ -223,16 +217,17 @@ final class AirTextSettings
 
     /**
      * A size chosen by a preset or the slider. The interface size makes the activity again in it, never during a call
-     * (as a theme); then the controls go back to what the profile holds.
+     * (as a theme), the focus back on the control with {@code focusKey}; then the controls go back to what the profile
+     * holds. True when the activity is made again.
      */
-    private void chosen(final KqTypeScale.Kind kind, final float factor)
+    private boolean chosen(final KqTypeScale.Kind kind, final float factor, final String focusKey)
     {
         if (kind == KqTypeScale.Kind.INTERFACE)
         {
             if (Callstate.state == 0 && pickSize(kind, factor))
             {
-                resized.run();
-                return;
+                resized.accept(focusKey);
+                return true;
             }
         }
         else
@@ -240,6 +235,39 @@ final class AirTextSettings
             pickSize(kind, factor);
         }
         showSize(kind);
+        return false;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-21): a step of the interface size that waits for its pause is chosen now, as the section
+     * is left or the screen pauses, so the size shown is the size kept; true when that makes the activity again.
+     */
+    boolean chooseWaiting()
+    {
+        final AirFocusKeep.Steps interfaceSteps = steps[KqTypeScale.Kind.INTERFACE.ordinal()];
+        return interfaceSteps != null && interfaceSteps.chooseWaiting();
+    }
+
+    /** A step of the interface size that waits goes: Default, or Restore default appearance, chose the sizes. */
+    void dropWaiting()
+    {
+        final AirFocusKeep.Steps interfaceSteps = steps[KqTypeScale.Kind.INTERFACE.ordinal()];
+        if (interfaceSteps != null)
+        {
+            interfaceSteps.drop();
+        }
+    }
+
+    /** The key of the presets of a size (AirFocusKeep), each preset's {@code key}:index. */
+    static String sizeKey(final KqTypeScale.Kind kind)
+    {
+        return kind == KqTypeScale.Kind.MESSAGE ? "size:message" : "size:interface";
+    }
+
+    /** The key of the slider of a size. */
+    static String exactKey(final KqTypeScale.Kind kind)
+    {
+        return sizeKey(kind) + ":exact";
     }
 
     /** The controls of a size as the profile holds it: the preset (or none), the slider, the value, Default. */

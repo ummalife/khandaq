@@ -59,6 +59,15 @@ public class SettingsTabFragment extends Fragment
 
     /** KHANDAQ (task 19C, G-28): where the open section is kept while the activity is rebuilt. */
     private static final String STATE_SECTION = "kq_settings_section";
+    /**
+     * KHANDAQ (accessibility A-22, 22.12.2026): the keys of the controls of Appearance (AirFocusKeep) whose choice
+     * makes the activity again, or which stand for the theme in force: the focus comes back to them.
+     */
+    static final String KEY_MODE = "mode";
+    static final String KEY_BLACK = "black";
+    static final String KEY_COLOURS = "colours";
+    static final String KEY_WALLPAPER = "wallpaper";
+    static final String KEY_RESTORE = "appearance:restore";
 
     /** The fragment's whole screen, where the bar of a theme's preview stands at the bottom. */
     @Nullable
@@ -66,6 +75,9 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 2b, part 2): Apply and Cancel of a theme previewed on Appearance; null without one. */
     @Nullable
     private View previewBar;
+    /** KHANDAQ (accessibility A-21): the text settings of Appearance while it is open: a size may wait to be chosen. */
+    @Nullable
+    private AirTextSettings textSettings;
     /** The list of sections. */
     private View settingsContent;
     /** A section's screen: its rows above its preferences (SettingsActivity), its rows below them. */
@@ -368,9 +380,13 @@ public class SettingsTabFragment extends Fragment
         {
             reopen = SettingsSection.named(savedInstanceState.getString(STATE_SECTION));
         }
+        // KHANDAQ (accessibility A-22): the control a remake was asked from gets the focus back on the section made
+        // again; a key no section takes goes too.
+        final String focusKey = AirFocusKeep.takeKept();
         if (reopen != null)
         {
             openSection(reopen);
+            AirFocusKeep.restore(sectionScreen, focusKey);
         }
     }
 
@@ -463,6 +479,7 @@ public class SettingsTabFragment extends Fragment
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
+                textSettings = text;
                 // KHANDAQ (redesign v2, C11): each size's presets under its heading with no card, as the kit; the
                 // preview between the presets of the message size and its card.
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
@@ -543,40 +560,60 @@ public class SettingsTabFragment extends Fragment
 
     /**
      * KHANDAQ (task 16, stage 4): Appearance drawn again where it stood, after Default put back the text settings and
-     * the faces of their rows.
+     * the faces of their rows. KHANDAQ (accessibility A-22): the focus stays on the control that holds it, or comes to
+     * the one with {@code focusKey}.
      */
-    private void showAppearanceAgain()
+    private void showAppearanceAgain(@NonNull final String focusKey)
     {
         if (sectionScreen == null || shownSection != SettingsSection.APPEARANCE)
         {
             return;
         }
         final int scrolled = sectionScreen.getScrollY();
+        final String held = AirFocusKeep.keyNow(sectionScreen, focusKey);
         openSection(SettingsSection.APPEARANCE);
         final android.widget.ScrollView screen = sectionScreen;
         screen.post(() -> screen.scrollTo(0, scrolled));
+        AirFocusKeep.restore(screen, held);
     }
 
     /**
      * KHANDAQ (task 16, stage 4): a new interface size is drawn by an activity made in it (KqInterfaceSize), with the
-     * cross-fade of a new theme; the activity comes back on Appearance.
+     * cross-fade of a new theme; the activity comes back on Appearance. KHANDAQ (accessibility A-21, A-22): the focus
+     * with it, on the control that holds it when it is made again (a step of the slider waits for a pause, meanwhile
+     * the focus may have gone on), or on the one with {@code focusKey}. A remake already under way (a theme chosen
+     * while a step waited) makes it in the new size: no second one.
      */
-    private void remakeInInterfaceSize()
+    private void remakeInInterfaceSize(@NonNull final String focusKey)
     {
-        final Activity activity = getActivity();
-        if (activity != null)
+        remakeInInterfaceSize(getActivity(), sectionScreen, focusKey);
+    }
+
+    /**
+     * The same for {@code activity} showing {@code screen}. KHANDAQ (accessibility A-21): never for an activity that
+     * finishes, as one closed by Back while a step waits for its pause, which is chosen as the screen pauses: the size
+     * stays in the profile, and an activity made again as it finishes may open again after the exit.
+     */
+    static void remakeInInterfaceSize(@Nullable final Activity activity, @Nullable final View screen,
+                                      @NonNull final String focusKey)
+    {
+        if (activity != null && !activity.isChangingConfigurations() && !activity.isFinishing())
         {
-            ThemeTransitionHelper.recreateWithCrossfade(activity);
+            ThemeTransitionHelper.recreateWithCrossfade(
+                    activity, screen != null ? AirFocusKeep.keyNow(screen, focusKey) : focusKey);
         }
     }
 
     /** Back to the list of sections. */
     private void closeSection()
     {
+        // KHANDAQ (accessibility A-21): a size that waits for its pause is chosen as the section is left, and the
+        // remake it asks for puts the theme in force back too.
+        final boolean resized = textSettings != null && textSettings.chooseWaiting();
         // Back, or leaving Appearance for another tab, cancels a theme's preview: the screen is made again in the
         // theme in force.
         final Activity activity = getActivity();
-        if (ProfileAppearance.cancelPreview() && activity != null)
+        if (ProfileAppearance.cancelPreview() && activity != null && !resized)
         {
             ThemeTransitionHelper.recreateWithCrossfade(activity);
         }
@@ -599,6 +636,12 @@ public class SettingsTabFragment extends Fragment
     /** Empties the section's screen; the fields of its rows go with them. */
     private void dropSectionRows()
     {
+        if (textSettings != null)
+        {
+            // KHANDAQ (accessibility A-21): a size that waits for its pause is kept as its rows go.
+            textSettings.chooseWaiting();
+            textSettings = null;
+        }
         if (sectionTop != null)
         {
             sectionTop.removeAllViews();
@@ -1014,6 +1057,11 @@ public class SettingsTabFragment extends Fragment
     @Override
     public void onPause()
     {
+        // KHANDAQ (accessibility A-21): a size that waits for its pause is chosen as the screen pauses.
+        if (textSettings != null)
+        {
+            textSettings.chooseWaiting();
+        }
         followConnection(false);
         super.onPause();
     }
@@ -1199,9 +1247,10 @@ public class SettingsTabFragment extends Fragment
             final Activity activity = getActivity();
             if (activity != null && Callstate.state == 0)
             {
-                ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index]);
+                ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index],
+                                                       AirFocusKeep.key(KEY_MODE, index));
             }
-        });
+        }, KEY_MODE);
     }
 
     // ---- the themes (task 16, stage 2b, part 2; design/DESIGN.md "Themes on the clients") ----
@@ -1231,8 +1280,19 @@ public class SettingsTabFragment extends Fragment
         }
         if (ProfileAppearance.previewTheme(theme))
         {
-            ThemeTransitionHelper.recreateWithCrossfade(activity);
+            ThemeTransitionHelper.recreateWithCrossfade(activity, AirThemeCards.focusKey(theme));
         }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-22): the control of the theme in force, where the focus goes once the preview's bar went
+     * with Apply or Cancel: its card, or Your colours while the person's colours are the theme.
+     */
+    @NonNull
+    private static String themeInForceKey()
+    {
+        final String theme = ProfileAppearance.theme();
+        return AirThemeCards.indexOf(theme) >= 0 ? AirThemeCards.focusKey(theme) : KEY_COLOURS;
     }
 
     /**
@@ -1247,9 +1307,10 @@ public class SettingsTabFragment extends Fragment
             if (ProfileAppearance.chooseBlack(checked) && activity != null && screenIsNight(activity)
                 && Callstate.state == 0)
             {
-                ThemeTransitionHelper.recreateWithCrossfade(activity);
+                ThemeTransitionHelper.recreateWithCrossfade(activity, KEY_BLACK);
             }
         });
+        AirFocusKeep.mark(row, KEY_BLACK);
         return row;
     }
 
@@ -1261,6 +1322,7 @@ public class SettingsTabFragment extends Fragment
     {
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true)
                 .icon(R.drawable.kq_ic_palette);
+        AirFocusKeep.mark(row, KEY_COLOURS);
         if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))
         {
             row.setValue(getString(R.string.air_colours_on));
@@ -1286,6 +1348,7 @@ public class SettingsTabFragment extends Fragment
     {
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true)
                 .icon(R.drawable.kq_ic_image);
+        AirFocusKeep.mark(row, KEY_WALLPAPER);
         row.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
         row.setOnClickListener(v -> {
             final Activity activity = getActivity();
@@ -1313,11 +1376,12 @@ public class SettingsTabFragment extends Fragment
         }
         final Resources res = context.getResources();
         final TextView cancel = AirScreenKit.button(context, getString(R.string.cancel), false);
+        // KHANDAQ (accessibility A-22): the bar goes with either; the focus comes to the theme in force.
         cancel.setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (ProfileAppearance.cancelPreview() && activity != null)
             {
-                ThemeTransitionHelper.recreateWithCrossfade(activity);
+                ThemeTransitionHelper.recreateWithCrossfade(activity, themeInForceKey());
             }
         });
         final TextView apply = AirScreenKit.button(context, getString(R.string.air_theme_apply), true);
@@ -1325,7 +1389,7 @@ public class SettingsTabFragment extends Fragment
             final Activity activity = getActivity();
             if (ProfileAppearance.applyPreview() && activity != null)
             {
-                ThemeTransitionHelper.recreateWithCrossfade(activity);
+                ThemeTransitionHelper.recreateWithCrossfade(activity, themeInForceKey());
             }
         });
         final LinearLayout bar = AirScreenKit.buttonRow(context, cancel, apply);
@@ -1384,6 +1448,7 @@ public class SettingsTabFragment extends Fragment
     {
         final AirSettingRow restore = new AirSettingRow(context, getString(R.string.air_settings_restore_appearance),
                                                         false).danger();
+        AirFocusKeep.mark(restore, KEY_RESTORE);
         restore.setOnClickListener(v -> askRestoreAppearance(context));
         return restore;
     }
@@ -1402,7 +1467,13 @@ public class SettingsTabFragment extends Fragment
                             {
                                 return;
                             }
-                            ThemeTransitionHelper.remakeInChoice(activity, ProfileAppearance.restoreDefaults());
+                            // KHANDAQ (accessibility A-21): a size that waits for its pause goes with the rest.
+                            if (textSettings != null)
+                            {
+                                textSettings.dropWaiting();
+                            }
+                            ThemeTransitionHelper.remakeInChoice(activity, ProfileAppearance.restoreDefaults(),
+                                                                 KEY_RESTORE);
                         });
     }
 

@@ -1,6 +1,11 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
@@ -35,6 +40,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -74,6 +80,9 @@ public class MediaTapTest
             return true;
         });
         picture = new ImageButton(activity);
+        // MediaTap.set rings a picture with no foreground (MediaTap.ring) from the app's resources, which these tests
+        // have not got; a foreground the picture has stays, and the ring itself is tested on its own (focusRing).
+        picture.setForeground(new ColorDrawable(Color.TRANSPARENT));
         row.addView(picture, new FrameLayout.LayoutParams(300, 225));
         activity.setContentView(row);
         idle();
@@ -212,6 +221,50 @@ public class MediaTapTest
         assertTrue(node.isFocusable());
         assertTrue(node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
         assertTrue(node.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_LONG_CLICK));
+    }
+
+    // ---- where the focus is ----
+
+    @Test
+    public void the_focus_ring_shows_where_the_focus_is_and_nothing_else()
+    {
+        final Drawable ring = MediaTap.focusRing(6, 0xff2266cc, 36f);
+        assertTrue(ring instanceof StateListDrawable);
+        assertNull("nothing at rest", ring.getCurrent());
+        ring.setState(new int[]{android.R.attr.state_pressed});
+        assertNull("nothing under a finger", ring.getCurrent());
+        ring.setState(new int[]{android.R.attr.state_focused});
+        final GradientDrawable focused = (GradientDrawable) ring.getCurrent();
+        assertEquals(6, shadowOf(focused).getStrokeWidth());
+        assertEquals(0xff2266cc, shadowOf(focused).getStrokeColor());
+        assertEquals(36f, focused.getCornerRadius(), 0f);
+        assertNull("no fill over the picture", focused.getColor());
+    }
+
+    @Test
+    public void a_foreground_the_picture_has_stays()
+    {
+        final Drawable own = picture.getForeground();
+        MediaTap.set(picture, taps(), "Photo");
+        MediaTap.ring(picture);
+        assertSame(own, picture.getForeground());
+    }
+
+    @Test
+    public void every_picture_that_is_a_button_shows_its_focus_in_its_corners_by_the_kit()
+    {
+        final String code = read(JAVA + "MediaTap.java");
+        assertInOrder(bare(body(code, "static void set(")), "if(taps==null){", "return;}", "ring(picture);",
+                      "picture.setOnClickListener(");
+        assertInOrder(bare(body(code, "static void ring(")),
+                      "if((picture==null)||(picture.getForeground()!=null)){return;}",
+                      "picture.setForeground(focusRing(res.getDimensionPixelSize(R.dimen.kq_stroke_focus),"
+                      + "AirUi.color(picture.getContext(),R.color.kq_focus),"
+                      + "TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,AirBubbleLayout.PICTURE_RADIUS_DP,"
+                      + "res.getDisplayMetrics())));");
+        // The box before its bytes is a button too.
+        assertInOrder(bare(body(read(JAVA + "AirFileEntry.java"), "private static void showBefore(")),
+                      "preview.setClickable(first!=null);", "MediaTap.ring(preview);");
     }
 
     // ---- a recycled row ----

@@ -1894,6 +1894,8 @@ final class AirFileEntry
         // TalkBack read it as a button with no name.
         preview.setContentDescription(context.getString(e.before == LargeFileRules.TheirFileKind.VIDEO
                                                         ? R.string.media_label_video : R.string.media_label_photo));
+        // Its focus shows as on a picture that is here (rule 5).
+        MediaTap.ring(preview);
         preview.setVisibility(View.VISIBLE);
     }
 

@@ -95,9 +95,12 @@ person reaches the box does what a tap and a long press do:
    long press.
 4. A box before its bytes (docs/LARGE-FILES.md section 11.1) keeps its first action on a tap, by every way in, and has
    a name too.
+5. Where the focus of a keyboard, of Switch Access or of a D-pad stands on the box, a ring shows it: the focus colour
+   and the focus stroke of the kit, in the box's own corners; nothing at rest or under a finger. A screen reader draws
+   its own.
 
 | Client | Opening it |
 |---|---|
-| Android | The box is a button of its own after the entry's sentence (`AirFileEntry`), named by its kind, "Photo" or "Video" (`media_label_photo`, `media_label_video`), the box before its bytes too (`AirFileEntry.showBefore`). `MediaTap`, set on the picture by `MediaTap.set` in each row of a photo or a video: a finger's tap and long press read by its gestures, as before, and every other way in through the picture's own click and long click. Tests: `MediaTapTest`. Before 22.12.2026 the picture took a finger's touch alone: TalkBack's double tap, Switch Access and a keyboard's Enter did nothing, and TalkBack read it as a button with no name. |
-| iOS | The entry of a photo or a video is one element of VoiceOver, said by its sender, its time and its file's name, and a button once its file is here; its double tap opens it (`ChatGenericFileCell.accessibilityActivate`). Not checked against rules 2 and 4 yet. |
+| Android | The box is a button of its own after the entry's sentence (`AirFileEntry`), named by its kind, "Photo" or "Video" (`media_label_photo`, `media_label_video`), the box before its bytes too (`AirFileEntry.showBefore`). `MediaTap`, set on the picture by `MediaTap.set` in each row of a photo or a video: a finger's tap and long press read by its gestures, as before, and every other way in through the picture's own click and long click. Its focus ring (`MediaTap.ring`) is its foreground: `kq_stroke_focus` in `kq_focus` in the corners of the picture (`AirBubbleLayout.PICTURE_RADIUS_DP`), drawn while it is focused. Tests: `MediaTapTest`. Before 22.12.2026 the picture took a finger's touch alone: TalkBack's double tap, Switch Access and a keyboard's Enter did nothing, TalkBack read it as a button with no name, and a keyboard's focus on it did not show. |
+| iOS | The entry of a photo or a video is one element of VoiceOver, said by its sender, its time and its file's name, and a button once its file is here; its double tap opens it (`ChatGenericFileCell.accessibilityActivate`). Not checked against rules 2, 4 and 5 yet. |
 | Desktop | Not checked against this section yet. |

@@ -1,12 +1,20 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
 import android.view.View;
 
+import org.khandaq.messenger.R;
+
 import java.util.function.BooleanSupplier;
 
+import androidx.annotation.ColorInt;
 import androidx.annotation.Nullable;
 
 /**
@@ -102,8 +110,40 @@ final class MediaTap implements View.OnTouchListener
             picture.setContentDescription(null);
             return;
         }
+        ring(picture);
         picture.setOnClickListener(v -> taps.tap());
         picture.setOnLongClickListener(v -> taps.longPress());
         picture.setContentDescription(name);
+    }
+
+    /**
+     * KHANDAQ (accessibility, docs/MEDIA-BOX.md section 7, rule 5): where the focus of a keyboard, Switch Access or a
+     * D-pad stands on a picture that is a button, the kit's focus ring shows it (kq_stroke_focus in kq_focus), in the
+     * picture's own corners (AirBubbleLayout.PICTURE_RADIUS_DP), so the bubble's cut leaves it whole; nothing at rest.
+     * Put on once: a foreground the picture has already stays. Before, the picture showed no focus at all.
+     */
+    static void ring(@Nullable final View picture)
+    {
+        if ((picture == null) || (picture.getForeground() != null))
+        {
+            return;
+        }
+        final Resources res = picture.getResources();
+        picture.setForeground(focusRing(res.getDimensionPixelSize(R.dimen.kq_stroke_focus),
+                                        AirUi.color(picture.getContext(), R.color.kq_focus),
+                                        TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
+                                                                  AirBubbleLayout.PICTURE_RADIUS_DP,
+                                                                  res.getDisplayMetrics())));
+    }
+
+    /** The ring of {@link #ring}: a stroke {@code width} wide in {@code color} round corners of {@code radius}. */
+    static Drawable focusRing(final int width, @ColorInt final int color, final float radius)
+    {
+        final GradientDrawable ring = new GradientDrawable();
+        ring.setStroke(width, color);
+        ring.setCornerRadius(radius);
+        final StateListDrawable focus = new StateListDrawable();
+        focus.addState(new int[]{android.R.attr.state_focused}, ring);
+        return focus;
     }
 }

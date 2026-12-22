@@ -82,6 +82,18 @@
       ]
     },
     {
+      "severity": "medium",
+      "title": "Android: no longer offline after Android restarts Khandaq",
+      "description": "When Android closed Khandaq after a crash or when memory ran low and then started it again by itself, the app could stay offline until it was closed once more. Now it goes online as usual (#2021).",
+      "ru": {
+        "title": "Android: Khandaq больше не остаётся без сети, когда Android сам его перезапускает",
+        "description": "Если Android закрывал Khandaq после сбоя или при нехватке памяти, а потом сам запускал его снова, приложение могло остаться без сети, пока его не закроют ещё раз. Теперь оно выходит в сеть как обычно (#2021)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
       "severity": "low",
       "title": "Android: no message when the charger is plugged in or out",
       "description": "Plugging the phone in or out showed Charger connected or Charger disconnected with the Khandaq icon. It came from an old part of the app that did nothing else; that part is gone, with its two texts (#1995).",

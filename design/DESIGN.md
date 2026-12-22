@@ -363,6 +363,15 @@ means only a message that was seen. Where the system draws an alert itself and c
 `.destructive`), that red stands for `danger`, as UIKit gives an app no other colour for one action of an alert.
 Before this decision the desktop had it, iOS showed the system's blue and Android `colorAccent` (`khandaq_teal`).
 
+**Esc closes a dialog as Back does, on Android** (accessibility A-58, 22.12.2026). Esc of a hardware keyboard closes a
+dialog or a sheet as Back does, on every version of Android: one Back however long the key is held, none for a release
+whose press the dialog did not see or that the system cancelled, wherever the focus is in the dialog (a button, a
+field); a dialog that Back leaves up (`setCancelable(false)`) stays up on Esc as well. The app takes the system's Back
+itself (`android:enableOnBackInvokedCallback`), and from Android 13 on only the Back key then goes back in a dialog: no
+dialog closed on Esc there, and a keyboard's way out was a button of the dialog, where it had one. The dialogs of
+`AirUi.showDialog`, the QR code full screen and the date and time of Mute take Esc by `AirUi.escapeIsBack`, the sheets
+from below by `AirSheet.escapeIsBack` (task 38). No dialog sets a key listener of its own: it would take Esc's place.
+
 ## Screen decisions
 
 Screens are being rebuilt in stages (`design/redesign/02-plan.md`, section 4). Stage 1, the system and

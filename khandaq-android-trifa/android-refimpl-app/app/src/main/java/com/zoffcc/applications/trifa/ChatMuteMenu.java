@@ -318,6 +318,8 @@ final class ChatMuteMenu
         // Our words on the buttons: the platform's own OK and Cancel are English in the languages it has no words for.
         date.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.error_ok_button), date);
         date.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), date);
+        // KHANDAQ (accessibility A-58): Esc of a hardware keyboard is Cancel here too, as Back is.
+        AirUi.escapeIsBack(date);
         date.show();
     }
 
@@ -340,6 +342,7 @@ final class ChatMuteMenu
         time.setTitle(R.string.air_mute_picker_title);
         time.setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.air_mute_picker_button), time);
         time.setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.cancel), time);
+        AirUi.escapeIsBack(time);
         time.show();
     }
 

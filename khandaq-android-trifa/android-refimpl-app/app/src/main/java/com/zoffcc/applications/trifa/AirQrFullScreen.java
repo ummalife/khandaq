@@ -78,6 +78,8 @@ final class AirQrFullScreen
         final Dialog dialog = new Dialog(activity, android.R.style.Theme_DeviceDefault_NoActionBar);
         // KHANDAQ (task 18, A12b): Block screenshots covers the code as the screen under it.
         ScreenshotGuard.mark(dialog);
+        // KHANDAQ (accessibility A-58): Esc of a hardware keyboard closes it as Back and the arrow of its bar do.
+        AirUi.escapeIsBack(dialog);
         final int margin = res.getDimensionPixelSize(R.dimen.kq_space_24);
         final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
         // KHANDAQ (QA 20.12.2026): our own code's page stands 16 in from the sides, as on iOS (the kit's 15), so its

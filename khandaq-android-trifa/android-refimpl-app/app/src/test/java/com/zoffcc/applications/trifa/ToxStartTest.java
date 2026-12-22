@@ -250,7 +250,7 @@ public class ToxStartTest
         assertInOrder(go, "normal_container.setVisibility(View.VISIBLE);ToxStart.makeFoldersAudioAndChannels(this);",
                       "na_set_audio_play_volume_percent(100);", "AppSettings.load(this,settings);");
         assertInOrder(go, "HelperGeneric.cleanup_temp_dirs();}ToxStart.takeSaveFolder(this);", "startService(i);",
-                      "tox_thread_start();");
+                      "tox_thread_start(this,this);");
         assertEquals(1, count(go, "ToxStart.makeFoldersAudioAndChannels(this);"));
         assertEquals(1, count(go, "ToxStart.takeSaveFolder(this);"));
 

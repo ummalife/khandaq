@@ -169,7 +169,7 @@ public class NetworkHoldTest
         assertEquals("both places that start Tox", 2, count(main, begin));
         assertEquals("and no other", 2, count(main, "init_tox_with_heal(start."));
         assertEquals("the two and the method itself", 3, count(main, "init_tox_with_heal("));
-        assertEquals(1, count(main, "privatebooleaninit_tox_with_heal("));
+        assertEquals(1, count(main, "privatestaticbooleaninit_tox_with_heal("));
     }
 
     @Test

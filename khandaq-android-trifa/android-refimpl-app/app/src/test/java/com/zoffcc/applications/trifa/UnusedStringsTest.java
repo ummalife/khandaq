@@ -35,6 +35,8 @@ public class UnusedStringsTest
      * Named by nothing in the app, and kept: Material's password toggle reads its own string of that name, which
      * ours overrides; tools/forwards/build_forward_vectors.py reads the word older clients wrote for us; the words of
      * libraries that stand in ours (values/strings_library.xml, FrameworkWordsTest) are read by those libraries.
+     * Until 45a: the words of a person's own bootstrap nodes (task 45, NET-08) came in before the Android screen that
+     * shows them; 45a takes them off this list.
      */
     private static final List<String> KEPT = Arrays.asList("password_toggle_content_description",
                                                            "forward_source_you",
@@ -49,7 +51,39 @@ public class UnusedStringsTest
                                                            "ucrop_rotate",
                                                            "ucrop_scale",
                                                            "ucrop_menu_crop",
-                                                           "ucrop_label_original");
+                                                           "ucrop_label_original",
+                                                           // Until 45a (task 45, NET-08).
+                                                           "air_own_nodes_add",
+                                                           "air_own_nodes_address",
+                                                           "air_own_nodes_address_hint",
+                                                           "air_own_nodes_address_name",
+                                                           "air_own_nodes_bad_address",
+                                                           "air_own_nodes_bad_key",
+                                                           "air_own_nodes_bad_port",
+                                                           "air_own_nodes_delete_last_question",
+                                                           "air_own_nodes_delete_question",
+                                                           "air_own_nodes_full",
+                                                           "air_own_nodes_key",
+                                                           "air_own_nodes_key_hint",
+                                                           "air_own_nodes_none_answers",
+                                                           "air_own_nodes_note",
+                                                           "air_own_nodes_only_mine",
+                                                           "air_own_nodes_only_mine_line",
+                                                           "air_own_nodes_port",
+                                                           "air_own_nodes_same",
+                                                           "air_own_nodes_state_connected",
+                                                           "air_own_nodes_state_ipv6_off",
+                                                           "air_own_nodes_state_name_not_found",
+                                                           "air_own_nodes_state_name_proxy",
+                                                           "air_own_nodes_state_no_answer",
+                                                           "air_own_nodes_state_trying",
+                                                           "air_own_nodes_state_udp",
+                                                           "air_own_nodes_tcp_port",
+                                                           "air_own_nodes_tcp_port_hint",
+                                                           "air_own_nodes_title",
+                                                           "air_own_nodes_value_built_in",
+                                                           "air_own_nodes_value_yours_first",
+                                                           "air_own_nodes_value_yours_only");
     private static final Pattern NAME = Pattern.compile("name=\"[^\"]*\"");
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 

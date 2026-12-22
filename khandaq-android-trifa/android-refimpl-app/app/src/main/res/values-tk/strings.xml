@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Suraty üýtget</string>
     <string name="media_send_edit_failed">Suraty üýtgedip bolmady</string>
     <string name="media_send_add_more">Surat ýa-da wideo goş</string>
+    <string name="media_send_play_video">Wideony oýnat</string>
     <string name="media_viewer_more">Ýene</string>
     <string name="media_viewer_open_elsewhere">Başga programmada aç</string>
     <string name="pdf_viewer_page_format">Sahypa %1$d / %2$d</string>

@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Сүрөттү түзөтүү</string>
     <string name="media_send_edit_failed">Сүрөттү түзөтүү мүмкүн болгон жок</string>
     <string name="media_send_add_more">Сүрөт же видео кошуу</string>
+    <string name="media_send_play_video">Видеону ойнотуу</string>
     <string name="media_viewer_more">Дагы</string>
     <string name="media_viewer_open_elsewhere">Башка колдонмодо ачуу</string>
     <string name="pdf_viewer_page_format">Барак: %2$d ичинен %1$d</string>

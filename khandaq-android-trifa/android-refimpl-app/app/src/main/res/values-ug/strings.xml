@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">سۈرەتنى تەھرىرلەش</string>
     <string name="media_send_edit_failed">سۈرەتنى تەھرىرلىگىلى بولمىدى</string>
     <string name="media_send_add_more">سۈرەت ياكى سىن قوشۇش</string>
+    <string name="media_send_play_video">سىننى قويۇش</string>
     <string name="media_viewer_more">تېخىمۇ كۆپ</string>
     <string name="media_viewer_open_elsewhere">باشقا ئەپتە ئېچىش</string>
     <string name="pdf_viewer_page_format">بەت %1$d / %2$d</string>

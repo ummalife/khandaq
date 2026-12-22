@@ -486,6 +486,8 @@
     <string name="media_send_edit_photo">Редактировать фото</string>
     <string name="media_send_edit_failed">Не удалось отредактировать фото</string>
     <string name="media_send_add_more">Добавить фото или видео</string>
+    <!-- Task 35a: what TalkBack reads for Play on a video's page of the send screen -->
+    <string name="media_send_play_video">Воспроизвести видео</string>
     <!-- Khandaq Testers 8263: the PDF viewer, and More (Share, Open in another app) of the media viewers -->
     <string name="media_viewer_more">Ещё</string>
     <string name="media_viewer_open_elsewhere">Открыть в другом приложении</string>

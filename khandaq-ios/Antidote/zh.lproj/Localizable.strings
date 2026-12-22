@@ -1453,6 +1453,38 @@
 "air_settings_restore_network_question" = "恢复默认网络设置？";
 "air_settings_restore_network_note" = "UDP、IPv6、局域网和代理将恢复为新档案的设置。应用将重启以应用网络设置。重启完成前请留在 Khandaq 中。";
 "air_settings_restore_network_verb" = "恢复";
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "入网节点";
+"air_own_nodes_value_built_in" = "内置";
+"air_own_nodes_value_yours_first" = "先用你的，再用内置";
+"air_own_nodes_value_yours_only" = "只用你的";
+"air_own_nodes_note" = "Khandaq 先通过你的节点（Tox 的 bootstrap 节点）进入 Tox 网络，然后才用内置节点。进入网络后，它会像 Tox 一样与其他节点和你联系人的中继服务器通信。";
+"air_own_nodes_only_mine" = "只用我的节点";
+"air_own_nodes_only_mine_line" = "Khandaq 只通过你的节点进入网络，从不使用内置节点。如果你的节点都没有响应，Khandaq 将保持离线。下次启动 Khandaq 时生效。";
+"air_own_nodes_add" = "添加节点";
+"air_own_nodes_address" = "地址";
+"air_own_nodes_address_hint" = "IPv4、IPv6 或域名";
+"air_own_nodes_port" = "端口";
+"air_own_nodes_key" = "公钥";
+"air_own_nodes_key_hint" = "64 个字符，0 到 9 和 A 到 F";
+"air_own_nodes_tcp_port" = "TCP 端口";
+"air_own_nodes_tcp_port_hint" = "留空：与“端口”相同";
+"air_own_nodes_bad_address" = "请填写 IP 地址或域名，例如 203.0.113.5 或 node.example.org。";
+"air_own_nodes_address_name" = "使用你自己的代理时，请填写 IP 地址：解析域名会绕过代理。";
+"air_own_nodes_bad_port" = "请填写 1 到 65535 之间的端口。";
+"air_own_nodes_bad_key" = "请填写公钥：64 个字符，0 到 9 和 A 到 F。";
+"air_own_nodes_same" = "此节点已在列表中。";
+"air_own_nodes_full" = "最多 8 个节点。删除一个才能添加新的。";
+"air_own_nodes_state_connected" = "已连接";
+"air_own_nodes_state_trying" = "连接中";
+"air_own_nodes_state_no_answer" = "无响应";
+"air_own_nodes_state_name_not_found" = "找不到域名";
+"air_own_nodes_state_udp" = "用于 UDP";
+"air_own_nodes_state_ipv6_off" = "未使用：IPv6 已关闭。";
+"air_own_nodes_state_name_proxy" = "未使用：域名不能通过你自己的代理。";
+"air_own_nodes_delete_question" = "删除此节点？";
+"air_own_nodes_delete_last_question" = "删除你的最后一个节点？Khandaq 将改回使用内置节点。";
+"air_own_nodes_none_answers" = "你的节点都没有响应，而 Khandaq 只使用它们。请检查节点，或关闭“只用我的节点”。";
 
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "在线，直连";

@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "ফিরিয়ে আনুন";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "প্রবেশ নোড";
+
+"air_own_nodes_value_built_in" = "বিল্ট-ইন";
+
+"air_own_nodes_value_yours_first" = "আপনার নোড, তারপর বিল্ট-ইন";
+
+"air_own_nodes_value_yours_only" = "শুধু আপনার নোড";
+
+"air_own_nodes_note" = "Khandaq বিল্ট-ইন নোডের আগে আপনার নোডের (Tox-এর bootstrap নোড) মাধ্যমে Tox নেটওয়ার্কে প্রবেশ করে। প্রবেশের পর, Tox যেমন করে, এটি অন্য নোড এবং আপনার কন্টাক্টদের রিলের সঙ্গে যোগাযোগ করে।";
+
+"air_own_nodes_only_mine" = "শুধু আমার নোড";
+
+"air_own_nodes_only_mine_line" = "Khandaq শুধু আপনার নোডের মাধ্যমে নেটওয়ার্কে প্রবেশ করে, কখনো বিল্ট-ইন নোডের মাধ্যমে নয়। আপনার কোনো নোড সাড়া না দিলে Khandaq অফলাইনে থাকে। Khandaq পরের বার চালু হলে কার্যকর হবে।";
+
+"air_own_nodes_add" = "নোড যোগ করুন";
+
+"air_own_nodes_address" = "ঠিকানা";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 বা নাম";
+
+"air_own_nodes_port" = "পোর্ট";
+
+"air_own_nodes_key" = "পাবলিক কি";
+
+"air_own_nodes_key_hint" = "64টি অক্ষর, 0 থেকে 9 এবং A থেকে F";
+
+"air_own_nodes_tcp_port" = "TCP পোর্ট";
+
+"air_own_nodes_tcp_port_hint" = "খালি: একই পোর্ট";
+
+"air_own_nodes_bad_address" = "একটি IP ঠিকানা বা নাম দিন, যেমন 203.0.113.5 বা node.example.org।";
+
+"air_own_nodes_address_name" = "নিজের প্রক্সির সঙ্গে একটি IP ঠিকানা দিন: নাম খুঁজতে গেলে প্রক্সি এড়িয়ে যেতে হবে।";
+
+"air_own_nodes_bad_port" = "1 থেকে 65535-এর মধ্যে একটি পোর্ট দিন।";
+
+"air_own_nodes_bad_key" = "পাবলিক কি দিন: 64টি অক্ষর, 0 থেকে 9 এবং A থেকে F।";
+
+"air_own_nodes_same" = "এই নোড আগে থেকেই তালিকায় আছে।";
+
+"air_own_nodes_full" = "সর্বোচ্চ 8টি নোড। আরেকটি যোগ করতে একটি মুছুন।";
+
+"air_own_nodes_state_connected" = "সংযুক্ত";
+
+"air_own_nodes_state_trying" = "সংযোগ হচ্ছে";
+
+"air_own_nodes_state_no_answer" = "সাড়া দিচ্ছে না";
+
+"air_own_nodes_state_name_not_found" = "নাম পাওয়া যায়নি";
+
+"air_own_nodes_state_udp" = "UDP-এর জন্য ব্যবহার হচ্ছে";
+
+"air_own_nodes_state_ipv6_off" = "ব্যবহার হচ্ছে না: IPv6 বন্ধ আছে।";
+
+"air_own_nodes_state_name_proxy" = "ব্যবহার হচ্ছে না: নাম আপনার নিজের প্রক্সির মধ্য দিয়ে যায় না।";
+
+"air_own_nodes_delete_question" = "এই নোডটি মুছবেন?";
+
+"air_own_nodes_delete_last_question" = "আপনার শেষ নোডটি মুছবেন? Khandaq আবার বিল্ট-ইন নোডে ফিরে যাবে।";
+
+"air_own_nodes_none_answers" = "আপনার কোনো নোড সাড়া দিচ্ছে না, আর Khandaq শুধু সেগুলোই ব্যবহার করে। নোডগুলো যাচাই করুন বা “শুধু আমার নোড” বন্ধ করুন।";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "অনলাইন, সরাসরি";
 

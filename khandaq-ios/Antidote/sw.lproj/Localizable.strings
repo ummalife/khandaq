@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Rejesha";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Vituo vya kuingilia";
+
+"air_own_nodes_value_built_in" = "Vilivyojengwa ndani";
+
+"air_own_nodes_value_yours_first" = "Vyako, kisha vilivyojengwa ndani";
+
+"air_own_nodes_value_yours_only" = "Vyako pekee";
+
+"air_own_nodes_note" = "Khandaq huingia kwenye mtandao wa Tox kupitia vituo vyako (vituo vya bootstrap vya Tox) kabla ya vile vilivyojengwa ndani. Ikishaingia, huwasiliana na vituo vingine na vituo vya kupitisha vya waasiliani wako, kama Tox inavyofanya.";
+
+"air_own_nodes_only_mine" = "Vituo vyangu pekee";
+
+"air_own_nodes_only_mine_line" = "Khandaq huingia kwenye mtandao kupitia vituo vyako tu, kamwe si kupitia vile vilivyojengwa ndani. Ikiwa hakuna hata kimoja chako kinachojibu, Khandaq hubaki nje ya mtandao. Hutumika Khandaq itakapoanza tena.";
+
+"air_own_nodes_add" = "Ongeza kituo";
+
+"air_own_nodes_address" = "Anwani";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 au jina";
+
+"air_own_nodes_port" = "Mlango";
+
+"air_own_nodes_key" = "Ufunguo wa umma";
+
+"air_own_nodes_key_hint" = "Herufi 64, 0 hadi 9 na A hadi F";
+
+"air_own_nodes_tcp_port" = "Mlango wa TCP";
+
+"air_own_nodes_tcp_port_hint" = "Tupu: sawa na Mlango";
+
+"air_own_nodes_bad_address" = "Weka anwani ya IP au jina, kama 203.0.113.5 au node.example.org.";
+
+"air_own_nodes_address_name" = "Kupitia proksi yako mwenyewe, weka anwani ya IP: kutafuta jina kungepita nje ya proksi.";
+
+"air_own_nodes_bad_port" = "Weka mlango kuanzia 1 hadi 65535.";
+
+"air_own_nodes_bad_key" = "Weka ufunguo: herufi 64, 0 hadi 9 na A hadi F.";
+
+"air_own_nodes_same" = "Kituo hiki tayari kiko kwenye orodha.";
+
+"air_own_nodes_full" = "Hadi vituo 8. Futa kimoja ili uongeze kingine.";
+
+"air_own_nodes_state_connected" = "Imeunganishwa";
+
+"air_own_nodes_state_trying" = "Inaunganisha";
+
+"air_own_nodes_state_no_answer" = "Hakijibu";
+
+"air_own_nodes_state_name_not_found" = "Jina halikupatikana";
+
+"air_own_nodes_state_udp" = "Kinatumiwa kwa UDP";
+
+"air_own_nodes_state_ipv6_off" = "Hakitumiwi: IPv6 imezimwa.";
+
+"air_own_nodes_state_name_proxy" = "Hakitumiwi: jina halipiti kwenye proksi yako mwenyewe.";
+
+"air_own_nodes_delete_question" = "Ungependa kufuta kituo hiki?";
+
+"air_own_nodes_delete_last_question" = "Ungependa kufuta kituo chako cha mwisho? Khandaq hurudi kwenye vituo vilivyojengwa ndani.";
+
+"air_own_nodes_none_answers" = "Hakuna kituo chako kinachojibu, na Khandaq hutumia vituo hivyo tu. Kagua vituo au zima “Vituo vyangu pekee”.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Mtandaoni, moja kwa moja";
 

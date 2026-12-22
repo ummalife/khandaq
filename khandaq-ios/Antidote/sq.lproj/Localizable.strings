@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Rikthe";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Nyjet e hyrjes";
+
+"air_own_nodes_value_built_in" = "Të integruara";
+
+"air_own_nodes_value_yours_first" = "Tuajat, pastaj të integruarat";
+
+"air_own_nodes_value_yours_only" = "Vetëm tuajat";
+
+"air_own_nodes_note" = "Khandaq hyn në rrjetin Tox përmes nyjeve tuaja (nyjeve bootstrap Tox) përpara atyre të integruara. Pasi hyn, komunikon me nyje të tjera dhe me relet e kontakteve tuaja, siç bën Tox.";
+
+"air_own_nodes_only_mine" = "Vetëm nyjet e mia";
+
+"air_own_nodes_only_mine_line" = "Khandaq hyn në rrjet vetëm përmes nyjeve tuaja, kurrë përmes atyre të integruara. Nëse asnjëra nga nyjet tuaja nuk përgjigjet, Khandaq mbetet jashtë linje. Vlen herën tjetër që niset Khandaq.";
+
+"air_own_nodes_add" = "Shto një nyje";
+
+"air_own_nodes_address" = "Adresa";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ose një emër";
+
+"air_own_nodes_port" = "Porta";
+
+"air_own_nodes_key" = "Çelësi publik";
+
+"air_own_nodes_key_hint" = "64 karaktere, nga 0 deri në 9 dhe nga A te F";
+
+"air_own_nodes_tcp_port" = "Porta TCP";
+
+"air_own_nodes_tcp_port_hint" = "Bosh: njësoj si Porta";
+
+"air_own_nodes_bad_address" = "Shkruani një adresë IP ose një emër, si 203.0.113.5 ose node.example.org.";
+
+"air_own_nodes_address_name" = "Përmes proxy-t tuaj, shkruani një adresë IP: kërkimi i një emri do të kalonte jashtë proxy-t.";
+
+"air_own_nodes_bad_port" = "Shkruani një portë nga 1 deri në 65535.";
+
+"air_own_nodes_bad_key" = "Shkruani çelësin: 64 karaktere, nga 0 deri në 9 dhe nga A te F.";
+
+"air_own_nodes_same" = "Kjo nyje është tashmë në listë.";
+
+"air_own_nodes_full" = "Deri në 8 nyje. Fshini njërën për të shtuar një tjetër.";
+
+"air_own_nodes_state_connected" = "I lidhur";
+
+"air_own_nodes_state_trying" = "Po lidhet";
+
+"air_own_nodes_state_no_answer" = "Nuk përgjigjet";
+
+"air_own_nodes_state_name_not_found" = "Emri nuk u gjet";
+
+"air_own_nodes_state_udp" = "Përdoret përmes UDP";
+
+"air_own_nodes_state_ipv6_off" = "Nuk përdoret: IPv6 është joaktiv.";
+
+"air_own_nodes_state_name_proxy" = "Nuk përdoret: një emër nuk kalon përmes proxy-t tuaj.";
+
+"air_own_nodes_delete_question" = "Të fshihet kjo nyje?";
+
+"air_own_nodes_delete_last_question" = "Të fshihet nyja juaj e fundit? Khandaq kthehet te nyjet e integruara.";
+
+"air_own_nodes_none_answers" = "Asnjëra nga nyjet tuaja nuk përgjigjet, dhe Khandaq përdor vetëm ato. Kontrolloni nyjet ose çaktivizoni „Vetëm nyjet e mia“.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Në linjë, drejtpërdrejt";
 

@@ -91,6 +91,12 @@
     <string name="air_pref_own_proxy_host_summary">‏IP ئادرېسى، مەسىلەن، بۇ تېلېفوندىكى ئەپ ئۈچۈن 127.0.0.1. نام قوبۇل قىلىنمايدۇ: ئۇنى ئىزدەش ۋاكالەتچى مۇلازىمېتىرنى ئايلىنىپ ئۆتۈپ كېتىدۇ.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor ئوچۇق. Khandaq بىر ۋاقىتتا پەقەت بىرلا ۋاكالەتچى ئارقىلىق ئۇلىنىدۇ: ئالدى بىلەن Tor نى تاقاڭ.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor ياكى ئۆز ۋاكالەتچى مۇلازىمېتىرىڭىز ئوچۇق. ۋاكالەتچى ئارقىلىق Khandaq پەقەت ۋاسىتىچى ئارقىلىقلا ئۇلىنىدۇ، ھەرگىز بىۋاسىتە ئەمەس: ئالدى بىلەن ۋاكالەتچىنى تاقاڭ.</string>
+    <string name="air_own_nodes_note">‏Khandaq ئىچكى تۈگۈنلەردىن بۇرۇن تۈگۈنلىرىڭىز (Tox نىڭ bootstrap تۈگۈنلىرى) ئارقىلىق Tox تورىغا كىرىدۇ. كىرگەندىن كېيىن، Tox تىكىدەك، باشقا تۈگۈنلەر ۋە ئالاقىداشلىرىڭىزنىڭ ۋاسىتىچىلىرى بىلەن ئالاقە قىلىدۇ.</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq تورغا پەقەت تۈگۈنلىرىڭىز ئارقىلىقلا كىرىدۇ، ھەرگىز ئىچكى تۈگۈنلەر ئارقىلىق ئەمەس. تۈگۈنلىرىڭىزنىڭ ھېچقايسىسى جاۋاب بەرمىسە، Khandaq تورسىز تۇرىدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 ياكى نام</string>
+    <string name="air_own_nodes_tcp_port">‏TCP ئېغىزى</string>
+    <string name="air_own_nodes_bad_address">‏IP ئادرېسى ياكى نام كىرگۈزۈڭ، مەسىلەن 203.0.113.5 ياكى node.example.org.</string>
+    <string name="air_own_nodes_state_udp">‏UDP ئۈچۈن ئىشلىتىلىۋاتىدۇ</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 ۋە ئۇنىڭدىن كونا نەشرلىرىدە تېلېفون قايتا قوزغالغاندىن كېيىن Khandaq نى ئاچىدۇ. Android 10 ۋە ئۇنىڭدىن يېڭىسى بۇنىڭغا يول قويمايدۇ: قايتا قوزغالغاندىن كېيىن Khandaq نى بىر قېتىم ئېچىڭ.</string>
     <string name="air_pref_background_work_off">‏Android باتارېيە تېجەش ئۈچۈن Khandaq نى توختىتىپ قويۇشى مۇمكىن، بۇ چاغدا يېڭى ئۇچۇرلار كېيىنرەك كېلىدۇ.</string>
     <string-array name="air_pref_resolution_entries">

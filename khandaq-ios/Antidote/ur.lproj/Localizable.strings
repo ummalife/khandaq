@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "بحال کریں";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "داخلے کے نوڈز";
+
+"air_own_nodes_value_built_in" = "بلٹ ان";
+
+"air_own_nodes_value_yours_first" = "آپ کے، پھر بلٹ ان";
+
+"air_own_nodes_value_yours_only" = "صرف آپ کے";
+
+"air_own_nodes_note" = "Khandaq بلٹ ان نوڈز سے پہلے آپ کے نوڈز (Tox کے bootstrap نوڈز) کے ذریعے Tox نیٹ ورک میں داخل ہوتا ہے۔ داخل ہونے کے بعد، جیسا کہ Tox میں ہوتا ہے، یہ دوسرے نوڈز اور آپ کے رابطوں کے ریلے سے جڑتا ہے۔";
+
+"air_own_nodes_only_mine" = "صرف میرے نوڈز";
+
+"air_own_nodes_only_mine_line" = "Khandaq صرف آپ کے نوڈز کے ذریعے نیٹ ورک میں داخل ہوتا ہے، کبھی بلٹ ان نوڈز کے ذریعے نہیں۔ اگر آپ کا کوئی بھی نوڈ جواب نہ دے تو Khandaq آف لائن رہتا ہے۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔";
+
+"air_own_nodes_add" = "نوڈ شامل کریں";
+
+"air_own_nodes_address" = "ایڈریس";
+
+"air_own_nodes_address_hint" = "IPv4، IPv6 یا نام";
+
+"air_own_nodes_port" = "پورٹ";
+
+"air_own_nodes_key" = "پبلک کلید";
+
+"air_own_nodes_key_hint" = "64 حروف، 0 سے 9 اور A سے F";
+
+"air_own_nodes_tcp_port" = "TCP پورٹ";
+
+"air_own_nodes_tcp_port_hint" = "خالی: پورٹ جیسا ہی";
+
+"air_own_nodes_bad_address" = "کوئی IP ایڈریس یا نام درج کریں، جیسے 203.0.113.5 یا node.example.org۔";
+
+"air_own_nodes_address_name" = "اپنی پراکسی کے ساتھ IP ایڈریس درج کریں: نام کو تلاش کرنا پراکسی کو بائی پاس کر دے گا۔";
+
+"air_own_nodes_bad_port" = "1 سے 65535 تک کا پورٹ درج کریں۔";
+
+"air_own_nodes_bad_key" = "کلید درج کریں: 64 حروف، 0 سے 9 اور A سے F۔";
+
+"air_own_nodes_same" = "یہ نوڈ پہلے سے فہرست میں ہے۔";
+
+"air_own_nodes_full" = "زیادہ سے زیادہ 8 نوڈز۔ دوسرا شامل کرنے کے لیے ایک حذف کریں۔";
+
+"air_own_nodes_state_connected" = "کنیکٹڈ";
+
+"air_own_nodes_state_trying" = "کنیکٹ ہو رہا ہے";
+
+"air_own_nodes_state_no_answer" = "جواب نہیں دے رہا";
+
+"air_own_nodes_state_name_not_found" = "نام نہیں ملا";
+
+"air_own_nodes_state_udp" = "UDP کے لیے استعمال ہو رہا ہے";
+
+"air_own_nodes_state_ipv6_off" = "استعمال نہیں ہو رہا: IPv6 بند ہے۔";
+
+"air_own_nodes_state_name_proxy" = "استعمال نہیں ہو رہا: نام آپ کی اپنی پراکسی سے نہیں گزرتا۔";
+
+"air_own_nodes_delete_question" = "یہ نوڈ حذف کریں؟";
+
+"air_own_nodes_delete_last_question" = "اپنا آخری نوڈ حذف کریں؟ Khandaq بلٹ ان نوڈز پر واپس چلا جائے گا۔";
+
+"air_own_nodes_none_answers" = "آپ کا کوئی بھی نوڈ جواب نہیں دے رہا، اور Khandaq صرف انہی کو استعمال کرتا ہے۔ نوڈز چیک کریں یا “صرف میرے نوڈز” بند کریں۔";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "آن لائن، براہ راست";
 

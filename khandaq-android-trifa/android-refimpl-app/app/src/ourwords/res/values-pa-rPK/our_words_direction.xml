@@ -79,6 +79,11 @@
     <string name="air_pref_own_proxy_summary">‏Khandaq تہاڈی چلائی پراکسی راہیں جڑدا اے، جیویں v2rayNG، NekoBox یا Hiddify دا لوکل پورٹ، تے فیر صرف ریلیاں راہیں۔ پراکسی پاس ورڈ نہ منگے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor چالو اے۔ Khandaq اک ویلے اک ای پراکسی راہیں جڑدا اے: پہلاں Tor بند کرو۔</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا تہاڈی اپݨی پراکسی چالو اے۔ پراکسی راہیں Khandaq صرف ریلے راہیں جڑدا اے، کدے سدھا نہیں: پہلاں پراکسی بند کرو۔</string>
+    <string name="air_own_nodes_note">‏Khandaq ایپ دے نوڈاں توں پہلاں تہاڈے نوڈاں (Tox دے bootstrap نوڈاں) راہیں Tox نیٹ ورک وچ داخل ہوندا اے۔ اندر آ کے، جیویں Tox وچ ہوندا اے، ایہہ دوجے نوڈاں تے تہاڈے رابطیاں دے ریلیاں نال جڑدا اے۔</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq صرف تہاڈے نوڈاں راہیں نیٹ ورک وچ داخل ہوندا اے، کدے ایپ دے نوڈاں راہیں نہیں۔ جے تہاڈا کوئی وی نوڈ جواب نہ دیوے تاں Khandaq آف لائن رہندا اے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا ناں</string>
+    <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
+    <string name="air_own_nodes_state_udp">‏UDP لئی ورتیا جاندا اے</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 تے پہلاں والیاں اُتے، فون ری سٹارٹ ہوݨ مگروں Khandaq کھولدا اے۔ Android 10 تے بعد والے ایہدی اجازت نہیں دیندے: ری سٹارٹ مگروں اک واری Khandaq کھولو۔</string>
     <string-array name="air_pref_resolution_entries">
         <item>عام</item>

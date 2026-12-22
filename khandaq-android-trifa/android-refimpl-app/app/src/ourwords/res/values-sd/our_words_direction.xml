@@ -79,6 +79,12 @@
     <string name="air_pref_own_proxy_host_summary">‏IP ايڊريس، جھڙوڪ هن فون تي ڪنهن ايپ لاءِ 127.0.0.1. نالو قبول ناهي: ان جي ڳولا پراڪسي کان ٻاهر ٿيندي.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor چالو آهي. Khandaq هڪ وقت ۾ هڪ ئي پراڪسي ذريعي ڪنيڪٽ ٿئي ٿو: پهريان Tor بند ڪريو.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor يا اوهان جي پنهنجي پراڪسي چالو آهي. پراڪسي ذريعي Khandaq صرف وچولي ذريعي ڪنيڪٽ ٿئي ٿو، ڪڏهن به سڌو نه: پهريان پراڪسي بند ڪريو.</string>
+    <string name="air_own_nodes_note">‏Khandaq ايپ جي نوڊن کان اڳ اوهان جي نوڊن (Tox جي bootstrap نوڊن) ذريعي Tox نيٽ ورڪ ۾ داخل ٿئي ٿو. داخل ٿيڻ کان پوءِ، جيئن Tox ۾ ٿئي ٿو، اهو ٻين نوڊن ۽ اوهان جي رابطن جي وچولن سان ڪنيڪٽ ٿئي ٿو.</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq صرف اوهان جي نوڊن ذريعي نيٽ ورڪ ۾ داخل ٿئي ٿو، ڪڏهن به ايپ جي نوڊن ذريعي نه. جيڪڏهن اوهان جو ڪو به نوڊ جواب نه ڏئي ته Khandaq آف لائين رهي ٿو. Khandaq جي ايندڙ شروعات تي لاڳو ٿيندو.</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 يا نالو</string>
+    <string name="air_own_nodes_tcp_port">‏TCP پورٽ</string>
+    <string name="air_own_nodes_bad_address">‏IP ايڊريس يا نالو لکو، جھڙوڪ 203.0.113.5 يا node.example.org.</string>
+    <string name="air_own_nodes_state_udp">‏UDP لاءِ استعمال ٿئي ٿو</string>
     <string name="air_pref_start_after_restart_summary">‏Android 9 ۽ ان کان اڳ تي، فون ٻيهر شروع ٿيڻ کان پوءِ Khandaq کولي ٿو. Android 10 ۽ ان کان پوءِ ان جي اجازت نٿا ڏين: ٻيهر شروع ٿيڻ کان پوءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string-array name="air_pref_resolution_entries">
         <item>معياري</item>

@@ -59,6 +59,9 @@
     <string name="air_pref_own_proxy_summary">‏Khandaq از طریق یک پروکسی که خودتان اجرا می‌کنید وصل می‌شود، مثلاً پورت محلی v2rayNG، NekoBox یا Hiddify، و آن هم فقط از طریق رله‌ها. پروکسی نباید رمز عبور بخواهد. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
     <string name="air_pref_own_proxy_tor_on">‏Tor روشن است. Khandaq هر بار فقط از طریق یک پروکسی وصل می‌شود: اول Tor را خاموش کنید.</string>
     <string name="air_pref_direct_only_proxy_on">‏Tor یا پروکسی خودتان روشن است. Khandaq از طریق پروکسی فقط با رله وصل می‌شود، هرگز مستقیم: اول پروکسی را خاموش کنید.</string>
+    <string name="air_own_nodes_note">‏Khandaq از طریق گره‌های شما (گره‌های bootstrap در Tox) پیش از گره‌های داخلی وارد شبکهٔ Tox می‌شود. پس از ورود، همان‌طور که Tox کار می‌کند، با گره‌های دیگر و رله‌های مخاطبانتان ارتباط برقرار می‌کند.</string>
+    <string name="air_own_nodes_only_mine_line">‏Khandaq فقط از طریق گره‌های شما وارد شبکه می‌شود و هرگز از گره‌های داخلی استفاده نمی‌کند. اگر هیچ‌کدام از گره‌های شما پاسخ ندهد، Khandaq آفلاین می‌ماند. دفعهٔ بعد که Khandaq اجرا شود اعمال می‌شود.</string>
+    <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا نام دامنه</string>
     <string-array name="air_pref_resolution_entries">
         <item>استاندارد</item>
         <item>‏HD</item>

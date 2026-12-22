@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "元に戻す";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "入口ノード";
+
+"air_own_nodes_value_built_in" = "内蔵";
+
+"air_own_nodes_value_yours_first" = "独自のノード、次に内蔵";
+
+"air_own_nodes_value_yours_only" = "独自のノードのみ";
+
+"air_own_nodes_note" = "Khandaqは内蔵ノードより先に、独自のノード（Toxのbootstrapノード）を経由してToxネットワークに入ります。入った後は、Toxの仕組みどおり、ほかのノードや連絡先のリレーと通信します。";
+
+"air_own_nodes_only_mine" = "独自のノードのみ";
+
+"air_own_nodes_only_mine_line" = "Khandaqは独自のノードだけを経由してネットワークに入り、内蔵ノードは経由しません。独自のノードがどれも応答しない場合、Khandaqはオフラインのままです。次回Khandaqを起動したときに適用されます。";
+
+"air_own_nodes_add" = "ノードを追加";
+
+"air_own_nodes_address" = "アドレス";
+
+"air_own_nodes_address_hint" = "IPv4、IPv6、または名前";
+
+"air_own_nodes_port" = "ポート";
+
+"air_own_nodes_key" = "公開鍵";
+
+"air_own_nodes_key_hint" = "64文字、0から9とAからF";
+
+"air_own_nodes_tcp_port" = "TCPポート";
+
+"air_own_nodes_tcp_port_hint" = "空欄：ポートと同じ";
+
+"air_own_nodes_bad_address" = "203.0.113.5やnode.example.orgのように、IPアドレスまたは名前を入力してください。";
+
+"air_own_nodes_address_name" = "独自のプロキシ経由では、IPアドレスを入力してください。名前を解決すると、プロキシを経由しない通信になるためです。";
+
+"air_own_nodes_bad_port" = "1から65535までのポートを入力してください。";
+
+"air_own_nodes_bad_key" = "公開鍵を入力してください：64文字、0から9とAからF。";
+
+"air_own_nodes_same" = "このノードはすでにリストにあります。";
+
+"air_own_nodes_full" = "ノードは8件までです。追加するには、どれかを削除してください。";
+
+"air_own_nodes_state_connected" = "接続済み";
+
+"air_own_nodes_state_trying" = "接続中";
+
+"air_own_nodes_state_no_answer" = "応答なし";
+
+"air_own_nodes_state_name_not_found" = "名前が見つかりません";
+
+"air_own_nodes_state_udp" = "UDPで使用中";
+
+"air_own_nodes_state_ipv6_off" = "未使用：IPv6がオフです。";
+
+"air_own_nodes_state_name_proxy" = "未使用：名前は独自のプロキシを経由しません。";
+
+"air_own_nodes_delete_question" = "このノードを削除しますか？";
+
+"air_own_nodes_delete_last_question" = "最後のノードを削除しますか？Khandaqは内蔵ノードに戻ります。";
+
+"air_own_nodes_none_answers" = "独自のノードがどれも応答せず、Khandaqはそれらだけを使っています。ノードを確認するか、「独自のノードのみ」をオフにしてください。";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "オンライン、直接接続";
 

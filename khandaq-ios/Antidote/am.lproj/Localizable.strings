@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "ወደ ነባሪ መልስ";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "የመግቢያ ኖዶች";
+
+"air_own_nodes_value_built_in" = "አብሮ የተሰሩ";
+
+"air_own_nodes_value_yours_first" = "የእርስዎ፣ ከዚያ አብሮ የተሰሩ";
+
+"air_own_nodes_value_yours_only" = "የእርስዎ ብቻ";
+
+"air_own_nodes_note" = "Khandaq አብሮ ከተሰሩት ኖዶች በፊት በእርስዎ ኖዶች (የTox bootstrap ኖዶች) በኩል ወደ Tox አውታረ መረብ ይገባል። ከገባ በኋላ፣ Tox እንደሚያደርገው፣ ከሌሎች ኖዶች እና ከእውቂያዎችዎ አስተላላፊዎች ጋር ይገናኛል።";
+
+"air_own_nodes_only_mine" = "የእኔ ኖዶች ብቻ";
+
+"air_own_nodes_only_mine_line" = "Khandaq ወደ አውታረ መረቡ የሚገባው በእርስዎ ኖዶች በኩል ብቻ ነው፣ አብሮ በተሰሩት ኖዶች በኩል በጭራሽ። ከኖዶችዎ አንዱም ምላሽ ካልሰጠ Khandaq ከመስመር ውጭ ይቆያል። Khandaq በሚቀጥለው ጊዜ ሲጀምር ይተገበራል።";
+
+"air_own_nodes_add" = "ኖድ አክል";
+
+"air_own_nodes_address" = "አድራሻ";
+
+"air_own_nodes_address_hint" = "IPv4፣ IPv6 ወይም ስም";
+
+"air_own_nodes_port" = "ፖርት";
+
+"air_own_nodes_key" = "ይፋዊ ቁልፍ";
+
+"air_own_nodes_key_hint" = "64 ቁምፊዎች፣ ከ0 እስከ 9 እና ከA እስከ F";
+
+"air_own_nodes_tcp_port" = "የTCP ፖርት";
+
+"air_own_nodes_tcp_port_hint" = "ባዶ፦ ልክ እንደ ፖርት";
+
+"air_own_nodes_bad_address" = "IP አድራሻ ወይም ስም ያስገቡ፣ ለምሳሌ 203.0.113.5 ወይም node.example.org።";
+
+"air_own_nodes_address_name" = "በራስዎ ፕሮክሲ በኩል IP አድራሻ ያስገቡ፦ ስምን መፈለግ ፕሮክሲውን አልፎ ይሄዳል።";
+
+"air_own_nodes_bad_port" = "ከ1 እስከ 65535 ያለ ፖርት ያስገቡ።";
+
+"air_own_nodes_bad_key" = "ቁልፉን ያስገቡ፦ 64 ቁምፊዎች፣ ከ0 እስከ 9 እና ከA እስከ F።";
+
+"air_own_nodes_same" = "ይህ ኖድ አስቀድሞ በዝርዝሩ ውስጥ አለ።";
+
+"air_own_nodes_full" = "እስከ 8 ኖዶች። ሌላ ለማከል አንዱን ይሰርዙ።";
+
+"air_own_nodes_state_connected" = "ተገናኝቷል";
+
+"air_own_nodes_state_trying" = "በመገናኘት ላይ";
+
+"air_own_nodes_state_no_answer" = "ምላሽ አይሰጥም";
+
+"air_own_nodes_state_name_not_found" = "ስሙ አልተገኘም";
+
+"air_own_nodes_state_udp" = "ለUDP ጥቅም ላይ ይውላል";
+
+"air_own_nodes_state_ipv6_off" = "ጥቅም ላይ አይውልም፦ IPv6 ጠፍቷል።";
+
+"air_own_nodes_state_name_proxy" = "ጥቅም ላይ አይውልም፦ ስም በራስዎ ፕሮክሲ በኩል አያልፍም።";
+
+"air_own_nodes_delete_question" = "ይህ ኖድ ይሰረዝ?";
+
+"air_own_nodes_delete_last_question" = "የመጨረሻው ኖድዎ ይሰረዝ? Khandaq ወደ አብሮ የተሰሩት ኖዶች ይመለሳል።";
+
+"air_own_nodes_none_answers" = "ከኖዶችዎ አንዱም ምላሽ አይሰጥም፣ Khandaq ደግሞ የሚጠቀመው እነሱን ብቻ ነው። ኖዶቹን ይፈትሹ ወይም «የእኔ ኖዶች ብቻ»ን ያጥፉ።";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "መስመር ላይ፣ በቀጥታ";
 

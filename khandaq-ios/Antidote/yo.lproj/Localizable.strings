@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Dá padà";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Àwọn ẹ̀rọ àbáwọlé";
+
+"air_own_nodes_value_built_in" = "Ti àtilẹ̀wá";
+
+"air_own_nodes_value_yours_first" = "Tiyín, lẹ́yìn náà ti àtilẹ̀wá";
+
+"air_own_nodes_value_yours_only" = "Tiyín nìkan";
+
+"air_own_nodes_note" = "Khandaq ń wọ nẹ́tíwọ́ọ̀kì Tox nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín (àwọn ẹ̀rọ bootstrap Tox) ṣáájú àwọn ti àtilẹ̀wá. Nígbà tí ó bá ti wọlé, ó ń bá àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mìíràn àti àwọn alárinà àwọn olùbásọ̀rọ̀ yín sọ̀rọ̀, bí Tox ti ń ṣe.";
+
+"air_own_nodes_only_mine" = "Àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mi nìkan";
+
+"air_own_nodes_only_mine_line" = "Khandaq ń wọ nẹ́tíwọ́ọ̀kì nípasẹ̀ àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín nìkan, kì í ṣe nípasẹ̀ àwọn ti àtilẹ̀wá láé. Tí kò bá sí ọ̀kankan nínú tiyín tí ó dáhùn, Khandaq kò ní sopọ̀. Yóò bẹ̀rẹ̀ nígbà tí Khandaq bá tún bẹ̀rẹ̀.";
+
+"air_own_nodes_add" = "Ṣàfikún ẹ̀rọ nẹ́tíwọ́ọ̀kì";
+
+"air_own_nodes_address" = "Àdírẹ́sì";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 tàbí orúkọ";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Kọ́kọ́rọ́ gbangba";
+
+"air_own_nodes_key_hint" = "Àmì 64, 0 sí 9 àti A sí F";
+
+"air_own_nodes_tcp_port" = "Port TCP";
+
+"air_own_nodes_tcp_port_hint" = "Òfo: bákan náà pẹ̀lú Port";
+
+"air_own_nodes_bad_address" = "Ẹ tẹ àdírẹ́sì IP tàbí orúkọ, bí 203.0.113.5 tàbí node.example.org.";
+
+"air_own_nodes_address_name" = "Nípasẹ̀ proxy tiyín, ẹ tẹ àdírẹ́sì IP: wíwá orúkọ yóò kọjá láìgba proxy.";
+
+"air_own_nodes_bad_port" = "Ẹ tẹ port láti 1 sí 65535.";
+
+"air_own_nodes_bad_key" = "Ẹ tẹ kọ́kọ́rọ́ náà: àmì 64, 0 sí 9 àti A sí F.";
+
+"air_own_nodes_same" = "Ẹ̀rọ nẹ́tíwọ́ọ̀kì yìí ti wà nínú àkójọ tẹ́lẹ̀.";
+
+"air_own_nodes_full" = "Títí dé ẹ̀rọ nẹ́tíwọ́ọ̀kì 8. Ẹ pa ọ̀kan rẹ́ láti ṣàfikún òmíràn.";
+
+"air_own_nodes_state_connected" = "Ó ti sopọ̀";
+
+"air_own_nodes_state_trying" = "Ó ń sopọ̀";
+
+"air_own_nodes_state_no_answer" = "Kò dáhùn";
+
+"air_own_nodes_state_name_not_found" = "A kò rí orúkọ náà";
+
+"air_own_nodes_state_udp" = "À ń lò ó fún UDP";
+
+"air_own_nodes_state_ipv6_off" = "A kò lò ó: IPv6 wà ní pípa.";
+
+"air_own_nodes_state_name_proxy" = "A kò lò ó: orúkọ kì í kọjá nípasẹ̀ proxy tiyín.";
+
+"air_own_nodes_delete_question" = "Pa ẹ̀rọ nẹ́tíwọ́ọ̀kì yìí rẹ́?";
+
+"air_own_nodes_delete_last_question" = "Pa ẹ̀rọ nẹ́tíwọ́ọ̀kì yín tó kẹ́yìn rẹ́? Khandaq yóò padà sí àwọn ẹ̀rọ ti àtilẹ̀wá.";
+
+"air_own_nodes_none_answers" = "Kò sí ọ̀kankan nínú àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín tí ó ń dáhùn, Khandaq sì ń lo wọn nìkan. Ẹ ṣàyẹ̀wò àwọn ẹ̀rọ náà tàbí kí ẹ pa “Àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mi nìkan”.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Lórí ayélujára, tààrà";
 

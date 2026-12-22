@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Барқарор кардан";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Гиреҳҳои вуруд";
+
+"air_own_nodes_value_built_in" = "Дарунсохт";
+
+"air_own_nodes_value_yours_first" = "Аз они шумо, сипас дарунсохт";
+
+"air_own_nodes_value_yours_only" = "Танҳо аз они шумо";
+
+"air_own_nodes_note" = "Khandaq тавассути гиреҳҳои шумо (гиреҳҳои bootstrap-и Tox) пеш аз гиреҳҳои дарунсохт ба шабакаи Tox ворид мешавад. Пас аз ворид шудан, чунон ки Tox мекунад, бо гиреҳҳои дигар ва миёнаравҳои мухотабони шумо алоқа мекунад.";
+
+"air_own_nodes_only_mine" = "Танҳо гиреҳҳои ман";
+
+"air_own_nodes_only_mine_line" = "Khandaq ба шабака танҳо тавассути гиреҳҳои шумо ворид мешавад, ҳеҷ гоҳ тавассути гиреҳҳои дарунсохт. Агар ҳеҷ яке аз гиреҳҳои шумо ҷавоб надиҳад, Khandaq берун аз шабака мемонад. Дафъаи дигар, ки Khandaq оғоз мешавад, амал мекунад.";
+
+"air_own_nodes_add" = "Илова кардани гиреҳ";
+
+"air_own_nodes_address" = "Суроға";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ё ном";
+
+"air_own_nodes_port" = "Порт";
+
+"air_own_nodes_key" = "Калиди ошкоро";
+
+"air_own_nodes_key_hint" = "64 аломат, 0 то 9 ва A то F";
+
+"air_own_nodes_tcp_port" = "Порти TCP";
+
+"air_own_nodes_tcp_port_hint" = "Холӣ: мисли Порт";
+
+"air_own_nodes_bad_address" = "Суроғаи IP ё ном ворид кунед, масалан 203.0.113.5 ё node.example.org.";
+
+"air_own_nodes_address_name" = "Ҳангоми пайвастшавӣ тавассути прокси худатон суроғаи IP ворид кунед: ҷустуҷӯи ном аз прокси берун мегузарад.";
+
+"air_own_nodes_bad_port" = "Портро аз 1 то 65535 ворид кунед.";
+
+"air_own_nodes_bad_key" = "Калидро ворид кунед: 64 аломат, 0 то 9 ва A то F.";
+
+"air_own_nodes_same" = "Ин гиреҳ аллакай дар рӯйхат аст.";
+
+"air_own_nodes_full" = "То 8 гиреҳ. Барои илова кардани гиреҳи дигар якеро нест кунед.";
+
+"air_own_nodes_state_connected" = "Пайваст";
+
+"air_own_nodes_state_trying" = "Пайвастшавӣ";
+
+"air_own_nodes_state_no_answer" = "Ҷавоб намедиҳад";
+
+"air_own_nodes_state_name_not_found" = "Ном ёфт нашуд";
+
+"air_own_nodes_state_udp" = "Тавассути UDP истифода мешавад";
+
+"air_own_nodes_state_ipv6_off" = "Истифода намешавад: IPv6 хомӯш аст.";
+
+"air_own_nodes_state_name_proxy" = "Истифода намешавад: ном аз прокси худатон намегузарад.";
+
+"air_own_nodes_delete_question" = "Ин гиреҳ нест карда шавад?";
+
+"air_own_nodes_delete_last_question" = "Гиреҳи охирини шумо нест карда шавад? Khandaq ба гиреҳҳои дарунсохт бармегардад.";
+
+"air_own_nodes_none_answers" = "Ҳеҷ яке аз гиреҳҳои шумо ҷавоб намедиҳад ва Khandaq танҳо онҳоро истифода мебарад. Гиреҳҳоро санҷед ё «Танҳо гиреҳҳои ман»-ро хомӯш кунед.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Дар шабака, бевосита";
 

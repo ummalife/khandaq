@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Кайтаруу";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Кирүү түйүндөрү";
+
+"air_own_nodes_value_built_in" = "Камтылган";
+
+"air_own_nodes_value_yours_first" = "Сиздики, анан камтылган";
+
+"air_own_nodes_value_yours_only" = "Сиздики гана";
+
+"air_own_nodes_note" = "Khandaq Tox тармагына камтылган түйүндөрдөн мурун сиздин түйүндөрүңүз (Tox bootstrap түйүндөрү) аркылуу кирет. Тармакка киргенден кийин, Tox’то болгондой, башка түйүндөр жана контакттарыңыздын ретрансляторлору менен байланышат.";
+
+"air_own_nodes_only_mine" = "Менин түйүндөрүм гана";
+
+"air_own_nodes_only_mine_line" = "Khandaq тармакка эч качан камтылган түйүндөр аркылуу эмес, сиздин түйүндөрүңүз аркылуу гана кирет. Түйүндөрүңүздүн бири да жооп бербесе, Khandaq офлайн калат. Khandaq кийинки жолу ачылганда колдонулат.";
+
+"air_own_nodes_add" = "Түйүн кошуу";
+
+"air_own_nodes_address" = "Дарек";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 же аталыш";
+
+"air_own_nodes_port" = "Порт";
+
+"air_own_nodes_key" = "Ачык ачкыч";
+
+"air_own_nodes_key_hint" = "64 белги, 0дөн 9га чейинки сандар жана A’дан F’ке чейинки тамгалар";
+
+"air_own_nodes_tcp_port" = "TCP порту";
+
+"air_own_nodes_tcp_port_hint" = "Бош: Порт менен бирдей";
+
+"air_own_nodes_bad_address" = "IP дарек же аталыш киргизиңиз, мисалы, 203.0.113.5 же node.example.org.";
+
+"air_own_nodes_address_name" = "Өз проксиңиз аркылуу туташканда IP дарек киргизиңиз: аталышты издөө проксини айланып өтүп калат.";
+
+"air_own_nodes_bad_port" = "Портту 1 менен 65535 аралыгында киргизиңиз.";
+
+"air_own_nodes_bad_key" = "Ачкычты киргизиңиз: 64 белги, 0дөн 9га чейинки сандар жана A’дан F’ке чейинки тамгалар.";
+
+"air_own_nodes_same" = "Бул түйүн тизмеде мурунтан эле бар.";
+
+"air_own_nodes_full" = "Эң көп 8 түйүн. Башкасын кошуу үчүн бирөөнү өчүрүңүз.";
+
+"air_own_nodes_state_connected" = "Туташкан";
+
+"air_own_nodes_state_trying" = "Туташууда";
+
+"air_own_nodes_state_no_answer" = "Жооп бербейт";
+
+"air_own_nodes_state_name_not_found" = "Аталыш табылган жок";
+
+"air_own_nodes_state_udp" = "UDP аркылуу колдонулат";
+
+"air_own_nodes_state_ipv6_off" = "Колдонулбайт: IPv6 өчүк.";
+
+"air_own_nodes_state_name_proxy" = "Колдонулбайт: аталыш өз проксиңиз аркылуу өтпөйт.";
+
+"air_own_nodes_delete_question" = "Бул түйүн өчүрүлсүнбү?";
+
+"air_own_nodes_delete_last_question" = "Акыркы түйүнүңүз өчүрүлсүнбү? Khandaq камтылган түйүндөргө кайтат.";
+
+"air_own_nodes_none_answers" = "Түйүндөрүңүздүн бири да жооп бербейт, ал эми Khandaq аларды гана колдонот. Түйүндөрдү текшериңиз же «Менин түйүндөрүм гана» жөндөөсүн өчүрүңүз.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Онлайн, түз";
 

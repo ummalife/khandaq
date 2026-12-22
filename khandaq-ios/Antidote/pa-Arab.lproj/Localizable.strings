@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "بحال کرو";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "داخلے دے نوڈ";
+
+"air_own_nodes_value_built_in" = "ایپ دے";
+
+"air_own_nodes_value_yours_first" = "تہاڈے، فیر ایپ دے";
+
+"air_own_nodes_value_yours_only" = "صرف تہاڈے";
+
+"air_own_nodes_note" = "Khandaq ایپ دے نوڈاں توں پہلاں تہاڈے نوڈاں (Tox دے bootstrap نوڈاں) راہیں Tox نیٹ ورک وچ داخل ہوندا اے۔ اندر آ کے، جیویں Tox وچ ہوندا اے، ایہہ دوجے نوڈاں تے تہاڈے رابطیاں دے ریلیاں نال جڑدا اے۔";
+
+"air_own_nodes_only_mine" = "صرف میرے نوڈ";
+
+"air_own_nodes_only_mine_line" = "Khandaq صرف تہاڈے نوڈاں راہیں نیٹ ورک وچ داخل ہوندا اے، کدے ایپ دے نوڈاں راہیں نہیں۔ جے تہاڈا کوئی وی نوڈ جواب نہ دیوے تاں Khandaq آف لائن رہندا اے۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔";
+
+"air_own_nodes_add" = "نوڈ جوڑو";
+
+"air_own_nodes_address" = "ایڈریس";
+
+"air_own_nodes_address_hint" = "IPv4، IPv6 یا ناں";
+
+"air_own_nodes_port" = "پورٹ";
+
+"air_own_nodes_key" = "پبلک کنجی";
+
+"air_own_nodes_key_hint" = "64 حرف، 0 توں 9 تے A توں F";
+
+"air_own_nodes_tcp_port" = "TCP پورٹ";
+
+"air_own_nodes_tcp_port_hint" = "خالی: اوہی پورٹ";
+
+"air_own_nodes_bad_address" = "کوئی IP ایڈریس یا ناں پاؤ، جیویں 203.0.113.5 یا node.example.org۔";
+
+"air_own_nodes_address_name" = "اپݨی پراکسی نال IP ایڈریس پاؤ: ناں لبھݨ لئی پراکسی توں باہر جاݨا پوے گا۔";
+
+"air_own_nodes_bad_port" = "1 توں 65535 تک کوئی پورٹ پاؤ۔";
+
+"air_own_nodes_bad_key" = "کنجی پاؤ: 64 حرف، 0 توں 9 تے A توں F۔";
+
+"air_own_nodes_same" = "ایہہ نوڈ پہلاں ای لسٹ وچ اے۔";
+
+"air_own_nodes_full" = "8 نوڈاں تک۔ دوجا جوڑن لئی اک مٹاؤ۔";
+
+"air_own_nodes_state_connected" = "جڑیا ہویا";
+
+"air_own_nodes_state_trying" = "جڑ رہیا اے";
+
+"air_own_nodes_state_no_answer" = "جواب نہیں دیندا";
+
+"air_own_nodes_state_name_not_found" = "ناں نہیں لبھیا";
+
+"air_own_nodes_state_udp" = "UDP لئی ورتیا جاندا اے";
+
+"air_own_nodes_state_ipv6_off" = "نہیں ورتیا جاندا: IPv6 بند اے۔";
+
+"air_own_nodes_state_name_proxy" = "نہیں ورتیا جاندا: ناں تہاڈی اپݨی پراکسی راہیں نہیں لنگھدا۔";
+
+"air_own_nodes_delete_question" = "ایہہ نوڈ مٹاؤ؟";
+
+"air_own_nodes_delete_last_question" = "اپݨا آخری نوڈ مٹاؤ؟ Khandaq ایپ دے نوڈاں اُتے واپس آ جاوے گا۔";
+
+"air_own_nodes_none_answers" = "تہاڈا کوئی وی نوڈ جواب نہیں دیندا، تے Khandaq صرف اوہناں نوں ای ورتدا اے۔ نوڈ جانچو یا “صرف میرے نوڈ” بند کرو۔";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "آن لائن، سدھا";
 

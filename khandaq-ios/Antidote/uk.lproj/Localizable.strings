@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Відновити";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Вузли входу";
+
+"air_own_nodes_value_built_in" = "Вбудовані";
+
+"air_own_nodes_value_yours_first" = "Ваші, потім вбудовані";
+
+"air_own_nodes_value_yours_only" = "Лише ваші";
+
+"air_own_nodes_note" = "Khandaq входить у мережу Tox через ваші вузли (bootstrap-вузли Tox) раніше за вбудовані. Після входу він, як заведено в Tox, зв’язується з іншими вузлами та з ретрансляторами ваших контактів.";
+
+"air_own_nodes_only_mine" = "Лише мої вузли";
+
+"air_own_nodes_only_mine_line" = "Khandaq входить у мережу лише через ваші вузли, ніколи через вбудовані. Якщо жоден із ваших вузлів не відповідає, Khandaq залишається не в мережі. Діє з наступного запуску Khandaq.";
+
+"air_own_nodes_add" = "Додати вузол";
+
+"air_own_nodes_address" = "Адреса";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 або ім’я";
+
+"air_own_nodes_port" = "Порт";
+
+"air_own_nodes_key" = "Публічний ключ";
+
+"air_own_nodes_key_hint" = "64 символи, від 0 до 9 і від A до F";
+
+"air_own_nodes_tcp_port" = "Порт TCP";
+
+"air_own_nodes_tcp_port_hint" = "Порожньо: такий самий, як Порт";
+
+"air_own_nodes_bad_address" = "Введіть IP-адресу або ім’я, наприклад 203.0.113.5 або node.example.org.";
+
+"air_own_nodes_address_name" = "Через власний проксі введіть IP-адресу: пошук імені пройшов би повз проксі.";
+
+"air_own_nodes_bad_port" = "Введіть порт від 1 до 65535.";
+
+"air_own_nodes_bad_key" = "Введіть ключ: 64 символи, від 0 до 9 і від A до F.";
+
+"air_own_nodes_same" = "Цей вузол уже є в списку.";
+
+"air_own_nodes_full" = "До 8 вузлів. Видаліть один, щоб додати інший.";
+
+"air_own_nodes_state_connected" = "Підключено";
+
+"air_own_nodes_state_trying" = "Підключення";
+
+"air_own_nodes_state_no_answer" = "Не відповідає";
+
+"air_own_nodes_state_name_not_found" = "Ім’я не знайдено";
+
+"air_own_nodes_state_udp" = "Використовується через UDP";
+
+"air_own_nodes_state_ipv6_off" = "Не використовується: IPv6 вимкнено.";
+
+"air_own_nodes_state_name_proxy" = "Не використовується: ім’я не проходить через власний проксі.";
+
+"air_own_nodes_delete_question" = "Видалити цей вузол?";
+
+"air_own_nodes_delete_last_question" = "Видалити ваш останній вузол? Khandaq повернеться до вбудованих вузлів.";
+
+"air_own_nodes_none_answers" = "Жоден із ваших вузлів не відповідає, а Khandaq використовує лише їх. Перевірте вузли або вимкніть «Лише мої вузли».";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "У мережі, напряму";
 

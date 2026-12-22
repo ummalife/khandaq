@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Tiklash";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Kirish tugunlari";
+
+"air_own_nodes_value_built_in" = "O‘rnatilgan";
+
+"air_own_nodes_value_yours_first" = "Sizniki, keyin o‘rnatilgan";
+
+"air_own_nodes_value_yours_only" = "Faqat sizniki";
+
+"air_own_nodes_note" = "Khandaq Tox tarmog‘iga o‘rnatilgan tugunlardan oldin sizning tugunlaringiz (Tox bootstrap tugunlari) orqali kiradi. Tarmoqqa kirgach, Tox’da bo‘lgani kabi, boshqa tugunlar va kontaktlaringizning vositachilari bilan aloqa qiladi.";
+
+"air_own_nodes_only_mine" = "Faqat mening tugunlarim";
+
+"air_own_nodes_only_mine_line" = "Khandaq tarmoqqa faqat sizning tugunlaringiz orqali kiradi, hech qachon o‘rnatilgan tugunlar orqali emas. Tugunlaringizdan hech biri javob bermasa, Khandaq oflayn qoladi. Khandaq keyingi safar ishga tushganda qo‘llanadi.";
+
+"air_own_nodes_add" = "Tugun qo‘shish";
+
+"air_own_nodes_address" = "Manzil";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 yoki nom";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Ochiq kalit";
+
+"air_own_nodes_key_hint" = "64 ta belgi, 0 dan 9 gacha va A dan F gacha";
+
+"air_own_nodes_tcp_port" = "TCP porti";
+
+"air_own_nodes_tcp_port_hint" = "Bo‘sh: Port bilan bir xil";
+
+"air_own_nodes_bad_address" = "IP manzil yoki nom kiriting, masalan, 203.0.113.5 yoki node.example.org.";
+
+"air_own_nodes_address_name" = "O‘z proksingiz orqali ulanganda IP manzil kiriting: nomni aniqlash proksini chetlab o‘tadi.";
+
+"air_own_nodes_bad_port" = "1 dan 65535 gacha port kiriting.";
+
+"air_own_nodes_bad_key" = "Kalitni kiriting: 64 ta belgi, 0 dan 9 gacha va A dan F gacha.";
+
+"air_own_nodes_same" = "Bu tugun ro‘yxatda allaqachon bor.";
+
+"air_own_nodes_full" = "8 tagacha tugun. Boshqasini qo‘shish uchun birini o‘chiring.";
+
+"air_own_nodes_state_connected" = "Ulangan";
+
+"air_own_nodes_state_trying" = "Ulanmoqda";
+
+"air_own_nodes_state_no_answer" = "Javob bermayapti";
+
+"air_own_nodes_state_name_not_found" = "Nom topilmadi";
+
+"air_own_nodes_state_udp" = "UDP orqali foydalaniladi";
+
+"air_own_nodes_state_ipv6_off" = "Foydalanilmaydi: IPv6 o‘chiq.";
+
+"air_own_nodes_state_name_proxy" = "Foydalanilmaydi: nom o‘z proksingiz orqali o‘tmaydi.";
+
+"air_own_nodes_delete_question" = "Bu tugun o‘chirilsinmi?";
+
+"air_own_nodes_delete_last_question" = "Oxirgi tuguningiz o‘chirilsinmi? Khandaq o‘rnatilgan tugunlarga qaytadi.";
+
+"air_own_nodes_none_answers" = "Tugunlaringizdan hech biri javob bermayapti, Khandaq esa faqat ulardan foydalanadi. Tugunlarni tekshiring yoki «Faqat mening tugunlarim» sozlamasini o‘chiring.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Onlayn, to‘g‘ridan-to‘g‘ri";
 

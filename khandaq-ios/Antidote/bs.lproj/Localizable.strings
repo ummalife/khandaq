@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Vrati";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Ulazni čvorovi";
+
+"air_own_nodes_value_built_in" = "Ugrađeni";
+
+"air_own_nodes_value_yours_first" = "Vaši, pa ugrađeni";
+
+"air_own_nodes_value_yours_only" = "Samo vaši";
+
+"air_own_nodes_note" = "Khandaq ulazi u mrežu Tox preko vaših čvorova (Tox bootstrap čvorova) prije ugrađenih. Kada uđe, komunicira s drugim čvorovima i s relejima vaših kontakata, kao što to Tox radi.";
+
+"air_own_nodes_only_mine" = "Samo moji čvorovi";
+
+"air_own_nodes_only_mine_line" = "Khandaq ulazi u mrežu samo preko vaših čvorova, nikad preko ugrađenih. Ako nijedan od vaših čvorova ne odgovara, Khandaq ostaje van mreže. Važi od sljedećeg pokretanja Khandaqa.";
+
+"air_own_nodes_add" = "Dodaj čvor";
+
+"air_own_nodes_address" = "Adresa";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 ili naziv";
+
+"air_own_nodes_port" = "Port";
+
+"air_own_nodes_key" = "Javni ključ";
+
+"air_own_nodes_key_hint" = "64 znaka, od 0 do 9 i od A do F";
+
+"air_own_nodes_tcp_port" = "TCP port";
+
+"air_own_nodes_tcp_port_hint" = "Prazno: isto kao Port";
+
+"air_own_nodes_bad_address" = "Unesite IP adresu ili naziv, npr. 203.0.113.5 ili node.example.org.";
+
+"air_own_nodes_address_name" = "Preko vlastitog proksija unesite IP adresu: traženje naziva zaobišlo bi proksi.";
+
+"air_own_nodes_bad_port" = "Unesite port od 1 do 65535.";
+
+"air_own_nodes_bad_key" = "Unesite ključ: 64 znaka, od 0 do 9 i od A do F.";
+
+"air_own_nodes_same" = "Ovaj čvor je već na spisku.";
+
+"air_own_nodes_full" = "Najviše 8 čvorova. Izbrišite jedan da dodate drugi.";
+
+"air_own_nodes_state_connected" = "Povezano";
+
+"air_own_nodes_state_trying" = "Povezivanje";
+
+"air_own_nodes_state_no_answer" = "Ne odgovara";
+
+"air_own_nodes_state_name_not_found" = "Naziv nije pronađen";
+
+"air_own_nodes_state_udp" = "Koristi se preko UDP-a";
+
+"air_own_nodes_state_ipv6_off" = "Ne koristi se: IPv6 je isključen.";
+
+"air_own_nodes_state_name_proxy" = "Ne koristi se: naziv ne prolazi kroz vaš vlastiti proksi.";
+
+"air_own_nodes_delete_question" = "Izbrisati ovaj čvor?";
+
+"air_own_nodes_delete_last_question" = "Izbrisati vaš posljednji čvor? Khandaq se vraća na ugrađene čvorove.";
+
+"air_own_nodes_none_answers" = "Nijedan od vaših čvorova ne odgovara, a Khandaq koristi samo njih. Provjerite čvorove ili isključite „Samo moji čvorovi“.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Na mreži, direktno";
 

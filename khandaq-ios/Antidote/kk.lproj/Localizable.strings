@@ -2638,6 +2638,69 @@
 
 "air_settings_restore_network_verb" = "Қалпына келтіру";
 
+/* KHANDAQ (task 45, NET-08, docs/NETWORK.md rules 53 to 61): the person's own bootstrap nodes, Settings > Network, row 6: its value, the screen it opens (the note, Only my nodes, the nodes with their states, Add a node), the sheet of a node with the refusals of its fields, and the questions of Delete. */
+"air_own_nodes_title" = "Кіру түйіндері";
+
+"air_own_nodes_value_built_in" = "Кірістірілген";
+
+"air_own_nodes_value_yours_first" = "Сіздікі, сосын кірістірілген";
+
+"air_own_nodes_value_yours_only" = "Тек сіздікі";
+
+"air_own_nodes_note" = "Khandaq Tox желісіне кірістірілген түйіндерден бұрын сіздің түйіндеріңіз (Tox bootstrap түйіндері) арқылы кіреді. Желіге кіргеннен кейін, Tox-та болатындай, басқа түйіндермен және контактілеріңіздің ретрансляторларымен байланысады.";
+
+"air_own_nodes_only_mine" = "Тек менің түйіндерім";
+
+"air_own_nodes_only_mine_line" = "Khandaq желіге тек сіздің түйіндеріңіз арқылы кіреді, ешқашан кірістірілген түйіндер арқылы емес. Түйіндеріңіздің ешқайсысы жауап бермесе, Khandaq желіде болмайды. Khandaq келесі рет іске қосылғанда қолданылады.";
+
+"air_own_nodes_add" = "Түйін қосу";
+
+"air_own_nodes_address" = "Мекенжай";
+
+"air_own_nodes_address_hint" = "IPv4, IPv6 немесе атау";
+
+"air_own_nodes_port" = "Порт";
+
+"air_own_nodes_key" = "Ашық кілт";
+
+"air_own_nodes_key_hint" = "64 таңба, 0-ден 9-ға дейін және A-дан F-ке дейін";
+
+"air_own_nodes_tcp_port" = "TCP порты";
+
+"air_own_nodes_tcp_port_hint" = "Бос: Портпен бірдей";
+
+"air_own_nodes_bad_address" = "IP мекенжайын немесе атауды енгізіңіз, мысалы, 203.0.113.5 немесе node.example.org.";
+
+"air_own_nodes_address_name" = "Өз проксиңіз арқылы қосылғанда IP мекенжайын енгізіңіз: атауды іздеу проксиді айналып өтеді.";
+
+"air_own_nodes_bad_port" = "1-ден 65535-ке дейінгі порт енгізіңіз.";
+
+"air_own_nodes_bad_key" = "Кілтті енгізіңіз: 64 таңба, 0-ден 9-ға дейін және A-дан F-ке дейін.";
+
+"air_own_nodes_same" = "Бұл түйін тізімде бар.";
+
+"air_own_nodes_full" = "8 түйінге дейін. Басқасын қосу үшін біреуін жойыңыз.";
+
+"air_own_nodes_state_connected" = "Қосылған";
+
+"air_own_nodes_state_trying" = "Қосылуда";
+
+"air_own_nodes_state_no_answer" = "Жауап бермейді";
+
+"air_own_nodes_state_name_not_found" = "Атау табылмады";
+
+"air_own_nodes_state_udp" = "UDP арқылы қолданылады";
+
+"air_own_nodes_state_ipv6_off" = "Қолданылмайды: IPv6 өшірулі.";
+
+"air_own_nodes_state_name_proxy" = "Қолданылмайды: атау өз проксиңіз арқылы өтпейді.";
+
+"air_own_nodes_delete_question" = "Бұл түйін жойылсын ба?";
+
+"air_own_nodes_delete_last_question" = "Соңғы түйініңіз жойылсын ба? Khandaq кірістірілген түйіндерге қайтады.";
+
+"air_own_nodes_none_answers" = "Түйіндеріңіздің ешқайсысы жауап бермейді, ал Khandaq тек соларды қолданады. Түйіндерді тексеріңіз немесе «Тек менің түйіндерім» баптауын өшіріңіз.";
+
 /* Network state and in-app band (redesign stage 3, E4 and E22) */
 "air_network_title_direct" = "Желіде, тікелей";
 

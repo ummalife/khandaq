@@ -658,9 +658,12 @@ signed:
 36. To the long form a server sends what it serves today and then, of its rows between `since` and
     130 minutes ago, newest first: only rows it can send signed (rule 37); only to a member it saw in
     the group before the row's time (Android `GroupPeerDB.first_join_timestamp`, iOS a first-seen
-    time on `OCTGroupMember`); never a private row, one deleted (tombstoned), one edited, or a file;
-    at most 500 rows and 512 KiB a serve, and one such serve per member per 30 minutes. A member it
-    never saw before gets the 130 minutes, as today.
+    time on `OCTGroupMember`); never a private row, one deleted (tombstoned), one edited, or the bytes
+    of a file; at most 500 rows and 512 KiB a serve, and one such serve per member per 30 minutes. A
+    member it never saw before gets the 130 minutes, as today. A file goes as its signed record
+    `02 53` alone, with its tail or without it: at most 64 records and 512 KiB of tails for the 130
+    minutes and the long part together, besides the 500 rows and 512 KiB
+    (DESIGN-ngc-signed-history-sync.md section 12, rule 4, 22.12.2026).
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |
@@ -672,7 +675,8 @@ signed:
     `01 02`, whatever its age: in the serve of 130 minutes too, not only past it (section 11, rule 3),
     and its own rows signed with its own key, as today. Old clients drop `02 51` by its version
     (DESIGN section 5).
-38. Records `02 02` are taken back to 24 hours and 5 minutes; version 1 records stay at 200 minutes.
+38. Records `02 02`, and records `02 53` that are signed and verify, are taken back to 24 hours and 5
+    minutes; version 1 records and records `02 53` that are not stay at 200 minutes.
     A record older than 130 minutes never notifies; K-01 and the budget of 5000 rows and 8 MB a group
     a run are unchanged, and a catch-up past the budget keeps the newest rows, since servers send
     newest first.

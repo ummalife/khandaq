@@ -917,17 +917,27 @@ fi
 # screenshots, mockups, fonts, icons and a script of designs long gone, served and crawled, and removed
 # by hand under the deploy lock with an archive kept. This step only lists such files, so that the next
 # ones show at the deploy that leaves them behind. It removes nothing and never fails the deploy.
+# What a deploy sends is web/ and every download its SHA256SUMS.txt lists: git keeps no binary of a
+# release, and a checkout without them deploys lawfully, the line of the list then holding the live file
+# (a download that stayed, above). Those live downloads are the site's by design and are never named.
 echo "==> Only on the site: files no deploy sends any more (nothing is removed)"
 SITE_FILES="$(ssh "$REMOTE" "cd '$REMOTE_SITE_DIR' && find . ! -type d | sed 's#^\./##'")" || SITE_FILES=""
+SENT_FILES="$( (
+    (cd "$WEB" && find . ! -type d ! -name .DS_Store | sed 's#^\./##') || exit 1
+    if [[ -f "$DL/SHA256SUMS.txt" ]]; then
+      awk '{ sub(/^[0-9a-fA-F]+[ \t]+\*?/, ""); if ($0 != "") print "downloads/" $0 }' "$DL/SHA256SUMS.txt" || exit 1
+    fi
+  ) | LC_ALL=C sort -u)" || SENT_FILES=""
 if [[ -z "$SITE_FILES" ]]; then
   echo "    WARNING: the files of the site could not be listed; the site itself is deployed and verified" >&2
-elif ! LIVE_ONLY="$(LC_ALL=C comm -13 <(cd "$WEB" && find . ! -type d ! -name .DS_Store | sed 's#^\./##' | LC_ALL=C sort) \
-    <(LC_ALL=C sort <<< "$SITE_FILES"))"; then
+elif [[ -z "$SENT_FILES" ]] \
+    || ! LIVE_ONLY="$(LC_ALL=C comm -13 <(printf '%s\n' "$SENT_FILES") <(LC_ALL=C sort <<< "$SITE_FILES"))"; then
   echo "    WARNING: the files of the site could not be compared with web/; the site itself is deployed and verified" >&2
 elif [[ -z "$LIVE_ONLY" ]]; then
   echo "    none"
 else
-  echo "    $(grep -c . <<< "$LIVE_ONLY" || true) files; each stays until it is removed by hand, under the deploy lock:"
+  LIVE_ONLY_COUNT="$(grep -c . <<< "$LIVE_ONLY" || true)"
+  echo "    $LIVE_ONLY_COUNT file$([[ "$LIVE_ONLY_COUNT" == 1 ]] || echo s); each stays on the site until someone checks nothing uses it, archives it and removes it under the deploy lock:"
   awk -F/ '{ g = (NF > 2 ? $1 "/" $2 : $1); n[g]++ } END { for (g in n) printf "      %s: %d\n", g, n[g] }' <<< "$LIVE_ONLY" \
     | LC_ALL=C sort
   head -20 <<< "$LIVE_ONLY" | sed 's/^/        /'

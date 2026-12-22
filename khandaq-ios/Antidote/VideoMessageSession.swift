@@ -530,14 +530,17 @@ final class VideoMessageRecordingView: UIView {
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the preview of a locked recording: the circle plays with sound,
 /// looping, in the middle of the screen; Send and Delete. Nothing goes until Send. KHANDAQ (redesign v2, C04; Android
 /// b0be0b1a4): Delete is the kit's icon button over media (it was white on the danger fill); Send keeps its plate.
+/// KHANDAQ (task 47): a tap on the circle pauses it where it stands, and the next plays it on from there.
 final class VideoMessagePreviewView: UIView {
-    let circle = UIView()
+    let circle = VideoMessagePreviewCircle()
     let sendButton = UIButton(type: .custom)
     let deleteButton = VideoMessageIconButton(type: .custom)
     private let playerLayer = AVPlayerLayer()
     private(set) var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
     private let path: String
+    /// Paused by a tap on the circle: back on the screen it stays paused until the next tap.
+    private(set) var pausedByTap = false
     var onSend: (() -> Void)?
     var onDelete: (() -> Void)?
 
@@ -550,6 +553,17 @@ final class VideoMessagePreviewView: UIView {
         playerLayer.videoGravity = .resizeAspectFill
         circle.layer.addSublayer(playerLayer)
         addSubview(circle)
+        // To VoiceOver the circle is a button that says what it does, in the words of a circle in the log: Pause, or
+        // Play the video; its double tap is the tap.
+        circle.isAccessibilityElement = true
+        circle.accessibilityTraits = UIAccessibilityTraitButton
+        circle.accessibilityIdentifier = "air.chat.recording.preview.circle"
+        circle.onActivate = { [weak self] in
+            self?.togglePause()
+        }
+        circle.addGestureRecognizer(UITapGestureRecognizer(target: self,
+                                                           action: #selector(VideoMessagePreviewView.circleTapped)))
+        sayCircle()
 
         deleteButton.setImage(AirIcon.image("trash", side: KQSize.icon), for: .normal)
         deleteButton.onMedia = true
@@ -583,7 +597,9 @@ final class VideoMessagePreviewView: UIView {
         looper = AVPlayerLooper(player: player, templateItem: AVPlayerItem(url: URL(fileURLWithPath: path)))
         playerLayer.player = player
         self.player = player
+        pausedByTap = false
         player.play()
+        sayCircle()
     }
 
     func stop() {
@@ -592,15 +608,43 @@ final class VideoMessagePreviewView: UIView {
         looper = nil
         playerLayer.player = nil
         player = nil
+        pausedByTap = false
+        sayCircle()
     }
 
-    /// Off the screen (another screen over the conversation) it is silent; back on it, it plays on.
+    /// A tap on the circle: it pauses where it stands, or plays on from there.
+    func togglePause() {
+        guard let player = player else {
+            return
+        }
+        pausedByTap.toggle()
+        if pausedByTap {
+            player.pause()
+        }
+        else {
+            player.play()
+        }
+        sayCircle()
+    }
+
+    private func sayCircle() {
+        circle.accessibilityLabel = String(localized: player == nil || pausedByTap ? "air_media_play_video"
+                                                                                   : "air_voice_pause")
+    }
+
+    /// The tap on the circle.
+    @objc func circleTapped() {
+        togglePause()
+    }
+
+    /// Off the screen (another screen over the conversation) it is silent; back on it, it plays on, unless a tap paused
+    /// it.
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window == nil {
             player?.pause()
         }
-        else {
+        else if !pausedByTap {
             player?.play()
         }
     }
@@ -630,5 +674,18 @@ final class VideoMessagePreviewView: UIView {
 
     @objc private func deleteTapped() {
         onDelete?()
+    }
+}
+
+/// KHANDAQ (task 47): the circle of the preview, which VoiceOver activates as a tap does.
+final class VideoMessagePreviewCircle: UIView {
+    var onActivate: (() -> Void)?
+
+    override func accessibilityActivate() -> Bool {
+        guard let onActivate = onActivate else {
+            return false
+        }
+        onActivate()
+        return true
     }
 }

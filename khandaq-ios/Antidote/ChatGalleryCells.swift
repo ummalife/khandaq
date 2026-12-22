@@ -104,7 +104,10 @@ final class ChatGalleryMarkView: UIView {
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         disc.contentMode = .center
-        disc.clipsToBounds = true
+        // KHANDAQ (task 47): the corner radius rounds the disc's ground by itself, and the glyph in its middle needs no
+        // clip: nothing of a row is clipped to round corners, so nothing is drawn off screen as the log scrolls
+        // (VideoMessagePlaybackTests, now that a circle carries this mark).
+        disc.clipsToBounds = false
         addSubview(disc)
         for ring in [track, fill] {
             ring.fillColor = UIColor.clear.cgColor
@@ -344,7 +347,8 @@ enum ChatGalleryPictures {
                         done: @escaping (UIImage?, String?) -> Void) {
         switch entry.kind {
             case .video, .circle:
-                ChatFileMediaLoader.loadPreview(at: path) { preview in
+                // KHANDAQ (task 47): a circle's cover, as the conversation shows it.
+                ChatFileMediaLoader.loadPreview(at: path, circle: entry.kind == .circle) { preview in
                     done(preview?.image, preview?.durationText)
                 }
             case .photo:

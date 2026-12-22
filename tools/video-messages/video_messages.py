@@ -141,6 +141,21 @@ def length_text(duration_ms):
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
+# Section 5 (task 47): where the cover of a circle is taken, at most this far in.
+COVER_AT_MS = 1000
+
+
+def cover_ms(duration_ms, blank=False):
+    """Section 5 (task 47): the time of a circle's cover, its picture wherever it stands still (the conversation, a
+    reply's quote, the gallery, the poster of a BEGIN): a second in, or its middle when it is shorter than two seconds,
+    as a camera that has only just started has its first frames dark. Its first frame (0) when the frame there is
+    blank, as docs/LARGE-FILES.md section 11.1 tells a blank frame, or cannot be read (`blank`), and when its length
+    is not known."""
+    if blank or duration_ms is None or duration_ms <= 0:
+        return 0
+    return min(COVER_AT_MS, duration_ms // 2)
+
+
 CORNERS = ("top_left", "top_right", "bottom_left", "bottom_right")
 
 

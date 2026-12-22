@@ -324,6 +324,86 @@ static uint32_t OCTTailU32(const uint8_t *p)
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | (uint32_t)p[3];
 }
 
+/// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md sections 3 and 4): whether the 32 bytes of the id of a file named name are
+/// a circle's tag: an .mp4 whose id starts with "KQV" and version 1, its length 1 to 60 s and its side 1 to 2160; its
+/// length and side then.
+static BOOL OCTTailCircle(NSString *name, const uint8_t *fileId, uint32_t *lengthMs, NSInteger *side)
+{
+    if (![[name lowercaseString] hasSuffix:@".mp4"] || fileId[0] != 0x4B || fileId[1] != 0x51 || fileId[2] != 0x56
+        || fileId[3] != 0x01) {
+        return NO;
+    }
+    const uint32_t length = OCTTailU32(fileId + 4);
+    const NSInteger sides = OCTTailU16(fileId + 8);
+    if (length < 1000 || length > 60000 || sides < 1 || sides > 2160) {
+        return NO;
+    }
+    *lengthMs = length;
+    *side = sides;
+    return YES;
+}
+
+/// KHANDAQ (task 47): whether a frame is nearly one colour, as the app's ChatFileMediaLoader.isBlank says
+/// (docs/LARGE-FILES.md section 11.1): the spread of 0.299 R + 0.587 G + 0.114 B over a copy of it 32 pixels a side in
+/// sRGB, each pixel of the copy the mean of its part of the frame, is under 6 of 255. A frame no copy of which can be
+/// drawn is taken as it is.
+static BOOL OCTTailFrameBlank(CGImageRef frame)
+{
+    enum { side = 32 };
+    uint8_t pixels[side * side * 4];
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    if (space == NULL) {
+        return NO;
+    }
+    CGContextRef context = CGBitmapContextCreate(pixels, side, side, 8, side * 4, space,
+                                                 (CGBitmapInfo)kCGImageAlphaNoneSkipLast);
+    CGColorSpaceRelease(space);
+    if (context == NULL) {
+        return NO;
+    }
+    CGContextSetInterpolationQuality(context, kCGInterpolationMedium);
+    CGContextDrawImage(context, CGRectMake(0, 0, side, side), frame);
+    CGContextRelease(context);
+    double sum = 0;
+    double squares = 0;
+    for (NSUInteger at = 0; at < sizeof(pixels); at += 4) {
+        const double brightness = 0.299 * pixels[at] + 0.587 * pixels[at + 1] + 0.114 * pixels[at + 2];
+        sum += brightness;
+        squares += brightness * brightness;
+    }
+    const double count = side * side;
+    const double mean = sum / count;
+    return sqrt(MAX(0.0, squares / count - mean * mean)) < 6;
+}
+
+/// KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): the cover of a circle lengthMs long, as the app shows it: the
+/// frame a second in, or its middle when it is shorter than two seconds, decoded exactly there; its first frame when
+/// that one is blank or cannot be read, or the length is not known; the blank one when the first frame cannot be read
+/// either. A camera that has only just started gives the first frames of a circle dark. The caller releases it.
+static CGImageRef OCTTailCoverCopy(AVAssetImageGenerator *generator, uint32_t lengthMs)
+{
+    const uint32_t atMs = MIN(1000u, lengthMs / 2);
+    CGImageRef cover = NULL;
+    if (atMs > 0) {
+        generator.requestedTimeToleranceBefore = kCMTimeZero;
+        generator.requestedTimeToleranceAfter = kCMTimeZero;
+        cover = [generator copyCGImageAtTime:CMTimeMake(atMs, 1000) actualTime:NULL error:NULL];
+        if (cover != NULL && !OCTTailFrameBlank(cover)) {
+            return cover;
+        }
+    }
+    generator.requestedTimeToleranceBefore = kCMTimePositiveInfinity;
+    generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity;
+    CGImageRef first = [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
+    if (first == NULL) {
+        return cover;
+    }
+    if (cover != NULL) {
+        CGImageRelease(cover);
+    }
+    return first;
+}
+
 /// The kind of a file by the letters after the last dot of its name (docs/LARGE-FILES.md 11.1, vectors fileKind).
 static NSInteger OCTTailKindOfName(NSString *name)
 {
@@ -419,15 +499,11 @@ static NSInteger OCTTailKindOfName(NSString *name)
     if (OCTTailKindOfName(name) != tail.kind) {
         return nil;
     }
-    const uint8_t *fileId = p + 8;
-    if ([[name lowercaseString] hasSuffix:@".mp4"] && fileId[0] == 0x4B && fileId[1] == 0x51 && fileId[2] == 0x56
-        && fileId[3] == 0x01) {
-        const uint32_t lengthMs = OCTTailU32(fileId + 4);
-        const NSInteger side = OCTTailU16(fileId + 8);
-        const BOOL circle = lengthMs >= 1000 && lengthMs <= 60000 && side >= 1 && side <= 2160;
-        if (circle && (tail.durationMs != lengthMs || tail.width != side || tail.height != side)) {
-            return nil;
-        }
+    uint32_t lengthMs = 0;
+    NSInteger side = 0;
+    if (OCTTailCircle(name, p + 8, &lengthMs, &side)
+        && (tail.durationMs != lengthMs || tail.width != side || tail.height != side)) {
+        return nil;
     }
     return tail;
 }
@@ -606,6 +682,11 @@ static NSData *OCTTailCleanJpeg(NSData *data)
 
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name
 {
+    return [self tailOfFileAtPath:path name:name fileId:nil];
+}
+
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name fileId:(nullable NSData *)fileId
+{
     const NSInteger kind = OCTTailKindOfName(name);
     NSURL *url = [NSURL fileURLWithPath:path];
     if (kind == OCTBeginTailKindPhoto) {
@@ -657,10 +738,22 @@ static NSData *OCTTailCleanJpeg(NSData *data)
         AVAssetImageGenerator *generator = [AVAssetImageGenerator assetImageGeneratorWithAsset:asset];
         generator.appliesPreferredTrackTransform = YES;
         generator.maximumSize = CGSizeMake(kOCTPosterMaxSide, kOCTPosterMaxSide);
-        CGImageRef frame = [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
+        // KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 4): a circle's tail says its tag's length and side, which a
+        // receiver keeps (tailOfBegin drops a circle's tail that says another), and its poster is its cover, the
+        // picture it shows once it is here, taken at the file's own length as the app takes it. Any other video's
+        // poster is its first frame.
+        uint32_t circleMs = 0;
+        NSInteger circleSide = 0;
+        const BOOL circle = fileId.length == 32 && OCTTailCircle(name, fileId.bytes, &circleMs, &circleSide);
+        CGImageRef frame = circle ? OCTTailCoverCopy(generator, durationMs)
+                                  : [generator copyCGImageAtTime:kCMTimeZero actualTime:NULL error:NULL];
         NSData *poster = frame ? [self posterOfImage:frame] : nil;
         if (frame) {
             CGImageRelease(frame);
+        }
+        if (circle) {
+            return [self writeKind:OCTBeginTailKindVideo width:circleSide height:circleSide durationMs:circleMs
+                            poster:poster];
         }
         return [self writeKind:OCTBeginTailKindVideo width:width height:height durationMs:durationMs poster:poster];
     }

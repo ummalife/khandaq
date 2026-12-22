@@ -195,6 +195,16 @@ final class VideoMessageVectorTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (task 47, section 5): where the cover of a circle is taken (ChatFileMediaLoader.cover takes it there).
+    func testCovers() throws {
+        XCTAssertEqual(VideoMessage.coverAtMs, 1_000)
+        for item in try cases("covers") {
+            let blank = try XCTUnwrap(item["blank"] as? Bool, "\(item)")
+            XCTAssertEqual(VideoMessage.coverMs(durationMs: Int(number(item, "duration_ms")), blank: blank),
+                           Int(number(item, "cover_ms")), "\(item)")
+        }
+    }
+
     // MARK: - Helpers
 
     private func vectors() throws -> [String: Any] {

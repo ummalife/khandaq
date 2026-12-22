@@ -216,6 +216,19 @@ enum VideoMessage {
         return String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 
+    /// KHANDAQ (task 47, section 5): where the cover of a circle is taken, at most this far in.
+    static let coverAtMs = 1_000
+
+    /// Where the cover of a circle `durationMs` long is taken, in milliseconds (vectors `covers`): a second in, or its
+    /// middle when it is shorter than two seconds; its first frame (0) when the frame there is blank or cannot be read
+    /// (`blank`), and when its length is not known.
+    static func coverMs(durationMs: Int, blank: Bool = false) -> Int {
+        if blank || durationMs <= 0 {
+            return 0
+        }
+        return min(coverAtMs, durationMs / 2)
+    }
+
     // MARK: - Bytes
 
     static func hex(_ bytes: [UInt8], uppercase: Bool) -> String {

@@ -208,6 +208,12 @@ typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
  * length; nil for a file. Reads the file: never on the main thread. */
 + (nullable NSData *)tailOfFileAtPath:(NSString *)path name:(NSString *)name NS_SWIFT_NAME(tail(path:name:));
 
+/** The same, sent under fileId: a circle's (docs/VIDEO-MESSAGES.md section 4) says its tag's length and its side as
+ * width and height, with its cover as its poster (section 5, task 47). */
++ (nullable NSData *)tailOfFileAtPath:(NSString *)path
+                                 name:(NSString *)name
+                               fileId:(nullable NSData *)fileId NS_SWIFT_NAME(tail(path:name:fileId:));
+
 /** The tails this run keeps, by file id in hex (theirs) and by path (ours, as their BEGINs carry them); the oldest go
  * past 512 of each. */
 + (void)keepTheirs:(nullable OCTBeginTail *)tail

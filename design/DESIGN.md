@@ -807,7 +807,8 @@ its rule in `tokens.json`):
   plate of one whose picture cannot be read, the glyph of Play in `fixed-white` on a disc of `media-shade` the size
   of a control (36), as on a cell of an album; never the outline alone, which a light picture hid. The box of a
   photo or a video of theirs before its bytes has the same disc with the mark of where its bytes are
-  (docs/LARGE-FILES.md 11.1).
+  (docs/LARGE-FILES.md 11.1). A circle at rest has it over its cover on iOS since task 47 (22.12.2026,
+  docs/VIDEO-MESSAGES.md section 5), where it had the outline alone; Android draws its own dark disc there.
 - **A caption** stands under the picture in the same bubble, as wide as the picture, and the meta ends the
   caption by the rule of the text. So does a caption the client pairs with its picture today from a message
   of its own; never a text whose words open with the line of a forward, which stands as a message of its own

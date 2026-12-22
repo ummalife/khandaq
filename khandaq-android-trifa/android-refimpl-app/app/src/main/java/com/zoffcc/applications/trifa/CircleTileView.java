@@ -230,7 +230,9 @@ final class CircleTileView extends FrameLayout
         else if (b.path != null && !b.path.equals(posterKey))
         {
             posterKey = b.path;
-            ChatMediaHelper.bindVideoPreview(c, b.path, b.rowId, null, poster, durationMs -> {
+            // KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): its cover, not its first frame, which a camera that
+            // has only just started gives dark.
+            ChatMediaHelper.bindCirclePreview(c, b.path, b.rowId, null, poster, durationMs -> {
             }, false);
         }
         plate.setVisibility(b.here ? VISIBLE : GONE);

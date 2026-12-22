@@ -19,6 +19,9 @@ What a client's port must give, exactly:
 - "voiceNames" (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"): whether the name a file came with
   is a voice note's, and its kind: the names every client sent its voice notes under, Android's for one whose name was
   taken too, and the names that are not one.
+- "covers" (task 47, section 5): the time in milliseconds of a circle's cover from its length and whether the frame
+  there is blank (or cannot be read): a second in, or its middle when it is shorter than two seconds; its first frame
+  when that one is blank or the length is not known.
 """
 
 import base64
@@ -150,6 +153,19 @@ BUDGETS = [(1000, None, None), (12500, None, None), (60000, None, None), (60000,
 
 LENGTHS = [1, 999, 1000, 1999, 12500, 59999, 60000, 61000]
 
+# Task 47: lengths of circles (1 s to 60 s, as their tags say), a length not known, and a cover frame that is blank.
+COVERS = (
+    ("a circle of 12.5 s: a second in", 12500, False),
+    ("the longest, a minute: a second in", 60000, False),
+    ("2 s: a second in, its middle", 2000, False),
+    ("1.999 s: its middle", 1999, False),
+    ("1.5 s: its middle", 1500, False),
+    ("the shortest, a second: its middle", 1000, False),
+    ("the frame a second in is blank: the first frame", 12500, True),
+    ("the middle of a short one is blank: the first frame", 1500, True),
+    ("no length known: the first frame", 0, False),
+)
+
 # What the camera looks at, upright and as anyone in front of it sees it: four corners of different colours.
 SCENE = ("red", "green", "blue", "white")
 
@@ -193,6 +209,8 @@ def build():
         "uprights": uprights(),
         "voiceNames": [{"case": case, "name": name, "voice": vm.is_voice_note_name(name), "kind": vm.kind_of_name(name)}
                        for case, name, _ in VOICE_NAMES],
+        "covers": [{"case": case, "duration_ms": ms, "blank": blank, "cover_ms": vm.cover_ms(ms, blank)}
+                   for case, ms, blank in COVERS],
     }
 
 
@@ -203,6 +221,11 @@ def main():
     assert vm.budget_bytes(vm.LIMITS["max-ms"], vm.LIMITS["video-max-kbps"]) <= vm.LIMITS["cap-bytes"]
     for item in data["names"]:
         assert vm.NAME.fullmatch(item["name"])
+    for case, ms, blank in COVERS:
+        # Never past the middle nor past a second, at the start only for a blank frame or no length.
+        cover = vm.cover_ms(ms, blank)
+        assert 0 <= cover <= min(vm.COVER_AT_MS, max(0, ms) // 2), case
+        assert (cover == 0) == (blank or ms <= 0), case
     for item in data["uprights"]:
         # The file stands as the scene does and is never mirrored; the front camera's live circle is a mirror.
         assert tuple(item["file"].values()) == SCENE

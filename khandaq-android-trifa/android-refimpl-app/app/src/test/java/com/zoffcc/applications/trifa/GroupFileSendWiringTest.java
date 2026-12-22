@@ -497,8 +497,10 @@ public class GroupFileSendWiringTest
                                   + "final String vfsPath,");
         assertTrue(video.contains("video_thumb_cache.get(cacheKey)"));
         // a video on its own shows its frame with the play button; an album's cell the frame alone, cached apart, its
-        // play glyph and its length views over it (#102, task 14: DESIGN-media-albums.md 1.2)
-        assertTrue(video.contains("final String cacheKey = playOnFrame ? vfsPath : \"frame:\" + vfsPath;"));
+        // play glyph and its length views over it (#102, task 14: DESIGN-media-albums.md 1.2); a circle its cover,
+        // cached apart too (task 47, VIDEO-MESSAGES.md section 5)
+        assertTrue(video.contains("final String cacheKey = (circle ? \"cover:\" : \"\") + (playOnFrame ? vfsPath : "
+                                  + "\"frame:\" + vfsPath);"));
         assertFalse(video.contains("skipMemoryCache(true)"));
     }
 

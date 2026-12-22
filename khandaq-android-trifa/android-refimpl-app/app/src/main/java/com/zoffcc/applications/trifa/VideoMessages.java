@@ -337,6 +337,25 @@ final class VideoMessages
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
     }
 
+    /** KHANDAQ (task 47, docs/VIDEO-MESSAGES.md section 5): where the cover of a circle is taken, at most this far in. */
+    static final long COVER_AT_MS = 1000L;
+
+    /**
+     * KHANDAQ (task 47, section 5; the reference's cover_ms, vectors "covers"): the time of a circle's cover, its picture
+     * wherever it stands still (the conversation, a reply's quote, the gallery, the poster of a BEGIN): a second in, or
+     * its middle when it is shorter than two seconds, as a camera that has only just started gives its first frames
+     * dark. Its first frame (0) when the frame there is blank or cannot be read ({@code blank}), and when its length is
+     * not known.
+     */
+    static long coverMs(final long durationMs, final boolean blank)
+    {
+        if (blank || durationMs <= 0)
+        {
+            return 0L;
+        }
+        return Math.min(COVER_AT_MS, durationMs / 2L);
+    }
+
     private static int u8(final byte[] bytes, final int at)
     {
         return bytes[at] & 0xFF;

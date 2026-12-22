@@ -3,12 +3,16 @@ package com.zoffcc.applications.trifa;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ProviderInfo;
+import android.content.res.AssetFileDescriptor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
+import android.webkit.MimeTypeMap;
 
+import androidx.core.content.FileProvider;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.google.gson.JsonElement;
@@ -24,6 +28,7 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
@@ -40,6 +45,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 46, docs/LINKS.md section 5): an open group's link from its dossier, Copy link, Share link with the
@@ -257,6 +264,70 @@ public class GroupLinkShareTest
         catch (IOException expected)
         {
             assertFalse(elsewhere.exists());
+        }
+    }
+
+    /**
+     * The picture as the share sheet reads it, where Share link writes it: through the FileProvider of the manifest, by
+     * the paths of its res/xml, a typed open of image/* giving the PNG (ContentResolver.loadThumbnail). A folder the
+     * paths do not cover, an authority that is not the manifest's, or a file the provider does not call an image leaves
+     * the sheet without its picture.
+     */
+    @Test
+    public void the_sheet_reads_the_picture_through_the_apps_provider() throws Exception
+    {
+        final Context app = ApplicationProvider.getApplicationContext();
+        // tmpdir where the app has it (ToxStart.makeFoldersAudioAndChannels); the rule puts it back after the test.
+        MainActivity.SD_CARD_TMP_DIR = app.getExternalFilesDir(null).getAbsolutePath() + "/tmpdir/";
+        final ProviderInfo provider = ManifestProviders.register(app, StdContentProvider.class);
+        try
+        {
+            // The manifest's: the authority the app asks for, not exported, its grants given.
+            assertEquals(KhandaqProviders.STD_FILE_PROVIDER, provider.authority);
+            assertFalse(provider.exported);
+            assertTrue(provider.grantUriPermissions);
+            // A FileProvider tells a file under a root by "/" (SimplePathStrategy.belongsToRoot), as a phone writes
+            // its paths: where a path is written with "\", no file is under any root, and the rest cannot be tried.
+            assumeTrue("paths written with /", File.separatorChar == '/');
+            // A phone's table of types knows png (FileProvider.getType asks it); Robolectric's starts empty.
+            shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("png", "image/png");
+            final int side = 96;
+            final Bitmap picture = LinkShare.tile(BubbleTokens.context(app, 1f), AirTileView.Kind.GROUP, "Семья",
+                                                  AirModel.Tone.index(GROUP), false, side);
+            final File file = LinkShare.write(app, picture, LinkShare.previewFolder());
+            // As LinkShare.start asks for it.
+            final Uri preview = FileProvider.getUriForFile(app, KhandaqProviders.STD_FILE_PROVIDER, file);
+            assertEquals(KhandaqProviders.STD_FILE_PROVIDER, preview.getAuthority());
+            assertEquals("/tmpdir/" + LinkShare.PREVIEW_FOLDER + "/" + file.getName(), preview.getPath());
+            assertEquals("image/png", app.getContentResolver().getType(preview));
+            final Bitmap read;
+            try (AssetFileDescriptor opened = app.getContentResolver().openTypedAssetFileDescriptor(preview, "image/*",
+                                                                                                    null))
+            {
+                assertNotNull(opened);
+                try (InputStream in = opened.createInputStream())
+                {
+                    read = BitmapFactory.decodeStream(in);
+                }
+            }
+            assertNotNull("a PNG", read);
+            assertEquals(side, read.getWidth());
+            assertEquals(side, read.getHeight());
+            assertNear(picture.getPixel(side / 2, 4), read.getPixel(side / 2, 4));
+            // What the paths do not cover is not given out: the app's cache.
+            try
+            {
+                FileProvider.getUriForFile(app, KhandaqProviders.STD_FILE_PROVIDER, new File(app.getCacheDir(), "t.png"));
+                fail("the cache is not the provider's");
+            }
+            catch (IllegalArgumentException expected)
+            {
+                assertTrue(expected.getMessage(), expected.getMessage().contains("configured root"));
+            }
+        }
+        finally
+        {
+            ManifestProviders.unregister(app, provider);
         }
     }
 

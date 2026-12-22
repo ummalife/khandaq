@@ -201,7 +201,7 @@ final class LinkShare
 
     /** tmpdir/link-preview of the space in use; it is set once Tox has its folders (ToxStart). */
     @NonNull
-    private static File previewFolder() throws IOException
+    static File previewFolder() throws IOException
     {
         final String temp = MainActivity.SD_CARD_TMP_DIR;
         if (TextUtils.isEmpty(temp))

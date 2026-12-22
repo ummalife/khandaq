@@ -98,7 +98,10 @@ public class MediaSendPreviewLookTest
         assertTrue(field.contains("<corners android:radius=\"@dimen/kq_radius_composer\" />"));
 
         final Element send = byId(screen, "media_preview_send");
-        assertEquals(AirChatPanel.MIC_SEND_PLATE, org.khandaq.messenger.R.drawable.air_bg_accent_round);
+        // The plate of the composer's Send (task 42: 36 across in its 48 target) is this one, drawn smaller.
+        assertEquals(AirChatPanel.SEND_PLATE, org.khandaq.messenger.R.drawable.air_bg_composer_send);
+        assertTrue(read(RES + "drawable/air_bg_composer_send.xml")
+                           .contains("android:drawable=\"@drawable/air_bg_accent_round\""));
         assertEquals("@drawable/air_bg_accent_round", send.getAttribute("android:background"));
         // DECISIONS-W1: the kit's Send of the preview on Android, the paper plane, mirrored right to left.
         assertEquals("@drawable/air_media_send", send.getAttribute("android:src"));

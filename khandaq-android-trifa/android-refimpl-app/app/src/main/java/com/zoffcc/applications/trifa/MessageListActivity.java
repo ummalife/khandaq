@@ -553,7 +553,7 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         apply_chat_header();
         ml_attach_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
-        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_PLATE);
         voiceRecordingUiHelper = ChatVoiceRecordingUiHelper.bind(findViewById(R.id.emoji_bar),
                 new ChatVoiceRecordingUiHelper.RecordingActionListener()
                 {
@@ -661,7 +661,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         // KHANDAQ (18.08): one design across platforms: the attachment menu opens from the button at the start
         // of the input bar, on iOS as here; nothing was removed.
         // KHANDAQ (redesign v2, C04): the kit's paperclip, tinted by the button; the send button is the arrow on the
-        // round plate of the action colour (AirChatPanel.MIC_SEND_PLATE), and the microphone is the design system's.
+        // round plate of the action colour (AirChatPanel.SEND_PLATE), and the microphone is the design system's,
+        // bare as the paperclip (task 42, AirChatPanel.MIC_PLATE).
         final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_paperclip);
         final Drawable send_message_icon = AirChatPanel.sendIcon(this);
         final Drawable mic_icon = AirChatPanel.micIcon(this);
@@ -1261,7 +1262,7 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         CirclePlayback.stopAll();
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_PLATE);
         set_recording_pop_visibilty_s(false);
         ml_is_recording = false;
         ml_is_rec_ok = false;
@@ -1328,7 +1329,7 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
     {
         super.onStop();
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_PLATE);
         ml_is_recording = false;
         ml_is_rec_ok = false;
     }

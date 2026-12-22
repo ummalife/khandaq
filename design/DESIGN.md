@@ -1223,11 +1223,21 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   fill (`danger-soft`) in the shape of a bubble of ours, 12 from the sides, its words in `ink`, its time in
   `ink-2`, the red mark and Retry in `danger` under the words.
 - **Composer:** since the redesign v2 (iOS 18.12.2026, as the kit's `.compose` and Android's above it)
-  the paperclip outside the field at the start, the write field on `field-fill` at `composer` 20 with no
-  frame and no ring while it has the focus and the emoji button inside at its end (the smile, the keyboard
-  while the emoji panel is open; "Emoji" for VoiceOver), five lines at most, and the microphone or Send
-  in `on-accent` on the round 44 plate of `accent` at the end (the locked recording's Send too), 4 apart,
-  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood.
+  the paperclip outside the field at the start, the write field on `field-fill` with no frame and no ring
+  while it has the focus and the emoji button inside at its end (the smile, the keyboard while the emoji
+  panel is open; "Emoji" for VoiceOver), five lines at most, and the microphone or Send at the end; a field
+  that edits starts where the paperclip stood. Since the compact composer (task 42, 22.12.2026) one line
+  is a bar 48 high with no rule over it: 2, the row of 44 point targets, 2, the row 4 in from the sides.
+  The field is at least `control` 36 high, 4 in from the top and the bottom of the row, at `composer` 20
+  but never more than half its height, so one line is round at its ends; it grows with its lines and with
+  the text size, and the buttons keep to its last line. The paperclip, the smile and the microphone are
+  bare `icon-composer` 22 glyphs in `ink-2`, each in its 44 point target right against the field; Send,
+  which replaces the microphone while there is text, and the locked recording's Send are `on-accent` on
+  a round `control` 36 plate of `accent` in the same target. The hint
+  under the row takes room only while it says something: its line (18) and 6 under it. Before task 42
+  the bar was 86.5 high at rest: a rule over it, the row 10 in from the sides and the top, the field 44
+  high, the glyphs 20, the microphone and Send on a round 44 plate of `accent`, 4 apart, and the empty
+  hint kept its line (6, 18 and 8 under it).
   The emoji panel (C04, 22.12.2026, as the Android picker; docs/DESIGN-emoji.md 5.1) is the field's input
   view on `bg`: the emoji over the row of its tabs on `sunken` (52), the recents and the eight categories of
   the Android picker's set and the backspace at their end, each 44 high and sharing the row 10 in from the
@@ -1239,10 +1249,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   category while there are none; the recents' page while there are none is the kit's empty state ("You
   have not used emoji yet.", All emoji) without its badge. No ABC: the smile of the field, the keyboard
   while the panel is open, brings the system's keyboard back. Before it, a framed field with the
-  paperclip inside and the ink send button. Buttons are as tall as one line
-  (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
-  the person's presence, which the line under the name says (task 19A): only what our own node does
-  to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
+  paperclip inside and the ink send button. Each button is a 44 pt target, pressed at 0.97. The hint
+  under it cross-fades, and the log moves with the bar as it comes and goes, so the last message stays
+  right over the composer. It says nothing of the person's presence, which the line under the name
+  says (task 19A): only what our own node does to a message ("Waits in transit: the app is connecting.
+  It will go on its own" or "Waits in transit:
   this computer has no network. It will go on its own", transit dot), and "The note stays only on
   this device" for yourself. Before task 19A it said "Goes right away: Amina is online" and "Waits
   in transit: Yusuf is offline". The byte
@@ -1363,15 +1374,23 @@ what differs from iOS, or is particular to Android, is listed here.
 - **Composer:** the field and the plates beside it are `size-field` (40 dp) tall; each button is a
   `size-target-android` (48 dp) touch target around its plate. The send button is the ink plate and
   replaces the microphone while there is text. The voice bar no longer blinks.
-  Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it, 10 in from
-  the sides and the top and 2 over the hint; the paperclip, the write field 48 high at `composer` 20 on
-  `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
-  open), no ring while it has the focus (W1; the action colour ringed it before), and the microphone or
-  Send (the kit's paper plane on Android, send-horizontal, mirrored right to left; the locked recording's
-  Send too) in
-  `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
-  too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
-  (`icon-composer`, AirChatPanel.styleComposer).
+  Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it; the paperclip,
+  the write field on `field-fill` with the emoji button inside at its end (the smile, the keyboard while
+  the emoji panel is open), no ring while it has the focus (W1; the action colour ringed it before), and
+  the microphone or Send (the kit's paper plane on Android, send-horizontal, mirrored right to left; the
+  locked recording's Send too). Every button is its 48 dp target and presses round, its glyph the kit's
+  22 (`icon-composer`, AirChatPanel.styleComposer).
+  Since the compact composer (task 42, 22.12.2026), as on iOS, one line is a bar 48 high, the row itself,
+  4 in from the sides. The field is at least `control` 36 high, drawn 6 in from the top and the bottom of
+  its 48 dp row, at `composer` 20 but never more than half its height, so one line is round at its ends;
+  it grows with its lines and with the text size, and the buttons keep to its last line. The paperclip,
+  the smile and the microphone are bare glyphs in `ink-2`, each in its target right against the field;
+  Send, the microphone while it records and the locked recording's Send are `on-accent` on a round
+  `control` 36 plate of `accent` in the same target. The hint row under the bar is there only while it
+  says something, 24 high with 4 of them under its words; the log keeps its last message right over the
+  bar as the row comes and goes. Before task 42 the bar was 60 high at rest: the row 10 in from the
+  sides and the top and 2 over the hint, the field 48 high, the microphone and Send on the round 48
+  plate of `accent` (`air_bg_accent_round`), 4 apart, and the hint row at least 28 when it showed.
   The recording bar (redesign v2, C04, the kit's record; Android first) is two rows. Over the composer,
   outside it, Cancel with its chevrons at the start edge (mirrored right to left) and, while the microphone
   is held, "Lock" with the chevron up and the lock at the end edge (what the slide up does); the log above
@@ -1449,7 +1468,8 @@ what differs from iOS, or is particular to Android, is listed here.
   line of delivery) had no height left and no way to them. The reactions stay whole over the card, the full list of
   reactions is lower in such a room as well, and a phone turned with the menu open has it placed again by its message.
   Select (no mockup; iOS since 19.12.2026, ios-C03 and C06-group): in a chat with a person and in a group the bar of
-  the messages picked takes the place of the field and its look (`surface`, a hairline of `line` over it): Forward,
+  the messages picked takes the place of the field and its look (`surface`, no rule over it since task 42; a hairline
+  of `line` before it): Forward,
   Copy and Delete with the glyphs of the menu, Forward and Copy in `ink` and Delete in `danger`, and between them the
   count of the picked in the words of the list's Select (`label` 600, `ink`), which a blank twin of Copy before Delete
   keeps in the middle; a picked bubble has its selected fill and its row the check at the start edge on `switch-on`,

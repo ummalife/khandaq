@@ -213,7 +213,10 @@ final class AirGroupPanel
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
+        // KHANDAQ (task 42, compact composer): the microphone is a bare glyph in the paperclip's tint, and only Send
+        // takes the round plate of the action colour (ChatInputBarHelper.applyLook).
+        micSend.setTag(R.id.air_mic_tint, AirChatPanel.bareTint(activity));
+        micSend.setTag(R.id.air_mic_plate, Boolean.TRUE);
         if (replyBar != null)
         {
             replyBar.setTag(R.id.air_reply_style, Boolean.TRUE);

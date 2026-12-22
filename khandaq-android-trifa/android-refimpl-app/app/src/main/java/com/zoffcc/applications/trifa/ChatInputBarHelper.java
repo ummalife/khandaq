@@ -381,6 +381,7 @@ final class ChatInputBarHelper
         micSendButton.setAlpha(1f);
         micSendButton.setTag(TAG_MIC_SEND_MODE, Boolean.FALSE);
         applyIconTint(micSendButton, false);
+        applyPlate(micSendButton, false);
         // KHANDAQ (task 26): the microphone or the camera, as the button was switched (CircleButton).
         CircleButton.show(micSendButton, micIcon);
         micSendButton.setColorFilter(null);
@@ -407,6 +408,37 @@ final class ChatInputBarHelper
                     ? (android.content.res.ColorStateList) airTint
                     : android.content.res.ColorStateList.valueOf(
                             button.getResources().getColor(R.color.tg_chat_input_icon)));
+        }
+    }
+
+    /// KHANDAQ (task 42, compact composer): the tint and the plate of the button as it stands now (isSendMode).
+    static void applyLook(final ImageButton button)
+    {
+        if (button != null)
+        {
+            final boolean sendMode = isSendMode(button);
+            applyIconTint(button, sendMode);
+            applyPlate(button, sendMode);
+        }
+    }
+
+    /// KHANDAQ (task 42, compact composer): in the design's composer (R.id.air_mic_plate) the microphone is a bare
+    /// glyph and Send stands on the round plate of the action colour; the plate turns with the glyph.
+    private static void applyPlate(final ImageButton button, final boolean sendMode)
+    {
+        if (Boolean.TRUE.equals(button.getTag(R.id.air_mic_plate)))
+        {
+            button.setBackgroundResource(sendMode ? AirChatPanel.SEND_PLATE : AirChatPanel.MIC_PLATE);
+            // A new plate starts in the item its list picks for no state (Send's: the disabled one, kqSunken) and
+            // fades out of it into the button's state. View.setBackground gives it the state before it becomes its
+            // callback, so that fade schedules no frame, and the disabled item stayed drawn over the action colour,
+            // under the on-accent glyph (window 42c, 22.12.2026). Attaching a button jumps the plates it has; this
+            // one turns on a button already on the screen.
+            final Drawable plate = button.getBackground();
+            if (plate != null)
+            {
+                plate.jumpToCurrentState();
+            }
         }
     }
 
@@ -441,6 +473,7 @@ final class ChatInputBarHelper
             button.setScaleY(1f);
             button.setAlpha(1f);
             applyIconTint(button, showSend);
+            applyPlate(button, showSend);
             button.setImageDrawable(showSend ? sendDrawable : CircleButton.glyph(button.getContext(), micDrawable));
             return;
         }
@@ -455,6 +488,7 @@ final class ChatInputBarHelper
                     // brings its own colours (white plane on a green circle), and leaving the tint on
                     // flattened it into a plain grey disc — clear it in send mode, restore for the mic.
                     applyIconTint(button, showSend);
+                    applyPlate(button, showSend);
                     button.setImageDrawable(showSend ? sendDrawable
                                                      : CircleButton.glyph(button.getContext(), micDrawable));
                     button.animate()

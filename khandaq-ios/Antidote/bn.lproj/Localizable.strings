@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "কন্টাক্টরা যতক্ষণ অনলাইনে থাকে, ততক্ষণ এখানে দেখা যায়।";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "কে অনলাইনে আছে, আপনি দেখতে পান না";
+"air_empty_presence_hidden_body" = "“আমি অনলাইনে আছি তা কে দেখবে”-তে আপনি “কেউ না” বেছে নিয়েছেন। এটি পারস্পরিক: কে অনলাইনে আছে, আপনিও দেখতে পান না।";
+"air_empty_presence_hidden_open" = "সেটিং খুলুন";
+
 "air_empty_show_all" = "সব চ্যাট দেখান";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "লিখছেন";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "সম্প্রতি অনলাইনে ছিলেন";
+"air_seen_week" = "এক সপ্তাহের মধ্যে অনলাইনে ছিলেন";
+"air_seen_month" = "এক মাসের মধ্যে অনলাইনে ছিলেন";
+"air_seen_long_ago" = "অনেক আগে অনলাইনে ছিলেন";
+
 "air_qr_key_heading_format" = "পাবলিক কি: %@";
 
 "air_qr_key_subtitle" = "এটি অপরজনের প্রোফাইলের ID-র সঙ্গে মিলিয়ে দেখুন: প্রথম 64টি অক্ষর মিলতে হবে।";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "বন্ধ থাকলে অন্যরা দেখতে পাবেন না যে আপনি তাঁদের মেসেজ পড়েছেন।";
 
 "air_privacy_typing" = "আমি লিখছি তা দেখান";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "আমি অনলাইনে আছি তা কে দেখবে";
+"air_privacy_online_seen_everyone" = "সবাই";
+"air_privacy_online_seen_contacts" = "আমার কন্টাক্ট";
+"air_privacy_online_seen_nobody" = "কেউ না";
+"air_privacy_online_seen_note" = "আপনার কন্টাক্ট ও গ্রুপের সদস্যদের Khandaq অ্যাপে দেখা যাবে না যে আপনি অনলাইনে আছেন। তবু আপনার কন্টাক্টরা দেখতে পাবেন কখন তাঁদের মেসেজ আপনার কাছে পৌঁছায়, আর Khandaq-এর পুরোনো সংস্করণ ও অন্যান্য Tox অ্যাপে এটি এখনও দেখা যেতে পারে। এটি পারস্পরিক: আপনি যাঁদের কাছ থেকে এটি লুকান, তাঁরা কখন অনলাইনে আছেন তা আপনিও দেখতে পাবেন না।";
 
 "air_blocked_title" = "ব্লক করা";
 

@@ -816,6 +816,10 @@
 "air_empty_no_favorites_body" = "在聊天的菜单中标记它，它就会出现在这里。";
 "air_empty_no_online_title" = "无人在线";
 "air_empty_no_online_body" = "联系人在线时会显示在这里。";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "你看不到谁在线";
+"air_empty_presence_hidden_body" = "你在“谁可以看到我在线”中选择了“没有人”。这是相互的：你也看不到谁在线。";
+"air_empty_presence_hidden_open" = "打开设置";
 "air_empty_show_all" = "显示全部聊天";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -882,6 +886,11 @@
 "air_presence_in_group_format" = "在群组「%@」中在线";
 "air_presence_pending" = "等待对方回应请求";
 "air_presence_typing" = "正在输入";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "最近上线";
+"air_seen_week" = "一周内上线";
+"air_seen_month" = "一个月内上线";
+"air_seen_long_ago" = "很久以前上线";
 "air_qr_key_heading_format" = "密钥：%@";
 "air_qr_key_subtitle" = "请与对方个人资料中的 ID 核对：前 64 个字符应一致。";
 "air_retry" = "重试";
@@ -908,6 +917,12 @@
 "air_privacy_read_receipts" = "发送已读回执";
 "air_privacy_read_receipts_detail" = "关闭后，对方看不到你已读过他们的消息。";
 "air_privacy_typing" = "显示我正在输入";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "谁可以看到我在线";
+"air_privacy_online_seen_everyone" = "所有人";
+"air_privacy_online_seen_contacts" = "我的联系人";
+"air_privacy_online_seen_nobody" = "没有人";
+"air_privacy_online_seen_note" = "你的联系人和群成员的 Khandaq 应用不会显示你在线。但你的联系人仍能看到他们的消息何时送达给你，旧版 Khandaq 和其他 Tox 应用也可能仍会显示。这是相互的：你向谁隐藏，就也看不到对方何时在线。";
 "air_blocked_title" = "已屏蔽";
 "air_blocked_none" = "无";
 "air_blocked_count_format" = "%d";

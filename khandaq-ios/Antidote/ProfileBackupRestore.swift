@@ -418,6 +418,9 @@ enum ProfileBackupRestore {
         private var keyOfHash: [String: String] = [:]
         /// KHANDAQ (task 31, docs/AUTO-DELETE.md 8.3): the timers of the backup, by their key-value key, written at the end.
         private var autoDeleteTimers: [String: String] = [:]
+        /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rule 1): who sees that the person is online, as the backup
+        /// has it; nil when it left it out.
+        private var onlineSeenBy: OnlineSeenBy?
         private let nowMs: () -> Int64
         private(set) var marks = Marks()
         private(set) var outcome = Outcome()
@@ -487,6 +490,9 @@ enum ProfileBackupRestore {
             // KHANDAQ (task 32, docs/COMMUNITY-HINT.md rule 9): Got it on the card of Khandaq Community, never cleared.
             if case .bool(true)? = profile["communityHintSeen"] {
                 local.setCommunityHintSeen()
+            }
+            if case .string(let setting)? = profile[OnlineSeenBy.backupKey] {
+                onlineSeenBy = OnlineSeenBy(rawValue: setting)
             }
         }
 
@@ -771,19 +777,25 @@ enum ProfileBackupRestore {
             guard let realm = realm else {
                 throw ProfileBackup.Refusal(.damaged, "no identity")
             }
+            let opened = !realm.inWriteTransaction
+            if opened {
+                realm.beginWriteTransaction()
+            }
             if !autoDeleteTimers.isEmpty {
-                let opened = !realm.inWriteTransaction
-                if opened {
-                    realm.beginWriteTransaction()
-                }
                 OCTAutoDeleteBook.restore(timers: autoDeleteTimers, in: realm)
-                if opened {
-                    do {
-                        try realm.commitWriteTransaction()
-                    }
-                    catch {
-                        throw ProfileBackup.Refusal(.notWritten, "auto-delete")
-                    }
+            }
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9 rules 1 to 3): the setting of the backup, and the mark
+            // `changed` whatever it says, with this moment as the time of the restore: what was said to whom after the
+            // backup was made nobody here knows, so everybody is told again as they come online.
+            OCTOnlineSeen.restore(setting: onlineSeenBy?.rawValue,
+                                  at: Date(timeIntervalSince1970: TimeInterval(nowMs()) / 1000),
+                                  in: realm)
+            if opened {
+                do {
+                    try realm.commitWriteTransaction()
+                }
+                catch {
+                    throw ProfileBackup.Refusal(.notWritten, "profile settings")
                 }
             }
             if !looks.isEmpty {

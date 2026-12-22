@@ -1441,3 +1441,74 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
                       jpeg:(nullable NSData *)jpeg
                    forChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(setGroupPhoto(setAt:size:hash:jpeg:for:));
 @end
+
+// 22.12.2026 (PRS-02, docs/DESIGN-online-badge.md 12.1 to 12.9): who sees that we are online as objcTox keeps and sends
+// it: the packets and the setting of the profile (OCTOnlineSeen), the senders of the requests and what is kept of
+// members, declared here as their own header (OCTOnlineSeenSenders.h) has them; the request to a member who joined; and
+// the rows of contacts and members that say who asks (OnlineSeenVectorsTests). objcTox is unchanged by these
+// declarations.
+#import <objcTox/OCTOnlineSeen.h>
+
+@interface OCTOnlineSeenContacts : NSObject
+- (nonnull instancetype)initWithRealmManager:(nonnull OCTRealmManager *)realmManager
+                                        send:(BOOL (^_Nonnull)(OCTToxFriendNumber friendNumber, NSData *_Nonnull packet))send
+                                   connected:(BOOL (^_Nonnull)(OCTToxFriendNumber friendNumber))connected;
+@property (copy, nonatomic, nonnull) void (^schedule)(NSTimeInterval delay, dispatch_block_t _Nonnull block);
+- (void)linkOf:(OCTToxFriendNumber)friendNumber
+     movedFrom:(OCTToxConnectionStatus)before
+            to:(OCTToxConnectionStatus)after NS_SWIFT_NAME(link(of:movedFrom:to:));
+- (void)settingChangedFrom:(nonnull NSString *)before
+                        to:(nonnull NSString *)after
+                    online:(nonnull NSArray<NSNumber *> *)online NS_SWIFT_NAME(settingChanged(from:to:online:));
+- (BOOL)waitsFor:(OCTToxFriendNumber)friendNumber NS_SWIFT_NAME(waits(for:));
+@end
+
+@interface OCTOnlineSeenMembers : NSObject
+- (nonnull instancetype)initWithRealmManager:(nonnull OCTRealmManager *)realmManager;
+- (nullable NSData *)packetForJoinAsObserver:(BOOL)observer NS_SWIFT_NAME(packetForJoin(asObserver:));
+- (nullable NSData *)groupPacketForChangeFrom:(nonnull NSString *)before
+                                           to:(nonnull NSString *)after
+                                     observer:(BOOL)observer NS_SWIFT_NAME(groupPacketForChange(from:to:observer:));
+- (BOOL)memberWithKey:(nonnull NSString *)publicKeyHex
+               inChat:(nonnull NSString *)chatUniqueIdentifier
+                 asks:(BOOL)asks NS_SWIFT_NAME(member(key:chat:asks:));
+- (BOOL)rowsWrittenInChat:(nonnull NSString *)chatUniqueIdentifier NS_SWIFT_NAME(rowsWritten(chat:));
+- (void)memberWithKey:(nonnull NSString *)publicKeyHex
+         goneFromChat:(nonnull NSString *)chatUniqueIdentifier NS_SWIFT_NAME(member(key:goneFrom:));
+- (BOOL)memberWithKeyAsks:(nonnull NSString *)publicKeyHex
+                   inChat:(nonnull NSString *)chatUniqueIdentifier NS_SWIFT_NAME(memberAsks(key:chat:));
+- (BOOL)memberWithKeyWaits:(nonnull NSString *)publicKeyHex
+                    inChat:(nonnull NSString *)chatUniqueIdentifier NS_SWIFT_NAME(memberWaits(key:chat:));
+@end
+
+@interface OCTSubmanagerGroupsImpl (OnlineSeen)
+// What goes to members and what each member asked, made at its first use.
+- (nonnull OCTOnlineSeenMembers *)onlineSeenMembers;
+- (void)sendOnlineSeenToPeerId:(uint32_t)peerId groupNumber:(OCTToxGroupNumber)groupNumber
+    NS_SWIFT_NAME(sendOnlineSeen(toPeerId:groupNumber:));
+// A role given, as toxcore's callback of moderation hands it over: nothing of who sees us goes with it (12.2).
+- (void)tox:(nullable id)tox groupModerationWithGroupNumber:(OCTToxGroupNumber)groupNumber
+ sourcePeerId:(uint32_t)sourcePeerId
+ targetPeerId:(uint32_t)targetPeerId
+        event:(OCTToxGroupModEvent)event;
+@end
+
+@interface OCTRealmManager (OnlineSeen)
+- (nullable NSNumber *)groupMemberHidesOnlineForChatUniqueIdentifier:(nonnull NSString *)chatUniqueIdentifier
+                                                         publicKeyHex:(nonnull NSString *)publicKeyHex
+    NS_SWIFT_NAME(groupMemberHidesOnline(chat:key:));
+- (BOOL)setGroupMemberHidesOnline:(BOOL)hidesOnline
+          forChatUniqueIdentifier:(nonnull NSString *)chatUniqueIdentifier
+                     publicKeyHex:(nonnull NSString *)publicKeyHex NS_SWIFT_NAME(setGroupMemberHidesOnline(_:chat:key:));
+- (nullable OCTFriend *)friendWithPublicKey:(nonnull NSString *)publicKey NS_SWIFT_NAME(friend(publicKey:));
+@end
+
+// The request of a contact as the receive path hands it over (OCTToxDelegate), and the start of a session, which reads
+// the contacts toxcore has and their links: OnlineSeenVectorsTests runs the first seconds after a start through it.
+@interface OCTSubmanagerFriendsImpl (OnlineSeen)
+- (void)tox:(nonnull id)tox friendHidesOnline:(BOOL)hidesOnline friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendHidesOnline(tox:hidesOnline:friendNumber:));
+- (void)configure;
+// The sender of packet 163, made at its first use: a test hands its retries to a schedule of its own.
+- (nonnull OCTOnlineSeenContacts *)onlineSeenContacts;
+@end

@@ -26,6 +26,9 @@ protocol ChatListControllerDelegate: class {
     func chatListControllerDidRequestSettings(_ controller: ChatListController)
     /// "New contact", with the ID already parsed when one was pasted into the command line.
     func chatListController(_ controller: ChatListController, didRequestAddContactWithAddress address: String?)
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): Open the setting of the empty filter Online under Nobody:
+    /// Settings > Privacy.
+    func chatListControllerDidRequestPrivacySettings(_ controller: ChatListController)
 }
 
 /**
@@ -744,6 +747,8 @@ private extension ChatListController {
                 cancelSearch()
             case .noRequests, .noTransit, .noFavorites, .noOnline, .presenceUnknown:
                 applyFilter(.all)
+            case .presenceHidden:
+                delegate?.chatListControllerDidRequestPrivacySettings(self)
         }
     }
 
@@ -783,6 +788,9 @@ extension ChatListController {
                 return "users"
             case .presenceUnknown:
                 return "network"
+            case .presenceHidden:
+                // The glyph of the setting it speaks of (Settings > Privacy).
+                return "circle-dot"
         }
     }
 
@@ -818,6 +826,12 @@ extension ChatListController {
                 return (AirNetworkReport(state: ownNode).title,
                         String(localized: "air_empty_no_online_body"),
                         String(localized: "air_empty_show_all"))
+            case .presenceHidden:
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): why it is empty is our own setting, which the
+                // button opens.
+                return (String(localized: "air_empty_presence_hidden_title"),
+                        String(localized: "air_empty_presence_hidden_body"),
+                        String(localized: "air_empty_presence_hidden_open"))
         }
     }
 }

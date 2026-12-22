@@ -51,6 +51,8 @@
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
 #import "OCTNewMemberHistoryServer.h"
+#import "OCTOnlineSeen.h"
+#import "OCTOnlineSeenSenders.h"
 #import <toxcore/tox.h>
 
 #if TARGET_OS_IPHONE
@@ -146,6 +148,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
 @property (nonatomic, assign) BOOL groupBackgroundWorkPaused;
 @property (nonatomic, strong) OCTNgcGroupFileTransfer *fileTransfer;
+/// KHANDAQ (PRS-02): 0x72 to members and what each member asked, made when first needed.
+@property (nonatomic, strong) OCTOnlineSeenMembers *memberOnlineSeen;
 @property (nonatomic, strong) OCTNgcGroupLiveAudio *liveAudio;
 @property (nonatomic, strong) OCTNgcGroupLiveVideo *liveVideo;
 @property (nonatomic, strong) OCTNgcGroupHistSync *histSync;
@@ -461,6 +465,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     [center addObserver:self
                selector:@selector(friendConnectionStatusChangeNotification:)
                    name:kOCTFriendConnectionStatusChangeNotification
+                 object:nil];
+    // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2): a new choice of who sees that we are online, to the groups.
+    [center addObserver:self
+               selector:@selector(onlineSeenChanged:)
+                   name:kOCTOnlineSeenChangedNotification
                  object:nil];
     self.networkObserverRegistered = YES;
 
@@ -1322,6 +1331,8 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // KHANDAQ (inbox #50): the rows above are what toxcore lists now, and after a start it lists only the members that
     // have reconnected; the members it lists are kept by key as well, so the others stay, offline (knownMembersForChat:).
     [realmManager rememberGroupMembers:members forChat:chat at:now];
+    // KHANDAQ (PRS-02, 12.5, rule 2): what a member asked before their row was written goes to it now.
+    [[self onlineSeenMembers] rowsWrittenInChat:chat.uniqueIdentifier];
     [self refreshGroupMetadataForChat:chat];
     // Any read is the last state: a read a join left waiting has nothing more to read.
     [self.pendingGroupPeerRefreshes removeObject:chat.uniqueIdentifier];
@@ -3079,6 +3090,10 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     [self noteGroupPeerRemovedForChatKey:chat.uniqueIdentifier peerId:peerId publicKeyHex:publicKeyHex];
     [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:publicKeyHex forChat:chat];
+    // KHANDAQ (PRS-02, 12.5): what they asked goes with their row.
+    if (publicKeyHex.length > 0) {
+        [[self onlineSeenMembers] memberWithKey:publicKeyHex goneFromChat:chat.uniqueIdentifier];
+    }
     // KHANDAQ (inbox #50, 29.11.2026): and off the record of joins, as a member that said it was leaving. toxcore keeps
     // the key saved, after a start too, and a saved key still on the record is a member who is away to the wakes of our
     // texts, files and reactions (-groupWakeMembersOfChat:...): they went to the member we removed. A join of the key
@@ -5145,6 +5160,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
     if (selfPeerId == 0 || peerId != selfPeerId) {
         [self memberHistoryPeerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2): whether we ask the member who joined, to them alone.
+        [self sendOnlineSeenToPeerId:peerId groupNumber:groupNumber];
         // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 20): a founder or moderator gives the group's photo to a peer that
         // joins, 5 to 11 s later.
         [self.groupPhotos peerJoinedGroupNumber:groupNumber peerId:peerId];
@@ -5208,6 +5225,10 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 [realmManager rememberGroupMembers:@[@{ @"publicKeyHex": namePubkey, @"name": name }]
                                            forChat:chat
                                                 at:[[NSDate date] timeIntervalSince1970]];
+                // KHANDAQ (PRS-02, 12.5, rule 2): and what they asked before it, the screens told.
+                if ([[self onlineSeenMembers] rowsWrittenInChat:chat.uniqueIdentifier]) {
+                    [self postOnlineSeenOfMembersInChat:chat];
+                }
             }
         }
 
@@ -5430,6 +5451,10 @@ partMessage:(NSString *)partMessage
 
         // KHANDAQ (inbox #50): it left, so it is not one of the members any more, not even offline.
         [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:exitPubkey forChat:chat];
+        // KHANDAQ (PRS-02, 12.5): and what it asked goes with its row.
+        if (exitPubkey.length > 0) {
+            [[self onlineSeenMembers] memberWithKey:exitPubkey goneFromChat:chat.uniqueIdentifier];
+        }
 
         // It left: if it ever comes back, that join is news again. KHANDAQ (inbox #50, 29.11.2026): so with a kick,
         // which names no notice. Off the record, the key toxcore keeps saved is no member who is away to the wakes of
@@ -7595,6 +7620,145 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 }
 
+#pragma mark -  Who sees that we are online (PRS-02)
+
+/// What goes to members and what each member asked (docs/DESIGN-online-badge.md 12.2 and 12.5, rule 2).
+- (OCTOnlineSeenMembers *)onlineSeenMembers
+{
+    if (self.memberOnlineSeen == nil) {
+        self.memberOnlineSeen = [[OCTOnlineSeenMembers alloc] initWithRealmManager:[self.dataSource managerGetRealmManager]];
+    }
+    return self.memberOnlineSeen;
+}
+
+- (BOOL)groupMemberHidesOnlineWithPublicKeyHex:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    if (publicKeyHex.length == 0 || chat.uniqueIdentifier.length == 0) {
+        return NO;
+    }
+    return [[self onlineSeenMembers] memberWithKeyAsks:publicKeyHex inChat:chat.uniqueIdentifier];
+}
+
+- (NSDictionary<NSString *, OCTOnlineSeenMember *> *)onlineSeenOfMembersInChat:(OCTChat *)chat
+{
+    if (chat == nil || chat.isInvalidated || chat.uniqueIdentifier.length == 0) {
+        return @{};
+    }
+    NSString *chatKey = chat.uniqueIdentifier;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // Who asks: on their rows, and before them in memory (12.5, rule 2).
+    NSMutableSet<NSString *> *asking = [NSMutableSet new];
+    for (NSString *key in [realmManager groupMemberKeysHidingOnlineForChatUniqueIdentifier:chatKey]) {
+        [asking addObject:key.uppercaseString];
+    }
+    for (NSString *key in [[self onlineSeenMembers] waitingKeysInChat:chatKey]) {
+        [asking addObject:key.uppercaseString];
+    }
+    NSMutableDictionary<NSString *, OCTOnlineSeenMember *> *facts = [NSMutableDictionary new];
+    // The contacts behind members, by the links of the group exchange: still ours, what they ask, and their link now.
+    NSDictionary<NSString *, NSString *> *contacts = chat.isGroup ? [self contactPublicKeysByMemberPublicKeyHexInChat:chat] : @{};
+    for (NSString *memberKey in contacts) {
+        OCTFriend *friend = [realmManager friendWithPublicKey:contacts[memberKey]];
+        if (friend == nil || friend.isInvalidated) {
+            continue;
+        }
+        NSString *key = memberKey.uppercaseString;
+        facts[key] = [[OCTOnlineSeenMember alloc] initWithAsks:[asking containsObject:key]
+                                                   contactAsks:@(friend.hidesOnline)
+                                                 contactOnline:friend.connectionStatus != OCTToxConnectionStatusNone];
+    }
+    for (NSString *key in asking) {
+        if (facts[key] == nil) {
+            facts[key] = [[OCTOnlineSeenMember alloc] initWithAsks:YES contactAsks:nil contactOnline:NO];
+        }
+    }
+    return facts;
+}
+
+/// The screens of a group read its members again: one of them asks otherwise now.
+- (void)postOnlineSeenOfMembersInChat:(OCTChat *)chat
+{
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier,
+    }];
+}
+
+/// A member's 0x72, by the public or the private path: kept by their key in the chat, on their row or in memory until
+/// it is written. Counts only in the log, no name and no key.
+- (void)takeOnlineSeen:(BOOL)asks groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    OCTChat *chat = [self chatForGroupNumber:groupNumber];
+    NSString *publicKeyHex = [[self.dataSource managerGetTox] groupPeerPublicKeyHexForGroupNumber:groupNumber
+                                                                                           peerId:peerId
+                                                                                            error:nil];
+    if (chat.uniqueIdentifier.length == 0 || publicKeyHex.length == 0) {
+        return;
+    }
+    if (! [[self onlineSeenMembers] memberWithKey:publicKeyHex inChat:chat.uniqueIdentifier asks:asks]) {
+        return;
+    }
+    OCTLogInfo(@"online seen: a member %@", asks ? @"asks not to be shown online" : @"may be shown online");
+    [self postOnlineSeenOfMembersInChat:chat];
+}
+
+/// Our 0x72 to a member who joined, to them alone; nothing while the setting never changed, and nothing from an observer
+/// (12.2).
+- (void)sendOnlineSeenToPeerId:(uint32_t)peerId groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    OCTOnlineSeenMembers *members = [self onlineSeenMembers];
+    __block BOOL sent = NO;
+    __block BOOL any = NO;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        BOOL observer = [tox groupSelfRoleForGroupNumber:groupNumber error:nil] == OCTToxGroupRoleObserver;
+        NSData *packet = [members packetForJoinAsObserver:observer];
+        if (packet != nil) {
+            any = YES;
+            sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId lossless:YES error:nil];
+        }
+    }];
+    if (any && ! sent) {
+        OCTLogWarn(@"online seen: 0x72 did not go to a member who joined");
+    }
+}
+
+/// A new choice of who sees that we are online: 0x72 to each group connected now where we are no observer, when what
+/// members are asked changed (12.2, rule 3).
+- (void)onlineSeenChanged:(NSNotification *)notification
+{
+    NSString *before = notification.userInfo[kOCTOnlineSeenBeforeKey];
+    NSString *after = notification.userInfo[kOCTOnlineSeenAfterKey];
+    if (before == nil || after == nil) {
+        return;
+    }
+    OCTOnlineSeenMembers *members = [self onlineSeenMembers];
+    NSData *asMember = [members groupPacketForChangeFrom:before to:after observer:NO];
+    if (asMember == nil) {
+        return;
+    }
+    __block NSUInteger sent = 0;
+    __block NSUInteger groups = 0;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        for (NSNumber *number in [tox groupNumbers]) {
+            OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)number.unsignedIntValue;
+            if ([self.pendingGroupLeaves containsGroupNumber:groupNumber]) {
+                continue;
+            }
+            int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
+            if (! OCTGroupIsReadyToSend(tox, groupNumber, connectionStatus) ||
+                [tox groupSelfRoleForGroupNumber:groupNumber error:nil] == OCTToxGroupRoleObserver) {
+                continue;
+            }
+            groups++;
+            if ([tox groupSendCustomPacket:asMember groupNumber:groupNumber lossless:YES error:nil]) {
+                sent++;
+            }
+        }
+    }];
+    OCTLogInfo(@"online seen: the setting changed, 0x72 to %lu of %lu groups", (unsigned long)sent, (unsigned long)groups);
+}
+
 - (void)tox:(OCTTox *)tox groupCustomPacketWithGroupNumber:(OCTToxGroupNumber)groupNumber
      peerId:(uint32_t)peerId
        data:(NSData *)data
@@ -7632,6 +7796,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
+        return;
+    }
+
+    // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2 and 12.3): whether the member asks not to be shown online, to
+    // the whole group as their choice changed (0x72, exactly 9 bytes); an observer's went above.
+    NSNumber *memberAsksOnline = [OCTOnlineSeen memberAsksFromData:data];
+    if (memberAsksOnline != nil) {
+        [self takeOnlineSeen:memberAsksOnline.boolValue groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -7719,6 +7891,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     }
 
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
+        return;
+    }
+
+    // KHANDAQ (PRS-02, 12.2 and 12.3): whether the member asks not to be shown online, to us alone as they saw us join.
+    NSNumber *memberAsksOnline = [OCTOnlineSeen memberAsksFromData:data];
+    if (memberAsksOnline != nil) {
+        [self takeOnlineSeen:memberAsksOnline.boolValue groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -12425,6 +12604,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         // KHANDAQ (inbox #50): and it is not one of the members kept by key any more. A notice that lapses (the member
         // stayed) lists it again, and the next refresh keeps it again.
         [[self.dataSource managerGetRealmManager] forgetGroupMemberWithPublicKeyHex:pubkey forChat:chat];
+        // KHANDAQ (PRS-02, 12.5): and what it asked goes with its row.
+        if (pubkey.length > 0) {
+            [[self onlineSeenMembers] memberWithKey:pubkey goneFromChat:chat.uniqueIdentifier];
+        }
         [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" memberName:displayName memberPublicKey:pubkey toChat:chat];
         [self scheduleGroupLeaveNoticeLapseForChatKey:chat.uniqueIdentifier groupNumber:groupNumber];
     }

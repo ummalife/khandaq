@@ -6,6 +6,7 @@
 #import "OCTContactIdPacket.h"
 #import "OCTTox.h"
 #import "OCTManagerConstants.h"
+#import "OCTOnlineSeen.h"
 #import "OCTRealmManager.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTSubmanagerDataSource.h"
@@ -87,6 +88,39 @@
 {
     [self.dataSource managerGetTox].userStatus = userStatus;
     [self.dataSource managerSaveTox];
+}
+
+- (NSString *)onlineSeenBy
+{
+    return [OCTOnlineSeen settingIn:[self.dataSource managerGetRealmManager]];
+}
+
+- (void)setOnlineSeenBy:(NSString *)onlineSeenBy
+{
+    NSString *setting = [OCTOnlineSeen settingOf:onlineSeenBy];
+    NSString *before = [OCTOnlineSeen choose:setting in:[self.dataSource managerGetRealmManager]];
+
+    if (before == nil) {
+        return;
+    }
+
+    // KHANDAQ (PRS-02, 12.1 and 12.2): the friends and the groups submanagers send what the change asks for.
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTOnlineSeenChangedNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTOnlineSeenBeforeKey: before,
+        kOCTOnlineSeenAfterKey: setting,
+    }];
+}
+
+- (BOOL)onlineSeenByChanged
+{
+    return [OCTOnlineSeen changedIn:[self.dataSource managerGetRealmManager]];
+}
+
+- (NSTimeInterval)onlineSeenRestoredAt
+{
+    return [OCTOnlineSeen restoredAtIn:[self.dataSource managerGetRealmManager]];
 }
 
 - (BOOL)setUserName:(NSString *)name error:(NSError **)error

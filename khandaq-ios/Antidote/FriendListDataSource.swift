@@ -39,6 +39,7 @@ class FriendListDataSource: NSObject {
     fileprivate var requestsToken: RLMNotificationToken?
     fileprivate var friendsToken: RLMNotificationToken?
     fileprivate var ownNodeObserver: NSObjectProtocol?
+    fileprivate var onlineSeenObserver: NSObjectProtocol?
 
     /// In case if requests is nil friend requests won't be shown.
     init(theme: Theme, friends: Results<OCTFriend>, requests: Results<OCTFriendRequest>? = nil) {
@@ -55,12 +56,20 @@ class FriendListDataSource: NSObject {
                                                                  queue: .main) { [weak self] _ in
             self?.delegate?.friendListDataSourceReloadTable()
         }
+        // KHANDAQ (PRS-02): your setting changed: the rows show presence the new way.
+        onlineSeenObserver = NotificationCenter.default.addObserver(forName: OnlineSeenNow.didChange, object: nil,
+                                                                    queue: .main) { [weak self] _ in
+            self?.delegate?.friendListDataSourceReloadTable()
+        }
     }
 
     deinit {
         requestsToken?.invalidate()
         friendsToken?.invalidate()
         if let observer = ownNodeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = onlineSeenObserver {
             NotificationCenter.default.removeObserver(observer)
         }
     }

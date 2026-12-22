@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "Kontak muncul di sini selama mereka online.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Anda tidak melihat siapa yang online";
+"air_empty_presence_hidden_body" = "Di “Siapa yang melihat saya online” Anda memilih “Tidak seorang pun”. Ini berlaku dua arah: Anda juga tidak melihat siapa yang online.";
+"air_empty_presence_hidden_open" = "Buka pengaturan";
+
 "air_empty_show_all" = "Tampilkan semua chat";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "sedang mengetik";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "terakhir dilihat baru-baru ini";
+"air_seen_week" = "terakhir dilihat dalam seminggu terakhir";
+"air_seen_month" = "terakhir dilihat dalam sebulan terakhir";
+"air_seen_long_ago" = "terakhir dilihat lama sekali";
+
 "air_qr_key_heading_format" = "Kunci: %@";
 
 "air_qr_key_subtitle" = "Cocokkan dengan ID di profilnya: 64 karakter pertama harus sama.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "Jika dinonaktifkan, orang lain tidak melihat bahwa Anda sudah membaca pesan mereka.";
 
 "air_privacy_typing" = "Tampilkan saat saya mengetik";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Siapa yang melihat saya online";
+"air_privacy_online_seen_everyone" = "Semua orang";
+"air_privacy_online_seen_contacts" = "Kontak saya";
+"air_privacy_online_seen_nobody" = "Tidak seorang pun";
+"air_privacy_online_seen_note" = "Aplikasi Khandaq milik kontak dan anggota grup Anda tidak akan menampilkan bahwa Anda online. Kontak Anda tetap melihat kapan pesan mereka sampai kepada Anda, dan versi lama Khandaq serta aplikasi Tox lainnya mungkin tetap menampilkannya. Ini berlaku dua arah: Anda juga tidak akan melihat kapan orang yang tidak Anda izinkan melihatnya sedang online.";
 
 "air_blocked_title" = "Diblokir";
 

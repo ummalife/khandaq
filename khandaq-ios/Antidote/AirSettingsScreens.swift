@@ -1007,6 +1007,9 @@ final class AirPrivacyController: AirScrollController {
     var autoDeleteBook: OCTAutoDeleteBook?
     /// KHANDAQ (task 31, section 10 rule 3): Apply to chats, the picker of forwards for the chats to take the default.
     var onApplyAutoDelete: (() -> Void)?
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): Who sees that I'm online, chosen: the session keeps it
+    /// with the profile and sends what it asks for. The row shows what the profile open has (OnlineSeenNow.setting).
+    var onOnlineSeenChoose: ((OnlineSeenBy) -> Void)?
 
     private let userDefaults = UserDefaultsManager()
     // KHANDAQ (redesign v2, C11 `privacy`): the rows with the kit's glyphs, the notes under their cards.
@@ -1014,7 +1017,9 @@ final class AirPrivacyController: AirScrollController {
     private let applyAutoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_apply"))
     private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"), icon: "ban")
     private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"), icon: "eye")
+    private(set) lazy var onlineSeenRow = AirSettingRow(title: String(localized: "air_privacy_online_seen"), icon: "circle-dot")
     private var observer: NSObjectProtocol?
+    private var onlineSeenObserver: NSObjectProtocol?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1033,6 +1038,11 @@ final class AirPrivacyController: AirScrollController {
             self?.userDefaults.sendTypingIndicator = on
         }
         addSection(nil, rows: [receipts, typing], note: String(localized: "air_privacy_read_receipts_detail"))
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): after Show that I'm typing, on a card of its own for its
+        // note: what the setting cannot hide, whatever is chosen, and that it is mutual.
+        onlineSeenRow.accessibilityIdentifier = "air.settings.privacy.onlineSeen"
+        onlineSeenRow.addTarget(self, action: #selector(onlineSeenTapped), for: .touchUpInside)
+        addSection(nil, rows: [onlineSeenRow], note: String(localized: "air_privacy_online_seen_note"))
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rules 1 and 3): the default timer of new chats, after "Show that I'm
         // typing", and Apply to chats under it.
         if autoDeleteBook != nil {
@@ -1057,6 +1067,9 @@ final class AirPrivacyController: AirScrollController {
         observer = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
             self?.refresh()
         }
+        onlineSeenObserver = NotificationCenter.default.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.refresh()
+        }
         refresh()
     }
 
@@ -1064,9 +1077,13 @@ final class AirPrivacyController: AirScrollController {
         if let observer = observer {
             NotificationCenter.default.removeObserver(observer)
         }
+        if let observer = onlineSeenObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     private func refresh() {
+        onlineSeenRow.setValue(AirOnlineSeenChoicesController.name(of: OnlineSeenNow.setting))
         autoDeleteRow.setValue(AutoDeleteWords.name(autoDeleteBook?.defaultPeriod ?? 0))
         let count = AirLocalStore.shared.blockedKeys.count
         blockedRow.setValue(count == 0 ? String(localized: "air_blocked_none") : String(localized: "air_blocked_count_format", count))
@@ -1102,6 +1119,82 @@ final class AirPrivacyController: AirScrollController {
 
     @objc private func applyAutoDeleteTapped() {
         onApplyAutoDelete?()
+    }
+
+    @objc private func onlineSeenTapped() {
+        let choices = AirOnlineSeenChoicesController(held: OnlineSeenNow.setting)
+        choices.onChoose = { [weak self] setting in
+            self?.onOnlineSeenChoose?(setting)
+            self?.refresh()
+        }
+        navigationController?.pushViewController(choices, animated: true)
+    }
+}
+
+/// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 6): Settings > Privacy > Who sees that I'm online: Everyone (as
+/// long as nothing else is chosen), My contacts or Nobody. A choice goes back to Privacy, where the note under the row
+/// says what the setting cannot hide.
+final class AirOnlineSeenChoicesController: AirScrollController {
+    static let choices: [OnlineSeenBy] = [.everyone, .contacts, .nobody]
+
+    /// Another setting picked, once, as the page closes.
+    var onChoose: ((OnlineSeenBy) -> Void)?
+
+    let held: OnlineSeenBy
+    private(set) var rows: [AirChoiceRow] = []
+
+    init(held: OnlineSeenBy) {
+        self.held = held
+        super.init(nibName: nil, bundle: nil)
+        hidesBottomBarWhenPushed = true
+        title = String(localized: "air_privacy_online_seen")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The words of a setting, in the row of Privacy and on this page.
+    static func name(of setting: OnlineSeenBy) -> String {
+        switch setting {
+            case .everyone:
+                return String(localized: "air_privacy_online_seen_everyone")
+            case .contacts:
+                return String(localized: "air_privacy_online_seen_contacts")
+            case .nobody:
+                return String(localized: "air_privacy_online_seen_nobody")
+        }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = "air.settings.privacy.onlineSeen.choices"
+        rows = AirOnlineSeenChoicesController.choices.map { choice in
+            let row = AirChoiceRow(title: AirOnlineSeenChoicesController.name(of: choice))
+            row.accessibilityIdentifier = "air.settings.privacy.onlineSeen." + choice.rawValue
+            row.isSelected = choice == held
+            row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
+            return row
+        }
+        addSection(nil, rows: rows)
+    }
+
+    @objc private func rowTapped(_ row: AirChoiceRow) {
+        guard let index = rows.firstIndex(where: { $0 === row }) else {
+            return
+        }
+        pick(AirOnlineSeenChoicesController.choices[index])
+    }
+
+    /// The setting picked: told once it is another, and the page goes back to Privacy.
+    func pick(_ setting: OnlineSeenBy) {
+        for (index, row) in rows.enumerated() {
+            row.isSelected = AirOnlineSeenChoicesController.choices[index] == setting
+        }
+        if setting != held {
+            onChoose?(setting)
+        }
+        navigationController?.popViewController(animated: true)
     }
 }
 

@@ -8,18 +8,23 @@ import Foundation
 /// online now, for a list to choose from that stands open: Forward, Invite, New group. One query of the contacts,
 /// followed only while the list is on the screen (start, stop), and our own node with it: while that is not online
 /// nobody is, as nothing of the others is known then. It says whose presence changed, so the list draws their rows
-/// again and no other.
+/// again and no other. KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): a contact whose presence shows approximately
+/// (OnlineSeenNow.contact) is not among them; a request of theirs or your setting that changes it is followed too.
 final class AirContactsOnline {
     /// Contacts came online or went: their keys, in upper case. Every `start` is told, whoever came or went, as the
     /// list was made before it: who was online then may have gone since.
     var onChange: ((Set<String>) -> Void)?
     /// The contacts online now, by key in upper case.
     private(set) var keys = Set<String>()
+    /// KHANDAQ (PRS-02): the contacts whose presence shows approximately, with its words, by key in upper case; none
+    /// while our own node is not online (OnlineSeenNow.words).
+    private(set) var approximate: [String: OnlineSeenWords] = [:]
 
     private weak var submanagerObjects: OCTSubmanagerObjects?
     private var contacts: Results<OCTFriend>?
     private var contactsToken: RLMNotificationToken?
     private var nodeObserver: NSObjectProtocol?
+    private var settingObserver: NSObjectProtocol?
 
     init(submanagerObjects: OCTSubmanagerObjects?) {
         self.submanagerObjects = submanagerObjects
@@ -45,9 +50,13 @@ final class AirContactsOnline {
             DispatchQueue.main.async {
                 self?.follow()
             }
-        }, keyPaths: ["connectionStatus"])
+        }, keyPaths: ["connectionStatus", "hidesOnline"])
         nodeObserver = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,
                                                               queue: .main) { [weak self] _ in
+            self?.follow()
+        }
+        settingObserver = NotificationCenter.default.addObserver(forName: OnlineSeenNow.didChange, object: nil,
+                                                                 queue: .main) { [weak self] _ in
             self?.follow()
         }
         follow(opening: true)
@@ -62,27 +71,47 @@ final class AirContactsOnline {
             NotificationCenter.default.removeObserver(observer)
         }
         nodeObserver = nil
+        if let observer = settingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        settingObserver = nil
     }
 
     private func follow(opening: Bool = false) {
         guard contactsToken != nil else {
             return
         }
-        let now = read()
-        let changed = keys.symmetricDifference(now)
+        let (online, words) = read()
+        var changed = keys.symmetricDifference(online)
+        for key in Set(approximate.keys).union(words.keys) where approximate[key] != words[key] {
+            changed.insert(key)
+        }
         guard opening || !changed.isEmpty else {
             return
         }
-        keys = now
+        keys = online
+        approximate = words
         onChange?(changed)
     }
 
     /// Nobody of a profile that was closed under the list.
-    private func read() -> Set<String> {
+    private func read() -> (online: Set<String>, approximate: [String: OnlineSeenWords]) {
         guard submanagerObjects != nil, let contacts = contacts else {
-            return []
+            return ([], [:])
         }
-        return Set(contacts.allObjects().filter { AirReach.isOnline(connection: $0.connectionStatus) }
-            .map { $0.publicKey.uppercased() })
+        let ownNode = AirSelfNetwork.state
+        let now = Date().timeIntervalSince1970
+        var online = Set<String>()
+        var words: [String: OnlineSeenWords] = [:]
+        for friend in contacts.allObjects() {
+            let key = friend.publicKey.uppercased()
+            if let approximate = OnlineSeenNow.words(of: friend, ownNode: ownNode, now: now) {
+                words[key] = approximate
+            }
+            else if !OnlineSeenNow.contact(friend) && AirReach.isOnline(connection: friend.connectionStatus, ownNode: ownNode) {
+                online.insert(key)
+            }
+        }
+        return (online, words)
     }
 }

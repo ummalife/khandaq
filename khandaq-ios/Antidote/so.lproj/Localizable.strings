@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Ma arkaysid cidda khadka ku jirta";
+"air_empty_presence_hidden_body" = "Gudaha “Yaa arka inaan khadka ku jiro” waxaad dooratay “Qofna”. Tani waa labada dhinac: adiguna ma arkaysid cidda khadka ku jirta.";
+"air_empty_presence_hidden_open" = "Fur dejinta";
+
 "air_empty_show_all" = "Muuji dhammaan wada-sheekaysiyada";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "wax qoraya";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "la arkay dhawaan";
+"air_seen_week" = "la arkay toddobaad gudihiis";
+"air_seen_month" = "la arkay bil gudaheed";
+"air_seen_long_ago" = "la arkay muddo dheer ka hor";
+
 "air_qr_key_heading_format" = "Furaha: %@";
 
 "air_qr_key_subtitle" = "Barbardhig ID-ga ku jira profile-kiisa: 64-ka xaraf ee hore waa inay isku mid yihiin.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "Marka uu dansan yahay, kuwa kale ma arkaan inaad akhriday fariimahooda.";
 
 "air_privacy_typing" = "Muuji inaan wax qorayo";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Yaa arka inaan khadka ku jiro";
+"air_privacy_online_seen_everyone" = "Qof walba";
+"air_privacy_online_seen_contacts" = "Xiriirradayda";
+"air_privacy_online_seen_nobody" = "Qofna";
+"air_privacy_online_seen_note" = "Barnaamijyada Khandaq ee xiriirradaada iyo xubnaha kooxahaaga ma muujin doonaan inaad khadka ku jirto. Xiriirradaadu weli way arkaan marka fariimahoodu ku soo gaaraan, noocyada hore ee Khandaq iyo barnaamijyada kale ee Tox-na weli way muujin karaan. Tani waa labada dhinac: adiguna ma arki doontid goorta ay khadka ku jiraan dadka aad ka qarisay.";
 
 "air_blocked_title" = "La xannibay";
 

@@ -78,6 +78,10 @@ struct AirPickPerson: Equatable {
     let isMutedForGood: Bool
     /// When they were last seen, in seconds since 1970, by the time their row goes by; 0 for somebody never seen.
     let lastSeen: TimeInterval
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rules 5 and 8): their presence shows approximately
+    /// (OnlineSeenNow.contact), whatever our own node is doing: neither their place nor their row tells whether they are
+    /// connected, and they come after the others, by name.
+    var isApproximate = false
 
     /// The contacts of the profile, with a conversation or without one.
     static func people(friends: Results<OCTFriend>, ownNode: AirNetworkState = AirSelfNetwork.state,
@@ -86,18 +90,27 @@ struct AirPickPerson: Equatable {
         let people = AirContactPerson.people(friends: friends, ownNode: ownNode, now: now)
         return zip(friends.allObjects(), people).map { friend, person in
             let asked = store.askedAt(publicKey: friend.publicKey)?.timeIntervalSince1970 ?? 0
+            let approximate = OnlineSeenNow.contact(friend)
             return AirPickPerson(person: person,
-                                 isConnected: friend.connectionStatus != .none,
+                                 isConnected: !approximate && friend.connectionStatus != .none,
                                  isMutedForGood: ChatMute.isForever(store.mutedUntil(contactKey: friend.publicKey)),
-                                 lastSeen: friend.lastSeenOnlineInterval > 0 ? friend.lastSeenOnlineInterval : asked)
+                                 lastSeen: approximate ? 0 : (friend.lastSeenOnlineInterval > 0 ? friend.lastSeenOnlineInterval : asked),
+                                 isApproximate: approximate)
         }
     }
 
     /// The order a list opens with, Android's: who is online first; among them, and among the rest, a contact muted for
-    /// good after the others; then the one seen last first. Who is online is seen now, all alike. Ties by name.
+    /// good after the others; then the one seen last first. Who is online is seen now, all alike. Ties by name. KHANDAQ
+    /// (PRS-02): those whose presence shows approximately after all of them, by name.
     static func opening(_ people: [AirPickPerson], language: String = AppLanguage.current) -> [AirPickPerson] {
         let locale = Locale(identifier: language)
         return people.sorted { first, second in
+            if first.isApproximate != second.isApproximate {
+                return second.isApproximate
+            }
+            if first.isApproximate {
+                return AirContactPerson.precedes(first.person, second.person, locale: locale)
+            }
             if first.isConnected != second.isConnected {
                 return first.isConnected
             }
@@ -401,11 +414,13 @@ final class AirPersonPickCell: UITableViewCell {
         let style: AirTileView.Style = person.reach == .pending ? .pending
             : .person(initials: AirInitials.from(person.name), tone: person.tone)
         tile.configure(style: style, photo: photo)
-        onlineDot.show(person.reach.isLive, animated: animated)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): no dot, and the approximate words, of somebody whose
+        // presence shows approximately.
+        onlineDot.show(person.reach.showsOnline, animated: animated)
         nameLabel.text = person.name
         let words = AirPersonPickCell.words(for: person.reach)
         reachLabel.text = words
-        reachLabel.textColor = person.reach.isLive ? KQColor.live : KQColor.ink2
+        reachLabel.textColor = person.reach.showsOnline ? KQColor.live : KQColor.ink2
         reachLabel.isHidden = words.isEmpty
         accessibilityLabel = person.name
         accessibilityValue = words
@@ -447,6 +462,6 @@ final class AirPersonPickCell: UITableViewCell {
 
     /// Online by either link, else how long ago they were seen, as the chat list says it (AirRowCell.reachText).
     static func words(for reach: AirReach) -> String {
-        return reach.isLive ? String(localized: "air_reach_live") : AirRowCell.reachText(reach)
+        return reach.showsOnline ? String(localized: "air_reach_live") : AirRowCell.reachText(reach)
     }
 }

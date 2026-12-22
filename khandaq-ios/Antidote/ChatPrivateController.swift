@@ -4095,10 +4095,13 @@ private extension ChatPrivateController {
                 }
             }
             if file.fileType == .canceled && !model.notSentAgain {
+                // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): before a tap it does not tell that somebody
+                // whose presence shows approximately is away.
                 model.stoppedNote = LargeFileRules.stoppedNote(
                     byYou: (file.pausedBy.rawValue & OCTMessageFilePausedBy.userCancel.rawValue) != 0,
                     appClosed: false,
-                    senderOnline: isFriendOnline)
+                    senderOnline: OnlineSeenRules.offeredAsOnline(online: isFriendOnline,
+                                                                  approximate: friend.map(OnlineSeenNow.contact) ?? false))
             }
         }
     }
@@ -4619,12 +4622,15 @@ extension ChatPrivateController {
 
     /// KHANDAQ (UX-1, NET-01): while our own node is not online nothing of the person's presence is known (AirReach.known):
     /// the band says the state of our node, the marks of our messages wait in transit and the dossier shows no link.
+    /// KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): shown approximately when they or we ask (OnlineSeenNow); the
+    /// tray, the marks and sending go by the link inside it (AirReach.isLive).
     fileprivate func currentReach(for friend: OCTFriend) -> AirReach {
         return AirReach.friend(connection: friend.connectionStatus,
                                lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
                                now: Date().timeIntervalSince1970,
                                selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
-                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey),
+                               approximate: OnlineSeenNow.contact(friend))
             .known(ownNode: AirSelfNetwork.state)
     }
 
@@ -4742,6 +4748,12 @@ extension ChatPrivateController {
             // the band, the marks of our messages and the dossier lose the person's presence, or have it back at once.
             self?.ownNodeChanged()
         })
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the person's presence shows the new
+        // way, and so do the notes of their files.
+        airObservers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.ownNodeChanged()
+            self?.tableView?.reloadData()
+        })
         // KHANDAQ (inbox #81): where the person is online while their own link is down follows the members of the groups
         // and their links.
         airObservers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] _ in
@@ -4835,7 +4847,9 @@ extension ChatPrivateController {
         titleView.presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
             ?? AirPresenceLine.text(reach: reach, isTyping: friend.isTyping)
         // KHANDAQ (redesign v2, C03, onlineChat): online, the words in the live colour and the dot on the photo.
-        titleView.presenceIsLive = inGroup == nil && reach.isLive
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): neither for somebody whose presence shows approximately,
+        // typing or not.
+        titleView.presenceIsLive = inGroup == nil && reach.showsOnline
     }
 
     /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.
@@ -5570,9 +5584,11 @@ extension ChatPrivateController {
 
     /// Everything the dossier shows that can change while it is open.
     fileprivate func signature(of content: AirDossierContent) -> String {
+        // Apart, so the type checker has a short literal to solve.
+        let approximately: String = content.approximately.map { "~" + $0 } ?? ""
         return [content.name, content.statusMessage, content.linkText, content.notifications, content.notifyValue,
                 content.verification, String(content.photo != nil), content.copy.text, content.wallpaper ?? "",
-                content.autoDelete ?? "", content.autoDeleteNote ?? ""]
+                content.autoDelete ?? "", content.autoDeleteNote ?? "", approximately]
             .joined(separator: "|")
     }
 
@@ -5635,6 +5651,14 @@ extension ChatPrivateController {
                 isVerified: verifiedAt != nil,
                 key: friend.publicKey,
                 address: friend.address)
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): the approximate words in place of Online and Offline, none
+        // while our own node is not online, and no link.
+        if reach.isApproximate {
+            content.approximately = reach.approximateWords?.text ?? ""
+        }
+        else if case .ownNode = reach, OnlineSeenNow.contact(friend) {
+            content.approximately = ""
+        }
         // KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, under Notifications.
         content.wallpaper = ChatWallpaperTarget.key(of: chat).map { ChatWallpaperTarget.rowValue(chat: $0) }
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1 and 11 rule 3): the row Auto-delete messages, after them.

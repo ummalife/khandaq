@@ -100,7 +100,7 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
             guard let self = self else {
                 return
             }
-            self.listView.show(online: self.presence.keys)
+            self.listView.show(online: self.presence.keys, approximate: self.presence.approximate)
         }
         addSection(String(localized: "air_group_invite"), views: [listView], note: String(localized: "air_new_group_invite_note"))
 

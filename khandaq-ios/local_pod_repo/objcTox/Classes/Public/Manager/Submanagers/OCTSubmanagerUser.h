@@ -48,6 +48,26 @@
 @property (assign, nonatomic) OCTToxUserStatus userStatus;
 
 /**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5 and 12.6): who sees that we are online, the profile's setting:
+ * kOCTOnlineSeenEveryone (until it is chosen), kOCTOnlineSeenContacts or kOCTOnlineSeenNobody (OCTOnlineSeen.h). A new
+ * value is kept with its mark and goes to the contacts and the groups online now (kOCTOnlineSeenChangedNotification on
+ * the manager's center); the value kept already changes nothing.
+ */
+@property (copy, nonatomic, nonnull) NSString *onlineSeenBy;
+
+/**
+ * KHANDAQ (PRS-02, 12.5): whether the setting was ever chosen on this profile or came with a restore (its mark): a
+ * profile without it asks nobody anything and its backup leaves the setting out.
+ */
+@property (assign, nonatomic, readonly) BOOL onlineSeenByChanged;
+
+/**
+ * KHANDAQ (PRS-02, 12.9, rule 3): when the profile was last restored from a backup or a Tox save moved in, in seconds
+ * since 1970; 0 when never. A contact's time of being online from before it is no date to show.
+ */
+@property (assign, nonatomic, readonly) NSTimeInterval onlineSeenRestoredAt;
+
+/**
  * Set the nickname for the client.
  *
  * @param name Name to be set. Minimum length of name is 1 byte.

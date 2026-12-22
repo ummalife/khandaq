@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "ማን መስመር ላይ እንዳለ አያዩም";
+"air_empty_presence_hidden_body" = "በ«መስመር ላይ መሆኔን ማን ያያል» ውስጥ «ማንም»ን መርጠዋል። ይህ የጋራ ነው፦ እርስዎም ማን መስመር ላይ እንዳለ አያዩም።";
+"air_empty_presence_hidden_open" = "ቅንብሩን ክፈት";
+
 "air_empty_show_all" = "ሁሉንም ውይይቶች አሳይ";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "እየጻፉ ነው";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "በቅርቡ ታይተዋል";
+"air_seen_week" = "ለመጨረሻ ጊዜ የታዩት በአንድ ሳምንት ውስጥ ነው";
+"air_seen_month" = "ለመጨረሻ ጊዜ የታዩት በአንድ ወር ውስጥ ነው";
+"air_seen_long_ago" = "ለመጨረሻ ጊዜ የታዩት ከረጅም ጊዜ በፊት ነው";
+
 "air_qr_key_heading_format" = "ቁልፍ፦ %@";
 
 "air_qr_key_subtitle" = "በመገለጫቸው ካለው ID ጋር ያነጻጽሩት፦ የመጀመሪያዎቹ 64 ቁምፊዎች መዛመድ አለባቸው።";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "ሲጠፋ ሌሎች መልእክቶቻቸውን እንዳነበቡ አያዩም።";
 
 "air_privacy_typing" = "እየጻፍኩ መሆኔን አሳይ";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "መስመር ላይ መሆኔን ማን ያያል";
+"air_privacy_online_seen_everyone" = "ሁሉም ሰው";
+"air_privacy_online_seen_contacts" = "እውቂያዎቼ";
+"air_privacy_online_seen_nobody" = "ማንም";
+"air_privacy_online_seen_note" = "የእውቂያዎችዎ እና የቡድን አባላትዎ የKhandaq መተግበሪያዎች መስመር ላይ መሆንዎን አያሳዩም። እውቂያዎችዎ ግን መልእክቶቻቸው መቼ እንደሚደርሱዎት አሁንም ያያሉ፤ የቆዩ የKhandaq ስሪቶች እና ሌሎች የTox መተግበሪያዎችም አሁንም ሊያሳዩት ይችላሉ። ይህ የጋራ ነው፦ እርስዎም የደበቁባቸው ሰዎች መቼ መስመር ላይ እንደሆኑ አያዩም።";
 
 "air_blocked_title" = "የታገዱ";
 

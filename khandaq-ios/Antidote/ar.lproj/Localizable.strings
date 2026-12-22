@@ -816,6 +816,10 @@
 "air_empty_no_favorites_body" = "ضع علامة على محادثة من قائمتها وستظهر هنا.";
 "air_empty_no_online_title" = "لا أحد متصل";
 "air_empty_no_online_body" = "تظهر هنا جهات الاتصال ما دامت متصلة.";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "لا ترى من هو متصل";
+"air_empty_presence_hidden_body" = "اخترت «لا أحد» في «من يرى أنني متصل». وهذا متبادل: أنت أيضًا لا ترى من هو متصل.";
+"air_empty_presence_hidden_open" = "فتح الإعداد";
 "air_empty_show_all" = "عرض كل المحادثات";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -882,6 +886,11 @@
 "air_presence_in_group_format" = "متصل في المجموعة «%@»";
 "air_presence_pending" = "بانتظار الرد على الطلب";
 "air_presence_typing" = "يكتب";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "آخر ظهور مؤخرًا";
+"air_seen_week" = "آخر ظهور خلال أسبوع";
+"air_seen_month" = "آخر ظهور خلال شهر";
+"air_seen_long_ago" = "آخر ظهور منذ مدة طويلة";
 "air_qr_key_heading_format" = "المفتاح: %@";
 "air_qr_key_subtitle" = "قارنه بالمعرّف في الملف الشخصي للطرف الآخر: يجب أن تتطابق أول 64 خانة.";
 "air_retry" = "إعادة المحاولة";
@@ -908,6 +917,12 @@
 "air_privacy_read_receipts" = "إرسال إشعارات القراءة";
 "air_privacy_read_receipts_detail" = "عند الإيقاف لن يرى الآخرون أنك قرأت رسائلهم.";
 "air_privacy_typing" = "إظهار أنني أكتب";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "من يرى أنني متصل";
+"air_privacy_online_seen_everyone" = "الجميع";
+"air_privacy_online_seen_contacts" = "جهات اتصالي";
+"air_privacy_online_seen_nobody" = "لا أحد";
+"air_privacy_online_seen_note" = "لن تُظهر تطبيقات Khandaq لدى جهات اتصالك وأعضاء مجموعاتك أنك متصل. ومع ذلك ترى جهات اتصالك متى تصلك رسائلها، وقد تُظهر ذلك الإصدارات القديمة من Khandaq وتطبيقات Tox الأخرى. وهذا متبادل: لن ترى أنت أيضًا متى يكون من أخفيت ذلك عنهم متصلين.";
 "air_blocked_title" = "المحظورون";
 "air_blocked_none" = "لا أحد";
 "air_blocked_count_format" = "%d";

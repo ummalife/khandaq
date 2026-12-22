@@ -1421,6 +1421,11 @@
 
 "air_empty_no_online_body" = "رابطا جيستائين آن لائين هجن، هتي نظر اچن ٿا.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "اوهان کي نظر نٿو اچي ته ڪير آن لائين آهي";
+"air_empty_presence_hidden_body" = "“منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو” ۾ اوهان “ڪوبه نه” چونڊيو آهي. هي ٻه طرفو آهي: اوهان کي به نظر نٿو اچي ته ڪير آن لائين آهي.";
+"air_empty_presence_hidden_open" = "سيٽنگ کوليو";
+
 "air_empty_show_all" = "سڀ چيٽون ڏيکاريو";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1550,6 +1555,12 @@
 
 "air_presence_typing" = "لکي رهيا آهن";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "آخري ڀيرو آن لائين: تازو ئي";
+"air_seen_week" = "آخري ڀيرو آن لائين: هڪ هفتي اندر";
+"air_seen_month" = "آخري ڀيرو آن لائين: هڪ مهيني اندر";
+"air_seen_long_ago" = "آخري ڀيرو آن لائين: گھڻو اڳ";
+
 "air_qr_key_heading_format" = "ڪنجي: %@";
 
 "air_qr_key_subtitle" = "ان کي سندن پروفائل ۾ موجود ID سان ڀيٽيو: پهريان 64 اکر ملڻ گھرجن.";
@@ -1598,6 +1609,13 @@
 "air_privacy_read_receipts_detail" = "بند هجڻ تي، ٻين کي خبر نه پوندي ته اوهان سندن پيغام پڙهيا آهن.";
 
 "air_privacy_typing" = "منهنجو لکڻ ڏيکاريو";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو";
+"air_privacy_online_seen_everyone" = "سڀ";
+"air_privacy_online_seen_contacts" = "منهنجا رابطا";
+"air_privacy_online_seen_nobody" = "ڪوبه نه";
+"air_privacy_online_seen_note" = "اوهان جي رابطن ۽ گروپ ميمبرن جون Khandaq ايپس اهو نه ڏيکارينديون ته اوهان آن لائين آهيو. اوهان جا رابطا پوءِ به ڏسندا ته سندن پيغام اوهان تائين ڪڏهن پهچن ٿا، ۽ Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپس اڃا به اهو ڏيکاري سگھن ٿيون. هي ٻه طرفو آهي: جن کان اوهان اهو لڪايو ٿا، اهي ڪڏهن آن لائين آهن، اهو اوهان به نه ڏسي سگھندا.";
 
 "air_blocked_title" = "بلاڪ ٿيل";
 

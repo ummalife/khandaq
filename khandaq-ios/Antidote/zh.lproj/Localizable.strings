@@ -770,7 +770,6 @@
 "air_filter_requests" = "请求";
 "air_filter_transit" = "传送中";
 "air_section_live" = "当前在线";
-"air_section_away" = "离线";
 "air_section_saved" = "仅自己";
 "air_section_messages" = "消息";
 "air_request_tag" = "收到的请求";

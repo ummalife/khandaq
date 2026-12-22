@@ -5370,6 +5370,10 @@ public class HelperGeneric
             {
                 e.printStackTrace();
             }
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.9, rule 2): what the others asked was said to the profile
+            // that went, and what the one that comes told them before nobody here knows: they are told the setting
+            // again.
+            OnlineAsks.profileImported();
 
             File f_dst = new File(MainActivity.app_files_directory + "/" + "savedata.tox");
             // KHANDAQ (#249): read the source size BEFORE the finally below deletes the staging file.

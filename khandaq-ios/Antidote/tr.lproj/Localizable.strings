@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Şu an çevrimiçi";
 
-"air_section_away" = "Çevrimdışı";
 
 "air_section_saved" = "Sadece sizin için";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "Gruplarda renkli adlar";
 
 "air_emoji_hidden" = "Emoji gizlendi";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Son kullanılanlar";
+
+"air_emoji_smileys" = "İfadeler ve insanlar";
+
+"air_emoji_animals" = "Hayvanlar ve doğa";
+
+"air_emoji_food" = "Yiyecek ve içecek";
+
+"air_emoji_activities" = "Etkinlikler";
+
+"air_emoji_travel" = "Seyahat ve yerler";
+
+"air_emoji_objects" = "Nesneler";
+
+"air_emoji_symbols" = "Semboller";
+
+"air_emoji_flags" = "Bayraklar";
+
+"air_emoji_recent_empty" = "Henüz emoji kullanmadınız.";
+
+"air_emoji_all" = "Tüm emojiler";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Yeni mesajları bildir";

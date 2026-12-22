@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">ارسال رسید خواندن</string>
     <string name="air_privacy_read_receipts_note">وقتی خاموش باشد، دیگران نمی‌بینند که پیام‌هایشان را خوانده‌اید.</string>
     <string name="air_privacy_typing">نشان دادن این‌که در حال نوشتنم</string>
+    <string name="air_privacy_online_seen">چه کسی آنلاین بودنم را می‌بیند</string>
+    <string name="air_privacy_online_seen_everyone">همه</string>
+    <string name="air_privacy_online_seen_contacts">مخاطبانم</string>
+    <string name="air_privacy_online_seen_nobody">هیچ‌کس</string>
+    <string name="air_privacy_online_seen_note">برنامه‌های Khandaq مخاطبان و اعضای گروه‌های شما نشان نمی‌دهند که آنلاین هستید. مخاطبانتان همچنان می‌بینند پیام‌هایشان کی به شما می‌رسد، و نسخه‌های قدیمی Khandaq و دیگر برنامه‌های Tox ممکن است همچنان آن را نشان دهند. این دوطرفه است: شما هم نمی‌بینید کسانی که آن را از آن‌ها پنهان کرده‌اید کی آنلاین هستند.</string>
     <string name="air_settings_language_system">مطابق سیستم</string>
     <string name="air_settings_data_storage">داده و فضای ذخیره‌سازی</string>
     <string name="air_settings_calls">تماس‌ها</string>

@@ -267,7 +267,7 @@ final class OnlineDotListsTests: XCTestCase {
         XCTAssertEqual(world.objects.contactQueries, 1, "a change asked for the contacts again")
     }
 
-    /// A row given again to a group, to Saved Messages or to a chat a file goes to keeps neither the dot nor the word.
+    /// A row given again to a group keeps neither the dot nor the word.
     func testARowGivenAgainKeepsNeitherTheDotNorTheWord() {
         let row = AirChatPickCell(style: .default, reuseIdentifier: AirChatPickCell.reuseId)
         func givePerson() {
@@ -277,10 +277,6 @@ final class OnlineDotListsTests: XCTestCase {
         }
         givePerson()
         row.configure(chat: chat("group", .group, "Book club"), tile: (.group(initials: "BC", tone: 2), nil), chosen: false)
-        XCTAssertFalse(row.onlineDot.isShown)
-        XCTAssertNil(row.accessibilityValue)
-        givePerson()
-        row.configure(title: "Lessons", line: "Every Friday", tile: (.group(initials: "L", tone: 2), nil), identifier: "group")
         XCTAssertFalse(row.onlineDot.isShown)
         XCTAssertNil(row.accessibilityValue)
     }

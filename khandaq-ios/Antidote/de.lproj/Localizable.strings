@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Jetzt online";
 
-"air_section_away" = "Offline";
 
 "air_section_saved" = "Nur für Sie";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "Farbige Namen in Gruppen";
 
 "air_emoji_hidden" = "Emoji ausgeblendet";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Zuletzt verwendet";
+
+"air_emoji_smileys" = "Smileys und Personen";
+
+"air_emoji_animals" = "Tiere und Natur";
+
+"air_emoji_food" = "Essen und Trinken";
+
+"air_emoji_activities" = "Aktivitäten";
+
+"air_emoji_travel" = "Reisen und Orte";
+
+"air_emoji_objects" = "Objekte";
+
+"air_emoji_symbols" = "Symbole";
+
+"air_emoji_flags" = "Flaggen";
+
+"air_emoji_recent_empty" = "Sie haben noch keine Emojis verwendet.";
+
+"air_emoji_all" = "Alle Emojis";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Mitteilungen bei neuen Nachrichten";

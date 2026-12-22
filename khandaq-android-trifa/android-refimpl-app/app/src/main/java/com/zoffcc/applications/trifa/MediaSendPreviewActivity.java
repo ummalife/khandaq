@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -11,12 +12,16 @@ import android.graphics.drawable.Drawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -43,6 +48,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -88,6 +95,13 @@ public class MediaSendPreviewActivity extends KqActivity
     private TextView captionError;
     /** Counts the album lines asked for: a size read late for an older line is not shown. */
     private int albumLineAsked = 0;
+    /** KHANDAQ (task 35a): no player is open over this screen (softInputStateBeforePlayer). */
+    static final int NO_PLAYER = -1;
+    /**
+     * KHANDAQ (task 35a): the state of the soft input the window had before a video of this screen went to the player,
+     * given back once the window has the focus again; NO_PLAYER while no player is open over it.
+     */
+    private int softInputStateBeforePlayer = NO_PLAYER;
     /**
      * KHANDAQ (0.2.56): Back closes the open emoji panel first; on only while it is open, as Android 16 no
      * longer calls onBackPressed for an app that targets it. Back that leaves sends nothing: the result
@@ -303,6 +317,94 @@ public class MediaSendPreviewActivity extends KqActivity
         catch (Exception e)
         {
             Log.i(TAG, "openAddMore:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * KHANDAQ (task 35a, 22.12.2026): a video of this screen plays in the player of a chat's videos
+     * (MediaViewerActivity, opened by ChatMediaHelper.openVideoViewer as for a message), with no message behind it: no
+     * sender, no date, no Save. This screen stays under it as it was left, so Back finds the caption, the items, Group
+     * and the place in the strip as they were.
+     */
+    static void playVideo(final Context context, final Uri uri)
+    {
+        // A picked item is a content Uri, which the player reads as a chat's file of the storage framework; a file of
+        // the app's own goes by its path.
+        final boolean content = ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
+        String mimeType = null;
+        try
+        {
+            mimeType = context.getContentResolver().getType(uri);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "playVideo:type:EE:" + e.getMessage());
+        }
+        ChatMediaHelper.openVideoViewer(context, content ? uri.toString() : uri.getPath(), -1L, false, content, null,
+                                        mimeType, "", 0L);
+    }
+
+    /**
+     * KHANDAQ (task 35a, 22.12.2026): a video of this screen plays, and the screen has the keyboard back as it was: put
+     * away if it was, up again if the caption was being written. Left to itself, the window showed the keyboard again
+     * on the caption, which keeps the focus under the player (seen on Android 13 after Back from the player, the
+     * keyboard put away before Play).
+     */
+    void play(final Uri uri)
+    {
+        final WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+        final boolean keyboardUp = (insets != null) && insets.isVisible(WindowInsetsCompat.Type.ime());
+        softInputStateBeforePlayer = keyboardForPlayer(getWindow(), keyboardUp, softInputStateBeforePlayer);
+        playVideo(this, uri);
+    }
+
+    /**
+     * KHANDAQ (task 35a): what the window asks of the keyboard when it has the focus back from the player: always
+     * hidden, or always shown on the caption, which has the focus. Only the state changes; how the window makes room
+     * for the keyboard stays.
+     *
+     * @return the state of the soft input the window had before the player, to give back (keyboardBack); the one
+     * given, if a player was asked for already
+     */
+    static int keyboardForPlayer(final Window window, final boolean keyboardUp, final int stateBefore)
+    {
+        final WindowManager.LayoutParams attributes = window.getAttributes();
+        final int before = (stateBefore != NO_PLAYER) ? stateBefore
+                                                      : (attributes.softInputMode
+                                                         & WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE);
+        attributes.softInputMode = (attributes.softInputMode & ~WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE)
+                                   | (keyboardUp ? WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+                                                 : WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        window.setAttributes(attributes);
+        return before;
+    }
+
+    /**
+     * KHANDAQ (task 35a): the window's own state of the soft input back, once it had the focus back with the keyboard
+     * as it was. Not marked as a window gone forward into: it was gone back to, though the attributes it was made with
+     * keep the mark of its start.
+     */
+    static void keyboardBack(final Window window, final int stateBefore)
+    {
+        final WindowManager.LayoutParams attributes = window.getAttributes();
+        attributes.softInputMode = (attributes.softInputMode
+                                    & ~(WindowManager.LayoutParams.SOFT_INPUT_MASK_STATE
+                                        | WindowManager.LayoutParams.SOFT_INPUT_IS_FORWARD_NAVIGATION))
+                                   | stateBefore;
+        window.setAttributes(attributes);
+    }
+
+    @Override
+    public void onWindowFocusChanged(final boolean hasFocus)
+    {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && (softInputStateBeforePlayer != NO_PLAYER))
+        {
+            // The input method has the focus gained right after this call, with the state asked for the return from
+            // the player; the window's own comes back after that.
+            final int before = softInputStateBeforePlayer;
+            softInputStateBeforePlayer = NO_PLAYER;
+            new Handler(Looper.getMainLooper()).post(() -> keyboardBack(getWindow(), before));
         }
     }
 
@@ -1032,10 +1134,10 @@ public class MediaSendPreviewActivity extends KqActivity
 
     private static final class PreviewAdapter extends RecyclerView.Adapter<PreviewAdapter.Holder>
     {
-        private final Context context;
+        private final MediaSendPreviewActivity context;
         private final List<Uri> items;
 
-        PreviewAdapter(final Context context, final List<Uri> items)
+        PreviewAdapter(final MediaSendPreviewActivity context, final List<Uri> items)
         {
             this.context = context;
             this.items = items;
@@ -1066,6 +1168,10 @@ public class MediaSendPreviewActivity extends KqActivity
                 holder.videoIcon.setVisibility(View.VISIBLE);
                 holder.videoFrame.setImageResource(R.drawable.round_loading_animation);
                 bindVideoFrame(context, uri, holder.videoFrame);
+                // KHANDAQ (task 35a): a touch on the frame or on its Play plays the video, the keyboard kept as it is.
+                final View.OnClickListener play = v -> context.play(uri);
+                holder.videoFrame.setOnClickListener(play);
+                holder.videoIcon.setOnClickListener(play);
             }
             else
             {
@@ -1147,6 +1253,8 @@ public class MediaSendPreviewActivity extends KqActivity
                 photoView = itemView.findViewById(R.id.media_preview_photo);
                 videoFrame = itemView.findViewById(R.id.media_preview_video_frame);
                 videoIcon = itemView.findViewById(R.id.media_preview_video_icon);
+                // TalkBack reads "Play video, button"; the frame around it is the same touch for the eye only.
+                AirUi.markAsButton(videoIcon);
             }
         }
     }

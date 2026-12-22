@@ -111,6 +111,11 @@
     <string name="air_privacy_read_receipts">发送已读回执</string>
     <string name="air_privacy_read_receipts_note">关闭后，其他人不会看到你已读他们的消息。</string>
     <string name="air_privacy_typing">显示我正在输入</string>
+    <string name="air_privacy_online_seen">谁可以看到我在线</string>
+    <string name="air_privacy_online_seen_everyone">所有人</string>
+    <string name="air_privacy_online_seen_contacts">我的联系人</string>
+    <string name="air_privacy_online_seen_nobody">没有人</string>
+    <string name="air_privacy_online_seen_note">你的联系人和群成员的 Khandaq 应用不会显示你在线。但你的联系人仍能看到他们的消息何时送达给你，旧版 Khandaq 和其他 Tox 应用也可能仍会显示。这是相互的：你向谁隐藏，就也看不到对方何时在线。</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">跟随系统</string>
     <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->

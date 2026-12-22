@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Sedang online";
 
-"air_section_away" = "Offline";
 
 "air_section_saved" = "Khusus untuk Anda";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "Nama berwarna di grup";
 
 "air_emoji_hidden" = "Emoji disembunyikan";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Terakhir digunakan";
+
+"air_emoji_smileys" = "Smiley dan orang";
+
+"air_emoji_animals" = "Hewan dan alam";
+
+"air_emoji_food" = "Makanan dan minuman";
+
+"air_emoji_activities" = "Aktivitas";
+
+"air_emoji_travel" = "Perjalanan dan tempat";
+
+"air_emoji_objects" = "Objek";
+
+"air_emoji_symbols" = "Simbol";
+
+"air_emoji_flags" = "Bendera";
+
+"air_emoji_recent_empty" = "Anda belum menggunakan emoji.";
+
+"air_emoji_all" = "Semua emoji";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Beri tahu tentang pesan baru";

@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">ፎቶ አስተካክል</string>
     <string name="media_send_edit_failed">ፎቶውን ማስተካከል አልተቻለም</string>
     <string name="media_send_add_more">ፎቶዎችን ወይም ቪዲዮዎችን አክል</string>
+    <string name="media_send_play_video">ቪዲዮውን አጫውት</string>
     <string name="media_viewer_more">ተጨማሪ</string>
     <string name="media_viewer_open_elsewhere">በሌላ መተግበሪያ ክፈት</string>
     <string name="pdf_viewer_page_format">ገጽ %1$d ከ%2$d</string>

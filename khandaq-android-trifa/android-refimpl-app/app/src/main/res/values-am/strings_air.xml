@@ -60,7 +60,6 @@
     <string name="air_filter_requests">ጥያቄዎች</string>
     <string name="air_filter_transit">በመንገድ ላይ</string>
     <string name="air_section_live">አሁን መስመር ላይ</string>
-    <string name="air_section_away">ከመስመር ውጭ</string>
     <string name="air_section_saved">ለእርስዎ ብቻ</string>
     <string name="air_section_messages">መልእክቶች</string>
     <string name="air_request_tag">ገቢ ጥያቄ</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።</string>
     <string name="air_empty_no_online_title">ማንም መስመር ላይ የለም</string>
     <string name="air_empty_no_online_body">እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።</string>
+    <string name="air_empty_presence_hidden_title">ማን መስመር ላይ እንዳለ አያዩም</string>
+    <string name="air_empty_presence_hidden_body">በ«መስመር ላይ መሆኔን ማን ያያል» ውስጥ «ማንም»ን መርጠዋል። ይህ የጋራ ነው፦ እርስዎም ማን መስመር ላይ እንዳለ አያዩም።</string>
+    <string name="air_empty_presence_hidden_open">ቅንብሩን ክፈት</string>
     <string name="air_empty_show_all">ሁሉንም ውይይቶች አሳይ</string>
     <string name="air_request_declined">ጥያቄው ውድቅ ተደርጓል</string>
     <string name="air_undo">ቀልብስ</string>
@@ -126,6 +128,10 @@
         <item quantity="other">ለ%1$d ቀናት ከመስመር ውጭ</item>
     </plurals>
     <string name="air_presence_away_long">ከአንድ ሳምንት በላይ ከመስመር ውጭ</string>
+    <string name="air_seen_recently">በቅርቡ ታይተዋል</string>
+    <string name="air_seen_week">ለመጨረሻ ጊዜ የታዩት በአንድ ሳምንት ውስጥ ነው</string>
+    <string name="air_seen_month">ለመጨረሻ ጊዜ የታዩት በአንድ ወር ውስጥ ነው</string>
+    <string name="air_seen_long_ago">ለመጨረሻ ጊዜ የታዩት ከረጅም ጊዜ በፊት ነው</string>
     <string name="air_path_relay">አስተላላፊ</string>
     <string name="air_day_today">ዛሬ</string>
     <string name="air_day_yesterday">ትላንት</string>

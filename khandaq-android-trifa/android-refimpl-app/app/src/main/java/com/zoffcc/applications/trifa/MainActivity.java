@@ -135,7 +135,6 @@ import android.renderscript.ScriptIntrinsicYuvToRGB;
 import android.renderscript.Type;
 import info.guardianproject.iocipher.FileInputStream;
 import info.guardianproject.iocipher.FileOutputStream;
-import info.guardianproject.iocipher.VirtualFileSystem;
 import info.guardianproject.netcipher.proxy.OrbotHelper;
 import info.guardianproject.netcipher.proxy.StatusCallback;
 
@@ -228,7 +227,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_ID_LENGTH;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONNECTION_STATUS_MANUAL_LOGOUT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PROXY_PUBKEY_FOR_FRIEND;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONTROL_PROXY_MESSAGE_TYPE.CONTROL_PROXY_MESSAGE_TYPE_PUSH_URL_FOR_FRIEND;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.DELETE_SQL_AND_VFS_ON_ERROR;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.FRIEND_AVATAR_FILENAME;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_INIT_PLAY_DELAY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_MIN_AUDIO_BITRATE;
@@ -319,7 +317,6 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_USER_STATUS.TOX_USER_STA
 import static com.zoffcc.applications.trifa.TrifaToxService.TOX_SERVICE_STARTED;
 import static com.zoffcc.applications.trifa.TrifaToxService.is_tox_started;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
-import static com.zoffcc.applications.trifa.TrifaToxService.vfs;
 
 /*
 
@@ -854,6 +851,7 @@ public class MainActivity extends KqActivity
             // thread, which triggered an ANR ("приложение не отвечает") that looked like a crash.
             // onCreate now returns immediately; the rest of startup runs in onCreateContinue() once
             // the database is ready.
+            // KHANDAQ (SYS-03): the file store opens with it, as a person's start (ProfileStore.open).
             new Thread(new Runnable()
             {
                 @Override
@@ -862,7 +860,7 @@ public class MainActivity extends KqActivity
                     final ProfileStore.Opened opened;
                     try
                     {
-                        opened = ProfileStore.open(MainActivity.this, PREF__DB_secrect_key);
+                        opened = ProfileStore.open(MainActivity.this, PREF__DB_secrect_key, true);
                     }
                     catch (Exception e)
                     {
@@ -1271,103 +1269,7 @@ public class MainActivity extends KqActivity
         HelperGeneric.logI(TAG, "loaded:jni-c-toxcore:v" + jnictoxcore_version());
         HelperGeneric.logI(TAG, "loaded:libavutil:v" + libavutil_version());
 
-        if ((!TOX_SERVICE_STARTED) || (vfs == null))
-        {
-            HelperGeneric.logI(TAG, "M:STARTUP:init VFS");
-
-            if (VFS_ENCRYPT)
-            {
-                try
-                {
-                    String dbFile = getDir("vfs", MODE_PRIVATE).getAbsolutePath() + "/" + MAIN_VFS_NAME;
-                    File database_dir = new File(new File(dbFile).getParent());
-                    database_dir.mkdirs();
-                    // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
-                    vfs = VirtualFileSystem.get();
-
-                    try
-                    {
-                        if (!vfs.isMounted())
-                        {
-                            HelperGeneric.logI(TAG, "VFS:mount:[1]:start:" + Thread.currentThread().getId() + ":" +
-                                       Thread.currentThread().getName());
-                            vfs.mount(dbFile, PREF__DB_secrect_key);
-                            HelperGeneric.logI(TAG, "VFS:mount:[1]:end");
-                        }
-                    }
-                    catch (Exception ee)
-                    {
-                        HelperGeneric.logI(TAG, "vfs:EE1:" + ee.getMessage());
-                        ee.printStackTrace();
-                        HelperGeneric.logI(TAG, "VFS:mount:[2]:start:" + Thread.currentThread().getId() + ":" +
-                                   Thread.currentThread().getName());
-                        vfs.mount(dbFile, PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[2]:end");
-                    }
-
-                    // HelperGeneric.logI(TAG, "vfs:open(1)=OK:path=" + dbFile);
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                    HelperGeneric.logI(TAG, "vfs:EE2:" + e.getMessage());
-                    String dbFile = getDir("vfs", MODE_PRIVATE).getAbsolutePath() + "/" + MAIN_VFS_NAME;
-
-                    if (DELETE_SQL_AND_VFS_ON_ERROR)
-                    {
-                        try
-                        {
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
-                            new File(dbFile).delete();
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                            HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
-                        }
-                        catch (Exception e3)
-                        {
-                            e3.printStackTrace();
-                            HelperGeneric.logI(TAG, "vfs:EE3:" + e3.getMessage());
-                        }
-                    }
-
-                    try
-                    {
-                        // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
-                        vfs = VirtualFileSystem.get();
-                        vfs.createNewContainer(dbFile, PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[3]:start:" + Thread.currentThread().getId() + ":" +
-                                   Thread.currentThread().getName());
-                        vfs.mount(PREF__DB_secrect_key);
-                        HelperGeneric.logI(TAG, "VFS:mount:[3]:end");
-                        // HelperGeneric.logI(TAG, "vfs:open(2)=OK:path=" + dbFile);
-                    }
-                    catch (Exception e2)
-                    {
-                        e2.printStackTrace();
-                        HelperGeneric.logI(TAG, "vfs:EE4:" + e2.getMessage());
-                        show_profile_not_opened();
-                        return;
-                    }
-                }
-
-                // HelperGeneric.logI(TAG, "vfs:encrypted:(1)prefix=" + VFS_PREFIX);
-            }
-            else
-            {
-                // VFS not encrypted -------------
-                VFS_PREFIX = getExternalFilesDir(null).getAbsolutePath() + "/vfs/";
-                // HelperGeneric.logI(TAG, "vfs:not_encrypted:(2)prefix=" + VFS_PREFIX);
-                // VFS not encrypted -------------
-            }
-        }
+        // KHANDAQ (SYS-03): the file store opened with the database, off the main thread (ProfileStore.openFiles).
 
         update_main_profile_bar();
 
@@ -3369,9 +3271,10 @@ public class MainActivity extends KqActivity
             // docs/LARGE-FILES.md section 10). Not registered, toxcore dropped it here: an Android sender never
             // answered Download again, from any client, and the entry there said it was not sent again (walk 9).
             last_res = tox_callback_friend_lossless_packet_per_pktid(FileReoffer.PKT_REOFFER);
+            // KHANDAQ (PRS-02): and whether a contact asks not to be shown online (163, OnlineSeenBy).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(OnlineSeenBy.PKT_CONTACT);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 164, 165, 166, 184-191, last_res="
-                                              + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161-166, 184-191, last_res=" + last_res);
         }
         catch (Throwable e)
         {
@@ -6082,6 +5985,10 @@ public class MainActivity extends KqActivity
                     // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): 190/04 first of the packets of the connection, this
                     // phone wakes a route address; what the friend says picks the address it is given (PushRoutes).
                     PushRoutes.friendOnline(friend_number, f.tox_public_key_string);
+                    // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1): and that we ask not to be shown online, or
+                    // no longer do: until it comes, their app shows what it had.
+                    OnlineAskSender.onConnectionChanged(friend_number, f.tox_public_key_string,
+                                                        f.TOX_CONNECTION_real, a_TOX_CONNECTION);
                     // update and save this friends TOX CAPABILITIES
                     long friend_capabilities = tox_friend_get_capabilities(friend_number);
                     // HelperGeneric.logI(TAG, "" + get_friend_name_from_num(friend_number) + " friend_capabilities: " + friend_capabilities + " decoded:" + TOX_CAPABILITY_DECODE_TO_STRING(TOX_CAPABILITY_DECODE(friend_capabilities)) + " " + (1L << 63L));
@@ -6248,6 +6155,9 @@ public class MainActivity extends KqActivity
                 {
                     // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P3): its 10 s to send 190/04 end with the link.
                     PushRoutes.friendOffline(f.tox_public_key_string);
+                    // KHANDAQ (PRS-02): a packet of ours toxcore refused until now goes at their next connection.
+                    OnlineAskSender.onConnectionChanged(friend_number, f.tox_public_key_string,
+                                                        f.TOX_CONNECTION_real, a_TOX_CONNECTION);
                     // HelperGeneric.logI(TAG, "friend_connection_status:friend:" + friend_number + ":went offline");
                     // TODO: stop any active calls to/from this friend
                     try
@@ -6328,6 +6238,9 @@ public class MainActivity extends KqActivity
             }
 
             HelperGeneric.update_friend_connection_status_helper(a_TOX_CONNECTION, f, false);
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rules 2 and 6): while they are connected they alone
+            // decide how the members they stand behind are shown: the groups open now read it again.
+            AirMemberPresence.contactLinkChanged(f.tox_public_key_string);
 
             // update connection status bar color on calling activity
             if (friend_number == tox_friend_by_public_key__wrapper(Callstate.friend_pubkey))
@@ -6685,6 +6598,12 @@ public class MainActivity extends KqActivity
             {
                 // KHANDAQ (29.11.2026): the friend's whole ID, what Copy on them puts (DESIGN-contact-ids.md)
                 ContactIds.onPacket(friend_number, data, length);
+            }
+            else if (data[0] == (byte) OnlineSeenBy.PKT_CONTACT)
+            {
+                // KHANDAQ (PRS-02): the friend asks not to be shown online, or no longer does
+                // (docs/DESIGN-online-badge.md 12.1)
+                OnlineAsks.onPacket(friend_number, data, length);
             }
             else if (data[0] == (byte) AutoDelete.PKT_TIMER)
             {
@@ -9167,6 +9086,9 @@ public class MainActivity extends KqActivity
         {
             return;
         }
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2, rule 2): before anything else of the join: until it comes,
+        // the member's app shows us online.
+        OnlineAskSender.memberJoined(group_number, peer_id);
         HelperGeneric.logI(TAG, "group_peer_join_cb:group_number=" + group_number + " peer_id=" + peer_id
                 + " id=" + tox_group_by_groupnum__wrapper(group_number));
 
@@ -9185,10 +9107,15 @@ public class MainActivity extends KqActivity
         {
             peer_role = ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
         }
+        // KHANDAQ (PRS-02): asked before the join is written: the row of the member tells whether they were known here.
+        final boolean tells_presence = HelperGroup.join_tells_presence(temp_group_identifier, group_peer_pubkey);
         update_group_messages_peer_role(temp_group_identifier, group_peer_pubkey, peer_role);
         HelperGroup.record_group_peer_on_join(group_number, temp_group_identifier, peer_id, group_peer_pubkey, peer_role);
         HelperGroup.on_group_members_changed(temp_group_identifier);
-        HelperGroup.notify_group_peer_joined(group_number, peer_id);
+        if (!tells_presence)
+        {
+            HelperGroup.notify_group_peer_joined(group_number, peer_id);
+        }
         // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
         NewMemberHistorySetting.onPeerJoined(group_number, peer_id);
         NewMemberHistoryClient.onPeersChanged(group_number);
@@ -9546,6 +9473,14 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2, rule 5): a member asks not to be shown online, or no
+        // longer
+        // does. Before the mute check: a member muted or hidden here stays in the member list with their presence.
+        if (OnlineAsks.onMemberPacket(group_number, peer_id, data, length))
+        {
+            return;
+        }
+
         // KHANDAQ (inbox #137): the founder's setting History for new members, said to the whole group (02 66).
         if (NewMemberHistory.is(data, length, NewMemberHistory.PKT_SETTING))
         {
@@ -9781,6 +9716,13 @@ public class MainActivity extends KqActivity
         }
         catch(Exception e)
         {
+        }
+
+        // KHANDAQ (PRS-02): what the member asks of who sees them online, as toxcore says we joined to them, or they to
+        // us: it may come before that. Before the mute check, as above.
+        if (OnlineAsks.onMemberPacket(group_number, peer_id, data, length))
+        {
+            return;
         }
 
         // KHANDAQ (docs/GROUP-PHOTO.md): the group's photo, 02 6A to 02 6C, before the mute check (rule 14), and
@@ -10087,6 +10029,20 @@ public class MainActivity extends KqActivity
         {
             e.printStackTrace();
         }
+    }
+
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): Settings on Privacy, where "Who sees that I'm online" stands:
+     * the button of the empty filter Online while Nobody is chosen there.
+     */
+    void openPrivacySettings()
+    {
+        if (settingsFragment != null)
+        {
+            // Before the switch, which takes the title and the up arrow of the bar from the open section.
+            settingsFragment.openSection(SettingsSection.PRIVACY);
+        }
+        switchMainTab(R.id.bottom_nav_settings);
     }
 
     void exit_application_from_menu()

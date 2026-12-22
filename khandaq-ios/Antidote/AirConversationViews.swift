@@ -2080,45 +2080,40 @@ final class AirJumpButton: UIControl {
 // MARK: - Select
 
 /// KHANDAQ (redesign v2, C03, client only: no mockup; the registry's ios-C03 Select): the bar of the messages picked in a
-/// person's chat, in the place of the field. It stands as the composer it covers does: on the surface with a hairline
-/// of line over it. Forward and Delete have the glyphs of the message menu (ChatReactionPopup.sharedGlyph, Android's
-/// toolbar_message_activity), Forward in ink and Delete in danger as the menu has them, and between them the count of
-/// the messages picked in the words of the list's Select (air_selected_format), as Android's action mode counts them.
+/// chat, in the place of the field. It stands as the composer it covers does: on the surface with a hairline of line
+/// over it. Forward, Copy and Delete have the glyphs of the message menu (ChatReactionPopup.sharedGlyph, Android's
+/// chat_select_bar), Forward and Copy in ink and Delete in danger as the menu has them, and between them the count of
+/// the messages picked in the words of the list's Select (air_selected_format), as Android's bar counts them.
 /// Its buttons stand on the bar itself, without the glass plates iOS 26 gives the items of a bar, as the header's do
-/// (KhandaqNavigationBar). KHANDAQ (redesign v2, C06-group Select): a group's bar is the same, with Copy of the texts
-/// picked after Forward (the group's Select kept it; Android's action mode has it too).
+/// (KhandaqNavigationBar). KHANDAQ (21.12.2026): the bar is the same in a chat with a person and in a group, as on
+/// Android; a person's had no Copy (ChatSelectCopy says what it takes).
 final class ChatSelectBar: UIToolbar {
     let forwardItem: UIBarButtonItem
     let deleteItem: UIBarButtonItem
-    /// Copy, after Forward: a group's bar has it, a person's has not. A button of a target's size in its item, so that
-    /// the blank of balanceItem is as wide.
-    let copyButton: UIButton?
-    let copyItem: UIBarButtonItem?
+    /// Copy, after Forward. A button of a target's size in its item, so that the blank of balanceItem is as wide.
+    let copyButton = UIButton(type: .system)
+    let copyItem: UIBarButtonItem
     /// At the end edge, before Delete, as wide as Copy and drawing nothing, so the count stands in the middle of the
-    /// bar as it does in a person's chat: a plain view, no button, which VoiceOver passes by. Nil without Copy.
-    let balanceItem: UIBarButtonItem?
+    /// bar: a plain view, no button, which VoiceOver passes by.
+    let balanceItem: UIBarButtonItem
     let countLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 1)
     private let countItem: UIBarButtonItem
     /// Which way Forward points (pointForward): right to left or not.
     private var forwardPointsRightToLeft: Bool
 
     /// `identifiers` begins the identifiers of the bar's parts: "chat.select" in a person's chat, "group.select" in a
-    /// group, as before.
-    init(target: AnyObject, forward: Selector, delete: Selector, copy: Selector? = nil,
-         identifiers: String = "chat.select") {
+    /// group.
+    init(target: AnyObject, forward: Selector, copy: Selector, delete: Selector, identifiers: String) {
         // Pointing the way the app's language reads until the bar points it its own way (pointForward).
         forwardPointsRightToLeft = AppLanguage.isRightToLeft(AppLanguage.inEffect)
         forwardItem = UIBarButtonItem(image: ChatSelectBar.forwardGlyph(rightToLeft: forwardPointsRightToLeft),
                                       style: .plain, target: target, action: forward)
         deleteItem = UIBarButtonItem(image: ChatSelectBar.glyph("trash"), style: .plain, target: target, action: delete)
-        copyButton = copy.map { action in
-            let button = UIButton(type: .system)
-            button.setImage(ChatSelectBar.glyph("doc.on.doc"), for: .normal)
-            button.addTarget(target, action: action, for: .touchUpInside)
-            return button
-        }
-        copyItem = copyButton.map { UIBarButtonItem(customView: ChatSelectBar.sized($0)) }
-        balanceItem = copyButton == nil ? nil : UIBarButtonItem(customView: ChatSelectBar.sized(UIView()))
+        copyButton.setImage(ChatSelectBar.glyph("doc.on.doc"), for: .normal)
+        copyButton.addTarget(target, action: copy, for: .touchUpInside)
+        copyItem = UIBarButtonItem(customView: ChatSelectBar.sized(copyButton))
+        let blank = UIView()
+        balanceItem = UIBarButtonItem(customView: ChatSelectBar.sized(blank))
         countItem = UIBarButtonItem(customView: countLabel)
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
 
@@ -2130,17 +2125,17 @@ final class ChatSelectBar: UIToolbar {
         deleteItem.accessibilityLabel = String(localized: "alert_delete")
         deleteItem.accessibilityIdentifier = identifiers + ".delete"
         deleteItem.tintColor = KQColor.danger
-        copyButton?.accessibilityLabel = String(localized: "group_messages_copy_action")
-        copyButton?.accessibilityIdentifier = identifiers + ".copy"
-        copyButton?.tintColor = KQColor.ink
-        balanceItem?.customView?.isAccessibilityElement = false
-        balanceItem?.customView?.isUserInteractionEnabled = false
+        copyButton.accessibilityLabel = String(localized: "group_messages_copy_action")
+        copyButton.accessibilityIdentifier = identifiers + ".copy"
+        copyButton.tintColor = KQColor.ink
+        blank.isAccessibilityElement = false
+        blank.isUserInteractionEnabled = false
         countLabel.translatesAutoresizingMaskIntoConstraints = false
         countLabel.textAlignment = .center
         countLabel.accessibilityIdentifier = identifiers + ".count"
         countLabel.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitUpdatesFrequently
-        let start = [forwardItem] + [copyItem].compactMap { $0 }
-        let end = [balanceItem].compactMap { $0 } + [deleteItem]
+        let start = [forwardItem, copyItem]
+        let end = [balanceItem, deleteItem]
         if #available(iOS 26.0, *) {
             for item in start + [countItem] + end {
                 item.hidesSharedBackground = true
@@ -2180,15 +2175,15 @@ final class ChatSelectBar: UIToolbar {
     /// The view the bar's ground is drawn by.
     static let groundIdentifier = "chat.select.ground"
 
-    /// How many messages are picked: the count says it, and Forward and Delete wait for one.
+    /// How many messages are picked: the count says it, and Forward, Copy and Delete wait for one.
     private(set) var count = 0
 
     func setCount(_ count: Int) {
         self.count = count
         countLabel.text = count > 0 ? String(localized: "air_selected_format", count) : nil
         forwardItem.isEnabled = count > 0
+        copyButton.isEnabled = count > 0
         deleteItem.isEnabled = count > 0
-        copyButton?.isEnabled = count > 0
     }
 
     /// `view` the size of a target (44), the custom view of an item: Copy and the blank that balances it are as wide.

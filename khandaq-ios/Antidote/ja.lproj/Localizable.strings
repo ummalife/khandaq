@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "現在オンライン";
 
-"air_section_away" = "オフライン";
 
 "air_section_saved" = "自分用";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "グループで名前を色分け";
 
 "air_emoji_hidden" = "絵文字は非表示です";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "最近使った項目";
+
+"air_emoji_smileys" = "スマイリーと人々";
+
+"air_emoji_animals" = "動物と自然";
+
+"air_emoji_food" = "食べ物と飲み物";
+
+"air_emoji_activities" = "アクティビティ";
+
+"air_emoji_travel" = "旅行と場所";
+
+"air_emoji_objects" = "物";
+
+"air_emoji_symbols" = "記号";
+
+"air_emoji_flags" = "旗";
+
+"air_emoji_recent_empty" = "まだ絵文字を使っていません。";
+
+"air_emoji_all" = "すべての絵文字";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "新しいメッセージを通知";

@@ -87,10 +87,11 @@ public class OnlineDotListsTest
         for (final AirPresence.Tile tile : AirPresence.Tile.values())
         {
             final boolean someone = tile == AirPresence.Tile.PERSON || tile == AirPresence.Tile.MEMBER;
-            assertEquals(tile.name(), someone, AirPresence.dot(tile, true, true));
-            assertFalse(tile + " offline", AirPresence.dot(tile, false, true));
-            assertFalse(tile + " with our node offline", AirPresence.dot(tile, true, false));
-            assertFalse(tile.name(), AirPresence.dot(tile, false, false));
+            assertEquals(tile.name(), someone, AirPresence.dot(tile, true, true, false));
+            assertFalse(tile + " offline", AirPresence.dot(tile, false, true, false));
+            assertFalse(tile + " with our node offline", AirPresence.dot(tile, true, false, false));
+            assertFalse(tile.name(), AirPresence.dot(tile, false, false, false));
+            assertFalse(tile + " approximate", AirPresence.dot(tile, true, true, true));
         }
     }
 
@@ -112,15 +113,15 @@ public class OnlineDotListsTest
     {
         final AirContactReach unread = AirContactReach.unread(NetworkState.DIRECT);
         assertNull(unread.of(AMINA));
-        assertTrue(unread.online(AMINA, true));
-        assertFalse(unread.online(AMINA, false));
+        assertEquals(Reach.DIRECT, unread.now(AMINA, Reach.DIRECT));
+        assertEquals(Reach.away(500), unread.now(AMINA, Reach.away(500)));
         assertEquals(Reach.DIRECT, unread.shown(entry(AMINA, EntryKind.DIRECT, Reach.DIRECT)).reach);
 
         final AirContactReach read = online(NetworkState.DIRECT, AMINA);
-        assertTrue("whatever it was opened with", read.online(AMINA, false));
-        assertTrue("by the key in any case", read.online(AMINA.toLowerCase(Locale.ROOT), false));
-        assertFalse("a contact removed since", read.online(BILAL, true));
-        assertFalse(read.online(null, true));
+        assertEquals("whatever it was opened with", Reach.DIRECT, read.now(AMINA, Reach.away(500)));
+        assertEquals("by the key in any case", Reach.DIRECT, read.now(AMINA.toLowerCase(Locale.ROOT), Reach.away(5)));
+        assertEquals("a contact removed since", Reach.AWAY_LONG_AGO, read.now(BILAL, Reach.DIRECT));
+        assertEquals(Reach.AWAY_LONG_AGO, read.now(null, Reach.DIRECT));
         assertEquals(Reach.DIRECT, read.shown(entry(AMINA, EntryKind.DIRECT, Reach.away(500))).reach);
         assertEquals(Reach.AWAY_LONG_AGO, read.shown(entry(BILAL, EntryKind.DIRECT, Reach.DIRECT)).reach);
         // A group is no contact: its count stays while our node is online.
@@ -136,7 +137,7 @@ public class OnlineDotListsTest
             for (final AirContactReach now : new AirContactReach[]{AirContactReach.unread(own), online(own, AMINA)})
             {
                 assertFalse(own.name(), now.known());
-                assertFalse(own.name(), now.online(AMINA, true));
+                assertFalse(own.name(), now.now(AMINA, Reach.DIRECT).showsOnline());
                 assertFalse(own.name(), now.shown(entry(AMINA, EntryKind.DIRECT, Reach.DIRECT)).presenceDot());
                 assertEquals(own.name(), Reach.OWN_NODE, now.shown(group("ab", Reach.group(3))).reach);
             }
@@ -167,8 +168,12 @@ public class OnlineDotListsTest
 
     // ---- the cost: the chat list and Contacts ----
 
+    /**
+     * KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): the list operations a change of
+     * presence costs in All. Until 22.12.2026 Bilal's row moved over to Online now, and the two headings counted again.
+     */
     @Test
-    public void in_the_chat_list_one_person_coming_online_draws_one_row_beside_the_two_headings()
+    public void in_the_chat_list_one_person_coming_online_draws_one_row_and_moves_none()
     {
         // Amina is online; Bilal comes online; Carim and five more were last seen a second longer ago than before.
         final List<Entry> before = new ArrayList<>(Arrays.asList(
@@ -183,18 +188,146 @@ public class OnlineDotListsTest
             before.add(entry(key, EntryKind.DIRECT, Reach.away(610 + i), i));
             after.add(entry(key, EntryKind.DIRECT, Reach.away(611 + i), i));
         }
+        assertEquals(ids(chatRows(before)), ids(chatRows(after)));
         final Changes changes = new Changes(chatRows(before));
         DiffUtil.calculateDiff(diff(chatRows(before), chatRows(after))).dispatchUpdatesTo(changes);
         assertEquals("nobody came or went", 0, changes.cameOrWent);
+        assertEquals("no row moves", 0, changes.moves);
         assertEquals(Collections.singletonList(AirRepository.FRIEND_PREFIX + BILAL), changes.rows());
-        assertEquals("Online now and Offline count their rows", 2, changes.headings());
-        assertTrue("Bilal goes over to Online now", changes.moves >= 1);
+        assertEquals("the heading of Chats counts the same rows", 0, changes.headings());
+        // And going away again: the same one row, nothing else.
+        final Changes back = new Changes(chatRows(after));
+        DiffUtil.calculateDiff(diff(chatRows(after), chatRows(before))).dispatchUpdatesTo(back);
+        assertEquals(Collections.singletonList(AirRepository.FRIEND_PREFIX + BILAL), back.rows());
+        assertEquals(0, back.moves + back.cameOrWent + back.headings());
 
         // The same read again: nothing is drawn.
         final Changes none = new Changes(chatRows(after));
         DiffUtil.calculateDiff(diff(chatRows(after), chatRows(new ArrayList<>(after)))).dispatchUpdatesTo(none);
         assertEquals(Collections.emptyList(), none.drawn);
         assertEquals(0, none.moves + none.cameOrWent);
+    }
+
+    /**
+     * KHANDAQ (PRS-03, the owner's task 36): our own node coming online, the contacts' dots shown together
+     * (AirPresenceSettling): the rows whose tile takes the dot are drawn again where they stand; no row moves, none
+     * comes or goes, and the heading stays. Our node going off again is the same in reverse.
+     */
+    @Test
+    public void our_node_coming_online_draws_the_dots_in_place_and_moves_no_row()
+    {
+        final List<Entry> seen = Arrays.asList(entry(AMINA, EntryKind.DIRECT, Reach.DIRECT, 9L),
+                                               entry(BILAL, EntryKind.DIRECT, Reach.away(400), 8L),
+                                               entry(CARIM, EntryKind.CONTACT, Reach.RELAY, 0L),
+                                               group("ab", Reach.group(3)), saved());
+        final List<Entry> before = new ArrayList<>();
+        final List<Entry> after = new ArrayList<>();
+        for (final Entry entry : seen)
+        {
+            before.add(entry.known(NetworkState.CONNECTING));
+            after.add(entry.known(NetworkState.DIRECT));
+        }
+        final List<Row> held = AirModel.ListBuilder.build(before, Collections.emptyList(), Collections.emptyList(),
+                                                          AirModel.Filter.ALL, "", NetworkState.CONNECTING).rows;
+        final List<Row> shown = AirModel.ListBuilder.build(after, Collections.emptyList(), Collections.emptyList(),
+                                                           AirModel.Filter.ALL, "", NetworkState.DIRECT).rows;
+        assertEquals(ids(held), ids(shown));
+        final Changes changes = new Changes(held);
+        DiffUtil.calculateDiff(diff(held, shown)).dispatchUpdatesTo(changes);
+        assertEquals(0, changes.moves + changes.cameOrWent + changes.headings());
+        assertTrue(changes.rows().containsAll(Arrays.asList(AirRepository.FRIEND_PREFIX + AMINA,
+                                                            AirRepository.FRIEND_PREFIX + CARIM)));
+        assertFalse("Saved Messages says nothing of presence", changes.drawn.contains(AirRepository.SAVED_ID));
+        final Changes off = new Changes(shown);
+        DiffUtil.calculateDiff(diff(shown, held)).dispatchUpdatesTo(off);
+        assertEquals(0, off.moves + off.cameOrWent + off.headings());
+    }
+
+    /**
+     * KHANDAQ (PRS-03, the owner's task 36): 200 rounds of people, members of groups and our own node coming and
+     * going at random, a few at a time, in All and in Favorites. No round moves a row, inserts or deletes one, or draws
+     * a heading again; it draws only the rows whose presence changed.
+     */
+    @Test
+    public void in_all_and_favorites_no_change_of_presence_moves_a_row()
+    {
+        final java.util.Random random = new java.util.Random(36L);
+        final Reach[] people = {Reach.DIRECT, Reach.RELAY, Reach.away(90), Reach.away(4_000), Reach.AWAY_LONG_AGO,
+                                Reach.CONNECTING, Reach.PENDING};
+        final List<Entry> seen = new ArrayList<>();
+        for (int i = 0; i < 14; i++)
+        {
+            final String key = String.format(Locale.ROOT, "%064X", 0x100 + i);
+            seen.add(new Entry(AirRepository.FRIEND_PREFIX + key, i % 5 == 4 ? EntryKind.CONTACT : EntryKind.DIRECT,
+                               "Person " + i, people[random.nextInt(people.length)], "", PreviewStyle.MESSAGE, null, "",
+                               random.nextInt(4), 0, 0, i % 3 == 0, null, AirModel.Tone.index(key)));
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            seen.add(new Entry(AirRepository.GROUP_PREFIX + "g" + i, EntryKind.GROUP, "Group " + i,
+                               Reach.group(random.nextInt(3)), "", PreviewStyle.MESSAGE, null, "", random.nextInt(4), 0,
+                               0, i == 1, null, AirModel.Tone.index("g" + i)));
+        }
+        seen.add(saved());
+        NetworkState own = NetworkState.DIRECT;
+        for (int round = 0; round < 200; round++)
+        {
+            final List<Entry> next = new ArrayList<>(seen);
+            final Set<String> changed = new HashSet<>();
+            for (int n = 1 + random.nextInt(3); n > 0; n--)
+            {
+                final int i = random.nextInt(next.size() - 1);
+                final Entry was = next.get(i);
+                final Reach reach = was.kind == EntryKind.GROUP ? Reach.group(random.nextInt(4))
+                                                                : people[random.nextInt(people.length)];
+                next.set(i, new Entry(was.id, was.kind, was.title, reach, "", PreviewStyle.MESSAGE, null, "",
+                                      was.activity, 0, 0, was.isFavorite, null, was.tone));
+                changed.add(was.id);
+            }
+            final NetworkState ownNext = random.nextInt(10) == 0 ? (own.isOnline() ? NetworkState.CONNECTING
+                                                                                    : NetworkState.RELAY) : own;
+            for (final AirModel.Filter filter : Arrays.asList(AirModel.Filter.ALL, AirModel.Filter.FAVORITES))
+            {
+                final List<Row> before = rows(seen, own, filter);
+                final List<Row> after = rows(next, ownNext, filter);
+                final String where = "round " + round + ", " + filter;
+                assertEquals(where, ids(before), ids(after));
+                final Changes changes = new Changes(before);
+                DiffUtil.calculateDiff(diff(before, after)).dispatchUpdatesTo(changes);
+                assertEquals(where, 0, changes.moves + changes.cameOrWent + changes.headings());
+                if (ownNext == own)
+                {
+                    for (final String id : changes.rows())
+                    {
+                        assertTrue(where + ": " + id, changed.contains(id));
+                    }
+                }
+            }
+            seen.clear();
+            seen.addAll(next);
+            own = ownNext;
+        }
+    }
+
+    private static List<Row> rows(final List<Entry> entries, final NetworkState own, final AirModel.Filter filter)
+    {
+        final List<Entry> known = new ArrayList<>();
+        for (final Entry entry : entries)
+        {
+            known.add(entry.known(own));
+        }
+        return AirModel.ListBuilder.build(known, Collections.emptyList(), Collections.emptyList(), filter, "",
+                                          own).rows;
+    }
+
+    private static List<String> ids(final List<Row> rows)
+    {
+        final List<String> ids = new ArrayList<>();
+        for (final Row row : rows)
+        {
+            ids.add(row.id());
+        }
+        return ids;
     }
 
     @Test
@@ -406,9 +539,10 @@ public class OnlineDotListsTest
     {
         final Set<String> chosen = new HashSet<>();
         final List<AirInviteRow> rows = new ArrayList<>();
-        for (final InviteCandidate contact : Arrays.asList(new InviteCandidate(1, AMINA, "Amina", true, false),
-                                                           new InviteCandidate(2, BILAL, "Bilal", false, false),
-                                                           new InviteCandidate(3, CARIM, "Carim", true, true)))
+        for (final InviteCandidate contact :
+                Arrays.asList(new InviteCandidate(1, AMINA, "Amina", Reach.DIRECT, false),
+                              new InviteCandidate(2, BILAL, "Bilal", Reach.AWAY_LONG_AGO, false),
+                              new InviteCandidate(3, CARIM, "Carim", Reach.RELAY, true)))
         {
             rows.add(new AirInviteRow(context, contact, chosen, () -> {
             }));

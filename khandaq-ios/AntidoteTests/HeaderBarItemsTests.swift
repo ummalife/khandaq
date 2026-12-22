@@ -419,7 +419,8 @@ final class HeaderBarItemsTests: XCTestCase {
         }
         let ways = try [false, true].map { rightToLeft -> UIImage in
             let bar = ChatSelectBar(target: self, forward: #selector(UIView.layoutIfNeeded),
-                                    delete: #selector(UIView.layoutIfNeeded))
+                                    copy: #selector(UIView.layoutIfNeeded), delete: #selector(UIView.layoutIfNeeded),
+                                    identifiers: "chat.select")
             bar.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
             bar.setNeedsLayout()
             bar.layoutIfNeeded()

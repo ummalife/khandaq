@@ -86,10 +86,10 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(plates(style: .light, rightToLeft: true), identifier: "arabic")
     }
 
-    /// KHANDAQ (redesign v2, C03 Select, client only: no mockup): the bar of the messages picked in a person's chat in the
-    /// field's place, as the conversation lays it over the composer: Forward and Delete with the glyphs of the message
-    /// menu, Delete in danger, the count of the picked between them, on the surface with a hairline over it; two picked,
-    /// then many; light, dark and right to left.
+    /// KHANDAQ (redesign v2, C03 Select, client only: no mockup): the bar of the messages picked, in a chat with a person
+    /// and in a group, in the field's place, as the conversation lays it over the composer: Forward, Copy and Delete with
+    /// the glyphs of the message menu, Delete in danger, the count of the picked in the middle, on the surface with a
+    /// hairline over it; two picked, then many; light, dark and right to left.
     func testTheSelectBar() {
         FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: false), identifier: "light")
         FBSnapshotVerifyView(selectBars(style: .dark, rightToLeft: false), identifier: "dark")
@@ -109,29 +109,6 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
         Bundle.setLanguageBundle(arabic)
         FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true), identifier: "arabic")
-    }
-
-    /// KHANDAQ (redesign v2, C06-group Select, client only: no mockup): a group's bar, a person's with Copy after
-    /// Forward and the count still in the middle of the bar; light, dark and right to left.
-    func testTheSelectBarOfAGroup() {
-        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: false, group: true), identifier: "light")
-        FBSnapshotVerifyView(selectBars(style: .dark, rightToLeft: false, group: true), identifier: "dark")
-        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true, group: true), identifier: "right-to-left")
-    }
-
-    /// The same in Arabic: its words and its digits.
-    func testTheSelectBarOfAGroupInArabic() {
-        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
-            XCTFail("the app has no ar.lproj")
-            return
-        }
-        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
-        defer {
-            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
-        }
-        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
-        Bundle.setLanguageBundle(arabic)
-        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true, group: true), identifier: "arabic")
     }
 
     /// Each mode of the plate: what it names, what VoiceOver hears, Cancel sending only for an edit in transit, which
@@ -224,7 +201,7 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     /// Two bars of Select one under the other in a window of a phone's width, each over a composer as the conversation
     /// lays it (edge to edge with the field), on the log's ground: two messages picked, then 128. The bars stand in the
     /// view of a screen, as in a conversation, whose margins keep their buttons off the edges.
-    private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool, group: Bool = false) -> UIView {
+    private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
         // Each view comes into the window turned the way of the picture, as the app's appearance proxy turns it while
         // the app's language runs against the phone's. With no direction given, as in a run where no test before had
         // picked a language, Delete and Forward stood 8 points from the edges right to left instead of 19 (window
@@ -247,9 +224,8 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
             input.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(input)
             let bar = ChatSelectBar(target: selectTarget, forward: #selector(SelectBarTarget.forward),
-                                    delete: #selector(SelectBarTarget.delete),
-                                    copy: group ? #selector(SelectBarTarget.copyPicked) : nil,
-                                    identifiers: group ? "group.select" : "chat.select")
+                                    copy: #selector(SelectBarTarget.copyPicked), delete: #selector(SelectBarTarget.delete),
+                                    identifiers: "chat.select")
             bar.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(bar)
             NSLayoutConstraint.activate([

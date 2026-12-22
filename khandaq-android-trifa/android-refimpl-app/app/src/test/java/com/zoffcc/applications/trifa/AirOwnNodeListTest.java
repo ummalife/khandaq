@@ -60,9 +60,15 @@ public class AirOwnNodeListTest
         final String repository = read(JAVA + "AirRepository.java");
         final String build = between(repository, "private static Data build(final Context context, final long now)",
                                      "return new Data(entries, requests, network,");
-        final int network = build.indexOf("final AirModel.NetworkState network = AirModel.NetworkState.from(");
+        // KHANDAQ (PRS-03, the owner's task 36): read once, as the list shows it: held in the first seconds after it
+        // came online, until the contacts' reports settle (AirPresenceSettling, AirPresenceSettlingTest).
+        final int network = build.indexOf("final AirModel.NetworkState network = OWN_NODE_SHOWN.ownNode(");
         assertTrue(network > 0);
         assertEquals(build.indexOf("AirModel.NetworkState.from("), build.lastIndexOf("AirModel.NetworkState.from("));
+        assertTrue(build.indexOf("AirModel.NetworkState.from(") > network);
+        assertTrue(build.indexOf("settleLaterOnWorker();") > build.indexOf("AirModel.NetworkState.from("));
+        // The log says what the list shows of presence, from the rows as they go to the screen.
+        assertTrue(build.trim().endsWith("logPresence(network, entries);"));
         final String load = between(build, "pinEntries(context, entries, sources);", "AirRequestStore.forget(");
         assertTrue(load.contains("entries.set(i, entries.get(i).known(network));"));
         // KHANDAQ (NET-01): a person's row takes it before its mark and its count in transit are made.
@@ -80,7 +86,9 @@ public class AirOwnNodeListTest
         assertTrue(repository.contains("return new Data(entries, requests, network, name,"));
 
         final String fragment = read(JAVA + "AirFragment.java");
-        assertTrue(fragment.contains("filter, needle, current.network);"));
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): and the setting it was read with.
+        assertTrue(fragment.contains("filter, needle, current.network,"));
+        assertTrue(fragment.replaceAll("\\s+", "").contains("filter,needle,current.network,current.seenBy);"));
 
         final String adapter = read(JAVA + "AirAdapter.java");
         final String headings = between(adapter, "private int sectionTitle(", "final class RequestHolder");

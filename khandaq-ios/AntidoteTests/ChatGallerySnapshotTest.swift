@@ -49,6 +49,16 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
         verifyOrFail(tab: .files, style: .dark, identifier: "files-dark")
     }
 
+    /// KHANDAQ (redesign v2, C05): the newest day as the kit's mosaic (.mm-large-grid): its first tile over two columns
+    /// and two rows, two beside it, one and a wide one under them; the day before it the plain grid; from the right in
+    /// Arabic.
+    func testTheNewestDayAsAMosaic() {
+        verifyOrFail(tab: .media, style: .light, identifier: "light", mosaic: true)
+        verifyOrFail(tab: .media, style: .dark, identifier: "dark", mosaic: true)
+        AppLanguage.set("ar")
+        verifyOrFail(tab: .media, style: .light, identifier: "arabic", mosaic: true)
+    }
+
     /// The words, the digits and the direction of an Arabic session: the grid and the rows from the right.
     func testInArabic() {
         AppLanguage.set("ar")
@@ -56,10 +66,10 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
         verifyOrFail(tab: .files, style: .light, identifier: "arabic-files")
     }
 
-    private func verifyOrFail(tab: ChatGallery.Tab, style: UIUserInterfaceStyle, identifier: String,
+    private func verifyOrFail(tab: ChatGallery.Tab, style: UIUserInterfaceStyle, identifier: String, mosaic: Bool = false,
                               testFile: StaticString = #filePath, line: UInt = #line) {
         do {
-            try verify(tab: tab, style: style, identifier: identifier, testFile: testFile, line: line)
+            try verify(tab: tab, style: style, identifier: identifier, mosaic: mosaic, testFile: testFile, line: line)
         }
         catch {
             XCTFail("\(error)", file: testFile, line: line)
@@ -68,13 +78,13 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
 
     // MARK: - The chat
 
-    private func verify(tab: ChatGallery.Tab, style: UIUserInterfaceStyle, identifier: String,
+    private func verify(tab: ChatGallery.Tab, style: UIUserInterfaceStyle, identifier: String, mosaic: Bool,
                         testFile: StaticString = #filePath, line: UInt = #line) throws {
         let (objects, realm, amina, chat) = try profile()
         let day = 86_400.0
         let now = start + 2 * day
         realm.beginWriteTransaction()
-        let messages: [OCTMessageAbstract] = [
+        let messages: [OCTMessageAbstract] = try mosaic ? days(in: chat, from: amina, now: now) : [
             // The day before yesterday: one photo, and a file that stopped.
             try file(in: chat, from: amina, name: "dunes.png", path: try picture("dunes.png", hue: 0.08), at: start),
             try file(in: chat, from: amina, name: "notes.zip", path: nil, at: start + 120, type: .canceled, size: 4_200_000),
@@ -142,6 +152,24 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(navigation.view, identifier: identifier, file: testFile, line: line)
         window.isHidden = true
         self.window = nil
+    }
+
+    /// Five of today, the newest first a photo of the shore, a video offered beside it, and three of yesterday, as the
+    /// kit's Attachments has them.
+    private func days(in chat: OCTChat, from amina: OCTFriend, now: TimeInterval) throws -> [OCTMessageAbstract] {
+        let yesterday = try [("harbour.png", 0.55), ("market.png", 0.95), ("garden.png", 0.3)].enumerated().map { index, photo in
+            try file(in: chat, from: amina, name: photo.0, path: try picture(photo.0, hue: CGFloat(photo.1)),
+                     at: now - 86_400 + TimeInterval(index * 60))
+        }
+        let today = [
+            try file(in: chat, from: amina, name: "dunes.png", path: try picture("dunes.png", hue: 0.08), at: now - 3000),
+            try file(in: chat, from: nil, name: "peaks.png", path: try picture("peaks.png", hue: 0.62), at: now - 2400),
+            try file(in: chat, from: amina, name: "walk.mp4", path: nil, at: now - 1800, type: .waitingConfirmation,
+                     size: 18_000_000),
+            try file(in: chat, from: amina, name: "field.png", path: try picture("field.png", hue: 0.22), at: now - 1200),
+            try file(in: chat, from: amina, name: "shore.png", path: try picture("shore.png", hue: 0.48), at: now - 600),
+        ]
+        return yesterday + today
     }
 
     private func folder() throws -> URL {

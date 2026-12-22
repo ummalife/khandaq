@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Daxwaz</string>
     <string name="air_filter_transit">Di rê de</string>
     <string name="air_section_live">Niha serhêl</string>
-    <string name="air_section_away">Ne serhêl</string>
     <string name="air_section_saved">Tenê ji bo we</string>
     <string name="air_section_messages">Peyam</string>
     <string name="air_request_tag">Daxwaza hatî</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">Sohbetekê di menûya wê de nîşan bikin û ew ê li vir be.</string>
     <string name="air_empty_no_online_title">Kes serhêl tune</string>
     <string name="air_empty_no_online_body">Têkilî dema ku serhêl in li vir xuya dibin.</string>
+    <string name="air_empty_presence_hidden_title">Hûn nabînin kî serhêl e</string>
+    <string name="air_empty_presence_hidden_body">Di «Kî dibîne ku ez serhêl im» de we «Tu kes» hilbijartiye. Ev dualî ye: hûn jî nabînin kî serhêl e.</string>
+    <string name="air_empty_presence_hidden_open">Mîhengê vekin</string>
     <string name="air_empty_show_all">Hemû sohbetan nîşan bidin</string>
     <string name="air_request_declined">Daxwaz hate redkirin</string>
     <string name="air_undo">Vegerînin</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d roj e ne serhêl e</item>
     </plurals>
     <string name="air_presence_away_long">zêdetirî hefteyekê ye ne serhêl e</string>
+    <string name="air_seen_recently">demeke nêzîk serhêl bû</string>
+    <string name="air_seen_week">di hefteya dawî de serhêl bû</string>
+    <string name="air_seen_month">di meha dawî de serhêl bû</string>
+    <string name="air_seen_long_ago">demeke dirêj berê serhêl bû</string>
     <string name="air_path_relay">navbeynkar</string>
     <string name="air_day_today">Îro</string>
     <string name="air_day_yesterday">Duh</string>

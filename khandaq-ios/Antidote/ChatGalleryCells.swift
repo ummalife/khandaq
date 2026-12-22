@@ -311,7 +311,9 @@ final class ChatGalleryTileCell: UICollectionViewCell {
         }
         loadingPath = path
         let id = entry.messageId
-        let side = max(bounds.width, ChatGalleryLayout.tileSide) * UIScreen.main.scale
+        let scale = UIScreen.main.scale
+        let tile = CGSize(width: max(bounds.width, ChatGalleryLayout.tileSide) * scale,
+                          height: max(bounds.height, ChatGalleryLayout.tileSide) * scale)
         let done: (UIImage?, String?) -> Void = { [weak self] image, length in
             guard let self = self, self.messageId == id, self.loadingPath == path else {
                 return
@@ -321,7 +323,7 @@ final class ChatGalleryTileCell: UICollectionViewCell {
                 self.showLength(length)
             }
         }
-        ChatGalleryPictures.picture(of: entry, path: path, pixelSide: side, done: done)
+        ChatGalleryPictures.picture(of: entry, path: path, tile: tile, done: done)
     }
 }
 
@@ -336,8 +338,9 @@ enum ChatGalleryPictures {
         photos.removeAllObjects()
     }
 
-    /// The picture of `entry` whose bytes are at `path`, and the length of a video, on the main thread.
-    static func picture(of entry: ChatGalleryEntry, path: String, pixelSide: CGFloat,
+    /// The picture of `entry` whose bytes are at `path`, for a tile of `tile` pixels, and the length of a video, on the
+    /// main thread.
+    static func picture(of entry: ChatGalleryEntry, path: String, tile: CGSize,
                         done: @escaping (UIImage?, String?) -> Void) {
         switch entry.kind {
             case .video, .circle:
@@ -345,13 +348,14 @@ enum ChatGalleryPictures {
                     done(preview?.image, preview?.durationText)
                 }
             case .photo:
-                let key = path as NSString
+                // The big tile of the mosaic asks for more of a photo than one of the grid: each size is kept by itself.
+                let key = "\(Int(tile.width))x\(Int(tile.height)) \(path)" as NSString
                 if let cached = photos.object(forKey: key) {
                     done(cached, nil)
                     return
                 }
                 queue.async {
-                    let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: pixelSide)
+                    let image = ChatFileMediaLoader.downsampledImage(at: path, maxPixelSide: longerSide(of: path, covering: tile))
                     if let image = image {
                         photos.setObject(image, forKey: key)
                     }
@@ -362,6 +366,18 @@ enum ChatGalleryPictures {
             case .file, .voice:
                 done(nil, nil)
         }
+    }
+
+    /// The longer side the photo at `path` is read down to, so that it covers `tile` as the tile draws it, cut to its
+    /// middle: it was read to the tile's side, and the big tile would show it blurred. A panorama stops at three times
+    /// the tile.
+    private static func longerSide(of path: String, covering tile: CGSize) -> CGFloat {
+        let most = max(tile.width, tile.height)
+        guard let photo = ChatFileMediaLoader.imagePixelSize(at: path) else {
+            return most
+        }
+        let scale = max(tile.width / photo.width, tile.height / photo.height)
+        return min(max(photo.width, photo.height) * scale, 3 * most)
     }
 }
 
@@ -538,7 +554,8 @@ final class ChatGalleryRowCell: UICollectionViewCell {
 
         if entry.kind == .circle, here, let path = entry.path {
             let id = entry.messageId
-            ChatGalleryPictures.picture(of: entry, path: path, pixelSide: KQSize.voicePlay * UIScreen.main.scale) {
+            let side = KQSize.voicePlay * UIScreen.main.scale
+            ChatGalleryPictures.picture(of: entry, path: path, tile: CGSize(width: side, height: side)) {
                 [weak self] image, _ in
                 guard let self = self, self.messageId == id else {
                     return
@@ -587,35 +604,85 @@ final class ChatGalleryDayHeader: UICollectionReusableView {
 }
 
 /// KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 5): the measures of the gallery: three tiles to a row, 3 apart
-/// (KQSpacing.mediaGap), each day's block rounded 14 at its corners.
+/// (KQSpacing.mediaGap), the newest day the kit's mosaic, each day's block rounded 14 at its corners.
 enum ChatGalleryLayout {
     static let columns = 3
     static let blockRadius = KQRadius.sheet
     /// A tile's side before the first layout, for the size of its picture.
     static let tileSide: CGFloat = 120
+    /// The fewest tiles of a mosaic: the big one and the two beside it, so the column beside it is never empty.
+    static let mosaicLeast = 3
 
-    /// The corners of its day's block that the tile at `index` of `count` stands at, in a grid of `columns`: the first
-    /// row's ends at the top, the last full column's foot and the last tile at the bottom. In the layout's own
-    /// direction: the collection view mirrors it in a right-to-left language.
-    static func corners(index: Int, count: Int, columns: Int = ChatGalleryLayout.columns) -> CACornerMask {
-        guard count > 0, index >= 0, index < count else {
+    /// Where a tile stands in its day's block: its column, 0 at the start, its row, 0 at the top, and how many it takes.
+    struct Place: Equatable {
+        let column: Int
+        let row: Int
+        var columns = 1
+        var rows = 1
+
+        func covers(column: Int, row: Int) -> Bool {
+            return (self.column..<self.column + columns).contains(column) && (self.row..<self.row + rows).contains(row)
+        }
+    }
+
+    /// The places of the `count` tiles of a day. The `newest` day is the kit's mosaic (.mm-large-grid; Android's
+    /// ChatGalleryMosaic): its first tile two columns and two rows, the next two beside it, then three to a row, the last
+    /// one two columns wide where it would leave one cell of its row empty. Any other day, and a newest one of fewer than
+    /// mosaicLeast tiles, is the plain grid.
+    static func places(count: Int, newest: Bool) -> [Place] {
+        guard newest, count >= mosaicLeast else {
+            return (0..<max(0, count)).map { Place(column: $0 % columns, row: $0 / columns) }
+        }
+        let head = [Place(column: 0, row: 0, columns: 2, rows: 2), Place(column: 2, row: 0), Place(column: 2, row: 1)]
+        let rest = count - head.count
+        return head + (0..<rest).map { index in
+            let widens = index == rest - 1 && rest % columns == columns - 1
+            return Place(column: index % columns, row: 2 + index / columns, columns: widens ? 2 : 1)
+        }
+    }
+
+    /// The frames of the tiles at `places` in a block `width` wide, on whole pixels of `scale`: the columns and the rows of
+    /// the plain grid, mediaGap apart, a tile of two of them over the gap between as well.
+    static func frames(of places: [Place], width: CGFloat, scale: CGFloat) -> [CGRect] {
+        let gap = KQSpacing.mediaGap
+        let column = (width - gap * CGFloat(columns - 1)) / CGFloat(columns)
+        let row = column.rounded(.down)
+        func onPixels(_ x: CGFloat) -> CGFloat {
+            return (x * scale).rounded() / scale
+        }
+        return places.map { place in
+            let left = onPixels(CGFloat(place.column) * (column + gap))
+            let right = onPixels(CGFloat(place.column + place.columns) * (column + gap) - gap)
+            return CGRect(x: left, y: CGFloat(place.row) * (row + gap), width: right - left,
+                          height: CGFloat(place.rows) * (row + gap) - gap)
+        }
+    }
+
+    /// The corners of its day's block that the tile at `index` of `places` stands at: those with no tile of the day on
+    /// either side of them. The layout stands the first tile at the start edge, so in a language written right to left the
+    /// corners change sides with it (the mask of a layer never turns by itself).
+    static func corners(index: Int, in places: [Place], rightToLeft: Bool) -> CACornerMask {
+        guard places.indices.contains(index) else {
             return []
         }
+        let tile = places[index]
+        let end = tile.column + tile.columns
+        let below = tile.row + tile.rows
+        func isFree(_ column: Int, _ row: Int) -> Bool {
+            return !places.contains { $0.covers(column: column, row: row) }
+        }
         var mask: CACornerMask = []
-        let column = index % columns
-        let lastRowStart = ((count - 1) / columns) * columns
-        if index == 0 {
-            mask.insert(.layerMinXMinYCorner)
+        if tile.row == 0, tile.column == 0 {
+            mask.insert(rightToLeft ? .layerMaxXMinYCorner : .layerMinXMinYCorner)
         }
-        if index == min(columns, count) - 1 {
-            mask.insert(.layerMaxXMinYCorner)
+        if tile.row == 0, isFree(end, 0) {
+            mask.insert(rightToLeft ? .layerMinXMinYCorner : .layerMaxXMinYCorner)
         }
-        if index == lastRowStart {
-            mask.insert(.layerMinXMaxYCorner)
+        if tile.column == 0, isFree(0, below) {
+            mask.insert(rightToLeft ? .layerMaxXMaxYCorner : .layerMinXMaxYCorner)
         }
-        // The bottom end corner: the last tile, and the tile of the end column over an empty cell of the last row.
-        if index == count - 1 || (column == columns - 1 && index + columns >= count && index < lastRowStart) {
-            mask.insert(.layerMaxXMaxYCorner)
+        if isFree(end - 1, below), isFree(end, below - 1) {
+            mask.insert(rightToLeft ? .layerMinXMaxYCorner : .layerMaxXMaxYCorner)
         }
         return mask
     }

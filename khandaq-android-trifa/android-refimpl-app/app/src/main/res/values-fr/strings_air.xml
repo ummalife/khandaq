@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Demandes</string>
     <string name="air_filter_transit">En transit</string>
     <string name="air_section_live">En ligne maintenant</string>
-    <string name="air_section_away">Hors ligne</string>
     <string name="air_section_saved">Rien que pour vous</string>
     <string name="air_section_messages">Messages</string>
     <string name="air_request_tag">Demande reçue</string>
@@ -109,6 +108,9 @@
     <string name="air_empty_no_favorites_body">Marquez une conversation dans son menu et elle apparaîtra ici.</string>
     <string name="air_empty_no_online_title">Personne en ligne</string>
     <string name="air_empty_no_online_body">Les contacts apparaissent ici tant qu’ils sont en ligne.</string>
+    <string name="air_empty_presence_hidden_title">Vous ne voyez pas qui est en ligne</string>
+    <string name="air_empty_presence_hidden_body">Dans « Qui voit que je suis en ligne », vous avez choisi « Personne ». C’est réciproque : vous non plus ne voyez pas qui est en ligne.</string>
+    <string name="air_empty_presence_hidden_open">Ouvrir le paramètre</string>
     <string name="air_empty_show_all">Afficher toutes les conversations</string>
     <string name="air_request_declined">Demande refusée</string>
     <string name="air_undo">Annuler</string>
@@ -132,6 +134,10 @@
         <item quantity="other">hors ligne depuis %1$d jours</item>
     </plurals>
     <string name="air_presence_away_long">hors ligne depuis plus d’une semaine</string>
+    <string name="air_seen_recently">dernière connexion récente</string>
+    <string name="air_seen_week">dernière connexion il y a moins d’une semaine</string>
+    <string name="air_seen_month">dernière connexion il y a moins d’un mois</string>
+    <string name="air_seen_long_ago">dernière connexion il y a longtemps</string>
     <string name="air_path_relay">relais</string>
     <string name="air_day_today">Aujourd’hui</string>
     <string name="air_day_yesterday">Hier</string>

@@ -82,7 +82,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
             || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
-            || name.contains("NewCallRightToLeft")
+            || name.contains("NewCallRightToLeft") || name.contains("EmojiPanelRightToLeft")
         // Arabic picked in the app on a phone in English: the app turns itself, the system's direction stays (iOS 27).
         let pickedArabic = name.contains("ArabicPickedInTheApp")
         // And English picked in the app on a phone in Arabic, the other way round (20.12.2026).
@@ -94,8 +94,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         // The swipe to reply is looked at in the light and the dark theme, chosen in the app: a headless
         // simulator kept every app light whatever appearance it was given.
-        // So are Select in the list and in a conversation (redesign v2, C02 and C03) and New call (C07).
-        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") || name.contains("NewCall") {
+        // So are Select in the list and in a conversation (redesign v2, C02 and C03), New call (C07) and the emoji
+        // panel (C04).
+        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") || name.contains("NewCall")
+            || name.contains("EmojiPanel") {
             app.launchArguments += ["-user-info/theme-preference", name.contains("Dark") ? "dark" : "light"]
         }
         if pickedEnglishOnArabic {
@@ -2912,6 +2914,105 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (PRS-03, the owner's task 36): the list while our own node comes online, frame by frame. It starts
+    /// connecting (DEMO_CONNECTING); "Connect again" on the Network screen finds the network 3 s later, the list on the
+    /// screen again by then, by the way back and its tab. Its frames go to the run's artifacts as
+    /// connect/NN-MMMMMms.png, a few a second for 9 s, each named by when it was taken in milliseconds after the tap;
+    /// Bilal writes 6 s after the tap (the band of E22). Until then the rows stand where they stood while our node
+    /// connected, and no heading of a section by presence comes.
+    func testTheListStandsStillAsOurNodeConnectsNetworkWalk() {
+        openAir()
+        let list = app.tables["air.list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "no list")
+        // The rows of the chats on the screen, not the cards of the requests over them (the frames of 22.12.2026 had
+        // only the cards): the first chat with a person at the top of the list.
+        XCTAssertTrue(bringToTop(list.cells.matching(identifier: "air.row.direct").firstMatch, of: list),
+                      "no chat with a person on the screen")
+        let connecting = rowsOnScreen(of: list)
+        XCTAssertFalse(connecting.rows.isEmpty, "no row on the screen")
+        XCTAssertTrue(openNetworkScreen(), "the Network screen did not open from Settings")
+        let reconnect = app.buttons["air.network.reconnect"]
+        XCTAssertTrue(reconnect.waitForExistence(timeout: 5), "no Connect again while connecting")
+        scrollUntilHittable(reconnect)
+        reconnect.tap()
+        let tapped = Date()
+        // Straight back to the list: the pushed screens by their way back (the tabs hide under them), then the tab
+        // Chats. returnToAir looks for alerts and sheets first and took more than the 3 s before our node is online on
+        // the simulator of the Mac (22.12.2026). Each frame says its own time after the tap.
+        let chats = app.buttons["air.tab.chats"]
+        let back = app.navigationBars.buttons["BackButton"]
+        while !chats.exists, back.exists, Date().timeIntervalSince(tapped) < 3 {
+            back.tap()
+        }
+        chats.tap()
+        XCTAssertTrue(list.waitForExistence(timeout: 5), "not back on the list")
+        let folder = Self.artifactsDir + "connect/"
+        try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+        var online: (rows: [ListRow], headings: [String])?
+        var frame = 0
+        while Date().timeIntervalSince(tapped) < 9 {
+            let since = Int(Date().timeIntervalSince(tapped) * 1000)
+            let shot = XCUIScreen.main.screenshot()
+            let name = String(format: "%02d-%05dms.png", frame, since)
+            try? shot.pngRepresentation.write(to: URL(fileURLWithPath: folder + name))
+            frame += 1
+            if online == nil, Date().timeIntervalSince(tapped) >= 5.2 {
+                online = rowsOnScreen(of: list)
+            }
+        }
+        guard let after = online else {
+            XCTFail("no rows read before Bilal wrote")
+            return
+        }
+        XCTAssertEqual(after.rows.map { $0.name }, connecting.rows.map { $0.name }, "the rows moved as our node came online")
+        XCTAssertEqual(after.rows.map { $0.frame }, connecting.rows.map { $0.frame }, "a row changed its place or its height")
+        XCTAssertEqual(after.headings, connecting.headings, "the headings changed as our node came online")
+        XCTAssertFalse(after.headings.contains("air.section.live"), "Online now in All")
+    }
+
+    /// Draws `list` up by half its height at a time, slowly and held so that it does not glide on, until `row` is on
+    /// the screen, then `row` up to the top of the list. Each drag starts in the margin beside the cards, on no button.
+    private func bringToTop(_ row: XCUIElement, of list: XCUIElement) -> Bool {
+        let low = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.8))
+        let high = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3))
+        var drags = 0
+        while !(row.exists && row.isHittable), drags < 8 {
+            low.press(forDuration: 0.05, thenDragTo: high, withVelocity: .slow, thenHoldForDuration: 0.3)
+            drags += 1
+        }
+        guard row.exists, row.isHittable else {
+            return false
+        }
+        let rise = row.frame.minY - list.frame.minY
+        let from = list.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.9))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -rise)), withVelocity: .slow,
+                   thenHoldForDuration: 0.3)
+        return row.isHittable
+    }
+
+    /// A row of the list as the screen shows it: the name it says first, and its frame.
+    private struct ListRow {
+        let name: String
+        let frame: CGRect
+    }
+
+    /// The rows of `list` on the screen, top to bottom, and the identifiers of its headings, read in one go.
+    private func rowsOnScreen(of list: XCUIElement) -> (rows: [ListRow], headings: [String]) {
+        guard let tree = try? list.snapshot() else {
+            XCTFail("no accessibility tree of the list")
+            return ([], [])
+        }
+        func all(_ node: XCUIElementSnapshot) -> [XCUIElementSnapshot] {
+            return node.children.flatMap { [$0] + all($0) }
+        }
+        let shown = all(tree).filter { $0.frame.intersects(tree.frame) }
+        let rows = shown.filter { $0.identifier.hasPrefix("air.row.") }
+            .map { ListRow(name: $0.label.components(separatedBy: ", ").first ?? $0.label, frame: $0.frame) }
+            .sorted { $0.frame.minY < $1.frame.minY }
+        let headings = shown.map { $0.identifier }.filter { $0.hasPrefix("air.section.") }
+        return (rows, headings)
+    }
+
     /// E4: our own node while it connects. The line under the name says so and opens the Network screen
     /// in words; in a conversation with someone online the hint under the field speaks for our node;
     /// "Connect again" finds the network (the mock answers a reconnect asked for by hand), and the
@@ -4668,9 +4769,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// KHANDAQ (redesign v2, C02 and C03, client only: no mockup, the registry's ios-C02 and ios-C03): the list with its
     /// pinned rows; Select in the list from the menu of a row, a second chat chosen by a tap: the bar counts them and
     /// offers Delete, Cancel ends it; Select in a conversation from the menu of a message, a second one chosen by a tap:
-    /// the bar over the field offers Forward and Delete and counts them, and taking back the last one ends Select, as in
-    /// the list and on Android; the same in a group, whose bar has Copy after Forward (C06-group); the encryption card
-    /// of a conversation with nothing in it yet. Saves the frames to
+    /// the bar over the field offers Forward, Copy and Delete and counts them, and taking back the last one ends Select,
+    /// as in the list and on Android; the same in a group; the encryption card of a conversation with nothing in it yet.
+    /// Saves the frames to
     /// $KHANDAQ_UITEST_ARTIFACTS/choose-<lang>[-dark][-rtl]/.
     func testChooseInTheListAndTheConversationWalkScreens() {
         walkChoose(dark: false, rightToLeft: false)
@@ -4728,7 +4829,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // Select in a conversation: Select in the menu of its lowest message, a tap on the one above it.
         XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
         checkSelectInTheLog(lang, counted: counted, identifiers: "chat.select", shot: "chat")
-        // The same in a group, with Copy after Forward.
+        // The same in a group.
         XCTAssertTrue(openGroup(named: groups.founderGroup), "no group \(groups.founderGroup)")
         checkSelectInTheLog(lang, counted: counted, identifiers: "group.select", shot: "group")
 
@@ -4750,9 +4851,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
     }
 
     /// In the open conversation: Select in the menu of its lowest message, a tap on the one above it. The bar of the
-    /// messages picked (`identifiers`: "chat.select" of a person, "group.select" of a group) offers Forward and Delete,
-    /// a group's Copy as well and no other button, and counts them in the words `counted` begins with; taking back one
-    /// changes the count, taking back the last one ends Select. The frames are <shot>-select and <shot>-select-ended.
+    /// messages picked (`identifiers`: "chat.select" of a person, "group.select" of a group) offers Forward, Copy and
+    /// Delete and no other button, and counts them in the words `counted` begins with; taking back one changes the count,
+    /// taking back the last one ends Select. The frames are <shot>-select and <shot>-select-ended.
     private func checkSelectInTheLog(_ lang: String, counted: String, identifiers: String, shot: String) {
         guard let lowest = lowestTranscriptEntry() else {
             XCTFail("no message in the \(shot)")
@@ -4780,15 +4881,14 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let messagesCount = app.staticTexts[identifiers + ".count"]
         _ = messagesCount.waitForExistence(timeout: 3)
         auditShot("\(shot)-select")
-        XCTAssertTrue(forward.exists && delete.exists, "the bar of Select in the \(shot) has no Forward or Delete")
+        XCTAssertTrue(forward.exists && app.buttons[identifiers + ".copy"].exists && delete.exists,
+                      "the bar of Select in the \(shot) has no Forward, Copy or Delete")
         XCTAssertTrue(messagesCount.exists && messagesCount.label.hasPrefix(counted),
                       "the bar of Select in the \(shot) does not count the messages chosen: \(messagesCount.label)")
         // The buttons that can be pressed on the line of the count: the bar's own, the blank twin of Copy no button.
-        let group = identifiers.hasPrefix("group")
-        XCTAssertEqual(app.buttons[identifiers + ".copy"].exists, group, "Copy on the bar of Select in the \(shot)")
         let line = messagesCount.frame.midY
         let onTheBar = app.buttons.allElementsBoundByIndex.filter { $0.isHittable && abs($0.frame.midY - line) < 22 }
-        XCTAssertEqual(onTheBar.count, group ? 3 : 2,
+        XCTAssertEqual(onTheBar.count, 3,
                        "the bar of Select in the \(shot) has other buttons: \(onTheBar.map { $0.identifier })")
         // Cancel stands in the bar over the log, in sight: iOS 27 had put a group's behind its "⋯".
         let cancel = app.navigationBars.buttons[appString("alert_cancel", lang)].firstMatch
@@ -5120,6 +5220,118 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(list.waitForExistence(timeout: 5), "New call did not open the list again after a drag down")
         app.buttons["air.pick.cancel"].tap()
         XCTAssertTrue(list.waitForNonExistence(timeout: 5), "Cancel did not take the list away")
+        XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
+    }
+
+    // MARK: - The emoji panel (redesign v2, C04)
+
+    /// KHANDAQ (C04, main, 22.12.2026; docs/DESIGN-emoji.md 5): the emoji panel of a conversation, as the Android picker
+    /// has it. The walk checks its tabs (the recents and the eight categories), the recents while there are none and
+    /// their All emoji, two picks from two categories into the field, the recents with the newest first, the backspace,
+    /// a swipe to the next page, and the field's button bringing the keyboard back. Saves the frames to
+    /// $KHANDAQ_UITEST_ARTIFACTS/emoji-<lang>[-dark][-rtl]/.
+    func testEmojiPanelWalkScreens() {
+        walkEmojiPanel(dark: false, rightToLeft: false)
+    }
+
+    /// The same in the dark theme, chosen in the app (setUp).
+    func testEmojiPanelDarkWalkScreens() {
+        walkEmojiPanel(dark: true, rightToLeft: false)
+    }
+
+    /// The same in Arabic with the system's direction forced right to left (setUp).
+    func testEmojiPanelRightToLeftWalkScreens() {
+        walkEmojiPanel(dark: false, rightToLeft: true)
+    }
+
+    private func walkEmojiPanel(dark: Bool, rightToLeft: Bool) {
+        let lang = rightToLeft ? "ar" : (ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en")
+        auditDir = Self.artifactsDir + "emoji-\(lang)" + (dark ? "-dark" : "") + (rightToLeft ? "-rtl" : "") + "/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
+            return
+        }
+        openAir()
+        XCTAssertTrue(waitForScreen(dark: dark), "the walk is not in the \(dark ? "dark" : "light") theme")
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        let field = app.textViews["air.chat.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "no field")
+        field.tap()
+        let smile = app.buttons["air.chat.emoji"]
+        XCTAssertTrue(smile.waitForExistence(timeout: 3), "the field has no emoji button")
+        smile.tap()
+
+        // A profile that never picked an emoji: the panel opens on the first category.
+        func tab(_ name: String) -> XCUIElement {
+            return app.buttons["air.emoji.tab." + name]
+        }
+        func page(_ name: String) -> XCUIElement {
+            return app.collectionViews["air.emoji.page." + name]
+        }
+        func emoji(_ index: Int, of page: XCUIElement) -> XCUIElement {
+            let cell = page.cells.element(boundBy: index)
+            return cell.exists ? cell : page.buttons.element(boundBy: index)
+        }
+        XCTAssertTrue(tab("smileysAndPeople").waitForExistence(timeout: 5), "the emoji panel did not open")
+        for name in ["recent", "smileysAndPeople", "animalsAndNature", "foodAndDrink", "activities", "travelAndPlaces",
+                     "objects", "symbols", "flags"] {
+            XCTAssertTrue(tab(name).exists, "no tab \(name)")
+        }
+        XCTAssertTrue(app.buttons["air.emoji.backspace"].exists, "no backspace")
+        XCTAssertFalse(app.buttons["air.emoji.abc"].exists, "ABC in the panel")
+        XCTAssertTrue(tab("smileysAndPeople").isSelected, "the panel did not open on the first category")
+        auditShot("panel")
+
+        // The recents while there are none, and All emoji back to the first category.
+        tab("recent").tap()
+        let none = app.staticTexts[appString("air_emoji_recent_empty", lang)]
+        XCTAssertTrue(none.waitForExistence(timeout: 3), "the recents say nothing while there are none")
+        auditShot("recents-empty")
+        app.buttons["air.empty.action"].tap()
+        XCTAssertTrue(waitFor(3) { tab("smileysAndPeople").isSelected }, "All emoji did not lead to the first category")
+
+        // One pick from the food and one from the travels: both go into the field.
+        tab("foodAndDrink").tap()
+        let food = emoji(0, of: page("foodAndDrink"))
+        XCTAssertTrue(food.waitForExistence(timeout: 3), "the page of the food is empty")
+        let first = food.label
+        food.tap()
+        tab("travelAndPlaces").tap()
+        let travel = emoji(0, of: page("travelAndPlaces"))
+        XCTAssertTrue(travel.waitForExistence(timeout: 3), "the page of the travels is empty")
+        let second = travel.label
+        travel.tap()
+        let typed = field.value as? String ?? ""
+        XCTAssertTrue(!first.isEmpty && typed.contains(first) && typed.contains(second),
+                      "the field holds \(typed), not \(first) and \(second)")
+        auditShot("picked")
+
+        // The recents, the newest first.
+        tab("recent").tap()
+        let recents = page("recent")
+        XCTAssertTrue(waitFor(3) { emoji(0, of: recents).label == second }, "the newest pick is not first among the recents")
+        XCTAssertEqual(emoji(1, of: recents).label, first)
+        XCTAssertTrue(tab("recent").isSelected)
+        auditShot("recents")
+
+        // The backspace takes the last emoji away.
+        app.buttons["air.emoji.backspace"].tap()
+        XCTAssertTrue(waitFor(3) { !((field.value as? String) ?? "").contains(second) }, "the backspace left the last emoji")
+
+        // A swipe goes to the next page, the first category, and marks its tab: right to left it lies at the left.
+        if rightToLeft {
+            recents.swipeRight()
+        }
+        else {
+            recents.swipeLeft()
+        }
+        XCTAssertTrue(waitFor(3) { tab("smileysAndPeople").isSelected }, "a swipe did not go to the next page")
+        auditShot("swiped")
+
+        // The field's button brings the keyboard back.
+        smile.tap()
+        XCTAssertTrue(waitFor(3) { !tab("recent").exists }, "the panel stayed")
         XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
     }
 

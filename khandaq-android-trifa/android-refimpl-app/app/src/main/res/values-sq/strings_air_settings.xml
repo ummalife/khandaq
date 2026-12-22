@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">Dërgo konfirmimet e leximit</string>
     <string name="air_privacy_read_receipts_note">Kur është çaktivizuar, të tjerët nuk e shohin që i keni lexuar mesazhet e tyre.</string>
     <string name="air_privacy_typing">Trego që po shkruaj</string>
+    <string name="air_privacy_online_seen">Kush e sheh që jam në linjë</string>
+    <string name="air_privacy_online_seen_everyone">Të gjithë</string>
+    <string name="air_privacy_online_seen_contacts">Kontaktet e mia</string>
+    <string name="air_privacy_online_seen_nobody">Askush</string>
+    <string name="air_privacy_online_seen_note">Aplikacionet Khandaq të kontakteve dhe të anëtarëve të grupeve tuaja nuk do të tregojnë që jeni në linjë. Kontaktet tuaja vazhdojnë të shohin kur mesazhet e tyre ju arrijnë, dhe versionet e vjetra të Khandaq dhe aplikacionet e tjera Tox mund ta tregojnë ende. Kjo është reciproke: as ju nuk do të shihni kur janë në linjë njerëzit nga të cilët e fshihni.</string>
     <string name="air_settings_language_system">Si sistemi</string>
     <string name="air_settings_data_storage">Të dhënat dhe hapësira</string>
     <string name="air_settings_calls">Thirrjet</string>

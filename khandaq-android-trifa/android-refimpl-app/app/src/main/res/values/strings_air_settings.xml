@@ -114,6 +114,13 @@
     <string name="air_privacy_read_receipts">Send read receipts</string>
     <string name="air_privacy_read_receipts_note">Turned off, others don\'t see that you have read their messages.</string>
     <string name="air_privacy_typing">Show that I\'m typing</string>
+    <!-- PRS-02, docs/DESIGN-online-badge.md sections 6 and 8: a request the other Khandaq apps honour. The note stands
+         under the setting whatever is chosen. -->
+    <string name="air_privacy_online_seen">Who sees that I\'m online</string>
+    <string name="air_privacy_online_seen_everyone">Everyone</string>
+    <string name="air_privacy_online_seen_contacts">My contacts</string>
+    <string name="air_privacy_online_seen_nobody">Nobody</string>
+    <string name="air_privacy_online_seen_note">Khandaq apps of your contacts and group members won\'t show that you\'re online. Your contacts still see when their messages reach you, and older versions of Khandaq and other Tox apps may still show it. It is mutual: you won\'t see when the people you hide it from are online either.</string>
     <!-- KHANDAQ (task 19C, SET-07): Settings, Language, the first choice: the phone's language, in the theme's words. -->
     <string name="air_settings_language_system">Match system</string>
     <!-- KHANDAQ (task 19C, G-28): sections of Settings that open a screen each (design/DESIGN.md); Debugging only in debug builds. -->

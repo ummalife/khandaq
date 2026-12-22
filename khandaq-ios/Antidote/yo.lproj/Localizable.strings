@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Lórí ayélujára báyìí";
 
-"air_section_away" = "Kò sí lórí ayélujára";
 
 "air_section_saved" = "Fún yín nìkan";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "Orúkọ aláwọ̀ nínú ẹgbẹ́";
 
 "air_emoji_hidden" = "A fi émójì pamọ́";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Àwọn tí a lò láìpẹ́";
+
+"air_emoji_smileys" = "Ojú ẹ̀rín àti ènìyàn";
+
+"air_emoji_animals" = "Ẹranko àti ìṣẹ̀dá";
+
+"air_emoji_food" = "Oúnjẹ àti ohun mímu";
+
+"air_emoji_activities" = "Àwọn ìṣe";
+
+"air_emoji_travel" = "Ìrìn-àjò àti ibi";
+
+"air_emoji_objects" = "Àwọn nǹkan";
+
+"air_emoji_symbols" = "Àwọn àmì";
+
+"air_emoji_flags" = "Àwọn àsíá";
+
+"air_emoji_recent_empty" = "Ẹ kò tíì lo émójì kankan.";
+
+"air_emoji_all" = "Gbogbo émójì";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Sọ fún mi nípa ìfiránṣẹ́ tuntun";

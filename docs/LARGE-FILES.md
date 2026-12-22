@@ -548,6 +548,9 @@ A file of theirs that stopped coming says why, by the first that holds, and offe
 | Otherwise: nothing came from its sender for the time the client waits (a minute) | Nothing came from %1 for a minute. | `silence` |
 
 - `%1` is the sender as this device names them (docs/NAMES.md), isolated.
+- A sender whose presence is approximate (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8) counts as one who is not
+  offline: a group's file of theirs that stopped says `silence` and one that waits says "Waiting for the connection",
+  and a person's file says no "Sender is offline" (Android since 22.12.2026).
 - The words follow the sender's presence: a file that stopped while its sender was away says "Nothing came from %1 for
   a minute." once they are back, when Download again can work.
 - "%1 did not send it again. It may no longer be on their device." (section 10) still comes first after a Download

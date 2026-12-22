@@ -60,7 +60,6 @@
     <string name="air_filter_requests">So‘rovlar</string>
     <string name="air_filter_transit">Yo‘lda</string>
     <string name="air_section_live">Hozir onlayn</string>
-    <string name="air_section_away">Oflayn</string>
     <string name="air_section_saved">Faqat siz uchun</string>
     <string name="air_section_messages">Xabarlar</string>
     <string name="air_request_tag">Kiruvchi so‘rov</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">Chatni uning menyusida belgilang, u shu yerda paydo bo‘ladi.</string>
     <string name="air_empty_no_online_title">Hech kim onlayn emas</string>
     <string name="air_empty_no_online_body">Kontaktlar onlayn bo‘lgan vaqtda shu yerda ko‘rinadi.</string>
+    <string name="air_empty_presence_hidden_title">Kim onlayn ekanini ko‘rmaysiz</string>
+    <string name="air_empty_presence_hidden_body">«Onlayn ekanimni kim ko‘radi» sozlamasida «Hech kim» tanlangan. Bu o‘zaro: kim onlayn ekanini siz ham ko‘rmaysiz.</string>
+    <string name="air_empty_presence_hidden_open">Sozlamani ochish</string>
     <string name="air_empty_show_all">Barcha chatlarni ko‘rsatish</string>
     <string name="air_request_declined">So‘rov rad etildi</string>
     <string name="air_undo">Ortga qaytarish</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d kundan beri oflayn</item>
     </plurals>
     <string name="air_presence_away_long">bir haftadan ortiq oflayn</string>
+    <string name="air_seen_recently">yaqinda onlayn edi</string>
+    <string name="air_seen_week">bir hafta ichida onlayn edi</string>
+    <string name="air_seen_month">bir oy ichida onlayn edi</string>
+    <string name="air_seen_long_ago">ancha oldin onlayn edi</string>
     <string name="air_path_relay">vositachi</string>
     <string name="air_day_today">Bugun</string>
     <string name="air_day_yesterday">Kecha</string>

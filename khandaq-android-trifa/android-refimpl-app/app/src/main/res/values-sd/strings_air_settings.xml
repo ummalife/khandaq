@@ -106,6 +106,11 @@
     <string name="air_privacy_read_receipts">پڙهڻ جي رسيد موڪليو</string>
     <string name="air_privacy_read_receipts_note">بند هجڻ تي، ٻين کي خبر نه پوندي ته اوهان سندن پيغام پڙهيا آهن.</string>
     <string name="air_privacy_typing">منهنجو لکڻ ڏيکاريو</string>
+    <string name="air_privacy_online_seen">منهنجو آن لائين هجڻ ڪير ڏسي سگھي ٿو</string>
+    <string name="air_privacy_online_seen_everyone">سڀ</string>
+    <string name="air_privacy_online_seen_contacts">منهنجا رابطا</string>
+    <string name="air_privacy_online_seen_nobody">ڪوبه نه</string>
+    <string name="air_privacy_online_seen_note">اوهان جي رابطن ۽ گروپ ميمبرن جون Khandaq ايپس اهو نه ڏيکارينديون ته اوهان آن لائين آهيو. اوهان جا رابطا پوءِ به ڏسندا ته سندن پيغام اوهان تائين ڪڏهن پهچن ٿا، ۽ Khandaq جا پراڻا ورزن ۽ ٻيون Tox ايپس اڃا به اهو ڏيکاري سگھن ٿيون. هي ٻه طرفو آهي: جن کان اوهان اهو لڪايو ٿا، اهي ڪڏهن آن لائين آهن، اهو اوهان به نه ڏسي سگھندا.</string>
     <string name="air_settings_language_system">سسٽم مطابق</string>
     <string name="air_settings_data_storage">ڊيٽا ۽ اسٽوريج</string>
     <string name="air_settings_calls">ڪالون</string>

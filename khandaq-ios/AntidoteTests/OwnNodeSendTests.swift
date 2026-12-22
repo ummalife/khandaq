@@ -407,14 +407,17 @@ private final class OwnNodeGroupsDataSource: NSObject {
 }
 
 /**
- The chat list while our own node goes off and comes back, on its own: no section by presence and no presence on a row,
- every conversation not pinned in Chats in the usual order, and the texts to a person in transit; the sections and the
- presence back at once.
+ The chat list while our own node goes off and comes back, on its own: no presence on a row, every conversation not
+ pinned in Chats in the usual order, and the texts to a person in transit; the presence back once the first reports
+ settle. KHANDAQ (PRS-03, O5, 22.12.2026): the sections stay the same whatever our node and anybody's presence.
  */
 final class OwnNodeListTests: XCTestCase {
     private var directory: URL?
     private var kept: [AnyObject] = []
     private var ownNode: AirNetworkState = .connecting
+    private var window: UIWindow?
+    private var realm: RLMRealm?
+    private var friend: OCTFriend?
 
     override func setUp() {
         super.setUp()
@@ -424,6 +427,10 @@ final class OwnNodeListTests: XCTestCase {
 
     override func tearDown() {
         AirSelfNetwork.update(ownNode)
+        window?.isHidden = true
+        window = nil
+        realm = nil
+        friend = nil
         kept = []
         directory.map { try? FileManager.default.removeItem(at: $0) }
         directory = nil
@@ -432,8 +439,8 @@ final class OwnNodeListTests: XCTestCase {
 
     func testTheListFollowsOurOwnNode() throws {
         let (list, table, person, group) = try listOfAPersonAndAGroup()
-        showAgain(list) { self.kinds(list) == [.live] }
-        XCTAssertEqual(kinds(list), [.live])
+        showAgain(list) { self.entry(person, in: list)?.reach == .direct }
+        XCTAssertEqual(kinds(list), [.chats])
         XCTAssertEqual(ids(list), [person, group])
         XCTAssertEqual(entry(person, in: list)?.reach, .direct)
         XCTAssertEqual(entry(group, in: list)?.reach, .group(online: 1))
@@ -441,7 +448,7 @@ final class OwnNodeListTests: XCTestCase {
 
         for own in [AirNetworkState.offline, .connecting, .restricted] {
             AirSelfNetwork.update(own)
-            showAgain(list) { self.kinds(list) == [.chats] }
+            showAgain(list) { self.entry(person, in: list)?.reach == .ownNode(own) }
             XCTAssertEqual(kinds(list), [.chats], "\(own)")
             XCTAssertEqual(ids(list), [person, group], "\(own)")
             XCTAssertEqual(entry(person, in: list)?.reach, .ownNode(own))
@@ -455,17 +462,67 @@ final class OwnNodeListTests: XCTestCase {
         }
 
         AirSelfNetwork.update(.direct)
-        showAgain(list) { self.kinds(list) == [.live] }
-        XCTAssertEqual(kinds(list), [.live])
+        showAgain(list) { self.entry(person, in: list)?.reach == .direct }
+        XCTAssertEqual(kinds(list), [.chats])
+        XCTAssertEqual(ids(list), [person, group])
         XCTAssertEqual(entry(person, in: list)?.reach, .direct)
         XCTAssertEqual(entry(group, in: list)?.reach, .group(online: 1))
+        let header = list.tableView(table, viewForHeaderInSection: 0) as? AirSectionHeaderView
+        XCTAssertEqual(header?.accessibilityIdentifier, "air.section.chats")
+    }
+
+    /// KHANDAQ (PRS-03, O5, the owner's task 36): on screen, our own node going off and coming back and Amina going off
+    /// and coming back move no row, add or take none and reload nothing: her dot changes in place and no row changes
+    /// its height. Once our node is back, the dots wait for the first reports of the contacts to settle
+    /// (AirPresenceSettling) and come together.
+    func testPresenceChangesOnlyTheDotsOfTheRowsOnScreen() throws {
+        let table = CountingTableView(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let window = UIWindow(frame: table.frame)
+        window.addSubview(table)
+        window.isHidden = false
+        self.window = window
+        let (list, _, person, group) = try listOfAPersonAndAGroup(table: table)
+        waitUntil { self.entry(person, in: list)?.reach == .direct }
+        table.layoutIfNeeded()
+        let rows = [IndexPath(row: 0, section: 0), IndexPath(row: 1, section: 0)]
+        let frames = rows.map { table.rectForRow(at: $0) }
+        XCTAssertEqual(dotShown(in: table, at: rows[0]), true)
+        table.updates = []
+
+        AirSelfNetwork.update(.connecting)
+        waitUntil { self.entry(person, in: list)?.reach == .ownNode(.connecting) }
+        XCTAssertEqual(entry(person, in: list)?.reach, .ownNode(.connecting))
+        XCTAssertEqual(dotShown(in: table, at: rows[0]), false)
+
+        AirSelfNetwork.update(.direct)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(entry(person, in: list)?.reach, .ownNode(.connecting), "a dot came before the first reports settled")
+        waitUntil { self.entry(person, in: list)?.reach == .direct }
+        XCTAssertEqual(entry(person, in: list)?.reach, .direct)
+        XCTAssertEqual(dotShown(in: table, at: rows[0]), true)
+
+        try connect(.none)
+        waitUntil { self.entry(person, in: list)?.reach.isLive == false }
+        XCTAssertEqual(entry(person, in: list)?.reach.isLive, false)
+        XCTAssertEqual(dotShown(in: table, at: rows[0]), false)
+        try connect(.TCP)
+        waitUntil { self.entry(person, in: list)?.reach == .relay }
+        XCTAssertEqual(entry(person, in: list)?.reach, .relay)
+        XCTAssertEqual(dotShown(in: table, at: rows[0]), true)
+
+        XCTAssertEqual(table.updates, [], "the list moved, added, took or reloaded rows for presence")
+        XCTAssertEqual(kinds(list), [.chats])
+        XCTAssertEqual(ids(list), [person, group])
+        table.layoutIfNeeded()
+        XCTAssertEqual(rows.map { table.rectForRow(at: $0) }, frames, "a row changed its place or its height")
     }
 
     // MARK: - Helpers
 
     /// A profile with Amina online, a text of ours toxcore took and her receipt not come, and a group with a member
-    /// online; the phone's list over it and its table, and the identifiers of the two chats, Amina's the newer.
-    private func listOfAPersonAndAGroup() throws -> (AirListDataSource, UITableView, String, String) {
+    /// online; the phone's list over it and its table (`table`), and the identifiers of the two chats, Amina's the newer.
+    private func listOfAPersonAndAGroup(table: UITableView = UITableView()) throws
+        -> (AirListDataSource, UITableView, String, String) {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("own-node-list-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -505,8 +562,9 @@ final class OwnNodeListTests: XCTestCase {
         chat.lastMessage = message
         chat.lastActivityDateInterval = message.dateInterval
         try realm.commitWriteTransaction()
+        self.realm = realm
+        self.friend = friend
 
-        let table = UITableView()
         // The list holds its submanagers weakly: the test keeps them.
         let chats = OCTSubmanagerChatsMock(realm: realm)
         let groups = OCTSubmanagerGroupsMock()
@@ -526,6 +584,31 @@ final class OwnNodeListTests: XCTestCase {
 
     private func kinds(_ list: AirListDataSource) -> [AirSectionKind] {
         return list.snapshot.sections.map { $0.kind }
+    }
+
+    /// Amina's link as toxcore reports it.
+    private func connect(_ status: OCTToxConnectionStatus) throws {
+        let realm = try XCTUnwrap(self.realm)
+        let friend = try XCTUnwrap(self.friend)
+        realm.beginWriteTransaction()
+        friend.connectionStatus = status
+        friend.isConnected = status != .none
+        try realm.commitWriteTransaction()
+    }
+
+    /// Whether the row at `indexPath` on screen shows the dot of presence.
+    private func dotShown(in table: UITableView, at indexPath: IndexPath) -> Bool? {
+        table.layoutIfNeeded()
+        let cell = table.cellForRow(at: indexPath)
+        return cell?.contentView.subviews.compactMap { $0 as? AirOnlineDot }.first?.isShown
+    }
+
+    /// Runs the main loop until `done` holds, 8 s at the most: the hold of the first seconds online lasts up to 6.
+    private func waitUntil(_ done: () -> Bool) {
+        let deadline = Date().addingTimeInterval(8)
+        while !done() && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
     }
 
     private func ids(_ list: AirListDataSource) -> [String] {
@@ -554,5 +637,46 @@ final class OwnNodeListTests: XCTestCase {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
             list.willAppear()
         } while !done() && Date() < deadline
+    }
+}
+
+/// A table that writes down every change of its rows the list asks for: a reload, a section or a row added, taken or
+/// moved.
+final class CountingTableView: UITableView {
+    var updates: [String] = []
+
+    override func reloadData() {
+        updates.append("reloadData")
+        super.reloadData()
+    }
+
+    override func insertSections(_ sections: IndexSet, with animation: UITableViewRowAnimation) {
+        updates.append("insertSections")
+        super.insertSections(sections, with: animation)
+    }
+
+    override func deleteSections(_ sections: IndexSet, with animation: UITableViewRowAnimation) {
+        updates.append("deleteSections")
+        super.deleteSections(sections, with: animation)
+    }
+
+    override func insertRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        updates.append("insertRows")
+        super.insertRows(at: indexPaths, with: animation)
+    }
+
+    override func deleteRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        updates.append("deleteRows")
+        super.deleteRows(at: indexPaths, with: animation)
+    }
+
+    override func reloadRows(at indexPaths: [IndexPath], with animation: UITableViewRowAnimation) {
+        updates.append("reloadRows")
+        super.reloadRows(at: indexPaths, with: animation)
+    }
+
+    override func moveRow(at indexPath: IndexPath, to newIndexPath: IndexPath) {
+        updates.append("moveRow")
+        super.moveRow(at: indexPath, to: newIndexPath)
     }
 }

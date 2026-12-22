@@ -1041,6 +1041,8 @@ public class TrifaToxService extends Service
                 OwnSentLedger.backfillLater();
                 // KHANDAQ (ANR, 16.12.2026): and its chats' drafts, read on their writer before a chat opens.
                 ChatDraftHelper.read_all_later();
+                // KHANDAQ (PRS-02): and who sees whom online (OnlineAsks), before the first contact connects.
+                OnlineAsks.readLater();
                 // KHANDAQ (ANR, 16.12.2026): the dates of old messages, once, here and not at each open of a chat.
                 MessageListActivity.migrate_old_dates_once();
                 // KHANDAQ (ANR, 16.12.2026): and its stored push token, so that no screen has to read it.

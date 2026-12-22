@@ -108,6 +108,11 @@
     <string name="air_privacy_read_receipts">Надсилати звіти про прочитання</string>
     <string name="air_privacy_read_receipts_note">Якщо вимкнено, інші не бачать, що ви прочитали їхні повідомлення.</string>
     <string name="air_privacy_typing">Показувати, що я друкую</string>
+    <string name="air_privacy_online_seen">Хто бачить, що я в мережі</string>
+    <string name="air_privacy_online_seen_everyone">Усі</string>
+    <string name="air_privacy_online_seen_contacts">Мої контакти</string>
+    <string name="air_privacy_online_seen_nobody">Ніхто</string>
+    <string name="air_privacy_online_seen_note">Застосунки Khandaq ваших контактів і учасників груп не показуватимуть, що ви в мережі. Контакти все одно бачать, коли їхні повідомлення до вас доходять, а старі версії Khandaq та інші застосунки Tox можуть це показувати. Це взаємно: ви також не бачитимете, коли в мережі ті, від кого ви це приховали.</string>
     <string name="air_settings_language_system">Як у системі</string>
     <string name="air_settings_data_storage">Дані та пам’ять</string>
     <string name="air_settings_calls">Дзвінки</string>

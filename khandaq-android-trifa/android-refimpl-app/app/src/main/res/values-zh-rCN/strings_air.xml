@@ -63,7 +63,6 @@
     <string name="air_filter_requests">请求</string>
     <string name="air_filter_transit">传送中</string>
     <string name="air_section_live">当前在线</string>
-    <string name="air_section_away">离线</string>
     <string name="air_section_saved">仅自己</string>
     <string name="air_section_messages">消息</string>
     <string name="air_request_tag">收到的请求</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">在聊天的菜单中标记它，它就会出现在这里。</string>
     <string name="air_empty_no_online_title">无人在线</string>
     <string name="air_empty_no_online_body">联系人在线时会显示在这里。</string>
+    <string name="air_empty_presence_hidden_title">你看不到谁在线</string>
+    <string name="air_empty_presence_hidden_body">你在“谁可以看到我在线”中选择了“没有人”。这是相互的：你也看不到谁在线。</string>
+    <string name="air_empty_presence_hidden_open">打开设置</string>
     <string name="air_empty_show_all">显示全部聊天</string>
     <string name="air_request_declined">已拒绝请求</string>
     <string name="air_undo">撤销</string>
@@ -126,6 +128,10 @@
         <item quantity="other">已离线 %1$d 天</item>
     </plurals>
     <string name="air_presence_away_long">已离线超过一周</string>
+    <string name="air_seen_recently">最近上线</string>
+    <string name="air_seen_week">一周内上线</string>
+    <string name="air_seen_month">一个月内上线</string>
+    <string name="air_seen_long_ago">很久以前上线</string>
     <string name="air_path_relay">中继</string>
     <string name="air_day_today">今天</string>
     <string name="air_day_yesterday">昨天</string>

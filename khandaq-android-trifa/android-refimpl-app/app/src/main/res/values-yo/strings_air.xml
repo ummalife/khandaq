@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Ìbéèrè</string>
     <string name="air_filter_transit">Lójú ọ̀nà</string>
     <string name="air_section_live">Lórí ayélujára báyìí</string>
-    <string name="air_section_away">Kò sí lórí ayélujára</string>
     <string name="air_section_saved">Fún yín nìkan</string>
     <string name="air_section_messages">Àwọn ìfiránṣẹ́</string>
     <string name="air_request_tag">Ìbéèrè tí ó wọlé</string>
@@ -103,6 +102,9 @@
     <string name="air_empty_no_favorites_body">Ẹ sàmì sí ìjíròrò kan nínú mẹ́nù rẹ̀, yóò sì wà níbí.</string>
     <string name="air_empty_no_online_title">Kò sí ẹnikẹ́ni lórí ayélujára</string>
     <string name="air_empty_no_online_body">Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.</string>
+    <string name="air_empty_presence_hidden_title">Ẹ kò rí ẹni tó wà lórí ayélujára</string>
+    <string name="air_empty_presence_hidden_body">Nínú “Ta ló ń rí i pé mo wà lórí ayélujára” ẹ yan “Kò sí ẹnìkan”. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò rí ẹni tó wà lórí ayélujára.</string>
+    <string name="air_empty_presence_hidden_open">Ṣí ètò náà</string>
     <string name="air_empty_show_all">Fi gbogbo ìjíròrò hàn</string>
     <string name="air_request_declined">A kò gba ìbéèrè náà</string>
     <string name="air_undo">Dá a padà</string>
@@ -120,6 +122,10 @@
         <item quantity="other">kò sí lórí ayélujára fún ọjọ́ %1$d</item>
     </plurals>
     <string name="air_presence_away_long">kò sí lórí ayélujára fún ohun tó ju ọ̀sẹ̀ kan lọ</string>
+    <string name="air_seen_recently">ó wà lórí ayélujára láìpẹ́ yìí</string>
+    <string name="air_seen_week">ìgbà ìkẹyìn lórí ayélujára: láàárín ọ̀sẹ̀ kan</string>
+    <string name="air_seen_month">ìgbà ìkẹyìn lórí ayélujára: láàárín oṣù kan</string>
+    <string name="air_seen_long_ago">ìgbà ìkẹyìn lórí ayélujára: tipẹ́tipẹ́</string>
     <string name="air_path_relay">alárinà</string>
     <string name="air_day_today">Òní</string>
     <string name="air_day_yesterday">Àná</string>

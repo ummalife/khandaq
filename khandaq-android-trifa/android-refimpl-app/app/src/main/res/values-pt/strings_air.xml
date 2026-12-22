@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Solicitações</string>
     <string name="air_filter_transit">Em trânsito</string>
     <string name="air_section_live">Online agora</string>
-    <string name="air_section_away">Offline</string>
     <string name="air_section_saved">Só para você</string>
     <string name="air_section_messages">Mensagens</string>
     <string name="air_request_tag">Solicitação recebida</string>
@@ -109,6 +108,9 @@
     <string name="air_empty_no_favorites_body">Marque uma conversa no menu dela, e ela aparecerá aqui.</string>
     <string name="air_empty_no_online_title">Ninguém online</string>
     <string name="air_empty_no_online_body">Os contatos aparecem aqui enquanto estão online.</string>
+    <string name="air_empty_presence_hidden_title">Você não vê quem está online</string>
+    <string name="air_empty_presence_hidden_body">Em “Quem vê que estou online” você escolheu “Ninguém”. É recíproco: você também não vê quem está online.</string>
+    <string name="air_empty_presence_hidden_open">Abrir o ajuste</string>
     <string name="air_empty_show_all">Mostrar todas as conversas</string>
     <string name="air_request_declined">Solicitação recusada</string>
     <string name="air_undo">Desfazer</string>
@@ -132,6 +134,10 @@
         <item quantity="other">offline há %1$d dias</item>
     </plurals>
     <string name="air_presence_away_long">offline há mais de uma semana</string>
+    <string name="air_seen_recently">visto recentemente</string>
+    <string name="air_seen_week">visto há menos de uma semana</string>
+    <string name="air_seen_month">visto há menos de um mês</string>
+    <string name="air_seen_long_ago">visto há muito tempo</string>
     <string name="air_path_relay">retransmissor</string>
     <string name="air_day_today">Hoje</string>
     <string name="air_day_yesterday">Ontem</string>

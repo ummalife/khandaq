@@ -68,12 +68,18 @@ public class AirRepositoryDataTest
     {
         final AirRepository.Data base = data(rows("5 min"), photos(10L));
         assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.RELAY, "Bilal",
-                                                           null, photos(10L), sources(), true)));
+                                                           null, photos(10L), sources(), true,
+                                                           OnlineSeenBy.EVERYONE)));
         assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Bila",
-                                                           null, photos(10L), sources(), true)));
+                                                           null, photos(10L), sources(), true,
+                                                           OnlineSeenBy.EVERYONE)));
         assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), Collections.<Request>emptyList(),
                                                            NetworkState.DIRECT, "Bilal", null, photos(10L),
-                                                           sources(), true)));
+                                                           sources(), true, OnlineSeenBy.EVERYONE)));
+        // PRS-02: who we ask not to show us, for Nobody changes the sections and what the filter Online says.
+        assertFalse(base.sameScreen(new AirRepository.Data(rows("5 min"), requests(), NetworkState.DIRECT, "Bilal",
+                                                           null, photos(10L), sources(), true,
+                                                           OnlineSeenBy.NOBODY)));
     }
 
     @Test
@@ -87,7 +93,7 @@ public class AirRepositoryDataTest
                                            final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
     {
         return new AirRepository.Data(entries, requests(), NetworkState.DIRECT, "Bilal", null, photos, sources(),
-                                      true);
+                                      true, OnlineSeenBy.EVERYONE);
     }
 
     private static Entry person(final String id, final Reach reach)

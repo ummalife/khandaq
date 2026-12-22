@@ -1239,6 +1239,9 @@ public class ConferenceMessageListActivity extends KqActivity
                                     {
                                         Log.d(TAG,
                                               "onActivityResult:info:tox_conference_invite:ERR:" + res_conf_invite);
+                                        // KHANDAQ (PRS-02): the list offers somebody whose presence shows
+                                        // approximately whether they are connected or not (read_rows).
+                                        AirComposerNotice.say(getString(R.string.group_invite_friend_fail_send), true);
                                     }
                                 }
                             }

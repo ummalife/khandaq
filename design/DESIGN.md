@@ -192,7 +192,10 @@ Rules on top of the generated palette below:
   pill of its own since 0.2.65: without one, the list a swipe led to was a folder nobody could see; Online
   is the people online now, no groups, and has no count:
   [DESIGN-chatlist-online-filter.md](../docs/DESIGN-chatlist-online-filter.md)). The list: Requests,
-  Online now, Offline, Just for you; while searching, Messages. The conversation is bubbles on the
+  Chats, Just for you, by last activity; who is online shows by the dot and the Online pill, in no section
+  (PRS-03, 22.12.2026: on Android and iOS; the desktop keeps Online now and Offline until it follows,
+  [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4); while searching, Messages. The conversation
+  is bubbles on the
   ground (see Bubbles): ours at the end edge, tinted, the time and the delivery mark inside, the On its
   way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
@@ -223,7 +226,8 @@ Rules on top of the generated palette below:
   `qr-page` 268 at most (`.id-qr-frame.big`), an action of My profile `you-action` 76 high
   (`.id-vertical .id-act`) and the profile's photo on the sign-in page `signin-portrait` 88. The pictures
   of a grid stand `media-gap` 3 apart wherever the kit draws one (`.mm-grid`): an album in a bubble, the
-  gallery of a chat and the photos of the attachment sheet; the album's cells of
+  gallery of a chat (its newest day the kit's mosaic, `.mm-large-grid`, on both phones: docs/CHAT-GALLERY.md
+  section 5) and the photos of the attachment sheet; the album's cells of
   DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
   a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
   the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius
@@ -252,8 +256,11 @@ Rules on top of the generated palette below:
 
 - Only transform, opacity and clip-path move. Durations and curves are tokens; script-built keyframes
   read them at run time (`token()` in `design/system/site/system.js`).
-- **Signature gesture, once per event: the person came online.** Their row moves from Offline to Online
-  now (`layout`, FLIP) and the tray unloads into the log one message at a time (`stagger`).
+- **Signature gesture, once per event: the person came online.** Their dot comes in on the tile of their row,
+  where the row stands, and the tray unloads into the log one message at a time (`stagger`). Before PRS-03
+  (22.12.2026 on Android and iOS; the desktop until it follows:
+  [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4) the row moved from Offline to Online now
+  (`layout`, FLIP), as `momentMove` still shows.
   In code: `momentMove` and `momentTray` in `design/system/site/system.js`; the request accepted
   moment is `momentAccept`, the dossier is `toggleDossier`.
 - **Reduced motion:** nothing travels; states change with a fade of at most 120 ms. Nothing in the
@@ -435,9 +442,15 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   chat that takes it, or leaves the phone as soon as the question is over: Cancel or a swipe down at any step,
   a file the chat does not take, a profile that has moved in or did not. One left there by an app closed in the
   middle of the question goes at a start a day later. Since 21.12.2026: before, a file that was not sent stayed
-  on the phone for good.
-- **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
-  Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
+  on the phone for good. Send to group opens the groups on the page of the contacts to choose from (since
+  22.12.2026; before, a plain table with no search): the same search field ("Search chats", as the list of a
+  share on Android), the groups on one card with a hairline between two, the one with the latest activity
+  first, each with its tile or its photo, its name and its topic under it in `ink-2`; no row moves while it is
+  open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it.
+- **One list for people, groups and requests.** Sections: Requests, Chats, Just for you, the rows by their
+  last activity whatever anybody's presence (PRS-03, 22.12.2026: on Android and iOS; the desktop still shows
+  Online now and Offline; presence shows by the dot and the filter Online). A contact
+  without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
   30.11.2026) the pinned rows stand above them all, Requests included, under no heading: Saved
   Messages, then the chats the person pinned (the one pinned last first), then Khandaq Community.
@@ -1141,8 +1154,12 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   keeps the hours it saw a contact online any more. The hours an earlier version kept go from its
   store at its next write; the rest of the store stays. Tox shows the connection to every contact
   and group member anyway. Settings > Privacy > Who sees that I'm online asks the other Khandaq
-  apps not to show it, and says under the switch what it cannot hide
-  (docs/DESIGN-online-badge.md §5, §6).
+  apps not to show it, and says under it what it cannot hide
+  (docs/DESIGN-online-badge.md §5, §6). Its choices are Everyone, My contacts and Nobody, and it is
+  mutual: those we do not show it to are not shown to us either. Of somebody who asked not to be shown
+  the dot goes, and "online" or a time of theirs becomes "last seen recently", "within a week",
+  "within a month" or "a long time ago" (PRS-02, Android since 22.12.2026; to the byte in section 12
+  there).
 - **In transit tray,** between the log and the field on the `transit-tray` ground, no stripe: our
   messages that wait for a person who is offline. Since 16.12.2026 it counts them as the row and the
   pill do (above, In transit), and each message is one entry: a text as its words; a photo or a video
@@ -1194,8 +1211,19 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   frame and no ring while it has the focus and the emoji button inside at its end (the smile, the keyboard
   while the emoji panel is open; "Emoji" for VoiceOver), five lines at most, and the microphone or Send
   in `on-accent` on the round 44 plate of `accent` at the end (the locked recording's Send too), 4 apart,
-  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood. Before
-  it, a framed field with the paperclip inside and the ink send button. Buttons are as tall as one line
+  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood.
+  The emoji panel (C04, 22.12.2026, as the Android picker; docs/DESIGN-emoji.md 5.1) is the field's input
+  view on `bg`: the emoji over the row of its tabs on `sunken` (52), the recents and the eight categories of
+  the Android picker's set and the backspace at their end, each 44 high and sharing the row 10 in from the
+  sides, as the system's emoji keyboard does; their glyphs are the kit's clock, hand, leaf, apple and tent,
+  and the set's weight, box, heart and globe (the kit has no ball, lamp or flag), in `ink-2`, the
+  tab of the page shown in `accent` on `selected` (the kit's `.mm-current`, at the iOS button radius 14).
+  A tab or a swipe sideways goes to a page, which scrolls down: the emoji at the kit's 26 points in cells
+  44 apart, as many across as the width takes (8 on a phone). It opens on the recents, or on the first
+  category while there are none; the recents' page while there are none is the kit's empty state ("You
+  have not used emoji yet.", All emoji) without its badge. No ABC: the smile of the field, the keyboard
+  while the panel is open, brings the system's keyboard back. Before it, a framed field with the
+  paperclip inside and the ink send button. Buttons are as tall as one line
   (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
   the person's presence, which the line under the name says (task 19A): only what our own node does
   to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
@@ -1377,7 +1405,8 @@ what differs from iOS, or is particular to Android, is listed here.
   Bubbles). A tap anywhere but on the reactions and the card closes it, the room beside the card under
   the wider reactions too (inbox #135). On iOS the button at the end of the reactions opens every emoji the
   rules offer: the list takes the place of the reactions and the card, under the message, over the same dim, and a
-  pick is the reaction and closes it all (B2, 12.12.2026); Android the same since MSG-07 (12.12.2026: its picker's
+  pick is the reaction and closes it all (B2, 12.12.2026; since 22.12.2026 the emoji panel with its tabs, without
+  the backspace, five and a half rows over them, and a pick there adds nothing to the recents); Android the same since MSG-07 (12.12.2026: its picker's
   panel, without the backspace, AirReactionList); the desktop the same since MSG-07 (12.12.2026: a chevron on a
   sunken round, the list eight across and five and a half rows high, the arrows moving in it). The press gives the
   system's own haptic. Message Info
@@ -1403,19 +1432,21 @@ what differs from iOS, or is particular to Android, is listed here.
   the card, so on a small phone, on a phone on its side and with large text the last of them (Delete, Select, the
   line of delivery) had no height left and no way to them. The reactions stay whole over the card, the full list of
   reactions is lower in such a room as well, and a phone turned with the menu open has it placed again by its message.
-  Select (no mockup; iOS since 19.12.2026, ios-C03): in a person's chat the bar of the messages picked takes the
-  place of the field and its look (`surface`, a hairline of `line` over it): Forward and Delete with the glyphs of
-  the menu, Forward in `ink` and Delete in `danger`, and between them the count of the picked in the words of the
-  list's Select (`label` 600, `ink`); a picked bubble has its selected fill and its row the check at the start edge
-  on `switch-on`, as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). Forward
-  and Delete wait for a message, and taking back the last one picked ends Select, as in the list (CNT-07) and on
-  Android. The list's Select (ios-C02) keeps the navigation bar with Cancel, the count and Delete, Delete in
-  `danger` 600 (the bar's other words stay in `accent`). A group's bar (C06-group, iOS since 19.12.2026) is the same
-  with Copy after Forward (the menu's copy glyph in `ink`), and a blank twin of Copy before Delete keeps the count in
-  the middle of the bar; over the log the group's title gives way to the way back and Cancel, as a person's gives
-  way to Delete all and Cancel.
-  On Android since 20.12.2026 (C03 Select) the bar is the group's in both chats, so Copy, which the action mode at
-  the top had, stays in a person's chat too (iOS's bar there has none yet: docs/PARITY.md MSG-09), on the composer's
+  Select (no mockup; iOS since 19.12.2026, ios-C03 and C06-group): in a chat with a person and in a group the bar of
+  the messages picked takes the place of the field and its look (`surface`, a hairline of `line` over it): Forward,
+  Copy and Delete with the glyphs of the menu, Forward and Copy in `ink` and Delete in `danger`, and between them the
+  count of the picked in the words of the list's Select (`label` 600, `ink`), which a blank twin of Copy before Delete
+  keeps in the middle; a picked bubble has its selected fill and its row the check at the start edge on `switch-on`,
+  as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). The buttons wait for a
+  message, and taking back the last one picked ends Select, as in the list (CNT-07) and on Android. A person's bar
+  has Copy since 21.12.2026: it copies the words of the messages picked, each on lines of its own, the oldest first
+  whatever order they were picked in, as on Android, and a group's does too (it took them as they were picked): a
+  photo and an album give their caption, a file without one what it is, a call nothing. The list's Select (ios-C02)
+  keeps the navigation bar with Cancel, the count and Delete, Delete in `danger` 600 (the bar's other words stay in
+  `accent`). Over the log a group's title gives way to the way back and Cancel, as a person's gives way to Delete all
+  and Cancel.
+  On Android since 20.12.2026 (C03 Select) the bar is the same in both chats, so Copy, which the action mode at
+  the top had, stays in a person's chat too, on the composer's
   ground with no rule over it, as the kit draws the composer there (chat_select_bar, AirSelectBar). Each button is a
   48 target that says its word to TalkBack; the count is said politely as it changes and wraps rather than being cut
   (at 360 with the font at 1.3 every language stands whole, on two lines at most); the bar turns over with the

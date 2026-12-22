@@ -721,6 +721,8 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/ChatVoiceMessageView.swift
   khandaq-ios/Antidote/ChatsTabCoordinator.swift
   khandaq-ios/Antidote/DesignTokens.swift
+  khandaq-ios/Antidote/EmojiPanel.swift
+  khandaq-ios/Antidote/EmojiSetTables.swift
   khandaq-ios/Antidote/EnterPinController.swift
   khandaq-ios/Antidote/ErrorHandling.swift
   khandaq-ios/Antidote/FriendSelectController.swift
@@ -800,6 +802,8 @@ CLIENT_FILES=(
   khandaq-ios/AntidoteTests/ChatIncomingFileCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/ChatOutgoingCallCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/ChatOutgoingFileCellSnapshotTest.swift
+  khandaq-ios/AntidoteTests/EmojiPanelSnapshotTest.swift
+  khandaq-ios/AntidoteTests/EmojiPanelTests.swift
   khandaq-ios/AntidoteTests/FriendSelectControllerTests.swift
   khandaq-ios/AntidoteTests/LocalizationTest.swift
   khandaq-ios/AntidoteTests/MediaScreensSnapshotTest.swift

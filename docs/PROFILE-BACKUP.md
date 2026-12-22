@@ -257,6 +257,12 @@ period of auto-delete (whole minutes from 1 minute to 365 days).
 rule 9), and absent otherwise. A reader keeps it only when it is the JSON value `true`; any other value is left out and
 the line is read without it (`communityHint.lines` of the vectors). A restore sets the mark and never clears it.
 
+`onlineSeenBy`: who sees that the person is online, `"everyone"`, `"contacts"` or `"nobody"` (PRS-02,
+docs/DESIGN-online-badge.md 12.9), written only once the profile changed the setting (its mark `changed`), and absent
+otherwise. A reader keeps only these three values; any other is left out and the line is read without it
+(`onlineSeenBy.lines` of the vectors), and an older reader skips the key. What contacts and members asked of us is not
+in a backup: it comes again with their next packet.
+
 ### 4.4 avatar
 
 The person's own picture as the profile keeps it, PNG or JPEG, at most 1 MiB. A client decodes it and writes it again
@@ -435,6 +441,11 @@ or anything of the second space.
    it never joins the Community by itself, whether its save holds the group or not, and the mute the backup gives the
    group stays. Every client's restore sets the Community's marks `autoJoinDone` and `soundRestored` in the profile it
    writes, and `hintSeen` when the profile section carries `communityHintSeen`.
+12. **Who sees that I'm online** (docs/DESIGN-online-badge.md 12.9, 22.12.2026). Every restore writes the setting the
+   profile section carries, Everyone without the key, and its mark `changed`, before toxcore starts, so that every
+   contact and member is told it again at the first connection; the import of a Tox save sets the mark too. What
+   others asked is not restored, and Android keeps no date a contact was last online from before the restore or the
+   import (`HelperFriend.forget_last_seen_dates`): a restored profile has no date of its own.
 
 ## 7. Making a backup
 

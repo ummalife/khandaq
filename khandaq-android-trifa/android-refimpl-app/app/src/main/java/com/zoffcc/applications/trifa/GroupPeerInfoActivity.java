@@ -42,6 +42,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Locale;
 
@@ -70,6 +71,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     private static final long POLL_MS = 3000L;
     private static final Object WORKER_LOCK = new Object();
     private static Handler worker = null;
+    /** The page on the screen, for {@link #presenceShownChanged}. */
+    private static volatile WeakReference<GroupPeerInfoActivity> onScreen = new WeakReference<>(null);
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable poll = new Runnable()
@@ -194,10 +197,24 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         }
     }
 
+    /**
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 6): what shows of a member's presence changed, in this
+     * group or, for null, in any: the page on the screen reads it now (AirMemberPresence.changed).
+     */
+    static void presenceShownChanged(@Nullable final String groupIdentifier)
+    {
+        final GroupPeerInfoActivity page = onScreen.get();
+        if (page != null && (groupIdentifier == null || groupIdentifier.equalsIgnoreCase(page.group_id)))
+        {
+            page.main.post(page::refresh);
+        }
+    }
+
     @Override
     protected void onResume()
     {
         super.onResume();
+        onScreen = new WeakReference<>(this);
         // At once, then on the dossier's beat: back from the direct chat, a new contact shows as one.
         main.removeCallbacks(poll);
         main.post(poll);
@@ -206,6 +223,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
     @Override
     protected void onPause()
     {
+        if (onScreen.get() == this)
+        {
+            onScreen = new WeakReference<>(null);
+        }
         main.removeCallbacks(poll);
         // KHANDAQ (stage 5): leaving the screen never sends. It used to send whatever was typed and clear
         // the field even when that send failed, so words went without a tap or were lost. Now they stay as
@@ -348,7 +369,8 @@ public class GroupPeerInfoActivity extends AirScreenActivity
             }
             member = new AirGroupModel.Member(peerKey, usableName(known),
                                               AirGroupPanel.roleOf(groupId, groupNum, peerKey),
-                                              online, member == null ? 0L : member.lastSeenMs, self);
+                                              online, member == null ? 0L : member.lastSeenMs, self,
+                                              !self && AirMemberPresence.approximate(groupId, peerKey));
         }
 
         boolean friend = false;
@@ -379,7 +401,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         final AirGroupMemberChoices.Member facts = state.facts;
         facts.self = member.self;
         facts.groupLeft = left;
-        facts.listed = state.listed;
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of somebody approximate nothing here tells that
+        // they
+        // are away: the page has what a member toxcore lists has, and what is chosen says the truth.
+        facts.listed = AirPresence.offeredAsOnline(state.listed, member.approximate);
         facts.contact = friend;
         facts.id = id;
         facts.muted = muted;
@@ -537,7 +562,12 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         keptSection.setVisibility(s.keptLink ? View.VISIBLE : View.GONE);
 
         final int linkWords;
-        if (s.link == ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value)
+        if (member.approximate)
+        {
+            // KHANDAQ (PRS-02): their link would say that they are online.
+            linkWords = 0;
+        }
+        else if (s.link == ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value)
         {
             linkWords = R.string.air_dossier_link_direct;
         }
@@ -654,6 +684,14 @@ public class GroupPeerInfoActivity extends AirScreenActivity
                 row.setOnClickListener(v -> {
                     // A new choice: what the last one could not do is no longer the news.
                     AirUi.endLine(actionNote);
+                    // KHANDAQ (PRS-02): as from the member's sheet (GROUP-SETTINGS.md section 7, rule 4).
+                    final String notHere = GroupMemberActions.notHereNow(this, choice, group_id, peer_pubkey,
+                                                                         displayName());
+                    if (notHere != null)
+                    {
+                        sayAtActions(notHere, false, null);
+                        return;
+                    }
                     final State s = shown;
                     GroupMemberActions.confirmMemberAction(this, group_id, peer_pubkey, displayName(), action,
                                                            s == null ? AirGroupModel.ROLE_UNKNOWN : s.member.role,

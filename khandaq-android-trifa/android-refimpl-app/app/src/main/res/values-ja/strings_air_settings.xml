@@ -105,6 +105,11 @@
     <string name="air_privacy_read_receipts">既読を送信</string>
     <string name="air_privacy_read_receipts_note">オフにすると、あなたがメッセージを読んだことは相手に表示されません。</string>
     <string name="air_privacy_typing">入力中であることを表示</string>
+    <string name="air_privacy_online_seen">オンライン状態を表示する相手</string>
+    <string name="air_privacy_online_seen_everyone">全員</string>
+    <string name="air_privacy_online_seen_contacts">自分の連絡先</string>
+    <string name="air_privacy_online_seen_nobody">なし</string>
+    <string name="air_privacy_online_seen_note">連絡先やグループメンバーのKhandaqアプリには、あなたがオンラインであることが表示されなくなります。ただし、連絡先には、メッセージがあなたに届いたタイミングは引き続きわかります。また、古いバージョンのKhandaqや他のToxアプリでは表示される場合があります。これは相互的です：非表示にした相手がオンラインかどうかは、あなたにも表示されません。</string>
     <string name="air_settings_language_system">システムに合わせる</string>
     <string name="air_settings_data_storage">データとストレージ</string>
     <string name="air_settings_calls">通話</string>

@@ -105,6 +105,11 @@
     <string name="air_privacy_read_receipts">Фиристодани тасдиқи хондан</string>
     <string name="air_privacy_read_receipts_note">Вақте ки хомӯш аст, дигарон намебинанд, ки шумо паёмҳои онҳоро хондаед.</string>
     <string name="air_privacy_typing">Нишон додани ҳолати навиштан</string>
+    <string name="air_privacy_online_seen">Кӣ мебинад, ки ман дар шабака ҳастам</string>
+    <string name="air_privacy_online_seen_everyone">Ҳама</string>
+    <string name="air_privacy_online_seen_contacts">Мухотабони ман</string>
+    <string name="air_privacy_online_seen_nobody">Ҳеҷ кас</string>
+    <string name="air_privacy_online_seen_note">Барномаҳои Khandaq дар дастгоҳҳои мухотабон ва аъзоёни гурӯҳҳои шумо нишон намедиҳанд, ки шумо дар шабака ҳастед. Мухотабони шумо ба ҳар ҳол мебинанд, ки паёмҳояшон кай ба шумо мерасанд, ва версияҳои кӯҳнаи Khandaq ва дигар барномаҳои Tox метавонанд инро ҳоло ҳам нишон диҳанд. Ин дуҷониба аст: шумо низ намебинед, ки онҳое, ки аз онҳо инро пинҳон кардаед, кай дар шабака ҳастанд.</string>
     <string name="air_settings_language_system">Аз рӯи система</string>
     <string name="air_settings_data_storage">Маълумот ва хотира</string>
     <string name="air_settings_calls">Зангҳо</string>

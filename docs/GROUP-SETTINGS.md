@@ -198,7 +198,9 @@ The sheet or menu of a member, from their row in the group's dossier and from th
 chat where the client has it. toxcore lists a member, with a peer number, only while they are in the
 group now; the clients also show the members they have seen (docs/MEMBERS.md), who have no peer number
 then. What needs one (a private message, a change of role, a removal) is not offered for them; what
-their key allows is.
+their key allows is. A member whose presence is approximate (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8) is
+offered what a member toxcore lists has, listed or not, with no Link on their page; rule 4 says the truth once an item
+is chosen.
 
 1. Our own row, a key this device had in the group before (a join again), and every row of a group we
    left (section 8) open nothing.

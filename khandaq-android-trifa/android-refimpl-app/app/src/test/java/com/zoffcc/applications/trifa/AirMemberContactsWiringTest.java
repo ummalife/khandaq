@@ -43,11 +43,19 @@ public class AirMemberContactsWiringTest
                 "ChatBubbleUiHelper.fill_drawer_peer_icon(icon,peer_pubkey,peer_display_name,is_self_peer,group_id);"));
 
         // The kept links are all a row asks: AirMemberContacts reads the database on its own thread only.
-        final String contacts = bare(body(code("AirMemberContacts.java"),
-                                          "static ChatBubbleUiHelper.AvatarMeta photoOf("));
+        // KHANDAQ (PRS-02): the photo, the contact behind a member and so the presence shown of a member ask one look.
+        final String source = code("AirMemberContacts.java");
+        final String contacts = bare(body(source, "private static Link linkOf("));
         assertFalse(contacts.contains("SOURCE."));
         assertFalse(contacts.contains("load("));
         assertTrue(contacts.contains("sendForLinks(gid);"));
+        for (final String head : new String[]{"static ChatBubbleUiHelper.AvatarMeta photoOf(",
+                                              "static String contactOf("})
+        {
+            final String asked = bare(body(source, head));
+            assertTrue(head, asked.contains("linkOf(groupId,memberKey)"));
+            assertFalse(head, asked.contains("SOURCE.") || asked.contains("load("));
+        }
     }
 
     @Test
@@ -77,7 +85,8 @@ public class AirMemberContactsWiringTest
         final String seen = bare(body(panel, "private static String readGroupSeen("));
         // Nothing is asked of toxcore once the profile closed it, nor while our own node is not online (NET-01).
         assertTrue(seen.startsWith("if(reach.isLive()||reach.kind==AirModel.Reach.Kind.OWN_NODE"
-                                   + "||!TrifaToxService.is_tox_started||TrifaToxService.orma==null)"));
+                                   + "||!TrifaToxService.is_tox_started||TrifaToxService.orma==null"
+                                   + "||reach.approximate)"));
         assertTrue(seen.contains("GroupContactExchange.membersOfContact(key)"));
         assertTrue(seen.contains("AirConversationModel.inListOrder(groups,sightings);"));
         assertTrue(seen.contains("AirConversationModel.groupSeenIn(reach,inOrder);"));

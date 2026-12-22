@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Kërkesat</string>
     <string name="air_filter_transit">Në tranzit</string>
     <string name="air_section_live">Në linjë tani</string>
-    <string name="air_section_away">Jashtë linje</string>
     <string name="air_section_saved">Vetëm për ju</string>
     <string name="air_section_messages">Mesazhet</string>
     <string name="air_request_tag">Kërkesë hyrëse</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.</string>
     <string name="air_empty_no_online_title">Askush në linjë</string>
     <string name="air_empty_no_online_body">Kontaktet shfaqen këtu sa kohë që janë në linjë.</string>
+    <string name="air_empty_presence_hidden_title">Nuk e shihni kush është në linjë</string>
+    <string name="air_empty_presence_hidden_body">Te „Kush e sheh që jam në linjë“ keni zgjedhur „Askush“. Kjo është reciproke: as ju nuk e shihni kush është në linjë.</string>
+    <string name="air_empty_presence_hidden_open">Hap cilësimin</string>
     <string name="air_empty_show_all">Shfaq të gjitha bisedat</string>
     <string name="air_request_declined">Kërkesa u refuzua</string>
     <string name="air_undo">Zhbëj</string>
@@ -126,6 +128,10 @@
         <item quantity="other">jashtë linje prej %1$d ditësh</item>
     </plurals>
     <string name="air_presence_away_long">jashtë linje prej më shumë se një jave</string>
+    <string name="air_seen_recently">parë kohët e fundit</string>
+    <string name="air_seen_week">parë së fundi brenda një jave</string>
+    <string name="air_seen_month">parë së fundi brenda një muaji</string>
+    <string name="air_seen_long_ago">parë së fundi kohë më parë</string>
     <string name="air_path_relay">rele</string>
     <string name="air_day_today">Sot</string>
     <string name="air_day_yesterday">Dje</string>

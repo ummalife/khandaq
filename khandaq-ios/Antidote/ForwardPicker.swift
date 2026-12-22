@@ -463,8 +463,8 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
 /// AirForwardPicker): the chat's tile at 40 with its corners at 34 % of its side, its name and the line under it, a round
 /// mark at the end where several may be marked, 10 over and under, 14 from the edges, 12 between, at least 56 high
 /// (more as the text grows), and the kit's rule over every row but the first, the whole width. The forward picker's
-/// rows, and the groups a file opened in Khandaq may go to (GroupSelectController). KHANDAQ (PRS-01): the tile of a
-/// contact online has the dot of the chat list, of a tile of 40.
+/// rows (the groups a file opened in Khandaq may go to stood on them until 22.12.2026; GroupSelectController). KHANDAQ
+/// (PRS-01): the tile of a contact online has the dot of the chat list, of a tile of 40.
 final class AirChatPickCell: UITableViewCell {
     static let reuseId = "AirChatPickCell"
 
@@ -535,18 +535,6 @@ final class AirChatPickCell: UITableViewCell {
         accessibilityHint = chat.dimmed ? chat.refusal : nil
         accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         accessibilityIdentifier = "forward.row." + chat.id
-    }
-
-    /// A row that opens what it names at a tap: no mark; the line under the name read with it.
-    func configure(title: String, line: String, tile style: (style: AirTileView.Style, photo: UIImage?), identifier: String) {
-        show(title: title, line: line, tile: style, dimmed: false)
-        show(online: false, animated: false)
-        mark.isHidden = true
-        mark.isOn = false
-        accessibilityLabel = line.isEmpty ? title : title + ", " + line
-        accessibilityHint = nil
-        accessibilityTraits = UIAccessibilityTraitButton
-        accessibilityIdentifier = identifier
     }
 
     /// KHANDAQ (PRS-01): the online dot. The row has no words of presence, so VoiceOver hears "online" after the name.

@@ -2310,7 +2310,7 @@ final class GroupContactExchange
     }
 
     /** The rows of the database whose keys start with prefix, by the keyLike pattern like. */
-    private static List<Map.Entry<String, String>> scanDatabase(final String like, final String prefix)
+    static List<Map.Entry<String, String>> scanDatabase(final String like, final String prefix)
     {
         final List<Map.Entry<String, String>> found = new ArrayList<>();
         if (orma == null)

@@ -60,7 +60,6 @@
     <string name="air_filter_requests">İstekler</string>
     <string name="air_filter_transit">Yolda</string>
     <string name="air_section_live">Şu an çevrimiçi</string>
-    <string name="air_section_away">Çevrimdışı</string>
     <string name="air_section_saved">Sadece sizin için</string>
     <string name="air_section_messages">Mesajlar</string>
     <string name="air_request_tag">Gelen istek</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">Bir sohbeti menüsünden işaretleyin, burada görünsün.</string>
     <string name="air_empty_no_online_title">Kimse çevrimiçi değil</string>
     <string name="air_empty_no_online_body">Kişiler çevrimiçi oldukları sürece burada görünür.</string>
+    <string name="air_empty_presence_hidden_title">Kimin çevrimiçi olduğunu görmüyorsunuz</string>
+    <string name="air_empty_presence_hidden_body">“Çevrimiçi olduğumu kim görür” ayarında “Hiç kimse” seçili. Bu karşılıklıdır: siz de kimin çevrimiçi olduğunu görmüyorsunuz.</string>
+    <string name="air_empty_presence_hidden_open">Ayarı aç</string>
     <string name="air_empty_show_all">Tüm sohbetleri göster</string>
     <string name="air_request_declined">İstek reddedildi</string>
     <string name="air_undo">Geri al</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d gündür çevrimdışı</item>
     </plurals>
     <string name="air_presence_away_long">bir haftadan uzun süredir çevrimdışı</string>
+    <string name="air_seen_recently">son görülme yakın zamanda</string>
+    <string name="air_seen_week">son görülme bir hafta içinde</string>
+    <string name="air_seen_month">son görülme bir ay içinde</string>
+    <string name="air_seen_long_ago">son görülme uzun zaman önce</string>
     <string name="air_path_relay">aktarıcı</string>
     <string name="air_day_today">Bugün</string>
     <string name="air_day_yesterday">Dün</string>

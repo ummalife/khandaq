@@ -60,7 +60,6 @@
     <string name="air_filter_requests">غوښتنې</string>
     <string name="air_filter_transit">په لاره کې</string>
     <string name="air_section_live">اوس آنلاین</string>
-    <string name="air_section_away">آفلاین</string>
     <string name="air_section_saved">یوازې ستاسو لپاره</string>
     <string name="air_section_messages">پیغامونه</string>
     <string name="air_request_tag">راغلې غوښتنه</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">چټ د هغه په مینو کې نښه کړئ، او دلته به وي.</string>
     <string name="air_empty_no_online_title">هېڅوک آنلاین نه دي</string>
     <string name="air_empty_no_online_body">اړیکې تر هغه وخته دلته ښکاري چې آنلاین وي.</string>
+    <string name="air_empty_presence_hidden_title">تاسو نه وینئ چې څوک آنلاین دی</string>
+    <string name="air_empty_presence_hidden_body">تاسو په «څوک ویني چې زه آنلاین یم» کې «هېڅوک» ټاکلی دی. دا دوه اړخیزه ده: تاسو هم نه وینئ چې څوک آنلاین دی.</string>
+    <string name="air_empty_presence_hidden_open">ترتیب پرانیزئ</string>
     <string name="air_empty_show_all">ټول چټونه ښودل</string>
     <string name="air_request_declined">غوښتنه رد شوه</string>
     <string name="air_undo">بېرته ګرځول</string>
@@ -126,6 +128,10 @@
         <item quantity="other">له %1$d ورځو راهیسې آفلاین</item>
     </plurals>
     <string name="air_presence_away_long">له یوې اونۍ ډېر راهیسې آفلاین</string>
+    <string name="air_seen_recently">وروستی ځل آنلاین: په دې وروستیو کې</string>
+    <string name="air_seen_week">وروستی ځل آنلاین: د یوې اونۍ دننه</string>
+    <string name="air_seen_month">وروستی ځل آنلاین: د یوې میاشتې دننه</string>
+    <string name="air_seen_long_ago">وروستی ځل آنلاین: ډېر وخت مخکې</string>
     <string name="air_path_relay">رېلې</string>
     <string name="air_day_today">نن</string>
     <string name="air_day_yesterday">پرون</string>

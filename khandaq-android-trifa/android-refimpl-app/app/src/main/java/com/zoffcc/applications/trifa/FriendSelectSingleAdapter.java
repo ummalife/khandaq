@@ -171,8 +171,8 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             final Object tag = list.getChildAt(i).getTag();
             final FriendSelectSingle contact = (tag instanceof Holder) ? ((Holder) tag).contact : null;
             if (contact != null && (before.known() != now.known()
-                                    || before.online(contact.pubkey, contact.online)
-                                       != now.online(contact.pubkey, contact.online)))
+                                    || !says_same(before.now(contact.pubkey, contact.reach),
+                                                  now.now(contact.pubkey, contact.reach))))
             {
                 bind_presence((Holder) tag, contact, true);
                 drawn++;
@@ -181,15 +181,23 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         return drawn;
     }
 
+    /** Whether a row says the same of the two: the dot with "online", and the approximate words (PRS-02). */
+    private static boolean says_same(final AirModel.Reach one, final AirModel.Reach other)
+    {
+        return (one.showsOnline() == other.showsOnline()) && (one.word() == other.word());
+    }
+
     /**
      * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3): a contact's presence, the online dot on the tile and the
      * words under the name, online in live; of one in the group already the note says why it is not offered (29.11.2026,
      * inbox #70), and a screen reader hears "online" after it. While our own node is not online nothing of the others
      * is known: no dot and no word of it. {@code stood}: the row showed them already, so the dot comes with its fade.
+     * KHANDAQ (PRS-02): the approximate words in place of both of somebody who asked, or whom we ask, not to show it.
      */
     private void bind_presence(final Holder holder, final FriendSelectSingle contact, final boolean stood)
     {
-        final boolean online = reach.online(contact.pubkey, contact.online);
+        final AirModel.Reach now = reach.now(contact.pubkey, contact.reach);
+        final boolean online = now.showsOnline();
         holder.avatar.setPresence(online, AirAdapter.rowGround(context, false), stood);
         final TextView textViewStatus = holder.status;
         if (textViewStatus == null)
@@ -207,7 +215,9 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         }
         // KHANDAQ (Figma): presence as words, not coloured dots. KHANDAQ (task 16, APP-01): in the roles of the palette
         // in force (the context is the picker): online in live, the rest in the second ink.
-        textViewStatus.setText(online ? R.string.group_info_member_online : R.string.group_info_member_offline);
+        final AirPresence.Word word = now.word();
+        textViewStatus.setText(online ? R.string.group_info_member_online
+                                      : (word == null) ? R.string.group_info_member_offline : word.text);
         textViewStatus.setTextColor(AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2));
         textViewStatus.setContentDescription(null);
         textViewStatus.setVisibility(reach.known() ? View.VISIBLE : View.GONE);

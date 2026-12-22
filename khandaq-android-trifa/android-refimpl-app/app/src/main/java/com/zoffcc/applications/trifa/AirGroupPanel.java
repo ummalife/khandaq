@@ -373,6 +373,10 @@ final class AirGroupPanel
             }
         }
 
+        // KHANDAQ (inbox #81): the contacts behind members, read here so that the first look has their photos. KHANDAQ
+        // (PRS-02): and before the members, whose presence shows as the contact behind them has it (AirMemberPresence).
+        AirMemberContacts.readNow(groupId);
+
         // KHANDAQ (inbox #105): what GroupMemberCounts, the one rule of every client, counts and lists.
         AirGroupModel.Member self = null;
         final List<AirGroupModel.Member> live = new ArrayList<>();
@@ -402,8 +406,9 @@ final class AirGroupPanel
                                     : display.name;
                 final boolean online = AirGroupModel.shownOnline(
                         connected, display.self, HelperGroup.is_group_peer_online(display.connection_status));
-                final AirGroupModel.Member member = new AirGroupModel.Member(display.pubkey, name, role, online,
-                                                                             display.last_seen_ms, display.self);
+                final AirGroupModel.Member member = new AirGroupModel.Member(
+                        display.pubkey, name, role, online, display.last_seen_ms, display.self,
+                        !display.self && AirMemberPresence.approximate(groupId, display.pubkey));
                 if (display.self)
                 {
                     self = member;
@@ -423,9 +428,6 @@ final class AirGroupPanel
         {
             Log.i(TAG, "read:members:EE:" + e.getMessage());
         }
-
-        // KHANDAQ (inbox #81): the contacts behind members, read here so that the first look has their photos.
-        AirMemberContacts.readNow(groupId);
 
         // KHANDAQ (UX-1, NET-01): toxcore counts a group connected, and its members online, for a while after the network
         // goes. While our own node is not online none of that is known: the group counts as not connected and nobody
@@ -1163,6 +1165,12 @@ final class AirGroupPanel
     /** A member's presence alone: online, how long ago, or offline (the second line of the group dossier's row). */
     static String presenceLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): of somebody approximate neither the link nor a time.
+        final AirPresence.Word word = member.word(nowMs);
+        if (word != null)
+        {
+            return context.getString(word.text);
+        }
         if (member.online)
         {
             return context.getString(R.string.air_reach_live);

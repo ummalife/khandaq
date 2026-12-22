@@ -6,11 +6,12 @@ import XCTest
 @testable import Antidote
 
 /**
- KHANDAQ (redesign v2, C03 forward): the kit's row of a chat to pick (AirChatPickCell) in the forward picker and in the
- groups a file opened in Khandaq may go to (GroupSelectController, on the old ChatListCell before): the tile 40 with its
- corners at 34 % of its side, the name and the line under it, the round mark where several are marked and none on a
- chat that takes no forward now, the kit's rule over every row but the first instead of the system's separators, rows
- at least 56 high; the group's photo on its tile and its topic under its name, a tap handing the group on.
+ KHANDAQ (redesign v2, C03 forward): the kit's row of a chat to pick (AirChatPickCell) in the forward picker: the tile 40
+ with its corners at 34 % of its side, the name and the line under it, the round mark where several are marked and none
+ on a chat that takes no forward now, the kit's rule over every row but the first instead of the system's separators,
+ rows at least 56 high. KHANDAQ (C07, 22.12.2026): the groups a file opened in Khandaq may go to (GroupSelectController)
+ stand on the page of the contacts to choose from instead: its search, its card, the group's photo on its tile and its
+ topic under its name, a tap handing the group on, once.
  */
 final class ChatPickRowsTests: XCTestCase {
     private var windows: [UIWindow] = []
@@ -83,7 +84,7 @@ final class ChatPickRowsTests: XCTestCase {
         XCTAssertEqual(cells.first?.titleLabel.text, "Saved Messages")
     }
 
-    func testTheGroupsOfAFileOpenedInKhandaqStandOnTheSameRows() throws {
+    func testTheGroupsOfAFileOpenedInKhandaqStandOnTheCardOfTheContacts() throws {
         let (objects, realmManager) = try profile()
         let realm: RLMRealm = realmManager.realm
         let photoGroup = try group(named: "Book club", number: 1, topic: "Every Friday", latest: 20, in: realmManager)
@@ -96,30 +97,94 @@ final class ChatPickRowsTests: XCTestCase {
         photoGroup.groupPhotoData = jpeg
         try realm.commitWriteTransaction()
         let plain = try group(named: "Lessons", number: 2, topic: "", latest: 10, in: realmManager)
+        try group(named: "Friday circle", number: 3, topic: "", latest: 30, in: realmManager)
 
         let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects)
         let chosen = ChosenGroup()
         picker.delegate = chosen
         host(UINavigationController(rootViewController: picker))
-        let table = try XCTUnwrap(ChatPickRowsTests.views(in: picker.view).compactMap { $0 as? UITableView }.first)
+        picker.loadViewIfNeeded()
+        let table = picker.table
         XCTAssertEqual(table.separatorStyle, .none)
-        XCTAssertEqual(table.backgroundColor, KQColor.surface)
-        table.layoutIfNeeded()
-        let first = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)) as? AirChatPickCell,
-                                  "the old cell is still there")
-        XCTAssertEqual(first.titleLabel.text, "Book club")
-        XCTAssertEqual(first.lineLabel.text, "Every Friday")
-        XCTAssertTrue(first.mark.isHidden, "a group to open at a tap has a mark")
-        XCTAssertEqual(first.accessibilityLabel, "Book club, Every Friday")
-        let tile = try XCTUnwrap(ChatPickRowsTests.views(in: first).compactMap { $0 as? AirTileView }.first)
+        XCTAssertEqual(picker.view.backgroundColor, KQColor.bg)
+        XCTAssertFalse(picker.search.isHidden, "no search")
+        XCTAssertTrue(picker.note.isHidden)
+        XCTAssertEqual(picker.shown.map { $0.title }, ["Friday circle", "Book club", "Lessons"], "the latest activity first")
+        let rows = self.rows(of: picker)
+        XCTAssertEqual(rows.count, 3, "the old cell is still there")
+        let book = rows[1]
+        XCTAssertEqual(book.nameLabel.text, "Book club")
+        XCTAssertEqual(book.reachLabel.text, "Every Friday")
+        XCTAssertFalse(book.reachLabel.isHidden)
+        XCTAssertEqual(book.accessibilityLabel, "Book club")
+        XCTAssertEqual(book.accessibilityValue, "Every Friday")
+        XCTAssertEqual(book.accessibilityIdentifier, "group.select.row")
+        XCTAssertFalse(book.onlineDot.isShown, "a group with the dot of somebody online")
+        let tile = try XCTUnwrap(ChatPickRowsTests.views(in: book).compactMap { $0 as? AirTileView }.first)
         XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: tile) === AirGroupPhoto.image(of: photoGroup), "no photo")
-        let second = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 1, section: 0)) as? AirChatPickCell)
-        XCTAssertEqual(second.titleLabel.text, "Lessons")
-        XCTAssertTrue(second.lineLabel.isHidden)
-        XCTAssertEqual(second.accessibilityLabel, "Lessons")
+        XCTAssertEqual(rows[2].nameLabel.text, "Lessons")
+        XCTAssertTrue(rows[2].reachLabel.isHidden)
+        XCTAssertNil(rows[2].accessibilityValue)
+        // One card: its corners on the first row and the last, the kit's rule over every row but the first.
+        let top: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        let bottom: CACornerMask = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        XCTAssertEqual(rows.map { $0.plate.layer.maskedCorners }, [top, [], bottom])
+        XCTAssertEqual(rows.map { row in row.plate.subviews.compactMap { $0 as? AirRowHairline }.first.map { !$0.isHidden } },
+                       [false, true, true])
 
-        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 1, section: 0))
-        XCTAssertEqual(chosen.group?.uniqueIdentifier, plain.uniqueIdentifier, "the tap gave another group")
+        // The search finds any part of a name; nothing found says so.
+        type("less", in: picker)
+        XCTAssertEqual(picker.shown.map { $0.title }, ["Lessons"])
+        XCTAssertEqual(self.rows(of: picker).map { $0.plate.layer.maskedCorners }, [top.union(bottom)])
+        type("zzz", in: picker)
+        XCTAssertEqual(picker.shown.count, 0)
+        XCTAssertFalse(picker.note.isHidden)
+        XCTAssertEqual(picker.note.text, String(localized: "air_forward_none"))
+        type("", in: picker)
+        XCTAssertEqual(picker.shown.count, 3)
+
+        tap(2, in: picker)
+        XCTAssertEqual(chosen.groups.map { $0.uniqueIdentifier }, [plain.uniqueIdentifier], "the tap gave another group")
+        tap(0, in: picker)
+        picker.cancelButtonPressed()
+        XCTAssertEqual(chosen.groups.count, 1, "it answered twice")
+        XCTAssertEqual(chosen.cancelled, 0, "it answered twice")
+    }
+
+    /// With no group at all the list says so, with no search over it; Cancel answers once.
+    func testWithNoGroupTheListSaysSo() throws {
+        let (objects, _) = try profile()
+        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects)
+        let chosen = ChosenGroup()
+        picker.delegate = chosen
+        host(UINavigationController(rootViewController: picker))
+        picker.loadViewIfNeeded()
+        XCTAssertTrue(picker.search.isHidden, "a search over nothing")
+        XCTAssertFalse(picker.note.isHidden)
+        XCTAssertEqual(picker.note.text, String(localized: "group_select_no_groups"))
+        XCTAssertEqual(picker.table.numberOfRows(inSection: 0), 0)
+        picker.cancelButtonPressed()
+        picker.presentationControllerDidDismiss(UIPresentationController(presentedViewController: UIViewController(),
+                                                                         presenting: nil))
+        XCTAssertEqual(chosen.cancelled, 1)
+    }
+
+    /// A row of a person given again to a group keeps neither the dot nor the words of the person.
+    func testARowOfAPersonGivenToAGroupKeepsNeitherTheDotNorTheWords() {
+        let row = AirPersonPickCell(style: .default, reuseIdentifier: AirPersonPickCell.reuseId)
+        let amina = AirContactPerson(publicKey: String(repeating: "01", count: 32), name: "Amina", reach: .direct,
+                                     avatarData: nil, tone: 1)
+        row.show(amina, photo: nil, animated: false)
+        XCTAssertTrue(row.onlineDot.isShown)
+        XCTAssertEqual(row.person, amina)
+        row.show(group: "Book club", topic: "", tile: .group(initials: "BC", tone: 2), photo: nil)
+        XCTAssertFalse(row.onlineDot.isShown)
+        XCTAssertNil(row.person)
+        XCTAssertEqual(row.nameLabel.text, "Book club")
+        XCTAssertTrue(row.reachLabel.isHidden)
+        XCTAssertEqual(row.reachLabel.textColor, KQColor.ink2)
+        XCTAssertEqual(row.accessibilityLabel, "Book club")
+        XCTAssertNil(row.accessibilityValue)
     }
 
     // MARK: - Helpers
@@ -134,6 +199,22 @@ final class ChatPickRowsTests: XCTestCase {
         window.isHidden = false
         controller.view.layoutIfNeeded()
         windows.append(window)
+    }
+
+    private func rows(of picker: GroupSelectController) -> [AirPersonPickCell] {
+        picker.view.layoutIfNeeded()
+        return (0..<picker.table.numberOfRows(inSection: 0)).compactMap {
+            picker.table.cellForRow(at: IndexPath(row: $0, section: 0)) as? AirPersonPickCell
+        }
+    }
+
+    private func type(_ words: String, in picker: GroupSelectController) {
+        picker.search.textField.text = words
+        picker.search.textField.sendActions(for: .editingChanged)
+    }
+
+    private func tap(_ row: Int, in picker: GroupSelectController) {
+        picker.table.delegate?.tableView?(picker.table, didSelectRowAt: IndexPath(row: row, section: 0))
     }
 
     private func theme() throws -> Theme {
@@ -155,6 +236,7 @@ final class ChatPickRowsTests: XCTestCase {
         return (objects, realmManager)
     }
 
+    @discardableResult
     private func group(named name: String, number: Int32, topic: String, latest: TimeInterval,
                        in realmManager: OCTRealmManager) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
@@ -171,11 +253,14 @@ final class ChatPickRowsTests: XCTestCase {
 }
 
 private final class ChosenGroup: GroupSelectControllerDelegate {
-    private(set) var group: OCTChat?
+    private(set) var groups: [OCTChat] = []
+    private(set) var cancelled = 0
 
     func groupSelectController(_ controller: GroupSelectController, didSelectGroup chat: OCTChat) {
-        group = chat
+        groups.append(chat)
     }
 
-    func groupSelectControllerCancel(_ controller: GroupSelectController) {}
+    func groupSelectControllerCancel(_ controller: GroupSelectController) {
+        cancelled += 1
+    }
 }

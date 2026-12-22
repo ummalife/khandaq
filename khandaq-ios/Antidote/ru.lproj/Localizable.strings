@@ -786,7 +786,6 @@
 "air_filter_requests" = "Запросы";
 "air_filter_transit" = "В пути";
 "air_section_live" = "В сети сейчас";
-"air_section_away" = "Не в сети";
 "air_section_saved" = "Для себя";
 "air_section_messages" = "Сообщения";
 "air_request_tag" = "Входящий запрос";
@@ -1361,6 +1360,18 @@
 "air_text_formatting_hide" = "Без знаков";
 "air_colored_names_in_groups" = "Цветные имена в группах";
 "air_emoji_hidden" = "Эмодзи скрыто";
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Недавние";
+"air_emoji_smileys" = "Смайлики и люди";
+"air_emoji_animals" = "Животные и природа";
+"air_emoji_food" = "Еда и напитки";
+"air_emoji_activities" = "Занятия";
+"air_emoji_travel" = "Путешествия и места";
+"air_emoji_objects" = "Предметы";
+"air_emoji_symbols" = "Символы";
+"air_emoji_flags" = "Флаги";
+"air_emoji_recent_empty" = "Вы ещё не использовали эмодзи.";
+"air_emoji_all" = "Все эмодзи";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Уведомлять о новых сообщениях";
 "air_settings_notification_sound" = "Звук";

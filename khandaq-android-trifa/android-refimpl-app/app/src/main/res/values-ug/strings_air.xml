@@ -60,7 +60,6 @@
     <string name="air_filter_requests">ئىلتىماسلار</string>
     <string name="air_filter_transit">يولدا</string>
     <string name="air_section_live">ھازىر توردا</string>
-    <string name="air_section_away">تورسىز</string>
     <string name="air_section_saved">پەقەت سىز ئۈچۈن</string>
     <string name="air_section_messages">ئۇچۇرلار</string>
     <string name="air_request_tag">كەلگەن ئىلتىماس</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">سۆھبەتنى ئۇنىڭ تىزىملىكىدە بەلگىلىسىڭىز، ئۇ بۇ يەردە بولىدۇ.</string>
     <string name="air_empty_no_online_title">ھېچكىم توردا يوق</string>
     <string name="air_empty_no_online_body">ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.</string>
+    <string name="air_empty_presence_hidden_title">كىمنىڭ توردا ئىكەنلىكىنى كۆرەلمەيسىز</string>
+    <string name="air_empty_presence_hidden_body">«توردا ئىكەنلىكىمنى كىم كۆرىدۇ» تەڭشىكىدە «ھېچكىم» تاللانغان. بۇ ئۆز-ئارا: كىمنىڭ توردا ئىكەنلىكىنى سىزمۇ كۆرەلمەيسىز.</string>
+    <string name="air_empty_presence_hidden_open">تەڭشەكنى ئېچىش</string>
     <string name="air_empty_show_all">ھەممە سۆھبەتلەرنى كۆرسىتىش</string>
     <string name="air_request_declined">ئىلتىماس رەت قىلىندى</string>
     <string name="air_undo">يېنىۋېلىش</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d كۈندىن بېرى تورسىز</item>
     </plurals>
     <string name="air_presence_away_long">بىر ھەپتىدىن ئارتۇق تورسىز</string>
+    <string name="air_seen_recently">يېقىندا توردا ئىدى</string>
+    <string name="air_seen_week">بىر ھەپتە ئىچىدە توردا ئىدى</string>
+    <string name="air_seen_month">بىر ئاي ئىچىدە توردا ئىدى</string>
+    <string name="air_seen_long_ago">خېلى بۇرۇن توردا ئىدى</string>
     <string name="air_path_relay">ۋاسىتىچى</string>
     <string name="air_day_today">بۈگۈن</string>
     <string name="air_day_yesterday">تۈنۈگۈن</string>

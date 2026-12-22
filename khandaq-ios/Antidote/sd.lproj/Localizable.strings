@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "هن وقت آن لائين";
 
-"air_section_away" = "آف لائين";
 
 "air_section_saved" = "صرف اوهان لاءِ";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "گروپن ۾ رنگين نالا";
 
 "air_emoji_hidden" = "ايموجي لڪيل";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "تازو";
+
+"air_emoji_smileys" = "مرڪ ۽ ماڻهو";
+
+"air_emoji_animals" = "جانور ۽ فطرت";
+
+"air_emoji_food" = "کاڌو ۽ پيئڻ";
+
+"air_emoji_activities" = "سرگرميون";
+
+"air_emoji_travel" = "سفر ۽ جايون";
+
+"air_emoji_objects" = "شيون";
+
+"air_emoji_symbols" = "نشان";
+
+"air_emoji_flags" = "جهنڊا";
+
+"air_emoji_recent_empty" = "توهان اڃا ڪو ايموجي استعمال نه ڪيو آهي.";
+
+"air_emoji_all" = "سڀ ايموجي";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "نون پيغامن جو نوٽيفڪيشن ڏيو";

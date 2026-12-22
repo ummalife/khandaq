@@ -100,7 +100,11 @@ public class PresenceCostWiringTest
                                                                   "static void friend_presence_changed_in_lists()"));
         assertTrue(lists.startsWith("{if(is_list_shown(MainActivity.friend_list_fragment)"
                                     + "||is_list_shown(MainActivity.contacts_list_fragment)){add_all_friends_clear_wrapper(0);return;}"));
-        assertTrue(lists.endsWith("AirRepository.requestRefresh();}"));
+        // KHANDAQ (PRS-03): a report Air's first seconds online wait for; it builds the list as any change does.
+        assertTrue(lists.endsWith("AirRepository.presenceReported();}"));
+        final String reported = ChatPinsTest.bare(ChatPinsTest.body(code("AirRepository.java"),
+                                                                     "static void presenceReported()"));
+        assertEquals("{OWN_NODE_SHOWN.presenceChanged(SystemClock.elapsedRealtime());requestRefresh();}", reported);
     }
 
     private static String code(final String name)

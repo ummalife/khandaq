@@ -359,13 +359,16 @@ def read_identity(body: bytes) -> bytes:
 
 BLOCKED_MAX = 10_000
 AVATAR_MAX = 1024 * 1024
+# Who sees that the person is online (docs/DESIGN-online-badge.md 12.9): the values of "onlineSeenBy".
+ONLINE_SEEN_BY = ("everyone", "contacts", "nobody")
 
 
 def read_profile(body: bytes) -> dict:
     """The choices about people that belong to no chat: "blocked", the keys this profile blocks,
     "autoDeleteDefault", the default timer of auto-delete (kept when it reads, left out when it does not), and
     "communityHintSeen", the card of Khandaq Community dismissed (kept only as the JSON value true,
-    docs/COMMUNITY-HINT.md rule 9)."""
+    docs/COMMUNITY-HINT.md rule 9), and "onlineSeenBy", who sees that the person is online (kept only as one of
+    ONLINE_SEEN_BY, docs/DESIGN-online-badge.md 12.9)."""
     obj = parse_object(body, "profile")
     blocked = obj.get("blocked", [])
     if not isinstance(blocked, list) or len(blocked) > BLOCKED_MAX or not all(_key(k) for k in blocked) \
@@ -376,6 +379,8 @@ def read_profile(body: bytes) -> dict:
         out["autoDeleteDefault"] = obj["autoDeleteDefault"]
     if obj.get("communityHintSeen") is True:
         out["communityHintSeen"] = True
+    if isinstance(obj.get("onlineSeenBy"), str) and obj["onlineSeenBy"] in ONLINE_SEEN_BY:
+        out["onlineSeenBy"] = obj["onlineSeenBy"]
     return out
 
 

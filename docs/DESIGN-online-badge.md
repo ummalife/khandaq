@@ -460,6 +460,10 @@ the setting; until both phones have it the cases stand here (`list`).
    thing could show: the Tox save holds when each contact was last online, and iOS and the desktop read it. So a time
    from before the restore or the import shows approximately, whoever it is of: what they asked nobody here knows yet.
    Android keeps dates of its own, and a restored profile has none.
+   **Open (22.12.2026): the dates of members.** Android forgets those of contacts then
+   (`HelperFriend.forget_last_seen_dates`); those of members it keeps where its database outlives the restore, so until
+   a member's packet comes a time of theirs from before can show exactly. Forgetting them waits: elsewhere they may
+   decide who counts as a member this device knew already, and wiping them could reach further than presence.
 4. **The second space** is a profile of its own (DESIGN-spaces.md 13.1): it begins with Everyone and without the mark,
    as any new profile, keeps its setting and what others asked in its own store, and is in no backup. Neither space
    shows or changes anything of the other's.

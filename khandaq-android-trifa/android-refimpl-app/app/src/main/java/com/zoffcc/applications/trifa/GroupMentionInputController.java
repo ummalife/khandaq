@@ -128,7 +128,7 @@ final class GroupMentionInputController
         for (final AirGroupModel.Member member : members)
         {
             if (AirPresence.dot(member.self ? AirPresence.Tile.OWN : AirPresence.Tile.MEMBER, member.online,
-                                AirConversationModel.nodeOnline(ownNode)))
+                                AirConversationModel.nodeOnline(ownNode), member.approximate))
             {
                 keys.add(member.publicKey);
             }

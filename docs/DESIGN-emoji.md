@@ -140,7 +140,8 @@ because they share a category; the coordinator confirmed the change (9.5).
 | Android recents | Never shown: the library finds a recent in the set it was installed with (`EmojiManager.findEmoji`), which holds only what the rules offer with the setting; an open chat's picker keeps its recents until it is made again | Same |
 | Desktop picker (smiley packs) | Never offered | Never offered |
 | Desktop shortcodes (`:tearsofjoy:`) and ASCII smileys (`:)` drawn as ☺) | Not turned into a picture | Not turned into a picture: the text stays |
-| iOS emoji panel (`EmojiKeyboardView`) | Never offered | Never offered |
+| iOS emoji panel (`EmojiKeyboardView`; since 22.12.2026 the categories of the Android picker's set in its order, without the skin tones, `EmojiSetTables` written from `sources/android_emoji_google_0.9.0.txt`) | Never offered: each emoji is filtered, never a whole category; the rules leave no category empty (`EmojiPanelTests`) | Never offered |
+| iOS recents (22.12.2026, 5.1) | Never shown: the panel shows the recents it finds among what its categories offer with the setting, read again each time it comes up | Same |
 | iOS system keyboard | Cannot be filtered by an app; what it types goes through the composer (6.3) | Typed as the person chose |
 | Quick reactions | Never offered | The faces go |
 | iOS reaction picker (the expand button) | Opens the iOS emoji panel, filtered, in the place of the quick reactions and the card of the menu, under the message (B2, 12.12.2026; it was the keyboard of a hidden field, which came up under the menu that stayed); no keyboard, so nothing is typed there | Same |
@@ -150,6 +151,21 @@ because they share a category; the coordinator confirmed the change (9.5).
 | Messages: bubbles, reply quotes, the pinned bar, the chat list preview, notifications, group names and topics, status lines | Not drawn (`drawn`) | Not drawn |
 | Reactions on a message | Not drawn, not counted | Not drawn, not counted |
 | Search of emoji, emoji suggestions | None on any client | None |
+
+### 5.1 The recents of the iOS panel
+
+Since 22.12.2026 (main: the iOS panel as the Android picker) the iOS panel has the tabs of the Android picker: the
+recents, then the eight categories of its set, the backspace at their end. It opens on the recents, or on the first
+category while there are none, as vanniktech's `EmojiView` does. The recents follow its `RecentEmojiManager`: the newest
+first, each once, at most 40. A pick from the list of a reaction adds nothing (Android's AirReactionList has a listener of
+its own, and the library adds a recent only in its popup's). The recents shown do not move while their page is shown;
+the page takes the new order when it is opened again.
+
+They are kept on the phone alone, in the profile's own settings (`ProfileSettings.emojiRecents`, in the profile's
+encrypted database), so each space has its own, they go when the profile is deleted, and nothing of them is in
+UserDefaults or in the second space's settings file. Export profile's backup does not carry them: it takes the look of
+`ProfileSettings` alone, and a restore writes `ProfileSettings` anew. Android keeps its recents in the preferences of
+the space (`Spaces.preferences`), which its backup leaves out as well.
 
 ## 6. Received messages and what we write
 

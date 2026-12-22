@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Запити</string>
     <string name="air_filter_transit">У дорозі</string>
     <string name="air_section_live">Зараз у мережі</string>
-    <string name="air_section_away">Не в мережі</string>
     <string name="air_section_saved">Для себе</string>
     <string name="air_section_messages">Повідомлення</string>
     <string name="air_request_tag">Вхідний запит</string>
@@ -112,6 +111,9 @@
     <string name="air_empty_no_favorites_body">Позначте чат у його меню, і він з’явиться тут.</string>
     <string name="air_empty_no_online_title">Нікого немає в мережі</string>
     <string name="air_empty_no_online_body">Тут з’являються контакти, поки вони в мережі.</string>
+    <string name="air_empty_presence_hidden_title">Ви не бачите, хто в мережі</string>
+    <string name="air_empty_presence_hidden_body">У налаштуванні «Хто бачить, що я в мережі» вибрано «Ніхто». Це взаємно: ви також не бачите, хто в мережі.</string>
+    <string name="air_empty_presence_hidden_open">Відкрити налаштування</string>
     <string name="air_empty_show_all">Показати всі чати</string>
     <string name="air_request_declined">Запит відхилено</string>
     <string name="air_undo">Скасувати</string>
@@ -138,6 +140,10 @@
         <item quantity="other">не в мережі %1$d дня</item>
     </plurals>
     <string name="air_presence_away_long">не в мережі понад тиждень</string>
+    <string name="air_seen_recently">востаннє в мережі нещодавно</string>
+    <string name="air_seen_week">востаннє в мережі цього тижня</string>
+    <string name="air_seen_month">востаннє в мережі цього місяця</string>
+    <string name="air_seen_long_ago">востаннє в мережі давно</string>
     <string name="air_path_relay">ретранслятор</string>
     <string name="air_day_today">Сьогодні</string>
     <string name="air_day_yesterday">Учора</string>

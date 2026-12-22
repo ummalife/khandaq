@@ -73,6 +73,11 @@ final class AirListDataSource: NSObject {
     private var presenceRebuildScheduled = false
     /// The least time between two builds for presence alone.
     static let presenceRebuildInterval: TimeInterval = 1
+    /// KHANDAQ (PRS-03, the owner's task 36): our own node as the list last heard of it, and the hold of the first
+    /// seconds after it came online (AirPresenceSettling), while the contacts come up one after another.
+    private var heardOwnNode = AirSelfNetwork.state
+    private var settling: AirPresenceSettling?
+    private var settlingCheckScheduled = false
     private var pendingRebuild = false
     private var hasLoaded = false
     private var hasRevealed = false
@@ -358,12 +363,16 @@ private extension AirListDataSource {
             }
             self.setNeedsRebuild()
         })
-        // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
+        // KHANDAQ (UX-1, NET-01): our own node went off: presence goes from the rows at once. KHANDAQ (PRS-03, the
+        // owner's task 36): it came back: the list shows it once the first reports of the contacts settle, their dots
+        // together.
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
                 return
             }
-            self.setNeedsRebuild()
+            if self.ownNodeChanged(to: AirSelfNetwork.state, at: ProcessInfo.processInfo.systemUptime) {
+                self.setNeedsRebuild()
+            }
         })
 
         // "3 min ago" has to age, and group peers only report when asked.
@@ -397,6 +406,12 @@ private extension AirListDataSource {
     /// tester saw the app hang a little at each one. The first in a second builds at once, the rest are one build at
     /// its end, of the state then; a build for anything else (a message, a chat, a request) is not held.
     func setNeedsPresenceRebuild() {
+        let now = ProcessInfo.processInfo.systemUptime
+        if settling?.holds(at: now) == true {
+            // KHANDAQ (PRS-03, the owner's task 36): one more report of the first seconds: the build waits for all.
+            settling?.presenceChanged(at: now)
+            return
+        }
         guard !presenceRebuildScheduled else {
             return
         }
@@ -429,6 +444,51 @@ private extension AirListDataSource {
         }
     }
 
+    /// KHANDAQ (PRS-03, the owner's task 36): our own node changed to `state` at `now`; true when the list is to build
+    /// at once. Online from not online, after the list was shown: the list holds what it showed of our node while the
+    /// contacts come up (AirPresenceSettling), and builds when that settles. Not online: at once, the hold gone.
+    func ownNodeChanged(to state: AirNetworkState, at now: TimeInterval) -> Bool {
+        let before = heardOwnNode
+        heardOwnNode = state
+        guard state.isOnline else {
+            settling = nil
+            return true
+        }
+        guard !before.isOnline, hasLoaded else {
+            return settling == nil
+        }
+        settling = AirPresenceSettling(shown: before, at: now)
+        checkSettlingLater()
+        return false
+    }
+
+    /// Builds once the hold of the first seconds online is over, later again while reports keep coming.
+    private func checkSettlingLater() {
+        guard !settlingCheckScheduled, let ends = settling?.ends else {
+            return
+        }
+        settlingCheckScheduled = true
+        let wait = max(0, ends - ProcessInfo.processInfo.systemUptime)
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.settlingCheckScheduled = false
+            guard let settling = self.settling else {
+                return
+            }
+            if settling.holds(at: ProcessInfo.processInfo.systemUptime) {
+                self.checkSettlingLater()
+                return
+            }
+            self.settling = nil
+            guard self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        }
+    }
+
     var shouldHoldUpdates: Bool {
         return tableView.window == nil || tableView.isEditing || openMenus > 0 || isSwipingRow
     }
@@ -443,10 +503,12 @@ private extension AirListDataSource {
             return
         }
         pendingRebuild = false
-        lastRebuild = ProcessInfo.processInfo.systemUptime
+        let now = ProcessInfo.processInfo.systemUptime
+        lastRebuild = now
 
-        // KHANDAQ (UX-1, NET-01): our own node, read at every build: the list follows it (AirSelfNetwork.didChange).
-        let ownNode = AirSelfNetwork.state
+        // KHANDAQ (UX-1, NET-01): our own node, read at every build: the list follows it (AirSelfNetwork.didChange), as
+        // it was while the first seconds online settle (PRS-03).
+        let ownNode = settling?.ownNode(AirSelfNetwork.state, at: now) ?? AirSelfNetwork.state
         let (entries, airRequests) = makeEntries(ownNode: ownNode)
         let next = AirListBuilder.build(entries: entries,
                                         requests: airRequests,
@@ -826,6 +888,16 @@ private extension AirListDataSource {
             return
         }
 
+        // KHANDAQ (PRS-03, the owner's task 36): every row where it stood, as after a change of presence: the rows in
+        // view take what is new in place, with Reduce Motion too. Nothing reloads, nothing moves, no row changes its
+        // height.
+        if AirListDiff.sameRows(previous, next) {
+            snapshot = next
+            refreshVisibleContent()
+            delegate?.airListDidUpdate(self)
+            return
+        }
+
         if UIAccessibilityIsReduceMotionEnabled() {
             snapshot = next
             UIView.transition(with: tableView,
@@ -987,8 +1059,6 @@ private extension AirListDataSource {
                 return ""
             case .live:
                 return String(localized: "air_section_live")
-            case .away:
-                return String(localized: "air_section_away")
             case .chats:
                 return String(localized: "chats_title")
             case .saved:

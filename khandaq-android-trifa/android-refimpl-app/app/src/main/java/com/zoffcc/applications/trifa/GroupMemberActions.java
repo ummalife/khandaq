@@ -126,7 +126,11 @@ final class GroupMemberActions
         // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7): what the menu reads of the member. toxcore lists them, with a
         // peer number, only while they are in the group now; the dossier also shows those this device has seen.
         final AirGroupMemberChoices.Member member = new AirGroupMemberChoices.Member();
-        member.listed = HelperGroup.group_peer_number_by_key(group_num, peer_pubkey) >= 0;
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): the menu of somebody approximate does not tell
+        // that
+        // they are away: it has what a member toxcore lists has, and an item chosen says the truth (notHereNow).
+        member.listed = AirPresence.offeredAsOnline(HelperGroup.group_peer_number_by_key(group_num, peer_pubkey) >= 0,
+                                                    AirMemberPresence.approximate(group_id, peer_pubkey));
         member.contact = is_friend;
         member.id = copyable;
         member.muted = group_notification_silent_peer_get(group_id, peer_pubkey);
@@ -211,6 +215,23 @@ final class GroupMemberActions
         }
     }
 
+    /**
+     * KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 4): an item that needs the member in the group finds them
+     * again by their key when it is chosen; gone meanwhile, or away all along when their presence shows approximately
+     * (PRS-02), nothing is done and the person is told so in these words. Null when the item can go on.
+     */
+    @Nullable
+    static String notHereNow(final Context context, final AirGroupMemberChoices.Choice choice, final String group_id,
+                             final String peer_pubkey, final String display_name)
+    {
+        if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(
+                tox_group_by_groupid__wrapper(group_id), peer_pubkey) < 0)
+        {
+            return context.getString(R.string.air_group_member_not_here_format, NameRules.isolate(display_name));
+        }
+        return null;
+    }
+
     /** One item of the member's sheet; the member's own page runs Copy ID, Hide and Show through it too. */
     static void runChoice(final Context context, final AirGroupMemberChoices.Choice choice,
                           final String group_id, final String peer_pubkey, final String display_name,
@@ -218,13 +239,10 @@ final class GroupMemberActions
     {
         try
         {
-            // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 7, rule 4): an item that needs the member in the group finds
-            // them again by their key when it is chosen; gone meanwhile, nothing is done and the person is told so.
-            if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(
-                    tox_group_by_groupid__wrapper(group_id), peer_pubkey) < 0)
+            final String notHere = notHereNow(context, choice, group_id, peer_pubkey, display_name);
+            if (notHere != null)
             {
-                toast(context, context.getString(R.string.air_group_member_not_here_format,
-                                                 NameRules.isolate(display_name)), null);
+                toast(context, notHere, null);
                 return;
             }
             switch (choice)

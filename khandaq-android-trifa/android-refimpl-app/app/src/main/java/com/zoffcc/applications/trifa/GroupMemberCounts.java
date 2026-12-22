@@ -114,7 +114,8 @@ final class GroupMemberCounts
             final AirGroupModel.Member row = kept.get(member.publicKey);
             current.add(new AirGroupModel.Member(member.publicKey, member.name, member.role, memberOnline,
                                                  row == null ? member.lastSeenMs
-                                                             : Math.max(member.lastSeenMs, row.lastSeenMs), false));
+                                                             : Math.max(member.lastSeenMs, row.lastSeenMs), false,
+                                                 member.approximate));
         }
         long recent = 0L;
         final List<AirGroupModel.Member> old = new ArrayList<>();
@@ -127,7 +128,7 @@ final class GroupMemberCounts
             final boolean fresh = isRecent(member.lastSeenMs, nowMs);
             recent += fresh ? 1L : 0L;
             (fresh ? current : old).add(new AirGroupModel.Member(member.publicKey, member.name, member.role, false,
-                                                                 member.lastSeenMs, false));
+                                                                 member.lastSeenMs, false, member.approximate));
         }
 
         final long total = Math.max(Math.max(peerCount - listedLeftOut, 1L + listed + recent), 1L);
@@ -192,7 +193,9 @@ final class GroupMemberCounts
 
     /**
      * The order inside each part of the list: by role, then the ones online, then, of those offline, the most recently
-     * seen, then by name (as AirGroupModel.sorted compares names), then by key.
+     * seen, then by name (as AirGroupModel.sorted compares names), then by key. KHANDAQ (PRS-02,
+     * docs/DESIGN-online-badge.md 12.6, rule 5): somebody approximate stands as somebody offline without a date, so
+     * neither their link nor their time moves a row; the part a member stands in goes by the date still.
      */
     private static void arrange(final List<AirGroupModel.Member> members)
     {
@@ -208,13 +211,13 @@ final class GroupMemberCounts
                 {
                     return byRank;
                 }
-                if (left.online != right.online)
+                if (left.showsOnline() != right.showsOnline())
                 {
-                    return left.online ? -1 : 1;
+                    return left.showsOnline() ? -1 : 1;
                 }
-                if (!left.online && left.lastSeenMs != right.lastSeenMs)
+                if (!left.showsOnline() && left.shownSeenMs() != right.shownSeenMs())
                 {
-                    return left.lastSeenMs > right.lastSeenMs ? -1 : 1;
+                    return left.shownSeenMs() > right.shownSeenMs() ? -1 : 1;
                 }
                 final int byName = collator.compare(left.name, right.name);
                 if (byName != 0)

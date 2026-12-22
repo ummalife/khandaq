@@ -107,6 +107,11 @@
     <string name="air_privacy_read_receipts">Enviar confirmaciones de lectura</string>
     <string name="air_privacy_read_receipts_note">Si está desactivado, los demás no ven que has leído sus mensajes.</string>
     <string name="air_privacy_typing">Mostrar que estoy escribiendo</string>
+    <string name="air_privacy_online_seen">Quién ve que estoy en línea</string>
+    <string name="air_privacy_online_seen_everyone">Todos</string>
+    <string name="air_privacy_online_seen_contacts">Mis contactos</string>
+    <string name="air_privacy_online_seen_nobody">Nadie</string>
+    <string name="air_privacy_online_seen_note">Las apps de Khandaq de tus contactos y de los miembros de tus grupos no mostrarán que estás en línea. Tus contactos seguirán viendo cuándo te llegan sus mensajes, y las versiones antiguas de Khandaq y otras apps de Tox aún pueden mostrarlo. Es mutuo: tú tampoco verás cuándo están en línea las personas a las que se lo ocultas.</string>
     <string name="air_settings_language_system">Según el sistema</string>
     <string name="air_settings_data_storage">Datos y almacenamiento</string>
     <string name="air_settings_calls">Llamadas</string>

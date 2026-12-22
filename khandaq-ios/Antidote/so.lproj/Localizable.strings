@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Hadda khadka ku jira";
 
-"air_section_away" = "Khadka ka maqan";
 
 "air_section_saved" = "Adiga keliya";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "Magacyada midabka leh ee kooxaha";
 
 "air_emoji_hidden" = "Emoji waa la qariyay";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Kuwii ugu dambeeyay";
+
+"air_emoji_smileys" = "Dhoollacaddayn iyo dad";
+
+"air_emoji_animals" = "Xayawaan iyo dabeecad";
+
+"air_emoji_food" = "Cunto iyo cabitaan";
+
+"air_emoji_activities" = "Hawlo";
+
+"air_emoji_travel" = "Safar iyo meelo";
+
+"air_emoji_objects" = "Walxo";
+
+"air_emoji_symbols" = "Calaamado";
+
+"air_emoji_flags" = "Calammo";
+
+"air_emoji_recent_empty" = "Weli ma aadan isticmaalin wax emoji ah.";
+
+"air_emoji_all" = "Dhammaan emoji-yada";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Ku ogeysii fariimaha cusub";

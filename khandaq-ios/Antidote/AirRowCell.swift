@@ -935,8 +935,6 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
                 return "pinned"
             case .live:
                 return "live"
-            case .away:
-                return "away"
             case .chats:
                 return "chats"
             case .saved:

@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "አሁን መስመር ላይ";
 
-"air_section_away" = "ከመስመር ውጭ";
 
 "air_section_saved" = "ለእርስዎ ብቻ";
 
@@ -2421,6 +2420,29 @@
 "air_colored_names_in_groups" = "በቡድኖች ውስጥ ባለቀለም ስሞች";
 
 "air_emoji_hidden" = "ኢሞጂ ተደብቋል";
+
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "የቅርብ ጊዜ";
+
+"air_emoji_smileys" = "ፈገግታዎች እና ሰዎች";
+
+"air_emoji_animals" = "እንስሳት እና ተፈጥሮ";
+
+"air_emoji_food" = "ምግብ እና መጠጥ";
+
+"air_emoji_activities" = "እንቅስቃሴዎች";
+
+"air_emoji_travel" = "ጉዞ እና ቦታዎች";
+
+"air_emoji_objects" = "ነገሮች";
+
+"air_emoji_symbols" = "ምልክቶች";
+
+"air_emoji_flags" = "ባንዲራዎች";
+
+"air_emoji_recent_empty" = "እስካሁን ምንም ኢሞጂ አልተጠቀሙም።";
+
+"air_emoji_all" = "ሁሉም ኢሞጂዎች";
 
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "ስለ አዲስ መልእክቶች አሳውቅ";

@@ -60,7 +60,6 @@
     <string name="air_filter_requests">अनुरोध</string>
     <string name="air_filter_transit">रास्ते में</string>
     <string name="air_section_live">अभी ऑनलाइन</string>
-    <string name="air_section_away">ऑफ़लाइन</string>
     <string name="air_section_saved">सिर्फ़ आपके लिए</string>
     <string name="air_section_messages">मैसेज</string>
     <string name="air_request_tag">आया हुआ अनुरोध</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">किसी चैट को उसके मेन्यू में मार्क करें, वह यहाँ दिखेगी।</string>
     <string name="air_empty_no_online_title">कोई ऑनलाइन नहीं है</string>
     <string name="air_empty_no_online_body">संपर्क जब तक ऑनलाइन रहते हैं, यहाँ दिखते हैं।</string>
+    <string name="air_empty_presence_hidden_title">आपको नहीं दिखता कि कौन ऑनलाइन है</string>
+    <string name="air_empty_presence_hidden_body">“मैं ऑनलाइन हूँ, यह कौन देख सकता है” में आपने “कोई नहीं” चुना है। यह दोनों तरफ़ लागू होता है: आपको भी नहीं दिखता कि कौन ऑनलाइन है।</string>
+    <string name="air_empty_presence_hidden_open">सेटिंग खोलें</string>
     <string name="air_empty_show_all">सारी चैट दिखाएँ</string>
     <string name="air_request_declined">अनुरोध अस्वीकार किया गया</string>
     <string name="air_undo">वापस लें</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d दिन से ऑफ़लाइन</item>
     </plurals>
     <string name="air_presence_away_long">एक हफ़्ते से ज़्यादा समय से ऑफ़लाइन</string>
+    <string name="air_seen_recently">आख़िरी बार ऑनलाइन: हाल ही में</string>
+    <string name="air_seen_week">आख़िरी बार ऑनलाइन: एक हफ़्ते के अंदर</string>
+    <string name="air_seen_month">आख़िरी बार ऑनलाइन: एक महीने के अंदर</string>
+    <string name="air_seen_long_ago">आख़िरी बार ऑनलाइन: काफ़ी समय पहले</string>
     <string name="air_path_relay">रिले</string>
     <string name="air_day_today">आज</string>
     <string name="air_day_yesterday">कल</string>

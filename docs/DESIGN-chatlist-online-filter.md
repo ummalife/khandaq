@@ -20,7 +20,7 @@ Paths below are short: Android under
 | The filters | `AirModel.Filter` ALL, REQUESTS, TRANSIT, FAVORITES; the pills and the swipe in that order (`AirModel.java:31-67`) | `AirFilter` all, requests, transit, favorites, the same order (`AirListModel.swift:14-25`) | `Air::Filter` All, Requests, Transit, Favorites; the pills Requests, In transit, Favorites, All the resting state without a pill (`model/air/airmodel.h:41-53`, `airmodel.cpp:121-150`) |
 | A filter is kept | by its name over a recreation (`AirFragment` `STATE_FILTER`) | for the life of the process (`AirFilter.current`) | by its name (`filterName`, `filterFromName`) |
 | A person's presence | `AirModel.Reach`: DIRECT (UDP) and RELAY (TCP) are live (`Reach.isLive`); while our own node is not online nothing is known (`Reach.known`, OWN_NODE) | `AirReach`, `known(ownNode:)` (`AirListModel.swift:284-330`) | `Air::Reach`, `isLive`, `unknown` (`model/air/airmodel.h:91-160`) |
-| Sections | Pinned, Requests, Online now, Offline, Saved Messages; while our node is not online one section, Chats (`AirModel.Entry.section`); Online now and Offline go next (DESIGN-online-badge.md §4, O5) | the same; they go first | the same; they go later |
+| Sections | Pinned, Requests, Chats, Saved Messages whatever anybody's presence and our node since 22.12.2026 (`AirModel.Entry.section(underOnline)`, PRS-03), Online now only under the filter Online; before, Online now and Offline while our node was online and Chats while it was not | Pinned, Requests, Chats, Saved Messages whatever anybody's presence and our node since 22.12.2026 (`AirEntry.section(underOnline:)`, PRS-03), Online now only under the filter Online; before, Online now and Offline while our node was online and Chats while it was not | Pinned, Requests, Online now, Offline, Saved Messages, and Chats alone while our node is not online, as both phones before 22.12.2026; they go later (DESIGN-online-badge.md §4, O5) |
 
 Nothing in any client filters by presence today: the sections Online now and Offline sort, they do not hide. Since
 22.12.2026 they leave All on every client, iOS first (DESIGN-online-badge.md §4, O5): presence shows by the dot and by
@@ -82,9 +82,14 @@ stays. An open conversation is not touched when its person goes offline; back in
 | `noOnline` | our node is online and no person is | "Nobody online" | "Contacts appear here while they are online." | "Show all chats" (back to All) |
 | `presenceUnknown` | our node is not online | the words the client already uses for its node's state in the connection band (Android `air_network_title_connecting` "Connecting", `air_network_title_restricted` "No connection through this internet", `air_network_title_offline` "No network") | "Contacts appear here while they are online." | "Show all chats" |
 | `noMatch` | a search finds no name and no message | "Nothing found", as with every filter | as today | as today |
+| `presenceHidden` | Who sees that I'm online is Nobody, our node online or not | "You don't see who is online" | "In "Who sees that I'm online" you chose Nobody. It is mutual: you don't see who is online either." | "Open the setting" (the setting in Settings > Privacy) |
 
 While our node is not online the list never says "Nobody online": a presence that is not known is not written as
 offline (the kit's specification, section 06, "Separate signals").
+
+Under Nobody All is one section, Chats, in the usual order (PRS-02, docs/DESIGN-online-badge.md 12.8; Android since
+22.12.2026). Its cases stand in `list` of tools/presence/presence_vectors.json until both phones have the setting, then
+in version 2 of the vectors here.
 
 ## 5. Words
 

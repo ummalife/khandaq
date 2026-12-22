@@ -274,9 +274,9 @@ final class AirConversationModel
     }
 
     /**
-     * KHANDAQ (inbox #81): the groups in the order of the chat list (AirModel.ListBuilder: the pinned row, the
-     * live ones, the others, each by its last activity), each with what {@link #groupSeenIn} weighs of it:
-     * {@code sightings} by the id of the group's row. A row without a sighting is left out.
+     * KHANDAQ (inbox #81): the groups in the order of the chat list (AirModel.ListBuilder: the pinned row, then the
+     * others by their last activity, whatever anybody's presence since PRS-03), each with what {@link #groupSeenIn}
+     * weighs of it: {@code sightings} by the id of the group's row. A row without a sighting is left out.
      */
     static List<GroupSighting> inListOrder(final List<AirModel.Entry> groups,
                                            final Map<String, GroupSighting> sightings)
@@ -384,6 +384,11 @@ final class AirConversationModel
             CONNECTING,
             AWAY,
             /**
+             * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md section 12.7): "last seen recently", in place of "online",
+             * "connecting" and any time: their presence shows approximately ({@link AirModel.Reach#word}).
+             */
+            APPROXIMATE,
+            /**
              * KHANDAQ (inbox #81): "online in «Family»": no link of their own yet, but online in one of our groups
              * ({@link AirConversationModel#groupSeenIn}).
              */
@@ -397,17 +402,21 @@ final class AirConversationModel
         final AirModel.AwayWords away;
         /** For {@link Kind#IN_GROUP}: the group's name; empty otherwise. */
         final String group;
+        /** For {@link Kind#APPROXIMATE}: the words; null otherwise. */
+        final AirPresence.Word word;
 
         private PresenceLine(final Kind kind, final AirModel.AwayWords away)
         {
-            this(kind, away, "");
+            this(kind, away, "", null);
         }
 
-        private PresenceLine(final Kind kind, final AirModel.AwayWords away, final String group)
+        private PresenceLine(final Kind kind, final AirModel.AwayWords away, final String group,
+                             final AirPresence.Word word)
         {
             this.kind = kind;
             this.away = away;
             this.group = group;
+            this.word = word;
         }
 
         static PresenceLine of(final AirModel.Reach reach, final boolean isTyping)
@@ -429,12 +438,17 @@ final class AirConversationModel
             {
                 return new PresenceLine(Kind.TYPING, null);
             }
+            final AirPresence.Word word = reach.word();
+            if (word != null)
+            {
+                return new PresenceLine(Kind.APPROXIMATE, null, "", word);
+            }
             // A person not linked to us: away, not answered yet, or still connecting.
             if (groupName != null && !groupName.isEmpty()
                 && (reach.kind == AirModel.Reach.Kind.AWAY || reach.kind == AirModel.Reach.Kind.PENDING
                     || reach.kind == AirModel.Reach.Kind.CONNECTING))
             {
-                return new PresenceLine(Kind.IN_GROUP, null, groupName);
+                return new PresenceLine(Kind.IN_GROUP, null, groupName, null);
             }
             switch (reach.kind)
             {

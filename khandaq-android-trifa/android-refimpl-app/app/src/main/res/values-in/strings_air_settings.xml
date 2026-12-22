@@ -105,6 +105,11 @@
     <string name="air_privacy_read_receipts">Kirim tanda dibaca</string>
     <string name="air_privacy_read_receipts_note">Jika dinonaktifkan, orang lain tidak melihat bahwa Anda sudah membaca pesan mereka.</string>
     <string name="air_privacy_typing">Tampilkan saat saya mengetik</string>
+    <string name="air_privacy_online_seen">Siapa yang melihat saya online</string>
+    <string name="air_privacy_online_seen_everyone">Semua orang</string>
+    <string name="air_privacy_online_seen_contacts">Kontak saya</string>
+    <string name="air_privacy_online_seen_nobody">Tidak seorang pun</string>
+    <string name="air_privacy_online_seen_note">Aplikasi Khandaq milik kontak dan anggota grup Anda tidak akan menampilkan bahwa Anda online. Kontak Anda tetap melihat kapan pesan mereka sampai kepada Anda, dan versi lama Khandaq serta aplikasi Tox lainnya mungkin tetap menampilkannya. Ini berlaku dua arah: Anda juga tidak akan melihat kapan orang yang tidak Anda izinkan melihatnya sedang online.</string>
     <string name="air_settings_language_system">Ikuti sistem</string>
     <string name="air_settings_data_storage">Data dan penyimpanan</string>
     <string name="air_settings_calls">Panggilan</string>

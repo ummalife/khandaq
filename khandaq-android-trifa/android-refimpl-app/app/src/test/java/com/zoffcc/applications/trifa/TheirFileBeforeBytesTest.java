@@ -144,8 +144,10 @@ public class TheirFileBeforeBytesTest
         assertTrue(entry.contains("e.fileName=m.file_name;"));
         assertTrue(entry.contains("e.fileName=directFileName(m);"));
         // Why a file of a member stopped, before "did not send it again" of a tap that came to nothing.
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender approximate, as of one online.
         assertInOrder(entry, "e.note=stoppedText(context,LargeFileRules.stoppedNote(HelperGroup.is_ngc_incoming_stopped("
-                             + "m.group_identifier,m.msg_id_hash),false,HelperGroup.is_group_message_sender_online(m)),"
+                             + "m.group_identifier,m.msg_id_hash),false,AirPresence.offeredAsOnline("
+                             + "HelperGroup.is_group_message_sender_online(m),approximate)),"
                              + "groupSenderInSentence(context,m));",
                       "if(!outgoing&&GroupFileNotSentAgain.says(m.group_identifier,m.msg_id_hash))");
         // Its caption folds under the box in a chat with a person too.

@@ -284,7 +284,10 @@ public class GroupSettingsMenuVectorsTest
     {
         final String actions = source("GroupMemberActions.java");
         assertTrue(actions.contains("final java.util.List<AirGroupMemberChoices.Choice> choices = AirGroupMemberChoices.sheet(member);"));
-        assertTrue(actions.contains("member.listed = HelperGroup.group_peer_number_by_key(group_num, peer_pubkey) >= 0;"));
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): a member approximate is offered as one listed.
+        assertTrue(actions.replaceAll("\\s+", "").contains(
+                "member.listed=AirPresence.offeredAsOnline(HelperGroup.group_peer_number_by_key(group_num,peer_pubkey)"
+                + ">=0,AirMemberPresence.approximate(group_id,peer_pubkey));"));
         assertTrue(actions.contains("if (choices.isEmpty())"));
         final int gone = actions.indexOf("if (AirGroupMemberChoices.needsListed(choice) && HelperGroup.group_peer_number_by_key(");
         assertTrue(gone > 0 && actions.indexOf("R.string.air_group_member_not_here_format", gone) > gone);
@@ -293,7 +296,8 @@ public class GroupSettingsMenuVectorsTest
         assertTrue(page.contains("final List<AirGroupMemberChoices.Choice> rows = pageRows(AirGroupMemberChoices.screen(s.facts));"));
         assertTrue(page.contains("messageSection.setVisibility(writesHere(s.facts) ? View.VISIBLE : View.GONE);"));
         assertTrue(page.contains("facts.id = id;") && page.contains("facts.hidden = hidden;")
-                   && page.contains("facts.groupLeft = left;") && page.contains("facts.listed = state.listed;"));
+                   && page.contains("facts.groupLeft = left;")
+                   && page.contains("facts.listed = AirPresence.offeredAsOnline(state.listed, member.approximate);"));
         // Rule 1: a name in the chat of a group we left opens nothing.
         assertTrue(source("GroupMessageListActivity.java").contains(
                 "&& HelperGroup.is_group_we_left(group_identifier)))"));

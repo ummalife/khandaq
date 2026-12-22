@@ -270,6 +270,10 @@ final class AirFileEntry
         }
         final Filetransfer ft = transferOf(m);
         final boolean online = HelperFiletransfer.is_dm_sender_online(m.tox_friendpubkey);
+        // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): what a file of theirs says before a tap does not
+        // tell that somebody approximate is away; asked for again, it waits for the connection and says so.
+        final boolean shownOnline = AirPresence.offeredAsOnline(online,
+                                                                AirRepository.contactApproximate(m.tox_friendpubkey));
         // KHANDAQ (0.2.57, SPEC-network 1.6, 1.7): a file under way while its connection is gone keeps its
         // progress and says it waits for the connection, never that it failed, and goes on by itself; a file of
         // theirs that its sender did not offer again once back reads as stopped, with its Retry.
@@ -357,7 +361,7 @@ final class AirFileEntry
                 }
                 break;
             case MOVING:
-                if (!outgoing && !online)
+                if (!outgoing && !shownOnline)
                 {
                     e.note = context.getString(R.string.file_transfer_sender_offline);
                 }
@@ -379,7 +383,7 @@ final class AirFileEntry
                     // brings it back, so no alarm and no Retry; it comes again only if they send it again.
                     e.note = context.getString(R.string.air_file_cancelled_there);
                 }
-                else if (!outgoing && !online)
+                else if (!outgoing && !shownOnline)
                 {
                     e.note = context.getString(R.string.file_transfer_sender_offline);
                 }
@@ -551,12 +555,14 @@ final class AirFileEntry
      * of the line under the field ("Waits in transit: this phone has no network. It will go on its own", or "the app is
      * connecting"), as the desktop does (FileNote::WaitsOwnNode): nothing is known of the members then. It said "Goes
      * when the group is online". Once our node is online, ours waits for the group; theirs waits for its sender.
+     * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6, rule 8): of a sender whose presence is {@code approximate} it
+     * does not say that they are offline: it waits for the connection.
      */
-    static int groupWaitNote(final boolean outgoing, final AirModel.NetworkState network)
+    static int groupWaitNote(final boolean outgoing, final boolean approximate, final AirModel.NetworkState network)
     {
         if (!outgoing)
         {
-            return R.string.file_transfer_sender_offline;
+            return approximate ? R.string.air_file_waits_connection : R.string.file_transfer_sender_offline;
         }
         final AirConversationModel.ComposeHint ownNode = AirConversationModel.ComposeHint.ownNode(network);
         return ownNode != null ? AirChatPanel.ownNodeText(ownNode) : R.string.air_file_waits_group;
@@ -594,6 +600,9 @@ final class AirFileEntry
         e.circle = CircleRows.group(m);
         final ChatTransferProgressHelper.Callbacks calls = ChatTransferProgressHelper.groupCallbacks(context, m,
                                                                                                     outgoing);
+        // KHANDAQ (PRS-02): whether the presence of its sender shows approximately.
+        final boolean approximate = !outgoing && AirMemberPresence.approximate(m.group_identifier,
+                                                                               m.tox_group_peer_pubkey);
         // KHANDAQ (task 14): ours while its copy for sending is made (GroupOutgoingCopy), as a file to a person: the
         // bar is the copy's, the bytes copied of the file's size, and Cancel stops the copy, which takes the row away.
         final OutgoingFilePreparation.Job copy = outgoing ? GroupOutgoingCopy.ACTIVE.get(m.id) : null;
@@ -609,7 +618,7 @@ final class AirFileEntry
         {
             case PENDING:
                 e.state = State.WAITING;
-                e.note = context.getString(groupWaitNote(outgoing, AirNetworkActivity.stateNow()));
+                e.note = context.getString(groupWaitNote(outgoing, approximate, AirNetworkActivity.stateNow()));
                 // KHANDAQ (inbox #106, task 14): a file of a member stops here too.
                 e.cancel = view -> calls.onCancel();
                 break;
@@ -639,7 +648,8 @@ final class AirFileEntry
                     {
                         e.note = stoppedText(context, LargeFileRules.stoppedNote(
                                 HelperGroup.is_ngc_incoming_stopped(m.group_identifier, m.msg_id_hash), false,
-                                HelperGroup.is_group_message_sender_online(m)), groupSenderInSentence(context, m));
+                                AirPresence.offeredAsOnline(HelperGroup.is_group_message_sender_online(m),
+                                                            approximate)), groupSenderInSentence(context, m));
                     }
                     // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a tap asked for it and nothing came.
                     if (!outgoing && GroupFileNotSentAgain.says(m.group_identifier, m.msg_id_hash))

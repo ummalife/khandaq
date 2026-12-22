@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Сурамдар</string>
     <string name="air_filter_transit">Жолдо</string>
     <string name="air_section_live">Азыр онлайн</string>
-    <string name="air_section_away">Офлайн</string>
     <string name="air_section_saved">Өзүңүз үчүн</string>
     <string name="air_section_messages">Билдирүүлөр</string>
     <string name="air_request_tag">Келген сурам</string>
@@ -106,6 +105,9 @@
     <string name="air_empty_no_favorites_body">Маекти анын менюсунан белгилесеңиз, ал бул жерде болот.</string>
     <string name="air_empty_no_online_title">Онлайн эч ким жок</string>
     <string name="air_empty_no_online_body">Контакттар онлайн болуп турганда ушул жерде көрүнөт.</string>
+    <string name="air_empty_presence_hidden_title">Ким онлайн экенин көрбөйсүз</string>
+    <string name="air_empty_presence_hidden_body">«Онлайн экенимди ким көрөт» жөндөөсүндө «Эч ким» тандалган. Бул өз ара: ким онлайн экенин сиз да көрбөйсүз.</string>
+    <string name="air_empty_presence_hidden_open">Жөндөөнү ачуу</string>
     <string name="air_empty_show_all">Бардык маектерди көрсөтүү</string>
     <string name="air_request_declined">Сурамдан баш тартылды</string>
     <string name="air_undo">Артка кайтаруу</string>
@@ -126,6 +128,10 @@
         <item quantity="other">%1$d күндөн бери офлайн</item>
     </plurals>
     <string name="air_presence_away_long">бир жумадан ашык офлайн</string>
+    <string name="air_seen_recently">жакында онлайн болгон</string>
+    <string name="air_seen_week">бир жуманын ичинде онлайн болгон</string>
+    <string name="air_seen_month">бир айдын ичинде онлайн болгон</string>
+    <string name="air_seen_long_ago">онлайн болгонуна көп болду</string>
     <string name="air_path_relay">ретранслятор</string>
     <string name="air_day_today">Бүгүн</string>
     <string name="air_day_yesterday">Кечээ</string>

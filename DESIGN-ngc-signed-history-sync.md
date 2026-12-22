@@ -155,6 +155,7 @@ Ids observed in use today, under `version=0x01`:
 | `0x21` | live audio |
 | `0x31` | live video |
 | `0x41` / `0x42` / `0x43` | message edit / delete / reaction |
+| `0x72` | whether a member shows that they are online, one byte of flags (docs/DESIGN-online-badge.md, sections 6 and 12.2) |
 
 `0x50` is free, which is why §4.2 uses it. **Anything new must be added to this table in the same commit that introduces it** — the ids are spread across three codebases and there is no other place they are written down.
 

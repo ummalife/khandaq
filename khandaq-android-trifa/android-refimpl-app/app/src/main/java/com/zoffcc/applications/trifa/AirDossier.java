@@ -81,6 +81,12 @@ final class AirDossier
         final int tone;
         final ChatBubbleUiHelper.AvatarMeta photo;
         final AirConversationModel.LinkState link;
+        /**
+         * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): the words in place of Online and Offline while their
+         * presence shows approximately, empty while our own node is not online; null while it is exact.
+         */
+        @Nullable
+        final String approximately;
         final String initials;
         final String linkText;
         final String notifications;
@@ -102,8 +108,9 @@ final class AirDossier
         final String wallpaper;
 
         Content(final String name, final String statusLines, final int tone, final ChatBubbleUiHelper.AvatarMeta photo,
-                final AirConversationModel.LinkState link, final String linkText, final String notifications,
-                final long mutedUntil,
+                final AirConversationModel.LinkState link,
+                @Nullable final String approximately, final String linkText,
+                final String notifications, final long mutedUntil,
                 final String chatSound, final String verification,
                 final boolean verified, final String key, final String copyLabel, final boolean idLater,
                 final String wallpaper)
@@ -113,6 +120,7 @@ final class AirDossier
             this.tone = tone;
             this.photo = photo;
             this.link = link;
+            this.approximately = approximately;
             this.initials = AirModel.Initials.from(this.name);
             this.linkText = linkText;
             this.notifications = notifications;
@@ -143,6 +151,7 @@ final class AirDossier
     private final View rename;
     private final LinearLayout actionsTop;
     private final LinearLayout actionsBottom;
+    private final View linkCard;
     private final TextView linkText;
     private final TextView push;
     /** KHANDAQ (sounds v2, 30.11): the value of the row Notifications, and its row. */
@@ -195,6 +204,7 @@ final class AirDossier
         rename = root.findViewById(R.id.air_dossier_rename);
         actionsTop = root.findViewById(R.id.air_dossier_actions_top);
         actionsBottom = root.findViewById(R.id.air_dossier_actions_bottom);
+        linkCard = root.findViewById(R.id.air_dossier_link_card);
         linkText = root.findViewById(R.id.air_dossier_link_text);
         push = root.findViewById(R.id.air_dossier_push);
         mute = root.findViewById(R.id.air_dossier_mute);
@@ -305,8 +315,17 @@ final class AirDossier
         name.setText(content.name);
         status.setText(content.statusLines);
         status.setVisibility(content.statusLines.isEmpty() ? View.GONE : View.VISIBLE);
-        showPresence(content.link != AirConversationModel.LinkState.NONE);
+        if (content.approximately == null)
+        {
+            showPresence(content.link != AirConversationModel.LinkState.NONE);
+        }
+        else
+        {
+            showApproximately(content.approximately);
+        }
 
+        // KHANDAQ (PRS-02): the link is not said of somebody approximate, up or not.
+        linkCard.setVisibility(content.approximately == null ? View.VISIBLE : View.GONE);
         linkText.setText(content.linkText);
 
         push.setText(content.notifications);
@@ -343,6 +362,14 @@ final class AirDossier
         presence.setTextColor(AirUi.color(activity, online ? R.color.kq_live : R.color.kq_ink_2));
         final Drawable dot = online ? AppCompatResources.getDrawable(activity, R.drawable.air_bg_dot) : null;
         presence.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+    }
+
+    /** KHANDAQ (PRS-02): the approximate words in the second ink, without a dot; empty, the line keeps its height. */
+    private void showApproximately(final String words)
+    {
+        presence.setText(words);
+        presence.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+        presence.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null);
     }
 
     /** At large system text sizes the pairs of buttons stack, as iOS does at the accessibility sizes. */

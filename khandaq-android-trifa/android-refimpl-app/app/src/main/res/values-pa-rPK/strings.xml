@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">تصویر ایڈٹ کرو</string>
     <string name="media_send_edit_failed">تصویر ایڈٹ نہیں ہو سکی</string>
     <string name="media_send_add_more">تصویراں یا ویڈیو جوڑو</string>
+    <string name="media_send_play_video">ویڈیو چلاؤ</string>
     <string name="media_viewer_more">ہور</string>
     <string name="media_viewer_open_elsewhere">کسے ہور ایپ وچ کھولو</string>
     <string name="pdf_viewer_page_format">صفحہ %2$d وچوں %1$d</string>

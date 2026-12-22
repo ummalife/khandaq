@@ -80,8 +80,9 @@ public class ConversationHeadTest
                                                           "private static String photoKey(");
         // The dot while the person is online, typing too, on the ground of the bar; the word "online" alone in live.
         final String dot = ChatPinsTest.bare(header);
+        // KHANDAQ (PRS-02): one whose presence shows approximately has no dot, typing or not.
         assertTrue(dot.contains("tile.setPresence(kind==AirConversationModel.PresenceLine.Kind.ONLINE"
-                                + "||kind==AirConversationModel.PresenceLine.Kind.TYPING,"
+                                + "||(kind==AirConversationModel.PresenceLine.Kind.TYPING&&!s.reach.approximate),"
                                 + "AirUi.color(activity,R.color.kq_surface),presenceBound);"));
         assertTrue(dot.contains("presence.setTextColor(AirUi.color(activity,kind=="
                                 + "AirConversationModel.PresenceLine.Kind.ONLINE?R.color.kq_live:R.color.kq_ink_2));"));

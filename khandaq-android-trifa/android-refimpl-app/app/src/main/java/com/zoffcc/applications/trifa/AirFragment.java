@@ -1052,10 +1052,11 @@ public class AirFragment extends Fragment
             {
                 // Joining by key asks the contacts online for an invitation (HelperGroup, packet 184). With
                 // nobody online it waits for one, and the row says so before the tap.
-                final int online = contactsOnline();
-                note = online > 0
-                       ? getResources().getQuantityString(R.plurals.air_cmd_group_note_online, online, online)
-                       : getString(R.string.air_cmd_group_note_nobody);
+                final int online = contactsOnline(data.entries);
+                note = online == NOT_COUNTED ? getString(R.string.air_join_how)
+                       : online > 0
+                         ? getResources().getQuantityString(R.plurals.air_cmd_group_note_online, online, online)
+                         : getString(R.string.air_cmd_group_note_nobody);
             }
         }
         groupKeyRow.show(key, title, AirUi.localDigits(requireContext(), note), failed, member);
@@ -1120,19 +1121,29 @@ public class AirFragment extends Fragment
         return HelperFriend.lookup_friendlist_by_pubkey(key) != null;
     }
 
-    /** The contacts online now: a join by key asks them to let us in. */
-    private int contactsOnline()
+    /** {@link #contactsOnline} when no number would be true to what the rows show. */
+    static final int NOT_COUNTED = -1;
+
+    /**
+     * The contacts shown online now: a join by key asks them to let us in. KHANDAQ (PRS-02,
+     * docs/DESIGN-online-badge.md 12.6, rule 8): a contact whose presence shows approximately is not counted, though
+     * they
+     * are asked as well; when that leaves nobody, "no contact is online" would tell that they are not:
+     * {@link #NOT_COUNTED}, and the row says how a group is found, without a number.
+     */
+    static int contactsOnline(final List<AirModel.Entry> entries)
     {
         int online = 0;
-        for (final AirModel.Entry entry : data.entries)
+        boolean approximate = false;
+        for (final AirModel.Entry entry : entries)
         {
-            if ((entry.kind == AirModel.EntryKind.DIRECT || entry.kind == AirModel.EntryKind.CONTACT)
-                && entry.reach != null && entry.reach.isLive())
+            if (AirContactsPage.isPerson(entry) && entry.reach != null)
             {
-                online++;
+                online += entry.reach.showsOnline() ? 1 : 0;
+                approximate |= entry.reach.approximate;
             }
         }
-        return online;
+        return online == 0 && approximate ? NOT_COUNTED : online;
     }
 
     /** The group's name as the list shows it, or "" while the list does not have the group. */
@@ -1532,9 +1543,12 @@ public class AirFragment extends Fragment
                 requests.add(request);
             }
         }
-        // KHANDAQ (UX-1, NET-01): while our own node is not online the rows stand in one section, Chats.
+        // KHANDAQ (UX-1, NET-01): while our own node is not online the filter Online shows nobody. KHANDAQ (PRS-02):
+        // nor while nobody's presence shows, for we ask not to be shown online to anybody. KHANDAQ (PRS-03): the rows
+        // of every other filter stand in Chats whatever both.
         final AirModel.Snapshot snapshot = AirModel.ListBuilder.build(current.entries, requests, visibleHits,
-                                                                      filter, needle, current.network);
+                                                                      filter, needle, current.network,
+                                                                      current.seenBy);
         final Map<String, AirModel.Entry> byId = new HashMap<>();
         for (final AirModel.Entry entry : current.entries)
         {
@@ -1557,7 +1571,7 @@ public class AirFragment extends Fragment
         {
             list.setItemAnimator(itemAnimator);
         }
-        // A list at its top stays at its top when rows move: a contact coming online moves above the rows
+        // A list at its top stays at its top when rows move: a chat with a new message moves above the rows
         // in view, and the layout would keep the old first row in place, leaving the new top and its
         // section heading above the edge.
         final boolean atTop = list != null && !list.canScrollVertically(-1);
@@ -2254,6 +2268,15 @@ public class AirFragment extends Fragment
             case NO_MATCH:
                 cancelSearch();
                 break;
+            case PRESENCE_HIDDEN:
+            {
+                final MainActivity activity = mainActivity();
+                if (activity != null)
+                {
+                    activity.openPrivacySettings();
+                }
+                break;
+            }
             default:
                 applyFilter(AirModel.Filter.ALL);
                 break;

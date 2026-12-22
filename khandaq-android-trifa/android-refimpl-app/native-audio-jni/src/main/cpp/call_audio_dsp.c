@@ -21,17 +21,24 @@
 #define MA_NO_ENGINE
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdouble-promotion"
+/* clang's own names: GCC takes a name it does not know here for a warning (-Wpragmas), an error under -Werror */
+#if defined(__clang__)
 #pragma GCC diagnostic ignored "-Watomic-implicit-seq-cst"
 #pragma GCC diagnostic ignored "-Watomic-alignment"
+#endif
 #pragma GCC diagnostic ignored "-Wbad-function-cast"
 #pragma GCC diagnostic ignored "-Wswitch-enum"
+#if defined(__clang__)
 #pragma GCC diagnostic ignored "-Wvector-conversion"
 #pragma GCC diagnostic ignored "-Wtautological-type-limit-compare"
 #pragma GCC diagnostic ignored "-Wextra-semi-stmt"
+#endif
 #pragma GCC diagnostic ignored "-Wimplicit-fallthrough"
 #pragma GCC diagnostic ignored "-Wpedantic"
 #pragma GCC diagnostic ignored "-Wextra"
 #pragma GCC diagnostic ignored "-Wall"
+/* GCC does not take -Wall here for the warnings it groups: miniaudio's thread helpers nothing calls (no device I/O) */
+#pragma GCC diagnostic ignored "-Wunused-function"
 #pragma GCC diagnostic ignored "-Wunused-macros"
 #pragma GCC diagnostic ignored "-Wdeclaration-after-statement"
 #pragma GCC diagnostic ignored "-Wcast-qual"
@@ -411,11 +418,11 @@ static int16_t to_sample(float v)
  * canceller ran with no reference at all, and the gain control behind it made the echo louder. With or
  * without the canceller, a far end that is playing holds the gain control.
  */
-static void feed_far_end(CallDsp *dsp, CallFarQueue *far, int aec)
+static void feed_far_end(CallDsp *dsp, CallFarQueue *far_queue, int aec)
 {
     for (;;)
     {
-        const size_t taken = call_far_queue_take(far, dsp->far_scratch, FAR_TAKE_SAMPLES, CALL_DSP_BLOCK);
+        const size_t taken = call_far_queue_take(far_queue, dsp->far_scratch, FAR_TAKE_SAMPLES, CALL_DSP_BLOCK);
         if (taken == 0)
         {
             return;
@@ -582,7 +589,7 @@ static void control_gain(CallDsp *dsp, int16_t *block)
     call_limiter_apply(&dsp->limiter, block, CALL_DSP_BLOCK, 1, powf(10.0f, gain_db / 20.0f));
 }
 
-void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, size_t samples, int aec, int ns,
+void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far_queue, int16_t *pcm, size_t samples, int aec, int ns,
                               int agc, int aec_delay_ms)
 {
     if ((dsp == NULL) || (pcm == NULL) || (samples == 0) || (samples % CALL_DSP_BLOCK != 0) ||
@@ -591,7 +598,7 @@ void call_dsp_process_capture(CallDsp *dsp, CallFarQueue *far, int16_t *pcm, siz
         return;
     }
 
-    feed_far_end(dsp, far, aec);
+    feed_far_end(dsp, far_queue, aec);
 
     for (size_t offset = 0; offset < samples; offset += CALL_DSP_BLOCK)
     {

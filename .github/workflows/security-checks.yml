@@ -49,8 +49,12 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Its self-test holds both ways: a name in Python is no call, and a bare call in each form is caught.
       - name: CocoaPods/fastlane must be invoked through Bundler
-        run: python3 scripts/check-ios-bundler.py
+        run: |
+          set -euo pipefail
+          python3 scripts/check-ios-bundler.py
+          python3 scripts/check-ios-bundler.py --self-test
 
   desktop-bundled-deps:
     # KHANDAQ (K-04): the desktop bundles Qt 5.12.12 and OpenSSL 1.1.1w. 1.1.1 has had no public
@@ -729,8 +733,12 @@ jobs:
       # KHANDAQ (re-audit 2026-08-22, K-03): the credential must stay out of the request URI. This
       # is the kind of change a "simplify the push call" refactor reverts invisibly — notifications
       # keep working perfectly while the targeting token goes back into the URL.
+      # Its self-test makes, for each rule, the mutant the rule is there to catch.
       - name: Wake requests must carry the token in the body, not the URL
-        run: python3 scripts/check-push-emission-shape.py
+        run: |
+          set -euo pipefail
+          python3 scripts/check-push-emission-shape.py
+          python3 scripts/check-push-emission-shape.py --self-test
 
       # KHANDAQ (re-audit 2026-08-22, M-01): the manifest and the documented matrix must agree, so a
       # permission cannot be added without a line saying which feature needs it.

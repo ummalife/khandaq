@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEPLOY = ROOT / "scripts" / "deploy-site.sh"
 LINE = re.compile(r"^([0-9a-f]{64})[ \t]+\*?(.+)$")
+# The bash on PATH: on Windows a bare "bash" makes CreateProcess take the one in System32 first, which is WSL's,
+# a Linux bash handed the Windows paths of the scratch directory.
+BASH = shutil.which("bash") or "bash"
 
 
 def sha(data: bytes) -> str:
@@ -38,7 +42,7 @@ def merge_function(script: str) -> str:
 
 def merge(function: str, downloads: Path) -> None:
     program = f'set -euo pipefail\nDL="$1"\n{function}\nmerge_checksums >/dev/null\n'
-    subprocess.run(["bash", "-c", program, "merge_checksums", str(downloads)], check=True)
+    subprocess.run([BASH, "-c", program, "merge_checksums", str(downloads)], check=True)
 
 
 def listed(path: Path) -> dict[str, str]:

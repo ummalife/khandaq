@@ -521,6 +521,44 @@ if ! ( cd "$DL" && shasum -a 256 -c --quiet SHA256SUMS.txt ); then
   exit 1
 fi
 
+# KHANDAQ (upload, 22.12.2026): two more checks of what goes up, before anything on the server changes.
+#
+# A public site holds no symbolic link in any form. Followed (tar -h, scp -r), a link would bring up
+# whatever file of this machine it points to; sent as a link, it would be followed by nginx on the
+# server. There is none under assets/ and the language folders, nor in git (22.12.2026); one that
+# appears stops the deploy here, named, with nothing sent.
+#
+# Every khandaq-* here must have its line in SHA256SUMS.txt (the update manifests aside: they are not
+# downloads). The server checks that again for the downloads that come up, but a download whose bytes
+# it holds already no longer comes up (below), so this is the check that covers all of them.
+echo "==> What goes up: no symbolic link, every khandaq-* in SHA256SUMS.txt"
+# The language folders, which go up below: tools/site-i18n/languages.json, every code but en.
+SITE_LANGS=()
+while IFS= read -r code; do
+  SITE_LANGS+=("$code")
+done < <(python3 -c 'import json, sys; [print(l["code"]) for l in json.load(open(sys.argv[1]))["languages"] if l["code"] != "en"]' "$ROOT/tools/site-i18n/languages.json")
+SITE_LINKS="$(cd "$WEB" && find assets "${SITE_LANGS[@]}" -type l)" || {
+  echo "ERROR: could not look for symbolic links under $WEB; the deploy stops before the upload" >&2
+  exit 1
+}
+if [[ -n "$SITE_LINKS" ]]; then
+  echo "ERROR: symbolic links under $WEB, which a public site never holds; the deploy stops before the upload:" >&2
+  while IFS= read -r link; do echo "      $link" >&2; done <<< "$SITE_LINKS"
+  exit 1
+fi
+LISTED="$(awk '{ sub(/^[0-9a-fA-F]+[ \t]+\*?/, ""); print }' "$DL/SHA256SUMS.txt")"
+UNLISTED=()
+for f in "$DL"/khandaq-*; do
+  [[ -f "$f" ]] || continue
+  name="$(basename "$f")"
+  case "$name" in khandaq-desktop-update.json*|khandaq-update.json*) continue ;; esac
+  grep -q -x -F -- "$name" <<< "$LISTED" || UNLISTED+=("$name")
+done
+if [[ ${#UNLISTED[@]} -gt 0 ]]; then
+  echo "ERROR: not in SHA256SUMS.txt, so the deploy stops before the upload: ${UNLISTED[*]}" >&2
+  exit 1
+fi
+
 echo "==> Backup Element/Matrix static site on server"
 ssh "$REMOTE" "mkdir -p '$REMOTE_BACKUP_ROOT' && \
   if [[ -d /var/www/element ]]; then \
@@ -615,21 +653,17 @@ scp -p "$STAMPED" "$REMOTE:$INCOMING/release-manifest.json"
 # KHANDAQ (redesign 2026-11): the Russian site is its own folder (/ru/), so it needs its own copy;
 # verify-site-deploy.py checks the /ru/ pages and fails the deploy if this line goes missing.
 # KHANDAQ (task 25): so is every language scripts/build-site-languages.py generates, one folder each
-# (tools/site-i18n/languages.json, every code but en).
-SITE_LANGS=()
-while IFS= read -r code; do
-  SITE_LANGS+=("$code")
-done < <(python3 -c 'import json, sys; [print(l["code"]) for l in json.load(open(sys.argv[1]))["languages"] if l["code"] != "en"]' "$ROOT/tools/site-i18n/languages.json")
+# (SITE_LANGS, above: tools/site-i18n/languages.json, every code but en).
 # KHANDAQ (upload, 22.12.2026): assets/ and the language folders go up as one tar stream. scp -pr
 # spent half a second to a second on every file, a few round trips each: the 879 files of assets/
 # and the 215 of the languages took 11 of the 13 minutes the upload of 0.2.119 lasted, with the
 # deploy lock on the server held all along. As one stream the same folders took 7 seconds, and every
 # file came up with the bytes and the mode scp gives it (a trial under the lock: 1095 of 1095).
-# -h follows a symbolic link as scp -r does (there was none on 22.12.2026); .DS_Store never goes up;
-# bsdtar (macOS) is told to add no AppleDouble file and no extended attribute, which every file of a
+# No symbolic link is there to follow or to send (the deploy stops above on one); .DS_Store never goes
+# up; bsdtar (macOS) is told to add no AppleDouble file and no extended attribute, which every file of a
 # checkout there carries (com.apple.provenance); --no-same-owner leaves what comes up to root, as
 # scp does, until "Permissions" below. With pipefail a failure at either end stops the deploy.
-TAR_CREATE=(-h --exclude=.DS_Store)
+TAR_CREATE=(--exclude=.DS_Store)
 case "$(tar --version 2>/dev/null || true)" in
   *bsdtar*) TAR_CREATE+=(--no-xattrs --no-mac-metadata) ;;
 esac

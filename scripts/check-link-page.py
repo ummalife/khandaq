@@ -22,6 +22,13 @@ contract says the page MUST pass tools/links/link_vectors.json under Node, so th
      theme bootstrap), the two deferred scripts, no statistics, noindex, no referrer, the shared
      preview, and no way in the published script to write markup, run text as code or navigate on
      its own.
+  4. KHANDAQ (task 46): every copy of the page with a link preview of its own kind, web/link-<kind>.html,
+     keeps to 3 as well and is link.html but for the preview; the preview is the one of
+     tools/link-preview/previews.json, whole and once, within the lengths a card shows (title 70,
+     description 200), its picture a JPEG or PNG of 1200 by 630 on khandaq.org of at most 300 KB with no
+     query or fragment, and no tag on any of the pages gives it an address of its own (og:url,
+     rel=canonical and the like), which a service could take for the link and lose the key after #.
+     nginx serves the copy at /<kind> and answers 404 at its file name, and the deploy uploads it.
 
     scripts/check-link-page.py              # the checks above
     scripts/check-link-page.py --js PATH    # part 1 and 2 against another copy of link.js (mutants)
@@ -31,12 +38,15 @@ from __future__ import annotations
 import argparse
 import base64
 import hashlib
+import html
+import importlib.util
 import json
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
@@ -51,6 +61,28 @@ VECTORS = ROOT / "tools" / "links" / "link_vectors.json"
 APPEARANCE_VECTORS = ROOT / "tools" / "appearance" / "exchange_vectors.json"
 # The language a browser's tags name (docs/APP-LANGUAGES.md, 2.1): the cases the apps read too.
 LANGUAGE_VECTORS = ROOT / "tools" / "app-languages" / "system_language_vectors.json"
+
+GENERATOR = ROOT / "scripts" / "generate-link-page.py"
+LOCATIONS = ROOT / "infra" / "nginx" / "khandaq-static-site.locations.conf"
+DEPLOY = ROOT / "scripts" / "deploy-site.sh"
+# KHANDAQ (task 46): what a large card shows whole, the limits of the twitter: tags (title 70, description 200);
+# the picture 1200 by 630 (1.91:1), and light enough for every crawler.
+PREVIEW_SIZE = (1200, 630)
+PREVIEW_MAX_BYTES = 300 * 1024
+TITLE_MAX = 70
+DESCRIPTION_MAX = 200
+# A tag that gives a page an address of its own, which a service may then use in place of the link,
+# dropping the part after #, the key: never on an invitation page.
+ADDRESS_TAGS = {
+    r"<link\b[^>]*\brel=[\"']?canonical": "rel=canonical",
+    r"<meta\b[^>]*\b(?:property|name)=[\"']?og:url": "og:url",
+    r"<meta\b[^>]*\b(?:property|name)=[\"']?twitter:url": "twitter:url",
+    r"<meta\b[^>]*\b(?:property|name)=[\"']?al:": "an App Links tag (al:*)",
+    r"<base\b": "<base>",
+    r"http-equiv=[\"']?refresh": "a refresh",
+}
+# The owner's rules for texts: no long dash, no ellipsis, no "100%".
+FORBIDDEN_WORDS = ("\u2014", "\u2013", "\u2026", "100%")
 
 THEME_BOOTSTRAP = ("try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement"
                    ".setAttribute('data-theme',t);}catch(e){}")
@@ -462,27 +494,33 @@ def run_probe(node: str, script: Path, work: Path) -> tuple[dict, list[str]]:
     return report["counts"], report["failures"]
 
 
-def page_failures(script_published: str) -> list[str]:
+def generator():
+    """scripts/generate-link-page.py as a module: the previews, the markers and the picture reader it writes with."""
+    spec = importlib.util.spec_from_file_location("generate_link_page", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def shell_failures(name: str, page: str) -> list[str]:
+    """Section 11.3 for one page: what it runs, what it loads, what it says to search engines."""
     failures: list[str] = []
-    page = PAGE.read_text(encoding="utf-8")
     inline = [m.group(2) for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", page, re.S | re.I)
               if not re.search(r"\bsrc\s*=", m.group(1), re.I)]
     if inline != [THEME_BOOTSTRAP]:
-        failures.append(f"web/link.html: the only inline script must be the shared theme bootstrap, "
+        failures.append(f"{name}: the only inline script must be the shared theme bootstrap, "
                         f"found {len(inline)}")
     sources = re.findall(r"<script\b[^>]*\bsrc=\"([^\"?]+)(?:\?v=[0-9a-f]+)?\"([^>]*)>", page)
     if [src for src, _ in sources] != ["/assets/site.js", "/assets/link.js"] \
             or not all(re.search(r"\bdefer\b", rest) for _, rest in sources):
-        failures.append("web/link.html: the scripts must be /assets/site.js then /assets/link.js, both "
+        failures.append(f"{name}: the scripts must be /assets/site.js then /assets/link.js, both "
                         "deferred (link.js reads the row site.js marks)")
     for pattern, what in ((r'<meta name="robots" content="noindex">', "noindex"),
-                          (r'<meta name="referrer" content="no-referrer">', "no-referrer"),
-                          (rf'<meta property="og:title" content="{SHARED_TITLE}">', "the shared preview title"),
-                          (rf"<title>{SHARED_TITLE}</title>", "the shared title")):
+                          (r'<meta name="referrer" content="no-referrer">', "no-referrer")):
         if not re.search(pattern, page):
-            failures.append(f"web/link.html: {what} is missing")
+            failures.append(f"{name}: {what} is missing")
     if "visit-stats" in page:
-        failures.append("web/link.html loads visit statistics; the invitation page stays without them")
+        failures.append(f"{name} loads visit statistics; the invitation page stays without them")
     for m in re.finditer(r"\s(?:src|href)=\"([^\"]+)\"", page):
         url = m.group(1)
         allowed = (url.startswith("/") and not url.startswith("//")) or url in (
@@ -491,7 +529,140 @@ def page_failures(script_published: str) -> list[str]:
             r"https://apps\.apple\.com/us/app/khandaq-secure-messenger/id6778094710|"
             r"https://github\.com/ummalife/khandaq/releases/download/v[0-9.]+/[A-Za-z0-9._-]+", url)
         if not allowed:
-            failures.append(f"web/link.html links {url}, which is none of the addresses it may carry")
+            failures.append(f"{name} links {url}, which is none of the addresses it may carry")
+    for pattern, what in ADDRESS_TAGS.items():
+        if re.search(pattern, page, re.I):
+            failures.append(f"{name} carries {what}: a service could take that address for the link and lose "
+                            f"the part after #")
+    return failures
+
+
+def metas(page: str, attribute: str, key: str) -> list[str]:
+    return [html.unescape(v) for v in re.findall(rf'<meta {attribute}="{re.escape(key)}" content="([^"]*)">', page)]
+
+
+def preview_failures(name: str, kind: str, page: str, link: str, data: dict, gen) -> list[str]:
+    """Part 4 for web/link-<kind>.html: the preview of its kind, whole, and nothing else of its own."""
+    failures: list[str] = []
+    preview = data["kinds"][kind]
+    title, description, alt, image = preview["title"], preview["description"], preview["imageAlt"], preview["image"]
+    try:
+        if page != gen.splice_preview(link, gen.preview_block(kind, data)):
+            failures.append(f"{name} is not web/link.html with the preview of {kind}: run scripts/generate-link-page.py")
+    except gen.GenerateError as exc:
+        failures.append(f"{name}: {exc}")
+    if not re.fullmatch(r"/assets/og/[a-z0-9-]+\.(?:jpg|png)", image):
+        failures.append(f"{name}: the picture {image!r} is not a plain JPEG or PNG of /assets/og/ (no query, no fragment)")
+    path = WEB / image.lstrip("/")
+    mime, size = None, None
+    if not path.is_file():
+        failures.append(f"{name}: no web{image}; draw it with tools/link-preview/render-cards.mjs")
+    else:
+        if path.stat().st_size > PREVIEW_MAX_BYTES:
+            failures.append(f"web{image} is {path.stat().st_size} B, over {PREVIEW_MAX_BYTES}")
+        try:
+            mime, *size = gen.image_size(path)
+        except gen.GenerateError as exc:
+            failures.append(str(exc))
+        if size and tuple(size) != PREVIEW_SIZE:
+            failures.append(f"web{image} is {size[0]} by {size[1]}, not {PREVIEW_SIZE[0]} by {PREVIEW_SIZE[1]}")
+    address = data["origin"] + image
+    want = {
+        ("name", "description"): description,
+        ("property", "og:type"): "website",
+        ("property", "og:title"): title,
+        ("property", "og:description"): description,
+        ("property", "og:image"): address,
+        ("property", "og:image:type"): mime,
+        ("property", "og:image:width"): str(PREVIEW_SIZE[0]),
+        ("property", "og:image:height"): str(PREVIEW_SIZE[1]),
+        ("property", "og:image:alt"): alt,
+        ("property", "og:site_name"): data["siteName"],
+        ("name", "twitter:card"): "summary_large_image",
+        ("name", "twitter:title"): title,
+        ("name", "twitter:description"): description,
+        ("name", "twitter:image"): address,
+        ("name", "twitter:image:alt"): alt,
+    }
+    for (attribute, key), value in want.items():
+        found = metas(page, attribute, key)
+        if found != [value]:
+            failures.append(f"{name}: {key} is {found}, not {value!r} once")
+    if [html.unescape(t) for t in re.findall(r"<title>(.*?)</title>", page, re.S)] != [title]:
+        failures.append(f"{name}: the <title> is not {title!r} once")
+    if len(unicodedata.normalize("NFC", title)) > TITLE_MAX:
+        failures.append(f"{name}: the title has {len(title)} characters, over {TITLE_MAX}")
+    if len(unicodedata.normalize("NFC", description)) > DESCRIPTION_MAX:
+        failures.append(f"{name}: the description has {len(description)} characters, over {DESCRIPTION_MAX}")
+    words = " ".join([title, description, alt, preview["card"]["ru"], preview["card"]["en"]])
+    for word in FORBIDDEN_WORDS:
+        if word in words:
+            failures.append(f"tools/link-preview/previews.json, {kind}: {word!r} in its words")
+    return failures
+
+
+def route_failures(kinds: list[str]) -> list[str]:
+    """nginx serves web/link-<kind>.html at /<kind>, link.html at any other letter, neither at its file name;
+    the deploy uploads them."""
+    failures: list[str] = []
+    conf = LOCATIONS.read_text(encoding="utf-8")
+    pages = re.search(r"\n    location ~ \^/\(\?<link_kind>\[a-z\]\)\$ \{\n(.*?)\n    \}", conf, re.S)
+    body = pages.group(1) if pages else ""
+    for line in ("include /etc/nginx/snippets/khandaq-link-security-headers.conf;",
+                 "try_files /link-$link_kind.html /link.html =404;", "charset utf-8;"):
+        if line not in body:
+            failures.append(f"{LOCATIONS.relative_to(ROOT).as_posix()}: the location of /<one letter> has no `{line}`")
+    for location in ("location = /link.html {", "location ^~ /link- {"):
+        block = re.search(rf"\n    {re.escape(location)}\n(.*?)\n    \}}", conf, re.S)
+        if not block or "return 404;" not in block.group(1):
+            failures.append(f"{LOCATIONS.relative_to(ROOT).as_posix()}: no `{location}` that answers 404")
+    deploy = DEPLOY.read_text(encoding="utf-8")
+    for line, what in (('scp -p "${LINK_PAGES[@]}" "$REMOTE:$INCOMING/"', "upload web/link.html and its copies"),
+                       ('if [[ -f "$WEB/link-$kind.html" ]]; then LINK_PAGES+=("$WEB/link-$kind.html"); '
+                        'else GONE_LINK_PAGES+=" link-$kind.html"; fi', "list the copies of every letter"),
+                       ("for name in $GONE_LINK_PAGES; do", "delete from the server the copy of a kind with none")):
+        if line not in deploy:
+            failures.append(f"scripts/deploy-site.sh does not {what}: no `{line}`")
+    sys.path.insert(0, str(ROOT / "tools" / "appearance"))
+    import exchange  # noqa: E402
+
+    known = set(json.loads(VECTORS.read_text(encoding="utf-8"))["constants"]["kinds"]) | {exchange.LINK_KIND}
+    for kind in kinds:
+        if kind not in known:
+            failures.append(f"tools/link-preview/previews.json: {kind} is no kind of link the page reads "
+                            f"({', '.join(sorted(known))})")
+    return failures
+
+
+def page_failures(script_published: str) -> list[str]:
+    failures: list[str] = []
+    gen = generator()
+    try:
+        data = gen.previews()
+    except (gen.GenerateError, OSError, KeyError, ValueError) as exc:
+        return [f"tools/link-preview/previews.json: {exc}"]
+    if data["origin"] != "https://khandaq.org":
+        failures.append(f"tools/link-preview/previews.json: the origin is {data['origin']!r}, not https://khandaq.org")
+    link = PAGE.read_text(encoding="utf-8")
+    failures += shell_failures("web/link.html", link)
+    for pattern, what in ((rf'<meta property="og:title" content="{SHARED_TITLE}">', "the shared preview title"),
+                          (rf"<title>{SHARED_TITLE}</title>", "the shared title")):
+        if not re.search(pattern, link):
+            failures.append(f"web/link.html: {what} is missing")
+    kinds = sorted(data["kinds"])
+    for kind in kinds:
+        path = WEB / f"link-{kind}.html"
+        name = f"web/{path.name}"
+        if not path.is_file():
+            failures.append(f"{name} is missing: run scripts/generate-link-page.py")
+            continue
+        page = path.read_text(encoding="utf-8")
+        failures += shell_failures(name, page)
+        failures += preview_failures(name, kind, page, link, data, gen)
+    for stray in sorted(WEB.glob("link-*.html")):
+        if stray.name not in {f"link-{kind}.html" for kind in kinds}:
+            failures.append(f"web/{stray.name} is the page of no kind in tools/link-preview/previews.json")
+    failures += route_failures(kinds)
     for pattern, what in FORBIDDEN_IN_SCRIPT.items():
         m = re.search(pattern, script_published)
         if m:
@@ -554,7 +725,7 @@ def main() -> int:
           f"link), {c['route']} route, {c['pending']} pending; display_name skipped "
           f"{c['display_name_skipped']} times, the page never shows a name); {c['appearance']} links of an "
           f"appearance as exchange.link_payload reads them; {c['page']} page-helper cases"
-          + ("" if args.js else "; link.html keeps to section 11.3"))
+          + ("" if args.js else "; link.html and its copies with a preview of their kind keep to sections 11.3 and 11.4"))
     return 0
 
 

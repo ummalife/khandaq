@@ -6,12 +6,15 @@
   <!-- KHANDAQ (links, task 11): the invitation page, docs/LINKS.md section 11. nginx serves it at
        every /<one letter> (infra/nginx/khandaq-static-site.locations.conf) with its own, stricter
        headers: no statistics, no referrer, noindex. A crawler never sees the part after #, so the
-       preview below is the same for every link and names nobody. The download list is written by
-       scripts/generate-link-page.py from the home page; web/assets/link.js reads the link. -->
-  <title>Вас пригласили в Khandaq</title>
-  <meta name="description" content="Откройте ссылку, чтобы установить Khandaq: мессенджер без номера телефона и сервера сообщений. Open the link to install Khandaq, a messenger with no phone number.">
+       preview below is the same for every link of a kind and names nobody: web/link.html has the one
+       of a kind without its own, and web/link-<kind>.html, this page with its kind's preview, is
+       served at /<kind> (task 46). The download list and those pages are written by
+       scripts/generate-link-page.py; web/assets/link.js reads the link. -->
   <meta name="robots" content="noindex">
   <meta name="referrer" content="no-referrer">
+  <!-- KHANDAQ-LINK-PREVIEW-BEGIN: what a crawler shows of a link; web/link-<kind>.html carries its kind's, written by scripts/generate-link-page.py -->
+  <title>Вас пригласили в Khandaq</title>
+  <meta name="description" content="Откройте ссылку, чтобы установить Khandaq: мессенджер без номера телефона и сервера сообщений. Open the link to install Khandaq, a messenger with no phone number.">
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Вас пригласили в Khandaq">
@@ -27,6 +30,7 @@
   <meta name="twitter:title" content="Вас пригласили в Khandaq">
   <meta name="twitter:description" content="Откройте ссылку, чтобы установить Khandaq. Open the link to install Khandaq.">
   <meta name="twitter:image" content="https://khandaq.org/assets/pwa-512.png">
+  <!-- KHANDAQ-LINK-PREVIEW-END -->
 
   <meta name="color-scheme" content="light dark">
   <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">

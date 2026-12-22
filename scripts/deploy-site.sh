@@ -639,8 +639,18 @@ INCOMING="$REMOTE_SITE_DIR.incoming"
 ssh "$REMOTE" "rm -rf '$INCOMING' && mkdir -p '$INCOMING/downloads' '$INCOMING/.well-known'"
 scp -p "$WEB/index.html" "$WEB/changelog.html" "$WEB/changelog.json" "$WEB/404.html" "$WEB/privacy.html" "$WEB/robots.txt" "$WEB/llms.txt" "$WEB/sitemap.xml" "$REMOTE:$INCOMING/"
 # KHANDAQ (links, task 11): the invitation page. nginx serves it at every /<one letter>, never at
-# /link.html; verify-site-deploy.py fetches it at /u and /g.
-scp -p "$WEB/link.html" "$REMOTE:$INCOMING/"
+# /link.html; verify-site-deploy.py fetches it at one letter of no kind.
+# KHANDAQ (task 46): with its copy for each kind with a link preview of its own, web/link-<kind>.html,
+# which nginx serves at /<kind> instead (generate-link-page.py --check above stops a stale or stray
+# one; verify-site-deploy.py fetches each). The copy of a kind that has none any more goes from the
+# server below: the copy into the site adds and replaces files, never deletes one, and nginx would go
+# on serving the old page, with the downloads of its day, at /<kind>.
+LINK_PAGES=("$WEB/link.html")
+GONE_LINK_PAGES=""
+for kind in {a..z}; do
+  if [[ -f "$WEB/link-$kind.html" ]]; then LINK_PAGES+=("$WEB/link-$kind.html"); else GONE_LINK_PAGES+=" link-$kind.html"; fi
+done
+scp -p "${LINK_PAGES[@]}" "$REMOTE:$INCOMING/"
 # KHANDAQ (SEO, 2026-11-13): the files that prove ownership of the site to Google Search Console and
 # Yandex Webmaster. Both services fetch them from the site root again from time to time and drop the
 # verification once they are gone, so they stay for good, byte for byte as the services issued them.
@@ -781,6 +791,9 @@ ssh "$REMOTE" "set -e
   cp -a --remove-destination '$INCOMING/.' '$REMOTE_SITE_DIR/'
   for name in $PRUNED_DEBS; do
     rm -f '$REMOTE_SITE_DIR/downloads/'\"\$name\" '$REMOTE_SITE_DIR/downloads/'\"\$name.sig\"
+  done
+  for name in $GONE_LINK_PAGES; do
+    rm -f '$REMOTE_SITE_DIR/'\"\$name\"
   done
   rm -rf '$INCOMING'"
 # KHANDAQ (0.2.65, review of the desktop update): the update manifest last, once every download it

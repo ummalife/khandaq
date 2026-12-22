@@ -1,0 +1,28 @@
+{
+  "comment": "KHANDAQ (task 46, 22.12.2026): the link preview of each kind of link that has one of its own (docs/LINKS.md section 11.4). A crawler never sees the part of a link after #, so a preview names nobody and is the same for every link of its kind, in Russian and English together: the server cannot know the reader's language. scripts/generate-link-page.py writes web/link-<kind>.html, web/link.html with this preview, which nginx serves at /<kind>; tools/link-preview/render-cards.mjs draws the picture; scripts/check-link-page.py holds both to the limits. A picture that changes gets a new name (-v2, -v3): crawlers keep a picture by its address.",
+  "origin": "https://khandaq.org",
+  "siteName": "Khandaq Messenger",
+  "kinds": {
+    "u": {
+      "title": "Приглашение в Khandaq / Invitation to Khandaq",
+      "description": "Вас пригласили общаться в Khandaq, мессенджере без номера телефона. Откройте ссылку. / You’re invited to chat on Khandaq, a messenger with no phone number. Open the link.",
+      "image": "/assets/og/link-u-v1.jpg",
+      "imageAlt": "Знак Khandaq и облачка переписки. Приглашение в Khandaq / The Khandaq mark and chat bubbles. Invitation to Khandaq",
+      "card": {"ru": "Приглашение в Khandaq", "en": "Invitation to Khandaq", "bubbles": "chat"}
+    },
+    "g": {
+      "title": "Приглашение в группу в Khandaq / Invitation to a group on Khandaq",
+      "description": "Вас пригласили в группу в Khandaq, мессенджере без номера телефона. Откройте ссылку, чтобы вступить. / You’re invited to a group on Khandaq, a messenger with no phone number. Open the link to join.",
+      "image": "/assets/og/link-g-v1.jpg",
+      "imageAlt": "Знак Khandaq и облачка групповой переписки. Приглашение в группу / The Khandaq mark and the bubbles of a group chat. Invitation to a group",
+      "card": {"ru": "Приглашение в группу", "en": "Invitation to a group", "bubbles": "group"}
+    },
+    "a": {
+      "title": "Оформление для Khandaq / An appearance for Khandaq",
+      "description": "Тема, цвета и обои для Khandaq. Откройте ссылку, чтобы посмотреть их в приложении. / A theme, colours and a wallpaper for Khandaq. Open the link to see them in the app.",
+      "image": "/assets/og/link-a-v1.jpg",
+      "imageAlt": "Знак Khandaq и облачка в цветах разных тем. Оформление для Khandaq / The Khandaq mark and bubbles in the colours of several themes. An appearance for Khandaq",
+      "card": {"ru": "Оформление для Khandaq", "en": "An appearance for Khandaq", "bubbles": "themes"}
+    }
+  }
+}

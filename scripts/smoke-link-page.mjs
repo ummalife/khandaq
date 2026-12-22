@@ -152,10 +152,12 @@ function respond(published, pageHeaders, address) {
   let file = null;
   let headers = [];
   if (/^\/[a-z]$/.test(address)) {
-    file = path.join(WEB, "link.html");
+    // KHANDAQ (task 46): as nginx's try_files, the kind's copy with its own link preview, or else link.html.
+    const own = path.join(WEB, `link-${address.slice(1)}.html`);
+    file = statSync(own, { throwIfNoEntry: false })?.isFile() ? own : path.join(WEB, "link.html");
     headers = pageHeaders;
   }
-  else if (address !== "/link.html") {
+  else if (address !== "/link.html" && !address.startsWith("/link-")) {
     for (const base of [published, WEB]) {
       const candidate = path.resolve(base, `.${address}`);
       if (candidate.startsWith(base + path.sep) && statSync(candidate, { throwIfNoEntry: false })?.isFile()) {

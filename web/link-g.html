@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- KHANDAQ (links, task 11): the invitation page, docs/LINKS.md section 11. nginx serves it at
+       every /<one letter> (infra/nginx/khandaq-static-site.locations.conf) with its own, stricter
+       headers: no statistics, no referrer, noindex. A crawler never sees the part after #, so the
+       preview below is the same for every link of a kind and names nobody: web/link.html has the one
+       of a kind without its own, and web/link-<kind>.html, this page with its kind's preview, is
+       served at /<kind> (task 46). The download list and those pages are written by
+       scripts/generate-link-page.py; web/assets/link.js reads the link. -->
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <!-- KHANDAQ-LINK-PREVIEW-BEGIN: what a crawler shows of a link; web/link-<kind>.html carries its kind's, written by scripts/generate-link-page.py -->
+  <title>Приглашение в группу в Khandaq / Invitation to a group on Khandaq</title>
+  <meta name="description" content="Вас пригласили в группу в Khandaq, мессенджере без номера телефона. Откройте ссылку, чтобы вступить. / You’re invited to a group on Khandaq, a messenger with no phone number. Open the link to join.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Приглашение в группу в Khandaq / Invitation to a group on Khandaq">
+  <meta property="og:description" content="Вас пригласили в группу в Khandaq, мессенджере без номера телефона. Откройте ссылку, чтобы вступить. / You’re invited to a group on Khandaq, a messenger with no phone number. Open the link to join.">
+  <meta property="og:image" content="https://khandaq.org/assets/og/link-g-v1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Знак Khandaq и облачка групповой переписки. Приглашение в группу / The Khandaq mark and the bubbles of a group chat. Invitation to a group">
+  <meta property="og:site_name" content="Khandaq Messenger">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Приглашение в группу в Khandaq / Invitation to a group on Khandaq">
+  <meta name="twitter:description" content="Вас пригласили в группу в Khandaq, мессенджере без номера телефона. Откройте ссылку, чтобы вступить. / You’re invited to a group on Khandaq, a messenger with no phone number. Open the link to join.">
+  <meta name="twitter:image" content="https://khandaq.org/assets/og/link-g-v1.jpg">
+  <meta name="twitter:image:alt" content="Знак Khandaq и облачка групповой переписки. Приглашение в группу / The Khandaq mark and the bubbles of a group chat. Invitation to a group">
+  <!-- KHANDAQ-LINK-PREVIEW-END -->
+
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
+  <link rel="icon" href="/assets/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
+  <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
+  <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
+  <link rel="stylesheet" href="/style.css?v=11216de8b0">
+  <link rel="stylesheet" href="/assets/link.css?v=6ec4d320b6">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
+  <script src="/assets/link.js?v=b737e59227" defer></script>
+</head>
+<body>
+  <header class="site-head">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg class="mark" viewBox="0 0 40 46" aria-hidden="true" focusable="false"><path d="M1 10 8 6.5v4L13 8V4l7-3.5L27 4v4l5 2.5v-4l7 3.5v16c0 10-13 12-21 20l2-6c6-6 13-8 13-14V15L20 8.5 7 15v11q0 5 9 9v6C7 38 1 33 1 26Z"/><circle cx="13" cy="23.5" r="1.9"/><circle cx="20" cy="23.5" r="1.9"/><circle cx="27" cy="23.5" r="1.9"/></svg>
+        <span>Khandaq</span>
+      </a>
+      <nav class="nav" aria-label="Язык" data-en-label="Language">
+        <!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+        <details class="lang-pick" data-lang-pick hidden>
+          <summary class="nav-lang" aria-label="Язык: Русский"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg><span lang="ru" data-lang-current>Русский</span><span class="nav-lang-code" translate="no" data-lang-code>RU</span></summary>
+          <div class="lang-panel">
+            <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" aria-label="Найти язык" autocomplete="off" spellcheck="false" data-lang-search hidden>
+            <ul class="lang-grid" data-lang-list>
+              <li><button type="button" data-lang="ru" data-names="ru russian русский" aria-current="true"><span class="lang-flag lang-flag--ru" aria-hidden="true"></span><span class="lang-name"><span lang="en">Russian</span> <span class="lang-native">(<bdi lang="ru">Русский</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="en" data-names="en english"><span class="lang-flag lang-flag--gb" aria-hidden="true"></span><span class="lang-name"><span lang="en">English</span></span></button></li>
+              <li><button type="button" data-lang="ar" data-names="ar arabic العربية"><span class="lang-flag lang-flag--sa" aria-hidden="true"></span><span class="lang-name"><span lang="en">Arabic</span> <span class="lang-native">(<bdi lang="ar">العربية</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="tr" data-names="tr turkish türkçe"><span class="lang-flag lang-flag--tr" aria-hidden="true"></span><span class="lang-name"><span lang="en">Turkish</span> <span class="lang-native">(<bdi lang="tr">Türkçe</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="id" data-names="bahasa indonesia id indonesian"><span class="lang-flag lang-flag--id" aria-hidden="true"></span><span class="lang-name"><span lang="en">Indonesian</span> <span class="lang-native">(<bdi lang="id">Bahasa Indonesia</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ms" data-names="bahasa melayu malay ms"><span class="lang-flag lang-flag--my" aria-hidden="true"></span><span class="lang-name"><span lang="en">Malay</span> <span class="lang-native">(<bdi lang="ms">Bahasa Melayu</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ur" data-names="ur urdu اردو"><span class="lang-flag lang-flag--pk" aria-hidden="true"></span><span class="lang-name"><span lang="en">Urdu</span> <span class="lang-native">(<bdi lang="ur">اردو</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="fa" data-names="fa persian فارسی"><span class="lang-flag lang-flag--ir" aria-hidden="true"></span><span class="lang-name"><span lang="en">Persian</span> <span class="lang-native">(<bdi lang="fa">فارسی</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="hi" data-names="hi hindi हिन्दी"><span class="lang-flag lang-flag--in" aria-hidden="true"></span><span class="lang-name"><span lang="en">Hindi</span> <span class="lang-native">(<bdi lang="hi">हिन्दी</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="bn" data-names="bengali bn বাংলা"><span class="lang-flag lang-flag--bd" aria-hidden="true"></span><span class="lang-name"><span lang="en">Bengali</span> <span class="lang-native">(<bdi lang="bn">বাংলা</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="uz" data-names="o‘zbekcha uz uzbek"><span class="lang-flag lang-flag--uz" aria-hidden="true"></span><span class="lang-name"><span lang="en">Uzbek</span> <span class="lang-native">(<bdi lang="uz">O‘zbekcha</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="kk" data-names="kazakh kk қазақша"><span class="lang-flag lang-flag--kz" aria-hidden="true"></span><span class="lang-name"><span lang="en">Kazakh</span> <span class="lang-native">(<bdi lang="kk">Қазақша</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ky" data-names="ky kyrgyz кыргызча"><span class="lang-flag lang-flag--kg" aria-hidden="true"></span><span class="lang-name"><span lang="en">Kyrgyz</span> <span class="lang-native">(<bdi lang="ky">Кыргызча</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="tg" data-names="tajik tg тоҷикӣ"><span class="lang-flag lang-flag--tj" aria-hidden="true"></span><span class="lang-name"><span lang="en">Tajik</span> <span class="lang-native">(<bdi lang="tg">Тоҷикӣ</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="az" data-names="az azerbaijani azərbaycanca"><span class="lang-flag lang-flag--az" aria-hidden="true"></span><span class="lang-name"><span lang="en">Azerbaijani</span> <span class="lang-native">(<bdi lang="az">Azərbaycanca</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="tk" data-names="tk turkmen türkmençe"><span class="lang-flag lang-flag--tm" aria-hidden="true"></span><span class="lang-name"><span lang="en">Turkmen</span> <span class="lang-native">(<bdi lang="tk">Türkmençe</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="uk" data-names="uk ukrainian українська"><span class="lang-flag lang-flag--ua" aria-hidden="true"></span><span class="lang-name"><span lang="en">Ukrainian</span> <span class="lang-native">(<bdi lang="uk">Українська</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="bs" data-names="bosanski bosnian bs"><span class="lang-flag lang-flag--ba" aria-hidden="true"></span><span class="lang-name"><span lang="en">Bosnian</span> <span class="lang-native">(<bdi lang="bs">Bosanski</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="sq" data-names="albanian shqip sq"><span class="lang-flag lang-flag--al" aria-hidden="true"></span><span class="lang-name"><span lang="en">Albanian</span> <span class="lang-native">(<bdi lang="sq">Shqip</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="fr" data-names="fr français french"><span class="lang-flag lang-flag--fr" aria-hidden="true"></span><span class="lang-name"><span lang="en">French</span> <span class="lang-native">(<bdi lang="fr">Français</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="de" data-names="de deutsch german"><span class="lang-flag lang-flag--de" aria-hidden="true"></span><span class="lang-name"><span lang="en">German</span> <span class="lang-native">(<bdi lang="de">Deutsch</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="es" data-names="es español spanish"><span class="lang-flag lang-flag--es" aria-hidden="true"></span><span class="lang-name"><span lang="en">Spanish</span> <span class="lang-native">(<bdi lang="es">Español</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="pt" data-names="portuguese português pt"><span class="lang-flag lang-flag--br" aria-hidden="true"></span><span class="lang-name"><span lang="en">Portuguese</span> <span class="lang-native">(<bdi lang="pt">Português</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="it" data-names="it italian italiano"><span class="lang-flag lang-flag--it" aria-hidden="true"></span><span class="lang-name"><span lang="en">Italian</span> <span class="lang-native">(<bdi lang="it">Italiano</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="nl" data-names="dutch nederlands nl"><span class="lang-flag lang-flag--nl" aria-hidden="true"></span><span class="lang-name"><span lang="en">Dutch</span> <span class="lang-native">(<bdi lang="nl">Nederlands</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="sw" data-names="kiswahili sw swahili"><span class="lang-flag lang-flag--tz" aria-hidden="true"></span><span class="lang-name"><span lang="en">Swahili</span> <span class="lang-native">(<bdi lang="sw">Kiswahili</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="am" data-names="am amharic አማርኛ"><span class="lang-flag lang-flag--et" aria-hidden="true"></span><span class="lang-name"><span lang="en">Amharic</span> <span class="lang-native">(<bdi lang="am">አማርኛ</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="so" data-names="so somali soomaali"><span class="lang-flag lang-flag--so" aria-hidden="true"></span><span class="lang-name"><span lang="en">Somali</span> <span class="lang-native">(<bdi lang="so">Soomaali</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ha" data-names="ha hausa"><span class="lang-flag lang-flag--ng" aria-hidden="true"></span><span class="lang-name"><span lang="en">Hausa</span></span></button></li>
+              <li><button type="button" data-lang="ps" data-names="pashto ps پښتو"><span class="lang-flag lang-flag--af" aria-hidden="true"></span><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="zh" data-names="chinese zh 简体中文"><span class="lang-flag lang-flag--cn" aria-hidden="true"></span><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ja" data-names="ja japanese 日本語"><span class="lang-flag lang-flag--jp" aria-hidden="true"></span><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ku" data-names="ku kurmancî kurmanji kurdish"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Kurmanji Kurdish</span> <span class="lang-native">(<bdi lang="ku">Kurmancî</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="pnb" data-names="pnb shahmukhi punjabi پنجابی"><span class="lang-flag lang-flag--pk" aria-hidden="true"></span><span class="lang-name"><span lang="en">Shahmukhi Punjabi</span> <span class="lang-native">(<bdi lang="pa-Arab">پنجابی</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="sd" data-names="sd sindhi سنڌي"><span class="lang-flag lang-flag--pk" aria-hidden="true"></span><span class="lang-name"><span lang="en">Sindhi</span> <span class="lang-native">(<bdi lang="sd">سنڌي</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="ug" data-names="ug uyghur ئۇيغۇرچە"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Uyghur</span> <span class="lang-native">(<bdi lang="ug">ئۇيغۇرچە</bdi>)</span></span></button></li>
+              <li><button type="button" data-lang="yo" data-names="yo yoruba yorùbá"><span class="lang-flag lang-flag--ng" aria-hidden="true"></span><span class="lang-name"><span lang="en">Yoruba</span> <span class="lang-native">(<bdi lang="yo">Yorùbá</bdi>)</span></span></button></li>
+            </ul>
+            <p class="lang-none small" data-lang-none hidden>Такого языка нет.</p>
+          </div>
+        </details>
+        <!-- KHANDAQ-LANGS-PICK-END -->
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="wrap inv">
+    <section class="inv-card" aria-labelledby="inv-title">
+      <p class="kq-hint" data-inv-caption><svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M10 5h10"/><circle cx="26" cy="5" r="3"/></svg><span data-en="Khandaq invitation">Приглашение в Khandaq</span></p>
+      <h1 class="inv-title" id="inv-title" data-inv-title>Вас пригласили в Khandaq</h1>
+      <p class="inv-label" data-inv-label hidden></p>
+      <p class="lead" data-inv-lead>Установите Khandaq, чтобы открыть приглашение.</p>
+
+      <div class="inv-inapp" data-inv-inapp hidden>
+        <p data-inv-inapp-text></p>
+        <a class="btn btn-plain" data-inv-browser hidden><span data-en="Open in your browser">Открыть в браузере</span></a>
+      </div>
+
+      <div class="inv-actions">
+        <a class="btn btn-ink" href="/#download" data-inv-main hidden></a>
+        <button class="btn btn-ink" type="button" data-inv-choose hidden></button>
+        <a class="btn btn-plain" data-inv-open hidden></a>
+        <button class="btn btn-plain" type="button" data-inv-copy hidden><span data-en="Copy link">Скопировать ссылку</span></button>
+      </div>
+      <p class="small inv-status" data-inv-status role="status" aria-live="polite"></p>
+
+      <div class="inv-field" data-inv-field hidden>
+        <label class="small" for="inv-link"><span data-en="Your invitation link">Ваша ссылка-приглашение</span></label>
+        <div class="inv-field-row">
+          <input id="inv-link" type="text" readonly autocomplete="off" spellcheck="false" data-inv-field-input>
+          <button class="btn btn-plain" type="button" data-inv-field-copy><span data-en="Copy">Скопировать</span></button>
+        </div>
+      </div>
+
+      <ol class="steps inv-steps" data-inv-steps hidden></ol>
+    </section>
+
+    <details class="qa inv-more" data-inv-more>
+      <summary><span data-en="All platforms">Все платформы</span></summary>
+      <div class="qa-body">
+        <!-- KHANDAQ-LINK-DOWNLOADS-BEGIN: written by scripts/generate-link-page.py, do not edit -->
+        <ul class="dl-list" data-dl-list>
+          <li class="dl-row" data-platform="android" data-cta="Установить из&nbsp;Google Play" data-cta-en="Install from Google Play">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Android">Android</h3>
+              <p data-en="From Google Play, which also keeps it up to date. No Google Play on the phone? The APK from this site is the same app, signed with the same key. Android 8+. Package com.khandaq.messenger.">Из&nbsp;Google Play, который и&nbsp;обновляет приложение. На&nbsp;телефоне нет Google Play? APK с&nbsp;этого сайта: то&nbsp;же приложение, подписанное тем&nbsp;же ключом. Android 8+. Пакет com.khandaq.messenger.</p>
+              <span class="meta" data-en="v0.2.119, GPL-3.0">v0.2.119, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://play.google.com/store/apps/details?id=com.khandaq.messenger" data-primary data-store="play" data-en="Open Google Play">Открыть Google Play</a>
+              <a class="btn btn-plain" href="/downloads/khandaq-android.apk" data-install data-en="Download .apk">Скачать .apk</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="ios" data-cta="Установить из&nbsp;App Store" data-cta-en="Install from the App Store">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="iPhone and iPad">iPhone и&nbsp;iPad</h3>
+              <p data-en="From the App Store, which also keeps it up to date. iPhone and iPad with iOS 15 or later.">Из&nbsp;App Store, который и&nbsp;обновляет приложение. iPhone и&nbsp;iPad с&nbsp;iOS&nbsp;15 или новее.</p>
+              <span class="meta" data-en="1.4.43 on the App Store, MPL-2.0">1.4.43 в&nbsp;App Store, MPL-2.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary data-install data-en="Open the App Store">Открыть App Store</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="windows" data-cta="Скачать для Windows" data-cta-en="Download for Windows">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Windows">Windows</h3>
+              <p data-en="Windows 10 and 11, x64. The installer puts Khandaq in the Start menu, and Settings &gt; Apps removes it. The portable zip installs nothing: unzip it and run Khandaq.exe.">Windows 10 и&nbsp;11, x64. Установщик добавляет Khandaq в&nbsp;меню «Пуск», а&nbsp;удалить его можно в&nbsp;разделе «Параметры &gt; Приложения». Переносимый zip ничего не&nbsp;устанавливает: распакуйте его и&nbsp;запустите Khandaq.exe.</p>
+              <span class="meta" data-en="v0.2.116 release on GitHub, GPL-3.0">Релиз v0.2.116 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.116/khandaq-windows-installer.exe" data-primary data-install data-en="Download installer (.exe)">Скачать установщик (.exe)</a>
+              <a class="btn btn-plain" href="https://github.com/ummalife/khandaq/releases/download/v0.2.116/khandaq-windows-x86_64.zip" data-install data-en="Portable .zip">Переносимый .zip</a>
+              <a class="btn-quiet" href="/downloads/" data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="macos" data-cta="Скачать для macOS" data-cta-en="Download for macOS">
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="macOS">macOS</h3>
+              <p data-en="khandaq.app in a zip archive, for Macs with Apple Silicon and macOS 11 or later. Tested on macOS 26.">khandaq.app в&nbsp;zip-архиве, для Mac с&nbsp;Apple Silicon и&nbsp;macOS 11 или новее. Проверено на&nbsp;macOS 26.</p>
+              <span class="meta" data-en="v0.2.116 release on GitHub, GPL-3.0">Релиз v0.2.116 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.116/khandaq-macos.zip" data-primary data-install data-en="Download .zip">Скачать .zip</a>
+              <a class="btn-quiet" href="/downloads/khandaq-macos.zip" data-install data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+          <li class="dl-row" data-platform="linux" data-cta="Скачать для Linux" data-cta-en="Download for Linux" data-choose>
+            <div class="dl-info">
+              <p class="dl-yours" hidden data-en="Your device">Ваше устройство</p>
+              <h3 data-en="Linux">Linux</h3>
+              <p data-en="Debian 13 and Ubuntu 24.04 or newer: a .deb package. Other distributions with glibc 2.38 or newer: a portable archive with its own libraries. amd64.">Debian 13 и&nbsp;Ubuntu 24.04 или новее: пакет .deb. Другие дистрибутивы с&nbsp;glibc 2.38 или новее: переносимый архив со&nbsp;своими библиотеками. amd64.</p>
+              <span class="meta" data-en="v0.2.116 release on GitHub, GPL-3.0">Релиз v0.2.116 на&nbsp;GitHub, GPL-3.0</span>
+            </div>
+            <div class="dl-actions">
+              <a class="btn btn-ink" href="https://github.com/ummalife/khandaq/releases/download/v0.2.116/khandaq-messenger_amd64.deb" data-primary data-install data-en="Download .deb">Скачать .deb</a>
+              <a class="btn btn-plain" href="https://github.com/ummalife/khandaq/releases/download/v0.2.116/khandaq-linux-x86_64-portable.tar.gz" data-install data-en="Portable .tar.gz">Переносимый .tar.gz</a>
+              <a class="btn-quiet" href="/downloads/" data-en="Mirror on khandaq.org">Зеркало на&nbsp;khandaq.org</a>
+            </div>
+          </li>
+        </ul>
+        <!-- KHANDAQ-LINK-DOWNLOADS-END -->
+        <p class="small inv-verify"><a href="/ru/#verify" data-en-href="/#verify"><span data-en="How to check a download before you run it">Как проверить скачанный файл перед запуском</span></a></p>
+      </div>
+    </details>
+
+    <p class="small inv-private"><span data-en="This page does not know who invited you: the part of the link after # stays in your browser, which checks it here and sends it nowhere.">Эта страница не знает, кто вас пригласил: часть ссылки после знака # остаётся в&nbsp;вашем браузере, проверяется здесь и&nbsp;никуда не&nbsp;отправляется.</span></p>
+  </main>
+
+  <footer class="site-foot inv-foot">
+    <div class="wrap">
+      <div class="foot-base">
+        <!-- KHANDAQ (18.08): the owner and developer credit lives on the copyright strip, the one line every page shares, so attribution stays identical site-wide. -->
+        <p class="copyright">© Khandaq, <a href="https://khandaq.org/">khandaq.org</a>. <span data-en="Open source, Tox-compatible.">Открытый код, совместим с&nbsp;Tox.</span> <span class="credit"><span data-en="Owner and developer:">Владелец и&nbsp;разработчик:</span> <a href="https://1sa.me/" target="_blank" rel="noopener">Isa Dagestani</a></span></p>
+        <fieldset class="seg" data-theme-control hidden>
+          <legend><span data-en="Theme">Тема</span></legend>
+          <span class="seg-options">
+            <label><input type="radio" name="theme" value="system"><span data-en="Match system">Как в&nbsp;системе</span></label>
+            <label><input type="radio" name="theme" value="light"><span data-en="Light">Светлая</span></label>
+            <label><input type="radio" name="theme" value="dark"><span data-en="Dark">Тёмная</span></label>
+          </span>
+        </fieldset>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

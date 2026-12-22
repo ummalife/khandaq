@@ -317,7 +317,8 @@ public class AirConversationModelTest
     @Test
     public void the_groups_that_show_a_contact_are_taken_in_the_order_of_the_chat_list()
     {
-        // As the list stands them: the pinned row, the live groups by their last activity, then the others.
+        // As the list stands them: the pinned row, then the others by their last activity, whatever their presence
+        // (PRS-03: before, the live groups came first).
         final List<AirModel.Entry> groups = Arrays.asList(groupRow("g:quiet", "Quiet", Reach.group(0), 900L, false),
                                                           groupRow("g:work", "Work", Reach.group(3), 100L, false),
                                                           groupRow("g:family", "Family", Reach.group(2), 300L, false),
@@ -330,14 +331,14 @@ public class AirConversationModelTest
         sightings.put("g:hall", new GroupSighting("Hall", true, true));
         sightings.put("g:pinned", new GroupSighting("Pinned", false, true));
         final List<GroupSighting> ordered = AirConversationModel.inListOrder(groups, sightings);
-        assertEquals(Arrays.asList("Pinned", "Family", "Hall", "Work", "Quiet"), names(ordered));
-        // The pinned group is not connected: the next in the list shows them.
+        assertEquals(Arrays.asList("Pinned", "Quiet", "Family", "Hall", "Work"), names(ordered));
+        // The pinned group is not connected, and the member is not online in Quiet: the next in the list shows them.
         assertEquals("Family", ordered.get(AirConversationModel.groupSeenIn(Reach.away(600), ordered)).name);
 
         // A row without a sighting is left out; rows of the same activity go by name ("Hall" before "Work").
         sightings.remove("g:family");
         final List<GroupSighting> without = AirConversationModel.inListOrder(groups, sightings);
-        assertEquals(Arrays.asList("Pinned", "Hall", "Work", "Quiet"), names(without));
+        assertEquals(Arrays.asList("Pinned", "Quiet", "Hall", "Work"), names(without));
         assertEquals("Hall", without.get(AirConversationModel.groupSeenIn(Reach.PENDING, without)).name);
         assertTrue(AirConversationModel.inListOrder(Collections.<AirModel.Entry>emptyList(), sightings).isEmpty());
     }

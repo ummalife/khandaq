@@ -15,6 +15,7 @@ import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
 
 import org.khandaq.messenger.R;
+import org.robolectric.RuntimeEnvironment;
 
 import java.io.File;
 import java.io.IOException;
@@ -63,11 +64,15 @@ public final class OldAndroidProfile
     {
     }
 
-    /** The profile is open, as after the sign-in: its database is there, its key is handed to the main screen. */
+    /**
+     * The profile is open, as after the sign-in: its database and its file store are there, its key is handed to the
+     * main screen. The store is IOCipher's with its native methods empty, as the main screen opened it before SYS-03.
+     */
     public static void open()
     {
         final InMemoryOrma orma = new InMemoryOrma();
         TrifaToxService.orma = orma;
+        ProfileStore.openFiles(RuntimeEnvironment.getApplication(), "a key", true);
         ProfileStore.handOver("a key");
         MainActivity.native_lib_loaded = true;
         // The contact is number 0 of the core and online, and so are we: a file under way is under way.

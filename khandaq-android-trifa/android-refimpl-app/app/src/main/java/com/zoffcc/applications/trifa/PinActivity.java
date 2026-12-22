@@ -228,6 +228,25 @@ public class PinActivity extends AirScreenActivity
     private AirStepKit.LineField passwordField;
     private TextView refusal;
 
+    /** The keys of a hardware keyboard on the keypad (dispatchKeyEvent). */
+    private final PinKeys.Keypad keyboard = new PinKeys.Keypad()
+    {
+        @Override
+        public void digit(final char digit)
+        {
+            onDigit(digit);
+        }
+
+        @Override
+        public void delete()
+        {
+            onDelete();
+        }
+    };
+
+    /** Where a keyboard's focus goes back to when the keys come on again (setInputEnabled). */
+    private final PinKeys.KeysFocus keysFocus = new PinKeys.KeysFocus();
+
     private final Runnable complete = this::onComplete;
     private final Runnable emptyCells = this::updateCells;
     private final Runnable waitTick = this::onWaitTick;
@@ -385,6 +404,10 @@ public class PinActivity extends AirScreenActivity
         });
 
         column.setGravity(Gravity.CENTER_HORIZONTAL);
+        // KHANDAQ (accessibility, 22.12.2026): the page's scroll takes no focus of its own here. Out of touch mode it took
+        // the first focus before the keys were laid out, and a keyboard's user saw no focus anywhere; now the first
+        // focus lands on a key, where it shows (PinKeys).
+        findViewById(R.id.air_screen_scroll).setFocusable(false);
         if (unlockMode())
         {
             // KHANDAQ (brand, 18.12.2026): the app's tile of the start in its Night form whatever the theme, the lock
@@ -992,29 +1015,18 @@ public class PinActivity extends AirScreenActivity
 
     // ---- typing ----
 
-    /** A hardware keyboard types the PIN too: its digits, the number pad and Delete. */
+    /**
+     * A hardware keyboard types the PIN too: its digits, the number pad and Delete, before any view sees them
+     * (PinKeys). In onKeyDown, after the views, the page's scroll could spend the first digit on moving the focus.
+     */
     @Override
-    public boolean onKeyDown(final int keyCode, final KeyEvent event)
+    public boolean dispatchKeyEvent(final KeyEvent event)
     {
-        if (length > 0 && event.getRepeatCount() == 0)
+        if (keypad != null && PinKeys.route(event, getCurrentFocus(), keyboard))
         {
-            if (keyCode >= KeyEvent.KEYCODE_0 && keyCode <= KeyEvent.KEYCODE_9)
-            {
-                onDigit((char) ('0' + keyCode - KeyEvent.KEYCODE_0));
-                return true;
-            }
-            if (keyCode >= KeyEvent.KEYCODE_NUMPAD_0 && keyCode <= KeyEvent.KEYCODE_NUMPAD_9)
-            {
-                onDigit((char) ('0' + keyCode - KeyEvent.KEYCODE_NUMPAD_0));
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DEL)
-            {
-                onDelete();
-                return true;
-            }
+            return true;
         }
-        return super.onKeyDown(keyCode, event);
+        return super.dispatchKeyEvent(event);
     }
 
     private boolean inputOpen()
@@ -1284,7 +1296,6 @@ public class PinActivity extends AirScreenActivity
         }
         firstEntry = typed;
         moveTo(Step.REPEAT);
-        titleView.announceForAccessibility(titleView.getText());
     }
 
     /** The repetition: the lock made (set) or its PIN changed (change), off the main thread. */
@@ -1414,6 +1425,9 @@ public class PinActivity extends AirScreenActivity
             forgotButton.setVisibility(next == Step.CURRENT ? View.VISIBLE : View.GONE);
         }
         restRefusal();
+        // KHANDAQ (accessibility, 22.12.2026): each step says its title. Only Repeat said it, so Change PIN went on
+        // from the right current PIN to the new one in silence, as did the steps after Forgot PIN and a mismatch.
+        titleView.announceForAccessibility(titleView.getText());
         if (passwordField != null)
         {
             AirStepKit.showKeyboard(passwordField.edit);
@@ -2372,6 +2386,12 @@ public class PinActivity extends AirScreenActivity
         refused = false;
         restRefusal();
         setInputEnabled(!busy);
+        if (!busy)
+        {
+            // KHANDAQ (accessibility, 22.12.2026): the keys work again, and a screen reader hears it, as it heard the
+            // wait begin; before, the wait's words just went from the line.
+            titleView.announceForAccessibility(titleView.getText());
+        }
         if (passwordField != null)
         {
             AirStepKit.showKeyboard(passwordField.edit);
@@ -2425,11 +2445,15 @@ public class PinActivity extends AirScreenActivity
         setInputEnabled(!now && waitEndsAt == 0L);
     }
 
-    /** The keys (or the field) on or off: dimmed while a wait or a try holds them. */
+    /**
+     * The keys (or the field) on or off: dimmed while a wait or a try holds them. The key a keyboard's focus was on
+     * gets it back when they come on (PinKeys.KeysFocus).
+     */
     private void setInputEnabled(final boolean enabled)
     {
         if (keypad != null)
         {
+            final View before = getCurrentFocus();
             keypad.setAlpha(enabled ? 1f : 0.4f);
             for (int r = 0; r < keypad.getChildCount(); r++)
             {
@@ -2438,6 +2462,14 @@ public class PinActivity extends AirScreenActivity
                 {
                     row.getChildAt(k).setEnabled(enabled);
                 }
+            }
+            if (enabled)
+            {
+                keysFocus.on(getCurrentFocus());
+            }
+            else
+            {
+                keysFocus.off(keypad, before, getCurrentFocus());
             }
         }
         if (passwordField != null)

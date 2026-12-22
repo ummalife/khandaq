@@ -1330,30 +1330,105 @@ enum ChatFileMediaLoader {
             let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: 360, height: 360)
-            generator.requestedTimeToleranceBefore = kCMTimePositiveInfinity
-            generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity
 
-            var frame: UIImage?
-            do {
-                let cgImage = try generator.copyCGImage(at: kCMTimeZero, actualTime: nil)
-                frame = UIImage(cgImage: cgImage)
-            } catch {
-                frame = nil
-            }
-
-            guard let image = frame else {
+            let length = CMTimeGetSeconds(asset.duration)
+            let seconds: TimeInterval? = length.isFinite && length > 0 ? length : nil
+            guard let frame = picture(of: generator, seconds: seconds) else {
                 DispatchQueue.main.async { completion(nil) }
                 return
             }
 
-            let seconds = CMTimeGetSeconds(asset.duration)
-            let preview = Preview(image: image, seconds: seconds.isFinite && seconds > 0 ? seconds : nil)
+            let preview = Preview(image: UIImage(cgImage: frame), seconds: seconds)
             previewCache.setObject(CachedPreview(preview), forKey: path as NSString)
 
             DispatchQueue.main.async {
                 completion(preview)
             }
         }
+    }
+
+    /// KHANDAQ (owner's screenshot of 22.12.2026, docs/LARGE-FILES.md section 11.1): where the picture of a video is
+    /// read, in this order: its first frame, the frame at 1 s, its middle (Android's VideoPreview.frameOf takes the
+    /// first frame, the sync frame nearest to 1 s, then a frame the extractor finds representative). The middle only
+    /// when the length is known and over 2 s.
+    static func frameTimes(seconds: TimeInterval?) -> [TimeInterval] {
+        var times: [TimeInterval] = [0, 1]
+        if let seconds = seconds, seconds.isFinite, seconds > 2 {
+            times.append(seconds / 2)
+        }
+        return times
+    }
+
+    /// The side of the copy of a frame `brightnessSpread` reads, in pixels.
+    static let blankSampleSide = 32
+    /// The spread of brightness under which a frame is blank, of 255.
+    static let blankSpread: Double = 6
+
+    /// The spread of the brightness of a frame: the standard deviation of 0.299 R + 0.587 G + 0.114 B (0 to 255) over
+    /// the pixels of a copy of it `blankSampleSide` pixels a side, in sRGB; nil when no copy can be drawn.
+    static func brightnessSpread(of frame: CGImage) -> Double? {
+        let side = blankSampleSide
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                                          bytesPerRow: side * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else {
+                return false
+            }
+            // Each pixel of the copy is the mean of its part of the frame, not one pixel of it picked out.
+            context.interpolationQuality = .medium
+            context.draw(frame, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drawn else {
+            return nil
+        }
+        var sum = 0.0
+        var squares = 0.0
+        for start in stride(from: 0, to: pixels.count, by: 4) {
+            let brightness = 0.299 * Double(pixels[start]) + 0.587 * Double(pixels[start + 1])
+                + 0.114 * Double(pixels[start + 2])
+            sum += brightness
+            squares += brightness * brightness
+        }
+        let count = Double(side * side)
+        let mean = sum / count
+        return max(0, squares / count - mean * mean).squareRoot()
+    }
+
+    /// Whether a frame is nearly one colour, as the opening of a video that fades in from white or black, or a screen
+    /// recording that starts on a page still loading, is: its `brightnessSpread` is under `blankSpread`. Such a frame is
+    /// not the picture of the video (section 11.1); one no copy of which can be drawn is taken as it is.
+    static func isBlank(_ frame: CGImage) -> Bool {
+        guard let spread = brightnessSpread(of: frame) else {
+            return false
+        }
+        return spread < blankSpread
+    }
+
+    /// The picture of a video: the first frame of `frameTimes` that is read and is not blank; the first one read when
+    /// every one is blank (a video of one colour shows that colour); nil when none is read (the box then shows the plate
+    /// of a video with its play mark).
+    static func picture(of generator: AVAssetImageGenerator, seconds: TimeInterval?) -> CGImage? {
+        var firstRead: CGImage?
+        for (index, time) in frameTimes(seconds: seconds).enumerated() {
+            // The first frame as near to the start as the file has one; a later one at its time or after it, never the
+            // frame before it, which may be the first again.
+            generator.requestedTimeToleranceBefore = index == 0 ? kCMTimePositiveInfinity : kCMTimeZero
+            generator.requestedTimeToleranceAfter = kCMTimePositiveInfinity
+            guard let frame = try? generator.copyCGImage(at: CMTime(seconds: time, preferredTimescale: 600),
+                                                         actualTime: nil) else {
+                continue
+            }
+            if !isBlank(frame) {
+                return frame
+            }
+            if firstRead == nil {
+                firstRead = frame
+            }
+        }
+        return firstRead
     }
 }
 

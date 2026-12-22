@@ -116,6 +116,42 @@ enum AirSelfNetwork {
     }
 }
 
+/// KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): as our own node comes online,
+/// toxcore reports the contacts one after another, and each came and went as a dot of its own while the list moved.
+/// The list keeps showing our node as it was until those reports settle: no change of presence for `quiet` seconds,
+/// and at most `longest` seconds after our node came online. Then the dots of that moment come together. Times are
+/// the system's uptime.
+struct AirPresenceSettling: Equatable {
+    static let quiet: TimeInterval = 1.5
+    static let longest: TimeInterval = 6
+
+    /// Our own node as the list shows it until `ends`: as it was before it came online.
+    let shown: AirNetworkState
+    let began: TimeInterval
+    private(set) var ends: TimeInterval
+
+    /// Our node came online at `now`; `before` is what the list showed of it.
+    init(shown before: AirNetworkState, at now: TimeInterval) {
+        shown = before
+        began = now
+        ends = now + AirPresenceSettling.quiet
+    }
+
+    /// A contact or a member came or went at `now`: the reports go on, and so does the hold, never past `longest`.
+    mutating func presenceChanged(at now: TimeInterval) {
+        ends = min(max(ends, now + AirPresenceSettling.quiet), began + AirPresenceSettling.longest)
+    }
+
+    func holds(at now: TimeInterval) -> Bool {
+        return now < ends
+    }
+
+    /// Our node as the list shows it at `now`: as it was while the hold lasts, then as it is.
+    func ownNode(_ actual: AirNetworkState, at now: TimeInterval) -> AirNetworkState {
+        return holds(at: now) && actual.isOnline ? shown : actual
+    }
+}
+
 // MARK: - The band of no network
 
 /// What the band under the header of the chat list and of a conversation says (KHANDAQ 0.2.57,
@@ -484,23 +520,19 @@ struct AirEntry: Equatable {
         return kind == .group && isPinned
     }
 
-    var section: AirSectionKind {
-        return section(byPresence: true)
-    }
-
-    /// KHANDAQ (UX-1, NET-01): `byPresence` false while our own node is not online: the rows that went by presence go in
-    /// one section, Chats, in the usual order; the pinned and Saved Messages keep theirs.
-    func section(byPresence: Bool) -> AirSectionKind {
+    /// KHANDAQ (PRS-03, O5, the owner's task 36; docs/DESIGN-online-badge.md section 4): the section of the row,
+    /// whatever anybody's presence and our own node: the pinned, Saved Messages once unpinned, and every other row in
+    /// Chats, by its last activity. Until 22.12.2026 the rows stood in Online now and Offline while our node was online,
+    /// and a phone coming online moved them between the two one by one. Who is online shows by the dot and the filter
+    /// Online, whose rows stand in Online now (`underOnline`).
+    func section(underOnline: Bool = false) -> AirSectionKind {
         if isPinned || pinOrder != nil {
             return .pinned
         }
         if kind == .saved {
             return .saved
         }
-        guard byPresence else {
-            return .chats
-        }
-        return reach.isLive ? .live : .away
+        return underOnline ? .live : .chats
     }
 }
 
@@ -555,10 +587,10 @@ enum AirSectionKind: Equatable {
     /// in the list (the filter or the query keeps it) and online or not. KHANDAQ (wave 1, 30.11.2026): with Saved
     /// Messages above it and the chats the person pinned between them, at the top of the list, above the requests.
     case pinned
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 2): the rows under the filter Online.
     case live
-    case away
-    /// KHANDAQ (UX-1, NET-01): every conversation not pinned while our own node is not online, when nothing of presence is
-    /// known: one section in place of live and away.
+    /// KHANDAQ (PRS-03, O5): every conversation not pinned, whatever anybody's presence (docs/DESIGN-online-badge.md
+    /// section 4). Until 22.12.2026 only while our own node was not online, in place of Online now and Offline.
     case chats
     /// Saved Messages, once the person unpinned it.
     case saved
@@ -571,7 +603,7 @@ enum AirSectionKind: Equatable {
     }
 
     /// The order sections stand in, top to bottom.
-    static let order: [AirSectionKind] = [.pinned, .requests, .live, .away, .chats, .saved, .messages]
+    static let order: [AirSectionKind] = [.pinned, .requests, .live, .chats, .saved, .messages]
 }
 
 enum AirItem: Equatable {
@@ -651,7 +683,7 @@ struct AirSnapshot: Equatable {
 }
 
 enum AirListBuilder {
-    /// `ownNode`: our own node; while it is not online the rows go in one section, Chats, not by presence (NET-01).
+    /// `ownNode`: our own node; while it is not online the filter Online shows nobody (NET-01). It changes no section.
     static func build(entries: [AirEntry],
                       requests: [AirRequest],
                       messageHits: [AirMessageHit] = [],
@@ -675,8 +707,8 @@ enum AirListBuilder {
         var sections: [AirSnapshot.Section] = []
 
         // KHANDAQ (wave 1, 30.11.2026): the pinned stand first, above the requests (ChatPinsStore).
-        let byPresence = ownNode.isOnline
-        let pinned = visible.filter { $0.section(byPresence: byPresence) == .pinned }.sorted(by: pinnedOrder)
+        let underOnline = filter == .online
+        let pinned = visible.filter { $0.section(underOnline: underOnline) == .pinned }.sorted(by: pinnedOrder)
         if !pinned.isEmpty {
             sections.append(AirSnapshot.Section(kind: .pinned, items: pinned.map { .entry($0) }))
         }
@@ -691,8 +723,8 @@ enum AirListBuilder {
             sections.append(AirSnapshot.Section(kind: .requests, items: newestFirst.map { .request($0) }))
         }
 
-        for kind in [AirSectionKind.live, .away, .chats, .saved] {
-            let items = visible.filter { $0.section(byPresence: byPresence) == kind }.sorted(by: rowOrder)
+        for kind in [AirSectionKind.live, .chats, .saved] {
+            let items = visible.filter { $0.section(underOnline: underOnline) == kind }.sorted(by: rowOrder)
             if !items.isEmpty {
                 sections.append(AirSnapshot.Section(kind: kind, items: items.map { .entry($0) }))
             }
@@ -829,6 +861,17 @@ struct AirListChanges: Equatable {
 enum AirListDiff {
     /// Beyond this many operations an animation reads as noise; the caller reloads instead.
     static let maximumAnimatedChanges = 40
+
+    /// KHANDAQ (PRS-03, the owner's task 36): whether every section and every row stands where it stood, by kind and
+    /// id. What is new in the rows then (a dot, a mark, a count) is taken in place: nothing to insert, delete or move.
+    static func sameRows(_ old: AirSnapshot, _ new: AirSnapshot) -> Bool {
+        guard old.sections.map({ $0.kind }) == new.sections.map({ $0.kind }) else {
+            return false
+        }
+        return zip(old.sections, new.sections).allSatisfy { pair in
+            pair.0.items.map { $0.id } == pair.1.items.map { $0.id }
+        }
+    }
 
     /**
      The batch update that turns `old` into `new`, or nil when it should not be animated: too many

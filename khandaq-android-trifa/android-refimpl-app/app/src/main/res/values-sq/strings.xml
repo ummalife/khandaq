@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">Redakto foton</string>
     <string name="media_send_edit_failed">Fotoja nuk mund të redaktohej</string>
     <string name="media_send_add_more">Shto foto ose video</string>
+    <string name="media_send_play_video">Luaj videon</string>
     <string name="media_viewer_more">Më shumë</string>
     <string name="media_viewer_open_elsewhere">Hap në një aplikacion tjetër</string>
     <string name="pdf_viewer_page_format">Faqja %1$d nga %2$d</string>

@@ -480,3 +480,75 @@ enum BeginTailPictures {
         return canvas.makeImage().map { UIImage(cgImage: $0) }
     }
 }
+
+/// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the videos of theirs the person asked for before their bytes, in one
+/// conversation, by message id: a tap on the box, Accept, Resume or Download again. None opens by itself once all its
+/// bytes are here: a player taking the screen then would change it under what the person does meanwhile (WCAG 3.2.1,
+/// 3.2.5). Its box shows its frame and Play, a tap opens it, and a screen reader hears "Video downloaded", after what it
+/// is saying, while the bubble of the video is on the screen.
+final class TheirVideosAskedFor {
+    /// What the screen reader hears; the tests listen here.
+    static var announce: (String) -> Void = { words in
+        guard UIAccessibilityIsVoiceOverRunning() else {
+            return
+        }
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
+    }
+
+    /// `words` as an announcement spoken after what the screen reader is saying, never over it.
+    static func queued(_ words: String) -> NSAttributedString {
+        if #available(iOS 17.0, *) {
+            return NSAttributedString(string: words, attributes: [
+                NSAttributedStringKey.accessibilitySpeechAnnouncementPriority: UIAccessibilityPriority.low,
+            ])
+        }
+        return NSAttributedString(string: words, attributes: [
+            NSAttributedStringKey(rawValue: UIAccessibilitySpeechAttributeQueueAnnouncement): true,
+        ])
+    }
+
+    private(set) var ids = Set<String>()
+
+    /// The person asked for the video at `message`.
+    func add(_ message: OCTMessageAbstract) {
+        guard !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return
+        }
+        ids.insert(id)
+    }
+
+    /// The conversation shows again: a video asked for that came while it was away is not said later, at some change of
+    /// its log; one still coming stays asked for.
+    func shownAgain(_ objects: OCTSubmanagerObjects?) {
+        heard(objects) { _ in
+            false
+        }
+    }
+
+    /// After a change of the log: each video asked for whose bytes are all here now is said to be, once, where `onScreen`
+    /// says its bubble stands on the screen; one that stopped coming, or went, is forgotten (asked for again, it is
+    /// added again).
+    func heard(_ objects: OCTSubmanagerObjects?, onScreen: (OCTMessageAbstract) -> Bool) {
+        guard !ids.isEmpty, let objects = objects else {
+            return
+        }
+        for id in ids {
+            guard let message = objects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract,
+                  !message.isInvalidated, let file = message.messageFile else {
+                ids.remove(id)
+                continue
+            }
+            switch file.fileType {
+                case .ready:
+                    ids.remove(id)
+                    if onScreen(message) {
+                        TheirVideosAskedFor.announce(String(localized: "air_file_video_downloaded"))
+                    }
+                case .canceled:
+                    ids.remove(id)
+                default:
+                    break
+            }
+        }
+    }
+}

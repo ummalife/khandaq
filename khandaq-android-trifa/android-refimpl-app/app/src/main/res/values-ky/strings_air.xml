@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Сурамдар</string>
     <string name="air_filter_transit">Жолдо</string>
     <string name="air_section_live">Азыр онлайн</string>
-    <string name="air_section_away">Офлайн</string>
     <string name="air_section_saved">Өзүңүз үчүн</string>
     <string name="air_section_messages">Билдирүүлөр</string>
     <string name="air_request_tag">Келген сурам</string>

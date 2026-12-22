@@ -1324,7 +1324,6 @@
 
 "air_section_live" = "Lórí ayélujára báyìí";
 
-"air_section_away" = "Kò sí lórí ayélujára";
 
 "air_section_saved" = "Fún yín nìkan";
 
@@ -2119,6 +2118,9 @@
 "air_file_waits_online_format" = "Yóò lọ nígbà tí %@ bá wà lórí ayélujára";
 
 "air_file_waits_connection" = "Ó ń dúró de ìsopọ̀";
+
+/* KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): what a screen reader hears, after what it is saying, when a video the person asked for is all here and its bubble is on the screen. */
+"air_file_video_downloaded" = "A ti gba fídíò náà sílẹ̀";
 
 "air_size_bytes_format" = "%@ B";
 

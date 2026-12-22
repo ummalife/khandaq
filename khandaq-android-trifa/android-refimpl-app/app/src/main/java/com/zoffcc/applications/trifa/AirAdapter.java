@@ -42,8 +42,8 @@ import java.util.Map;
 
 /**
  * KHANDAQ (redesign): the Air list. Rows come from {@link AirModel.ListBuilder}; DiffUtil turns a
- * new snapshot into moves and in-place rebinds, so a person going online slides to "Online now"
- * and nothing blinks (change animations are off).
+ * new snapshot into moves and in-place rebinds, so nothing blinks (change animations are off). KHANDAQ (PRS-03): a
+ * person going online is one rebind of their row, the dot on its tile, and no move.
  */
 final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder>
 {
@@ -502,11 +502,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             switch (kind)
             {
                 case LIVE:
+                    // KHANDAQ (PRS-03): the filter Online only.
                     return R.string.air_section_live;
-                case AWAY:
-                    return R.string.air_section_away;
                 case CHATS:
-                    // KHANDAQ (UX-1, NET-01): our own node is not online, and the rows stand in one section.
+                    // KHANDAQ (PRS-03, O5): every row not pinned, whatever our own node and anybody's presence.
                     return R.string.tab_chats;
                 case SAVED:
                     return R.string.air_section_saved;

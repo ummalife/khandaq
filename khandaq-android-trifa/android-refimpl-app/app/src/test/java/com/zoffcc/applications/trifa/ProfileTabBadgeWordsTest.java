@@ -103,8 +103,11 @@ public class ProfileTabBadgeWordsTest
                             + "RestrictedNetworkMode.MODE.restricted());";
         assertTrue(bare(ChatPinsTest.body(code("AirNetworkActivity.java"), "static AirModel.NetworkState stateNow("))
                            .contains("return" + from));
+        // KHANDAQ (PRS-03): the list's own node, held in its first seconds online until the contacts' reports settle.
         assertTrue(bare(ChatPinsTest.body(code("AirRepository.java"), "private static Data build("))
-                           .contains("finalAirModel.NetworkStatenetwork=" + from));
+                           .contains("finalAirModel.NetworkStatenetwork=OWN_NODE_SHOWN.ownNode("
+                                     + from.substring(0, from.length() - 1)
+                                     + ",latest.loaded,SystemClock.elapsedRealtime());"));
         // One word for each state, none of them Material's.
         final String networkText = bare(ChatPinsTest.body(code("AirUi.java"), "static String networkText("));
         for (final String key : NETWORK_WORDS)

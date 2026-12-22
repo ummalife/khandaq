@@ -557,6 +557,7 @@
     <string name="media_send_edit_photo">फ़ोटो एडिट करें</string>
     <string name="media_send_edit_failed">फ़ोटो एडिट नहीं हो सकी</string>
     <string name="media_send_add_more">फ़ोटो या वीडियो जोड़ें</string>
+    <string name="media_send_play_video">वीडियो चलाएँ</string>
     <string name="media_viewer_more">और विकल्प</string>
     <string name="media_viewer_open_elsewhere">दूसरे ऐप में खोलें</string>
     <string name="pdf_viewer_page_format">%2$d में से पेज %1$d</string>

@@ -243,22 +243,73 @@ final class ChatGalleryReadingTests: XCTestCase {
     }
 
     /// Section 5: each day's block of tiles is rounded at its corners: the first row's ends, the foot of the last full
-    /// column over an empty cell, the last tile.
+    /// column over an empty cell, the last tile; in a language written right to left the block's own corners too, its first
+    /// tile at the right.
     func testTheCornersOfADaysBlock() {
+        func corners(_ index: Int, of count: Int, newest: Bool = false, rightToLeft: Bool = false) -> CACornerMask {
+            return ChatGalleryLayout.corners(index: index, in: ChatGalleryLayout.places(count: count, newest: newest),
+                                             rightToLeft: rightToLeft)
+        }
         let all: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 0, count: 1), all)
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 0, count: 2), [.layerMinXMinYCorner, .layerMinXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 1, count: 2), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 2, count: 3), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
+        XCTAssertEqual(corners(0, of: 1), all)
+        XCTAssertEqual(corners(0, of: 2), [.layerMinXMinYCorner, .layerMinXMaxYCorner])
+        XCTAssertEqual(corners(1, of: 2), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
+        XCTAssertEqual(corners(2, of: 3), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
         // Four: the end of the first row stands over an empty cell.
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 2, count: 4), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 3, count: 4), [.layerMinXMaxYCorner, .layerMaxXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 1, count: 4), [])
+        XCTAssertEqual(corners(2, of: 4), [.layerMaxXMinYCorner, .layerMaxXMaxYCorner])
+        XCTAssertEqual(corners(3, of: 4), [.layerMinXMaxYCorner, .layerMaxXMaxYCorner])
+        XCTAssertEqual(corners(1, of: 4), [])
         // Six: two full rows.
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 2, count: 6), [.layerMaxXMinYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 3, count: 6), [.layerMinXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 5, count: 6), [.layerMaxXMaxYCorner])
-        XCTAssertEqual(ChatGalleryLayout.corners(index: 6, count: 6), [])
+        XCTAssertEqual(corners(2, of: 6), [.layerMaxXMinYCorner])
+        XCTAssertEqual(corners(3, of: 6), [.layerMinXMaxYCorner])
+        XCTAssertEqual(corners(5, of: 6), [.layerMaxXMaxYCorner])
+        XCTAssertEqual(corners(6, of: 6), [])
+        // The mosaic: three fill its head, five its last row with a wide one.
+        XCTAssertEqual((0..<3).map { corners($0, of: 3, newest: true) },
+                       [[.layerMinXMinYCorner, .layerMinXMaxYCorner], [.layerMaxXMinYCorner], [.layerMaxXMaxYCorner]])
+        XCTAssertEqual((0..<5).map { corners($0, of: 5, newest: true) },
+                       [[.layerMinXMinYCorner], [.layerMaxXMinYCorner], [], [.layerMinXMaxYCorner], [.layerMaxXMaxYCorner]])
+        // Right to left the first tile stands at the right. They stayed at the left of each tile there, inside the block.
+        XCTAssertEqual(corners(0, of: 4, rightToLeft: true), [.layerMaxXMinYCorner])
+        XCTAssertEqual(corners(2, of: 4, rightToLeft: true), [.layerMinXMinYCorner, .layerMinXMaxYCorner])
+        XCTAssertEqual(corners(4, of: 5, newest: true, rightToLeft: true), [.layerMinXMaxYCorner])
+    }
+
+    /// KHANDAQ (redesign v2, C05; Android's ChatGalleryMosaicTest): the newest day is the kit's mosaic: its first tile two
+    /// columns and two rows, the next two beside it, then three to a row, a last one that would leave one cell of its row
+    /// empty two columns wide; a newest day of one or two tiles and every other day the plain grid.
+    func testTheNewestDayIsTheKitsMosaic() {
+        typealias Place = ChatGalleryLayout.Place
+        let head = [Place(column: 0, row: 0, columns: 2, rows: 2), Place(column: 2, row: 0), Place(column: 2, row: 1)]
+        XCTAssertEqual(ChatGalleryLayout.places(count: 3, newest: true), head)
+        XCTAssertEqual(ChatGalleryLayout.places(count: 4, newest: true), head + [Place(column: 0, row: 2)])
+        // The kit's Today.
+        XCTAssertEqual(ChatGalleryLayout.places(count: 5, newest: true),
+                       head + [Place(column: 0, row: 2), Place(column: 1, row: 2, columns: 2)])
+        XCTAssertEqual(ChatGalleryLayout.places(count: 6, newest: true), head + (0..<3).map { Place(column: $0, row: 2) })
+        XCTAssertEqual(ChatGalleryLayout.places(count: 8, newest: true).last, Place(column: 1, row: 3, columns: 2))
+
+        XCTAssertEqual(ChatGalleryLayout.places(count: 2, newest: true), [Place(column: 0, row: 0), Place(column: 1, row: 0)])
+        XCTAssertEqual(ChatGalleryLayout.places(count: 4, newest: false),
+                       (0..<3).map { Place(column: $0, row: 0) } + [Place(column: 0, row: 1)])
+        XCTAssertEqual(ChatGalleryLayout.places(count: 0, newest: true), [])
+
+        // Its tiles stand on the columns and the rows of the grid, 3 apart; on whole pixels of a screen of two as well.
+        for scale: CGFloat in [2, 3] {
+            let grid = ChatGalleryLayout.frames(of: ChatGalleryLayout.places(count: 9, newest: false), width: 343, scale: scale)
+            let mosaic = ChatGalleryLayout.frames(of: ChatGalleryLayout.places(count: 5, newest: true), width: 343, scale: scale)
+            let expected = [grid[0].union(grid[4]), grid[2], grid[5], grid[6], grid[7].union(grid[8])]
+            XCTAssertEqual(mosaic.count, expected.count)
+            for (tile, frame) in zip(mosaic, expected) {
+                XCTAssertEqual(tile.minX, frame.minX, accuracy: 0.001)
+                XCTAssertEqual(tile.minY, frame.minY, accuracy: 0.001)
+                XCTAssertEqual(tile.maxX, frame.maxX, accuracy: 0.001)
+                XCTAssertEqual(tile.maxY, frame.maxY, accuracy: 0.001)
+                XCTAssertEqual((tile.minX * scale).rounded(), tile.minX * scale, accuracy: 0.001)
+            }
+            XCTAssertEqual(grid[8].maxX, 343, accuracy: 0.001)
+            XCTAssertEqual(grid[1].minX - grid[0].maxX, KQSpacing.mediaGap, accuracy: 1 / scale)
+        }
     }
 
     // MARK: - Rows of the store

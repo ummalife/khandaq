@@ -635,6 +635,8 @@
     <string name="media_send_edit_photo">تعديل الصورة</string>
     <string name="media_send_edit_failed">تعذر تعديل الصورة</string>
     <string name="media_send_add_more">إضافة صور أو فيديوهات</string>
+    <!-- Task 35a: what TalkBack reads for Play on a video's page of the send screen -->
+    <string name="media_send_play_video">تشغيل الفيديو</string>
     <!-- Khandaq Testers 8263: the PDF viewer, and More (Share, Open in another app) of the media viewers -->
     <string name="media_viewer_more">المزيد</string>
     <string name="media_viewer_open_elsewhere">فتح في تطبيق آخر</string>

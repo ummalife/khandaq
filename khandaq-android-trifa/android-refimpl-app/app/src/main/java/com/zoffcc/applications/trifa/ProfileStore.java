@@ -14,13 +14,19 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import java.io.File;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import info.guardianproject.iocipher.VirtualFileSystem;
 
 /**
  * KHANDAQ (task 16, stage 2): the profile's database is opened once per start, by whoever opens the profile, and the
  * mode the profile chose is read with it, so it is in force before the main screen is made (design/DESIGN.md, "Before
  * a profile is open"). The sign-in opens it and hands it to MainActivity, which then neither resolves the key nor opens
  * the database again; MainActivity opens it itself only when no one did (a start the system made after the process
- * had died, the first launch of a new profile).
+ * had died, the first launch of a new profile). The file store opens with the database, off the main thread (SYS-03).
  */
 final class ProfileStore
 {
@@ -30,6 +36,59 @@ final class ProfileStore
     interface Opener
     {
         void open(@NonNull String path, @Nullable String key) throws Exception;
+    }
+
+    /**
+     * The steps of the file store, IOCipher's VirtualFileSystem, which the app reads from TrifaToxService.vfs. The unit
+     * tests stand in for it: its class loads a native library.
+     */
+    interface Files
+    {
+        /** The store of the process into TrifaToxService.vfs. */
+        void take();
+
+        boolean isMounted();
+
+        void mount(@NonNull String path, @NonNull String key);
+
+        void createNewContainer(@NonNull String path, @NonNull String key);
+
+        /** Mounts the store at the path given last, here that of createNewContainer. */
+        void mount(@NonNull String key);
+    }
+
+    /** IOCipher's store, as MainActivity used it. */
+    private static final class IoCipherFiles implements Files
+    {
+        @Override
+        public void take()
+        {
+            TrifaToxService.vfs = VirtualFileSystem.get();
+        }
+
+        @Override
+        public boolean isMounted()
+        {
+            return TrifaToxService.vfs.isMounted();
+        }
+
+        @Override
+        public void mount(@NonNull final String path, @NonNull final String key)
+        {
+            TrifaToxService.vfs.mount(path, key);
+        }
+
+        @Override
+        public void createNewContainer(@NonNull final String path, @NonNull final String key)
+        {
+            TrifaToxService.vfs.createNewContainer(path, key);
+        }
+
+        @Override
+        public void mount(@NonNull final String key)
+        {
+            TrifaToxService.vfs.mount(key);
+        }
     }
 
     /** What an open found: the key it took, whether the profile is new, and the profile's choice of mode. */
@@ -52,7 +111,23 @@ final class ProfileStore
     @VisibleForTesting
     static Opener opener = MainActivity::open_profile_database;
     @VisibleForTesting
+    static Files files = new IoCipherFiles();
+    @VisibleForTesting
     static ProfileAppearance.Store appearance = null;
+
+    /**
+     * KHANDAQ (SYS-03): the one thread the file store opens on, alive as long as the process, as the main thread that
+     * opened it before. IOCipher keeps a mount as the own connection of the thread that made it and closes it when that
+     * thread ends, while the store still counts as mounted, so an unmount after that would free it a second time
+     * (libsqlfs in libiocipher2.so of IOCipher 1.0.28: the mount is set with pthread_setspecific under a key whose
+     * destructor is sqlfs_t_finalize, and unmount closes the pointer the mount kept). Any other thread opens a
+     * connection of its own at its first touch of the store, as before.
+     */
+    private static final ExecutorService FILES_THREAD = Executors.newSingleThreadExecutor(task -> {
+        final Thread thread = new Thread(task, "kq-files");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     /** The key of a database opened and not yet taken by MainActivity; null when there is none. */
     @Nullable
@@ -68,12 +143,21 @@ final class ProfileStore
         return context.getDir("dbs", Context.MODE_PRIVATE).getAbsolutePath() + "/" + MainActivity.MAIN_DB_NAME;
     }
 
+    @NonNull
+    static String filesPath(@NonNull final Context context)
+    {
+        return context.getDir("vfs", Context.MODE_PRIVATE).getAbsolutePath() + "/" + MainActivity.MAIN_VFS_NAME;
+    }
+
     /**
-     * Opens the database with {@code key}, as MainActivity did on its thread, and reads the profile's mode. A database
-     * that was not there before this open is a new profile. Not on the main thread. Throws what the open throws.
+     * Opens the database with {@code key}, as MainActivity did on its thread, reads the profile's mode, and opens the
+     * file store with the same key, which MainActivity did after this on the main thread. A database that was not there
+     * before this open is a new profile. {@code byPerson}: a person started this open (the sign-in page, the main
+     * screen); only such a start makes a new file store. Not on the main thread. Throws what the open throws.
      */
     @NonNull
-    static Opened open(@NonNull final Context context, @NonNull final String key) throws Exception
+    static Opened open(@NonNull final Context context, @NonNull final String key, final boolean byPerson)
+        throws Exception
     {
         final String path = databasePath(context);
         final File database = new File(path);
@@ -114,6 +198,7 @@ final class ProfileStore
             // The database is open: the profile opens as in the system rather than not at all.
             Log.w(TAG, "appearance not read: " + e.getMessage());
         }
+        openFiles(context, key, byPerson);
         return new Opened(key, newProfile, choice);
     }
 
@@ -144,9 +229,9 @@ final class ProfileStore
     }
 
     /**
-     * The sign-in opens the profile: the key MainActivity would resolve, then the database. Null when no key opens
-     * it: MainActivity is started as before and says so as before. Not on the main thread; throws what the open
-     * throws.
+     * The sign-in opens the profile: the key MainActivity would resolve, then the database and the file store, as a
+     * person's start. Null when no key opens it: MainActivity is started as before and says so as before. Not on the
+     * main thread; throws what the open throws.
      */
     @Nullable
     static Opened openForSignIn(@NonNull final Context context) throws Exception
@@ -156,7 +241,136 @@ final class ProfileStore
         {
             return null;
         }
-        return open(context, key == null ? "" : key);
+        return open(context, key == null ? "" : key, true);
+    }
+
+    /**
+     * KHANDAQ (SYS-03): the file store with the key of the database, into TrifaToxService.vfs, as MainActivity opened
+     * it on the main thread: mounted unless it is, mounted again when that throws; when that throws too, a new one is
+     * made and mounted, by a person's start only: a start by itself never makes one
+     * (docs/DESIGN-start-without-screen.md, section 6). On FILES_THREAD, which the caller waits for, through an
+     * interrupt too, as for the main thread before. Throws what the store threw when it does not open. Not on the main
+     * thread.
+     */
+    static void openFiles(@NonNull final Context context, @NonNull final String key, final boolean byPerson)
+    {
+        try
+        {
+            // join() waits through an interrupt and keeps it for the caller.
+            CompletableFuture.runAsync(() -> openFilesOnThisThread(context, key, byPerson), FILES_THREAD).join();
+        }
+        catch (CompletionException e)
+        {
+            final Throwable thrown = e.getCause();
+            if (thrown instanceof Error)
+            {
+                throw (Error) thrown;
+            }
+            throw thrown instanceof RuntimeException ? (RuntimeException) thrown : e;
+        }
+    }
+
+    /** The steps of openFiles, on FILES_THREAD. */
+    private static void openFilesOnThisThread(@NonNull final Context context, @NonNull final String key,
+                                              final boolean byPerson)
+    {
+        HelperGeneric.logI(TAG, "M:STARTUP:init VFS");
+
+        if (MainActivity.VFS_ENCRYPT)
+        {
+            try
+            {
+                String dbFile = filesPath(context);
+                File database_dir = new File(new File(dbFile).getParent());
+                database_dir.mkdirs();
+                // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
+                files.take();
+
+                try
+                {
+                    if (!files.isMounted())
+                    {
+                        HelperGeneric.logI(TAG, "VFS:mount:[1]:start:" + Thread.currentThread().getId() + ":" +
+                                                Thread.currentThread().getName());
+                        files.mount(dbFile, key);
+                        HelperGeneric.logI(TAG, "VFS:mount:[1]:end");
+                    }
+                }
+                catch (Exception ee)
+                {
+                    HelperGeneric.logI(TAG, "vfs:EE1:" + ee.getMessage());
+                    ee.printStackTrace();
+                    HelperGeneric.logI(TAG, "VFS:mount:[2]:start:" + Thread.currentThread().getId() + ":" +
+                                            Thread.currentThread().getName());
+                    files.mount(dbFile, key);
+                    HelperGeneric.logI(TAG, "VFS:mount:[2]:end");
+                }
+
+                // HelperGeneric.logI(TAG, "vfs:open(1)=OK:path=" + dbFile);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+                HelperGeneric.logI(TAG, "vfs:EE2:" + e.getMessage());
+                if (!byPerson)
+                {
+                    throw e;
+                }
+                String dbFile = filesPath(context);
+
+                if (TRIFAGlobals.DELETE_SQL_AND_VFS_ON_ERROR)
+                {
+                    try
+                    {
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
+                        new File(dbFile).delete();
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**--------:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                        HelperGeneric.logI(TAG, "vfs:**deleting database**:" + dbFile);
+                    }
+                    catch (Exception e3)
+                    {
+                        e3.printStackTrace();
+                        HelperGeneric.logI(TAG, "vfs:EE3:" + e3.getMessage());
+                    }
+                }
+
+                try
+                {
+                    // HelperGeneric.logI(TAG, "vfs:path=" + dbFile);
+                    files.take();
+                    files.createNewContainer(dbFile, key);
+                    HelperGeneric.logI(TAG, "VFS:mount:[3]:start:" + Thread.currentThread().getId() + ":" +
+                                            Thread.currentThread().getName());
+                    files.mount(key);
+                    HelperGeneric.logI(TAG, "VFS:mount:[3]:end");
+                    // HelperGeneric.logI(TAG, "vfs:open(2)=OK:path=" + dbFile);
+                }
+                catch (Exception e2)
+                {
+                    e2.printStackTrace();
+                    HelperGeneric.logI(TAG, "vfs:EE4:" + e2.getMessage());
+                    throw e2;
+                }
+            }
+
+            // HelperGeneric.logI(TAG, "vfs:encrypted:(1)prefix=" + VFS_PREFIX);
+        }
+        else
+        {
+            // VFS not encrypted -------------
+            TRIFAGlobals.VFS_PREFIX = context.getExternalFilesDir(null).getAbsolutePath() + "/vfs/";
+            // HelperGeneric.logI(TAG, "vfs:not_encrypted:(2)prefix=" + VFS_PREFIX);
+            // VFS not encrypted -------------
+        }
     }
 
     /** The database opened with {@code key} is for the next MainActivity to take. */

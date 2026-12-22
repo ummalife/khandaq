@@ -196,6 +196,9 @@ class ChatPrivateController: PortraitChatController {
     /// A progress listener for each transfer the stall watcher follows, besides the bridge of its row: a
     /// row scrolled out of sight lets its bridge go, and the silence after that is no stall.
     fileprivate var stallListeners: [String: ChatProgressBridge] = [:]
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the videos of the person asked for before their bytes; a screen
+    /// reader hears when one is all here, while its bubble is on the screen. None opens by itself.
+    fileprivate let videosAskedFor = TheirVideosAskedFor()
     /// What the open dossier shows, so it is rebuilt only when that changes.
     fileprivate var dossierSignature = ""
     /// KHANDAQ (the audit of MSG-34, 2e): the read of the dossier once the minute of our waiting change is over.
@@ -732,6 +735,9 @@ class ChatPrivateController: PortraitChatController {
         // KHANDAQ (MED-14): a video of ours still being made smaller stands at the end of the log again.
         if managersAreThere {
             refreshPreparationEntry()
+            // KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): a video asked for that came while the chat was away is
+            // not said later.
+            videosAskedFor.shownAgain(submanagerObjects)
         }
         delegate?.chatPrivateControllerWillAppear(self)
         // KHANDAQ (inbox #123): a placement before the screen shows, not a scroll after (section 4).
@@ -1346,6 +1352,20 @@ extension ChatPrivateController {
         }
         submanagerFiles.retrySendingFile(message) { (error: Error) in
             handleErrorWithType(.sendFileToFriend, error: error as NSError)
+        }
+    }
+
+    /// KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): the bubble of `message` stands on the screen: the conversation is
+    /// in front with nothing over it, and the row of the message in view.
+    fileprivate func bubbleIsOnScreen(_ message: OCTMessageAbstract) -> Bool {
+        guard managersAreThere, isConversationOnScreen, let window = view.window, let tableView = tableView,
+              UIApplication.shared.applicationState != .background,
+              presentedViewController == nil, window.rootViewController?.presentedViewController == nil,
+              !message.isInvalidated, let id = message.uniqueIdentifier else {
+            return false
+        }
+        return (tableView.indexPathsForVisibleRows ?? []).contains {
+            messageEntryIfPresent(atDisplayIndex: $0.row)?.message.uniqueIdentifier == id
         }
     }
 
@@ -3219,6 +3239,10 @@ private extension ChatPrivateController {
                     }
                     self.reportSeenAfterThisChange()
                 case .update(_, let deletions, let insertions, let modifications):
+                    // KHANDAQ (35b): last of all, a video asked for that is all here now is said to be.
+                    defer {
+                        self.videosAskedFor.heard(self.submanagerObjects) { self.bubbleIsOnScreen($0) }
+                    }
                     // KHANDAQ (02.12.2026, inbox #104): once the log is through with the change, what came while it
                     // was off the screen, or comes while what was missed may, takes the line.
                     defer {
@@ -4062,6 +4086,12 @@ private extension ChatPrivateController {
                 if let box = LargeFileRules.boxBeforeShape(of: kind) {
                     model.placeholder = kind
                     model.previewSize = box
+                    // KHANDAQ (35b, section 11.1): a video asked for is said to be here once it is.
+                    if kind == .video {
+                        model.askedForHandle = { [weak self] in
+                            self?.videosAskedFor.add(message)
+                        }
+                    }
                 }
             }
             if file.fileType == .canceled && !model.notSentAgain {
@@ -4117,6 +4147,9 @@ private extension ChatPrivateController {
             if let pixelSize = mediaPixelSize(forFileAt: file, isVideo: true) {
                 fileCell?.loadingView.setPreviewSize(pixelSize)
             }
+            // KHANDAQ (35b, docs/LARGE-FILES.md section 11.1): Play on its plate at once, over its frame once it is
+            // read, and alone where none can be; the tap opens the player either way.
+            fileCell?.setVideoPlayOverlay()
             if let preview = ChatFileMediaLoader.cachedPreview(for: file) {
                 applyInlinePreview(preview.image, durationText: preview.durationText, isVideo: true, to: cell)
             }

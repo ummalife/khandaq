@@ -1543,8 +1543,9 @@ public class AirFragment extends Fragment
                 requests.add(request);
             }
         }
-        // KHANDAQ (UX-1, NET-01): while our own node is not online the rows stand in one section, Chats.
-        // KHANDAQ (PRS-02): and while nobody's presence shows, for we ask not to be shown online to anybody.
+        // KHANDAQ (UX-1, NET-01): while our own node is not online the filter Online shows nobody. KHANDAQ (PRS-02):
+        // nor while nobody's presence shows, for we ask not to be shown online to anybody. KHANDAQ (PRS-03): the rows
+        // of every other filter stand in Chats whatever both.
         final AirModel.Snapshot snapshot = AirModel.ListBuilder.build(current.entries, requests, visibleHits,
                                                                       filter, needle, current.network,
                                                                       current.seenBy);
@@ -1570,7 +1571,7 @@ public class AirFragment extends Fragment
         {
             list.setItemAnimator(itemAnimator);
         }
-        // A list at its top stays at its top when rows move: a contact coming online moves above the rows
+        // A list at its top stays at its top when rows move: a chat with a new message moves above the rows
         // in view, and the layout would keep the old first row in place, leaving the new top and its
         // section heading above the edge.
         final boolean atTop = list != null && !list.canScrollVertically(-1);

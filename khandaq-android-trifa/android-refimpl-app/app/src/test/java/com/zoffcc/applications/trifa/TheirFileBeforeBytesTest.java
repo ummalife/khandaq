@@ -3,9 +3,11 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.Resources;
+import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.core.widget.ImageViewCompat;
 import androidx.test.core.app.ApplicationProvider;
@@ -33,9 +35,12 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
 /**
  * KHANDAQ (task 24, docs/LARGE-FILES.md section 11): a photo or a video of theirs before its bytes stands in the box of
@@ -139,7 +144,7 @@ public class TheirFileBeforeBytesTest
                       "elseif(pictured){box(v,e);}");
         assertInOrder(bare(body(read(JAVA + "AirFileEntry.java"), "private static void showBefore(")),
                       "R.drawable.kq_ic_video:R.drawable.kq_ic_image", "finalView.OnClickListenerfirst=e.accept!=null?"
-                                                                    + "e.accept:e.retry!=null?e.retry:e.cancel;",
+                                                                    + "e.accept:e.retry;",
                       "preview.setOnClickListener(first);", "preview.setVisibility(View.VISIBLE);");
         assertTrue(entry.contains("e.fileName=m.file_name;"));
         assertTrue(entry.contains("e.fileName=directFileName(m);"));
@@ -230,6 +235,94 @@ public class TheirFileBeforeBytesTest
                 ChatTransferProgressHelper.Phase.COMPLETE, m.filesize, m.filesize, 100, 0f, false, true));
         assertNull("the photo itself is drawn with no tint", ImageViewCompat.getImageTintList(preview));
         assertEquals(ImageView.ScaleType.CENTER_CROP, preview.getScaleType());
+    }
+
+    /**
+     * KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): a tap on the box of a photo or a video of theirs
+     * before its bytes starts it or asks for it again, as Accept or Download again of its row does; it never cancels,
+     * declines or pauses it, which the buttons of its row do. A tap on the box of one under way cancelled it, and so
+     * did one on the box of a member's file still waiting for its sender.
+     */
+    @Test
+    public void a_tap_on_the_box_of_one_before_its_bytes_starts_it_or_asks_again_and_never_stops_it()
+    {
+        final Context context = appResources(ApplicationProvider.getApplicationContext());
+        final FrameLayout row = new FrameLayout(context);
+        final LinearLayout body = new LinearLayout(context);
+        body.setId(R.id.air_file_body);
+        final LinearLayout container = new LinearLayout(context);
+        container.setId(R.id.ft_preview_container);
+        final ImageView preview = new ImageView(context);
+        preview.setId(R.id.ft_preview_image);
+        container.addView(preview);
+        body.addView(container);
+        final LinearLayout actions = new LinearLayout(context);
+        actions.setId(R.id.air_file_actions);
+        final TextView accept = action(context, actions, R.id.air_file_accept, R.drawable.air_file_action_primary);
+        final TextView retry = action(context, actions, R.id.air_file_retry, R.drawable.air_file_action_quiet);
+        final TextView decline = action(context, actions, R.id.air_file_decline, R.drawable.air_file_action_quiet);
+        final TextView cancel = action(context, actions, R.id.air_file_cancel, R.drawable.air_file_action_quiet);
+        body.addView(actions);
+        row.addView(body);
+        final GroupMessage m = new GroupMessage();
+        m.direction = 0;
+        m.file_name = "clip.mp4";
+        m.text = "clip.mp4";
+        m.filename_fullpath = new File(context.getFilesDir(), "clip.mp4").getAbsolutePath();
+        m.filesize = 48_000_000L;
+        m.msg_id_hash = "7A1C0E5B9D3F4A2E8B6C1D0F3E5A7B9C2D4F6E8A0B1C3D5E7F9A2B4C6D8E0F1A";
+        m.group_identifier = "039203739b2bffc883e555daffff338d256b804833621728ff59de88f7d93a78";
+        final int mode = MainActivity.PREF__attachment_download_mode;
+        try
+        {
+            // Under way: the box does nothing, Cancel of its row stops it.
+            AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                    ChatTransferProgressHelper.Phase.TRANSFERRING, 9_000_000L, m.filesize, 18, 0f, false, true));
+            assertEquals(View.VISIBLE, preview.getVisibility());
+            assertNull("a tap on a box under way cancels nothing", shadowOf(preview).getOnClickListener());
+            assertFalse(preview.isClickable());
+            assertEquals(View.VISIBLE, cancel.getVisibility());
+            assertNotNull(shadowOf(cancel).getOnClickListener());
+
+            // Waiting for its sender: the same.
+            AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                    ChatTransferProgressHelper.Phase.PENDING, 0L, m.filesize, 0, 0f, false, true));
+            assertNull("a tap on a box that waits for its sender cancels nothing",
+                       shadowOf(preview).getOnClickListener());
+            assertFalse(preview.isClickable());
+            assertEquals(View.VISIBLE, cancel.getVisibility());
+
+            // Waiting for a tap (automatic download off): the box accepts it; Decline stays on its row.
+            MainActivity.PREF__attachment_download_mode = 0;
+            AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                    ChatTransferProgressHelper.Phase.FAILED, 0L, m.filesize, 0, 0f, false, true));
+            assertEquals(View.VISIBLE, accept.getVisibility());
+            assertEquals(View.VISIBLE, decline.getVisibility());
+            assertSame(shadowOf(accept).getOnClickListener(), shadowOf(preview).getOnClickListener());
+            assertTrue(preview.isClickable());
+
+            // Stopped: the box asks for it again, as Download again does.
+            MainActivity.PREF__attachment_download_mode = 2;
+            AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                    ChatTransferProgressHelper.Phase.FAILED, 9_000_000L, m.filesize, 18, 0f, false, true));
+            assertEquals(View.VISIBLE, retry.getVisibility());
+            assertSame(shadowOf(retry).getOnClickListener(), shadowOf(preview).getOnClickListener());
+            assertTrue(preview.isClickable());
+        }
+        finally
+        {
+            MainActivity.PREF__attachment_download_mode = mode;
+        }
+    }
+
+    /** A button of the row, its pill marked as drawn: its ground is not in the resources of these JVM tests. */
+    private static TextView action(final Context context, final LinearLayout actions, final int id, final int ground)
+    {
+        final TextView view = new TextView(context);
+        view.setId(id);
+        view.setTag(R.id.air_file_actions, ground);
+        actions.addView(view);
+        return view;
     }
 
     /** The app's words (GroupRelayedHistoryTest.AppStrings) and its colours and sizes (BubbleTokens) in one context. */

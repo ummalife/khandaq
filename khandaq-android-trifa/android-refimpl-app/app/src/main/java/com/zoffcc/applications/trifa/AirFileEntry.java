@@ -1838,6 +1838,9 @@ final class AirFileEntry
      * The box of one of theirs before its bytes: the plate, the mark of its kind, its first action on a tap. KHANDAQ
      * (task 24, D1, section 11.3): the poster the tail of its BEGIN sent stands blurred under the mark, in white; in
      * Khandaq Community only once it was tapped, as nothing of a file of another member shows there before.
+     * KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): the tap starts it (Accept, or Show in Khandaq
+     * Community) or asks for it again (Download again); it never cancels, declines or pauses it, which the buttons of
+     * its row do. It cancelled one under way, and one of a member that waited for its sender.
      */
     private static void showBefore(final Context context, final Views v, final Entry e)
     {
@@ -1862,8 +1865,7 @@ final class AirFileEntry
             ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(
                     AirUi.color(context, poster != null ? R.color.kq_fixed_white : e.fill.meta)));
         }
-        final View.OnClickListener first = e.accept != null ? e.accept
-                                           : e.retry != null ? e.retry : e.cancel;
+        final View.OnClickListener first = e.accept != null ? e.accept : e.retry;
         preview.setOnClickListener(first);
         preview.setClickable(first != null);
         preview.setVisibility(View.VISIBLE);

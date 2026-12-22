@@ -435,7 +435,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   chat that takes it, or leaves the phone as soon as the question is over: Cancel or a swipe down at any step,
   a file the chat does not take, a profile that has moved in or did not. One left there by an app closed in the
   middle of the question goes at a start a day later. Since 21.12.2026: before, a file that was not sent stayed
-  on the phone for good.
+  on the phone for good. Send to group opens the groups on the page of the contacts to choose from (since
+  22.12.2026; before, a plain table with no search): the same search field ("Search chats", as the list of a
+  share on Android), the groups on one card with a hairline between two, the one with the latest activity
+  first, each with its tile or its photo, its name and its topic under it in `ink-2`; no row moves while it is
+  open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

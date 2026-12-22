@@ -93,7 +93,10 @@ final class ChatPickRowsSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (22.12.2026): Send to group on the page of New call: the search, and the groups on one card, the one with
+    /// the latest activity first, its photo on its tile and its topic under its name.
     func testTheGroupsOfAFileOpenedInKhandaq() {
+        usesDrawViewHierarchyInRect = true
         everySide { _, _ in
             let realmManager = try profile()
             let jpeg = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())

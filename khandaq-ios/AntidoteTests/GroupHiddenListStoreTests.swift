@@ -233,6 +233,9 @@ final class GroupHiddenListStoreTests: XCTestCase {
         for key in ["", "../x", String(Self.memberKey.dropFirst()), "ZZ" + String(Self.memberKey.dropFirst(2))] {
             XCTAssertFalse(api.groupMemberListHidesMember(publicKey: key, in: bed.chat), key)
         }
+        // A key of that form that toxcore does not list and this device kept no role for: an ordinary member's. New
+        // contact asks only of a key the group lists or knows a name for (AirGroupMemberMatch.find).
+        XCTAssertTrue(api.groupMemberListHidesMember(publicKey: String(repeating: "C3", count: 32), in: bed.chat))
         // A moderator who is made a member is hidden from then on: toxcore's role comes before the one kept.
         members.peers = members.peers.map { $0.peerId == 1 ? peer(1, "22", "Moderator", role: .user) : $0 }
         XCTAssertTrue(api.groupMemberListHidesMember(publicKey: Self.moderatorKey, in: bed.chat))

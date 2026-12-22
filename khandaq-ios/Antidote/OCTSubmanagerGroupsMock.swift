@@ -1140,7 +1140,8 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
     }
 
     func groupMemberListHidesMember(publicKey: String, in chat: OCTChat) -> Bool {
-        guard groupMemberListHiddenFromUs(in: chat) else {
+        // A key not of 64 hex digits is nobody's, as in objcTox.
+        guard OCTGroupPhoto.isChatId(publicKey), groupMemberListHiddenFromUs(in: chat) else {
             return false
         }
         // The role last known: the demo peer's, else the one a member kept from before has.

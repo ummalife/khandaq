@@ -822,7 +822,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /**
  * KHANDAQ (GRP-31, rule 22): whether the list hides the member of this key from us: it is hidden from us and the member
  * is neither founder nor moderator by the role last known (toxcore's, else the one kept here). Such a member's menu and
- * page offer no Add to contacts, and their key typed in New contact finds no member.
+ * page offer no Add to contacts, and their key typed in New contact finds no member. A key not of 64 hex digits, the
+ * empty one too, hides nobody; one of that form with no role known is an ordinary member's.
  */
 - (BOOL)groupMemberListHidesMemberWithPublicKey:(nonnull NSString *)publicKeyHex
                                          inChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupMemberListHidesMember(publicKey:in:));

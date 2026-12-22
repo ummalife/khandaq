@@ -13764,7 +13764,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
 - (BOOL)groupMemberListHidesMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
 {
-    if (publicKeyHex.length == 0 || ! [self groupMemberListHiddenFromUsInChat:chat]) {
+    // A member's key has the form of a chat id: 64 ASCII hex digits. Any other, the empty one too, is nobody's: it
+    // hides nobody. One of that form toxcore lists by no role and this device kept no role for is an ordinary
+    // member's (rule 17).
+    if (! [OCTGroupPhoto isChatId:publicKeyHex] || ! [self groupMemberListHiddenFromUsInChat:chat]) {
         return NO;
     }
     const NSInteger role = [self lastKnownRoleOfMemberWithPublicKey:publicKeyHex inChat:chat];

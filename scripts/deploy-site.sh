@@ -521,6 +521,44 @@ if ! ( cd "$DL" && shasum -a 256 -c --quiet SHA256SUMS.txt ); then
   exit 1
 fi
 
+# KHANDAQ (upload, 22.12.2026): two more checks of what goes up, before anything on the server changes.
+#
+# A public site holds no symbolic link in any form. Followed (tar -h, scp -r), a link would bring up
+# whatever file of this machine it points to; sent as a link, it would be followed by nginx on the
+# server. There is none under assets/ and the language folders, nor in git (22.12.2026); one that
+# appears stops the deploy here, named, with nothing sent.
+#
+# Every khandaq-* here must have its line in SHA256SUMS.txt (the update manifests aside: they are not
+# downloads). The server checks that again for the downloads that come up, but a download whose bytes
+# it holds already no longer comes up (below), so this is the check that covers all of them.
+echo "==> What goes up: no symbolic link, every khandaq-* in SHA256SUMS.txt"
+# The language folders, which go up below: tools/site-i18n/languages.json, every code but en.
+SITE_LANGS=()
+while IFS= read -r code; do
+  SITE_LANGS+=("$code")
+done < <(python3 -c 'import json, sys; [print(l["code"]) for l in json.load(open(sys.argv[1]))["languages"] if l["code"] != "en"]' "$ROOT/tools/site-i18n/languages.json")
+SITE_LINKS="$(cd "$WEB" && find assets "${SITE_LANGS[@]}" -type l)" || {
+  echo "ERROR: could not look for symbolic links under $WEB; the deploy stops before the upload" >&2
+  exit 1
+}
+if [[ -n "$SITE_LINKS" ]]; then
+  echo "ERROR: symbolic links under $WEB, which a public site never holds; the deploy stops before the upload:" >&2
+  while IFS= read -r link; do echo "      $link" >&2; done <<< "$SITE_LINKS"
+  exit 1
+fi
+LISTED="$(awk '{ sub(/^[0-9a-fA-F]+[ \t]+\*?/, ""); print }' "$DL/SHA256SUMS.txt")"
+UNLISTED=()
+for f in "$DL"/khandaq-*; do
+  [[ -f "$f" ]] || continue
+  name="$(basename "$f")"
+  case "$name" in khandaq-desktop-update.json*|khandaq-update.json*) continue ;; esac
+  grep -q -x -F -- "$name" <<< "$LISTED" || UNLISTED+=("$name")
+done
+if [[ ${#UNLISTED[@]} -gt 0 ]]; then
+  echo "ERROR: not in SHA256SUMS.txt, so the deploy stops before the upload: ${UNLISTED[*]}" >&2
+  exit 1
+fi
+
 echo "==> Backup Element/Matrix static site on server"
 ssh "$REMOTE" "mkdir -p '$REMOTE_BACKUP_ROOT' && \
   if [[ -d /var/www/element ]]; then \
@@ -612,19 +650,28 @@ scp -p "$WEB/googleed8b77188642d163.html" "$WEB/yandex_3641f7482369653c.html" "$
 # so it stays for good too; verify-site-deploy.py checks it is 200, text/plain, the committed bytes.
 scp -p "$WEB/$INDEXNOW_KEY.txt" "$REMOTE:$INCOMING/"
 scp -p "$STAMPED" "$REMOTE:$INCOMING/release-manifest.json"
-scp -pr "$WEB/assets" "$REMOTE:$INCOMING/"
-# style.css, assets/site.js and assets/tokens.css as published: minified, over the readable copies
-# of assets/ that the line above has just sent. Order matters.
-scp -pr "$PUBLISHED"/* "$REMOTE:$INCOMING/"
 # KHANDAQ (redesign 2026-11): the Russian site is its own folder (/ru/), so it needs its own copy;
 # verify-site-deploy.py checks the /ru/ pages and fails the deploy if this line goes missing.
 # KHANDAQ (task 25): so is every language scripts/build-site-languages.py generates, one folder each
-# (tools/site-i18n/languages.json, every code but en).
-SITE_LANGS=()
-while IFS= read -r code; do
-  SITE_LANGS+=("$WEB/$code")
-done < <(python3 -c 'import json, sys; [print(l["code"]) for l in json.load(open(sys.argv[1]))["languages"] if l["code"] != "en"]' "$ROOT/tools/site-i18n/languages.json")
-scp -pr "${SITE_LANGS[@]}" "$REMOTE:$INCOMING/"
+# (SITE_LANGS, above: tools/site-i18n/languages.json, every code but en).
+# KHANDAQ (upload, 22.12.2026): assets/ and the language folders go up as one tar stream. scp -pr
+# spent half a second to a second on every file, a few round trips each: the 879 files of assets/
+# and the 215 of the languages took 11 of the 13 minutes the upload of 0.2.119 lasted, with the
+# deploy lock on the server held all along. As one stream the same folders took 7 seconds, and every
+# file came up with the bytes and the mode scp gives it (a trial under the lock: 1095 of 1095).
+# No symbolic link is there to follow or to send (the deploy stops above on one); .DS_Store never goes
+# up; bsdtar (macOS) is told to add no AppleDouble file and no extended attribute, which every file of a
+# checkout there carries (com.apple.provenance); --no-same-owner leaves what comes up to root, as
+# scp does, until "Permissions" below. With pipefail a failure at either end stops the deploy.
+TAR_CREATE=(--exclude=.DS_Store)
+case "$(tar --version 2>/dev/null || true)" in
+  *bsdtar*) TAR_CREATE+=(--no-xattrs --no-mac-metadata) ;;
+esac
+COPYFILE_DISABLE=1 tar "${TAR_CREATE[@]}" -C "$WEB" -cf - assets "${SITE_LANGS[@]}" \
+  | ssh "$REMOTE" "tar -C '$INCOMING' --no-same-owner -xf -"
+# style.css, assets/site.js and assets/tokens.css as published: minified, over the readable copies
+# of assets/ that the stream above has just sent. Order matters.
+scp -pr "$PUBLISHED"/* "$REMOTE:$INCOMING/"
 scp -p "$WEB/.well-known/security.txt" "$REMOTE:$INCOMING/.well-known/security.txt"
 # KHANDAQ (links, task 11): what iOS reads before it opens khandaq.org links in the app
 # (scripts/generate-app-links.py); verify-site-deploy.py checks it is served 200, application/json,
@@ -644,8 +691,32 @@ for f in "$DL"/*; do
   esac
   DOWNLOADS+=("$f")
 done
+# KHANDAQ (upload, 22.12.2026): only the downloads whose bytes the server does not hold go up. Every
+# deploy used to send all of them, 331 MB on 22.12.2026, the desktop files it had fetched from this
+# very server minutes before among them, and the server then dropped the unchanged ones (below).
+# The SHA-256 of every live download is read here, in the upload, so under the deploy lock the
+# caller holds on the server (flock /run/lock/khandaq-deploy.lock), never before it: a file goes up
+# when the server has no such file or other bytes. SHA256SUMS.txt always goes up, and the server
+# holds every line of it, before anything moves (below), to the bytes that came up or, for a
+# download that stayed, to the live ones.
 if [[ ${#DOWNLOADS[@]} -gt 0 ]]; then
-  scp -p "${DOWNLOADS[@]}" "$REMOTE:$INCOMING/downloads/"
+  LIVE_SUMS="$(for f in "${DOWNLOADS[@]}"; do basename "$f"; done \
+    | ssh "$REMOTE" "cd '$REMOTE_SITE_DIR/downloads' && while IFS= read -r f; do if [ -f \"\$f\" ]; then sha256sum -- \"\$f\"; fi; done")" \
+    || { echo "    the SHA-256 of the live downloads could not be read: every download goes up" >&2; LIVE_SUMS=""; }
+  UPLOADS=()
+  for f in "${DOWNLOADS[@]}"; do
+    name="$(basename "$f")"
+    # A file whose hash cannot be read here goes up; the server checks it against the list anyway.
+    here="$(shasum -a 256 "$f" | cut -c1-64)" || here=""
+    there="$(awk -v n="$name" '{ x = $0; sub(/^[0-9a-f]+[ \t]+\*?/, "", x) } x == n { print $1 }' <<< "$LIVE_SUMS")"
+    if [[ "$name" == SHA256SUMS.txt || -z "$here" || "$here" != "$there" ]]; then
+      UPLOADS+=("$f")
+    fi
+  done
+  echo "    downloads: ${#UPLOADS[@]} of ${#DOWNLOADS[@]} go up; the server holds the bytes of the others"
+  if [[ ${#UPLOADS[@]} -gt 0 ]]; then
+    scp -p "${UPLOADS[@]}" "$REMOTE:$INCOMING/downloads/"
+  fi
 fi
 # KHANDAQ (disk, 2026-12-07): a file whose bytes did not change keeps the live copy, and with it the
 # inode the snapshot above shares.
@@ -655,13 +726,15 @@ fi
 # with the live site: each of the five held its own 1.7 GB, 8.5 GB in all, and filled the disk to
 # 90%. Dropping the unchanged files from the staging directory first leaves only what this deploy
 # really changes to be replaced, the way the snapshot above was meant to work. Then the versioned
-# packages dropped above leave the live site, signatures with them.
+# packages dropped above leave the live site, signatures with them. (Since 22.12.2026 only the
+# changed downloads come up, above; the pages still all do, and this keeps their inodes as well.)
 #
 # KHANDAQ (0.2.110, the order of a release's downloads): the desktop apps download a fixed name per
 # platform (UpdateManifest::fileFor) and refuse bytes that are not the size and SHA-256 the signed
 # manifest gives ("the download is announced as larger than the signed manifest says", seen four
-# times in an owner's log of 0.2.107). So, before anything goes live, every download that came up is
-# checked on the server against the SHA256SUMS.txt that came with it, and each one that merge_checksums
+# times in an owner's log of 0.2.107). So, before anything goes live, every line of the SHA256SUMS.txt
+# that came up is checked on the server against the download that came with it or, when that one did
+# not change and stayed on the server (22.12.2026), the live one, and each one that merge_checksums
 # lists (khandaq-*, the update manifests aside; not allowed_signers, the public key or index.html) must
 # have its line; then the
 # downloads are renamed into place one by one (a reader gets the old file or the new one, never half
@@ -672,13 +745,24 @@ ssh "$REMOTE" "set -e
   mkdir -p '$REMOTE_SITE_DIR/downloads' '$REMOTE_SITE_DIR/.well-known'
   cd '$INCOMING/downloads'
   if [ -f SHA256SUMS.txt ]; then
-    sha256sum -c --quiet --ignore-missing SHA256SUMS.txt
+    while IFS= read -r line; do
+      [ -n \"\$line\" ] || continue
+      sum=\$(printf '%s\n' \"\$line\" | cut -c1-64)
+      name=\$(printf '%s\n' \"\$line\" | cut -c67-)
+      file=\"\$name\"
+      [ -f \"\$file\" ] || file='$REMOTE_SITE_DIR/downloads/'\"\$name\"
+      [ -f \"\$file\" ] || { echo \"\$name is in SHA256SUMS.txt, and it neither came up nor is on the site\" >&2; exit 1; }
+      [ \"\$(sha256sum < \"\$file\" | cut -c1-64)\" = \"\$sum\" ] || { echo \"\$file is not the bytes SHA256SUMS.txt lists for \$name\" >&2; exit 1; }
+    done < SHA256SUMS.txt
     for f in khandaq-*; do
       [ -f \"\$f\" ] || continue
       case \"\$f\" in khandaq-desktop-update.json*|khandaq-update.json*) continue ;; esac
       cut -c67- SHA256SUMS.txt | grep -q -x -F -- \"\$f\" || { echo \"\$f is not in SHA256SUMS.txt\" >&2; exit 1; }
     done
-    echo '    the downloads that came up are the bytes SHA256SUMS.txt lists'
+    echo '    every line of SHA256SUMS.txt is the bytes that came up, or the live ones of a download that stayed'
+  else
+    echo 'SHA256SUMS.txt did not come up: nothing moves' >&2
+    exit 1
   fi
   cd '$INCOMING'
   find . -type f -print0 | while IFS= read -r -d '' f; do

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T05:54:44Z",
+  "generated_at": "2026-12-22T06:16:33Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -76,6 +76,14 @@
           "severity": "medium",
           "title": "Android: an update of the database cut short goes on where it stopped",
           "description": "An update of Khandaq brings steps for its database. A step that failed was only noted and never run again, and a start cut short in the middle ran every step again at the next one. Now each step goes through whole or not at all: one cut short by a kill or a power cut, or one that failed, runs again at the next start, and the steps after it wait for it. A step that fails at two starts in a row runs the old way at the third, so it never holds the others back (#1999).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "medium",
+          "title": "Android: no longer offline after Android restarts Khandaq",
+          "description": "When Android closed Khandaq after a crash or when memory ran low and then started it again by itself, the app could stay offline until it was closed once more. Now it goes online as usual (#2021).",
           "platforms": [
             "android"
           ]

@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Niko nije na mreži";
 "air_empty_no_online_body" = "Kontakti se ovdje pojavljuju dok su na mreži.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Ne vidite ko je na mreži";
+"air_empty_presence_hidden_body" = "U postavci „Ko vidi da sam na mreži“ odabrali ste „Niko“. To je obostrano: ni vi ne vidite ko je na mreži.";
+"air_empty_presence_hidden_open" = "Otvori postavku";
+
 "air_empty_show_all" = "Prikaži sve razgovore";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "piše";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "na mreži nedavno";
+"air_seen_week" = "na mreži u posljednjoj sedmici";
+"air_seen_month" = "na mreži u posljednjem mjesecu";
+"air_seen_long_ago" = "na mreži davno";
+
 "air_qr_key_heading_format" = "Ključ: %@";
 
 "air_qr_key_subtitle" = "Uporedite ga s ID-om u profilu kontakta: prva 64 znaka moraju se podudarati.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Kad je isključeno, drugi ne vide da ste pročitali njihove poruke.";
 
 "air_privacy_typing" = "Prikazuj da pišem";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Ko vidi da sam na mreži";
+"air_privacy_online_seen_everyone" = "Svi";
+"air_privacy_online_seen_contacts" = "Moji kontakti";
+"air_privacy_online_seen_nobody" = "Niko";
+"air_privacy_online_seen_note" = "Khandaq aplikacije vaših kontakata i članova grupa neće prikazivati da ste na mreži. Vaši kontakti i dalje vide kada njihove poruke stignu do vas, a starije verzije Khandaqa i druge Tox aplikacije to i dalje mogu prikazivati. To je obostrano: ni vi nećete vidjeti kada su na mreži oni od kojih ste to sakrili.";
 
 "air_blocked_title" = "Blokirani";
 

@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "ھېچكىم توردا يوق";
 "air_empty_no_online_body" = "ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "كىمنىڭ توردا ئىكەنلىكىنى كۆرەلمەيسىز";
+"air_empty_presence_hidden_body" = "«توردا ئىكەنلىكىمنى كىم كۆرىدۇ» تەڭشىكىدە «ھېچكىم» تاللانغان. بۇ ئۆز-ئارا: كىمنىڭ توردا ئىكەنلىكىنى سىزمۇ كۆرەلمەيسىز.";
+"air_empty_presence_hidden_open" = "تەڭشەكنى ئېچىش";
+
 "air_empty_show_all" = "ھەممە سۆھبەتلەرنى كۆرسىتىش";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "يېزىۋاتىدۇ";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "يېقىندا توردا ئىدى";
+"air_seen_week" = "بىر ھەپتە ئىچىدە توردا ئىدى";
+"air_seen_month" = "بىر ئاي ئىچىدە توردا ئىدى";
+"air_seen_long_ago" = "خېلى بۇرۇن توردا ئىدى";
+
 "air_qr_key_heading_format" = "ئاچقۇچ: %@";
 
 "air_qr_key_subtitle" = "ئۇنى ئۇنىڭ ئارخىپىدىكى ID بىلەن سېلىشتۇرۇڭ: دەسلەپكى 64 ھەرپ ئوخشاش بولۇشى كېرەك.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "تاقالسا، باشقىلار ئۇلارنىڭ ئۇچۇرلىرىنى ئوقۇغانلىقىڭىزنى كۆرمەيدۇ.";
 
 "air_privacy_typing" = "يېزىۋاتقانلىقىمنى كۆرسىتىش";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "توردا ئىكەنلىكىمنى كىم كۆرىدۇ";
+"air_privacy_online_seen_everyone" = "ھەممە ئادەم";
+"air_privacy_online_seen_contacts" = "ئالاقىداشلىرىم";
+"air_privacy_online_seen_nobody" = "ھېچكىم";
+"air_privacy_online_seen_note" = "ئالاقىداشلىرىڭىز ۋە گۇرۇپپا ئەزالىرىڭىزنىڭ Khandaq ئەپلىرى توردا ئىكەنلىكىڭىزنى كۆرسەتمەيدۇ. ئالاقىداشلىرىڭىز يەنىلا ئۇچۇرلىرىنىڭ سىزگە قاچان يەتكەنلىكىنى كۆرەلەيدۇ، Khandaq ئەپىنىڭ كونا نەشرلىرى ۋە باشقا Tox ئەپلىرى بۇنى يەنىلا كۆرسىتىشى مۇمكىن. بۇ ئۆز-ئارا: بۇنى يوشۇرغان كىشىلىرىڭىزنىڭ قاچان توردا ئىكەنلىكىنى سىزمۇ كۆرەلمەيسىز.";
 
 "air_blocked_title" = "چەكلەنگەنلەر";
 

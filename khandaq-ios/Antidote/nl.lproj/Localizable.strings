@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Niemand online";
 "air_empty_no_online_body" = "Contacten verschijnen hier zolang ze online zijn.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Je ziet niet wie er online is";
+"air_empty_presence_hidden_body" = "Bij “Wie ziet dat ik online ben” heb je “Niemand” gekozen. Het werkt twee kanten op: jij ziet ook niet wie er online is.";
+"air_empty_presence_hidden_open" = "Instelling openen";
+
 "air_empty_show_all" = "Alle chats tonen";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "typt";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "onlangs gezien";
+"air_seen_week" = "binnen een week gezien";
+"air_seen_month" = "binnen een maand gezien";
+"air_seen_long_ago" = "lang geleden gezien";
+
 "air_qr_key_heading_format" = "Sleutel: %@";
 
 "air_qr_key_subtitle" = "Vergelijk hem met de ID in diens profiel: de eerste 64 tekens moeten overeenkomen.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Als dit uit staat, zien anderen niet dat je hun berichten hebt gelezen.";
 
 "air_privacy_typing" = "Laten zien dat ik typ";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Wie ziet dat ik online ben";
+"air_privacy_online_seen_everyone" = "Iedereen";
+"air_privacy_online_seen_contacts" = "Mijn contacten";
+"air_privacy_online_seen_nobody" = "Niemand";
+"air_privacy_online_seen_note" = "De Khandaq-apps van je contacten en groepsleden laten niet zien dat je online bent. Je contacten zien nog wel wanneer hun berichten je bereiken, en oudere versies van Khandaq en andere Tox-apps kunnen het nog tonen. Het werkt twee kanten op: jij ziet ook niet wanneer de mensen voor wie je het verbergt online zijn.";
 
 "air_blocked_title" = "Geblokkeerd";
 

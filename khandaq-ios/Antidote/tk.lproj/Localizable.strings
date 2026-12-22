@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Hiç kim onlaýn däl";
 "air_empty_no_online_body" = "Kontaktlar onlaýn wagty şu ýerde görünýär.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Kimiň onlaýndygyny görmeýärsiňiz";
+"air_empty_presence_hidden_body" = "“Onlaýndygymy kim görýär” sazlamasynda “Hiç kim” saýlanan. Bu özara: kimiň onlaýndygyny siz hem görmeýärsiňiz.";
+"air_empty_presence_hidden_open" = "Sazlamany aç";
+
 "air_empty_show_all" = "Ähli çatlary görkez";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "ýazýar";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "ýakynda onlaýndy";
+"air_seen_week" = "bir hepdäniň içinde onlaýndy";
+"air_seen_month" = "bir aýyň içinde onlaýndy";
+"air_seen_long_ago" = "köp wagt öň onlaýndy";
+
 "air_qr_key_heading_format" = "Açar: %@";
 
 "air_qr_key_subtitle" = "Ony onuň profilindäki ID bilen deňeşdiriň: ilkinji 64 nyşan gabat gelmeli.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Öçürilen bolsa, başgalar siziň olaryň habarlaryny okandygyňyzy görmeýär.";
 
 "air_privacy_typing" = "Ýazýandygymy görkezmek";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Onlaýndygymy kim görýär";
+"air_privacy_online_seen_everyone" = "Hemmeler";
+"air_privacy_online_seen_contacts" = "Kontaktlarym";
+"air_privacy_online_seen_nobody" = "Hiç kim";
+"air_privacy_online_seen_note" = "Kontaktlaryňyzyň we topar agzalaryňyzyň Khandaq programmalary siziň onlaýndygyňyzy görkezmez. Kontaktlaryňyz habarlarynyň size haçan ýetýändigini barybir görýärler, Khandaq programmasynyň köne wersiýalary we beýleki Tox programmalary bolsa muny entek görkezip biler. Bu özara: muny gizlän adamlaryňyzyň haçan onlaýndygyny siz hem görmersiňiz.";
 
 "air_blocked_title" = "Petiklenenler";
 

@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Нікого немає в мережі";
 "air_empty_no_online_body" = "Тут з’являються контакти, поки вони в мережі.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Ви не бачите, хто в мережі";
+"air_empty_presence_hidden_body" = "У налаштуванні «Хто бачить, що я в мережі» вибрано «Ніхто». Це взаємно: ви також не бачите, хто в мережі.";
+"air_empty_presence_hidden_open" = "Відкрити налаштування";
+
 "air_empty_show_all" = "Показати всі чати";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "друкує";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "востаннє в мережі нещодавно";
+"air_seen_week" = "востаннє в мережі цього тижня";
+"air_seen_month" = "востаннє в мережі цього місяця";
+"air_seen_long_ago" = "востаннє в мережі давно";
+
 "air_qr_key_heading_format" = "Ключ: %@";
 
 "air_qr_key_subtitle" = "Порівняйте з ID у профілі співрозмовника: перші 64 символи мають збігатися.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Якщо вимкнено, інші не бачать, що ви прочитали їхні повідомлення.";
 
 "air_privacy_typing" = "Показувати, що я друкую";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Хто бачить, що я в мережі";
+"air_privacy_online_seen_everyone" = "Усі";
+"air_privacy_online_seen_contacts" = "Мої контакти";
+"air_privacy_online_seen_nobody" = "Ніхто";
+"air_privacy_online_seen_note" = "Застосунки Khandaq ваших контактів і учасників груп не показуватимуть, що ви в мережі. Контакти все одно бачать, коли їхні повідомлення до вас доходять, а старі версії Khandaq та інші застосунки Tox можуть це показувати. Це взаємно: ви також не бачитимете, коли в мережі ті, від кого ви це приховали.";
 
 "air_blocked_title" = "Заблоковані";
 

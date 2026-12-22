@@ -689,6 +689,13 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
     NS_SWIFT_NAME(keptLinkWaits(forMemberPublicKeyHex:in:));
 
 /**
+ * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5, rule 2): whether this member asks the Khandaq apps not to show
+ * that they are online (their 0x72), kept on their row or, before it is written, in memory. NO for an observer.
+ */
+- (BOOL)groupMemberHidesOnlineWithPublicKeyHex:(nonnull NSString *)memberPublicKeyHex inChat:(nonnull OCTChat *)chat
+    NS_SWIFT_NAME(groupMemberHidesOnline(withPublicKeyHex:in:));
+
+/**
  * KHANDAQ (inbox #81): every member of this group behind whom contactPublicKeyForMemberPublicKeyHex:inChat: finds a
  * contact, in one read of the links: the member's key to the contact's, both 64 hex, upper case. Empty when there is
  * none.

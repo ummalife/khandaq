@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "オンラインの人はいません";
 "air_empty_no_online_body" = "連絡先はオンラインの間ここに表示されます。";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "誰がオンラインかは表示されません";
+"air_empty_presence_hidden_body" = "「オンライン状態を表示する相手」で「なし」を選択しています。これは相互的です：あなたにも誰がオンラインかは表示されません。";
+"air_empty_presence_hidden_open" = "設定を開く";
+
 "air_empty_show_all" = "すべてのチャットを表示";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "入力中";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "最終接続：最近";
+"air_seen_week" = "最終接続：1週間以内";
+"air_seen_month" = "最終接続：1か月以内";
+"air_seen_long_ago" = "最終接続：かなり前";
+
 "air_qr_key_heading_format" = "公開鍵：%@";
 
 "air_qr_key_subtitle" = "相手のプロファイルにあるIDと比べてください。先頭の64文字が一致している必要があります。";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "オフにすると、あなたがメッセージを読んだことは相手に表示されません。";
 
 "air_privacy_typing" = "入力中であることを表示";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "オンライン状態を表示する相手";
+"air_privacy_online_seen_everyone" = "全員";
+"air_privacy_online_seen_contacts" = "自分の連絡先";
+"air_privacy_online_seen_nobody" = "なし";
+"air_privacy_online_seen_note" = "連絡先やグループメンバーのKhandaqアプリには、あなたがオンラインであることが表示されなくなります。ただし、連絡先には、メッセージがあなたに届いたタイミングは引き続きわかります。また、古いバージョンのKhandaqや他のToxアプリでは表示される場合があります。これは相互的です：非表示にした相手がオンラインかどうかは、あなたにも表示されません。";
 
 "air_blocked_title" = "ブロック中";
 

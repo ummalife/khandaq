@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "هیچ‌کس آنلاین نیست";
 "air_empty_no_online_body" = "مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "نمی‌بینید چه کسی آنلاین است";
+"air_empty_presence_hidden_body" = "در «چه کسی آنلاین بودنم را می‌بیند» گزینهٔ «هیچ‌کس» را انتخاب کرده‌اید. این دوطرفه است: شما هم نمی‌بینید چه کسی آنلاین است.";
+"air_empty_presence_hidden_open" = "باز کردن تنظیم";
+
 "air_empty_show_all" = "نمایش همهٔ گفت‌وگوها";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "در حال نوشتن";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "اخیراً آنلاین بود";
+"air_seen_week" = "در یک هفتهٔ اخیر آنلاین بود";
+"air_seen_month" = "در یک ماه اخیر آنلاین بود";
+"air_seen_long_ago" = "مدت‌ها پیش آنلاین بود";
+
 "air_qr_key_heading_format" = "کلید: %@";
 
 "air_qr_key_subtitle" = "آن را با ID در پروفایل او مقایسه کنید: 64 کاراکتر اول باید یکسان باشند.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "وقتی خاموش باشد، دیگران نمی‌بینند که پیام‌هایشان را خوانده‌اید.";
 
 "air_privacy_typing" = "نشان دادن این‌که در حال نوشتنم";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "چه کسی آنلاین بودنم را می‌بیند";
+"air_privacy_online_seen_everyone" = "همه";
+"air_privacy_online_seen_contacts" = "مخاطبانم";
+"air_privacy_online_seen_nobody" = "هیچ‌کس";
+"air_privacy_online_seen_note" = "برنامه‌های Khandaq مخاطبان و اعضای گروه‌های شما نشان نمی‌دهند که آنلاین هستید. مخاطبانتان همچنان می‌بینند پیام‌هایشان کی به شما می‌رسد، و نسخه‌های قدیمی Khandaq و دیگر برنامه‌های Tox ممکن است همچنان آن را نشان دهند. این دوطرفه است: شما هم نمی‌بینید کسانی که آن را از آن‌ها پنهان کرده‌اید کی آنلاین هستند.";
 
 "air_blocked_title" = "مسدودشده‌ها";
 

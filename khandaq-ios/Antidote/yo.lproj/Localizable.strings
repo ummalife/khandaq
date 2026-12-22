@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Kò sí ẹnikẹ́ni lórí ayélujára";
 "air_empty_no_online_body" = "Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Ẹ kò rí ẹni tó wà lórí ayélujára";
+"air_empty_presence_hidden_body" = "Nínú “Ta ló ń rí i pé mo wà lórí ayélujára” ẹ yan “Kò sí ẹnìkan”. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò rí ẹni tó wà lórí ayélujára.";
+"air_empty_presence_hidden_open" = "Ṣí ètò náà";
+
 "air_empty_show_all" = "Fi gbogbo ìjíròrò hàn";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "ń tẹ̀wé";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "ó wà lórí ayélujára láìpẹ́ yìí";
+"air_seen_week" = "ìgbà ìkẹyìn lórí ayélujára: láàárín ọ̀sẹ̀ kan";
+"air_seen_month" = "ìgbà ìkẹyìn lórí ayélujára: láàárín oṣù kan";
+"air_seen_long_ago" = "ìgbà ìkẹyìn lórí ayélujára: tipẹ́tipẹ́";
+
 "air_qr_key_heading_format" = "Kọ́kọ́rọ́: %@";
 
 "air_qr_key_subtitle" = "Ẹ fi wé ID tí ó wà nínú profáìlì wọn: àmì 64 àkọ́kọ́ gbọ́dọ̀ bá ara wọn mu.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Tí ẹ bá pa á, àwọn mìíràn kò ní rí i pé ẹ ti ka ìfiránṣẹ́ wọn.";
 
 "air_privacy_typing" = "Fi hàn pé mò ń tẹ̀wé";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Ta ló ń rí i pé mo wà lórí ayélujára";
+"air_privacy_online_seen_everyone" = "Gbogbo ènìyàn";
+"air_privacy_online_seen_contacts" = "Àwọn olùbásọ̀rọ̀ mi";
+"air_privacy_online_seen_nobody" = "Kò sí ẹnìkan";
+"air_privacy_online_seen_note" = "Àwọn áàpù Khandaq ti àwọn olùbásọ̀rọ̀ yín àti àwọn ọmọ ẹgbẹ́ yín kò ní fi hàn pé ẹ wà lórí ayélujára. Àwọn olùbásọ̀rọ̀ yín ṣì máa rí ìgbà tí ìfiránṣẹ́ wọn bá dé ọ̀dọ̀ yín, àwọn ẹ̀yà Khandaq àtijọ́ àti àwọn áàpù Tox mìíràn sì lè ṣì fi í hàn. Ó jẹ́ ti ẹ̀gbẹ́ méjèèjì: ẹ̀yin náà kò ní rí ìgbà tí àwọn tí ẹ fi pamọ́ fún bá wà lórí ayélujára.";
 
 "air_blocked_title" = "Àwọn tí a dènà";
 

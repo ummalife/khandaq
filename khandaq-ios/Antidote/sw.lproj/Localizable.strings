@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Hakuna aliye mtandaoni";
 "air_empty_no_online_body" = "Waasiliani huonekana hapa wakiwa mtandaoni.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Huoni nani yuko mtandaoni";
+"air_empty_presence_hidden_body" = "Katika “Nani anaona kwamba niko mtandaoni” umechagua “Hakuna mtu”. Hili ni la pande zote mbili: wewe pia huoni nani yuko mtandaoni.";
+"air_empty_presence_hidden_open" = "Fungua mpangilio";
+
 "air_empty_show_all" = "Onyesha gumzo zote";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "anaandika";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "alionekana hivi karibuni";
+"air_seen_week" = "alionekana ndani ya wiki moja";
+"air_seen_month" = "alionekana ndani ya mwezi mmoja";
+"air_seen_long_ago" = "alionekana muda mrefu uliopita";
+
 "air_qr_key_heading_format" = "Ufunguo: %@";
 
 "air_qr_key_subtitle" = "Ulinganishe na ID kwenye wasifu wake: herufi 64 za kwanza lazima zilingane.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Ikizimwa, wengine hawaoni kwamba umesoma jumbe zao.";
 
 "air_privacy_typing" = "Onyesha kwamba ninaandika";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Nani anaona kwamba niko mtandaoni";
+"air_privacy_online_seen_everyone" = "Kila mtu";
+"air_privacy_online_seen_contacts" = "Waasiliani wangu";
+"air_privacy_online_seen_nobody" = "Hakuna mtu";
+"air_privacy_online_seen_note" = "Programu za Khandaq za waasiliani wako na wanachama wa vikundi vyako hazitaonyesha kwamba uko mtandaoni. Waasiliani wako bado wanaona jumbe zao zinapokufikia, na matoleo ya zamani ya Khandaq na programu nyingine za Tox bado zinaweza kuonyesha hilo. Hili ni la pande zote mbili: wewe pia hutaona wakati watu unaowaficha hili wako mtandaoni.";
 
 "air_blocked_title" = "Waliozuiwa";
 

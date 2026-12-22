@@ -19,6 +19,8 @@
 #import "OCTGroupContactExchange.h"
 #import "OCTGroupContactStore.h"
 #import "OCTContactIdPacket.h"
+#import "OCTOnlineSeen.h"
+#import "OCTOnlineSeenSenders.h"
 #if __has_include(<Firebase/Firebase.h>)
 #import <Firebase/Firebase.h>
 #define OCTHasFirebase 1
@@ -39,6 +41,8 @@ static inline NSString *OCTOwnFCMToken(void)
 @interface OCTSubmanagerFriendsImpl ()
 
 @property (assign, nonatomic) BOOL networkObserverRegistered;
+/// KHANDAQ (PRS-02): packet 163 to contacts, made with the first connection that needs it.
+@property (strong, nonatomic) OCTOnlineSeenContacts *onlineSeen;
 
 @end
 
@@ -582,6 +586,10 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         if (friendIsConnected) {
             OCTFriendCameOnline(tox, number);
             [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:number];
+            // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1): whether we ask them, once per connection.
+            [[self onlineSeenContacts] linkOf:number
+                                    movedFrom:OCTToxConnectionStatusNone
+                                           to:[tox friendConnectionStatusWithFriendNumber:number error:nil]];
             [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
                                                                         object:friend];
         }
@@ -600,8 +608,75 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
                                                              selector:@selector(networkRebootstrapCompleted:)
                                                                  name:kOCTNetworkRebootstrapCompletedNotification
                                                                object:nil];
+        // KHANDAQ (PRS-02, 12.1, rule 3): a new choice of who sees that we are online, to the contacts online now.
+        [[self.dataSource managerGetNotificationCenter] addObserver:self
+                                                             selector:@selector(onlineSeenChanged:)
+                                                                 name:kOCTOnlineSeenChangedNotification
+                                                               object:nil];
         self.networkObserverRegistered = YES;
     }
+}
+
+#pragma mark -  Who sees that we are online (PRS-02)
+
+/// The sender of packet 163: toxcore takes a packet or refuses it (its queue for that friend is full), and says whether
+/// a friend's link is up.
+- (OCTOnlineSeenContacts *)onlineSeenContacts
+{
+    if (self.onlineSeen == nil) {
+        __weak typeof(self) weakSelf = self;
+        self.onlineSeen = [[OCTOnlineSeenContacts alloc] initWithRealmManager:[self.dataSource managerGetRealmManager]
+                                                                         send:^BOOL (OCTToxFriendNumber friendNumber, NSData *packet) {
+            OCTTox *tox = [weakSelf.dataSource managerGetTox];
+            return tox != nil && [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:packet error:nil];
+        } connected:^BOOL (OCTToxFriendNumber friendNumber) {
+            OCTTox *tox = [weakSelf.dataSource managerGetTox];
+            return tox != nil && [tox friendConnectionStatusWithFriendNumber:friendNumber error:nil] != OCTToxConnectionStatusNone;
+        }];
+    }
+    return self.onlineSeen;
+}
+
+- (void)onlineSeenChanged:(NSNotification *)notification
+{
+    NSString *before = notification.userInfo[kOCTOnlineSeenBeforeKey];
+    NSString *after = notification.userInfo[kOCTOnlineSeenAfterKey];
+    if (before == nil || after == nil) {
+        return;
+    }
+    // Only to contacts: a friend of toxcore that objcTox has no contact for gets nothing (12.1, rule 4).
+    OCTTox *tox = [self.dataSource managerGetTox];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSMutableArray<NSNumber *> *online = [NSMutableArray new];
+    for (NSNumber *number in [tox friendsArray]) {
+        OCTToxFriendNumber friendNumber = number.unsignedIntValue;
+        if ([tox friendConnectionStatusWithFriendNumber:friendNumber error:nil] == OCTToxConnectionStatusNone) {
+            continue;
+        }
+        NSString *publicKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+        if (publicKey.length > 0 && [realmManager friendWithPublicKey:publicKey] != nil) {
+            [online addObject:number];
+        }
+    }
+    [[self onlineSeenContacts] settingChangedFrom:before to:after online:online];
+    OCTLogInfo(@"online seen: the setting changed with %lu contacts online", (unsigned long)online.count);
+}
+
+- (void)tox:(OCTTox *)tox friendHidesOnline:(BOOL)hidesOnline friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    // KHANDAQ (PRS-02, 12.5, rule 1): kept on the contact by their key; a packet that says what is kept already writes
+    // nothing. A friend of toxcore with no contact here keeps nothing.
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    OCTFriend *friend = publicKey.length > 0 ? [realmManager friendWithPublicKey:publicKey] : nil;
+    if (friend == nil || friend.hidesOnline == hidesOnline) {
+        return;
+    }
+    [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
+        theFriend.hidesOnline = hidesOnline;
+    }];
+    // Counts only in the log, no name and no key; the screens follow the row.
+    OCTLogInfo(@"online seen: a contact %@", hidesOnline ? @"asks not to be shown online" : @"may be shown online");
 }
 
 - (void)networkRebootstrapCompleted:(NSNotification *)notification
@@ -657,6 +732,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
         NSString *groupMemberName = [self groupMemberNameForContact:friend.publicKey];
         const BOOL comingOnline = connected && ! friend.isConnected;
+        const OCTToxConnectionStatus before = friend.isConnected ? friend.connectionStatus : OCTToxConnectionStatusNone;
+        const OCTToxFriendNumber friendNumber = friend.friendNumber;
         [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
             theFriend.connectionStatus = status;
             theFriend.isConnected = connected;
@@ -678,6 +755,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         if (comingOnline) {
             [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friend.friendNumber];
         }
+        // KHANDAQ (PRS-02, 12.1): whether we ask them, once per connection.
+        [[self onlineSeenContacts] linkOf:friendNumber movedFrom:before to:status];
 
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
                                                                     object:friend];
@@ -900,6 +979,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     NSString *groupMemberName = [self groupMemberNameForContact:publicKey];
     __block BOOL comingOnline = NO;
+    const OCTToxConnectionStatus before = friend.connectionStatus;
     [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
 
         if ((status != OCTToxConnectionStatusNone)
@@ -937,6 +1017,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     if (comingOnline) {
         [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friendNumber];
     }
+    // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.1): whether we ask them, once per connection, as packet 161; a
+    // refused one goes again about once a second while their link stays.
+    [[self onlineSeenContacts] linkOf:friendNumber movedFrom:before to:status];
     if (status == OCTToxConnectionStatusNone) {
         [OCTPushRoutes friendOffline:publicKey];
     }

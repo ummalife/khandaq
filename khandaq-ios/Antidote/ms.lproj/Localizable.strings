@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Tiada sesiapa dalam talian";
 "air_empty_no_online_body" = "Kenalan dipaparkan di sini semasa mereka dalam talian.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Anda tidak melihat siapa yang dalam talian";
+"air_empty_presence_hidden_body" = "Dalam “Siapa yang melihat saya dalam talian” anda memilih “Tiada sesiapa”. Ini berlaku dua hala: anda juga tidak melihat siapa yang dalam talian.";
+"air_empty_presence_hidden_open" = "Buka tetapan";
+
 "air_empty_show_all" = "Tunjukkan semua sembang";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "sedang menaip";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "kali terakhir dilihat baru-baru ini";
+"air_seen_week" = "kali terakhir dilihat dalam seminggu";
+"air_seen_month" = "kali terakhir dilihat dalam sebulan";
+"air_seen_long_ago" = "kali terakhir dilihat lama dahulu";
+
 "air_qr_key_heading_format" = "Kunci: %@";
 
 "air_qr_key_subtitle" = "Bandingkan dengan ID dalam profil mereka: 64 aksara pertama mesti sepadan.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Jika dimatikan, orang lain tidak dapat melihat bahawa anda telah membaca mesej mereka.";
 
 "air_privacy_typing" = "Tunjukkan bahawa saya sedang menaip";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Siapa yang melihat saya dalam talian";
+"air_privacy_online_seen_everyone" = "Semua orang";
+"air_privacy_online_seen_contacts" = "Kenalan saya";
+"air_privacy_online_seen_nobody" = "Tiada sesiapa";
+"air_privacy_online_seen_note" = "Aplikasi Khandaq kenalan dan ahli kumpulan anda tidak akan menunjukkan bahawa anda dalam talian. Kenalan anda masih dapat melihat bila mesej mereka sampai kepada anda, dan versi lama Khandaq serta aplikasi Tox lain mungkin masih menunjukkannya. Ini berlaku dua hala: anda juga tidak akan melihat bila mereka yang tidak dibenarkan melihatnya berada dalam talian.";
 
 "air_blocked_title" = "Disekat";
 

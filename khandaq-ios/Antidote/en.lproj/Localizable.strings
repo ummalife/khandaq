@@ -834,6 +834,10 @@
 "air_empty_no_favorites_body" = "Mark a chat in its menu and it will be here.";
 "air_empty_no_online_title" = "Nobody online";
 "air_empty_no_online_body" = "Contacts appear here while they are online.";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "You don't see who is online";
+"air_empty_presence_hidden_body" = "In \"Who sees that I'm online\" you chose Nobody. It is mutual: you don't see who is online either.";
+"air_empty_presence_hidden_open" = "Open the setting";
 "air_empty_show_all" = "Show all chats";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -900,6 +904,11 @@
 "air_presence_in_group_format" = "online in «%@»";
 "air_presence_pending" = "waiting for a reply to the request";
 "air_presence_typing" = "typing";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "last seen recently";
+"air_seen_week" = "last seen within a week";
+"air_seen_month" = "last seen within a month";
+"air_seen_long_ago" = "last seen a long time ago";
 "air_qr_key_heading_format" = "Key: %@";
 "air_qr_key_subtitle" = "Compare it with the ID in their profile: the first 64 characters must match.";
 "air_retry" = "Retry";
@@ -926,6 +935,12 @@
 "air_privacy_read_receipts" = "Send read receipts";
 "air_privacy_read_receipts_detail" = "Turned off, others don't see that you have read their messages.";
 "air_privacy_typing" = "Show that I'm typing";
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Who sees that I'm online";
+"air_privacy_online_seen_everyone" = "Everyone";
+"air_privacy_online_seen_contacts" = "My contacts";
+"air_privacy_online_seen_nobody" = "Nobody";
+"air_privacy_online_seen_note" = "Khandaq apps of your contacts and group members won't show that you're online. Your contacts still see when their messages reach you, and older versions of Khandaq and other Tox apps may still show it. It is mutual: you won't see when the people you hide it from are online either.";
 "air_blocked_title" = "Blocked";
 "air_blocked_none" = "None";
 "air_blocked_count_format" = "%d";

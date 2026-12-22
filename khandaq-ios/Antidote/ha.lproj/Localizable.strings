@@ -1415,6 +1415,11 @@
 "air_empty_no_online_title" = "Babu kowa a kan layi";
 "air_empty_no_online_body" = "Abokan hulɗa suna bayyana a nan muddin suna kan layi.";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
+"air_empty_presence_hidden_title" = "Ba kwa ganin wanda ke kan layi";
+"air_empty_presence_hidden_body" = "A cikin “Wa yake ganin ina kan layi” kun zaɓi “Babu kowa”. Wannan na juna ne: ku ma ba kwa ganin wanda ke kan layi.";
+"air_empty_presence_hidden_open" = "Buɗe saitin";
+
 "air_empty_show_all" = "Nuna dukkan hirarraki";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1542,6 +1547,12 @@
 
 "air_presence_typing" = "yana rubutu";
 
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
+"air_seen_recently" = "gani na ƙarshe kwanan nan";
+"air_seen_week" = "gani na ƙarshe cikin mako ɗaya";
+"air_seen_month" = "gani na ƙarshe cikin wata ɗaya";
+"air_seen_long_ago" = "gani na ƙarshe tun da daɗewa";
+
 "air_qr_key_heading_format" = "Maɓalli: %@";
 
 "air_qr_key_subtitle" = "Ku kwatanta shi da ID ɗin da ke bayanan martabarsa: dole haruffa 64 na farko su yi daidai.";
@@ -1590,6 +1601,13 @@
 "air_privacy_read_receipts_detail" = "Idan an kashe, wasu ba za su ga cewa kun karanta saƙonninsu ba.";
 
 "air_privacy_typing" = "Nuna cewa ina rubutu";
+
+/* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
+"air_privacy_online_seen" = "Wa yake ganin ina kan layi";
+"air_privacy_online_seen_everyone" = "Kowa";
+"air_privacy_online_seen_contacts" = "Abokan hulɗata";
+"air_privacy_online_seen_nobody" = "Babu kowa";
+"air_privacy_online_seen_note" = "Manhajojin Khandaq na abokan hulɗarku da membobin rukunoninku ba za su nuna cewa kuna kan layi ba. Abokan hulɗarku za su ci gaba da ganin lokacin da saƙonninsu suka isa gare ku, kuma tsofaffin sigogin Khandaq da sauran manhajojin Tox na iya nuna hakan har yanzu. Wannan na juna ne: ku ma ba za ku ga lokacin da waɗanda kuka ɓoye musu suke kan layi ba.";
 
 "air_blocked_title" = "Waɗanda aka toshe";
 

@@ -61,4 +61,6 @@
     <item name="air_you_more_change_photo" type="id" />
     <item name="air_you_more_show_qr" type="id" />
     <item name="air_you_more_logout" type="id" />
+    <!-- KHANDAQ (accessibility A-20, A-21, A-22): the key of a control the focus comes back to (AirFocusKeep). -->
+    <item name="kq_focus_key" type="id" />
 </resources>

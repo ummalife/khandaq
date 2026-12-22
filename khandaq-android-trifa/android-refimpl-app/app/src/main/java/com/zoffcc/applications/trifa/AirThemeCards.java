@@ -281,8 +281,16 @@ final class AirThemeCards
         card.setClickable(true);
         AirUi.markAsButton(card);
         card.setTag(theme);
+        AirFocusKeep.mark(card, focusKey(theme));
         card.setOnClickListener(v -> listener.onThemeTapped(theme));
         return card;
+    }
+
+    /** KHANDAQ (accessibility A-22): the key of a theme's card (AirFocusKeep), the focus back on it after a remake. */
+    @NonNull
+    static String focusKey(@NonNull final String theme)
+    {
+        return "theme:" + theme;
     }
 
     /**

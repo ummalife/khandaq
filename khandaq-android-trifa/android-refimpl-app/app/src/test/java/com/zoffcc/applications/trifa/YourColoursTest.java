@@ -554,10 +554,11 @@ public class YourColoursTest
                    screen.contains("waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);"));
         assertTrue("its description for a screen reader", screen.contains(
                 "ViewCompat.setStateDescription(applyButton, waiting ? getString(R.string.air_colours_fix_first) : null);"));
+        // KHANDAQ (accessibility A-20): the focus comes back to the control last chosen (AppearanceFocusWiringTest).
         assertTrue("Apply remakes the screen under the cross-fade", screen.contains(
-                "ThemeTransitionHelper.recreateWithCrossfade(this);"));
-        assertTrue("Other colour writes the side edited",
-                   screen.contains("picked -> changed(() -> model.pickOther(seed, picked)));"));
+                "ThemeTransitionHelper.recreateWithCrossfade(this, lastChosen);"));
+        assertTrue("Other colour writes the side edited", screen.contains(
+                "picked -> changed(chipKey(seed, \"other\"), () -> model.pickOther(seed, picked)));"));
         assertEquals(370, AirColoursActivity.CHROMA_MAX);
         assertTrue("the fixes are worked out apart", screen.contains("fixes.execute("));
 

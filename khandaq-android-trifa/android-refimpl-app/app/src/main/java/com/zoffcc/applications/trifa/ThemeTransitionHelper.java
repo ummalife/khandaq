@@ -48,8 +48,20 @@ final class ThemeTransitionHelper
 
     static void recreateWithThemeCrossfade(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
+        recreateWithThemeCrossfade(activity, darkModePrefValue, null);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-22, 22.12.2026): every remake of this helper says which control the screen made again
+     * gives the focus back to, {@code focusKey} (AirFocusKeep), or none; a remake without one keeps none.
+     */
+    private static void recreateWithThemeCrossfade(@NonNull final Activity activity,
+                                                   @NonNull final String darkModePrefValue,
+                                                   @Nullable final String focusKey)
+    {
         timeRemake("mode");
         captureSnapshot(activity);
+        AirFocusKeep.keepAcrossRemake(focusKey);
         // KHANDAQ (task 16, stage 2): the choice is the open profile's (ProfileAppearance), and the launch screen
         // follows the system whatever it is.
         // KHANDAQ: AppCompatDelegate.setDefaultNightMode() already recreates the started activity
@@ -65,8 +77,15 @@ final class ThemeTransitionHelper
      */
     static void recreateWithCrossfade(@NonNull final Activity activity)
     {
+        recreateWithCrossfade(activity, null);
+    }
+
+    /** The same, the focus given back to the control with {@code focusKey} (AirFocusKeep) in the screen made again. */
+    static void recreateWithCrossfade(@NonNull final Activity activity, @Nullable final String focusKey)
+    {
         timeRemake("theme");
         captureSnapshot(activity);
+        AirFocusKeep.keepAcrossRemake(focusKey);
         activity.recreate();
     }
 
@@ -77,9 +96,16 @@ final class ThemeTransitionHelper
      */
     static void applyThemeChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
+        applyThemeChoice(activity, darkModePrefValue, null);
+    }
+
+    /** The same, the focus given back to the control with {@code focusKey} when the activity is made again. */
+    static void applyThemeChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue,
+                                 @Nullable final String focusKey)
+    {
         if (nightOf(darkModePrefValue) != HelperGeneric.is_nightmode_active(activity))
         {
-            recreateWithThemeCrossfade(activity, darkModePrefValue);
+            recreateWithThemeCrossfade(activity, darkModePrefValue, focusKey);
             return;
         }
         ProfileAppearance.choose(darkModePrefValue);
@@ -92,13 +118,20 @@ final class ThemeTransitionHelper
      */
     static void remakeInChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue)
     {
+        remakeInChoice(activity, darkModePrefValue, null);
+    }
+
+    /** The same, the focus given back to the control with {@code focusKey} in the activity made again. */
+    static void remakeInChoice(@NonNull final Activity activity, @NonNull final String darkModePrefValue,
+                               @Nullable final String focusKey)
+    {
         if (nightOf(darkModePrefValue) != HelperGeneric.is_nightmode_active(activity))
         {
-            recreateWithThemeCrossfade(activity, darkModePrefValue);
+            recreateWithThemeCrossfade(activity, darkModePrefValue, focusKey);
             return;
         }
         ProfileAppearance.choose(darkModePrefValue);
-        recreateWithCrossfade(activity);
+        recreateWithCrossfade(activity, focusKey);
     }
 
     /** Whether a dark_mode_pref value draws dark now: "1" dark, "2" light, anything else as the system. */

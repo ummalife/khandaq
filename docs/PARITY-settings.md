@@ -137,6 +137,22 @@ where it has one (112.5 is L); the whole numbers kept by 0.2.108 and before read
 interface to shrink (the roles of `use-role` that scale with the interface, as the phones do it) rather than the
 window's scale; a step of its own, with its own vectors and a look on every desktop system.
 
+**Where the focus stays (accessibility A-20, A-21, A-22, 22.12.2026).** A choice that draws a screen of the appearance
+again, or makes it again in a new theme or size, leaves TalkBack's focus and a keyboard's on the control that made it,
+in the form the screen now gives it (a segment's answers stand side by side or as rows). On Appearance: Mode, a theme's
+card, Black background, Restore default appearance, and the text settings (the presets and Exact size of Message size
+and Interface size, Heavier text, Line spacing, Default); Cancel and Apply of a preview go with their bar, and the focus
+comes to the theme in force, its card or Your colours. On Your colours: the side edited, each colour and Other colour;
+Reset, disabled once it is done, hands a keyboard's focus on to Apply; Cancel and Apply of the bar give it to the colour
+chosen last; Fix and Keep of a warning go with it, and the focus comes to the warning now in its place, else to the side
+edited. A screen made again gives the focus before TalkBack puts its own on the new window, and a remake that names no
+control focuses nothing. A finger's taps hold no focus: for them nothing moves, the screen is not even scrolled. A field
+that opens the keyboard gets TalkBack's focus only. The Exact size of Interface size, whose choice makes the screen
+again, is chosen 1.5 s after the last step of a keyboard's arrows or TalkBack's adjusting; each step starts the pause
+again, a drag is chosen as it ends, and a step that waits is chosen at once as the section or the screen is left, so the
+size shown is the size kept. Android does it (`AirFocusKeep`, `AppearanceFocusTest`, `AppearanceFocusWiringTest`); iOS
+and the desktop are not checked against it yet.
+
 ### Notifications
 
 | # | Row | Choices, line under it | Today |

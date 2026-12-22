@@ -44,6 +44,11 @@ import java.util.concurrent.Executors;
  * Fix and Keep; Light and Dark, the side edited; Accent, Your messages, Their messages and Chat background, each
  * "Theme's", its swatches and "Other colour"; Reset colours; and from the first change on the bar of Cancel and Apply.
  * Nothing is written until Apply (AirColours); Back, and the app going to the background, write nothing.
+ * <p>
+ * KHANDAQ (accessibility A-20, 22.12.2026; docs/PARITY-settings.md, Appearance, "Where the focus stays"): a choice
+ * draws the whole column again; the focus stays on the control chosen (AirFocusKeep). Cancel and Apply go with the
+ * bar: the focus comes to the control last chosen, after Apply in the screen made again. A warning's Fix and Keep go
+ * with the warning: the focus comes to the warning now in its place, else to the side edited.
  */
 public final class AirColoursActivity extends AirScreenActivity
 {
@@ -53,6 +58,11 @@ public final class AirColoursActivity extends AirScreenActivity
     private static final String STATE_SIDE = "kq_colours_dark_edited";
     /** The chroma of "Other colour" goes from none to 0.37, past the most sRGB holds at any hue (thousandths). */
     static final int CHROMA_MAX = 370;
+    /** The keys of the screen's controls (AirFocusKeep); a chip's is chipKey. */
+    private static final String KEY_SIDE = "colours:side";
+    private static final String KEY_RESET = "colours:reset";
+    private static final String KEY_APPLY = "colours:apply";
+    private static final String KEY_WARNING = "colours:warning";
 
     private AirColours model;
     /** The fixes are worked out here, one change at a time, apart from the screen. */
@@ -62,6 +72,9 @@ public final class AirColoursActivity extends AirScreenActivity
     private LinearLayout bar;
     private TextView applyButton;
     private TextView waits;
+    /** KHANDAQ (accessibility A-20): the key of the control last chosen, where the focus goes as the bar goes. */
+    @Nullable
+    private String lastChosen;
 
     @Override
     protected int screenTitle()
@@ -81,7 +94,8 @@ public final class AirColoursActivity extends AirScreenActivity
                           savedInstanceState.getBoolean(STATE_SIDE, model.editingDark()));
         }
         buildBar();
-        build();
+        // KHANDAQ (accessibility A-20): made again by Apply, the screen gives the focus to the control last chosen.
+        build(AirFocusKeep.takeKept());
     }
 
     @Override
@@ -139,9 +153,19 @@ public final class AirColoursActivity extends AirScreenActivity
 
     // ---- the screen ----
 
-    /** The whole column drawn again in the colours now chosen, where it was scrolled. */
-    private void build()
+    /**
+     * The whole column drawn again in the colours now chosen, where it was scrolled. KHANDAQ (accessibility A-20): the
+     * focus stays on the control that holds it, or comes to the first of the controls with {@code otherwise} it can.
+     */
+    private void build(@Nullable final String... otherwise)
     {
+        buildAt(AirFocusKeep.keys(AirFocusKeep.keyNow(findViewById(R.id.air_screen_root)), otherwise));
+    }
+
+    /** The same, the focus given to the first of the controls with {@code focus} that can hold it. */
+    private void buildAt(@Nullable final String... focus)
+    {
+        final View screen = findViewById(R.id.air_screen_root);
         final ScrollView scroll = findViewById(R.id.air_screen_scroll);
         final int scrolled = scroll != null ? scroll.getScrollY() : 0;
         column.removeAllViews();
@@ -150,31 +174,37 @@ public final class AirColoursActivity extends AirScreenActivity
         AirScreenKit.addSection(column, null, null, preview(), warnings);
         final CharSequence[] sides = {getString(R.string.air_theme_light), getString(R.string.air_theme_dark)};
         AirScreenKit.addSection(column, null, null, AirScreenKit.segment(
-                this, getString(R.string.air_colours_title), sides, model.editingDark() ? 1 : 0, index -> {
-                    model.editDark(index == 1);
-                    build();
-                }));
+                this, getString(R.string.air_colours_title), sides, model.editingDark() ? 1 : 0,
+                index -> changed(AirFocusKeep.key(KEY_SIDE, index), () -> model.editDark(index == 1)), KEY_SIDE));
         for (final String seed : AirColours.SEEDS)
         {
             AirScreenKit.addSection(column, getString(AirColours.groupName(seed)), null, group(seed));
         }
         final TextView reset = AirScreenKit.button(this, getString(R.string.air_colours_reset), false);
         reset.setEnabled(model.anyColour());
-        reset.setOnClickListener(v -> changed(model::reset));
+        // Reset is disabled once it is done: a keyboard's focus goes on to Apply.
+        reset.setOnClickListener(v -> changed(KEY_RESET, model::reset, KEY_APPLY));
+        AirFocusKeep.mark(reset, KEY_RESET);
         AirScreenKit.addSection(column, null, null, AirScreenKit.leading(reset));
         showWarnings();
         if (scroll != null)
         {
             scroll.post(() -> scroll.scrollTo(0, scrolled));
         }
+        AirFocusKeep.restore(screen, focus);
         askFixes();
     }
 
-    /** A choice made: the model changes, the screen is drawn again in it. */
-    private void changed(@NonNull final Runnable choice)
+    /**
+     * A choice made by the control with {@code key}: the model changes, the screen is drawn again in it. KHANDAQ
+     * (accessibility A-20): the focus stays on that control (a sheet it opened held the focus meanwhile), else comes to
+     * the first of the controls with {@code otherwise} that can hold it.
+     */
+    private void changed(@NonNull final String key, @NonNull final Runnable choice, @NonNull final String... otherwise)
     {
+        lastChosen = key;
         choice.run();
-        build();
+        build(AirFocusKeep.keys(key, otherwise));
     }
 
     /**
@@ -207,9 +237,10 @@ public final class AirColoursActivity extends AirScreenActivity
         if (warnings != null)
         {
             warnings.removeAllViews();
+            int place = 0;
             for (final AirColours.Line line : model.lines())
             {
-                warnings.addView(warningRow(line), AirScreenKit.matchWidth());
+                warnings.addView(warningRow(line, place++), AirScreenKit.matchWidth());
             }
         }
         showBar();
@@ -231,8 +262,9 @@ public final class AirColoursActivity extends AirScreenActivity
         return context.getString(R.string.air_colours_warning_side, group, side, words);
     }
 
+    /** The warning in {@code place} among them: its words, then Fix and Keep where they can be. */
     @NonNull
-    private View warningRow(@NonNull final AirColours.Line line)
+    private View warningRow(@NonNull final AirColours.Line line, final int place)
     {
         final Resources res = getResources();
         final LinearLayout row = new LinearLayout(this);
@@ -240,13 +272,19 @@ public final class AirColoursActivity extends AirScreenActivity
         row.setPadding(0, res.getDimensionPixelSize(R.dimen.kq_space_8), 0, 0);
         final TextView words = AirScreenKit.text(this, R.style.TextAppearance_KQ_Label, R.color.kq_ink);
         words.setText(lineText(this, line));
+        AirFocusKeep.mark(words, AirFocusKeep.key(KEY_WARNING, place));
         row.addView(words, AirScreenKit.matchWidth());
         final LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
         if (line.canFix())
         {
             final TextView fix = AirScreenKit.button(this, getString(R.string.air_colours_fix), false);
-            fix.setOnClickListener(v -> changed(() -> model.fix(line)));
+            fix.setOnClickListener(v -> {
+                model.fix(line);
+                lastChosen = chosenKey(line.first().seed);
+                buildAt(warningPlace(place));
+            });
+            AirFocusKeep.mark(fix, AirFocusKeep.key(KEY_WARNING, place) + ":fix");
             buttons.addView(fix, wrap(0));
         }
         if (line.canKeep())
@@ -255,7 +293,9 @@ public final class AirColoursActivity extends AirScreenActivity
             keep.setOnClickListener(v -> {
                 model.keep(line);
                 showWarnings();
+                AirFocusKeep.restore(findViewById(R.id.air_screen_root), warningPlace(place));
             });
+            AirFocusKeep.mark(keep, AirFocusKeep.key(KEY_WARNING, place) + ":keep");
             buttons.addView(keep, wrap(buttons.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(
                     R.dimen.kq_space_8)));
         }
@@ -275,6 +315,34 @@ public final class AirColoursActivity extends AirScreenActivity
                                                                                ViewGroup.LayoutParams.WRAP_CONTENT);
         params.setMarginStart(marginStart);
         return params;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-20): where the focus goes once a warning's Fix or Keep took it away: the warning now in
+     * its {@code place}, its words for TalkBack, its Fix or Keep for a keyboard; with none left, the side edited.
+     */
+    @NonNull
+    private String[] warningPlace(final int place)
+    {
+        final String warning = AirFocusKeep.key(KEY_WARNING, place);
+        return new String[]{warning, warning + ":fix", warning + ":keep",
+                            AirFocusKeep.key(KEY_SIDE, model.editingDark() ? 1 : 0)};
+    }
+
+    /** The key of a group's chip (AirFocusKeep): {@code which} is "themes", a swatch's index or "other". */
+    @NonNull
+    private static String chipKey(@NonNull final String seed, @NonNull final Object which)
+    {
+        return "colours:" + seed + ":" + which;
+    }
+
+    /** The key of the chip of a group now chosen. */
+    @NonNull
+    private String chosenKey(@NonNull final String seed)
+    {
+        final int chosen = model.chosen(seed);
+        return chipKey(seed, chosen == AirColours.CHOSEN_THEMES ? "themes"
+                             : chosen == AirColours.CHOSEN_OTHER ? "other" : Integer.valueOf(chosen));
     }
 
     /** The fixes of the colours now chosen, worked out apart; the warnings take them when they come. */
@@ -300,7 +368,11 @@ public final class AirColoursActivity extends AirScreenActivity
                 runOnUiThread(() -> {
                     if (!isDestroyed() && model.take(job))
                     {
+                        // KHANDAQ (accessibility A-20): the focus stays on the control holding it.
+                        final View screen = findViewById(R.id.air_screen_root);
+                        final String held = AirFocusKeep.keyNow(screen);
                         showWarnings();
+                        AirFocusKeep.restore(screen, held);
                     }
                 });
             });
@@ -325,17 +397,23 @@ public final class AirColoursActivity extends AirScreenActivity
         waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
         waits.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
-        cancel.setOnClickListener(v -> changed(model::cancel));
+        // KHANDAQ (accessibility A-20): the bar goes; the focus comes to the control last chosen.
+        cancel.setOnClickListener(v -> {
+            model.cancel();
+            build(lastChosen);
+        });
         // KHANDAQ (redesign v2, C11): Apply as the kit's main button, in the accent with its check; it still waits
         // while a colour cannot be read, its words quiet then (AirGlyphButton).
         applyButton = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply), R.drawable.kq_ic_check);
         applyButton.setOnClickListener(v -> {
             if (model.apply())
             {
-                // The screen stays, now in the palette in force, made again under the cross-fade.
-                ThemeTransitionHelper.recreateWithCrossfade(this);
+                // The screen stays, now in the palette in force, made again under the cross-fade; the focus comes to
+                // the control last chosen.
+                ThemeTransitionHelper.recreateWithCrossfade(this, lastChosen);
             }
         });
+        AirFocusKeep.mark(applyButton, KEY_APPLY);
         bar.addView(waits, AirScreenKit.matchWidth());
         final LinearLayout.LayoutParams row = AirScreenKit.matchWidth();
         row.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_4);
@@ -364,19 +442,25 @@ public final class AirColoursActivity extends AirScreenActivity
     {
         final Flow flow = new Flow(this);
         final int chosen = model.chosen(seed);
-        flow.addView(pill(this, getString(R.string.air_colours_themes), model.themes(seed),
-                          chosen == AirColours.CHOSEN_THEMES, () -> changed(() -> model.pickThemes(seed))));
+        final String themes = chipKey(seed, "themes");
+        flow.addView(AirFocusKeep.mark(pill(this, getString(R.string.air_colours_themes), model.themes(seed),
+                                            chosen == AirColours.CHOSEN_THEMES,
+                                            () -> changed(themes, () -> model.pickThemes(seed))), themes));
         final int[][] swatches = KqDerive.swatches(seed);
         for (int i = 0; i < swatches.length; i++)
         {
             final int index = i;
             final int colour = swatches[i][model.editingDark() ? 1 : 0];
-            flow.addView(swatch(this, colour, chosen == i, () -> changed(() -> model.pickSwatch(seed, index))));
+            final String key = chipKey(seed, index);
+            flow.addView(AirFocusKeep.mark(swatch(this, colour, chosen == i,
+                                                  () -> changed(key, () -> model.pickSwatch(seed, index))), key));
         }
         final String other = model.seedOnEdited(seed);
-        flow.addView(pill(this, getString(R.string.air_colours_other_colour),
-                          chosen == AirColours.CHOSEN_OTHER && other != null ? KqDerive.parse(other) : null,
-                          chosen == AirColours.CHOSEN_OTHER, () -> otherColour(seed)));
+        flow.addView(AirFocusKeep.mark(pill(this, getString(R.string.air_colours_other_colour),
+                                            chosen == AirColours.CHOSEN_OTHER && other != null
+                                            ? KqDerive.parse(other) : null,
+                                            chosen == AirColours.CHOSEN_OTHER, () -> otherColour(seed)),
+                                       chipKey(seed, "other")));
         return flow;
     }
 
@@ -503,7 +587,7 @@ public final class AirColoursActivity extends AirScreenActivity
     {
         final String now = model.seedOnEdited(seed);
         colourSheet(this, now != null ? KqDerive.parse(now) : model.themes(seed),
-                    picked -> changed(() -> model.pickOther(seed, picked)));
+                    picked -> changed(chipKey(seed, "other"), () -> model.pickOther(seed, picked)));
     }
 
     /** What the sheet of Other colour does with the colour its Apply takes. */

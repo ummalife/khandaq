@@ -11,6 +11,12 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 
 import org.junit.After;
@@ -34,9 +40,11 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -71,15 +79,7 @@ public class TheirVideosAskedForTest
         screen.get().setContentView(row);
         screen.windowFocusChanged(true);
         shadowOf(Looper.getMainLooper()).idle();
-        m = new GroupMessage();
-        m.id = nextId++;
-        m.direction = 0;
-        m.file_name = "street.mp4";
-        m.text = "street.mp4";
-        m.filename_fullpath = new File(context.getFilesDir(), "street.mp4").getAbsolutePath();
-        m.filesize = 48_000_000L;
-        m.msg_id_hash = "5E2B7C9A1D3F4E6B8A0C2E4F6A8B0D2F4A6C8E0B2D4F6A8C0E2B4D6F8A0C2E4B";
-        m.group_identifier = "039203739b2bffc883e555daffff338d256b804833621728ff59de88f7d93a78";
+        m = video(nextId++);
         mode = MainActivity.PREF__attachment_download_mode;
         accessibility = ShadowAccessibilityManager.getInstance(context);
         shadowOf(accessibility).setEnabled(true);
@@ -188,6 +188,91 @@ public class TheirVideosAskedForTest
         assertEquals("not yet on the screen", 0, said().size());
         screen.get().setContentView(next);
         shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(List.of(WORDS), said());
+    }
+
+    @Test
+    public void a_video_whose_row_the_list_swaps_for_one_of_another_kind_as_it_ends_is_said()
+    {
+        // The row of a person's file is of another kind on its way and once here (MessagelistAdapter.getItemViewType):
+        // as it ends, the list takes the old row out of its window and binds the new one before it puts it in, in one
+        // pass, its change animations off as in both chats. Its bubble never left the screen.
+        final Chat chat = new Chat(0, false);
+        final RecyclerView list = list(chat, false);
+        final View coming = list.getChildAt(0);
+        box(coming).performClick();
+        chat.end();
+        assertFalse("the list took the row of a video on its way out", coming.isAttachedToWindow());
+        assertNotSame(coming, list.getChildAt(0));
+        assertEquals(List.of(WORDS), said());
+
+        // One not asked for is not said, its row swapped as well.
+        m.id = nextId++;
+        chat.phase = ChatTransferProgressHelper.Phase.TRANSFERRING;
+        chat.done = 9_000_000L;
+        chat.draw(null);
+        chat.end();
+        assertEquals("said once, of the one asked for", List.of(WORDS), said());
+    }
+
+    @Test
+    public void a_video_whose_bubble_was_scrolled_off_as_it_ended_is_not_said_and_one_scrolled_back_while_it_came_is()
+    {
+        // At the end of the chat, the row of another video of theirs, not asked for.
+        final Chat chat = new Chat(12, true);
+        final RecyclerView list = list(chat, false);
+        box(list.getChildAt(0)).performClick();
+        chat.scroll(list, 13);
+        assertNull("its row left the list", list.findViewHolderForAdapterPosition(0));
+        assertTrue("the row of the other video stands on the screen",
+                   TheirVideosAskedFor.onScreen(list.findViewHolderForAdapterPosition(13).itemView));
+        chat.end();
+        chat.scroll(list, 0);
+        assertNotNull("its row is back", list.findViewHolderForAdapterPosition(0));
+        assertEquals("all here while its bubble was off the screen", 0, said().size());
+
+        // Another, scrolled off and back while it came, and drawn on the screen as it comes: said once it is here.
+        m.id = nextId++;
+        chat.phase = ChatTransferProgressHelper.Phase.TRANSFERRING;
+        chat.done = 9_000_000L;
+        chat.draw(null);
+        box(list.findViewHolderForAdapterPosition(0).itemView).performClick();
+        chat.scroll(list, 13);
+        chat.scroll(list, 0);
+        chat.done = 30_000_000L;
+        chat.draw(MessagelistAdapter.PAYLOAD_TRANSFER_PROGRESS);
+        chat.end();
+        assertEquals(List.of(WORDS), said());
+    }
+
+    @Test
+    public void a_video_whose_row_fades_into_a_new_one_while_it_comes_is_said_once_it_is_all_here()
+    {
+        // A list with change animations on, none of the chats' today, binds a changed row anew beside the old one,
+        // which fades out and leaves the window only then: its bubble did not leave the screen either.
+        final Chat chat = new Chat(0, false);
+        final RecyclerView list = list(chat, true);
+        final View first = list.getChildAt(0);
+        box(first).performClick();
+        chat.done = 30_000_000L;
+        chat.draw(null);
+        assertFalse("the old row faded out and left the window", first.isAttachedToWindow());
+        assertNotSame(first, list.getChildAt(0));
+        chat.end();
+        assertEquals(List.of(WORDS), said());
+    }
+
+    @Test
+    public void a_video_whose_list_is_drawn_anew_whole_while_it_comes_is_said_once_it_is_all_here()
+    {
+        // All the rows of a list drawn anew leave its window and come back in one pass.
+        final Chat chat = new Chat(3, false);
+        final RecyclerView list = list(chat, false);
+        box(list.getChildAt(0)).performClick();
+        chat.notifyDataSetChanged();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue(TheirVideosAskedFor.onScreen(list.findViewHolderForAdapterPosition(0).itemView));
+        chat.end();
         assertEquals(List.of(WORDS), said());
     }
 
@@ -321,12 +406,136 @@ public class TheirVideosAskedForTest
         assertEquals(37, languages);
     }
 
-    /** The entry of the member's video drawn in {@code where}, as the transfer helper reads it. */
+    /** The entry of the member's video drawn in {@code where}, as the transfer helper reads it, and what follows. */
     private void draw(final View where, final ChatTransferProgressHelper.Phase phase, final long done)
+    {
+        paint(where, phase, done);
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** The entry alone, as a list binds it in the pass of its layout. */
+    private void paint(final View where, final ChatTransferProgressHelper.Phase phase, final long done)
     {
         AirFileEntry.applyGroupState(context, where, m, false, new ChatTransferProgressHelper.Snapshot(
                 phase, done, m.filesize, (int) (100 * done / m.filesize), 0f, false, true));
+    }
+
+    /** A list on the screen as the chats lay theirs out, its change animations on or off. */
+    private RecyclerView list(final Chat chat, final boolean changeAnimations)
+    {
+        final RecyclerView list = new RecyclerView(context);
+        list.setLayoutManager(new LinearLayoutManager(context));
+        final DefaultItemAnimator animator = new DefaultItemAnimator();
+        animator.setSupportsChangeAnimations(changeAnimations);
+        list.setItemAnimator(animator);
+        list.setAdapter(chat);
+        screen.get().setContentView(list);
         shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the row of the video stands on the screen", TheirVideosAskedFor.onScreen(list.getChildAt(0)));
+        return list;
+    }
+
+    /**
+     * A chat of the video of {@link #m} first, {@code texts} rows of text after it and, with {@code another}, a video
+     * of another member last, on its way. The row of a video is of one kind while it comes and of another once it is
+     * here, as a person's file (MessagelistAdapter.getItemViewType).
+     */
+    private final class Chat extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+    {
+        private final int texts;
+        @Nullable
+        private final GroupMessage another;
+        private ChatTransferProgressHelper.Phase phase = ChatTransferProgressHelper.Phase.TRANSFERRING;
+        private long done = 9_000_000L;
+
+        Chat(final int texts, final boolean another)
+        {
+            this.texts = texts;
+            this.another = another ? video(nextId++) : null;
+        }
+
+        /** The row of the video drawn again, by a tick of its progress ({@code payload}) or whole (null). */
+        void draw(@Nullable final Object payload)
+        {
+            notifyItemChanged(0, payload);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+
+        /** All of the video here: its row drawn again whole. */
+        void end()
+        {
+            phase = ChatTransferProgressHelper.Phase.COMPLETE;
+            done = m.filesize;
+            draw(null);
+        }
+
+        /** The list scrolled to {@code position}. */
+        void scroll(final RecyclerView list, final int position)
+        {
+            list.scrollToPosition(position);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+
+        @Override
+        public int getItemViewType(final int position)
+        {
+            if (position > texts)
+            {
+                return 0;
+            }
+            return (position > 0) ? 2 : (phase == ChatTransferProgressHelper.Phase.COMPLETE) ? 1 : 0;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int kind)
+        {
+            final View row = (kind == 2) ? new View(context) : newRow();
+            if (kind == 2)
+            {
+                row.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 400));
+            }
+            return new RecyclerView.ViewHolder(row)
+            {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position)
+        {
+            if (position == 0)
+            {
+                paint(holder.itemView, phase, done);
+            }
+            else if (position > texts)
+            {
+                AirFileEntry.applyGroupState(context, holder.itemView, another, false,
+                                             new ChatTransferProgressHelper.Snapshot(
+                                                     ChatTransferProgressHelper.Phase.TRANSFERRING, 9_000_000L,
+                                                     another.filesize, 18, 0f, false, true));
+            }
+        }
+
+        @Override
+        public int getItemCount()
+        {
+            return 1 + texts + ((another != null) ? 1 : 0);
+        }
+    }
+
+    /** A member's video of 48 MB, by the id of its row. */
+    private GroupMessage video(final long id)
+    {
+        final GroupMessage video = new GroupMessage();
+        video.id = id;
+        video.direction = 0;
+        video.file_name = "street.mp4";
+        video.text = "street.mp4";
+        video.filename_fullpath = new File(context.getFilesDir(), "street.mp4").getAbsolutePath();
+        video.filesize = 48_000_000L;
+        video.msg_id_hash = "5E2B7C9A1D3F4E6B8A0C2E4F6A8B0D2F4A6C8E0B2D4F6A8C0E2B4D6F8A0C2E4B";
+        video.group_identifier = "039203739b2bffc883e555daffff338d256b804833621728ff59de88f7d93a78";
+        return video;
     }
 
     /** What TalkBack was given to announce, in order. */

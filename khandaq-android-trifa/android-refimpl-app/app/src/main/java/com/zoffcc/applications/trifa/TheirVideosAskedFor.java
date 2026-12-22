@@ -1,14 +1,19 @@
 package com.zoffcc.applications.trifa;
 
 import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.Nullable;
 
 import org.khandaq.messenger.R;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * KHANDAQ (MED-20, task 35b, docs/LARGE-FILES.md section 11.1): the videos of theirs the person asked for before their
@@ -16,13 +21,16 @@ import java.util.Map;
  * here: a player that took the screen then would change it under what the person does meanwhile (WCAG 3.2.1, 3.2.5).
  * Its box shows its picture and Play, a tap opens it, and TalkBack is given "Video downloaded" as an announcement,
  * which takes no focus, when one is all here while its bubble is on the screen. One that stops coming is asked for no
- * more; one that comes while its chat is away, or while its row is off the screen, is not said. As iOS's
+ * more; one that comes while its chat is away, or while its bubble is off the screen, is not said. As iOS's
  * TheirVideosAskedFor (35b). The entries are drawn on the main thread, and so is all of this.
  */
 final class TheirVideosAskedFor
 {
-    /** By key (keyOf): whether its chat or its row went away since its bubble was last drawn on the screen. */
+    /** By key (keyOf): whether its chat or its bubble went away since the bubble was last drawn on the screen. */
     private static final Map<String, Boolean> ASKED = new HashMap<>();
+    /** The rows that showed a video of theirs, while they live. */
+    private static final Set<Watch> ROWS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     private TheirVideosAskedFor()
     {
@@ -57,9 +65,9 @@ final class TheirVideosAskedFor
 
     /**
      * The entry of {@code key} (a video of theirs, null for any other file) was drawn in {@code row} in {@code state}.
-     * One asked for that is all here now is said, once, if its bubble stands on the screen and its chat and its row
-     * stayed there since it was last drawn on the screen; one that stopped is asked for no more. A row that leaves its
-     * window, as it scrolls off, takes its video away until it is drawn on the screen again.
+     * One asked for that is all here now is said, once, if its bubble stands on the screen and neither it nor its chat
+     * went away since it was last drawn there; one that stopped is asked for no more. A bubble that leaves the screen,
+     * as it scrolls off, takes its video away until it is drawn on the screen again (Watch).
      */
     static void drawn(final View row, @Nullable final String key, final AirFileEntry.State state)
     {
@@ -105,11 +113,35 @@ final class TheirVideosAskedFor
         return row.hasWindowFocus() && row.isShown() && row.getGlobalVisibleRect(new Rect());
     }
 
-    /** The video of theirs a row shows, taken away, if it is asked for, when the row leaves its window. */
+    /** Some row of the video of {@code key} stands in a window. */
+    private static boolean inWindow(final String key)
+    {
+        for (final Watch watch : ROWS)
+        {
+            if (key.equals(watch.key) && watch.row.isAttachedToWindow())
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The video of theirs a row shows. Its bubble left the screen when no row of it stands in a window once the list is
+     * laid out: a list also takes a row out as it puts another in its place, as the row of a person's file changes its
+     * kind when it starts and when it ends (MessagelistAdapter.getItemViewType), in the same pass with change
+     * animations off, as in both chats, or once the new one has faded in with them on.
+     */
     private static final class Watch implements View.OnAttachStateChangeListener
     {
+        private final View row;
         @Nullable
         private String key;
+
+        private Watch(final View row)
+        {
+            this.row = row;
+        }
 
         static Watch of(final View row, @Nullable final Object tag)
         {
@@ -117,9 +149,10 @@ final class TheirVideosAskedFor
             {
                 return (Watch) tag;
             }
-            final Watch watch = new Watch();
+            final Watch watch = new Watch(row);
             row.setTag(R.id.air_file_asked_video, watch);
             row.addOnAttachStateChangeListener(watch);
+            ROWS.add(watch);
             return watch;
         }
 
@@ -131,9 +164,15 @@ final class TheirVideosAskedFor
         @Override
         public void onViewDetachedFromWindow(final View view)
         {
-            if (key != null && ASKED.containsKey(key))
+            final String left = key;
+            if (left != null && ASKED.containsKey(left))
             {
-                ASKED.put(key, true);
+                MAIN.post(() -> {
+                    if (ASKED.containsKey(left) && !inWindow(left))
+                    {
+                        ASKED.put(left, true);
+                    }
+                });
             }
         }
     }

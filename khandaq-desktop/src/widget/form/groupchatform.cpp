@@ -1347,10 +1347,11 @@ bool GroupChatForm::listHiddenFromUs() const
 
 bool GroupChatForm::hidesMember(const QString& memberKey) const
 {
-    if (!listHiddenFromUs()) {
+    namespace Hidden = Air::GroupHiddenList;
+    // A key not of a member's form is nobody's and hides nobody.
+    if (!Hidden::isMemberKey(memberKey) || !listHiddenFromUs()) {
         return false;
     }
-    namespace Hidden = Air::GroupHiddenList;
     const QString key = memberKey.toUpper();
     // Their role as toxcore lists it now: the roster of a conversation not shown may be older.
     const int groupNumber = static_cast<int>(group->getId());

@@ -179,6 +179,12 @@ bool writesRoleLine(bool hiddenView, GroupRole newRole);
 bool switchOffered(bool community, bool weManage);
 /** A founder or a moderator. */
 bool isManager(GroupRole role);
+/**
+ * Rule 22: whether key has the form of a member's key, 64 ASCII hexadecimal digits in either case.
+ * Any other, the empty one too, is nobody's: the list hides nobody by it. One of that form whose
+ * role nothing knows is an ordinary member's.
+ */
+bool isMemberKey(const QString& key);
 
 /**
  * Rule 18 on the rows of a list (Air::sortedRoster): those it shows while the list is hidden from

@@ -210,6 +210,7 @@ private slots:
     void theListOfTheDossierKeepsTheRowsOfTheView();
     void aLineOfTheLogIsKnownByItsWords();
     void aChangeWaitingIsDroppedWithItsGroup();
+    void aMemberKeyIs64HexDigitsAndNothingElse();
 };
 
 void TestAirGroupHiddenList::initTestCase()
@@ -515,6 +516,30 @@ void TestAirGroupHiddenList::aChangeWaitingIsDroppedWithItsGroup()
     QVERIFY(!pace.takeDue(Hidden::changeMs, &due));
     // A clock that went back sends at once, as the first change would.
     QVERIFY(pace.change(-5, shown));
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): a member's key is 64 ASCII
+ * hexadecimal digits, in either case. Any other text, the empty one too, is nobody's and hides
+ * nobody (GroupChatForm::hidesMember), as on iOS.
+ */
+void TestAirGroupHiddenList::aMemberKeyIs64HexDigitsAndNothingElse()
+{
+    const QString key = QStringLiteral("44").repeated(32);
+    QVERIFY(Hidden::isMemberKey(key));
+    QVERIFY(Hidden::isMemberKey(QStringLiteral("aB").repeated(32)));
+    QVERIFY(Hidden::isMemberKey(QStringLiteral("0123456789ABCDEFabcdef").repeated(3).left(64)));
+    const QStringList others{QString(),
+                             QStringLiteral("../x"),
+                             key.mid(1),
+                             key + QStringLiteral("4"),
+                             QStringLiteral("ZZ") + key.mid(2),
+                             QStringLiteral(" ") + key.mid(1),
+                             QString(QChar(0x0663)) + key.mid(1),
+                             QString(QChar(0xFF21)) + key.mid(1)};
+    for (const QString& other : others) {
+        QVERIFY2(!Hidden::isMemberKey(other), qPrintable(other));
+    }
 }
 
 QTEST_GUILESS_MAIN(TestAirGroupHiddenList)

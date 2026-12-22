@@ -169,7 +169,8 @@ public:
      * KHANDAQ (task 46, GRP-31, rule 22): whether the list hides this member, by their key in the
      * group, from us: it is hidden from us (rule 17) and they are neither the founder nor a
      * moderator by the role the roster knows them by (toxcore's, else the one kept); a key the
-     * roster does not know is neither. Nothing then offers to ask them to be a contact.
+     * roster does not know is neither. Nothing then offers to ask them to be a contact. A key not
+     * of 64 hexadecimal digits hides nobody (Air::GroupHiddenList::isMemberKey).
      */
     bool hidesMember(const QString& memberKey) const;
 

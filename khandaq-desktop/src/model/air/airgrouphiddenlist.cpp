@@ -280,6 +280,21 @@ bool isManager(GroupRole role)
     return role == GroupRole::Founder || role == GroupRole::Moderator;
 }
 
+bool isMemberKey(const QString& key)
+{
+    if (key.size() != 64) {
+        return false;
+    }
+    for (const QChar c : key) {
+        // ASCII ranges, not a test of digits: those of other scripts (U+0663) are no hex.
+        const ushort u = c.unicode();
+        if (!((u >= '0' && u <= '9') || (u >= 'a' && u <= 'f') || (u >= 'A' && u <= 'F'))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 QVector<GroupMember> shownMembers(const QVector<GroupMember>& members, bool hiddenView)
 {
     if (!hiddenView) {

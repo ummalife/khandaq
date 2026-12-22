@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s adını dəyişdi</string>
     <string name="group_sys_peer_changed_photo">%1$s qrupun fotosunu dəyişdi</string>
     <string name="group_sys_peer_removed_photo">%1$s qrupun fotosunu sildi</string>
+    <string name="group_sys_peer_hid_list">%1$s üzv siyahısını gizlətdi</string>
+    <string name="group_sys_peer_showed_list">%1$s üzv siyahısını görünən etdi</string>
     <string name="group_sys_open_member_menu">Menyunu aç: %1$s</string>
     <string name="group_sys_peer_number">Üzv %1$d</string>
     <string name="group_sys_privacy_changed">Məxfilik dəyişdi:</string>

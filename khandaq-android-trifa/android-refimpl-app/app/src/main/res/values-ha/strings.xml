@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s ya canza suna</string>
     <string name="group_sys_peer_changed_photo">%1$s ya canza hoton rukunin</string>
     <string name="group_sys_peer_removed_photo">%1$s ya cire hoton rukunin</string>
+    <string name="group_sys_peer_hid_list">%1$s ya ɓoye jerin membobi</string>
+    <string name="group_sys_peer_showed_list">%1$s ya bayyana jerin membobi</string>
     <string name="group_sys_open_member_menu">Buɗe menu na %1$s</string>
     <string name="group_sys_peer_number">Memba %1$d</string>
     <string name="group_sys_privacy_changed">An canza sirri zuwa:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Qari liiska xubnaha</string>
+    <string name="air_hidden_list_note">Xubnuhu liiska waxay ku arki doonaan aasaasaha iyo maamulayaasha oo keliya. Xubnaha haysta nooc hore ama app kale weli way arki doonaan qof kasta. Xubnaha cusub waxay arki karaan liiska inta aasaase ama maamule midna khadka ku jirin.</string>
+    <string name="air_hidden_list_offline">Kooxdu kuma xirna. Waxaad beddeli kartaa tan marka ay ku xirmato.</string>
+    <string name="air_hidden_list_others">Xubnaha kale waa la qariyay</string>
+    <string name="air_group_member_key_note_alone">Furahan kooxdan oo keliya ayuu ku leeyahay, xiriir ahaanna kuma daro.</string>
+</resources>

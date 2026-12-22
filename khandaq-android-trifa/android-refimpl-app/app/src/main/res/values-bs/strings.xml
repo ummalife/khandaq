@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s ima novo ime</string>
     <string name="group_sys_peer_changed_photo">%1$s mijenja fotografiju grupe</string>
     <string name="group_sys_peer_removed_photo">%1$s uklanja fotografiju grupe</string>
+    <string name="group_sys_peer_hid_list">%1$s skriva spisak članova</string>
+    <string name="group_sys_peer_showed_list">%1$s čini spisak članova vidljivim</string>
     <string name="group_sys_open_member_menu">Otvori meni za: %1$s</string>
     <string name="group_sys_peer_number">Član %1$d</string>
     <string name="group_sys_privacy_changed">Privatnost promijenjena u:</string>

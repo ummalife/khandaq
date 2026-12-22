@@ -36,8 +36,9 @@ public class GroupMemberCountsWiringTest
 
         final String dossier = code("AirGroupDossierActivity.java");
         final String members = bare(body(dossier, "private void showMembers()"));
-        assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.current,words);"));
-        assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.old,words);"));
+        // Of them, the rows the list shows (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 18).
+        assertTrue(members.contains("listedMembers(s.group,AirGroupModel.filtered(s.group.counts.current,words));"));
+        assertTrue(members.contains("listedMembers(s.group,AirGroupModel.filtered(s.group.counts.old,words));"));
         assertTrue(members.contains("finalStringheading=membersTitle(this,s.group,members.size(),writes);"
                                     + "setText(membersHeading,heading);"));
         assertTrue(bare(body(dossier, "static String membersTitle(")).contains(

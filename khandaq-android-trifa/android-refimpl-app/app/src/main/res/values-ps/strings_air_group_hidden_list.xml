@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">د غړو لېست پټول</string>
+    <string name="air_hidden_list_note">غړي به په لېست کې یوازې بنسټګر او مدیران وویني. هغه غړي چې زړه نسخه یا بل اپلیکېشن لري، لا هم ټول ویني. تر هغه چې هېڅ بنسټګر یا مدیر آنلاین نه وي، کېدای شي نوي غړي لېست وویني.</string>
+    <string name="air_hidden_list_offline">ګروپ نه دی وصل. کله چې وصل شي، دا بدلولای شئ.</string>
+    <string name="air_hidden_list_others">نور غړي پټ دي</string>
+    <string name="air_group_member_key_note_alone">دا کیلي یوازې په دې ګروپ کې د هغوی ده او هغوی د اړیکې په توګه نه زیاتوي.</string>
+</resources>

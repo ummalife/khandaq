@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Nascondi l’elenco dei membri</string>
+    <string name="air_hidden_list_note">I membri vedranno nell’elenco solo il fondatore e i moderatori. I membri con una versione precedente o un’altra app continueranno a vedere tutti. I nuovi membri potrebbero vedere l’elenco finché nessun fondatore o moderatore è online.</string>
+    <string name="air_hidden_list_offline">Il gruppo non è connesso. Potrai cambiarlo quando si connette.</string>
+    <string name="air_hidden_list_others">Gli altri membri sono nascosti</string>
+    <string name="air_group_member_key_note_alone">Questa chiave vale solo in questo gruppo e non aggiunge la persona come contatto.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">ميمبرن جي لسٽ لڪايو</string>
+    <string name="air_hidden_list_note">ميمبر لسٽ ۾ صرف باني ۽ نگران ڏسندا. پراڻي ورزن يا ٻي ايپ وارا ميمبر اڃا به سڀني کي ڏسندا. جيستائين ڪو باني يا نگران آن لائين نه هجي، تيستائين نوان ميمبر لسٽ ڏسي سگهن ٿا.</string>
+    <string name="air_hidden_list_offline">گروپ ڳنڍيل ناهي. ڳنڍجڻ کان پوءِ توهان هي بدلائي سگهو ٿا.</string>
+    <string name="air_hidden_list_others">ٻيا ميمبر لڪيل آهن</string>
+    <string name="air_group_member_key_note_alone">هيءَ ڪنجي سندن صرف هن گروپ ۾ آهي ۽ ان سان هو رابطي طور شامل نٿا ٿين.</string>
+</resources>

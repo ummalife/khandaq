@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">የአባላትን ዝርዝር ደብቅ</string>
+    <string name="air_hidden_list_note">አባላት በዝርዝሩ ውስጥ መሥራቹን እና አወያዮችን ብቻ ያያሉ። የቆየ ስሪት ወይም ሌላ መተግበሪያ ያላቸው አባላት አሁንም ሁሉንም ያያሉ። መሥራች ወይም አወያይ መስመር ላይ በሌለበት ጊዜ አዲስ አባላት ዝርዝሩን ሊያዩ ይችላሉ።</string>
+    <string name="air_hidden_list_offline">ቡድኑ አልተገናኘም። ሲገናኝ ይህን መቀየር ይችላሉ።</string>
+    <string name="air_hidden_list_others">ሌሎቹ አባላት ተደብቀዋል</string>
+    <string name="air_group_member_key_note_alone">ይህ ቁልፍ የእሳቸው የሆነው በዚህ ቡድን ውስጥ ብቻ ነው፤ እንደ እውቂያ አያክላቸውም።</string>
+</resources>

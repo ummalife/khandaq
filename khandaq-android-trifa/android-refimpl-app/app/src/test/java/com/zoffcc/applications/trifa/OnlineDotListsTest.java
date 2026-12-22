@@ -604,7 +604,8 @@ public class OnlineDotListsTest
         assertEquals(Arrays.asList("Amina", "Bilal", "Carim"), names(GroupMentionInputController.matchingMembers(
                 all, handles, "", member -> false)));
         final String update = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "GroupMentionInputController.java"));
-        assertTrue(update.contains("finalSet<String>now=online;finalList<HelperGroup.GroupMemberDisplay>filtered="
+        // A hidden list may then leave members out, the order kept (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21).
+        assertTrue(update.contains("finalSet<String>now=online;List<HelperGroup.GroupMemberDisplay>filtered="
                                    + "matchingMembers(all,handles,query,member->isOnline(now,member));"));
         assertTrue(update.contains("adapter.setMembers(filtered,handles,now);"));
     }

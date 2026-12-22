@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Sembunyikan senarai ahli</string>
+    <string name="air_hidden_list_note">Ahli hanya akan melihat pengasas dan moderator dalam senarai. Ahli yang menggunakan versi lama atau aplikasi lain masih akan melihat semua orang. Ahli baharu mungkin dapat melihat senarai selagi tiada pengasas atau moderator dalam talian.</string>
+    <string name="air_hidden_list_offline">Kumpulan tidak bersambung. Anda boleh menukar ini setelah ia bersambung.</string>
+    <string name="air_hidden_list_others">Ahli lain disembunyikan</string>
+    <string name="air_group_member_key_note_alone">Kunci ini milik mereka dalam kumpulan ini sahaja dan tidak menambah mereka sebagai kenalan.</string>
+</resources>

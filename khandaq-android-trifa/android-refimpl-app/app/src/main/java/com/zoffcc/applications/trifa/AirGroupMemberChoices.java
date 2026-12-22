@@ -58,6 +58,11 @@ final class AirGroupMemberChoices
         boolean hidden;
         /** Their name is one of an automated test client (HelperGroup.is_automated_test_name, rule 6). */
         boolean botName;
+        /**
+         * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): the group's member list is hidden from us and they are
+         * neither its founder nor a moderator: Add to contacts is not offered.
+         */
+        boolean hiddenByList;
         /** Their role and ours, as the group screens show them; ROLE_UNKNOWN while not known. */
         int role = AirGroupModel.ROLE_UNKNOWN;
         int selfRole = AirGroupModel.ROLE_UNKNOWN;
@@ -94,7 +99,7 @@ final class AirGroupMemberChoices
         {
             choices.add(Choice.OPEN_CHAT);
         }
-        else if (m.key)
+        else if (m.key && !m.hiddenByList)
         {
             choices.add(Choice.ADD_FRIEND);
         }

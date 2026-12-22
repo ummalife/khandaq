@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Sakrij spisak članova</string>
+    <string name="air_hidden_list_note">Članovi će na spisku vidjeti samo osnivača i moderatore. Članovi sa starijom verzijom ili drugom aplikacijom i dalje će vidjeti sve. Novi članovi mogu vidjeti spisak dok nijedan osnivač ni moderator nije na mreži.</string>
+    <string name="air_hidden_list_offline">Grupa nije povezana. Ovo možete promijeniti kada se poveže.</string>
+    <string name="air_hidden_list_others">Ostali članovi su skriveni</string>
+    <string name="air_group_member_key_note_alone">Ovaj ključ pripada osobi samo u ovoj grupi i ne dodaje je kao kontakt.</string>
+</resources>

@@ -364,6 +364,8 @@
     <string name="group_sys_peer_renamed">%1$s changed their name</string>
     <string name="group_sys_peer_changed_photo">%1$s changed the group photo</string>
     <string name="group_sys_peer_removed_photo">%1$s removed the group photo</string>
+    <string name="group_sys_peer_hid_list">%1$s hid the member list</string>
+    <string name="group_sys_peer_showed_list">%1$s made the member list visible</string>
     <string name="group_sys_open_member_menu">Open menu for %1$s</string>
     <string name="group_sys_peer_number">Peer %1$d</string>
     <string name="group_sys_privacy_changed">Privacy changed to:</string>

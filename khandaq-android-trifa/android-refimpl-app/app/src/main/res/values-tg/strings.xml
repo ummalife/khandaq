@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s номашро иваз кард</string>
     <string name="group_sys_peer_changed_photo">%1$s акси гурӯҳро иваз кард</string>
     <string name="group_sys_peer_removed_photo">%1$s акси гурӯҳро хориҷ кард</string>
+    <string name="group_sys_peer_hid_list">%1$s рӯйхати аъзоёнро пинҳон кард</string>
+    <string name="group_sys_peer_showed_list">%1$s рӯйхати аъзоёнро намоён кард</string>
     <string name="group_sys_open_member_menu">Кушодани меню барои %1$s</string>
     <string name="group_sys_peer_number">Аъзо %1$d</string>
     <string name="group_sys_privacy_changed">Махфият иваз шуд:</string>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">ئەزالار تىزىملىكىنى يوشۇرۇش</string>
+    <string name="air_hidden_list_note">ئەزالار تىزىملىكتە پەقەت قۇرغۇچى ۋە نازارەتچىلەرنىلا كۆرىدۇ. كونا نەشرى ياكى باشقا ئەپ ئىشلىتىدىغان ئەزالار يەنىلا ھەممەيلەننى كۆرىدۇ. توردا ھېچقانداق قۇرغۇچى ياكى نازارەتچى بولمىغان ۋاقىتتا يېڭى ئەزالار تىزىملىكنى كۆرۈشى مۇمكىن.</string>
+    <string name="air_hidden_list_offline">گۇرۇپپا ئۇلانمىغان. ئۇلانغاندىن كېيىن بۇنى ئۆزگەرتەلەيسىز.</string>
+    <string name="air_hidden_list_others">باشقا ئەزالار يوشۇرۇلغان</string>
+    <string name="air_group_member_key_note_alone">بۇ ئاچقۇچ ئۇنىڭغا پەقەت مۇشۇ گۇرۇپپىدىلا تەۋە، ئۇ ئارقىلىق ئالاقىداش قوشقىلى بولمايدۇ.</string>
+</resources>

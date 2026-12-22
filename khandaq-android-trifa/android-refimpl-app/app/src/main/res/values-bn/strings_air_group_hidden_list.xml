@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">সদস্য তালিকা লুকান</string>
+    <string name="air_hidden_list_note">সদস্যরা তালিকায় শুধু প্রতিষ্ঠাতা ও মডারেটরদের দেখবেন। পুরোনো সংস্করণ বা অন্য অ্যাপ ব্যবহারকারী সদস্যরা তবুও সবাইকে দেখবেন। কোনো প্রতিষ্ঠাতা বা মডারেটর অনলাইনে না থাকলে নতুন সদস্যরা তালিকাটি দেখতে পারেন।</string>
+    <string name="air_hidden_list_offline">গ্রুপটি সংযুক্ত নয়। সংযুক্ত হলে এটি বদলাতে পারবেন।</string>
+    <string name="air_hidden_list_others">অন্য সদস্যরা লুকানো আছেন</string>
+    <string name="air_group_member_key_note_alone">এই কি-টি শুধু এই গ্রুপেই তাঁর, এটি দিয়ে তাঁকে কন্টাক্ট হিসেবে যোগ করা যায় না।</string>
+</resources>

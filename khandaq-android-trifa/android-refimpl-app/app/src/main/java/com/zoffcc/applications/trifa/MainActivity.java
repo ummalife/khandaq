@@ -9099,6 +9099,9 @@ public class MainActivity extends KqActivity
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.2, rule 2): before anything else of the join: until it comes,
         // the member's app shows us online.
         OnlineAskSender.memberJoined(group_number, peer_id);
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 14): a founder or moderator tells it the state of the member
+        // list at once, as 01 72 goes, and again 5 to 11 s later.
+        GroupHiddenList.onPeerJoined(group_number, peer_id);
         HelperGeneric.logI(TAG, "group_peer_join_cb:group_number=" + group_number + " peer_id=" + peer_id
                 + " id=" + tox_group_by_groupnum__wrapper(group_number));
 
@@ -9345,9 +9348,16 @@ public class MainActivity extends KqActivity
                 update_group_peer_in_db(group_number, group_identifier, target_peer_id, group_peer_pubkey, target_role);
                 update_group_messages_peer_role(group_identifier, group_peer_pubkey, target_role);
                 // KHANDAQ (testers' ideas, 0.2.67): the member by name and the role in the app's words, where the
-                // line said "peer 3 changed role to" and toxcore's name of the event.
-                add_system_message_to_group_chat(group_identifier,
-                        HelperGroup.group_role_line(group_number, target_peer_id, a_Tox_Group_Mod_Event));
+                // line said "peer 3 changed role to" and toxcore's name of the event. KHANDAQ (GRP-31,
+                // docs/GROUP-HIDDEN-LIST.md rule 23): about another member, while the list is hidden from us, only a
+                // new role of moderator; about ourselves always.
+                if (GroupHiddenList.writesRoleLine(group_identifier,
+                                                   target_peer_id == tox_group_self_get_peer_id(group_number),
+                                                   target_role))
+                {
+                    add_system_message_to_group_chat(group_identifier,
+                            HelperGroup.group_role_line(group_number, target_peer_id, a_Tox_Group_Mod_Event));
+                }
                 // KHANDAQ (MSG-07): made an observer, our reactions that never went are taken off; toxcore sends none.
                 if ((target_role == ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value)
                     && (target_peer_id == tox_group_self_get_peer_id(group_number)))
@@ -9503,6 +9513,14 @@ public class MainActivity extends KqActivity
         if (GroupPhotos.isOurs(data, length))
         {
             GroupPhotos.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md): the state of the member list, 02 6D, before the mute check: it
+        // is the group's, taken from its founder or a moderator alone (rule 8).
+        if (GroupHiddenList.isOurs(data, length))
+        {
+            GroupHiddenList.onPacket(group_number, peer_id, data, length);
             return;
         }
 
@@ -9747,6 +9765,14 @@ public class MainActivity extends KqActivity
         if (GroupPhotos.isOurs(data, length))
         {
             GroupPhotos.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md): the state of the member list, 02 6D, sent to a member that
+        // joins (rule 14), before the mute check as above.
+        if (GroupHiddenList.isOurs(data, length))
+        {
+            GroupHiddenList.onPacket(group_number, peer_id, data, length);
             return;
         }
 

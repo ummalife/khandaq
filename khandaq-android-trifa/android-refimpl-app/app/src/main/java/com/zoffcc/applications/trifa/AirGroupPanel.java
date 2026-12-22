@@ -78,6 +78,11 @@ final class AirGroupPanel
      * again, whole, off the main thread (GroupMessageListActivity.set_peer_count_header).
      */
     private final GroupPhotos.Listener photoListener = this::onGroupPhotoChanged;
+    /**
+     * KHANDAQ (GRP-31): a change of its member list, hidden or shown, reads the open group again as a change of its
+     * photo does, so that "@" offers what the list says (GroupMentionInputController.showGroup).
+     */
+    private final GroupHiddenList.Listener hiddenListListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
     /** KHANDAQ (PRS-01): hears each read the header shows: the members "@" offers have their online dots from it. */
@@ -154,6 +159,17 @@ final class AirGroupPanel
          */
         @androidx.annotation.Nullable
         ChatBubbleUiHelper.AvatarMeta photo;
+        /**
+         * KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): the group's member list is hidden from us: the list, its
+         * search and the @mentions show the founder, the moderators and you (rules 18, 20 and 21); the numbers stay.
+         */
+        boolean listHidden;
+        /**
+         * The founder and the moderators by their key, upper case, while the list is hidden from us: their role as
+         * toxcore gives it, else as this device stored it last, so that they stay listed while the group is not
+         * connected (main, 22.12.2026). Empty while the list is shown.
+         */
+        java.util.Set<String> managers = java.util.Collections.emptySet();
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
                  final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
@@ -229,12 +245,14 @@ final class AirGroupPanel
         field.addTextChangedListener(fieldWatcher);
         updateCounter();
         GroupPhotos.addListener(photoListener);
+        GroupHiddenList.addListener(hiddenListListener);
     }
 
     /** The activity is going away: nothing of it is told of a group's photo any more. */
     void stop()
     {
         GroupPhotos.removeListener(photoListener);
+        GroupHiddenList.removeListener(hiddenListListener);
     }
 
     private void onGroupPhotoChanged(final String groupId)
@@ -377,6 +395,9 @@ final class AirGroupPanel
         // (PRS-02): and before the members, whose presence shows as the contact behind them has it (AirMemberPresence).
         AirMemberContacts.readNow(groupId);
 
+        // KHANDAQ (GRP-31): whether the list is hidden from us, our role as read above (none for a group we left).
+        final boolean listHidden = GroupHiddenList.hiddenFrom(groupId, selfRole);
+        final java.util.Set<String> managers = new java.util.HashSet<>();
         // KHANDAQ (inbox #105): what GroupMemberCounts, the one rule of every client, counts and lists.
         AirGroupModel.Member self = null;
         final List<AirGroupModel.Member> live = new ArrayList<>();
@@ -398,6 +419,18 @@ final class AirGroupPanel
                                                     ? roleOf(groupId, groupNum, display.pubkey, connected)
                                                     : display.stored_role;
                 final int role = AirGroupModel.shownRole(connected, display.self, heldRole);
+                if (listHidden)
+                {
+                    // KHANDAQ (GRP-31): the role last known, toxcore's, else the one stored here (main, 22.12.2026).
+                    final int lastRole = display.self || (display.listed && connected)
+                                         ? heldRole
+                                         : display.listed ? roleOf(groupId, groupNum, display.pubkey, true)
+                                                          : display.stored_role;
+                    if (GroupPhotoRules.isManager(lastRole))
+                    {
+                        managers.add(display.pubkey.trim().toUpperCase(java.util.Locale.ROOT));
+                    }
+                }
                 // The old member list labels our own row "Name (you)"; the dossier says who you are itself,
                 // and the tile takes its letters from the name, so ours is read without that suffix.
                 final String name = display.self
@@ -444,6 +477,8 @@ final class AirGroupPanel
         final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
         snapshot.waitingInviter = waitingInviter(groupId);
         snapshot.left = HelperGroup.is_group_we_left(groupId);
+        snapshot.listHidden = listHidden;
+        snapshot.managers = managers;
         snapshot.photo = photoOf(groupId);
         return snapshot;
     }

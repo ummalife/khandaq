@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">إخفاء قائمة الأعضاء</string>
+    <string name="air_hidden_list_note">لن يرى الأعضاء في القائمة إلا المؤسس والمشرفين. سيظل الأعضاء الذين يستخدمون إصدارًا أقدم أو تطبيقًا آخر يرون الجميع. قد يرى الأعضاء الجدد القائمة ما دام لا يوجد مؤسس أو مشرف متصل.</string>
+    <string name="air_hidden_list_offline">المجموعة غير متصلة. يمكنك تغيير ذلك عندما تتصل.</string>
+    <string name="air_hidden_list_others">الأعضاء الآخرون مخفيون</string>
+    <string name="air_group_member_key_note_alone">هذا المفتاح خاص بهذه المجموعة فقط ولا يضيفه إلى جهات الاتصال.</string>
+</resources>

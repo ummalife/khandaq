@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s پنهنجو نالو بدلايو</string>
     <string name="group_sys_peer_changed_photo">%1$s گروپ جي تصوير بدلائي</string>
     <string name="group_sys_peer_removed_photo">%1$s گروپ جي تصوير هٽائي</string>
+    <string name="group_sys_peer_hid_list">%1$s ميمبرن جي لسٽ لڪائي</string>
+    <string name="group_sys_peer_showed_list">%1$s ميمبرن جي لسٽ ڏيکاري</string>
     <string name="group_sys_open_member_menu">%1$s جو مينيو کوليو</string>
     <string name="group_sys_peer_number">ميمبر %1$d</string>
     <string name="group_sys_privacy_changed">پرائيويسي بدلي وئي:</string>

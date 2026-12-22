@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Мүчөлөрдүн тизмесин жашыруу</string>
+    <string name="air_hidden_list_note">Мүчөлөр тизмеде негиздөөчү менен модераторлорду гана көрүшөт. Эски версиясы же башка колдонмосу бар мүчөлөр баарын мурдагыдай эле көрүшөт. Онлайнда негиздөөчү да, модератор да жок кезде жаңы мүчөлөр тизмени көрүшү мүмкүн.</string>
+    <string name="air_hidden_list_offline">Топ туташкан эмес. Туташканда муну өзгөртө аласыз.</string>
+    <string name="air_hidden_list_others">Башка мүчөлөр жашырылган</string>
+    <string name="air_group_member_key_note_alone">Бул ачкыч анын ушул топто гана колдонгон ачкычы жана аны контакт катары кошпойт.</string>
+</resources>

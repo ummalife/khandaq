@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">پنهان کردن فهرست اعضا</string>
+    <string name="air_hidden_list_note">اعضا در فهرست فقط بنیان‌گذار و مدیران را خواهند دید. اعضایی که نسخهٔ قدیمی‌تر یا برنامهٔ دیگری دارند همچنان همه را می‌بینند. تا وقتی هیچ بنیان‌گذار یا مدیری آنلاین نباشد، ممکن است اعضای جدید فهرست را ببینند.</string>
+    <string name="air_hidden_list_offline">گروه متصل نیست. وقتی متصل شد می‌توانید این را تغییر دهید.</string>
+    <string name="air_hidden_list_others">بقیهٔ اعضا پنهان هستند</string>
+    <string name="air_group_member_key_note_alone">این کلید فقط در این گروه متعلق به اوست و او را به مخاطبان اضافه نمی‌کند.</string>
+</resources>

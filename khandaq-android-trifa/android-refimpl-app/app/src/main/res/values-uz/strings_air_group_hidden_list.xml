@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">A’zolar ro‘yxatini yashirish</string>
+    <string name="air_hidden_list_note">A’zolar ro‘yxatda faqat asoschi va moderatorlarni ko‘radi. Eski versiya yoki boshqa ilovadan foydalanadigan a’zolar hamon hammani ko‘radi. Onlayn asoschi yoki moderator bo‘lmagan paytda yangi a’zolar ro‘yxatni ko‘rishi mumkin.</string>
+    <string name="air_hidden_list_offline">Guruh ulanmagan. Ulangach, buni o‘zgartirishingiz mumkin.</string>
+    <string name="air_hidden_list_others">Boshqa a’zolar yashirilgan</string>
+    <string name="air_group_member_key_note_alone">Bu kalit unga faqat shu guruhda tegishli va uni kontakt sifatida qo‘shmaydi.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">ممبراں دی لسٹ لکاؤ</string>
+    <string name="air_hidden_list_note">ممبراں نوں لسٹ وچ صرف بانی تے موڈریٹر دسن گے۔ پرانے ورژن یا کسے ہور ایپ والے ممبراں نوں فیر وی سارے دسن گے۔ جدوں تک کوئی بانی یا موڈریٹر آن لائن نہ ہووے، نویں ممبراں نوں لسٹ دس سکدی اے۔</string>
+    <string name="air_hidden_list_offline">گروپ جڑیا نہیں اے۔ جڑن مگروں تسیں ایہنوں بدل سکدے او۔</string>
+    <string name="air_hidden_list_others">باقی ممبر لکے ہوئے نیں</string>
+    <string name="air_group_member_key_note_alone">ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے تے ایہدے نال اوہ رابطہ نہیں بݨدے۔</string>
+</resources>

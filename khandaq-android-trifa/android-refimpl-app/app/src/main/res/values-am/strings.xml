@@ -233,6 +233,8 @@
     <string name="group_sys_peer_renamed">%1$s ስማቸውን ቀይረዋል</string>
     <string name="group_sys_peer_changed_photo">%1$s የቡድኑን ፎቶ ቀይረዋል</string>
     <string name="group_sys_peer_removed_photo">%1$s የቡድኑን ፎቶ አስወግደዋል</string>
+    <string name="group_sys_peer_hid_list">%1$s የአባላትን ዝርዝር ደብቀዋል</string>
+    <string name="group_sys_peer_showed_list">%1$s የአባላትን ዝርዝር እንዲታይ አድርገዋል</string>
     <string name="group_sys_open_member_menu">የ%1$s ምናሌን ክፈት</string>
     <string name="group_sys_peer_number">አባል %1$d</string>
     <string name="group_sys_privacy_changed">ግላዊነት ተቀይሯል፦</string>

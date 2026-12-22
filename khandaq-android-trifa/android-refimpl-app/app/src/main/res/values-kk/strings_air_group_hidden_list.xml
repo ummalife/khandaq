@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Қатысушылар тізімін жасыру</string>
+    <string name="air_hidden_list_note">Қатысушылар тізімде тек құрушы мен модераторларды көреді. Ескі нұсқасы немесе басқа қолданбасы бар қатысушылар бәрібір барлығын көреді. Желіде құрушы да, модератор да болмаған кезде жаңа қатысушылар тізімді көруі мүмкін.</string>
+    <string name="air_hidden_list_offline">Топ қосылмаған. Қосылғанда мұны өзгерте аласыз.</string>
+    <string name="air_hidden_list_others">Басқа қатысушылар жасырылған</string>
+    <string name="air_group_member_key_note_alone">Бұл кілт оған тек осы топта тиесілі және оны контакт ретінде қоспайды.</string>
+</resources>

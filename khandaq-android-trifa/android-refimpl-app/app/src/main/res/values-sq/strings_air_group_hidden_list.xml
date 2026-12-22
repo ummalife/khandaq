@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="air_hidden_list_switch">Fshih listën e anëtarëve</string>
+    <string name="air_hidden_list_note">Anëtarët do të shohin në listë vetëm themeluesin dhe moderatorët. Anëtarët me një version më të vjetër ose me një aplikacion tjetër do të vazhdojnë të shohin të gjithë. Anëtarët e rinj mund ta shohin listën për sa kohë që asnjë themelues ose moderator nuk është në linjë.</string>
+    <string name="air_hidden_list_offline">Grupi nuk është i lidhur. Mund ta ndryshoni këtë kur të lidhet.</string>
+    <string name="air_hidden_list_others">Anëtarët e tjerë janë të fshehur</string>
+    <string name="air_group_member_key_note_alone">Ky çelës i përket personit vetëm në këtë grup dhe me të nuk e shtoni si kontakt.</string>
+</resources>

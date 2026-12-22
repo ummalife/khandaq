@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.res.ColorStateList;
@@ -49,8 +50,6 @@ final class AirSheet
     final BottomSheetDialog dialog;
     /** The sheet's own themed context, for the views put on it. */
     final Context context;
-    /** The screen the sheet stands over; the sheet goes with it ({@link #closeWithScreen}). */
-    private final Activity activity;
     /** The sheet's column: the body up to the first verb, the foot from it on ({@link Frame}). */
     private final Frame frame;
     /** Where {@link #add} puts a view: the body, and the foot from the first verb on ({@link #addToFoot}). */
@@ -61,12 +60,7 @@ final class AirSheet
      * WindowLeaked, and the dialog said isShowing() for good, so UpdateFlow took the update window for open and Check
      * for updates showed nothing until the app started again.
      */
-    private final LifecycleEventObserver closeWithScreen = (source, event) -> {
-        if (event == Lifecycle.Event.ON_DESTROY)
-        {
-            dismiss();
-        }
-    };
+    private final ClosesWithScreen closeWithScreen;
     /** A sheet with fields ({@link #withKeyboard}): it takes the keyboard down as it closes. */
     private boolean fields;
     /** A verb in the danger colour, which cannot be taken back: the focus starts on Cancel (X-8). */
@@ -109,7 +103,6 @@ final class AirSheet
     private AirSheet(final Activity activity, @Nullable final View hero, final CharSequence title,
                      @Nullable final CharSequence words)
     {
-        this.activity = activity;
         centred = hero != null;
         dialog = new BottomSheetDialog(activity, R.style.ThemeOverlay_KQ_Air_Sheet)
         {
@@ -134,16 +127,17 @@ final class AirSheet
             protected void onStart()
             {
                 super.onStart();
-                followScreen(true);
+                closeWithScreen.follow(true);
             }
 
             @Override
             protected void onStop()
             {
-                followScreen(false);
+                closeWithScreen.follow(false);
                 super.onStop();
             }
         };
+        closeWithScreen = new ClosesWithScreen(dialog, activity);
         // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
         ScreenshotGuard.mark(dialog);
         context = dialog.getContext();
@@ -432,21 +426,58 @@ final class AirSheet
         return true;
     }
 
-    /** The screen's lifecycle is followed while the sheet is up: from the dialog's onStart to its onStop. */
-    private void followScreen(final boolean follow)
+    /**
+     * KHANDAQ (task 38): a dialog goes with the screen it stands over. Its dialog follows the screen's lifecycle while
+     * it is up, from the dialog's onStart to its onStop, and the screen's ON_DESTROY dismisses it: a screen made again
+     * left it up, and Android logged WindowLeaked. AirSheet's dialog and AttachSheet's.
+     */
+    static final class ClosesWithScreen implements LifecycleEventObserver
     {
-        if (!(activity instanceof LifecycleOwner))
+        private final Dialog dialog;
+        @Nullable
+        private final Lifecycle lifecycle;
+
+        ClosesWithScreen(final Dialog dialog, @Nullable final Activity screen)
         {
-            return;
+            this.dialog = dialog;
+            lifecycle = (screen instanceof LifecycleOwner) ? ((LifecycleOwner) screen).getLifecycle() : null;
         }
-        final Lifecycle lifecycle = ((LifecycleOwner) activity).getLifecycle();
-        if (follow)
+
+        /** From the dialog's onStart (true) to its onStop (false). */
+        void follow(final boolean follow)
         {
-            lifecycle.addObserver(closeWithScreen);
+            if (lifecycle == null)
+            {
+                return;
+            }
+            if (follow)
+            {
+                lifecycle.addObserver(this);
+            }
+            else
+            {
+                lifecycle.removeObserver(this);
+            }
         }
-        else
+
+        @Override
+        public void onStateChanged(@NonNull final LifecycleOwner source, @NonNull final Lifecycle.Event event)
         {
-            lifecycle.removeObserver(closeWithScreen);
+            if (event != Lifecycle.Event.ON_DESTROY)
+            {
+                return;
+            }
+            try
+            {
+                if (dialog.isShowing())
+                {
+                    dialog.dismiss();
+                }
+            }
+            catch (Exception ignored)
+            {
+                // Its window went with the screen already.
+            }
         }
     }
 

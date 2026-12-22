@@ -291,7 +291,8 @@ public class AppearanceFocusWiringTest
         assertTrue(contract > appearance && contract < settings.indexOf("### Notifications"));
         final String words = settings.substring(contract, settings.indexOf("\n\n", contract));
         for (final String screen : new String[]{"Appearance", "Interface size", "Your colours", "Chat wallpaper",
-                                                "Sound set", "1.5 s", "AppearanceFocusTest"})
+                                                "Sound set", "1.5 s", "AppearanceFocusTest",
+                                                "AppearanceFocusDeviceTest"})
         {
             assertTrue(screen, words.contains(screen));
         }

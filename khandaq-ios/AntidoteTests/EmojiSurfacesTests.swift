@@ -59,17 +59,25 @@ final class EmojiSurfacesTests: CellSnapshotTest {
 
     // MARK: The emoji panel
 
-    /// What the panel shows, as a person scrolls it: every cell's words.
+    /// What the panel shows, as a person goes through its tabs and scrolls each page: every cell's words (22.12.2026:
+    /// the pages of the categories; the recents are EmojiPanelTests').
     private func panelItems(hiding: Bool) throws -> [String] {
         hide(hiding)
         let panel = EmojiKeyboardView(theme: theme)
+        panel.recents = nil
         put(panel, size: CGSize(width: 390, height: 300))
-        let grid = try XCTUnwrap(panel.subviews.compactMap { $0 as? UICollectionView }.first)
-        let count = panel.collectionView(grid, numberOfItemsInSection: 0)
-        return (0..<count).compactMap { item in
-            let cell = panel.collectionView(grid, cellForItemAt: IndexPath(item: item, section: 0))
-            return EmojiSurfacesTests.label(in: cell)?.text
+        var items: [String] = []
+        for category in EmojiCategory.ofTheSet {
+            panel.show(category)
+            let grid = panel.grid(of: category)
+            let count = panel.collectionView(grid, numberOfItemsInSection: 0)
+            XCTAssertGreaterThan(count, 0, category.name)
+            items += (0..<count).compactMap { item in
+                let cell = panel.collectionView(grid, cellForItemAt: IndexPath(item: item, section: 0))
+                return EmojiSurfacesTests.label(in: cell)?.text
+            }
         }
+        return items
     }
 
     private static func label(in view: UIView) -> UILabel? {
@@ -129,8 +137,10 @@ final class EmojiSurfacesTests: CellSnapshotTest {
         let panel = try XCTUnwrap(EmojiSurfacesTests.views(of: EmojiKeyboardView.self, in: host).first, "the panel")
         XCTAssertFalse(panel.emojis.contains("🍺"))
         XCTAssertEqual(panel.emojis.filter { kind($0) != "shown" }, [], "removed or living in the list with the setting on")
-        let grid = try XCTUnwrap(EmojiSurfacesTests.views(of: UICollectionView.self, in: panel).first)
-        let fire = try XCTUnwrap(panel.emojis.firstIndex(of: "🔥"))
+        let page = try XCTUnwrap(EmojiCategory.ofTheSet.first { panel.pages[$0.rawValue].contains("🔥") }, "no 🔥")
+        panel.show(page)
+        let grid = panel.grid(of: page)
+        let fire = try XCTUnwrap(panel.pages[page.rawValue].firstIndex(of: "🔥"))
         grid.delegate?.collectionView?(grid, didSelectItemAt: IndexPath(item: fire, section: 0))
         XCTAssertEqual(picked, ["🔥"])
     }
@@ -235,6 +245,7 @@ final class EmojiSurfacesTests: CellSnapshotTest {
         for (on, name) in [(false, "off"), (true, "on")] {
             hide(on)
             let panel = EmojiKeyboardView(theme: theme)
+            panel.recents = nil
             put(panel, size: CGSize(width: 390, height: 420))
             try shoot(panel, folder: folder, name: "panel-\(name)")
 

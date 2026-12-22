@@ -1343,6 +1343,18 @@
 "air_text_formatting_hide" = "بدون الرموز";
 "air_colored_names_in_groups" = "أسماء ملونة في المجموعات";
 "air_emoji_hidden" = "رمز تعبيري مخفي";
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "الأخيرة";
+"air_emoji_smileys" = "الوجوه المبتسمة والأشخاص";
+"air_emoji_animals" = "الحيوانات والطبيعة";
+"air_emoji_food" = "الطعام والشراب";
+"air_emoji_activities" = "الأنشطة";
+"air_emoji_travel" = "السفر والأماكن";
+"air_emoji_objects" = "الأشياء";
+"air_emoji_symbols" = "الرموز";
+"air_emoji_flags" = "الأعلام";
+"air_emoji_recent_empty" = "لم تستخدم رموزًا تعبيرية بعد.";
+"air_emoji_all" = "جميع الرموز التعبيرية";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "التنبيه بالرسائل الجديدة";
 "air_settings_notification_sound" = "الصوت";

@@ -82,7 +82,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // So does the flick that leaves a conversation (0.2.65).
         let walkRightToLeft = name.contains("ReplySwipeRightToLeft") || name.contains("LeaveAndPinRightToLeft")
             || name.contains("ChooseInTheListAndTheConversationRightToLeft") || name.contains("HeaderButtonsRightToLeft")
-            || name.contains("NewCallRightToLeft")
+            || name.contains("NewCallRightToLeft") || name.contains("EmojiPanelRightToLeft")
         // Arabic picked in the app on a phone in English: the app turns itself, the system's direction stays (iOS 27).
         let pickedArabic = name.contains("ArabicPickedInTheApp")
         // And English picked in the app on a phone in Arabic, the other way round (20.12.2026).
@@ -94,8 +94,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         // The swipe to reply is looked at in the light and the dark theme, chosen in the app: a headless
         // simulator kept every app light whatever appearance it was given.
-        // So are Select in the list and in a conversation (redesign v2, C02 and C03) and New call (C07).
-        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") || name.contains("NewCall") {
+        // So are Select in the list and in a conversation (redesign v2, C02 and C03), New call (C07) and the emoji
+        // panel (C04).
+        if name.contains("ReplySwipe") || name.contains("ChooseInTheList") || name.contains("NewCall")
+            || name.contains("EmojiPanel") {
             app.launchArguments += ["-user-info/theme-preference", name.contains("Dark") ? "dark" : "light"]
         }
         if pickedEnglishOnArabic {
@@ -5119,6 +5121,118 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(list.waitForExistence(timeout: 5), "New call did not open the list again after a drag down")
         app.buttons["air.pick.cancel"].tap()
         XCTAssertTrue(list.waitForNonExistence(timeout: 5), "Cancel did not take the list away")
+        XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
+    }
+
+    // MARK: - The emoji panel (redesign v2, C04)
+
+    /// KHANDAQ (C04, main, 22.12.2026; docs/DESIGN-emoji.md 5): the emoji panel of a conversation, as the Android picker
+    /// has it. The walk checks its tabs (the recents and the eight categories), the recents while there are none and
+    /// their All emoji, two picks from two categories into the field, the recents with the newest first, the backspace,
+    /// a swipe to the next page, and the field's button bringing the keyboard back. Saves the frames to
+    /// $KHANDAQ_UITEST_ARTIFACTS/emoji-<lang>[-dark][-rtl]/.
+    func testEmojiPanelWalkScreens() {
+        walkEmojiPanel(dark: false, rightToLeft: false)
+    }
+
+    /// The same in the dark theme, chosen in the app (setUp).
+    func testEmojiPanelDarkWalkScreens() {
+        walkEmojiPanel(dark: true, rightToLeft: false)
+    }
+
+    /// The same in Arabic with the system's direction forced right to left (setUp).
+    func testEmojiPanelRightToLeftWalkScreens() {
+        walkEmojiPanel(dark: false, rightToLeft: true)
+    }
+
+    private func walkEmojiPanel(dark: Bool, rightToLeft: Bool) {
+        let lang = rightToLeft ? "ar" : (ProcessInfo.processInfo.environment["KHANDAQ_UITEST_LANG"] ?? "en")
+        auditDir = Self.artifactsDir + "emoji-\(lang)" + (dark ? "-dark" : "") + (rightToLeft ? "-rtl" : "") + "/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        guard let people = Self.demoPeople[lang] else {
+            XCTFail("no demo names for \(lang)")
+            return
+        }
+        openAir()
+        XCTAssertTrue(waitForScreen(dark: dark), "the walk is not in the \(dark ? "dark" : "light") theme")
+        XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
+        let field = app.textViews["air.chat.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "no field")
+        field.tap()
+        let smile = app.buttons["air.chat.emoji"]
+        XCTAssertTrue(smile.waitForExistence(timeout: 3), "the field has no emoji button")
+        smile.tap()
+
+        // A profile that never picked an emoji: the panel opens on the first category.
+        func tab(_ name: String) -> XCUIElement {
+            return app.buttons["air.emoji.tab." + name]
+        }
+        func page(_ name: String) -> XCUIElement {
+            return app.collectionViews["air.emoji.page." + name]
+        }
+        func emoji(_ index: Int, of page: XCUIElement) -> XCUIElement {
+            let cell = page.cells.element(boundBy: index)
+            return cell.exists ? cell : page.buttons.element(boundBy: index)
+        }
+        XCTAssertTrue(tab("smileysAndPeople").waitForExistence(timeout: 5), "the emoji panel did not open")
+        for name in ["recent", "smileysAndPeople", "animalsAndNature", "foodAndDrink", "activities", "travelAndPlaces",
+                     "objects", "symbols", "flags"] {
+            XCTAssertTrue(tab(name).exists, "no tab \(name)")
+        }
+        XCTAssertTrue(app.buttons["air.emoji.backspace"].exists, "no backspace")
+        XCTAssertFalse(app.buttons["air.emoji.abc"].exists, "ABC in the panel")
+        XCTAssertTrue(tab("smileysAndPeople").isSelected, "the panel did not open on the first category")
+        auditShot("panel")
+
+        // The recents while there are none, and All emoji back to the first category.
+        tab("recent").tap()
+        let none = app.staticTexts[appString("air_emoji_recent_empty", lang)]
+        XCTAssertTrue(none.waitForExistence(timeout: 3), "the recents say nothing while there are none")
+        auditShot("recents-empty")
+        app.buttons["air.empty.action"].tap()
+        XCTAssertTrue(waitFor(3) { tab("smileysAndPeople").isSelected }, "All emoji did not lead to the first category")
+
+        // One pick from the food and one from the travels: both go into the field.
+        tab("foodAndDrink").tap()
+        let food = emoji(0, of: page("foodAndDrink"))
+        XCTAssertTrue(food.waitForExistence(timeout: 3), "the page of the food is empty")
+        let first = food.label
+        food.tap()
+        tab("travelAndPlaces").tap()
+        let travel = emoji(0, of: page("travelAndPlaces"))
+        XCTAssertTrue(travel.waitForExistence(timeout: 3), "the page of the travels is empty")
+        let second = travel.label
+        travel.tap()
+        let typed = field.value as? String ?? ""
+        XCTAssertTrue(!first.isEmpty && typed.contains(first) && typed.contains(second),
+                      "the field holds \(typed), not \(first) and \(second)")
+        auditShot("picked")
+
+        // The recents, the newest first.
+        tab("recent").tap()
+        let recents = page("recent")
+        XCTAssertTrue(waitFor(3) { emoji(0, of: recents).label == second }, "the newest pick is not first among the recents")
+        XCTAssertEqual(emoji(1, of: recents).label, first)
+        XCTAssertTrue(tab("recent").isSelected)
+        auditShot("recents")
+
+        // The backspace takes the last emoji away.
+        app.buttons["air.emoji.backspace"].tap()
+        XCTAssertTrue(waitFor(3) { !((field.value as? String) ?? "").contains(second) }, "the backspace left the last emoji")
+
+        // A swipe goes to the next page, the first category, and marks its tab: right to left it lies at the left.
+        if rightToLeft {
+            recents.swipeRight()
+        }
+        else {
+            recents.swipeLeft()
+        }
+        XCTAssertTrue(waitFor(3) { tab("smileysAndPeople").isSelected }, "a swipe did not go to the next page")
+        auditShot("swiped")
+
+        // The field's button brings the keyboard back.
+        smile.tap()
+        XCTAssertTrue(waitFor(3) { !tab("recent").exists }, "the panel stayed")
         XCTAssertTrue(app.returnToAir(), "not back on the Air screen")
     }
 

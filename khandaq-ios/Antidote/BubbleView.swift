@@ -2273,8 +2273,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         handler?(emoji)
     }
 
-    /// The height of the full list of emoji: five rows of the panel and the top of the sixth, which says that it scrolls.
-    static let fullListHeight: CGFloat = 248
+    /// The height of the full list of emoji: five rows of the panel and half the sixth, which says that it scrolls, over
+    /// the row of its tabs (22.12.2026; as Android's AirReactionList).
+    static let fullListHeight = EmojiKeyboardView.height(rows: 5.5)
     /// The widest the list goes (a tablet, a phone on its side): about the bar of the seven quick reactions.
     static let fullListMaxWidth: CGFloat = 400
 

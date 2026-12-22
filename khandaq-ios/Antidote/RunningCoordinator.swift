@@ -35,6 +35,8 @@ class RunningCoordinator {
         self.toxManager = toxManager
         // KHANDAQ (task 19 B): the marks of the chat list read from the profile once, for the list and the chats.
         _ = ChatBadgeBook.of(toxManager.objects)
+        // KHANDAQ (C04, 22.12.2026): the emoji panels keep the recents of this profile, in its own database.
+        EmojiRecents.open(toxManager.objects)
         self.pinAuthorizationCoordinator = PinAuthorizationCoordinator(submanagerObjects: toxManager.objects,
                                                                        lockOnStartup: !skipAuthorizationChallenge)
 

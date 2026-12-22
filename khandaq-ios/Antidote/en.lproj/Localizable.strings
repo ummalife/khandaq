@@ -1364,6 +1364,18 @@
 "air_text_formatting_hide" = "Hide the marks";
 "air_colored_names_in_groups" = "Colored names in groups";
 "air_emoji_hidden" = "Emoji hidden";
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Recent";
+"air_emoji_smileys" = "Smileys and people";
+"air_emoji_animals" = "Animals and nature";
+"air_emoji_food" = "Food and drink";
+"air_emoji_activities" = "Activities";
+"air_emoji_travel" = "Travel and places";
+"air_emoji_objects" = "Objects";
+"air_emoji_symbols" = "Symbols";
+"air_emoji_flags" = "Flags";
+"air_emoji_recent_empty" = "You have not used emoji yet.";
+"air_emoji_all" = "All emoji";
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Notify about new messages";
 "air_settings_notification_sound" = "Sound";

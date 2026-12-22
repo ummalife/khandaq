@@ -311,6 +311,8 @@
 		1173F07B1BC5D9DA00B88B7B /* dark-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */; };
 		11770D6A1CBC120C00D34D6E /* FriendSelectController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11770D691CBC120C00D34D6E /* FriendSelectController.swift */; };
 		KQOPENEDFILE000000000001 /* OpenedFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOPENEDFILE000000000002 /* OpenedFile.swift */; };
+		KQEMOJIPANEL000000000001 /* EmojiPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEMOJIPANEL000000000002 /* EmojiPanel.swift */; };
+		KQEMOJIPANEL000000000005 /* EmojiSetTables.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEMOJIPANEL000000000006 /* EmojiSetTables.swift */; };
 		11770D771CBC1C7A00D34D6E /* UIAlertControllerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11770D761CBC1C7A00D34D6E /* UIAlertControllerExtension.swift */; };
 		11771E2C1CA5C3F200EC259E /* AutomationCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11771E2B1CA5C3F200EC259E /* AutomationCoordinator.swift */; };
 		11771E361CA5C6E900EC259E /* Reach.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11771E351CA5C6E900EC259E /* Reach.swift */; };
@@ -590,6 +592,8 @@
 		KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */; };
 		KQPICKPEOPLE000000000001 /* FriendSelectControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */; };
 		KQOPENEDFILE000000000003 /* OpenedFileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOPENEDFILE000000000004 /* OpenedFileTests.swift */; };
+		KQEMOJIPANEL000000000003 /* EmojiPanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEMOJIPANEL000000000004 /* EmojiPanelTests.swift */; };
+		KQEMOJIPANEL000000000007 /* EmojiPanelSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEMOJIPANEL000000000008 /* EmojiPanelSnapshotTest.swift */; };
 		KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000006 /* AttachSheetTests.swift */; };
 		KQCX00000000000000000007 /* AttachSheetSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */; };
 		KQGPUI000000000000000005 /* GroupPhotoDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */; };
@@ -1220,6 +1224,8 @@
 		1173F0791BC5D9DA00B88B7B /* dark-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "dark-theme.yaml"; sourceTree = "<group>"; };
 		11770D691CBC120C00D34D6E /* FriendSelectController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FriendSelectController.swift; sourceTree = "<group>"; };
 		KQOPENEDFILE000000000002 /* OpenedFile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenedFile.swift; sourceTree = "<group>"; };
+		KQEMOJIPANEL000000000002 /* EmojiPanel.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EmojiPanel.swift; sourceTree = "<group>"; };
+		KQEMOJIPANEL000000000006 /* EmojiSetTables.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EmojiSetTables.swift; sourceTree = "<group>"; };
 		11770D761CBC1C7A00D34D6E /* UIAlertControllerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UIAlertControllerExtension.swift; sourceTree = "<group>"; };
 		11771E2B1CA5C3F200EC259E /* AutomationCoordinator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutomationCoordinator.swift; sourceTree = "<group>"; };
 		11771E351CA5C6E900EC259E /* Reach.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Reach.swift; sourceTree = "<group>"; };
@@ -1499,6 +1505,8 @@
 		KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPickRowsSnapshotTest.swift; sourceTree = "<group>"; };
 		KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FriendSelectControllerTests.swift; sourceTree = "<group>"; };
 		KQOPENEDFILE000000000004 /* OpenedFileTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OpenedFileTests.swift; sourceTree = "<group>"; };
+		KQEMOJIPANEL000000000004 /* EmojiPanelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EmojiPanelTests.swift; sourceTree = "<group>"; };
+		KQEMOJIPANEL000000000008 /* EmojiPanelSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EmojiPanelSnapshotTest.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000006 /* AttachSheetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttachSheetTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttachSheetSnapshotTest.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoDossierSnapshotTest.swift; sourceTree = "<group>"; };
@@ -1958,6 +1966,8 @@
 				KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */,
 				KQPICKPEOPLE000000000002 /* FriendSelectControllerTests.swift */,
 				KQOPENEDFILE000000000004 /* OpenedFileTests.swift */,
+				KQEMOJIPANEL000000000004 /* EmojiPanelTests.swift */,
+				KQEMOJIPANEL000000000008 /* EmojiPanelSnapshotTest.swift */,
 				KQCX00000000000000000006 /* AttachSheetTests.swift */,
 				KQCX00000000000000000008 /* AttachSheetSnapshotTest.swift */,
 				KQGPUI000000000000000006 /* GroupPhotoDossierSnapshotTest.swift */,
@@ -2564,6 +2574,8 @@
 				B2BAIR030611000000000004 /* AirListDataSource.swift */,
 				B2BAIR030611000000000005 /* ChatListContent.swift */,
 				E27SHO010612000000000027 /* EmojiShown.swift */,
+				KQEMOJIPANEL000000000002 /* EmojiPanel.swift */,
+				KQEMOJIPANEL000000000006 /* EmojiSetTables.swift */,
 				B2BAIR031111000000000001 /* AirConversationModel.swift */,
 				B2BABS010212000000000001 /* AirAbsence.swift */,
 				KQUPD00000000000000F0001 /* UpdatePolicy.swift */,
@@ -3411,6 +3423,8 @@
 				B2BAIR040611000000000004 /* AirListDataSource.swift in Sources */,
 				B2BAIR040611000000000005 /* ChatListContent.swift in Sources */,
 				E27SHO020612000000000027 /* EmojiShown.swift in Sources */,
+				KQEMOJIPANEL000000000001 /* EmojiPanel.swift in Sources */,
+				KQEMOJIPANEL000000000005 /* EmojiSetTables.swift in Sources */,
 				B2BAIR041111000000000001 /* AirConversationModel.swift in Sources */,
 				B2BABS020212000000000001 /* AirAbsence.swift in Sources */,
 				KQUPD00000000000000B0001 /* UpdatePolicy.swift in Sources */,
@@ -3956,6 +3970,8 @@
 				KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */,
 				KQPICKPEOPLE000000000001 /* FriendSelectControllerTests.swift in Sources */,
 				KQOPENEDFILE000000000003 /* OpenedFileTests.swift in Sources */,
+				KQEMOJIPANEL000000000003 /* EmojiPanelTests.swift in Sources */,
+				KQEMOJIPANEL000000000007 /* EmojiPanelSnapshotTest.swift in Sources */,
 				KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */,
 				KQCX00000000000000000007 /* AttachSheetSnapshotTest.swift in Sources */,
 				KQGPUI000000000000000005 /* GroupPhotoDossierSnapshotTest.swift in Sources */,

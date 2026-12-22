@@ -1193,8 +1193,19 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   frame and no ring while it has the focus and the emoji button inside at its end (the smile, the keyboard
   while the emoji panel is open; "Emoji" for VoiceOver), five lines at most, and the microphone or Send
   in `on-accent` on the round 44 plate of `accent` at the end (the locked recording's Send too), 4 apart,
-  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood. Before
-  it, a framed field with the paperclip inside and the ink send button. Buttons are as tall as one line
+  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood.
+  The emoji panel (C04, 22.12.2026, as the Android picker; docs/DESIGN-emoji.md 5.1) is the field's input
+  view on `bg`: the emoji over the row of its tabs on `sunken` (52), the recents and the eight categories of
+  the Android picker's set and the backspace at their end, each 44 high and sharing the row 10 in from the
+  sides, as the system's emoji keyboard does; their glyphs are the kit's clock, hand, leaf, apple and tent,
+  and the set's weight, box, heart and globe (the kit has no ball, lamp or flag), in `ink-2`, the
+  tab of the page shown in `accent` on `selected` (the kit's `.mm-current`, at the iOS button radius 14).
+  A tab or a swipe sideways goes to a page, which scrolls down: the emoji at the kit's 26 points in cells
+  44 apart, as many across as the width takes (8 on a phone). It opens on the recents, or on the first
+  category while there are none; the recents' page while there are none is the kit's empty state ("You
+  have not used emoji yet.", All emoji) without its badge. No ABC: the smile of the field, the keyboard
+  while the panel is open, brings the system's keyboard back. Before it, a framed field with the
+  paperclip inside and the ink send button. Buttons are as tall as one line
   (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
   the person's presence, which the line under the name says (task 19A): only what our own node does
   to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
@@ -1376,7 +1387,8 @@ what differs from iOS, or is particular to Android, is listed here.
   Bubbles). A tap anywhere but on the reactions and the card closes it, the room beside the card under
   the wider reactions too (inbox #135). On iOS the button at the end of the reactions opens every emoji the
   rules offer: the list takes the place of the reactions and the card, under the message, over the same dim, and a
-  pick is the reaction and closes it all (B2, 12.12.2026); Android the same since MSG-07 (12.12.2026: its picker's
+  pick is the reaction and closes it all (B2, 12.12.2026; since 22.12.2026 the emoji panel with its tabs, without
+  the backspace, five and a half rows over them, and a pick there adds nothing to the recents); Android the same since MSG-07 (12.12.2026: its picker's
   panel, without the backspace, AirReactionList); the desktop the same since MSG-07 (12.12.2026: a chevron on a
   sunken round, the list eight across and five and a half rows high, the arrows moving in it). The press gives the
   system's own haptic. Message Info

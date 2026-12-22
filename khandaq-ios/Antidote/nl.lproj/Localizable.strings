@@ -2419,6 +2419,29 @@
 
 "air_emoji_hidden" = "Emoji verborgen";
 
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "Recent gebruikt";
+
+"air_emoji_smileys" = "Smileys en mensen";
+
+"air_emoji_animals" = "Dieren en natuur";
+
+"air_emoji_food" = "Eten en drinken";
+
+"air_emoji_activities" = "Activiteiten";
+
+"air_emoji_travel" = "Reizen en plaatsen";
+
+"air_emoji_objects" = "Voorwerpen";
+
+"air_emoji_symbols" = "Symbolen";
+
+"air_emoji_flags" = "Vlaggen";
+
+"air_emoji_recent_empty" = "Je hebt nog geen emoji gebruikt.";
+
+"air_emoji_all" = "Alle emoji";
+
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "Meldingen bij nieuwe berichten";
 

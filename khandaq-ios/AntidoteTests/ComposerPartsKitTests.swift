@@ -313,24 +313,42 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertFalse(emoji.isHidden, "the emoji button did not come back after the recording")
     }
 
-    /// KHANDAQ (redesign v2, C04, mockup emoji): the panel on bg, its bar on sunken, ABC and backspace in ink-2, each a
-    /// target of 44; a reaction's list keeps no bar.
+    /// KHANDAQ (redesign v2, C04, mockup emoji; 22.12.2026 the tabs, docs/DESIGN-emoji.md 5): the panel on bg, its row
+    /// of tabs on sunken: the recents, the eight categories and the backspace in ink-2, the tab of the page shown in
+    /// accent on the selected ground, each 44 high, sharing the row between the kit's insets of 10 as the system's
+    /// emoji keyboard does; no ABC, which the field's own button does. A reaction's list keeps the tabs, not the
+    /// backspace.
     func testTheEmojiPanelTakesTheKitsColours() throws {
         let panel = EmojiKeyboardView(theme: try defaultTheme())
+        panel.recents = nil
         panel.frame = CGRect(x: 0, y: 0, width: 390, height: 260)
         panel.layoutIfNeeded()
         XCTAssertTrue(same(panel.backgroundColor, KQColor.bg), "the panel is not on bg")
         let bar = try XCTUnwrap(find("air.emoji.bar", in: panel), "no bar")
         XCTAssertTrue(same(bar.backgroundColor, KQColor.sunken), "the bar is not on sunken")
-        for identifier in ["air.emoji.abc", "air.emoji.backspace"] {
-            let button = try XCTUnwrap(find(identifier, in: panel) as? UIButton, identifier)
-            XCTAssertTrue(same(button.tintColor, KQColor.ink2), identifier)
-            XCTAssertGreaterThanOrEqual(button.bounds.width, KQSize.targetIos - 0.5, identifier)
+        XCTAssertEqual(bar.bounds.height, KQSize.tabsIos, accuracy: 0.5)
+        XCTAssertNil(find("air.emoji.abc", in: panel), "ABC in the panel")
+        let identifiers = EmojiCategory.allCases.map { "air.emoji.tab." + $0.name } + ["air.emoji.backspace"]
+        var frames: [CGRect] = []
+        for identifier in identifiers {
+            let button = try XCTUnwrap(find(identifier, in: panel) as? UIControl, identifier)
+            let glyph = try XCTUnwrap(allViews(UIImageView.self, in: button).first, identifier)
+            let shown = identifier == "air.emoji.tab." + panel.current.name
+            XCTAssertTrue(same(glyph.tintColor, shown ? KQColor.accent : KQColor.ink2), identifier)
+            XCTAssertTrue(same(button.backgroundColor ?? .clear, shown ? KQColor.selected : .clear), identifier)
             XCTAssertEqual(button.bounds.height, KQSize.targetIos, accuracy: 0.5, identifier)
+            frames.append(button.convert(button.bounds, to: panel))
         }
+        XCTAssertEqual(Set(frames.map { ($0.width * 100).rounded() }).count, 1, "the tabs are not of one width")
+        XCTAssertEqual(frames.first?.minX ?? 0, 10, accuracy: 0.5)
+        XCTAssertEqual(frames.last?.maxX ?? 0, 380, accuracy: 0.5)
 
         let reaction = EmojiKeyboardView(theme: try defaultTheme(), forReaction: true)
-        XCTAssertTrue(try XCTUnwrap(find("air.emoji.bar", in: reaction), "no bar").isHidden, "a reaction's list has a bar")
+        reaction.frame = CGRect(x: 0, y: 0, width: 390, height: ChatReactionPopup.fullListHeight)
+        reaction.layoutIfNeeded()
+        XCTAssertFalse(try XCTUnwrap(find("air.emoji.bar", in: reaction), "no bar").isHidden, "a reaction's list has no tabs")
+        XCTAssertNotNil(find("air.emoji.tab.recent", in: reaction))
+        XCTAssertNil(find("air.emoji.backspace", in: reaction), "a reaction's list has a backspace")
     }
 
     /// The composer as tall as it asks at the foot of its screen: the 64 points of composer() are less than the row,

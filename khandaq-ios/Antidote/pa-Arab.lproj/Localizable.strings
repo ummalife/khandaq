@@ -2419,6 +2419,29 @@
 
 "air_emoji_hidden" = "ایموجی لکایا گیا";
 
+/* KHANDAQ (C04, 22.12.2026): the tabs of the emoji panel, and its recents while there are none. */
+"air_emoji_recent" = "حالیہ";
+
+"air_emoji_smileys" = "مسکاناں تے لوک";
+
+"air_emoji_animals" = "جانور تے قدرت";
+
+"air_emoji_food" = "کھانا تے پینا";
+
+"air_emoji_activities" = "سرگرمیاں";
+
+"air_emoji_travel" = "سفر تے تھاواں";
+
+"air_emoji_objects" = "چیزاں";
+
+"air_emoji_symbols" = "نشان";
+
+"air_emoji_flags" = "جھنڈے";
+
+"air_emoji_recent_empty" = "تسیں ہلے تک کوئی ایموجی نہیں ورتیا۔";
+
+"air_emoji_all" = "سارے ایموجی";
+
 /* KHANDAQ (task 19C, NOT-05): Settings, Notifications: the rows that show the system state. */
 "air_settings_notify" = "نویں سنیہیاں دی اطلاع دیو";
 

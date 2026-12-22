@@ -27,7 +27,6 @@ import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.util.Log;
-import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
@@ -269,47 +268,40 @@ public class MessageListHolder_file_outgoing_state_resume extends RecyclerView.V
         {
             ft_preview_image.setImageDrawable(null); // KHANDAQ (redesign, stage 3b): the still plate, no spinner
 
-            ft_preview_image.setOnTouchListener(new View.OnTouchListener()
-            {
-                @Override
-                public boolean onTouch(View v, MotionEvent event)
+            // KHANDAQ (accessibility A-02, docs/MEDIA-BOX.md section 7): a tap opens it, by every way in; a long press
+            // selects its message, as on every other picture. It opened on any lifted finger, a long press too.
+            final Runnable open = () -> {
+                final Context at = ft_preview_image.getContext();
+                try
                 {
-                    if (event.getAction() == MotionEvent.ACTION_UP)
+                    if (message.storage_frame_work)
                     {
-                        try
-                        {
-                            if (message.storage_frame_work)
-                            {
-                                Uri uri = Uri.parse(message.filename_fullpath);
-                                DocumentFile documentFile = DocumentFile.fromSingleUri(context, uri);
-                                String fileName = documentFile.getName();
+                        Uri uri = Uri.parse(message.filename_fullpath);
+                        DocumentFile documentFile = DocumentFile.fromSingleUri(context, uri);
+                        String fileName = documentFile.getName();
 
-                                Intent intent = new Intent(v.getContext(), ImageviewerActivity_SD.class);
-                                intent.putExtra("image_filename", uri.toString());
-                                intent.putExtra("storage_frame_work", "1");
-                                ChatMediaHelper.putMessage(intent, message.id, false);
-                                v.getContext().startActivity(intent);
-                            }
-                            else
-                            {
-                                Intent intent = new Intent(v.getContext(), ImageviewerActivity_SD.class);
-                                intent.putExtra("image_filename", message.filename_fullpath);
-                                ChatMediaHelper.putMessage(intent, message.id, false);
-                                v.getContext().startActivity(intent);
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            e.printStackTrace();
-                            Log.i(TAG, "open_attachment_intent:EE:" + e.getMessage());
-                        }
+                        Intent intent = new Intent(at, ImageviewerActivity_SD.class);
+                        intent.putExtra("image_filename", uri.toString());
+                        intent.putExtra("storage_frame_work", "1");
+                        ChatMediaHelper.putMessage(intent, message.id, false);
+                        at.startActivity(intent);
                     }
                     else
                     {
+                        Intent intent = new Intent(at, ImageviewerActivity_SD.class);
+                        intent.putExtra("image_filename", message.filename_fullpath);
+                        ChatMediaHelper.putMessage(intent, message.id, false);
+                        at.startActivity(intent);
                     }
-                    return true;
                 }
-            });
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                    Log.i(TAG, "open_attachment_intent:EE:" + e.getMessage());
+                }
+            };
+            MediaTap.set(ft_preview_image, ChatMediaHelper.gestureMediaOpenTouchListener(context, open,
+                    itemView.findViewById(R.id.layout_message_container)), context.getString(R.string.media_label_photo));
 
             if (message.storage_frame_work)
             {

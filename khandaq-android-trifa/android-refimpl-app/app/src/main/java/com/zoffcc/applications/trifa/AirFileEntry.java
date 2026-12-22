@@ -1890,6 +1890,12 @@ final class AirFileEntry
         final View.OnClickListener first = e.accept != null ? e.accept : e.retry != null ? e.retry : asksAlone(e);
         preview.setOnClickListener(first);
         preview.setClickable(first != null);
+        // KHANDAQ (accessibility A-02, docs/MEDIA-BOX.md section 7, rule 4): said by its kind, as once it is here;
+        // TalkBack read it as a button with no name.
+        preview.setContentDescription(context.getString(e.before == LargeFileRules.TheirFileKind.VIDEO
+                                                        ? R.string.media_label_video : R.string.media_label_photo));
+        // Its focus shows as on a picture that is here (rule 5).
+        MediaTap.ring(preview);
         preview.setVisibility(View.VISIBLE);
     }
 

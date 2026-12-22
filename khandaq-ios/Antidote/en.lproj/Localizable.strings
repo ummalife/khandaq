@@ -787,7 +787,6 @@
 "air_filter_requests" = "Requests";
 "air_filter_transit" = "In transit";
 "air_section_live" = "Online now";
-"air_section_away" = "Offline";
 "air_section_saved" = "Just for you";
 "air_section_messages" = "Messages";
 "air_request_tag" = "Incoming request";

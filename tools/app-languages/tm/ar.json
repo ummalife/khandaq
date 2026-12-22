@@ -210,7 +210,6 @@
   "ios:Localizable:air_network_internet_no": "غير متوفر",
   "ios:Localizable:air_network_link_relay": "عبر خادم وسيط",
   "ios:Localizable:air_notify_level_normal": "عادية",
-  "ios:Localizable:air_section_away": "غير متصلين",
   "ios:Localizable:air_settings_system_off": "متوقف",
   "ios:Localizable:air_settings_system_on": "مُفعّل",
   "ios:Localizable:air_system_line_open_member_format": "فتح القائمة: {1}",

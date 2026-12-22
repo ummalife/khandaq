@@ -30,6 +30,8 @@ class AirListModelTests: XCTestCase {
 
     // MARK: - Sections and order
 
+    /// KHANDAQ (PRS-03, O5, 22.12.2026; docs/DESIGN-online-badge.md section 4): All stands by the last activity alone,
+    /// with no section by presence: who is online shows by the dot and the filter Online.
     func testSectionsStandInTheirOrderAndRowsSortByActivity() {
         let entries = [
             entry("away-old", reach: .away(secondsAgo: 7200), activity: 10),
@@ -46,11 +48,11 @@ class AirListModelTests: XCTestCase {
         let snapshot = AirListBuilder.build(entries: entries, requests: requests, filter: .all, query: "")
 
         // KHANDAQ (wave 1, 30.11.2026): Saved Messages is pinned at the top, above the requests.
-        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .chats])
         XCTAssertEqual(ids(snapshot, .pinned), ["saved"])
         XCTAssertEqual(ids(snapshot, .requests), ["newer", "older"])
-        XCTAssertEqual(ids(snapshot, .live), ["live-new", "relay", "group-live"])
-        XCTAssertEqual(ids(snapshot, .away), ["group-empty", "linking", "away-old", "pending"])
+        XCTAssertEqual(ids(snapshot, .chats),
+                       ["live-new", "relay", "group-live", "group-empty", "linking", "away-old", "pending"])
         XCTAssertNil(snapshot.emptyState)
         XCTAssertEqual(snapshot.itemCount, 10)
     }
@@ -86,10 +88,10 @@ class AirListModelTests: XCTestCase {
         XCTAssertEqual(AirRowCell.reachText(AirReach.group(online: 3).known(ownNode: .direct)), "3 online")
     }
 
-    /// The list while our own node is not online: no sections by presence. Every conversation not pinned stands in one
-    /// section, Chats, in the usual order (the newest first); the pinned, the requests and Saved Messages unpinned keep
-    /// their places. The sections by presence come back at once with our node.
-    func testTheListIsOneSectionOfChatsWhileOurOwnNodeIsNotOnline() {
+    /// The list whatever our own node: every conversation not pinned stands in one section, Chats, in the usual order
+    /// (the newest first); the pinned, the requests and Saved Messages unpinned keep their places. KHANDAQ (PRS-03, O5,
+    /// 22.12.2026): our node coming online changes no section, where Online now and Offline came then.
+    func testTheListHasTheSameSectionsWhateverOurOwnNode() {
         var pinnedPerson = entry("pinned", reach: .direct, activity: 400)
         pinnedPerson.pinOrder = 1
         let entries = [
@@ -124,13 +126,16 @@ class AirListModelTests: XCTestCase {
         let stale = AirListBuilder.build(entries: entries, requests: [], filter: .all, query: "", ownNode: .offline)
         XCTAssertEqual(kinds(stale), [.pinned, .chats, .saved])
 
-        let back = AirListBuilder.build(entries: entries, requests: requests, filter: .all, query: "", ownNode: .direct)
-        XCTAssertEqual(kinds(back), [.pinned, .requests, .live, .away, .saved])
-        XCTAssertEqual(ids(back, .live), ["live-new", "relay", "group-live"])
+        for own in [AirNetworkState.direct, .relay] {
+            let back = AirListBuilder.build(entries: entries, requests: requests, filter: .all, query: "", ownNode: own)
+            XCTAssertEqual(kinds(back), [.pinned, .requests, .chats, .saved], "\(own)")
+            XCTAssertEqual(ids(back, .chats),
+                           ["live-new", "relay", "group-live", "group-empty", "linking", "away-old", "pending"], "\(own)")
+        }
 
         XCTAssertTrue(AirSectionKind.chats.hasHeading)
         XCTAssertEqual(AirSectionHeaderView.name(of: .chats), "chats")
-        XCTAssertEqual(AirSectionKind.order, [.pinned, .requests, .live, .away, .chats, .saved, .messages])
+        XCTAssertEqual(AirSectionKind.order, [.pinned, .requests, .live, .chats, .saved, .messages])
     }
 
     func testContactsWithoutAConversationComeLastByName() {
@@ -143,7 +148,7 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [], filter: .all, query: "")
 
-        XCTAssertEqual(ids(snapshot, .away), ["chat", "k1", "k3", "k2"])
+        XCTAssertEqual(ids(snapshot, .chats), ["chat", "k1", "k3", "k2"])
     }
 
     func testSnapshotLookupsOutsideTheListReturnNothing() {
@@ -162,8 +167,8 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [request("r", date: 1)], filter: .requests, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.requests, .away])
-        XCTAssertEqual(ids(snapshot, .away), ["pending"])
+        XCTAssertEqual(kinds(snapshot), [.requests, .chats])
+        XCTAssertEqual(ids(snapshot, .chats), ["pending"])
         XCTAssertNil(snapshot.emptyState)
     }
 
@@ -172,8 +177,8 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [request("r", date: 1)], filter: .transit, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.away])
-        XCTAssertEqual(ids(snapshot, .away), ["waiting"])
+        XCTAssertEqual(kinds(snapshot), [.chats])
+        XCTAssertEqual(ids(snapshot, .chats), ["waiting"])
         XCTAssertNil(snapshot.emptyState)
     }
 
@@ -243,9 +248,9 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [], filter: .favorites, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.pinned, .live])
+        XCTAssertEqual(kinds(snapshot), [.pinned, .chats])
         XCTAssertEqual(ids(snapshot, .pinned), ["saved"])
-        XCTAssertEqual(ids(snapshot, .live), ["star"])
+        XCTAssertEqual(ids(snapshot, .chats), ["star"])
         XCTAssertNil(snapshot.emptyState)
     }
 
@@ -261,12 +266,12 @@ class AirListModelTests: XCTestCase {
                       entry("away", activity: 50), saved()]
 
         let all = AirListBuilder.build(entries: others + [community], requests: [request("r", date: 1)], filter: .all, query: "")
-        XCTAssertEqual(kinds(all), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(kinds(all), [.pinned, .requests, .chats])
         XCTAssertEqual(ids(all, .pinned), ["saved", "community"])
-        XCTAssertEqual(ids(all, .live), ["live-new", "group"])
+        XCTAssertEqual(ids(all, .chats), ["live-new", "group", "away"])
         XCTAssertFalse(AirSectionKind.pinned.hasHeading)
         let online = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 40), activity: 1, pinned: true)
-        XCTAssertEqual(kinds(AirListBuilder.build(entries: others + [online], requests: [], filter: .all, query: "")), [.pinned, .live, .away])
+        XCTAssertEqual(kinds(AirListBuilder.build(entries: others + [online], requests: [], filter: .all, query: "")), [.pinned, .chats])
 
         // The favorites keep it when it is starred, as any conversation, and then it is first after Saved Messages.
         let unstarred = AirListBuilder.build(entries: others + [community], requests: [], filter: .favorites, query: "")
@@ -275,20 +280,20 @@ class AirListModelTests: XCTestCase {
         let starred = entry("community", title: "Khandaq Community", kind: .group, reach: .group(online: 0), activity: 1, favorite: true, pinned: true)
         let favorites = AirListBuilder.build(entries: others + [entry("star", reach: .direct, activity: 9, favorite: true), starred],
                                              requests: [], filter: .favorites, query: "")
-        XCTAssertEqual(kinds(favorites), [.pinned, .live])
+        XCTAssertEqual(kinds(favorites), [.pinned, .chats])
         XCTAssertEqual(ids(favorites, .pinned), ["saved", "community"])
-        XCTAssertEqual(ids(favorites, .live), ["star"])
+        XCTAssertEqual(ids(favorites, .chats), ["star"])
 
         // A search finds it by the name it shows, and it is first among what was found.
         let found = AirListBuilder.build(entries: others + [community, entry("kh", title: "Khalid", reach: .direct, activity: 400)],
                                          requests: [], filter: .all, query: "kh")
-        XCTAssertEqual(kinds(found), [.pinned, .live])
+        XCTAssertEqual(kinds(found), [.pinned, .chats])
         XCTAssertEqual(ids(found, .pinned), ["community"])
         XCTAssertEqual(AirListBuilder.build(entries: others + [community], requests: [], filter: .all, query: "official").emptyState, .noMatch)
 
         // Left: its chat is gone, and the list is as it was without it.
         let left = AirListBuilder.build(entries: others, requests: [request("r", date: 1)], filter: .all, query: "")
-        XCTAssertEqual(kinds(left), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(kinds(left), [.pinned, .requests, .chats])
         XCTAssertEqual(ids(left, .pinned), ["saved"])
     }
 
@@ -323,10 +328,9 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: entries, requests: [request("r", date: 1)], filter: .all, query: "")
 
-        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .live, .away])
+        XCTAssertEqual(kinds(snapshot), [.pinned, .requests, .chats])
         XCTAssertEqual(ids(snapshot, .pinned), ["saved", "pinned-last", "pinned-first", "community"])
-        XCTAssertEqual(ids(snapshot, .live), ["live"])
-        XCTAssertEqual(ids(snapshot, .away), ["away"])
+        XCTAssertEqual(ids(snapshot, .chats), ["live", "away"])
         XCTAssertEqual(Array(AirSectionKind.order.prefix(2)), [.pinned, .requests])
         XCTAssertFalse(AirSectionKind.pinned.hasHeading)
     }
@@ -339,13 +343,13 @@ class AirListModelTests: XCTestCase {
         let others = [entry("live", reach: .direct, activity: 3), entry("away", activity: 2), pinnedChat]
 
         let unpinned = AirListBuilder.build(entries: others + [saved(pinned: false)], requests: [], filter: .all, query: "")
-        XCTAssertEqual(kinds(unpinned), [.pinned, .live, .away, .saved])
+        XCTAssertEqual(kinds(unpinned), [.pinned, .chats, .saved])
         XCTAssertEqual(ids(unpinned, .pinned), ["pinned"])
         XCTAssertEqual(ids(unpinned, .saved), ["saved"])
         XCTAssertTrue(AirSectionKind.saved.hasHeading)
 
         let pinned = AirListBuilder.build(entries: others + [saved()], requests: [], filter: .all, query: "")
-        XCTAssertEqual(kinds(pinned), [.pinned, .live, .away])
+        XCTAssertEqual(kinds(pinned), [.pinned, .chats])
         XCTAssertEqual(ids(pinned, .pinned), ["saved", "pinned"])
 
         for (old, new) in [(unpinned, pinned), (pinned, unpinned)] {
@@ -383,8 +387,8 @@ class AirListModelTests: XCTestCase {
                                             filter: .all,
                                             query: "  zoe ")
 
-        XCTAssertEqual(kinds(snapshot), [.live, .messages])
-        XCTAssertEqual(ids(snapshot, .live), ["a"])
+        XCTAssertEqual(kinds(snapshot), [.chats, .messages])
+        XCTAssertEqual(ids(snapshot, .chats), ["a"])
         XCTAssertEqual(ids(snapshot, .messages), ["m1"])
         XCTAssertNil(snapshot.emptyState)
     }
@@ -394,7 +398,7 @@ class AirListModelTests: XCTestCase {
 
         let snapshot = AirListBuilder.build(entries: [entry("b", title: "Bob")], requests: [], messageHits: [hit], filter: .all, query: " ")
 
-        XCTAssertEqual(kinds(snapshot), [.away])
+        XCTAssertEqual(kinds(snapshot), [.chats])
     }
 
     // MARK: - Counts and empty states
@@ -436,19 +440,107 @@ class AirListModelTests: XCTestCase {
 
     // MARK: - Batch updates
 
-    func testAPersonComingOnlineIsTheOneRowThatMoves() {
+    /// KHANDAQ (PRS-03, O5, the owner's task 36): a person coming online moves no row; until 22.12.2026 the row slid into
+    /// Online now. The rows stand where they stood, so the list takes the new dot in place (AirListDiff.sameRows).
+    func testAPersonComingOnlineMovesNoRow() {
         let before = [entry("a", reach: .direct, activity: 30), entry("b", activity: 20), entry("c", activity: 10)]
         let after = [entry("a", reach: .direct, activity: 30), entry("b", activity: 20), entry("c", reach: .direct, activity: 10)]
         let old = AirListBuilder.build(entries: before, requests: [], filter: .all, query: "")
         let new = AirListBuilder.build(entries: after, requests: [], filter: .all, query: "")
 
-        let changes = AirListDiff.changes(from: old, to: new)
+        XCTAssertEqual(AirListDiff.changes(from: old, to: new)?.isEmpty, true)
+        XCTAssertTrue(AirListDiff.sameRows(old, new))
+        XCTAssertNotEqual(old, new, "the row of c says she is online")
+    }
 
-        XCTAssertEqual(changes?.movedRows, [AirRowMove(from: IndexPath(row: 1, section: 1), to: IndexPath(row: 1, section: 0))])
-        XCTAssertEqual(changes?.deletedRows, [])
-        XCTAssertEqual(changes?.insertedRows, [])
-        XCTAssertEqual(changes?.deletedSections, IndexSet())
-        XCTAssertEqual(changes?.insertedSections, IndexSet())
+    /// KHANDAQ (PRS-03, O5, the owner's task 36): whatever anybody's presence and our own node, All and Favorites have the
+    /// same sections and the same rows in the same order. The filter Online shows rows by presence, and In transit the
+    /// rows with messages that wait, for a person away.
+    func testPresenceMovesNoRowInAllOrFavoritesWhateverOurOwnNode() {
+        var generator = SeededGenerator(seed: 20261222)
+        let presence: [AirReach] = [.direct, .relay, .connecting, .away(secondsAgo: 60), .away(secondsAgo: 86400 * 3)]
+        let nodes: [AirNetworkState] = [.direct, .relay, .connecting, .restricted, .offline]
+        for _ in 0..<200 {
+            let count = Int.random(in: 1..<12, using: &generator)
+            let people = (0..<count).map { index -> AirEntry in
+                var one = entry("p\(index)", kind: index % 4 == 3 ? .group : .direct, activity: randomActivity(&generator),
+                                favorite: Bool.random(using: &generator))
+                one.pinOrder = Int.random(in: 0..<5, using: &generator) == 0 ? index : nil
+                return one
+            }
+            func seen(_ list: [AirEntry], _ own: AirNetworkState) -> [AirEntry] {
+                return list.map { one -> AirEntry in
+                    let reach: AirReach = one.kind == .group
+                        ? .group(online: Int.random(in: 0..<3, using: &generator))
+                        : presence[Int.random(in: 0..<presence.count, using: &generator)]
+                    var seen = entry(one.id, kind: one.kind, reach: reach.known(ownNode: own), activity: one.activity,
+                                     favorite: one.isFavorite)
+                    seen.pinOrder = one.pinOrder
+                    return seen
+                }
+            }
+            let first = nodes[Int.random(in: 0..<nodes.count, using: &generator)]
+            let then = nodes[Int.random(in: 0..<nodes.count, using: &generator)]
+            for filter in [AirFilter.all, .favorites] {
+                let old = AirListBuilder.build(entries: seen(people, first) + [saved()], requests: [], filter: filter, query: "",
+                                               ownNode: first)
+                let new = AirListBuilder.build(entries: seen(people, then) + [saved()], requests: [], filter: filter, query: "",
+                                               ownNode: then)
+                XCTAssertTrue(AirListDiff.sameRows(old, new), "\(filter) from \(first) to \(then)")
+                XCTAssertEqual(AirListDiff.changes(from: old, to: new)?.isEmpty, true, "\(filter) from \(first) to \(then)")
+            }
+        }
+    }
+
+    /// Two lists stand alike when every section and every row stands where it stood, by kind and id, whatever the rows say.
+    func testSameRowsAsksForTheSameSectionsAndRowsInTheirOrder() {
+        let rows = [entry("a", activity: 3), entry("b", activity: 2), saved()]
+        let list = AirListBuilder.build(entries: rows, requests: [request("r", date: 1)], filter: .all, query: "")
+        XCTAssertTrue(AirListDiff.sameRows(list, list))
+        let busier = AirListBuilder.build(entries: [entry("a", activity: 3, unread: 4), entry("b", activity: 2), saved()],
+                                          requests: [request("r", date: 1)], filter: .all, query: "")
+        XCTAssertTrue(AirListDiff.sameRows(list, busier))
+
+        let newer = AirListBuilder.build(entries: [entry("a", activity: 3), entry("b", activity: 4), saved()],
+                                         requests: [request("r", date: 1)], filter: .all, query: "")
+        XCTAssertFalse(AirListDiff.sameRows(list, newer), "b wrote last")
+        let more = AirListBuilder.build(entries: rows + [entry("c", activity: 1)], requests: [request("r", date: 1)],
+                                        filter: .all, query: "")
+        XCTAssertFalse(AirListDiff.sameRows(list, more), "a row came")
+        let answered = AirListBuilder.build(entries: rows, requests: [], filter: .all, query: "")
+        XCTAssertFalse(AirListDiff.sameRows(list, answered), "the requests went")
+    }
+
+    /// KHANDAQ (PRS-03, the owner's task 36): our own node came online at 100 after connecting. The list shows it as it
+    /// was until the reports of the contacts settle: 1.5 s without one, 6 s after it came online at the most. Our node
+    /// going off again shows at once.
+    func testTheDotsOfTheFirstSecondsOnlineComeTogether() {
+        var settling = AirPresenceSettling(shown: .connecting, at: 100)
+        XCTAssertTrue(settling.holds(at: 100))
+        XCTAssertTrue(settling.holds(at: 101.4))
+        XCTAssertFalse(settling.holds(at: 101.5))
+        XCTAssertEqual(settling.ownNode(.direct, at: 101), .connecting)
+        XCTAssertEqual(settling.ownNode(.relay, at: 101), .connecting)
+        XCTAssertEqual(settling.ownNode(.offline, at: 101), .offline, "our node went off: the list says so at once")
+        XCTAssertEqual(settling.ownNode(.direct, at: 101.5), .direct)
+
+        // A report every second keeps it, never past 6 s after our node came online.
+        for second in stride(from: 101.0, through: 110.0, by: 1.0) {
+            settling.presenceChanged(at: second)
+        }
+        XCTAssertEqual(settling.ends, 106)
+        XCTAssertTrue(settling.holds(at: 105.9))
+        XCTAssertFalse(settling.holds(at: 106))
+        XCTAssertEqual(settling.ownNode(.direct, at: 106), .direct)
+
+        // A report late in the quiet time moves its end, one early does not shorten it.
+        var quiet = AirPresenceSettling(shown: .offline, at: 0)
+        quiet.presenceChanged(at: 1)
+        XCTAssertEqual(quiet.ends, 2.5)
+        quiet.presenceChanged(at: 0.5)
+        XCTAssertEqual(quiet.ends, 2.5)
+        XCTAssertEqual(quiet.shown, .offline)
+        XCTAssertEqual(quiet.began, 0)
     }
 
     func testUnchangedListsNeedNoUpdate() {
@@ -460,7 +552,10 @@ class AirListModelTests: XCTestCase {
 
     func testARowCannotMoveIntoASectionThatAppears() {
         let before = [entry("a", activity: 2), entry("b", activity: 1)]
-        let after = [entry("a", reach: .direct, activity: 2), entry("b", activity: 1)]
+        // Pinned, with nothing pinned before it: the pinned come as a section of their own (PRS-03: presence makes none).
+        var pinned = entry("a", activity: 2)
+        pinned.pinOrder = 1
+        let after = [pinned, entry("b", activity: 1)]
         let old = AirListBuilder.build(entries: before, requests: [], filter: .all, query: "")
         let new = AirListBuilder.build(entries: after, requests: [], filter: .all, query: "")
 
@@ -497,8 +592,10 @@ class AirListModelTests: XCTestCase {
         let rounds = 300
 
         for _ in 0..<rounds {
-            let before = (0..<Int.random(in: 0..<14, using: &generator)).map { index in
-                entry("p\(index)", reach: randomReach(&generator), activity: randomActivity(&generator))
+            let before = (0..<Int.random(in: 0..<14, using: &generator)).map { index -> AirEntry in
+                var one = entry("p\(index)", reach: randomReach(&generator), activity: randomActivity(&generator))
+                one.pinOrder = randomPin(&generator)
+                return one
             }
             var after: [AirEntry] = []
             for old in before {
@@ -506,7 +603,10 @@ class AirListModelTests: XCTestCase {
                     case 0:
                         continue
                     case 1:
-                        after.append(entry(old.id, reach: randomReach(&generator), activity: old.activity))
+                        // KHANDAQ (PRS-03): presence moves no row; a pin moves it between sections.
+                        var one = entry(old.id, reach: randomReach(&generator), activity: old.activity)
+                        one.pinOrder = randomPin(&generator)
+                        after.append(one)
                     case 2:
                         after.append(entry(old.id, reach: old.reach, activity: randomActivity(&generator)))
                     default:
@@ -629,7 +729,7 @@ class AirListModelTests: XCTestCase {
         XCTAssertTrue(AirListBuilder.matches(ours, filter: .requests))
         XCTAssertEqual(AirListBuilder.build(entries: [accepted, saved()], requests: [], filter: .requests, query: "").emptyState,
                        .noRequests)
-        XCTAssertEqual(ids(AirListBuilder.build(entries: [accepted, ours, saved()], requests: [], filter: .requests, query: ""), .away),
+        XCTAssertEqual(ids(AirListBuilder.build(entries: [accepted, ours, saved()], requests: [], filter: .requests, query: ""), .chats),
                        ["ours"])
 
         // The words of the QA run, where the row read "waiting for reply" in Russian right after Accept.
@@ -1010,6 +1110,11 @@ private extension AirListModelTests {
             default:
                 return .away(secondsAgo: TimeInterval(Int.random(in: 0..<100_000, using: &generator)))
         }
+    }
+
+    /// Pinned one time in four, in one of three places (equal places come up too).
+    func randomPin(_ generator: inout SeededGenerator) -> Int? {
+        return Int.random(in: 0..<4, using: &generator) == 0 ? Int.random(in: 1...3, using: &generator) : nil
     }
 
     func randomActivity(_ generator: inout SeededGenerator) -> TimeInterval {

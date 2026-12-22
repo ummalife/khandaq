@@ -786,7 +786,6 @@
 "air_filter_requests" = "Запросы";
 "air_filter_transit" = "В пути";
 "air_section_live" = "В сети сейчас";
-"air_section_away" = "Не в сети";
 "air_section_saved" = "Для себя";
 "air_section_messages" = "Сообщения";
 "air_request_tag" = "Входящий запрос";

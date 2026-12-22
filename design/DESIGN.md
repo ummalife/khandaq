@@ -193,7 +193,7 @@ Rules on top of the generated palette below:
   is the people online now, no groups, and has no count:
   [DESIGN-chatlist-online-filter.md](../docs/DESIGN-chatlist-online-filter.md)). The list: Requests,
   Chats, Just for you, by last activity; who is online shows by the dot and the Online pill, in no section
-  (PRS-03, 22.12.2026: on Android; iOS and the desktop keep Online now and Offline until they follow,
+  (PRS-03, 22.12.2026: on Android and iOS; the desktop keeps Online now and Offline until it follows,
   [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4); while searching, Messages. The conversation
   is bubbles on the
   ground (see Bubbles): ours at the end edge, tinted, the time and the delivery mark inside, the On its
@@ -257,7 +257,7 @@ Rules on top of the generated palette below:
   read them at run time (`token()` in `design/system/site/system.js`).
 - **Signature gesture, once per event: the person came online.** Their dot comes in on the tile of their row,
   where the row stands, and the tray unloads into the log one message at a time (`stagger`). Before PRS-03
-  (22.12.2026 on Android; iOS and the desktop until they follow:
+  (22.12.2026 on Android and iOS; the desktop until it follows:
   [DESIGN-online-badge.md](../docs/DESIGN-online-badge.md) §4) the row moved from Offline to Online now
   (`layout`, FLIP), as `momentMove` still shows.
   In code: `momentMove` and `momentTray` in `design/system/site/system.js`; the request accepted
@@ -447,7 +447,7 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   first, each with its tile or its photo, its name and its topic under it in `ink-2`; no row moves while it is
   open. Nothing found says "No chat by that name", no group at all "No groups yet", with no search over it.
 - **One list for people, groups and requests.** Sections: Requests, Chats, Just for you, the rows by their
-  last activity whatever anybody's presence (PRS-03, 22.12.2026: on Android; iOS and the desktop still show
+  last activity whatever anybody's presence (PRS-03, 22.12.2026: on Android and iOS; the desktop still shows
   Online now and Offline; presence shows by the dot and the filter Online). A contact
   without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

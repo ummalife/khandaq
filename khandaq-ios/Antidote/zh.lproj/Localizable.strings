@@ -569,6 +569,8 @@
 "group_system_peer_kicked" = "%@ 已被移出群组";
 "group_system_peer_changed_photo" = "%@更换了群组照片";
 "group_system_peer_removed_photo" = "%@移除了群组照片";
+"group_system_peer_hid_list" = "%@隐藏了成员列表";
+"group_system_peer_showed_list" = "%@公开了成员列表";
 "group_system_group_created" = "群组已创建";
 "group_system_you_joined" = "你加入了群组";
 "air_system_line_open_member_format" = "打开菜单：%@";
@@ -1013,6 +1015,11 @@
 "air_group_photo_too_small" = "这张图片太小。";
 "air_group_photo_unusable" = "无法使用这张图片。";
 "air_group_photo_offline" = "群组未连接。连接后即可更换群组照片。";
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "隐藏成员列表";
+"air_hidden_list_note" = "成员在列表中只会看到创建者和管理员。使用旧版本或其他应用的成员仍会看到所有人。在没有创建者或管理员在线时，新成员可能会看到列表。";
+"air_hidden_list_offline" = "群组未连接。连接后即可更改此设置。";
+"air_hidden_list_others" = "其他成员已隐藏";
 "air_group_members_count" = "%d 位成员";
 "air_group_header_format" = "%1$@，%2$d 人在线";
 "air_group_header_none_format" = "%@，仅你在线";
@@ -1081,6 +1088,7 @@
 "air_group_contact_failed" = "请求未发出：请重试";
 "air_group_member_key_title" = "此群组中的密钥";
 "air_group_member_key_note" = "此密钥仅在此群组中属于对方：无法用它添加联系人。请使用“添加为联系人”。";
+"air_group_member_key_note_alone" = "此密钥仅在此群组中属于对方：无法用它添加联系人。";
 "air_group_member_kept_link" = "此成员曾与你的一位联系人关联。该联系人在最新版 Khandaq 中确认后，关联会恢复。";
 "air_group_contact_accept_message_format" = "我已接受你在群组“%@”中发来的请求";
 "air_group_member_mute" = "在此群组中静音";

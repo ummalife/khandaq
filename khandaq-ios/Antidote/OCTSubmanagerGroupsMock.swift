@@ -1103,6 +1103,54 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         }
     }
 
+    // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md): a demo group keeps the state of its member list here by its chat id
+    // in upper case, as a real one keeps it in the profile; nothing goes.
+    var memberListHidden: [String: Bool] = [:]
+
+    func groupMemberListHiddenFromUs(in chat: OCTChat) -> Bool {
+        guard let chatId = chat.groupChatIdHex?.uppercased(), !KhandaqCommunity.isCommunity(chat) else {
+            return false
+        }
+        return memberListHidden[chatId] == true && !OCTGroupPhoto.isManager(role: selfRole(in: chat).rawValue)
+    }
+
+    func groupMemberListHidden(in chat: OCTChat) -> Bool {
+        guard let chatId = chat.groupChatIdHex?.uppercased() else {
+            return false
+        }
+        return memberListHidden[chatId] == true
+    }
+
+    func groupMemberListEditCheck(in chat: OCTChat) -> OCTGroupHiddenListResult {
+        if !OCTGroupPhoto.isChatId(chat.groupChatIdHex) || KhandaqCommunity.isCommunity(chat)
+            || !OCTGroupPhoto.isManager(role: selfRole(in: chat).rawValue) {
+            return .notAllowed
+        }
+        return isGroupConnected(for: chat) ? .done : .notConnected
+    }
+
+    func setGroupMemberListHidden(_ hidden: Bool, in chat: OCTChat) -> OCTGroupHiddenListResult {
+        let allowed = groupMemberListEditCheck(in: chat)
+        guard allowed == .done, let chatId = chat.groupChatIdHex?.uppercased() else {
+            return allowed
+        }
+        memberListHidden[chatId] = hidden
+        postPeersUpdated(chat)
+        return .done
+    }
+
+    func groupMemberListHidesMember(publicKey: String, in chat: OCTChat) -> Bool {
+        // A key not of 64 hex digits is nobody's, as in objcTox.
+        guard OCTGroupPhoto.isChatId(publicKey), groupMemberListHiddenFromUs(in: chat) else {
+            return false
+        }
+        // The role last known: the demo peer's, else the one a member kept from before has.
+        let kept = knownMembers(for: chat)?.objects(with: NSPredicate(format: "publicKeyHex ==[c] %@", publicKey))
+            .firstObject() as? OCTGroupMember
+        let role = peer(withKey: publicKey, in: chat).map { Int($0.peerRole) } ?? kept.map { Int($0.role) } ?? -1
+        return !OCTGroupHiddenList.offersContact(hiddenView: true, manager: OCTGroupPhoto.isManager(role: role))
+    }
+
     // MARK: - The demo world
 
     private func peer(_ peerId: UInt32, in chat: OCTChat?) -> OCTGroupPeer? {

@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ uklanja fotografiju grupe";
 
+"group_system_peer_hid_list" = "%@ skriva spisak članova";
+
+"group_system_peer_showed_list" = "%@ čini spisak članova vidljivim";
+
 "group_system_group_created" = "Grupa je napravljena";
 
 "group_system_you_joined" = "Pridružili ste se grupi";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Ne vidite ko je na mreži";
+
 "air_empty_presence_hidden_body" = "U postavci „Ko vidi da sam na mreži“ odabrali ste „Niko“. To je obostrano: ni vi ne vidite ko je na mreži.";
+
 "air_empty_presence_hidden_open" = "Otvori postavku";
 
 "air_empty_show_all" = "Prikaži sve razgovore";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "na mreži nedavno";
+
 "air_seen_week" = "na mreži u posljednjoj sedmici";
+
 "air_seen_month" = "na mreži u posljednjem mjesecu";
+
 "air_seen_long_ago" = "na mreži davno";
 
 "air_qr_key_heading_format" = "Ključ: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Ko vidi da sam na mreži";
+
 "air_privacy_online_seen_everyone" = "Svi";
+
 "air_privacy_online_seen_contacts" = "Moji kontakti";
+
 "air_privacy_online_seen_nobody" = "Niko";
+
 "air_privacy_online_seen_note" = "Khandaq aplikacije vaših kontakata i članova grupa neće prikazivati da ste na mreži. Vaši kontakti i dalje vide kada njihove poruke stignu do vas, a starije verzije Khandaqa i druge Tox aplikacije to i dalje mogu prikazivati. To je obostrano: ni vi nećete vidjeti kada su na mreži oni od kojih ste to sakrili.";
 
 "air_blocked_title" = "Blokirani";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Grupa nije povezana. Fotografiju možete promijeniti kada se poveže.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Sakrij spisak članova";
+
+"air_hidden_list_note" = "Članovi će na spisku vidjeti samo osnivača i moderatore. Članovi sa starijom verzijom ili drugom aplikacijom i dalje će vidjeti sve. Novi članovi mogu vidjeti spisak dok nijedan osnivač ni moderator nije na mreži.";
+
+"air_hidden_list_offline" = "Grupa nije povezana. Ovo možete promijeniti kada se poveže.";
+
+"air_hidden_list_others" = "Ostali članovi su skriveni";
+
 "air_group_members_count" = "%d članova";
 
 "air_group_header_format" = "%1$@, %2$d na mreži";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Ključ u ovoj grupi";
 
 "air_group_member_key_note" = "Ovaj ključ pripada osobi samo u ovoj grupi: ne dodaje je kao kontakt. Koristite „Dodaj u kontakte“.";
+
+"air_group_member_key_note_alone" = "Ovaj ključ pripada osobi samo u ovoj grupi: ne dodaje je kao kontakt.";
 
 "air_group_member_kept_link" = "Ovaj član je bio povezan s jednim od vaših kontakata. Veza se vraća kada taj kontakt to potvrdi u novoj verziji Khandaqa.";
 

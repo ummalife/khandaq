@@ -169,6 +169,9 @@ struct AirGroupMemberFacts: Equatable {
     var name = ""
     var role: OCTToxGroupRole = .user
     var selfRole: OCTToxGroupRole = .user
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): the group's member list is hidden from us and the member is
+    /// neither founder nor moderator (OCTSubmanagerGroups.groupMemberListHidesMember): no Add to contacts.
+    var listHides = false
 }
 
 enum AirGroupMemberMenu {
@@ -185,7 +188,7 @@ enum AirGroupMemberMenu {
         if member.contact {
             items.append(.open)
         }
-        else if member.key {
+        else if member.key && !member.listHides {
             items.append(.add)
         }
         if member.contact && member.id {

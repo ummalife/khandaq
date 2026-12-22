@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ hoqi foton e grupit";
 
+"group_system_peer_hid_list" = "%@ fshehu listën e anëtarëve";
+
+"group_system_peer_showed_list" = "%@ e bëri të dukshme listën e anëtarëve";
+
 "group_system_group_created" = "Grupi u krijua";
 
 "group_system_you_joined" = "U bashkuat me grupin";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Nuk e shihni kush është në linjë";
+
 "air_empty_presence_hidden_body" = "Te „Kush e sheh që jam në linjë“ keni zgjedhur „Askush“. Kjo është reciproke: as ju nuk e shihni kush është në linjë.";
+
 "air_empty_presence_hidden_open" = "Hap cilësimin";
 
 "air_empty_show_all" = "Shfaq të gjitha bisedat";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "parë kohët e fundit";
+
 "air_seen_week" = "parë së fundi brenda një jave";
+
 "air_seen_month" = "parë së fundi brenda një muaji";
+
 "air_seen_long_ago" = "parë së fundi kohë më parë";
 
 "air_qr_key_heading_format" = "Çelësi: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Kush e sheh që jam në linjë";
+
 "air_privacy_online_seen_everyone" = "Të gjithë";
+
 "air_privacy_online_seen_contacts" = "Kontaktet e mia";
+
 "air_privacy_online_seen_nobody" = "Askush";
+
 "air_privacy_online_seen_note" = "Aplikacionet Khandaq të kontakteve dhe të anëtarëve të grupeve tuaja nuk do të tregojnë që jeni në linjë. Kontaktet tuaja vazhdojnë të shohin kur mesazhet e tyre ju arrijnë, dhe versionet e vjetra të Khandaq dhe aplikacionet e tjera Tox mund ta tregojnë ende. Kjo është reciproke: as ju nuk do të shihni kur janë në linjë njerëzit nga të cilët e fshihni.";
 
 "air_blocked_title" = "Të bllokuar";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Grupi nuk është i lidhur. Mund ta ndryshoni foton kur të lidhet.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Fshih listën e anëtarëve";
+
+"air_hidden_list_note" = "Anëtarët do të shohin në listë vetëm themeluesin dhe moderatorët. Anëtarët me një version më të vjetër ose me një aplikacion tjetër do të vazhdojnë të shohin të gjithë. Anëtarët e rinj mund ta shohin listën për sa kohë që asnjë themelues ose moderator nuk është në linjë.";
+
+"air_hidden_list_offline" = "Grupi nuk është i lidhur. Mund ta ndryshoni këtë kur të lidhet.";
+
+"air_hidden_list_others" = "Anëtarët e tjerë janë të fshehur";
+
 "air_group_members_count" = "%d anëtarë";
 
 "air_group_header_format" = "%1$@, %2$d në linjë";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Çelësi në këtë grup";
 
 "air_group_member_key_note" = "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt. Përdorni „Shto te kontaktet“.";
+
+"air_group_member_key_note_alone" = "Ky çelës i përket personit vetëm në këtë grup: me të nuk e shtoni si kontakt.";
 
 "air_group_member_kept_link" = "Ky anëtar ishte i lidhur me një nga kontaktet tuaja. Lidhja kthehet kur ai kontakt ta konfirmojë në një version të përditësuar të Khandaq.";
 

@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ топ фотосын жойды";
 
+"group_system_peer_hid_list" = "%@ қатысушылар тізімін жасырды";
+
+"group_system_peer_showed_list" = "%@ қатысушылар тізімін көрінетін етті";
+
 "group_system_group_created" = "Топ құрылды";
 
 "group_system_you_joined" = "Сіз топқа қосылдыңыз";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Кімнің желіде екенін көрмейсіз";
+
 "air_empty_presence_hidden_body" = "«Желіде екенімді кім көреді» параметрінде «Ешкім» таңдалған. Бұл өзара: кімнің желіде екенін сіз де көрмейсіз.";
+
 "air_empty_presence_hidden_open" = "Параметрді ашу";
 
 "air_empty_show_all" = "Барлық чаттарды көрсету";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "жақында желіде болды";
+
 "air_seen_week" = "бір апта ішінде желіде болды";
+
 "air_seen_month" = "бір ай ішінде желіде болды";
+
 "air_seen_long_ago" = "көптен бері желіде болмаған";
 
 "air_qr_key_heading_format" = "Кілт: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Желіде екенімді кім көреді";
+
 "air_privacy_online_seen_everyone" = "Барлығы";
+
 "air_privacy_online_seen_contacts" = "Менің контактілерім";
+
 "air_privacy_online_seen_nobody" = "Ешкім";
+
 "air_privacy_online_seen_note" = "Контактілеріңіз бен топ қатысушыларыңыздың Khandaq қолданбалары желіде екеніңізді көрсетпейді. Контактілеріңіз бәрібір хабарларының сізге қашан жеткенін көреді, ал Khandaq қолданбасының ескі нұсқалары мен басқа Tox қолданбалары мұны әлі де көрсетуі мүмкін. Бұл өзара: мұны жасырған адамдарыңыздың қашан желіде екенін сіз де көрмейсіз.";
 
 "air_blocked_title" = "Бұғатталғандар";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Топ қосылмаған. Қосылғанда оның фотосын өзгерте аласыз.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Қатысушылар тізімін жасыру";
+
+"air_hidden_list_note" = "Қатысушылар тізімде тек құрушы мен модераторларды көреді. Ескі нұсқасы немесе басқа қолданбасы бар қатысушылар бәрібір барлығын көреді. Желіде құрушы да, модератор да болмаған кезде жаңа қатысушылар тізімді көруі мүмкін.";
+
+"air_hidden_list_offline" = "Топ қосылмаған. Қосылғанда мұны өзгерте аласыз.";
+
+"air_hidden_list_others" = "Басқа қатысушылар жасырылған";
+
 "air_group_members_count" = "%d қатысушы";
 
 "air_group_header_format" = "%1$@, %2$d желіде";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Осы топтағы кілті";
 
 "air_group_member_key_note" = "Бұл кілт оған тек осы топта тиесілі: ол оны контакт ретінде қоспайды. «Контактілерге қосу» әрекетін пайдаланыңыз.";
+
+"air_group_member_key_note_alone" = "Бұл кілт оған тек осы топта тиесілі: ол оны контакт ретінде қоспайды.";
 
 "air_group_member_kept_link" = "Бұл қатысушы контактілеріңіздің бірімен байланыстырылған еді. Сол контакт Khandaq-тың жаңа нұсқасында растағанда, байланыс қайта оралады.";
 

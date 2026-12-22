@@ -58,6 +58,9 @@ final class AirGroupDossierController: AirScrollController {
     private let oldHeading = AirKit.heading(String(localized: "air_group_members_old"))
     private let oldList = UIStackView()
     private let oldPlate = UIView()
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 18): under the rows, while the member list hidden from us leaves
+    /// some out.
+    private let othersHidden = AirKit.note(AirGroupHiddenList.othersHiddenText)
     /// The animation that moves the rows to their places after an update of the members.
     private var memberAnimator: UIViewPropertyAnimator?
     /// Who can join as the key section was last built for, and the watch on the stored privacy that
@@ -172,6 +175,9 @@ final class AirGroupDossierController: AirScrollController {
         }
         membersHolder.addArrangedSubview(oldHeading)
         membersHolder.addArrangedSubview(oldPlate)
+        othersHidden.accessibilityIdentifier = "air.group.dossier.othersHidden"
+        othersHidden.isHidden = true
+        membersHolder.addArrangedSubview(othersHidden)
         notifyRow.accessibilityIdentifier = "air.group.dossier.notify"
         notifyRow.menuProvider = { [weak self] in
             guard let self = self, !self.chat.isInvalidated else {
@@ -814,9 +820,14 @@ final class AirGroupDossierController: AirScrollController {
         memberCounts = counted
         members = counted.members
         memberPhotos.reload(chat: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects)
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18 to 20): while the member list is hidden from us, both parts
+        // list the founder, the moderators and you, and the search finds those alone; every number stays.
+        let listHidden = submanagerGroups.groupMemberListHiddenFromUs(in: chat)
+        let listedCurrent = AirGroupHiddenList.listed(counted.current, hidden: listHidden)
+        let listedOld = AirGroupHiddenList.listed(counted.old, hidden: listHidden)
         // KHANDAQ (inbox #105): the current members, then those not seen for a long time; the search covers both.
-        let shownCurrent = AirGroupRoster.filtered(counted.current, query: query)
-        let shownOld = AirGroupRoster.filtered(counted.old, query: query)
+        let shownCurrent = AirGroupRoster.filtered(listedCurrent, query: query)
+        let shownOld = AirGroupRoster.filtered(listedOld, query: query)
         let shown = shownCurrent + shownOld
         let now = Date().timeIntervalSince1970
         let reachNow = counted.reach
@@ -876,7 +887,8 @@ final class AirGroupDossierController: AirScrollController {
         }
         // KHANDAQ (inbox #55, 29.11.2026): every member counts, the ones offline too, and the field stays once offered;
         // it is shown or hidden only when that changes.
-        offersSearch = AirGroupRoster.offersSearch(memberCount: members.count, offeredBefore: offersSearch)
+        // KHANDAQ (GRP-31, rule 20): its threshold counts the rows the list shows.
+        offersSearch = AirGroupRoster.offersSearch(memberCount: listedCurrent.count + listedOld.count, offeredBefore: offersSearch)
         if let search = search, search.isHidden == offersSearch {
             search.isHidden = !offersSearch
         }
@@ -897,6 +909,11 @@ final class AirGroupDossierController: AirScrollController {
         let noteHidden = (note ?? "").isEmpty
         if membersNote.isHidden != noteHidden {
             membersNote.isHidden = noteHidden
+        }
+        // KHANDAQ (GRP-31, rule 18): "The other members are hidden" while the list leaves a row out.
+        let leftOut = listedCurrent.count + listedOld.count < members.count
+        if othersHidden.isHidden == leftOut {
+            othersHidden.isHidden = !leftOut
         }
         // A group we left before this device saw any member: no heading over nothing.
         let sectionHidden = left && members.isEmpty
@@ -1449,6 +1466,8 @@ final class AirGroupMemberSheet {
         facts.name = (member.cleanName ?? "").isEmpty ? member.name : (member.cleanName ?? member.name)
         facts.role = peer.map { submanagerGroups.peerRole(withId: UInt32(bitPattern: $0.peerId), in: chat) } ?? member.role
         facts.selfRole = submanagerGroups.selfRole(in: chat)
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): wherever the menu or the page is opened from.
+        facts.listHides = !key.isEmpty && submanagerGroups.groupMemberListHidesMember(publicKey: key, in: chat)
         return facts
     }
 

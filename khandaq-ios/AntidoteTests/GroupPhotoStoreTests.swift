@@ -449,7 +449,7 @@ final class GroupPhotoStoreTests: XCTestCase {
 
 /// Stands in for OCTTox: the members (MembersTox), a group connected while `connected`, our role and key in it, the
 /// numbers of the members by key, the group's chat id as toxcore gives it (`chatIdOverride`), and the packets of the
-/// photo that go, to the group and to one member. Read from the tox queue: locked.
+/// photo that go, to the group and to one member, or the ones `keeps` takes instead. Read from the tox queue: locked.
 final class PhotoTox: NSObject {
     private let members: MembersTox
     private let real: OCTTox
@@ -460,6 +460,7 @@ final class PhotoTox: NSObject {
     private var role: OCTToxGroupRole
     private var reached = true
     private var chatId: String?
+    private var kept: (Data) -> Bool = { OCTGroupPhotos.isGroupPhotoPacket($0) }
 
     init(members: MembersTox, real: OCTTox, selfKey: String, selfRole: OCTToxGroupRole) {
         self.members = members
@@ -506,6 +507,13 @@ final class PhotoTox: NSObject {
         set { locked { chatId = newValue } }
     }
 
+    /// The packets it keeps of those that go: the photo's, unless a test of another packet names its own
+    /// (GroupHiddenListStoreTests).
+    var keeps: (Data) -> Bool {
+        get { return locked { kept } }
+        set { locked { kept = newValue } }
+    }
+
     @objc(groupConnectionStatusForGroupNumber:error:)
     func groupConnectionStatus(groupNumber: OCTToxGroupNumber, error: NSErrorPointer) -> Int32 {
         return connected ? 1 : 0
@@ -545,7 +553,7 @@ final class PhotoTox: NSObject {
 
     @objc(groupSendCustomPacket:groupNumber:lossless:error:)
     func groupSendCustomPacket(_ data: Data, groupNumber: OCTToxGroupNumber, lossless: Bool, error: NSErrorPointer) -> Bool {
-        if OCTGroupPhotos.isGroupPhotoPacket(data) {
+        if keeps(data) {
             locked { sentToGroup.append(data) }
         }
         return true
@@ -554,7 +562,7 @@ final class PhotoTox: NSObject {
     @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
     func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
                                       error: NSErrorPointer) -> Bool {
-        if OCTGroupPhotos.isGroupPhotoPacket(data) {
+        if keeps(data) {
             locked { sentToPeer.append((peerId, data)) }
         }
         return true

@@ -2312,6 +2312,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Цей ключ заблоковано на цьому пристрої. Надсилання запиту зніме блокування.",
   "This key is theirs in this group only and does not add them as a contact.": "Цей ключ належить людині лише в цій групі й не додає її в контакти.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Цей ключ належить людині лише в цій групі й не додає її в контакти. Скористайтеся «Додати в контакти».",
+  "This key is theirs only in this group: it does not add them as a contact.": "Цей ключ належить людині лише в цій групі: він не додає її в контакти.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Цей ключ належить людині лише в цій групі: він не додає її в контакти. Скористайтеся «Додати в контакти».",
   "This link needs a newer version of Khandaq. Update the app.": "Для цього посилання потрібна новіша версія Khandaq. Оновіть застосунок.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Це посилання відкриває файл на вашому комп’ютері або в мережі:\n\n{1}\n\nЙого відкриття може запустити програму на вашому комп’ютері. Посилання в повідомленнях надходять від інших людей.",

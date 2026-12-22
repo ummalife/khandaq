@@ -47,6 +47,12 @@ final class GroupInfoController: AirScrollController {
     private var historyRow: AirOptionRow?
     private let historyNote = AirKit.note("")
     private let historyFailure = AirKit.note("")
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 1 to 3 and 25): whether we may hide or show the member list now,
+    /// whether the state held says it is hidden, and why it did not change.
+    private var hiddenListCheck: OCTGroupHiddenListResult = .notAllowed
+    private var listHidden = false
+    private let hiddenListFailure = AirKit.note("")
+    private var peersObserver: NSObjectProtocol?
     private var privacyToken: RLMNotificationToken?
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 2.2 and 9.1): our own timer here, for every member who may write.
     private let autoDelete: OCTAutoDeleteBook?
@@ -70,16 +76,48 @@ final class GroupInfoController: AirScrollController {
 
     deinit {
         privacyToken?.invalidate()
+        if let observer = peersObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.group.settings"
-        for failure in [joinFailure, writeFailure, historyFailure] {
+        for failure in [joinFailure, writeFailure, historyFailure, hiddenListFailure] {
             failure.textColor = KQColor.danger
             failure.isHidden = true
         }
         observePrivacy()
+        observeHiddenList()
+    }
+
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): the switch follows the state another founder or moderator
+    /// sends, our role and the group's connection while the screen is open; it is built again only when one of them
+    /// changed what it shows. The answer waits for the next turn of the main loop, as privacyMayHaveChanged's: reload()
+    /// writes, and whoever posted may be inside a write.
+    private func observeHiddenList() {
+        let chatId = chat.uniqueIdentifier
+        peersObserver = NotificationCenter.default.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] note in
+            if let id = note.userInfo?[kOCTGroupPeersUpdatedChatUniqueIdentifierKey] as? String, id != chatId {
+                return
+            }
+            DispatchQueue.main.async {
+                self?.hiddenListMayHaveChanged()
+            }
+        }
+    }
+
+    private func hiddenListMayHaveChanged() {
+        guard isViewLoaded, !chat.isInvalidated, let groups = submanagerGroups else {
+            return
+        }
+        guard groups.groupMemberListEditCheck(in: chat) != hiddenListCheck
+                || groups.groupMemberListHidden(in: chat) != listHidden else {
+            return
+        }
+        reload()
+        build()
     }
 
     /// Who can join changes in the profile when the founder changes it (here or in the dossier) and when
@@ -155,6 +193,8 @@ final class GroupInfoController: AirScrollController {
         connected = submanagerGroups.isGroupConnected(for: chat)
         canChooseHistory = submanagerGroups.canChooseNewMemberHistory(in: chat)
         historyVisible = submanagerGroups.isNewMemberHistoryVisible(in: chat)
+        hiddenListCheck = submanagerGroups.groupMemberListEditCheck(in: chat)
+        listHidden = submanagerGroups.groupMemberListHidden(in: chat)
         // KHANDAQ (task 31, section 2.2): every member who may write (an observer cannot), never Khandaq Community, not a
         // group we left.
         offersAutoDelete = autoDelete?.groupKey(of: chat) != nil
@@ -169,6 +209,7 @@ final class GroupInfoController: AirScrollController {
         joinFailure.isHidden = true
         writeFailure.isHidden = true
         historyFailure.isHidden = true
+        hiddenListFailure.isHidden = true
 
         // Your name here, then the group's.
         let nameRow = AirSettingRow(title: String(localized: "air_group_settings_self_name"),
@@ -286,6 +327,8 @@ final class GroupInfoController: AirScrollController {
             updateChoices()
         }
 
+        buildHiddenList()
+
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): Auto-delete my messages, after History for new members.
         if offersAutoDelete, let autoDelete = autoDelete {
             autoDeleteRow.accessibilityIdentifier = "air.group.settings.autodelete"
@@ -293,6 +336,53 @@ final class GroupInfoController: AirScrollController {
             autoDeleteRow.removeTarget(self, action: nil, for: .touchUpInside)
             autoDeleteRow.addTarget(self, action: #selector(autoDeleteTapped), for: .touchUpInside)
             addSection(nil, rows: [autoDeleteRow])
+        }
+    }
+
+    /// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list, after History for new members, to the
+    /// founder and the moderators and never for Khandaq Community, on while the state held says hidden, with what it does
+    /// and does not do under it; off, with why, while the group is not connected (rule 2).
+    private func buildHiddenList() {
+        guard hiddenListCheck != .notAllowed else {
+            return
+        }
+        let enabled = hiddenListCheck == .done
+        let row = AirSettingRow.toggle(title: String(localized: "air_hidden_list_switch"),
+                                       isOn: listHidden,
+                                       identifier: "air.group.settings.hiddenList") { [weak self] on in
+            self?.hiddenListChanged(on)
+        }
+        row.accessorySwitch?.isEnabled = enabled
+        var notes = [String(localized: "air_hidden_list_note")]
+        if !enabled {
+            notes.append(String(localized: "air_hidden_list_offline"))
+        }
+        let section = addSection(nil, rows: [row])
+        let note = AirKit.note(notes.joined(separator: " "))
+        note.accessibilityIdentifier = "air.group.settings.hiddenList.note"
+        section.addArrangedSubview(note)
+        section.addArrangedSubview(hiddenListFailure)
+    }
+
+    /// Hide the member list switched: kept here and sent to the group; refused, the switch goes back to what the
+    /// device holds and says why.
+    private func hiddenListChanged(_ hidden: Bool) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        // What the switch shows already: objcTox tells the screens of the change while it keeps it, and the screen is not
+        // built again for that.
+        listHidden = hidden
+        let result = submanagerGroups.setGroupMemberListHidden(hidden, in: chat)
+        guard result != .done else {
+            hiddenListFailure.isHidden = true
+            saved()
+            return
+        }
+        reload()
+        build()
+        if result == .failed {
+            show(nil, in: hiddenListFailure)
         }
     }
 

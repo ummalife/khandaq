@@ -1536,3 +1536,9 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // The sender of packet 163, made at its first use: a test hands its retries to a schedule of its own.
 - (nonnull OCTOnlineSeenContacts *)onlineSeenContacts;
 @end
+
+// 23.12.2026 (GRP-31, docs/GROUP-HIDDEN-LIST.md): a group's hidden member list: its rules and the runtime over them, from
+// its own header (Foundation only), which GroupHiddenListRuntimeTests runs over a platform of its own. objcTox is
+// unchanged by these declarations.
+#import <objcTox/OCTGroupHiddenList.h>
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupHiddenLists.h"

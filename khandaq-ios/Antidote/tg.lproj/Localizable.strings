@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ акси гурӯҳро хориҷ кард";
 
+"group_system_peer_hid_list" = "%@ рӯйхати аъзоёнро пинҳон кард";
+
+"group_system_peer_showed_list" = "%@ рӯйхати аъзоёнро намоён кард";
+
 "group_system_group_created" = "Гурӯҳ сохта шуд";
 
 "group_system_you_joined" = "Шумо ба гурӯҳ ҳамроҳ шудед";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Шумо намебинед, ки кӣ дар шабака аст";
+
 "air_empty_presence_hidden_body" = "Дар танзими «Кӣ мебинад, ки ман дар шабака ҳастам» «Ҳеҷ кас» интихоб шудааст. Ин дуҷониба аст: шумо низ намебинед, ки кӣ дар шабака аст.";
+
 "air_empty_presence_hidden_open" = "Кушодани танзим";
 
 "air_empty_show_all" = "Нишон додани ҳамаи чатҳо";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "ба наздикӣ дар шабака буд";
+
 "air_seen_week" = "дар давоми як ҳафта дар шабака буд";
+
 "air_seen_month" = "дар давоми як моҳ дар шабака буд";
+
 "air_seen_long_ago" = "кайҳо дар шабака набуд";
 
 "air_qr_key_heading_format" = "Калид: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Кӣ мебинад, ки ман дар шабака ҳастам";
+
 "air_privacy_online_seen_everyone" = "Ҳама";
+
 "air_privacy_online_seen_contacts" = "Мухотабони ман";
+
 "air_privacy_online_seen_nobody" = "Ҳеҷ кас";
+
 "air_privacy_online_seen_note" = "Барномаҳои Khandaq дар дастгоҳҳои мухотабон ва аъзоёни гурӯҳҳои шумо нишон намедиҳанд, ки шумо дар шабака ҳастед. Мухотабони шумо ба ҳар ҳол мебинанд, ки паёмҳояшон кай ба шумо мерасанд, ва версияҳои кӯҳнаи Khandaq ва дигар барномаҳои Tox метавонанд инро ҳоло ҳам нишон диҳанд. Ин дуҷониба аст: шумо низ намебинед, ки онҳое, ки аз онҳо инро пинҳон кардаед, кай дар шабака ҳастанд.";
 
 "air_blocked_title" = "Манъшудаҳо";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Гурӯҳ пайваст нест. Вақте пайваст шавад, акси онро иваз карда метавонед.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Пинҳон кардани рӯйхати аъзоён";
+
+"air_hidden_list_note" = "Аъзоён дар рӯйхат танҳо асосгузор ва модераторҳоро мебинанд. Аъзоёне, ки версияи кӯҳна ё барномаи дигар доранд, ҳамоно ҳамаро мебинанд. То даме ки ягон асосгузор ё модератор дар шабака набошад, аъзоёни нав метавонанд рӯйхатро бинанд.";
+
+"air_hidden_list_offline" = "Гурӯҳ пайваст нест. Вақте пайваст шавад, инро иваз карда метавонед.";
+
+"air_hidden_list_others" = "Аъзоёни дигар пинҳон шудаанд";
+
 "air_group_members_count" = "%d аъзо";
 
 "air_group_header_format" = "%1$@, %2$d дар шабака";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Калид дар ин гурӯҳ";
 
 "air_group_member_key_note" = "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.";
+
+"air_group_member_key_note_alone" = "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад.";
 
 "air_group_member_kept_link" = "Ин аъзо бо яке аз мухотабони шумо пайваст буд. Вақте ки он мухотаб инро дар Khandaq-и навтарин тасдиқ мекунад, пайванд бармегардад.";
 

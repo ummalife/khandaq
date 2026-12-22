@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ ha quitado la foto del grupo";
 
+"group_system_peer_hid_list" = "%@ ha ocultado la lista de miembros";
+
+"group_system_peer_showed_list" = "%@ ha hecho visible la lista de miembros";
+
 "group_system_group_created" = "Grupo creado";
 
 "group_system_you_joined" = "Te has unido al grupo";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "No ves quién está en línea";
+
 "air_empty_presence_hidden_body" = "En «Quién ve que estoy en línea» has elegido «Nadie». Es mutuo: tú tampoco ves quién está en línea.";
+
 "air_empty_presence_hidden_open" = "Abrir el ajuste";
 
 "air_empty_show_all" = "Mostrar todos los chats";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "última conexión reciente";
+
 "air_seen_week" = "última conexión hace menos de una semana";
+
 "air_seen_month" = "última conexión hace menos de un mes";
+
 "air_seen_long_ago" = "última conexión hace mucho tiempo";
 
 "air_qr_key_heading_format" = "Clave: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Quién ve que estoy en línea";
+
 "air_privacy_online_seen_everyone" = "Todos";
+
 "air_privacy_online_seen_contacts" = "Mis contactos";
+
 "air_privacy_online_seen_nobody" = "Nadie";
+
 "air_privacy_online_seen_note" = "Las apps de Khandaq de tus contactos y de los miembros de tus grupos no mostrarán que estás en línea. Tus contactos seguirán viendo cuándo te llegan sus mensajes, y las versiones antiguas de Khandaq y otras apps de Tox aún pueden mostrarlo. Es mutuo: tú tampoco verás cuándo están en línea las personas a las que se lo ocultas.";
 
 "air_blocked_title" = "Bloqueados";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "El grupo no está conectado. Podrás cambiar su foto cuando se conecte.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Ocultar la lista de miembros";
+
+"air_hidden_list_note" = "Los miembros solo verán en la lista al fundador y a los moderadores. Los miembros con una versión anterior o con otra app seguirán viendo a todos. Los nuevos miembros pueden ver la lista mientras no haya ningún fundador ni moderador en línea.";
+
+"air_hidden_list_offline" = "El grupo no está conectado. Podrás cambiar esto cuando se conecte.";
+
+"air_hidden_list_others" = "Los demás miembros están ocultos";
+
 "air_group_members_count" = "%d miembros";
 
 "air_group_header_format" = "%1$@, %2$d en línea";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Clave en este grupo";
 
 "air_group_member_key_note" = "Esta clave es de este miembro solo en este grupo: no lo añade como contacto. Usa «Añadir a contactos».";
+
+"air_group_member_key_note_alone" = "Esta clave es de este miembro solo en este grupo: no lo añade como contacto.";
 
 "air_group_member_kept_link" = "Este miembro estaba vinculado a uno de tus contactos. El vínculo volverá cuando ese contacto lo confirme en un Khandaq actualizado.";
 

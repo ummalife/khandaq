@@ -2317,6 +2317,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "Cette clé est bloquée sur cet appareil. Envoyer la demande lève le blocage.",
   "This key is theirs in this group only and does not add them as a contact.": "Cette clé n’est la sienne que dans ce groupe et ne l’ajoute pas comme contact.",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "Cette clé n’est la sienne que dans ce groupe et ne l’ajoute pas comme contact. Utilisez « Ajouter aux contacts ».",
+  "This key is theirs only in this group: it does not add them as a contact.": "Cette clé n’est la sienne que dans ce groupe : elle ne l’ajoute pas comme contact.",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "Cette clé n’est la sienne que dans ce groupe : elle ne l’ajoute pas comme contact. Utilisez « Ajouter aux contacts ».",
   "This link needs a newer version of Khandaq. Update the app.": "Ce lien nécessite une version plus récente de Khandaq. Mettez l’application à jour.",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "Ce lien ouvre un fichier sur votre ordinateur ou votre réseau :\n\n{1}\n\nL’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages viennent d’autres personnes.",

@@ -584,6 +584,8 @@
 "group_system_peer_kicked" = "%@ was removed from the group";
 "group_system_peer_changed_photo" = "%@ changed the group photo";
 "group_system_peer_removed_photo" = "%@ removed the group photo";
+"group_system_peer_hid_list" = "%@ hid the member list";
+"group_system_peer_showed_list" = "%@ made the member list visible";
 "group_system_group_created" = "Group created";
 "group_system_you_joined" = "You joined the group";
 "air_system_line_open_member_format" = "Open menu for %@";
@@ -1031,6 +1033,11 @@
 "air_group_photo_too_small" = "This picture is too small.";
 "air_group_photo_unusable" = "This picture could not be used.";
 "air_group_photo_offline" = "The group is not connected. You can change its photo once it connects.";
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Hide the member list";
+"air_hidden_list_note" = "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.";
+"air_hidden_list_offline" = "The group is not connected. You can change this once it connects.";
+"air_hidden_list_others" = "The other members are hidden";
 "air_group_members_count" = "%d members";
 "air_group_header_format" = "%1$@, %2$d online";
 "air_group_header_none_format" = "%@, only you online";
@@ -1099,6 +1106,7 @@
 "air_group_contact_failed" = "The request did not go out: try again";
 "air_group_member_key_title" = "Key in this group";
 "air_group_member_key_note" = "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.";
+"air_group_member_key_note_alone" = "This key is theirs only in this group: it does not add them as a contact.";
 "air_group_member_kept_link" = "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.";
 "air_group_contact_accept_message_format" = "I accepted your request from the group «%@»";
 "air_group_member_mute" = "Mute in this group";

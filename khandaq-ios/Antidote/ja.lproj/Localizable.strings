@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@がグループの写真を削除しました";
 
+"group_system_peer_hid_list" = "%@がメンバー一覧を非表示にしました";
+
+"group_system_peer_showed_list" = "%@がメンバー一覧を表示するようにしました";
+
 "group_system_group_created" = "グループが作成されました";
 
 "group_system_you_joined" = "グループに参加しました";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "誰がオンラインかは表示されません";
+
 "air_empty_presence_hidden_body" = "「オンライン状態を表示する相手」で「なし」を選択しています。これは相互的です：あなたにも誰がオンラインかは表示されません。";
+
 "air_empty_presence_hidden_open" = "設定を開く";
 
 "air_empty_show_all" = "すべてのチャットを表示";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "最終接続：最近";
+
 "air_seen_week" = "最終接続：1週間以内";
+
 "air_seen_month" = "最終接続：1か月以内";
+
 "air_seen_long_ago" = "最終接続：かなり前";
 
 "air_qr_key_heading_format" = "公開鍵：%@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "オンライン状態を表示する相手";
+
 "air_privacy_online_seen_everyone" = "全員";
+
 "air_privacy_online_seen_contacts" = "自分の連絡先";
+
 "air_privacy_online_seen_nobody" = "なし";
+
 "air_privacy_online_seen_note" = "連絡先やグループメンバーのKhandaqアプリには、あなたがオンラインであることが表示されなくなります。ただし、連絡先には、メッセージがあなたに届いたタイミングは引き続きわかります。また、古いバージョンのKhandaqや他のToxアプリでは表示される場合があります。これは相互的です：非表示にした相手がオンラインかどうかは、あなたにも表示されません。";
 
 "air_blocked_title" = "ブロック中";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "グループに接続されていません。接続されると写真を変更できます。";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "メンバー一覧を非表示";
+
+"air_hidden_list_note" = "メンバーには、一覧に創設者とモデレーターだけが表示されます。古いバージョンやほかのアプリを使っているメンバーには、引き続き全員が表示されます。創設者やモデレーターが誰もオンラインでない間は、新しいメンバーに一覧が表示されることがあります。";
+
+"air_hidden_list_offline" = "グループに接続されていません。接続されると変更できます。";
+
+"air_hidden_list_others" = "ほかのメンバーは非表示です";
+
 "air_group_members_count" = "メンバー%d人";
 
 "air_group_header_format" = "%1$@、%2$d人がオンライン";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "このグループでの公開鍵";
 
 "air_group_member_key_note" = "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。";
+
+"air_group_member_key_note_alone" = "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。";
 
 "air_group_member_kept_link" = "このメンバーは、あなたの連絡先のひとりとつながっていました。その連絡先が最新のKhandaqで確認すると、つながりが戻ります。";
 

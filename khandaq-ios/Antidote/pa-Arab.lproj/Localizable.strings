@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ نے گروپ دی تصویر ہٹائی";
 
+"group_system_peer_hid_list" = "%@ نے ممبراں دی لسٹ لکائی";
+
+"group_system_peer_showed_list" = "%@ نے ممبراں دی لسٹ وکھائی";
+
 "group_system_group_created" = "گروپ بݨ گیا";
 
 "group_system_you_joined" = "تسیں گروپ وچ شامل ہو گئے";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "تہانوں نہیں دسدا کہ کون آن لائن اے";
+
 "air_empty_presence_hidden_body" = "“میرا آن لائن ہونا کون ویکھ سکدا اے” وچ تسیں “کوئی نہیں” چُݨیا اے۔ ایہہ دوطرفہ اے: تہانوں وی نہیں دسدا کہ کون آن لائن اے۔";
+
 "air_empty_presence_hidden_open" = "سیٹنگ کھولو";
 
 "air_empty_show_all" = "ساریاں چیٹاں وکھاؤ";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "کجھ چر پہلاں آن لائن سی";
+
 "air_seen_week" = "اک ہفتے دے اندر آن لائن سی";
+
 "air_seen_month" = "اک مہینے دے اندر آن لائن سی";
+
 "air_seen_long_ago" = "بڑے چر پہلاں آن لائن سی";
 
 "air_qr_key_heading_format" = "کنجی: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "میرا آن لائن ہونا کون ویکھ سکدا اے";
+
 "air_privacy_online_seen_everyone" = "سارے";
+
 "air_privacy_online_seen_contacts" = "میرے رابطے";
+
 "air_privacy_online_seen_nobody" = "کوئی نہیں";
+
 "air_privacy_online_seen_note" = "تہاڈے رابطیاں تے گروپ ممبراں دیاں Khandaq ایپاں ایہہ نہیں وکھاؤن گیاں کہ تسیں آن لائن او۔ تہاڈے رابطے فیر وی ویکھدے نیں کہ اوہناں دے سنیہے تہاڈے تک کدوں اپڑدے نیں، تے Khandaq دے پرانے ورژن تے دوجیاں Tox ایپاں ہُݨ وی ایہہ وکھا سکدیاں نیں۔ ایہہ دوطرفہ اے: جنہاں توں تسیں ایہہ لکاؤندے او، اوہ کدوں آن لائن نیں، ایہہ تسیں وی نہیں ویکھ سکو گے۔";
 
 "air_blocked_title" = "بلاک کیتے ہوئے";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "گروپ جڑیا نہیں اے۔ جڑن مگروں تسیں ایہدی تصویر بدل سکدے او۔";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "ممبراں دی لسٹ لکاؤ";
+
+"air_hidden_list_note" = "ممبراں نوں لسٹ وچ صرف بانی تے موڈریٹر دسن گے۔ پرانے ورژن یا کسے ہور ایپ والے ممبراں نوں فیر وی سارے دسن گے۔ جدوں تک کوئی بانی یا موڈریٹر آن لائن نہ ہووے، نویں ممبراں نوں لسٹ دس سکدی اے۔";
+
+"air_hidden_list_offline" = "گروپ جڑیا نہیں اے۔ جڑن مگروں تسیں ایہنوں بدل سکدے او۔";
+
+"air_hidden_list_others" = "باقی ممبر لکے ہوئے نیں";
+
 "air_group_members_count" = "%d ممبر";
 
 "air_group_header_format" = "%1$@، %2$d آن لائن";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "ایس گروپ وچ کنجی";
 
 "air_group_member_key_note" = "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے: ایہدے نال اوہ رابطہ نہیں بݨدے۔ “رابطیاں وچ جوڑو” ورتو۔";
+
+"air_group_member_key_note_alone" = "ایہہ کنجی اوہناں دی صرف ایس گروپ وچ اے: ایہدے نال اوہ رابطہ نہیں بݨدے۔";
 
 "air_group_member_kept_link" = "ایہہ ممبر تہاڈے کسے رابطے نال جُڑیا ہویا سی۔ جدوں اوہ رابطہ نویں Khandaq وچ ایہدی تصدیق کرے گا تاں جوڑ واپس آ جاوے گا۔";
 

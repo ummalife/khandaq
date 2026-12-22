@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ ameondoa picha ya kikundi";
 
+"group_system_peer_hid_list" = "%@ ameficha orodha ya wanachama";
+
+"group_system_peer_showed_list" = "%@ ameonyesha orodha ya wanachama";
+
 "group_system_group_created" = "Kikundi kimeundwa";
 
 "group_system_you_joined" = "Umejiunga na kikundi";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Huoni nani yuko mtandaoni";
+
 "air_empty_presence_hidden_body" = "Katika “Nani anaona kwamba niko mtandaoni” umechagua “Hakuna mtu”. Hili ni la pande zote mbili: wewe pia huoni nani yuko mtandaoni.";
+
 "air_empty_presence_hidden_open" = "Fungua mpangilio";
 
 "air_empty_show_all" = "Onyesha gumzo zote";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "alionekana hivi karibuni";
+
 "air_seen_week" = "alionekana ndani ya wiki moja";
+
 "air_seen_month" = "alionekana ndani ya mwezi mmoja";
+
 "air_seen_long_ago" = "alionekana muda mrefu uliopita";
 
 "air_qr_key_heading_format" = "Ufunguo: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Nani anaona kwamba niko mtandaoni";
+
 "air_privacy_online_seen_everyone" = "Kila mtu";
+
 "air_privacy_online_seen_contacts" = "Waasiliani wangu";
+
 "air_privacy_online_seen_nobody" = "Hakuna mtu";
+
 "air_privacy_online_seen_note" = "Programu za Khandaq za waasiliani wako na wanachama wa vikundi vyako hazitaonyesha kwamba uko mtandaoni. Waasiliani wako bado wanaona jumbe zao zinapokufikia, na matoleo ya zamani ya Khandaq na programu nyingine za Tox bado zinaweza kuonyesha hilo. Hili ni la pande zote mbili: wewe pia hutaona wakati watu unaowaficha hili wako mtandaoni.";
 
 "air_blocked_title" = "Waliozuiwa";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Kikundi hakijaunganishwa. Unaweza kubadilisha picha yake kikishaunganishwa.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Ficha orodha ya wanachama";
+
+"air_hidden_list_note" = "Wanachama wataona kwenye orodha mwanzilishi na wadhibiti pekee. Wanachama wenye toleo la zamani au programu nyingine wataendelea kuona kila mtu. Wanachama wapya wanaweza kuona orodha wakati hakuna mwanzilishi wala mdhibiti aliye mtandaoni.";
+
+"air_hidden_list_offline" = "Kikundi hakijaunganishwa. Unaweza kubadilisha hili kikishaunganishwa.";
+
+"air_hidden_list_others" = "Wanachama wengine wamefichwa";
+
 "air_group_members_count" = "wanachama %d";
 
 "air_group_header_format" = "%1$@, %2$d mtandaoni";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Ufunguo kwenye kikundi hiki";
 
 "air_group_member_key_note" = "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.";
+
+"air_group_member_key_note_alone" = "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani.";
 
 "air_group_member_kept_link" = "Mwanachama huyu aliunganishwa na mmoja wa waasiliani wako. Muunganisho utarudi mwasiliani huyo atakapouthibitisha katika toleo jipya la Khandaq.";
 

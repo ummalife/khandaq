@@ -2260,6 +2260,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "この公開鍵はこの端末でブロックされています。リクエストを送信すると、ブロックが解除されます。",
   "This key is theirs in this group only and does not add them as a contact.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。",
+  "This key is theirs only in this group: it does not add them as a contact.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "この公開鍵はこのグループでのみ使われるもので、連絡先として追加するためのものではありません。「連絡先に追加」を使ってください。",
   "This link needs a newer version of Khandaq. Update the app.": "このリンクを開くには、新しいバージョンのKhandaqが必要です。アプリをアップデートしてください。",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "このリンクは、あなたのコンピュータまたはネットワーク上のファイルを開きます：\n\n{1}\n\n開くと、コンピュータでプログラムが実行される可能性があります。メッセージ内のリンクは、ほかの人から送られたものです。",

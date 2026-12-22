@@ -47,6 +47,8 @@
 #import "OCTGroupWrittenTime.h"
 #import "OCTGroupPhoto.h"
 #import "OCTGroupPhotos.h"
+#import "OCTGroupHiddenList.h"
+#import "OCTGroupHiddenLists.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -142,7 +144,7 @@ NSString *const kOCTGroupPeersUpdatedChatUniqueIdentifierKey = @"chatUniqueIdent
 NSNotificationName const kOCTGroupLiveVideoActivityNotification = @"kOCTGroupLiveVideoActivityNotification";
 NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
-@interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform>
+@interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform, OCTGroupHiddenListsPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -172,6 +174,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photos of the groups: their asks, answers, joins and our changes. Made when
 // first asked for (-groupPhotos).
 @property (nonatomic, strong) OCTGroupPhotos *groupPhotos;
+// KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md): the hidden member lists of the groups: their states, joins and our
+// changes. Made when first asked for (-groupHiddenLists).
+@property (nonatomic, strong) OCTGroupHiddenLists *groupHiddenLists;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -2372,6 +2377,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     if ([OCTGroupPhoto isChatId:photoChatId]) {
         [self.groupPhotos forgetChatId:photoChatId];
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): the state of its member list goes the same way.
+        [self.groupHiddenLists forgetChatId:photoChatId];
     }
 }
 
@@ -5149,7 +5156,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             else {
                 firstAnnounce = ! [self shouldSuppressGroupPeerEventForChat:chat peerId:peerId];
             }
-            if (firstAnnounce) {
+            // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 23): no line of another member's join while the member
+            // list is hidden from us; nothing of it shows later either.
+            if (firstAnnounce && [self writesGroupPeerLinesInChat:chat]) {
                 NSString *displayName = [self peerDisplayNameForGroupNumber:groupNumber peerId:peerId];
                 [self addGroupSystemMessageWithFormatKey:@"group_system_peer_joined"
                                               memberName:displayName
@@ -5169,6 +5178,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 20): a founder or moderator gives the group's photo to a peer that
         // joins, 5 to 11 s later.
         [self.groupPhotos peerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rule 14): a founder or moderator gives the state of the member list
+        // to a peer that joins, at once and again 5 to 11 s later.
+        [self.groupHiddenLists peerJoinedGroupNumber:groupNumber peerId:peerId];
     }
     // KHANDAQ (audit #2 finding 1): the arriving peer can verify nothing we wrote until it
     // has our signing key, and our own connect-time announcement went out before it existed.
@@ -5240,7 +5252,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             ! [self shouldSuppressGroupPeerEventForChat:chat peerId:peerId]) {
             NSString *displayName = name.length > 0 ? name : [self peerDisplayNameForGroupNumber:groupNumber peerId:peerId];
 
-            if (previousName.length > 0 && ![previousName isEqualToString:displayName]) {
+            // KHANDAQ (GRP-31, rule 23): nor of their change of name.
+            if (previousName.length > 0 && ![previousName isEqualToString:displayName] && [self writesGroupPeerLinesInChat:chat]) {
                 [self addGroupSystemMessageWithFormatKey:@"group_system_peer_renamed"
                                               memberName:displayName
                                          memberPublicKey:[tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil]
@@ -5473,7 +5486,8 @@ partMessage:(NSString *)partMessage
         // its QUIT or the timeout of a lost one, adds nothing. What is left to tell is a kick.
         NSString *formatKey = [OCTSubmanagerGroupsImpl groupExitSystemMessageFormatKey:exitType
                                                                      saidItWasLeaving:saidItWasLeaving];
-        if (formatKey.length > 0 && (selfPeerId == 0 || peerId != selfPeerId)) {
+        // KHANDAQ (GRP-31, rule 23): nor of their exit.
+        if (formatKey.length > 0 && (selfPeerId == 0 || peerId != selfPeerId) && [self writesGroupPeerLinesInChat:chat]) {
             NSString *displayName = name.length > 0 ? name : [NSString stringWithFormat:@"Peer %u", peerId];
             [self addGroupSystemMessageWithFormatKey:formatKey memberName:displayName memberPublicKey:exitPubkey toChat:chat];
         }
@@ -7799,6 +7813,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 8 and 12): the state of the group's member list (02 6D), read the
+    // same by either path and as the photo is, before the check of an observer and of a member hidden here: the rules
+    // weigh the sender's role themselves.
+    if ([OCTGroupHiddenList isHiddenListPacket:data]) {
+        [self.groupHiddenLists packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -7891,6 +7913,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 18): the photo of the group, as on the public path.
     if ([OCTGroupPhotos isGroupPhotoPacket:data]) {
         [self.groupPhotos packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
+    // KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 8 and 12): the state of the group's member list (02 6D), read the
+    // same by either path and as the photo is, before the check of an observer and of a member hidden here: the rules
+    // weigh the sender's role themselves.
+    if ([OCTGroupHiddenList isHiddenListPacket:data]) {
+        [self.groupHiddenLists packet:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -12612,7 +12642,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         if (pubkey.length > 0) {
             [[self onlineSeenMembers] memberWithKey:pubkey goneFromChat:chat.uniqueIdentifier];
         }
-        [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" memberName:displayName memberPublicKey:pubkey toChat:chat];
+        // KHANDAQ (GRP-31, rule 23): nor of their leave.
+        if ([self writesGroupPeerLinesInChat:chat]) {
+            [self addGroupSystemMessageWithFormatKey:@"group_system_peer_left" memberName:displayName memberPublicKey:pubkey toChat:chat];
+        }
         [self scheduleGroupLeaveNoticeLapseForChatKey:chat.uniqueIdentifier groupNumber:groupNumber];
     }
 
@@ -13678,6 +13711,216 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         return NO;
     }
     return [realmManager setGroupPhotoSetAt:state.setAt size:state.size hash:state.digest jpeg:jpeg forChat:chat];
+}
+
+#pragma mark - KHANDAQ (GRP-31) a group's hidden member list (docs/GROUP-HIDDEN-LIST.md)
+
+- (OCTGroupHiddenLists *)groupHiddenLists
+{
+    if (! _groupHiddenLists) {
+        _groupHiddenLists = [[OCTGroupHiddenLists alloc] initWithPlatform:self];
+    }
+    return _groupHiddenLists;
+}
+
+/// Our role in the group as toxcore gives it; -1 for a group we left with its history, whose role is not known (rule 17).
+- (NSInteger)hiddenListOurRoleInChat:(OCTChat *)chat
+{
+    return chat.groupNumber >= 0 ? [self hiddenListSelfRole:(uint32_t)chat.groupNumber] : -1;
+}
+
+- (BOOL)groupMemberListHiddenFromUsInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        return NO;
+    }
+    return [self.groupHiddenLists hiddenFromChatId:chat.groupChatIdHex ourRole:[self hiddenListOurRoleInChat:chat]];
+}
+
+- (BOOL)groupMemberListHiddenInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup) {
+        return NO;
+    }
+    OCTGroupHiddenListState *held = [self.groupHiddenLists heldForChatId:chat.groupChatIdHex];
+    return held != nil && held.hidden;
+}
+
+- (OCTGroupHiddenListResult)groupMemberListEditCheckInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup) {
+        return OCTGroupHiddenListResultNotAllowed;
+    }
+    return [self.groupHiddenLists allowedForChatId:chat.groupChatIdHex];
+}
+
+- (OCTGroupHiddenListResult)setGroupMemberListHidden:(BOOL)hidden inChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup) {
+        return OCTGroupHiddenListResultNotAllowed;
+    }
+    return [self.groupHiddenLists changeChatId:chat.groupChatIdHex hidden:hidden];
+}
+
+- (BOOL)groupMemberListHidesMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    // A member's key has the form of a chat id: 64 ASCII hex digits. Any other, the empty one too, is nobody's: it
+    // hides nobody. One of that form toxcore lists by no role and this device kept no role for is an ordinary
+    // member's (rule 17).
+    if (! [OCTGroupPhoto isChatId:publicKeyHex] || ! [self groupMemberListHiddenFromUsInChat:chat]) {
+        return NO;
+    }
+    const NSInteger role = [self lastKnownRoleOfMemberWithPublicKey:publicKeyHex inChat:chat];
+    return ! [OCTGroupHiddenList offersContactInHiddenView:YES manager:[OCTGroupPhoto isManagerRole:role]];
+}
+
+/// The role of a member as last known (main, 22.12.2026): toxcore's while it lists them, else the one this device kept
+/// with the member's key (knownMembersForChat:); -1 for none.
+- (NSInteger)lastKnownRoleOfMemberWithPublicKey:(NSString *)publicKeyHex inChat:(OCTChat *)chat
+{
+    // A member's key has the form of a chat id: 64 ASCII hex digits. Any other finds nobody, in toxcore or here.
+    if (! [OCTGroupPhoto isChatId:publicKeyHex]) {
+        return -1;
+    }
+    NSString *upper = publicKeyHex.uppercaseString;
+    if (chat.groupNumber >= 0) {
+        NSError *error = nil;
+        const uint32_t peerId = [[self.dataSource managerGetTox] groupPeerIdForPublicKeyHex:upper
+                                                                                groupNumber:(OCTToxGroupNumber)chat.groupNumber
+                                                                                      error:&error];
+        if (! error) {
+            const NSInteger role = [self hiddenListRoleOfPeer:peerId group:(uint32_t)chat.groupNumber];
+            if (role >= 0) {
+                return role;
+            }
+        }
+    }
+    RLMResults *known = [[self.dataSource managerGetRealmManager] groupMembersForChatUniqueIdentifier:chat.uniqueIdentifier];
+    OCTGroupMember *member = [known objectsWhere:@"publicKeyHex ==[c] %@", upper].firstObject;
+    return member && ! member.isInvalidated ? (NSInteger)member.role : -1;
+}
+
+/// Rule 23: the lines of another member's join, exit and change of name are written while the list is not hidden from
+/// us.
+- (BOOL)writesGroupPeerLinesInChat:(OCTChat *)chat
+{
+    return ! [self groupMemberListHiddenFromUsInChat:chat];
+}
+
+#pragma mark OCTGroupHiddenListsPlatform
+
+- (int64_t)hiddenListNowMs
+{
+    return [self groupPhotoNowMs];
+}
+
+- (uint32_t)hiddenListRandom:(uint32_t)bound
+{
+    return [self groupPhotoRandom:bound];
+}
+
+- (dispatch_block_t)hiddenListAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    return [self groupPhotoAfter:seconds run:block];
+}
+
+- (int64_t)hiddenListGroupNumberOfChatId:(NSString *)chatId
+{
+    return [self groupPhotoGroupNumberOfChatId:chatId];
+}
+
+- (NSString *)hiddenListChatIdOfGroupNumber:(uint32_t)groupNumber
+{
+    return [self groupPhotoChatIdOfGroupNumber:groupNumber];
+}
+
+- (BOOL)hiddenListConnected:(uint32_t)groupNumber
+{
+    return [self groupPhotoConnected:groupNumber];
+}
+
+- (NSInteger)hiddenListSelfRole:(uint32_t)groupNumber
+{
+    return [self groupPhotoSelfRole:groupNumber];
+}
+
+- (NSInteger)hiddenListRoleOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoRoleOfPeer:peerId group:groupNumber];
+}
+
+- (NSString *)hiddenListKeyOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [self groupPhotoKeyOfPeer:peerId group:groupNumber];
+}
+
+- (int64_t)hiddenListPeerOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    return [self groupPhotoPeerOfKey:key group:groupNumber];
+}
+
+- (BOOL)hiddenListSendToGroup:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToGroup:groupNumber packet:packet];
+}
+
+- (BOOL)hiddenListSendToPeer:(uint32_t)peerId group:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    return [self groupPhotoSendToPeer:peerId group:groupNumber packet:packet];
+}
+
+/// Rule 26: "%@ hid the member list" / "%@ made the member list visible", a service line of this device alone, naming
+/// the sender as its other lines do, or ourselves for our own change.
+- (void)hiddenListLineInGroup:(uint32_t)groupNumber peerId:(int64_t)peerId hidden:(BOOL)hidden
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *name = nil;
+    NSString *key = nil;
+    if (peerId < 0) {
+        name = [self groupSelfPeerNameForChat:chat error:nil];
+        key = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    }
+    else {
+        name = [self peerDisplayNameForGroupNumber:groupNumber peerId:(uint32_t)peerId];
+        key = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:(uint32_t)peerId error:nil];
+    }
+    [self addGroupSystemMessageWithFormatKey:hidden ? @"group_system_peer_hid_list" : @"group_system_peer_showed_list"
+                                  memberName:name ?: @""
+                             memberPublicKey:key
+                                      toChat:chat];
+}
+
+- (NSString *)hiddenListValueForKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] ngcValueForKey:key];
+}
+
+- (BOOL)hiddenListSetValue:(NSString *)value forKey:(NSString *)key
+{
+    return [[self.dataSource managerGetRealmManager] setNgcValue:value forKey:key];
+}
+
+- (void)hiddenListRemoveValueForKey:(NSString *)key
+{
+    [[self.dataSource managerGetRealmManager] removeNgcValueForKey:key];
+}
+
+/// The screens of the group read its members again: the list, its search, the @mentions and the switch follow.
+- (void)hiddenListChangedOfChatId:(NSString *)chatId
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupPeersUpdatedNotification
+                                                                  object:nil
+                                                                userInfo:@{
+        kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier,
+    }];
 }
 
 #pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)

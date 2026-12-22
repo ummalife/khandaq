@@ -16,7 +16,9 @@ final class AirSystemLineTests: XCTestCase {
     private let bilal = String(repeating: "B2", count: 32)
     private let you = String(repeating: "5E", count: 32)
     private let namedLines = ["group_system_peer_joined", "group_system_peer_left", "group_system_peer_kicked", "group_system_peer_renamed",
-                              "group_system_peer_changed_photo", "group_system_peer_removed_photo"]
+                              "group_system_peer_changed_photo", "group_system_peer_removed_photo",
+                              // GRP-31 (docs/GROUP-HIDDEN-LIST.md rule 26): the member list hidden and shown.
+                              "group_system_peer_hid_list", "group_system_peer_showed_list"]
 
     // MARK: - The name where its placeholder stands
 

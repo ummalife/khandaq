@@ -2279,6 +2279,7 @@
   "This key is blocked on this device. Sending the request lifts the block.": "यह कुंजी इस डिवाइस पर ब्लॉक है। अनुरोध भेजने से ब्लॉक हट जाएगा।",
   "This key is theirs in this group only and does not add them as a contact.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है और इससे वे संपर्क के रूप में नहीं जुड़ते।",
   "This key is theirs in this group only and does not add them as a contact. Use Add to contacts.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है और इससे वे संपर्क के रूप में नहीं जुड़ते। “संपर्कों में जोड़ें” इस्तेमाल करें।",
+  "This key is theirs only in this group: it does not add them as a contact.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है: इससे वे संपर्क के रूप में नहीं जुड़ते।",
   "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.": "यह कुंजी उनकी सिर्फ़ इसी ग्रुप में है: इससे वे संपर्क के रूप में नहीं जुड़ते। “संपर्कों में जोड़ें” इस्तेमाल करें।",
   "This link needs a newer version of Khandaq. Update the app.": "इस लिंक के लिए Khandaq का नया वर्शन चाहिए। ऐप अपडेट करें।",
   "This link opens a file on your computer or network:\n\n{1}\n\nOpening it can run a program on your computer. Links in messages come from other people.": "यह लिंक आपके कंप्यूटर या नेटवर्क की एक फ़ाइल खोलता है:\n\n{1}\n\nइसे खोलने से आपके कंप्यूटर पर कोई प्रोग्राम चल सकता है। मैसेज में लिंक दूसरे लोगों से आते हैं।",

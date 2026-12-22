@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ wêneyê komê rakir";
 
+"group_system_peer_hid_list" = "%@ lîsteya endaman veşart";
+
+"group_system_peer_showed_list" = "%@ lîsteya endaman xuya kir";
+
 "group_system_group_created" = "Kom hate çêkirin";
 
 "group_system_you_joined" = "Hûn tevlî komê bûn";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Hûn nabînin kî serhêl e";
+
 "air_empty_presence_hidden_body" = "Di «Kî dibîne ku ez serhêl im» de we «Tu kes» hilbijartiye. Ev dualî ye: hûn jî nabînin kî serhêl e.";
+
 "air_empty_presence_hidden_open" = "Mîhengê vekin";
 
 "air_empty_show_all" = "Hemû sohbetan nîşan bidin";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "demeke nêzîk serhêl bû";
+
 "air_seen_week" = "di hefteya dawî de serhêl bû";
+
 "air_seen_month" = "di meha dawî de serhêl bû";
+
 "air_seen_long_ago" = "demeke dirêj berê serhêl bû";
 
 "air_qr_key_heading_format" = "Kilîl: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Kî dibîne ku ez serhêl im";
+
 "air_privacy_online_seen_everyone" = "Herkes";
+
 "air_privacy_online_seen_contacts" = "Têkiliyên min";
+
 "air_privacy_online_seen_nobody" = "Tu kes";
+
 "air_privacy_online_seen_note" = "Sepanên Khandaq ên têkilî û endamên komên we wê nîşan nedin ku hûn serhêl in. Têkiliyên we dîsa jî dibînin ka peyamên wan kengî digihîjin we, û guhertoyên kevn ên Khandaq û sepanên din ên Tox dibe ku hê jî nîşan bidin. Ev dualî ye: hûn jî nabînin ka kesên ku we ev ji wan veşartiye kengî serhêl in.";
 
 "air_blocked_title" = "Astengkirî";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin wêneyê wê biguherin.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Lîsteya endaman veşêrin";
+
+"air_hidden_list_note" = "Endam dê di lîsteyê de tenê damezrîner û serperiştan bibînin. Endamên bi guhertoyeke kevn an sepaneke din dê hê jî her kesî bibînin. Heta ku tu damezrîner an serperişt serhêl nebe, dibe ku endamên nû lîsteyê bibînin.";
+
+"air_hidden_list_offline" = "Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin vê biguherin.";
+
+"air_hidden_list_others" = "Endamên din veşartî ne";
+
 "air_group_members_count" = "%d endam";
 
 "air_group_header_format" = "%1$@, %2$d serhêl";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Kilîl di vê komê de";
 
 "air_group_member_key_note" = "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake. «Li têkiliyan zêde bikin» bi kar bînin.";
+
+"air_group_member_key_note_alone" = "Ev kilîl tenê di vê komê de ya wan e: ew wan wek têkilî zêde nake.";
 
 "air_group_member_kept_link" = "Ev endam bi yek ji têkiliyên we ve girêdayî bû. Girêdan dê vegere gava ew têkilî wê bi guhertoyeke nû ya Khandaq piştrast bike.";
 

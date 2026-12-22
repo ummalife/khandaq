@@ -954,6 +954,10 @@
 
 "group_system_peer_removed_photo" = "%@ grup fotoğrafını kaldırdı";
 
+"group_system_peer_hid_list" = "%@ üye listesini gizledi";
+
+"group_system_peer_showed_list" = "%@ üye listesini görünür yaptı";
+
 "group_system_group_created" = "Grup oluşturuldu";
 
 "group_system_you_joined" = "Gruba katıldınız";
@@ -1423,7 +1427,9 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
 "air_empty_presence_hidden_title" = "Kimin çevrimiçi olduğunu görmüyorsunuz";
+
 "air_empty_presence_hidden_body" = "“Çevrimiçi olduğumu kim görür” ayarında “Hiç kimse” seçili. Bu karşılıklıdır: siz de kimin çevrimiçi olduğunu görmüyorsunuz.";
+
 "air_empty_presence_hidden_open" = "Ayarı aç";
 
 "air_empty_show_all" = "Tüm sohbetleri göster";
@@ -1557,8 +1563,11 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.7): in place of "online" and of any time, of somebody whose presence is approximate: up to 3 days, 7 days and 30 days ago, then longer or never. */
 "air_seen_recently" = "son görülme yakın zamanda";
+
 "air_seen_week" = "son görülme bir hafta içinde";
+
 "air_seen_month" = "son görülme bir ay içinde";
+
 "air_seen_long_ago" = "son görülme uzun zaman önce";
 
 "air_qr_key_heading_format" = "Anahtar: %@";
@@ -1612,9 +1621,13 @@
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md sections 6 and 8): a request the other Khandaq apps honour; the note stands under the setting whatever is chosen. */
 "air_privacy_online_seen" = "Çevrimiçi olduğumu kim görür";
+
 "air_privacy_online_seen_everyone" = "Herkes";
+
 "air_privacy_online_seen_contacts" = "Kişilerim";
+
 "air_privacy_online_seen_nobody" = "Hiç kimse";
+
 "air_privacy_online_seen_note" = "Kişilerinizin ve grup üyelerinin Khandaq uygulamaları çevrimiçi olduğunuzu göstermez. Kişileriniz yine de mesajlarının size ne zaman ulaştığını görür; Khandaq uygulamasının eski sürümleri ve diğer Tox uygulamaları da bunu hâlâ gösterebilir. Bu karşılıklıdır: bunu gizlediğiniz kişilerin ne zaman çevrimiçi olduğunu siz de görmezsiniz.";
 
 "air_blocked_title" = "Engellenenler";
@@ -1789,6 +1802,15 @@
 
 "air_group_photo_offline" = "Grup bağlı değil. Bağlandığında fotoğrafını değiştirebilirsiniz.";
 
+/* KHANDAQ (GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 22 and 25): the hidden member list: its switch in the group's settings with its note and why it is off, and the line under a list it leaves rows out of */
+"air_hidden_list_switch" = "Üye listesini gizle";
+
+"air_hidden_list_note" = "Üyeler listede yalnızca kurucuyu ve moderatörleri görecek. Eski bir sürümü veya başka bir uygulamayı kullanan üyeler herkesi görmeye devam edecek. Çevrimiçi kurucu veya moderatör yokken yeni üyeler listeyi görebilir.";
+
+"air_hidden_list_offline" = "Grup bağlı değil. Bağlandığında bunu değiştirebilirsiniz.";
+
+"air_hidden_list_others" = "Diğer üyeler gizli";
+
 "air_group_members_count" = "%d üye";
 
 "air_group_header_format" = "%1$@, %2$d çevrimiçi";
@@ -1921,6 +1943,8 @@
 "air_group_member_key_title" = "Bu gruptaki anahtar";
 
 "air_group_member_key_note" = "Bu anahtar kişiye yalnızca bu grupta ait: onu kişi olarak eklemez. “Kişilere ekle” komutunu kullanın.";
+
+"air_group_member_key_note_alone" = "Bu anahtar kişiye yalnızca bu grupta ait: onu kişi olarak eklemez.";
 
 "air_group_member_kept_link" = "Bu üye kişilerinizden biriyle bağlantılıydı. O kişi bağlantıyı Khandaq’ın güncel sürümünde onayladığında bağlantı geri gelir.";
 

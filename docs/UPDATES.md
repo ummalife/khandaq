@@ -454,6 +454,10 @@ ends").
     a click outside do not close.
 - Colours, light and dark, come from the tokens (`kq_*`, `KQColor`, `AirStyle`). Arabic is laid out
   right to left. The notes are plain text with line breaks kept.
+- iOS keeps the buttons in sight at any size of the text (task 38, `AirUpdateFoot`): while the window or the required
+  screen fits, they end it; when it does not, they stand in a foot at its bottom and the words above them scroll,
+  unless that foot would take more than half of the height, when everything scrolls as one column; at the
+  accessibility sizes of the text the card opens at full height.
 
 **Desktop.** The existing band stays for download progress and errors. The cross becomes Later, with
 the same interval. The settings dot is the `badge`.

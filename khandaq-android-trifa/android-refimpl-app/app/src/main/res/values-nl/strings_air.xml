@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Verzoeken</string>
     <string name="air_filter_transit">Onderweg</string>
     <string name="air_section_live">Nu online</string>
-    <string name="air_section_away">Offline</string>
     <string name="air_section_saved">Alleen voor jou</string>
     <string name="air_section_messages">Berichten</string>
     <string name="air_request_tag">Inkomend verzoek</string>

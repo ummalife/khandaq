@@ -6,6 +6,7 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -18,6 +19,7 @@ import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
+import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
@@ -249,6 +251,18 @@ final class AirRepository
     /** A refresh is posted to the worker and has not started yet (Handler.hasCallbacks needs API 29). */
     private static final AtomicBoolean SCHEDULED = new AtomicBoolean(false);
     private static final AtomicBoolean LOW_SCHEDULED = new AtomicBoolean(false);
+    /**
+     * KHANDAQ (PRS-03, the owner's task 36, docs/DESIGN-online-badge.md section 4): our own node as the list shows it,
+     * held in the first seconds after it came online while the contacts come up one after another, so that their dots
+     * come together. Builds on the worker; reports from toxcore's thread ({@link #presenceReported}).
+     */
+    private static final AirPresenceSettling.Tracker OWN_NODE_SHOWN = new AirPresenceSettling.Tracker();
+    /** The hold's end: the list builds with our node as it is then. */
+    private static final Runnable SETTLED = AirRepository::settledOnWorker;
+    /** KHANDAQ (PRS-03): the log of what the list shows of presence (logPresence). */
+    private static final String PRESENCE_TAG = "trifa.AirPresence";
+    /** What the list showed of presence, as logged last; worker thread. */
+    private static String presenceLogged = "";
 
     private static final Runnable REFRESH = new Runnable()
     {
@@ -294,6 +308,8 @@ final class AirRepository
         {
             next.onAirData(current);
         }
+        // KHANDAQ (PRS-03): the screen that comes shows our own node as it is; only a list on the screen holds it.
+        worker().post(AirRepository::forgetOwnNodeOnWorker);
         requestRefreshNow();
     }
 
@@ -354,6 +370,17 @@ final class AirRepository
         {
             worker().postDelayed(REFRESH, REFRESH_DEBOUNCE_MS);
         }
+    }
+
+    /**
+     * KHANDAQ (PRS-03, the owner's task 36): what shows of a contact's presence changed, their link or what they ask
+     * of it. In the first seconds after our own node came online the list waits for the others' reports
+     * (AirPresenceSettling); what is open over it follows at once, as for any change. Safe from any thread.
+     */
+    static void presenceReported()
+    {
+        OWN_NODE_SHOWN.presenceChanged(SystemClock.elapsedRealtime());
+        requestRefresh();
     }
 
     /**
@@ -671,6 +698,80 @@ final class AirRepository
         }
     }
 
+    /** KHANDAQ (PRS-03): the screen came (back); see {@link #start}. Worker thread. */
+    private static void forgetOwnNodeOnWorker()
+    {
+        worker().removeCallbacks(SETTLED);
+        OWN_NODE_SHOWN.forget();
+    }
+
+    /**
+     * KHANDAQ (PRS-03): after a build while our own node is held (build): the list builds again at the hold's end,
+     * which a contact's report may have moved since. Worker thread.
+     */
+    private static void settleLaterOnWorker()
+    {
+        final long ends = OWN_NODE_SHOWN.ends();
+        if (ends < 0L)
+        {
+            return;
+        }
+        worker().removeCallbacks(SETTLED);
+        worker().postDelayed(SETTLED, Math.max(0L, ends - SystemClock.elapsedRealtime()));
+    }
+
+    private static void settledOnWorker()
+    {
+        final long ends = OWN_NODE_SHOWN.ends();
+        if (ends < 0L)
+        {
+            return;
+        }
+        final long left = ends - SystemClock.elapsedRealtime();
+        if (left > 0L)
+        {
+            // A report moved the end.
+            worker().postDelayed(SETTLED, left);
+            return;
+        }
+        dirty = true;
+        reschedule(0L);
+    }
+
+    /**
+     * KHANDAQ (PRS-03, the owner's task 36): what the list shows of presence goes to the log of a debug build when it
+     * changes: our own node as shown and whether it is held, how many tiles have the dot, and how many people whose
+     * link is up show only approximately (PRS-02); no name, key or text. The first seconds after a start read from it.
+     * Worker thread.
+     */
+    private static void logPresence(final AirModel.NetworkState shown, final List<AirModel.Entry> entries)
+    {
+        if (!BuildConfig.DEBUG)
+        {
+            return;
+        }
+        int dots = 0;
+        int approximate = 0;
+        for (final AirModel.Entry entry : entries)
+        {
+            if (entry.presenceDot())
+            {
+                dots++;
+            }
+            else if (entry.reach.isLive() && entry.reach.approximate)
+            {
+                approximate++;
+            }
+        }
+        final String now = "list:own=" + shown + (OWN_NODE_SHOWN.ends() >= 0L ? ":held" : "") + ":dots=" + dots
+                           + ":approximate=" + approximate;
+        if (!now.equals(presenceLogged))
+        {
+            presenceLogged = now;
+            HelperGeneric.logI(PRESENCE_TAG, now);
+        }
+    }
+
     /** KHANDAQ (redesign v2, C02): the muted_until of a row's chat; 0 for none (Saved Messages, a request). */
     private static long mutedUntil(@Nullable final Source source)
     {
@@ -734,11 +835,16 @@ final class AirRepository
         final boolean selfLinkSettling = selfLinkSettling(now);
         // KHANDAQ (UX-1, NET-01): our own node, read once for the whole list. While it is not online nothing of the
         // others' presence is known: a row says nothing of it (head-and-field, "Our own node is off or connecting"),
-        // and what waits for a person counts in transit, with the mark of waiting.
-        final AirModel.NetworkState network = AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
-                                                                         TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
-                                                                         NetworkConnectivityMonitor.defaultNetworkLost(),
-                                                                         RestrictedNetworkMode.MODE.restricted());
+        // and what waits for a person counts in transit, with the mark of waiting. KHANDAQ (PRS-03, the owner's task
+        // 36): as the list shows it, as it was in the first seconds after it came online, until the contacts' reports
+        // settle (AirPresenceSettling); then every dot of that moment comes in one build.
+        final AirModel.NetworkState network = OWN_NODE_SHOWN.ownNode(
+                AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,
+                                           TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,
+                                           NetworkConnectivityMonitor.defaultNetworkLost(),
+                                           RestrictedNetworkMode.MODE.restricted()), latest.loaded,
+                SystemClock.elapsedRealtime());
+        settleLaterOnWorker();
         final OnlineSeenBy seenBy = OnlineAsks.setting();
 
         final List<AirModel.Entry> entries = new ArrayList<>();
@@ -882,6 +988,7 @@ final class AirRepository
 
         // KHANDAQ (docs/NAMES.md §7): our own name through the same display path as any other, cleaned.
         final String name = NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
+        logPresence(network, entries);
         return new Data(entries, requests, network, name, ProfileTabAvatarHelper.ownPhoto(), photos, sources, true,
                         seenBy);
     }

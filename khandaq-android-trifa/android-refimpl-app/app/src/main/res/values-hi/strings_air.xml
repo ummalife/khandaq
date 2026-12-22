@@ -60,7 +60,6 @@
     <string name="air_filter_requests">अनुरोध</string>
     <string name="air_filter_transit">रास्ते में</string>
     <string name="air_section_live">अभी ऑनलाइन</string>
-    <string name="air_section_away">ऑफ़लाइन</string>
     <string name="air_section_saved">सिर्फ़ आपके लिए</string>
     <string name="air_section_messages">मैसेज</string>
     <string name="air_request_tag">आया हुआ अनुरोध</string>

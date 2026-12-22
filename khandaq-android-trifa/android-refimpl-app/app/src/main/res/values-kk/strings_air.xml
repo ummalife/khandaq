@@ -60,7 +60,6 @@
     <string name="air_filter_requests">Сұраулар</string>
     <string name="air_filter_transit">Жолда</string>
     <string name="air_section_live">Қазір желіде</string>
-    <string name="air_section_away">Желіде емес</string>
     <string name="air_section_saved">Өзіңіз үшін</string>
     <string name="air_section_messages">Хабарлар</string>
     <string name="air_request_tag">Кіріс сұрау</string>

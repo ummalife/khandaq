@@ -60,7 +60,6 @@
     <string name="air_filter_requests">درخواستیں</string>
     <string name="air_filter_transit">راستے میں</string>
     <string name="air_section_live">ابھی آن لائن</string>
-    <string name="air_section_away">آف لائن</string>
     <string name="air_section_saved">صرف آپ کے لیے</string>
     <string name="air_section_messages">پیغامات</string>
     <string name="air_request_tag">آنے والی درخواست</string>

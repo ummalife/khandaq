@@ -1232,8 +1232,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   but never more than half its height, so one line is round at its ends; it grows with its lines and with
   the text size, and the buttons keep to its last line. The paperclip, the smile and the microphone are
   bare `icon-composer` 22 glyphs in `ink-2`, each in its 44 point target right against the field; Send,
-  which replaces the microphone while there is text, the microphone while it records and the locked
-  recording's Send are `on-accent` on a round `control` 36 plate of `accent` in the same target. The hint
+  which replaces the microphone while there is text, and the locked recording's Send are `on-accent` on
+  a round `control` 36 plate of `accent` in the same target. The hint
   under the row takes room only while it says something: its line (18) and 6 under it. Before task 42
   the bar was 86.5 high at rest: a rule over it, the row 10 in from the sides and the top, the field 44
   high, the glyphs 20, the microphone and Send on a round 44 plate of `accent`, 4 apart, and the empty

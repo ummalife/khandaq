@@ -1177,6 +1177,8 @@ final class AirQuietButton: UIControl {
 /// dot, and the length counter at the end once only a tenth of the room is left. A new hint
 /// cross-fades in place: the line keeps its height. At the accessibility text sizes the counter takes
 /// a line of its own under the words, so a long name keeps the width of the line.
+/// KHANDAQ (task 42, the compact composer): it takes room only while it says something, its line and 6 under it;
+/// saying nothing, it is 0 high and the composer's row is the whole composer.
 final class AirComposeHintView: UIView {
     private let dot = UIView()
     private let label = airLabel(.caption, color: KQColor.ink2)
@@ -1185,7 +1187,14 @@ final class AirComposeHintView: UIView {
     private let row = UIStackView()
     private var labelHeight: Constraint?
     private var lineFillsRow: Constraint?
+    /// The room of the words while they show: the line's height at least, and 6 under it.
+    private var rowBottom: Constraint?
+    private var rowLine: Constraint?
+    /// No room while the hint says nothing.
+    private var silent: Constraint?
     private(set) var hint = AirComposeHint(text: "", dot: .none)
+    /// Whether the line says something now, its words or the length counter, and so takes its room.
+    private(set) var saysSomething = true
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1210,9 +1219,14 @@ final class AirComposeHintView: UIView {
         row.spacing = KQSpace.x8
         addSubview(row)
         row.snp.makeConstraints {
-            $0.edges.equalToSuperview()
-            $0.height.greaterThanOrEqualTo(ceil(KQFont.lineHeight(.caption)))
+            $0.top.leading.trailing.equalToSuperview()
+            rowBottom = $0.bottom.equalToSuperview().offset(-KQSpace.x6).constraint
+            rowLine = $0.height.greaterThanOrEqualTo(ceil(KQFont.lineHeight(.caption))).constraint
         }
+        snp.makeConstraints {
+            silent = $0.height.equalTo(0).constraint
+        }
+        silent?.deactivate()
         line.snp.makeConstraints {
             lineFillsRow = $0.width.equalTo(row).constraint
         }
@@ -1230,6 +1244,7 @@ final class AirComposeHintView: UIView {
         // room, one line of three at AX5. The tray (750) still gives way first on a full screen.
         label.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 850), for: .vertical)
         updateLineCount()
+        updateRoom()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1264,12 +1279,14 @@ final class AirComposeHintView: UIView {
                     self.dot.isHidden = true
             }
         }
-        if animated && window != nil {
+        // Words that come or change cross-fade; a hint that goes leaves with its room at once.
+        if animated && window != nil && !(newHint.text.isEmpty && counter.isHidden) {
             UIView.transition(with: self, duration: KQMotion.duration(KQMotion.state), options: [.transitionCrossDissolve, .allowUserInteraction], animations: apply, completion: nil)
         }
         else {
             apply()
         }
+        updateRoom()
         updateAccessibility()
     }
 
@@ -1282,17 +1299,43 @@ final class AirComposeHintView: UIView {
     func setCounter(text: String?, warning: Bool = false) {
         guard let text = text else {
             counter.isHidden = true
+            updateRoom()
             updateAccessibility()
             return
         }
         counter.text = text
         counter.textColor = warning ? KQColor.danger : KQColor.ink3
         counter.isHidden = false
+        updateRoom()
         updateAccessibility()
     }
 
-    /// The room of one line, two at the accessibility text sizes, is kept whatever the hint says, so a
-    /// shorter hint does not move the field; only a hint longer than that room moves it up, whole.
+    /// The line's room while it says something; none, and the words' row hidden, while it says nothing. The screen's
+    /// log stands on the composer, so it moves with it and its last message stays right over the composer.
+    private func updateRoom() {
+        let says = !hint.text.isEmpty || !counter.isHidden
+        guard says != saysSomething else {
+            return
+        }
+        saysSomething = says
+        row.isHidden = !says
+        if says {
+            silent?.deactivate()
+            rowBottom?.activate()
+            rowLine?.activate()
+            labelHeight?.activate()
+        }
+        else {
+            rowBottom?.deactivate()
+            rowLine?.deactivate()
+            labelHeight?.deactivate()
+            silent?.activate()
+        }
+        invalidateIntrinsicContentSize()
+    }
+
+    /// The room of one line, two at the accessibility text sizes, is kept whatever the hint says while it says
+    /// something, so a shorter hint does not move the field; only a hint longer than that room moves it up, whole.
     private func updateLineCount() {
         let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         row.axis = stacked ? .vertical : .horizontal

@@ -1191,7 +1191,7 @@ final class AirButton: UIControl {
     }
 }
 
-/// A bare icon button: a 20 point glyph in a 44 point target, grey until pressed.
+/// A bare icon button: a 20 point glyph (`glyphSide`) in a 44 point target, grey until pressed.
 final class AirIconButton: UIControl {
     private let iconView = UIImageView()
     private var iconSide: Constraint?
@@ -1253,6 +1253,14 @@ final class AirIconButton: UIControl {
         }
     }
 
+    /// The side of the glyph below the accessibility sizes: the kit's 20 (icon), or the composer's 22
+    /// (icon-composer, task 42) for its paperclip and smile.
+    var glyphSide: CGFloat = KQSize.icon {
+        didSet {
+            updateIconSide()
+        }
+    }
+
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
@@ -1262,7 +1270,7 @@ final class AirIconButton: UIControl {
 
     private func updateIconSide() {
         let grown = growsWithText && traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        iconSide?.update(offset: grown ? AirLargeContent.grownGlyph : KQSize.icon)
+        iconSide?.update(offset: grown ? AirLargeContent.grownGlyph : glyphSide)
     }
 
     /// The colour of the glyph at rest: grey, or the colour of a state (live media on, video coming in).

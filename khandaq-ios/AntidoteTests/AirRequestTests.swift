@@ -611,18 +611,17 @@ class AirLargeTextLayoutTests: XCTestCase {
     }
 
     /// At the accessibility sizes the glyphs of the field grow to 28 points in their 44 point targets; at the
-    /// other sizes they keep the size of the design (20 for the paperclip, the sprite's own for the
-    /// microphone and the arrow), so the store frames, taken at the default size, stay as they are.
+    /// other sizes they keep the size of the design (the composer's 22, icon-composer, since task 42), so the
+    /// store frames, taken at the default size, stay as they are.
     func testTheGlyphsOfTheFieldGrowWithTheTextAtTheAccessibilitySizesOnly() throws {
         guard #available(iOS 17.0, *) else {
             throw XCTSkip("trait overrides of a window need iOS 17")
         }
-        let mic = try XCTUnwrap(AirIcon.image("mic")).size
-        let arrow = try XCTUnwrap(AirIcon.image("arrow-up")).size
+        let composerGlyph = CGSize(width: KQSize.iconComposer, height: KQSize.iconComposer)
         let design: [String: CGSize] = [
-            "air.chat.attach": CGSize(width: KQSize.icon, height: KQSize.icon),
-            "air.chat.voice": mic,
-            "air.chat.send": arrow,
+            "air.chat.attach": composerGlyph,
+            "air.chat.voice": composerGlyph,
+            "air.chat.send": composerGlyph,
         ]
         let grown = CGSize(width: AirLargeContent.grownGlyph, height: AirLargeContent.grownGlyph)
         XCTAssertEqual(grown.width, 28)

@@ -164,15 +164,21 @@ final class ComposerPartsKitTests: XCTestCase {
             XCTAssertEqual(button.alpha, 1, accuracy: 0.001, word)
         }
 
-        // A voice note after it: its Cancel says its word and its Send has the plate of the field again, the kit's
-        // round plate of the action colour (redesign v2, C04).
+        let plate = try XCTUnwrap(find("air.chat.recording.send.plate", in: input))
+        XCTAssertTrue(plate.isHidden, "a circle's Stop is on a plate")
+
+        // A voice note after it: its Cancel says its word and its Send has the plate of the field's Send again, the
+        // kit's round plate of the action colour (redesign v2, C04), control 36 in its 44 point target (task 42).
         cancel.sendActions(for: .touchUpInside)
         input.beginLockedRecording(video: false)
         input.layoutIfNeeded()
         XCTAssertFalse(stop.iconLook)
-        XCTAssertTrue(same(stop.backgroundColor, KQColor.accent), "a voice note's Send keeps its plate")
+        XCTAssertFalse(plate.isHidden, "a voice note's Send keeps its plate")
+        XCTAssertTrue(same(plate.backgroundColor, KQColor.accent))
+        XCTAssertEqual(plate.bounds.size, CGSize(width: KQSize.control, height: KQSize.control))
+        XCTAssertEqual(plate.layer.cornerRadius, KQSize.control / 2)
+        XCTAssertTrue(same(stop.backgroundColor ?? .clear, .clear), "the target of a voice note's Send has a ground")
         XCTAssertTrue(same(stop.tintColor, KQColor.onAccent))
-        XCTAssertEqual(stop.layer.cornerRadius, KQSize.targetIos / 2)
         XCTAssertEqual(stop.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
         XCTAssertEqual(stop.accessibilityLabel, String(localized: "voice_recording_send"))
         XCTAssertFalse(cancel.iconLook)
@@ -214,11 +220,13 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertEqual(glyph.renderingMode, .alwaysTemplate)
     }
 
-    /// KHANDAQ (redesign v2, C03, the kit's .compose): the write field on field-fill at the composer's radius with no
-    /// frame, also while it has the focus; the paperclip outside it at the start and the microphone, or send, on the
-    /// round plate of the action colour at the end, 4 apart, the row 10 in from the sides; an edit's field starts
-    /// where the paperclip stood. Right to left the row mirrors.
-    func testTheComposerIsTheKitsFieldBetweenThePaperclipAndTheRoundPlate() throws {
+    /// KHANDAQ (task 42, the compact composer; design/DESIGN.md, Composer): one line is a bar 48 high with no rule over
+    /// it, 2, the row of 44 point targets, 2, the row 4 in from the sides. The field on field-fill with no frame, also
+    /// while it has the focus, is control 36 high, 4 inside the row, round at its ends; the paperclip, the smile and the
+    /// microphone are bare icon-composer glyphs in ink-2, each in its 44 point target right against the field; Send is
+    /// on-accent on a round control 36 plate of accent in the same target. An edit's field starts where the paperclip
+    /// stood. Right to left the row mirrors.
+    func testTheComposerIsOneRowOfTargetsRightAgainstTheField() throws {
         for rightToLeft in [false, true] {
             let input = try composer()
             fitToItsHeight(input)
@@ -228,37 +236,82 @@ final class ComposerPartsKitTests: XCTestCase {
                 input.layoutIfNeeded()
             }
             let context = rightToLeft ? "right to left" : "left to right"
-            let field = try XCTUnwrap(find("air.chat.compose.field", in: input), "no field")
-            let attach = try XCTUnwrap(find("air.chat.attach", in: input), "no paperclip")
-            let voice = try XCTUnwrap(find("air.chat.voice", in: input) as? UIButton, "no microphone")
-            let send = try XCTUnwrap(find("air.chat.send", in: input) as? UIButton, "no send")
-            XCTAssertTrue(same(field.backgroundColor, KQColor.fieldFill), context)
-            XCTAssertEqual(field.layer.cornerRadius, KQRadius.composer, context)
-            XCTAssertEqual(field.layer.borderWidth, 0, "the field has a frame (\(context))")
-            XCTAssertGreaterThanOrEqual(field.bounds.height, KQSize.targetIos - 0.5, context)
-            for plate in [voice, send] {
-                XCTAssertTrue(same(plate.backgroundColor, KQColor.accent), "\(plate.accessibilityIdentifier ?? ""): \(context)")
-                XCTAssertTrue(same(plate.tintColor, KQColor.onAccent), context)
-                XCTAssertEqual(plate.layer.cornerRadius, KQSize.targetIos / 2, context)
+            XCTAssertEqual(input.bounds.height, KQSize.targetIos + 2 * KQSpace.x2, accuracy: 0.01, "the bar (\(context))")
+            XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01, context)
+            let rules = input.subviews.filter {
+                !$0.isHidden && $0.alpha > 0 && $0.frame.minY < 1 && $0.frame.height < 1 && $0.frame.width > input.bounds.width / 2
             }
+            XCTAssertEqual(rules, [], "a rule over the composer (\(context))")
+
+            let field = try XCTUnwrap(find("air.chat.compose.field", in: input), "no field")
+            let attach = try XCTUnwrap(find("air.chat.attach", in: input) as? AirIconButton, "no paperclip")
+            let emoji = try XCTUnwrap(find("air.chat.emoji", in: input) as? AirIconButton, "no smile")
+            let voice = try XCTUnwrap(find("air.chat.voice", in: input) as? UIButton, "no microphone")
+            XCTAssertTrue(same(field.backgroundColor, KQColor.fieldFill), context)
+            XCTAssertEqual(field.layer.borderWidth, 0, "the field has a frame (\(context))")
             let fieldFrame = field.convert(field.bounds, to: input)
-            let attachFrame = attach.convert(attach.bounds, to: input)
-            let voiceFrame = voice.convert(voice.bounds, to: input)
+            XCTAssertEqual(fieldFrame.height, KQSize.control, accuracy: 0.01, "the field of one line (\(context))")
+            XCTAssertEqual(fieldFrame.minY, KQSpace.x2 + KQSpace.x4, accuracy: 0.01, "4 inside the row (\(context))")
+            XCTAssertEqual(field.layer.cornerRadius, KQSize.control / 2, accuracy: 0.01, "not round at its ends (\(context))")
+
             let width = input.bounds.width
+            var frames: [String: CGRect] = [:]
+            let targets: [(String, UIView)] = [("paperclip", attach), ("smile", emoji), ("microphone", voice)]
+            for (name, target) in targets {
+                let frame = target.convert(target.bounds, to: input)
+                frames[name] = frame
+                XCTAssertEqual(frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), "\(name): \(context)")
+                XCTAssertEqual(frame.minY, KQSpace.x2, accuracy: 0.01, "\(name) is not in the row (\(context))")
+                XCTAssertTrue(same(target.backgroundColor ?? .clear, .clear), "\(name) has a plate (\(context))")
+            }
+            for (name, button) in [("paperclip", attach), ("smile", emoji)] {
+                let glyph = try XCTUnwrap(allViews(UIImageView.self, in: button).first, name)
+                XCTAssertEqual(glyph.bounds.size, CGSize(width: KQSize.iconComposer, height: KQSize.iconComposer),
+                               "\(name): \(context)")
+                XCTAssertTrue(same(glyph.tintColor, KQColor.ink2), "\(name) is not in ink-2 (\(context))")
+            }
+            XCTAssertEqual(voice.image(for: .normal)?.size, CGSize(width: KQSize.iconComposer, height: KQSize.iconComposer),
+                           context)
+            XCTAssertTrue(same(voice.tintColor, KQColor.ink2), "the microphone is not in ink-2 (\(context))")
+            XCTAssertTrue(allViews(AirSendPlateView.self, in: voice).isEmpty, "the microphone has a plate (\(context))")
+            XCTAssertEqual(voice.layer.cornerRadius, 0, context)
+
+            let attachFrame = try XCTUnwrap(frames["paperclip"])
+            let voiceFrame = try XCTUnwrap(frames["microphone"])
+            let emojiFrame = try XCTUnwrap(frames["smile"])
             if rightToLeft {
-                XCTAssertEqual(attachFrame.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, context)
-                XCTAssertEqual(fieldFrame.maxX, attachFrame.minX - KQSpace.x4, accuracy: 0.5, "the paperclip is in the field")
-                XCTAssertEqual(voiceFrame.minX, ChatInputView.airRowInset, accuracy: 0.5, context)
-                XCTAssertEqual(fieldFrame.minX, voiceFrame.maxX + KQSpace.x4, accuracy: 0.5, context)
+                XCTAssertEqual(attachFrame.maxX, width - KQSpace.x4, accuracy: 0.01, context)
+                XCTAssertEqual(fieldFrame.maxX, attachFrame.minX, accuracy: 0.01, "the paperclip is not against the field")
+                XCTAssertEqual(voiceFrame.minX, KQSpace.x4, accuracy: 0.01, context)
+                XCTAssertEqual(fieldFrame.minX, voiceFrame.maxX, accuracy: 0.01, "the microphone is not against the field")
+                XCTAssertEqual(emojiFrame.minX, fieldFrame.minX, accuracy: 0.01, "the smile is not at the field's end")
             }
             else {
-                XCTAssertEqual(attachFrame.minX, ChatInputView.airRowInset, accuracy: 0.5, context)
-                XCTAssertEqual(fieldFrame.minX, attachFrame.maxX + KQSpace.x4, accuracy: 0.5, "the paperclip is in the field")
-                XCTAssertEqual(voiceFrame.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, context)
-                XCTAssertEqual(fieldFrame.maxX, voiceFrame.minX - KQSpace.x4, accuracy: 0.5, context)
+                XCTAssertEqual(attachFrame.minX, KQSpace.x4, accuracy: 0.01, context)
+                XCTAssertEqual(fieldFrame.minX, attachFrame.maxX, accuracy: 0.01, "the paperclip is not against the field")
+                XCTAssertEqual(voiceFrame.maxX, width - KQSpace.x4, accuracy: 0.01, context)
+                XCTAssertEqual(fieldFrame.maxX, voiceFrame.minX, accuracy: 0.01, "the microphone is not against the field")
+                XCTAssertEqual(emojiFrame.maxX, fieldFrame.maxX, accuracy: 0.01, "the smile is not at the field's end")
             }
-            XCTAssertEqual(voiceFrame.maxY, fieldFrame.maxY, accuracy: 0.5, "the microphone left the field's foot")
-            XCTAssertEqual(fieldFrame.minY, ChatInputView.airRowInset, accuracy: 0.5, context)
+
+            // With words Send stands in the microphone's place: its arrow on the round plate of the action colour.
+            input.text = "Salam"
+            input.layoutIfNeeded()
+            let send = try XCTUnwrap(find("air.chat.send", in: input) as? UIButton, "no send")
+            XCTAssertFalse(send.isHidden, context)
+            XCTAssertEqual(send.convert(send.bounds, to: input), voiceFrame, "Send is not in the microphone's place")
+            XCTAssertTrue(same(send.backgroundColor ?? .clear, .clear), "the target of Send has a ground (\(context))")
+            XCTAssertTrue(same(send.tintColor, KQColor.onAccent), context)
+            XCTAssertEqual(send.image(for: .normal)?.size, CGSize(width: KQSize.iconComposer, height: KQSize.iconComposer))
+            let plate = try XCTUnwrap(allViews(AirSendPlateView.self, in: send).first, "no plate under the arrow")
+            XCTAssertTrue(same(plate.backgroundColor, KQColor.accent), context)
+            XCTAssertEqual(plate.frame.size, CGSize(width: KQSize.control, height: KQSize.control), context)
+            XCTAssertEqual(plate.layer.cornerRadius, KQSize.control / 2, context)
+            XCTAssertEqual(plate.convert(plate.bounds, to: input).midY, fieldFrame.midY, accuracy: 0.01, context)
+            XCTAssertEqual(plate.convert(plate.bounds, to: input).height, fieldFrame.height, accuracy: 0.01,
+                           "the plate is not as high as the field (\(context))")
+            input.text = ""
+            input.layoutIfNeeded()
 
             _ = input.becomeFirstResponder()
             XCTAssertEqual(field.layer.borderWidth, 0, "a ring while the field has the focus (\(context))")
@@ -268,14 +321,185 @@ final class ComposerPartsKitTests: XCTestCase {
             input.layoutIfNeeded()
             let edited = field.convert(field.bounds, to: input)
             if rightToLeft {
-                XCTAssertEqual(edited.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, "an edit's field (\(context))")
+                XCTAssertEqual(edited.maxX, width - KQSpace.x4, accuracy: 0.01, "an edit's field (\(context))")
             }
             else {
-                XCTAssertEqual(edited.minX, ChatInputView.airRowInset, accuracy: 0.5, "an edit's field (\(context))")
+                XCTAssertEqual(edited.minX, KQSpace.x4, accuracy: 0.01, "an edit's field (\(context))")
             }
             input.editsMessage = false
             window?.isHidden = true
         }
+    }
+
+    /// The words of one line stand in the middle of the field; more lines make it taller, up to five, with the buttons
+    /// at its last line and the composer's radius at its corners once the field is taller than two of them.
+    func testTheFieldGrowsWithItsLinesAndTheButtonsKeepToTheLast() throws {
+        let input = try composer()
+        input.text = "Salam"
+        fitToItsHeight(input)
+        let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
+        let text = try XCTUnwrap(find("air.chat.field", in: input) as? UITextView)
+        let all = try XCTUnwrap(text.textRange(from: text.beginningOfDocument, to: text.endOfDocument))
+        let line = text.convert(text.firstRect(for: all), to: input)
+        let fieldFrame = field.convert(field.bounds, to: input)
+        XCTAssertEqual(line.midY, fieldFrame.midY, accuracy: 1, "one line is not in the middle of the field")
+        XCTAssertLessThanOrEqual(text.contentSize.height, text.bounds.height + 0.5, "one line is cut")
+
+        input.text = "One\nTwo\nThree"
+        fitToItsHeight(input)
+        let three = field.convert(field.bounds, to: input)
+        XCTAssertGreaterThan(three.height, 2 * KQRadius.composer, "three lines did not make the field taller")
+        XCTAssertEqual(three.minY, KQSpace.x2 + KQSpace.x4, accuracy: 0.01)
+        XCTAssertEqual(input.bounds.height, three.maxY + KQSpace.x4 + KQSpace.x2, accuracy: 0.01)
+        XCTAssertEqual(field.layer.cornerRadius, KQRadius.composer, accuracy: 0.01, "the composer's radius")
+        XCTAssertLessThanOrEqual(text.contentSize.height, text.bounds.height + 0.5, "three lines are cut")
+        for identifier in ["air.chat.attach", "air.chat.emoji", "air.chat.send"] {
+            let target = try XCTUnwrap(find(identifier, in: input), identifier)
+            let frame = target.convert(target.bounds, to: input)
+            XCTAssertEqual(frame.maxY, three.maxY + KQSpace.x4, accuracy: 0.01, "\(identifier) left the last line")
+        }
+
+        input.text = (1...12).map { "Line \($0)" }.joined(separator: "\n")
+        fitToItsHeight(input)
+        let most = field.convert(field.bounds, to: input)
+        XCTAssertEqual(most.height, KQSize.composeMax, accuracy: 0.01, "the field grew past five lines")
+        XCTAssertTrue(text.showsVerticalScrollIndicator, "the words past five lines do not scroll")
+        window?.isHidden = true
+    }
+
+    /// One line's field is a capsule: its ends are half circles of half its height, as its picture on the screen shows a
+    /// point inside and a point outside that circle; the composer's 20, drawn with continuous corners, would not be.
+    func testOneLinesFieldIsRoundAtItsEnds() throws {
+        let input = try composer()
+        fitToItsHeight(input)
+        let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
+        let size = field.bounds.size
+        XCTAssertEqual(size.height, KQSize.control, accuracy: 0.01)
+        // The picture as the screen draws it (drawHierarchy), 4 pixels a point, in a bitmap of known bytes: R, G, B, A.
+        let scale: CGFloat = 4
+        let width = Int(size.width * scale)
+        let height = Int(size.height * scale)
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+                return false
+            }
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: scale, y: -scale)
+            UIGraphicsPushContext(context)
+            defer {
+                UIGraphicsPopContext()
+            }
+            return field.drawHierarchy(in: field.bounds, afterScreenUpdates: true)
+        }
+        XCTAssertTrue(drawn, "the field was not drawn")
+        func alpha(_ point: CGPoint) -> UInt8 {
+            let x = Int(point.x * scale)
+            let y = Int(point.y * scale)
+            guard x >= 0, y >= 0, x < width, y < height else {
+                return 0
+            }
+            return pixels[(y * width + x) * 4 + 3]
+        }
+        let solid = alpha(CGPoint(x: size.width / 2, y: size.height / 2))
+        XCTAssertGreaterThan(solid, 0, "the middle of the field is empty")
+        let radius = size.height / 2
+        let ends: [(String, CGFloat, [CGFloat])] = [("start", radius, [120, 135, 150, 210, 225, 240]),
+                                                     ("end", size.width - radius, [-60, -45, -30, 30, 45, 60])]
+        for (end, centreX, degrees) in ends {
+            for angle in degrees {
+                let turn = angle * .pi / 180
+                let inside = CGPoint(x: centreX + (radius - 1) * cos(turn), y: radius + (radius - 1) * sin(turn))
+                let outside = CGPoint(x: centreX + (radius + 1) * cos(turn), y: radius + (radius + 1) * sin(turn))
+                XCTAssertGreaterThan(alpha(inside), solid / 2, "the field's \(end) at \(angle) degrees is cut in")
+                XCTAssertLessThan(alpha(outside), solid / 2, "the field's \(end) at \(angle) degrees is not round")
+            }
+        }
+        window?.isHidden = true
+    }
+
+    /// The hint under the row takes room only while it says something: its line (18) and 6 under it, right under the
+    /// row; saying nothing it has none, and the bar is the row alone.
+    func testTheHintTakesRoomOnlyWhileItSaysSomething() throws {
+        let input = try composer()
+        fitToItsHeight(input)
+        let hint = try XCTUnwrap(input.hintView)
+        XCTAssertEqual(hint.bounds.height, 0, accuracy: 0.01, "an empty hint keeps its room")
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
+
+        hint.setHint(AirComposeHint.make(isSaved: true), animated: false)
+        fitToItsHeight(input)
+        let room = ceil(KQFont.lineHeight(.caption)) + KQSpace.x6
+        XCTAssertEqual(room, 24, accuracy: 0.01)
+        XCTAssertEqual(hint.bounds.height, room, accuracy: 0.01, "the hint's line and 6 under it")
+        XCTAssertEqual(hint.convert(hint.bounds, to: input).minY, 48, accuracy: 0.01, "the hint is not right under the row")
+        XCTAssertEqual(input.bounds.height, 48 + room, accuracy: 0.01)
+
+        hint.setHint(AirComposeHint.none, animated: false)
+        fitToItsHeight(input)
+        XCTAssertEqual(hint.bounds.height, 0, accuracy: 0.01, "the hint kept its room once it said nothing")
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
+
+        // The length counter alone says something too.
+        hint.setCounter(text: "12")
+        fitToItsHeight(input)
+        XCTAssertEqual(hint.bounds.height, room, accuracy: 0.01, "the counter has no room")
+        hint.setCounter(text: nil)
+        fitToItsHeight(input)
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
+        window?.isHidden = true
+    }
+
+    /// The bar of a locked voice note stands in the same row of 48: the timer, the wave and Send on its round plate of
+    /// 36 where the microphone stood, nothing over or under it.
+    func testALockedVoiceNoteKeepsTheRow() throws {
+        let input = try composer()
+        fitToItsHeight(input)
+        let voice = try XCTUnwrap(find("air.chat.voice", in: input))
+        let voiceFrame = voice.convert(voice.bounds, to: input)
+        input.beginLockedRecording(video: false)
+        fitToItsHeight(input)
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01, "the bar of a voice note left the row")
+        let send = try XCTUnwrap(find("air.chat.recording.send", in: input) as? UIButton)
+        XCTAssertFalse(send.isHidden)
+        XCTAssertEqual(send.convert(send.bounds, to: input), voiceFrame, "Send is not where the microphone stood")
+        XCTAssertTrue(same(send.backgroundColor ?? .clear, .clear), "the target of Send has a ground")
+        let plate = try XCTUnwrap(find("air.chat.recording.send.plate", in: input))
+        XCTAssertFalse(plate.isHidden)
+        XCTAssertTrue(same(plate.backgroundColor, KQColor.accent))
+        XCTAssertEqual(plate.frame.size, CGSize(width: KQSize.control, height: KQSize.control))
+        XCTAssertEqual(plate.layer.cornerRadius, KQSize.control / 2)
+        XCTAssertEqual(send.image(for: .normal)?.size, CGSize(width: KQSize.iconComposer, height: KQSize.iconComposer))
+        try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? UIControl).sendActions(for: .touchUpInside)
+        fitToItsHeight(input)
+        XCTAssertEqual(input.bounds.height, 48, accuracy: 0.01)
+        window?.isHidden = true
+    }
+
+    /// At the largest text size the field grows with its line and cuts none of it, and the row grows with it.
+    func testAtTheLargestTextSizeTheFieldGrowsAndCutsNothing() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("trait overrides of a window need iOS 17")
+        }
+        let input = try composer(category: .accessibilityExtraExtraExtraLarge)
+        input.text = "Salam"
+        fitToItsHeight(input)
+        fitToItsHeight(input)
+        let field = try XCTUnwrap(find("air.chat.compose.field", in: input))
+        let text = try XCTUnwrap(find("air.chat.field", in: input) as? UITextView)
+        let font = try XCTUnwrap(text.font)
+        XCTAssertGreaterThan(font.pointSize, 40, "the field did not take the largest size")
+        XCTAssertLessThanOrEqual(text.contentSize.height, text.bounds.height + 0.5, "the line is cut")
+        let fieldFrame = field.convert(field.bounds, to: input)
+        XCTAssertGreaterThanOrEqual(fieldFrame.height, font.lineHeight, "the field is lower than its line")
+        let all = try XCTUnwrap(text.textRange(from: text.beginningOfDocument, to: text.endOfDocument))
+        let line = text.convert(text.firstRect(for: all), to: input)
+        XCTAssertGreaterThanOrEqual(line.minY, fieldFrame.minY - 0.5, "the line runs over the field")
+        XCTAssertLessThanOrEqual(line.maxY, fieldFrame.maxY + 0.5, "the line runs under the field")
+        XCTAssertEqual(input.bounds.height, fieldFrame.maxY + KQSpace.x4 + KQSpace.x2, accuracy: 0.01)
+        window?.isHidden = true
     }
 
     /// KHANDAQ (redesign v2, C04, the kit's emoji button; on Android insert_emoji): inside the field at its end, a 44
@@ -294,7 +518,7 @@ final class ComposerPartsKitTests: XCTestCase {
         let fieldFrame = field.convert(field.bounds, to: input)
         let emojiFrame = emoji.convert(emoji.bounds, to: input)
         XCTAssertEqual(emojiFrame.maxX, fieldFrame.maxX, accuracy: 0.5, "the emoji button is not at the field's end")
-        XCTAssertEqual(emojiFrame.maxY, fieldFrame.maxY, accuracy: 0.5)
+        XCTAssertEqual(emojiFrame.midY, fieldFrame.midY, accuracy: 0.5, "the emoji button is not on the field's line")
         XCTAssertLessThanOrEqual(text.convert(text.bounds, to: input).maxX, emojiFrame.minX + 0.5, "the words run under it")
 
         emoji.sendActions(for: .touchUpInside)
@@ -364,8 +588,8 @@ final class ComposerPartsKitTests: XCTestCase {
         input.layoutIfNeeded()
     }
 
-    /// The field of a conversation in Air, alone in a window.
-    private func composer() throws -> ChatInputView {
+    /// The field of a conversation in Air, alone in a window; at the text size `category`, when one is given.
+    private func composer(category: UIContentSizeCategory? = nil) throws -> ChatInputView {
         let input = ChatInputView(theme: try defaultTheme())
         input.useAirStyle()
         input.voiceButtonEnabled = true
@@ -373,6 +597,9 @@ final class ComposerPartsKitTests: XCTestCase {
         screen.view.backgroundColor = .white
         screen.view.addSubview(input)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        if #available(iOS 17.0, *), let category = category {
+            window.traitOverrides.preferredContentSizeCategory = category
+        }
         window.rootViewController = screen
         window.isHidden = false
         self.window = window

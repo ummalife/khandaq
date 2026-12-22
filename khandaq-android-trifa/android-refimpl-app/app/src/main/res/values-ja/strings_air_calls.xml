@@ -4,6 +4,7 @@
     <string name="air_call_incoming">着信</string>
     <string name="air_call_calling">発信中</string>
     <string name="air_call_ended">通話終了</string>
+    <string name="air_call_connected">接続済み</string>
     <string name="air_call_decline">拒否</string>
     <string name="air_call_answer">応答</string>
     <string name="air_call_answer_video">ビデオで応答</string>

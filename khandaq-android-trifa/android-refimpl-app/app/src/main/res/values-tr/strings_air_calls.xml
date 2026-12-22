@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Gelen arama</string>
     <string name="air_call_calling">Aranıyor</string>
     <string name="air_call_ended">Arama sona erdi</string>
+    <string name="air_call_connected">Bağlı</string>
     <string name="air_call_decline">Reddet</string>
     <string name="air_call_answer">Cevapla</string>
     <string name="air_call_answer_video">Görüntülü</string>

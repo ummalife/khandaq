@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Thirrje hyrëse</string>
     <string name="air_call_calling">Po thirret</string>
     <string name="air_call_ended">Thirrja përfundoi</string>
+    <string name="air_call_connected">I lidhur</string>
     <string name="air_call_decline">Refuzo</string>
     <string name="air_call_answer">Përgjigju</string>
     <string name="air_call_answer_video">Me video</string>

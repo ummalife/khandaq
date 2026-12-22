@@ -4,6 +4,7 @@
     <string name="air_call_incoming">راتلونکی زنګ</string>
     <string name="air_call_calling">زنګ وهل کېږي</string>
     <string name="air_call_ended">زنګ پای ته ورسېد</string>
+    <string name="air_call_connected">نښلول شوی</string>
     <string name="air_call_decline">ردول</string>
     <string name="air_call_answer">ځوابول</string>
     <string name="air_call_answer_video">له ویډیو سره</string>

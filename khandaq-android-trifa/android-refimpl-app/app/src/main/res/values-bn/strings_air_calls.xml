@@ -4,6 +4,7 @@
     <string name="air_call_incoming">ইনকামিং কল</string>
     <string name="air_call_calling">কল করা হচ্ছে</string>
     <string name="air_call_ended">কল শেষ</string>
+    <string name="air_call_connected">সংযুক্ত</string>
     <string name="air_call_decline">প্রত্যাখ্যান করুন</string>
     <string name="air_call_answer">কল ধরুন</string>
     <string name="air_call_answer_video">ভিডিওসহ</string>

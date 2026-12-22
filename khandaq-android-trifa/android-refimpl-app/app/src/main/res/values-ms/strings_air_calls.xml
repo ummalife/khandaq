@@ -4,6 +4,7 @@
     <string name="air_call_incoming">Panggilan masuk</string>
     <string name="air_call_calling">Memanggil</string>
     <string name="air_call_ended">Panggilan tamat</string>
+    <string name="air_call_connected">Bersambung</string>
     <string name="air_call_decline">Tolak</string>
     <string name="air_call_answer">Jawab</string>
     <string name="air_call_answer_video">Dengan video</string>

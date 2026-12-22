@@ -248,6 +248,8 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     private TextView call_link_text = null;
     private TextView call_decline_label = null;
     private boolean call_state_is_timer = false;
+    /** KHANDAQ (accessibility A-16, docs/CALL-SPEECH.md): the state line says "Connected" as the call is up. */
+    private CallStateSpeech call_state_speech = null;
     /** With video was pressed; the camera still decides (performIncomingCallAcceptance). */
     private boolean answer_with_video = false;
     /**
@@ -827,6 +829,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         right_top_text_3 = (TextView) findViewById(R.id.right_top_text_3);
         right_top_text_4 = (TextView) findViewById(R.id.right_top_text_4);
         right_left_text_1 = (TextView) findViewById(R.id.right_left_text_1);
+        call_state_speech = new CallStateSpeech(right_left_text_1, getString(R.string.air_call_connected));
         quality_slider = (DiscreteSlider) findViewById(R.id.quality_slider);
         text_vq_low = (TextView) findViewById(R.id.text_vq_low);
         text_vq_med = (TextView) findViewById(R.id.text_vq_med);
@@ -1760,6 +1763,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             text = getString((Callstate.accepted_call == 1) ? R.string.air_call_calling : R.string.air_call_incoming);
         }
         show_call_state_face(timer);
+        // KHANDAQ (accessibility A-16): told before the line shows it, so "Connected" goes out as the timer comes.
+        if (call_state_speech != null)
+        {
+            call_state_speech.state(timer);
+        }
         if (!text.contentEquals(state.getText()))
         {
             state.setText(text);
@@ -1791,6 +1799,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
                 return;
             }
             show_call_state_face(false);
+            // KHANDAQ (accessibility A-16): "Connected" ends first, so the line says "Call ended" alone and once.
+            if (call_state_speech != null)
+            {
+                call_state_speech.end();
+            }
             final String ended = getString(R.string.air_call_ended);
             right_left_text_1.setText(ended);
             right_left_text_1.announceForAccessibility(ended);
@@ -2862,6 +2875,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (isFinishing() && (ca == this))
         {
             KhandaqSounds.CALL.screenClosed();
+        }
+        // KHANDAQ (accessibility A-16): "Connected" never outlives the screen (its line ends it too as it goes).
+        if (call_state_speech != null)
+        {
+            call_state_speech.end();
         }
         super.onDestroy();
         // KHANDAQ (leak): this Activity holds its whole view tree in static fields (needed for the

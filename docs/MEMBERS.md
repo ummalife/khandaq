@@ -1,9 +1,11 @@
-# How many are in a group: one rule for every Khandaq client (v2)
+# How many are in a group: one rule for every Khandaq client (v3)
 
 Version 1, 01.12.2026 (inbox #105), written against master `007466de` after one public group read 128 members on an iPhone,
 194 on Windows and 225 on Android. Version 2, 10.12.2026: automated test clients are left out of the lists and the numbers
-on every client, as Android left them out alone (section "Automated test clients"). The rule, its cases and a reference
-implementation live in [`tools/members/`](../tools/members/):
+on every client, as Android left them out alone (section "Automated test clients"). Version 3, 22.12.2026: a group's
+founder and moderators may hide its list from its ordinary members (GRP-31, docs/GROUP-HIDDEN-LIST.md); the list, its
+search and the list of @mentions show fewer rows then, and no number changes (section "A hidden list"). The rule, its
+cases and a reference implementation live in [`tools/members/`](../tools/members/):
 
 | File | What |
 |---|---|
@@ -11,6 +13,7 @@ implementation live in [`tools/members/`](../tools/members/):
 | `tools/members/member_vectors.json` | 36 cases: what a client knows of a group, and what its header, hint, heading, note and list say |
 | `tools/members/build_member_vectors.py` | the reference implementation and the cases; writes the vectors, `--check` compares them |
 | `tools/groups/group_settings_v2_vectors.json`, `members` | 11 cases of version 2: test clients among the members, by this reference (`tools/groups/build_group_settings_v2.py`, next to the cases of a test client's name) |
+| `tools/groups/hidden_list_vectors.json`, `view` | 15 cases of version 3: what the list, the @mentions and the switch show by our role and the state of a hidden list (`tools/groups/build_hidden_list_vectors.py`, docs/GROUP-HIDDEN-LIST.md) |
 
 The tests of the three clients read `member_vectors.json` and, since version 2, the `members` cases. Where this document and the reference disagree, the reference
 plus the vectors win and the document gets fixed.
@@ -163,6 +166,23 @@ numbers of a public group that nobody could read. Since version 2 every client l
 The `members` cases of `tools/groups/group_settings_v2_vectors.json` say which keys are left out (`testClients`) and what
 the header, the hint, the heading, the note and the list say then; they are this document's cases with names and the
 contacts (`contacts`, keys linked to a contact) added.
+
+## A hidden list
+
+Since version 3 a group's founder and moderators may hide its list from its ordinary members (docs/GROUP-HIDDEN-LIST.md,
+which says it to the byte; here what it does to this document). To a member whose role is user or observer, while the
+group's state says hidden (never in Khandaq Community):
+
+1. The list keeps, of the rows the sections above give it and in their order, only the founder, the moderators and you;
+   "Not seen for a long time" likewise, its heading only with somebody under it. Under the rows, "The other members are
+   hidden" while a row is left out.
+2. Every number stays as the sections above say, counted over every member: the header, the hint, the heading of the
+   list, the dossier's row Members and the note over the list.
+3. The search finds only the rows the list shows. The list of @mentions offers, of those it offers otherwise, the
+   founder, the moderators and the authors of a message this device keeps in the group's log.
+
+The founder and the moderators see the whole list, as everyone does while the list is shown. The `view` cases of
+`tools/groups/hidden_list_vectors.json` give the rows from a list in this document's order.
 
 ## Unchanged
 

@@ -62,11 +62,15 @@ public class OutgoingMediaWhileSendingTest
         final String photo = body(afterVideo, "else");
         assertFalse(video.contains("setOnTouchListener"));
         assertFalse(photo.contains("setOnTouchListener"));
-        // One tap for both, set after the branch so that no recycled row keeps the one it had.
+        assertFalse(video.contains("MediaTap.set"));
+        assertFalse(photo.contains("MediaTap.set"));
+        // One tap for both, set after the branch so that no recycled row keeps the one it had; by every way in, and
+        // named by its kind (accessibility A-02, docs/MEDIA-BOX.md section 7).
         final String rest = bare(afterVideo.substring(afterVideo.indexOf(photo) + photo.length()));
-        assertTrue(rest, rest.startsWith("}ft_preview_image.setOnTouchListener(ChatMediaHelper.mediaOpenTouchListener("
-                                         + "context,message,null,itemView.findViewById(R.id.layout_message_container)));"
-                                         + "returntrue;"));
+        assertTrue(rest, rest.startsWith("}MediaTap.set(ft_preview_image,ChatMediaHelper.mediaOpenTouchListener("
+                                         + "context,message,null,itemView.findViewById(R.id.layout_message_container)),"
+                                         + "context.getString(isVideo?R.string.media_label_video"
+                                         + ":R.string.media_label_photo));returntrue;"));
     }
 
     private static String code(final String name) throws java.io.IOException

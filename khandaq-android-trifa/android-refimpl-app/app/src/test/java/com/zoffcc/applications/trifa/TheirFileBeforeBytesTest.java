@@ -174,7 +174,7 @@ public class TheirFileBeforeBytesTest
                            + "&&(AirFileEntry.beforeBytes(message_.file_name)!=null);",
                       "if(boxBeforeBytes){", "GlideApp.with(context).clear(ft_preview_image);",
                       "ft_preview_image.setTag(R.id.ft_preview_image,\"before:\"",
-                      "ft_preview_image.setOnTouchListener(null);}elseif(needs_manual_download){",
+                      "MediaTap.set(ft_preview_image,null,null);}elseif(needs_manual_download){",
                       "elseif(is_image){", "elseif(is_video)",
                       "ChatTransferProgressHelper.applyGroup(context,itemView,message_,false);");
     }

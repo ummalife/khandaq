@@ -169,7 +169,8 @@ public class GroupMessageListHolder_file_outgoing_state_cancel extends RecyclerV
             ChatFileBubbleHelper.showMediaPreview(itemView, (int) dp2px(150));
             textView.setVisibility(View.GONE);
 
-            ft_preview_image.setOnTouchListener(groupMediaOpenTouchListener(context, message, null, layout_message_container));
+            MediaTap.set(ft_preview_image, groupMediaOpenTouchListener(context, message, null, layout_message_container),
+                         context.getString(R.string.media_label_photo));
 
             final String mediaPath = HelperFiletransfer.resolveGroupMessageMediaPath(message);
             // KHANDAQ (Figma): the photo at a sane size (override + FitCenter) instead of the full width of the
@@ -256,7 +257,8 @@ public class GroupMessageListHolder_file_outgoing_state_cancel extends RecyclerV
             {
                 bindVideoPreview(context, message.filename_fullpath, message.id, null, ft_preview_image);
             }
-            ft_preview_image.setOnTouchListener(groupMediaOpenTouchListener(context, message, null, layout_message_container));
+            MediaTap.set(ft_preview_image, groupMediaOpenTouchListener(context, message, null, layout_message_container),
+                         context.getString(R.string.media_label_video));
         }
         else if (is_audio) // ---- an audio file ----
         {

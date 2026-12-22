@@ -259,7 +259,7 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
             {
                 GlideApp.with(context).clear(ft_preview_image);
             }
-            ft_preview_image.setOnTouchListener(null);
+            MediaTap.set(ft_preview_image, null, null);
 
             if (is_image)
             {
@@ -280,9 +280,9 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                     textView.setTextSize(TypedValue.COMPLEX_UNIT_SP, MESSAGE_TEXT_SIZE[PREF__global_font_size]);
                 }
 
-                ft_preview_image.setOnTouchListener(ChatMediaHelper.gestureMediaOpenTouchListener(context,
+                MediaTap.set(ft_preview_image, ChatMediaHelper.gestureMediaOpenTouchListener(context,
                         () -> HelperFiletransfer.open_outgoing_message_file(ft_preview_image.getContext(), message),
-                        layout_message_container));
+                        layout_message_container), context.getString(R.string.media_label_photo));
 
                 if (kqPreviewAlreadyBuilt)
                 {
@@ -362,9 +362,9 @@ public class MessageListHolder_file_outgoing_state_cancel extends RecyclerView.V
                 ChatBubbleUiHelper.apply_video_thumb_box(ft_preview_image, (int) dp2px(180));
 
                 ChatMediaHelper.bindVideoPreview(context, message, null, ft_preview_image);
-                ft_preview_image.setOnTouchListener(ChatMediaHelper.gestureMediaOpenTouchListener(context,
+                MediaTap.set(ft_preview_image, ChatMediaHelper.gestureMediaOpenTouchListener(context,
                         () -> HelperFiletransfer.open_outgoing_message_file(ft_preview_image.getContext(), message),
-                        layout_message_container));
+                        layout_message_container), context.getString(R.string.media_label_video));
             }
             else if (is_audio) // ---- an audio file ----
             {

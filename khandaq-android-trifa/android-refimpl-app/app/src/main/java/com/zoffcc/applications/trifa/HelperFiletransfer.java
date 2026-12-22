@@ -3907,9 +3907,10 @@ public class HelperFiletransfer
 
         // KHANDAQ (inbox #34): ours is whole on this phone, so a video opens from its picture while it waits or
         // goes, as a photo did; it had no tap of its own here.
-        ft_preview_image.setOnTouchListener(
-                ChatMediaHelper.mediaOpenTouchListener(context, message, null,
-                        itemView.findViewById(R.id.layout_message_container)));
+        MediaTap.set(ft_preview_image,
+                     ChatMediaHelper.mediaOpenTouchListener(context, message, null,
+                             itemView.findViewById(R.id.layout_message_container)),
+                     context.getString(isVideo ? R.string.media_label_video : R.string.media_label_photo));
 
         return true;
     }
@@ -4255,7 +4256,7 @@ public class HelperFiletransfer
         imageView.setVisibility(View.GONE);
 
         ft_preview_image.setVisibility(View.GONE);
-        ft_preview_image.setOnTouchListener(null);
+        MediaTap.set(ft_preview_image, null, null);
 
         final ViewGroup.LayoutParams previewLp = ft_preview_container.getLayoutParams();
         previewLp.height = (int) dp2px(56);

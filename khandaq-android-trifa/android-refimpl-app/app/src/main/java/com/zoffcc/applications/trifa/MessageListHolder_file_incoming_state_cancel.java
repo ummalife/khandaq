@@ -326,7 +326,9 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
 
                 if (VFS_ENCRYPT)
                 {
-                    ft_preview_image.setOnTouchListener(mediaOpenTouchListener(context, message2, export_filename_with_path, layout_message_container));
+                    MediaTap.set(ft_preview_image, mediaOpenTouchListener(context, message2, export_filename_with_path,
+                                                                          layout_message_container),
+                                 context.getString(R.string.media_label_photo));
 
 
                     info.guardianproject.iocipher.File f2 = new info.guardianproject.iocipher.File(
@@ -392,8 +394,9 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
                     resize_view(ft_preview_image, 180);
 
                     bindVideoPreview(context, message2, export_filename_with_path, ft_preview_image);
-                    ft_preview_image.setOnTouchListener(
-                            mediaOpenTouchListener(context, message2, export_filename_with_path, layout_message_container));
+                    MediaTap.set(ft_preview_image, mediaOpenTouchListener(context, message2, export_filename_with_path,
+                                                                          layout_message_container),
+                                 context.getString(R.string.media_label_video));
                 }
                 catch (Exception e)
                 {
@@ -572,18 +575,19 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
     {
         if ((PREF__allow_open_encrypted_file_via_intent) && (export_filename_with_path == null))
         {
-            ft_preview_image.setOnTouchListener(mediaOpenTouchListener(context, message2, null, layout_message_container));
+            MediaTap.set(ft_preview_image, mediaOpenTouchListener(context, message2, null, layout_message_container),
+                         null);
         }
         else
         {
             if (export_filename_with_path == null)
             {
-                ft_preview_image.setOnTouchListener(null);
+                MediaTap.set(ft_preview_image, null, null);
             }
             else
             {
-                ft_preview_image.setOnTouchListener(
-                        mediaOpenTouchListener(context, message2, export_filename_with_path, layout_message_container));
+                MediaTap.set(ft_preview_image, mediaOpenTouchListener(context, message2, export_filename_with_path,
+                                                                      layout_message_container), null);
             }
         }
     }

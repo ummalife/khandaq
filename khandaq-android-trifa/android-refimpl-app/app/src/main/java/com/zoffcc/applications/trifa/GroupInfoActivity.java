@@ -918,7 +918,7 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             groupCounts.setText(line);
         }
-        groupRow.setContentDescription(NameRules.isolate(group.title) + ", " + line);
+        groupRow.setContentDescription(NameRules.isolate(group.title) + SpokenJoin.of(this).parts + line);
         final String shows = group.title + "\n" + AirGroupPhoto.identity(s.photo);
         if (!shows.equals(groupTileShows))
         {

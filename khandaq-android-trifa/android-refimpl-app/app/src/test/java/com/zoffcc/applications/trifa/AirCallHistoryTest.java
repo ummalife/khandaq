@@ -144,9 +144,11 @@ public class AirCallHistoryTest
     public void talkback_hears_the_row_in_reading_order()
     {
         assertEquals("\u2068Amina\u2069, Incoming call, 4:12, 12:41",
-                     AirCallHistory.spoken("Amina", "Incoming call", "4:12", "12:41"));
-        assertEquals("Missed call, 12:41", AirCallHistory.spoken(" ", "Missed call", null, "12:41"));
-        assertEquals("\u2068Amina\u2069, No answer", AirCallHistory.spoken("Amina", "No answer", "", null));
+                     AirCallHistory.spoken("Amina", "Incoming call", "4:12", "12:41", SpokenJoin.ENGLISH));
+        assertEquals("Missed call, 12:41",
+                     AirCallHistory.spoken(" ", "Missed call", null, "12:41", SpokenJoin.ENGLISH));
+        assertEquals("\u2068Amina\u2069, No answer",
+                     AirCallHistory.spoken("Amina", "No answer", "", null, SpokenJoin.ENGLISH));
     }
 
     @Test

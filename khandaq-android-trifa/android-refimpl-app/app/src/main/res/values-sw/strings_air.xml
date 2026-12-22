@@ -710,4 +710,7 @@
     <string name="air_edit_history_original">Ujumbe asili, %1$s</string>
     <string name="air_edit_history_gap">Baadhi ya matoleo ya katikati hayakuhifadhiwa.</string>
     <string name="air_edit_history_not_kept">Matoleo ya awali ya ujumbe huu hayakuhifadhiwa kwenye kifaa hiki.</string>
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

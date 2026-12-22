@@ -1148,7 +1148,7 @@ final class AirGroupPanel
      */
     static String askLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
-        return NameRules.isolate(member.name) + ", " + statusLine(context, member, nowMs);
+        return NameRules.isolate(member.name) + SpokenJoin.of(context).parts + statusLine(context, member, nowMs);
     }
 
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */

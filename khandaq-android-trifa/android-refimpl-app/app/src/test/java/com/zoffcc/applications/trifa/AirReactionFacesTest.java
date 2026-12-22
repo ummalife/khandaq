@@ -207,8 +207,9 @@ public class AirReactionFacesTest
     {
         // Each name isolated, as TalkBack hears an author (docs/NAMES.md 6.2).
         assertEquals("\uD83D\uDC4D, " + AirTranscript.spokenName("You") + ", " + AirTranscript.spokenName("Omar"),
-                     AirReactionFaces.spoken("\uD83D\uDC4D", Arrays.asList("You", "Omar")));
-        assertEquals("\uD83D\uDC4D", AirReactionFaces.spoken("\uD83D\uDC4D", Collections.<String>emptyList()));
+                     AirReactionFaces.spoken("\uD83D\uDC4D", Arrays.asList("You", "Omar"), SpokenJoin.ENGLISH));
+        assertEquals("\uD83D\uDC4D",
+                     AirReactionFaces.spoken("\uD83D\uDC4D", Collections.<String>emptyList(), SpokenJoin.ENGLISH));
     }
 
     // ---- the faces ----

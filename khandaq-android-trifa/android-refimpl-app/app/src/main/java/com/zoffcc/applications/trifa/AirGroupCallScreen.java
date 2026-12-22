@@ -387,7 +387,7 @@ final class AirGroupCallScreen
         {
             final String inCall = activity.getString(R.string.air_call_in_call);
             stripText.setText(stripWords(inCall, text));
-            stripText.setContentDescription(stripSpoken(inCall, text));
+            stripText.setContentDescription(stripSpoken(inCall, text, SpokenJoin.of(activity)));
         }
     }
 
@@ -397,10 +397,13 @@ final class AirGroupCallScreen
         return time.isEmpty() ? inCall : (inCall + AirForward.DOT + time);
     }
 
-    /** What TalkBack says of the strip's words: the words and the time, not the separator. */
-    static String stripSpoken(final String inCall, final String time)
+    /**
+     * What TalkBack says of the strip's words: the words and the time, not the dot between them, but the separator of
+     * the language ({@code join}).
+     */
+    static String stripSpoken(final String inCall, final String time, final SpokenJoin join)
     {
-        return time.isEmpty() ? inCall : (inCall + ", " + time);
+        return time.isEmpty() ? inCall : (inCall + join.parts + time);
     }
 
     /** The time since the video started, "0:07", "4:12", "1:02:03"; "" before it starts. */

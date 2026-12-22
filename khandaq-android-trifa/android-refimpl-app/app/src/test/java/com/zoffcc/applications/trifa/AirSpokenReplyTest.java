@@ -65,6 +65,18 @@ public class AirSpokenReplyTest
                 {
                     return "Voice message";
                 }
+                if (id == R.string.air_spoken_parts_format)
+                {
+                    return "%1$s, %2$s";
+                }
+                if (id == R.string.air_spoken_label_format)
+                {
+                    return "%1$s: %2$s";
+                }
+                if (id == R.string.air_spoken_sentences_format)
+                {
+                    return "%1$s. %2$s";
+                }
                 return super.getString(id);
             }
 

@@ -122,14 +122,15 @@ final class CircleEntry
         final Object author = root.getTag(R.id.air_file_spoken_author);
         final String from = (!outgoing && author instanceof String) ? AirTranscript.spokenName((String) author) : null;
         final StringBuilder sentence = new StringBuilder(CircleRows.spoken(context, circle, from, binding.unread));
-        append(sentence, time == null ? null : time.getText());
+        final SpokenJoin join = SpokenJoin.of(context);
+        append(sentence, time == null ? null : time.getText(), join);
         final Object quote = root.getTag(R.id.air_file_spoken_quote);
-        append(sentence, quote instanceof String ? (String) quote : null);
+        append(sentence, quote instanceof String ? (String) quote : null, join);
         // KHANDAQ (15.12.2026, inbox #171): whom a forwarded circle came from (ForwardLineUi).
         final Object forward = root.getTag(R.id.air_file_spoken_forward);
-        append(sentence, forward instanceof String ? (String) forward : null);
-        append(sentence, note);
-        append(sentence, AirTranscript.statusWord(context, status));
+        append(sentence, forward instanceof String ? (String) forward : null, join);
+        append(sentence, note, join);
+        append(sentence, AirTranscript.statusWord(context, status), join);
         container.setContentDescription(sentence.toString());
         offer(container, R.id.circle_action_play, binding.here ? context.getString(R.string.circle_play) : null,
               () -> CirclePlayback.play(tile));
@@ -179,7 +180,7 @@ final class CircleEntry
         }
     }
 
-    private static void append(final StringBuilder sentence, @Nullable final CharSequence part)
+    private static void append(final StringBuilder sentence, @Nullable final CharSequence part, final SpokenJoin join)
     {
         if (part == null || part.toString().trim().isEmpty())
         {
@@ -187,7 +188,7 @@ final class CircleEntry
         }
         if (sentence.length() > 0)
         {
-            sentence.append(", ");
+            sentence.append(join.parts);
         }
         sentence.append(part);
     }

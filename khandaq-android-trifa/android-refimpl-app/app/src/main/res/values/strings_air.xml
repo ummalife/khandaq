@@ -767,4 +767,11 @@
     <string name="air_edit_history_original">Original, %1$s</string>
     <string name="air_edit_history_gap">Some versions in between were not kept.</string>
     <string name="air_edit_history_not_kept">Earlier versions of this message were not kept on this device.</string>
+    <!-- KHANDAQ (accessibility B, 22.12.2026, docs/SPOKEN.md): what a screen reader hears between the parts of one
+         text of the app, taken from these formats as the text between their two parts (SpokenJoin): between the
+         parts of a list ("Amina, online"), between a label and its value ("Key: 5A3F"), and between two sentences.
+         Each language writes them with its own punctuation, as it writes its other formats of two parts. -->
+    <string name="air_spoken_parts_format">%1$s, %2$s</string>
+    <string name="air_spoken_label_format">%1$s: %2$s</string>
+    <string name="air_spoken_sentences_format">%1$s. %2$s</string>
 </resources>

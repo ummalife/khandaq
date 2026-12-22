@@ -171,7 +171,7 @@ public class AirRowKitTest
         assertTrue(adapter.contains("tile.setPresence(next.presenceDot(), rowGround(context, false), sameChat);"));
         // TalkBack still hears the reach (the sentence of the row).
         assertTrue(BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirUi.java")
-                              .contains("append(text, reachText(context, entry.reach));"));
+                              .contains("append(text, reachText(context, entry.reach), join);"));
     }
 
     @Test

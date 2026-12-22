@@ -355,11 +355,12 @@ final class GroupMentionInputController
 
     /**
      * KHANDAQ (UX-1): a member of the list as TalkBack says it, the name and the handle each isolated, so that an
-     * Arabic one does not turn the line of an English interface, nor a Latin one an Arabic line (docs/NAMES.md §6.2).
+     * Arabic one does not turn the line of an English interface, nor a Latin one an Arabic line (docs/NAMES.md §6.2);
+     * between them the separator of the language ({@code join}).
      */
-    static String spokenMember(final String name, final String handle)
+    static String spokenMember(final String name, final String handle, final SpokenJoin join)
     {
-        return NameRules.isolate(name) + ", " + NameRules.isolate("@" + handle);
+        return NameRules.isolate(name) + join.parts + NameRules.isolate("@" + handle);
     }
 
     static final class MentionAdapter extends RecyclerView.Adapter<MentionAdapter.Holder>
@@ -440,8 +441,9 @@ final class GroupMentionInputController
             final boolean dot = isOnline(online, member);
             holder.tile.setPresence(dot, AirUi.color(context, R.color.kq_raised), stood);
             final String handle = handleOf(member);
-            final String spoken = spokenMember(displayName(member, handle), handle);
-            holder.itemView.setContentDescription(dot ? spoken + ", " + context.getString(R.string.air_reach_live)
+            final SpokenJoin join = SpokenJoin.of(context);
+            final String spoken = spokenMember(displayName(member, handle), handle, join);
+            holder.itemView.setContentDescription(dot ? spoken + join.parts + context.getString(R.string.air_reach_live)
                                                       : spoken);
         }
 

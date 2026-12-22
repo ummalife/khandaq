@@ -552,9 +552,10 @@ public class MediaAlbumTest
     {
         // QA 01.12: the entry said "12:08, Photo, 67 KB", its first photo only.
         assertEquals("12:08, Album: 4 photos, 1 video",
-                     MediaAlbum.spoken(null, "12:08", 5, 1, null, MediaAlbum.ENGLISH));
+                     MediaAlbum.spoken(null, "12:08", 5, 1, null, MediaAlbum.ENGLISH, SpokenJoin.ENGLISH));
         assertEquals("Isa, 12:08, Album: 10 photos, Ten items",
-                     MediaAlbum.spoken("Isa", "12:08", 10, 0, "Ten items", MediaAlbum.ENGLISH));
-        assertEquals("Album: 2 videos", MediaAlbum.spoken(" ", null, 2, 2, "", MediaAlbum.ENGLISH));
+                     MediaAlbum.spoken("Isa", "12:08", 10, 0, "Ten items", MediaAlbum.ENGLISH, SpokenJoin.ENGLISH));
+        assertEquals("Album: 2 videos",
+                     MediaAlbum.spoken(" ", null, 2, 2, "", MediaAlbum.ENGLISH, SpokenJoin.ENGLISH));
     }
 }

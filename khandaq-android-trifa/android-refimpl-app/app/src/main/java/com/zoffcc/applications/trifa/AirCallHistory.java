@@ -258,10 +258,11 @@ final class AirCallHistory
 
     /**
      * What TalkBack says of a row, in reading order and joined as the transcript joins an entry's parts
-     * (AirTranscript.spoken): the name isolated (docs/NAMES.md 6.2), the words, the length, the time; an empty part
-     * is left out.
+     * (AirTranscript.spoken), by the separator of the language ({@code join}): the name isolated (docs/NAMES.md 6.2),
+     * the words, the length, the time; an empty part is left out.
      */
-    static String spoken(final String name, final String metaWords, final String metaLength, final String time)
+    static String spoken(final String name, final String metaWords, final String metaLength, final String time,
+                         final SpokenJoin join)
     {
         final StringBuilder sentence = new StringBuilder();
         final String spokenName = ((name == null) || name.trim().isEmpty()) ? "" : NameRules.isolate(name);
@@ -273,7 +274,7 @@ final class AirCallHistory
             }
             if (sentence.length() > 0)
             {
-                sentence.append(", ");
+                sentence.append(join.parts);
             }
             sentence.append(part);
         }

@@ -992,11 +992,12 @@ final class AirForwardPicker
             }
             holder.line.setText(line);
             holder.line.setVisibility(TextUtils.isEmpty(line) ? View.GONE : View.VISIBLE);
-            String spoken = TextUtils.isEmpty(line) ? chat.title : chat.title + ", " + line;
+            final String comma = SpokenJoin.of(context).parts;
+            String spoken = TextUtils.isEmpty(line) ? chat.title : chat.title + comma + line;
             if (dot && chat.dimmed())
             {
                 // The line says why the chat is not taken: a screen reader hears what the dot alone shows then.
-                spoken += ", " + context.getString(R.string.air_reach_live);
+                spoken += comma + context.getString(R.string.air_reach_live);
             }
             holder.itemView.setContentDescription(spoken);
         }

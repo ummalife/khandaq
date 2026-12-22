@@ -347,7 +347,7 @@ public class MediaAlbumWiringTest
         final String ui = java("MediaAlbumUi.java");
         assertInOrder(ui, "finalCellshown=cell.bind(", "moves.add(shown.move());",
                       "MediaAlbum.progressOf(ours,album.grid.shape.count,moves);", "protectedvoiddispatchDraw(");
-        assertTrue(ui.contains("entry.setContentDescription((progress==null)?spoken:spoken+\",\"+progress);"));
+        assertTrue(ui.contains("entry.setContentDescription((progress==null)?spoken:spoken+join.parts+progress);"));
         // A tap on a failed cell and Send again of the menu send it the same way.
         assertInOrder(ui, "voidretry(finalContextcontext)", "callbacks.onRetry();",
                       "if((snapshot!=null)&&(snapshot.phase==ChatTransferProgressHelper.Phase.FAILED))"

@@ -646,7 +646,8 @@ public final class AirCallsPage extends Fragment implements AirTabPage
             time.setText(clock);
             placeTime(timeUnderName(context.getResources().getConfiguration().fontScale));
 
-            itemView.setContentDescription(AirCallHistory.spoken(chat.title, meta, metaLength, clock));
+            itemView.setContentDescription(AirCallHistory.spoken(chat.title, meta, metaLength, clock,
+                                                                 SpokenJoin.of(context)));
         }
 
         /** The time at the row's end, or under the words with large text (the kit's .zoom); the name then wraps. */

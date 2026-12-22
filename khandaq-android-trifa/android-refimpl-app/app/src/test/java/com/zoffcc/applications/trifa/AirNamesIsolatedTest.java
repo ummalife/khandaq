@@ -44,11 +44,14 @@ import static org.junit.Assert.assertTrue;
 @Config(sdk = 34)
 public class AirNamesIsolatedTest
 {
-    /** The folder of a language, then the name of somebody in another script, then a second member's. */
+    /**
+     * The folder of a language, then the name of somebody in another script, then a second member's, then the comma
+     * TalkBack hears between two parts in that language (docs/SPOKEN.md).
+     */
     private static final String[][] CASES = {
-            {"values", "بلال رحمن", "يوسف"},
-            {"values-ru", "بلال رحمن", "يوسف"},
-            {"values-ar", "Bilal Rahman", "Yusuf"},
+            {"values", "بلال رحمن", "يوسف", ", "},
+            {"values-ru", "بلال رحمن", "يوسف", ", "},
+            {"values-ar", "Bilal Rahman", "Yusuf", "\u060c "},
     };
 
     private static final String KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
@@ -70,7 +73,7 @@ public class AirNamesIsolatedTest
         for (final String[] c : CASES)
         {
             final String header = String.format(strings(c[0]).get("chat_reply_header"), NameRules.isolate(c[1]));
-            assertEquals(c[0], header + ", See you at five",
+            assertEquals(c[0], header + c[3] + "See you at five",
                          AirTranscript.spokenQuote(language(c[0]), reply(c[1], "See you at five")));
         }
     }
@@ -81,11 +84,11 @@ public class AirNamesIsolatedTest
         for (final String[] c : CASES)
         {
             final Context context = language(c[0]);
-            assertEquals(c[0], NameRules.isolate(c[1]) + ", 9:41, See you",
+            assertEquals(c[0], NameRules.isolate(c[1]) + c[3] + "9:41" + c[3] + "See you",
                          AirTranscript.spoken(context, c[1], "9:41", "", "See you", false,
                                               AirConversationModel.EntryStatus.NONE));
             final String quote = AirTranscript.spokenQuote(context, reply(c[2], "Are we on?"));
-            assertEquals(c[0], NameRules.isolate(c[1]) + ", 9:41, " + quote + ", See you",
+            assertEquals(c[0], NameRules.isolate(c[1]) + c[3] + "9:41" + c[3] + quote + c[3] + "See you",
                          AirTranscript.spoken(context, c[1], "9:41", quote, "See you", false,
                                               AirConversationModel.EntryStatus.NONE));
             assertTrue(c[0], quote.contains(NameRules.isolate(c[2])));
@@ -121,7 +124,7 @@ public class AirNamesIsolatedTest
                                                           "Are we on?", AirModel.PreviewStyle.MESSAGE, null, "07:55",
                                                           0L, 0, 0, false, null, 0);
             final String online = String.format(Locale.ROOT, strings(c[0]).get("air_reach_group_online"), 6);
-            assertEquals(c[0], NameRules.isolate(c[1]) + ", " + online + ", Are we on?, 07:55",
+            assertEquals(c[0], NameRules.isolate(c[1]) + c[3] + online + c[3] + "Are we on?" + c[3] + "07:55",
                          AirUi.rowDescription(language(c[0]), row));
         }
     }
@@ -145,7 +148,7 @@ public class AirNamesIsolatedTest
             final Map<String, String> words = strings(c[0]);
             final String status = String.format(words.get("air_group_member_status_format"),
                                                 words.get("air_group_role_moderator"), words.get("air_reach_live"));
-            assertEquals(c[0], NameRules.isolate(c[1]) + ", " + status,
+            assertEquals(c[0], NameRules.isolate(c[1]) + c[3] + status,
                          AirGroupPanel.askLine(language(c[0]), member(c[1], AirGroupModel.ROLE_MODERATOR), 0L));
         }
     }
@@ -211,9 +214,9 @@ public class AirNamesIsolatedTest
     public void a_member_in_the_list_of_mentions_is_said_with_name_and_handle_isolated()
     {
         assertEquals(NameRules.isolate("بلال رحمن") + ", " + NameRules.isolate("@بلال_رحمن"),
-                     GroupMentionInputController.spokenMember("بلال رحمن", "بلال_رحمن"));
+                     GroupMentionInputController.spokenMember("بلال رحمن", "بلال_رحمن", SpokenJoin.ENGLISH));
         assertEquals(NameRules.isolate("Bilal Rahman") + ", " + NameRules.isolate("@Bilal_Rahman"),
-                     GroupMentionInputController.spokenMember("Bilal Rahman", "Bilal_Rahman"));
+                     GroupMentionInputController.spokenMember("Bilal Rahman", "Bilal_Rahman", SpokenJoin.ENGLISH));
     }
 
     /**
@@ -226,7 +229,7 @@ public class AirNamesIsolatedTest
     {
         final String file = source("AirFileEntry.java");
         assertTrue(file.contains(
-                "append(sentence,authorinstanceofString?AirTranscript.spokenName((String)author):null);"));
+                "append(sentence,authorinstanceofString?AirTranscript.spokenName((String)author):null,join);"));
         final String album = source("MediaAlbumUi.java");
         assertTrue(album.contains(
                 "finalStringwho=(authorinstanceofString)?AirTranscript.spokenName((String)author):null;"));
@@ -234,11 +237,12 @@ public class AirNamesIsolatedTest
         assertTrue(album.contains("MediaAlbum.spoken(whoAndSaid,"));
         final String list = source("AirAdapter.java");
         assertTrue(list.contains(
-                "itemView.setContentDescription(AirTranscript.spokenName(next.title)+\",\"+(next.author.isEmpty()?\"\""
-                + ":NameRules.isolate(next.author)+\",\")+next.snippet"));
+                "itemView.setContentDescription(AirTranscript.spokenName(next.title)+comma+(next.author.isEmpty()?\"\""
+                + ":NameRules.isolate(next.author)+comma)+next.snippet"));
         final String members = source("AirMemberRows.java");
         assertTrue(members.contains(
-                "view.setContentDescription((member.self?title:NameRules.isolate(member.name))+\",\"+status);"));
+                "view.setContentDescription((member.self?title:NameRules.isolate(member.name))"
+                + "+SpokenJoin.of(context).parts+status);"));
         final String chat = source("AirChatPanel.java");
         // KHANDAQ (task 31): the name, isolated before our words of presence and of the auto-delete timer.
         assertTrue(chat.contains("finalStringBuilderspoken=newStringBuilder(spokenPresence.isEmpty()&&"
@@ -250,8 +254,8 @@ public class AirNamesIsolatedTest
         assertTrue(group.contains("items[i]=askLine(activity,moderators.get(i),now);"));
         final String mentions = source("GroupMentionInputController.java");
         // KHANDAQ (PRS-01): and "online" after it while the dot stands on the tile.
-        assertTrue(mentions.contains("finalStringspoken=spokenMember(displayName(member,handle),handle);"
-                                     + "holder.itemView.setContentDescription(dot?spoken+\",\""
+        assertTrue(mentions.contains("finalStringspoken=spokenMember(displayName(member,handle),handle,join);"
+                                     + "holder.itemView.setContentDescription(dot?spoken+join.parts"
                                      + "+context.getString(R.string.air_reach_live):spoken);"));
     }
 
@@ -274,9 +278,10 @@ public class AirNamesIsolatedTest
     /**
      * A context that speaks the language of {@code folder}. The app's own strings are not in Robolectric's
      * resources here (the unit tests do not include the Android resources), so they are read from the folder, the
-     * words it lacks from values/, as Android falls back.
+     * words it lacks from values/, as Android falls back. SpokenJoinTest and SpokenPunctuationTest speak through it
+     * too.
      */
-    private static Context language(final String folder)
+    static Context language(final String folder)
     {
         final Map<String, String> words = strings(folder);
         final Context base = ApplicationProvider.getApplicationContext();
@@ -339,7 +344,7 @@ public class AirNamesIsolatedTest
     }
 
     /** The strings of a language: values/ first, then those of {@code folder} over them. */
-    private static Map<String, String> strings(final String folder)
+    static Map<String, String> strings(final String folder)
     {
         final Map<String, String> out = new HashMap<>(folderStrings("values"));
         if (!"values".equals(folder))

@@ -66,7 +66,7 @@ class GroupInfoMembersAdapter extends RecyclerView.Adapter<GroupInfoMembersAdapt
             ViewCompat.setBackgroundTintList(holder.onlineDot, ColorStateList.valueOf(
                     AirUi.color(context, member.online ? R.color.kq_live : R.color.kq_line_strong)));
         }
-        holder.itemView.setContentDescription(member.name + ", " + status);
+        holder.itemView.setContentDescription(member.name + SpokenJoin.of(context).parts + status);
 
         holder.itemView.setOnClickListener(v -> open_group_peer_info_activity(v.getContext(), member.publicKey,
                                                                               group_id));

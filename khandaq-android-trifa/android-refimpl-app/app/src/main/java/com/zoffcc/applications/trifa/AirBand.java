@@ -105,10 +105,10 @@ final class AirBand
             this.hint = hint;
         }
 
-        /** What TalkBack says: the sender, then the text. */
-        String spoken()
+        /** What TalkBack says: the sender, then the text, as the separators {@code join} of the language have it. */
+        String spoken(final SpokenJoin join)
         {
-            return body.isEmpty() ? title : title + ", " + body;
+            return body.isEmpty() ? title : title + join.parts + body;
         }
     }
 
@@ -426,7 +426,7 @@ final class AirBand
                 view.setTranslationY(-outOfSight(view));
                 view.animate().translationY(0f).setDuration(AirUi.duration(host, R.integer.kq_dur_layout))
                     .setInterpolator(new DecelerateInterpolator()).start();
-                view.announceForAccessibility(content.spoken());
+                view.announceForAccessibility(content.spoken(SpokenJoin.of(view.getContext())));
                 return true;
             }
         });

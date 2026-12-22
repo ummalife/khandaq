@@ -1038,6 +1038,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         MediaAlbum.Words album;
         /** "2.3 MB". */
         LongFunction<String> size;
+        /** The separators TalkBack hears between the parts of an entry (docs/SPOKEN.md). */
+        SpokenJoin join;
 
         static TrayWords of(final Context context)
         {
@@ -1048,6 +1050,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             words.video = context.getString(R.string.media_label_video);
             words.album = MediaAlbumUi.words(context);
             words.size = bytes -> AirByteSize.text(context, bytes);
+            words.join = SpokenJoin.of(context);
             return words;
         }
     }
@@ -1083,7 +1086,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             final String holds = MediaAlbum.albumText(message.album.count, message.album.videos, words.album);
             return new TrayItem(head.id, (caption == null) ? holds : holds + "\n" + caption, "", "", time, false, false,
-                                rows, (caption == null) ? holds : holds + ", " + caption, null, false);
+                                rows, (caption == null) ? holds : holds + words.join.parts + caption, null,
+                                false);
         }
         final String fileName = AirFileEntry.directFileName(head);
         final String name = HelperFiletransfer.isVoiceMessage(head) ? words.voice
@@ -1098,7 +1102,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final boolean video = (mime != null) && mime.startsWith("video/");
         final String shown = (caption == null) ? named : caption;
         return new TrayItem(head.id, shown, "", "", time, false, false, rows,
-                            (video ? words.video : words.photo) + ", " + shown, head, video);
+                            (video ? words.video : words.photo) + words.join.parts + shown, head, video);
     }
 
     /** A text of ours as an entry, editable by the rules of the log; null for one without words. */
@@ -1835,9 +1839,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         row.findViewById(R.id.air_tray_item_edit).setVisibility(item.editable ? View.VISIBLE : View.GONE);
 
         final StringBuilder spoken = new StringBuilder();
-        appendPart(spoken, (item.spoken != null) ? item.spoken : item.text);
-        appendPart(spoken, item.time);
-        appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT));
+        final SpokenJoin join = SpokenJoin.of(activity);
+        appendPart(spoken, (item.spoken != null) ? item.spoken : item.text, join);
+        appendPart(spoken, item.time, join);
+        appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT), join);
         appendSentence(spoken, activity.getString(R.string.air_tray_item_hint));
         setDescription(row, spoken.toString());
 
@@ -3526,7 +3531,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         sentence.append(part);
     }
 
-    private static void appendPart(final StringBuilder sentence, final String part)
+    private static void appendPart(final StringBuilder sentence, final String part, final SpokenJoin join)
     {
         if (part == null || part.trim().isEmpty())
         {
@@ -3534,7 +3539,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         if (sentence.length() > 0)
         {
-            sentence.append(", ");
+            sentence.append(join.parts);
         }
         sentence.append(part);
     }

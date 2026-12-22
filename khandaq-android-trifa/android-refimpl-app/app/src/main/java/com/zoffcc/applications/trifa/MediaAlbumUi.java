@@ -983,15 +983,16 @@ final class MediaAlbumUi
             // KHANDAQ (UX-1): who sent it, isolated as in the entry of a file (docs/NAMES.md §6.2).
             final String who = (author instanceof String) ? AirTranscript.spokenName((String) author) : null;
             // KHANDAQ (inbox #171): and whom a forwarded album came from, after its author.
+            final SpokenJoin join = SpokenJoin.of(context);
             final String whoAndSaid = (said == null) ? who
-                                      : ((who == null) || who.isEmpty()) ? said : who + ", " + said;
+                                      : ((who == null) || who.isEmpty()) ? said : who + join.parts + said;
             final String spoken = MediaAlbum.spoken(whoAndSaid,
                                                     (time == null) ? null : time.getText(),
                                                     album.grid.shape.count, album.grid.shape.videos, caption,
-                                                    words(context));
+                                                    words(context), join);
             // KHANDAQ (task 14): and the progress of the whole album, while it says anything.
             final String progress = view.progressText();
-            entry.setContentDescription((progress == null) ? spoken : spoken + ", " + progress);
+            entry.setContentDescription((progress == null) ? spoken : spoken + join.parts + progress);
         }
 
         // The reactions of all its rows, one count per emoji; a tap reacts to item 0 (section 5.4).
@@ -1554,7 +1555,7 @@ final class MediaAlbumUi
             state.setVisibility(hasState ? View.VISIBLE : View.GONE);
             play.setVisibility(hasPlay ? View.VISIBLE : View.GONE);
             // A mark a plate hides still says the state: the cell says it whole, and a tap on it acts.
-            setContentDescription(MediaAlbumPlates.spoken(kind, spoken));
+            setContentDescription(MediaAlbumPlates.spoken(kind, spoken, SpokenJoin.of(getContext())));
             requestLayout();
         }
 

@@ -58,7 +58,7 @@ public class AirTopBarTest
         assertTrue(fragment.contains("activity.open_profile_activity();"));
         assertTrue(fragment.contains("youTile.setPresence(network.isOnline(),AirUi.color(context,R.color.kq_surface),"
                                      + "boundNetwork!=null);"));
-        assertTrue(fragment.contains("you.setContentDescription(getString(R.string.air_you)+\",\"+name+\",\"+"
+        assertTrue(fragment.contains("you.setContentDescription(getString(R.string.air_you)+comma+name+comma+"
                                      + "AirUi.networkText(context,network));"));
         assertTrue(fragment.contains("root.findViewById(R.id.air_create).setOnClickListener(v->showCreateSheet());"));
         assertFalse(fragment.contains("R.id.air_settings"));

@@ -333,7 +333,8 @@ final class AirDossier
         shownChatSound = content.chatSound;
         showMute();
         wallpaper.setText(content.wallpaper);
-        wallpaperRow.setContentDescription(activity.getString(R.string.air_wallpaper_chat) + ", " + content.wallpaper);
+        wallpaperRow.setContentDescription(activity.getString(R.string.air_wallpaper_chat)
+                                           + SpokenJoin.of(activity).parts + content.wallpaper);
 
         verifyText.setText(content.verification);
         verifyText.setContentDescription(context.getString(R.string.air_dossier_verify_title) + ": "
@@ -519,8 +520,9 @@ final class AirDossier
         final boolean noticed = notice != null && !notice.isEmpty();
         autoDeleteNote.setText(noticed ? notice : "");
         autoDeleteNote.setVisibility(noticed ? View.VISIBLE : View.GONE);
-        autoDeleteRow.setContentDescription(autoDelete.getContext().getString(R.string.air_autodelete_title) + ", "
-                                            + value + (noticed ? ", " + notice : ""));
+        final String comma = SpokenJoin.of(autoDelete.getContext()).parts;
+        autoDeleteRow.setContentDescription(autoDelete.getContext().getString(R.string.air_autodelete_title) + comma
+                                            + value + (noticed ? comma + notice : ""));
     }
 
     /**
@@ -534,8 +536,8 @@ final class AirDossier
         final long now = ChatMute.nowSec();
         final String state = ChatMuteMenu.stateText(mute.getContext(), shownMutedUntil, shownChatSound, now);
         mute.setText(state);
-        muteRow.setContentDescription(mute.getContext().getString(R.string.air_dossier_notifications_title) + ", "
-                                      + state);
+        muteRow.setContentDescription(mute.getContext().getString(R.string.air_dossier_notifications_title)
+                                      + SpokenJoin.of(mute.getContext()).parts + state);
         final long next = ChatMute.nextChange(now, java.util.Collections.singletonList(shownMutedUntil));
         if (next > 0L)
         {

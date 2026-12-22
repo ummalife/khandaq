@@ -29,6 +29,8 @@ contract says the page MUST pass tools/links/link_vectors.json under Node, so th
      query or fragment, and no tag on any of the pages gives it an address of its own (og:url,
      rel=canonical and the like), which a service could take for the link and lose the key after #.
      nginx serves the copy at /<kind> and answers 404 at its file name, and the deploy uploads it.
+     The pictures go out with the site's headers but Cross-Origin-Resource-Policy cross-origin
+     (other sites and apps show them); the rest of /assets/ keeps same-origin.
 
     scripts/check-link-page.py              # the checks above
     scripts/check-link-page.py --js PATH    # part 1 and 2 against another copy of link.js (mutants)
@@ -65,6 +67,9 @@ LANGUAGE_VECTORS = ROOT / "tools" / "app-languages" / "system_language_vectors.j
 GENERATOR = ROOT / "scripts" / "generate-link-page.py"
 LOCATIONS = ROOT / "infra" / "nginx" / "khandaq-static-site.locations.conf"
 DEPLOY = ROOT / "scripts" / "deploy-site.sh"
+SITE_HEADERS = ROOT / "infra" / "nginx" / "khandaq-security-headers.conf"
+OG_HEADERS = ROOT / "infra" / "nginx" / "khandaq-og-security-headers.conf"
+CORP = "add_header Cross-Origin-Resource-Policy "
 # KHANDAQ (task 46): what a large card shows whole, the limits of the twitter: tags (title 70, description 200);
 # the picture 1200 by 630 (1.91:1), and light enough for every crawler.
 PREVIEW_SIZE = (1200, 630)
@@ -602,8 +607,8 @@ def preview_failures(name: str, kind: str, page: str, link: str, data: dict, gen
 
 
 def route_failures(kinds: list[str]) -> list[str]:
-    """nginx serves web/link-<kind>.html at /<kind>, link.html at any other letter, neither at its file name;
-    the deploy uploads them."""
+    """nginx serves web/link-<kind>.html at /<kind>, link.html at any other letter, neither at its file name,
+    and the pictures of the previews cross-origin; the deploy uploads them all."""
     failures: list[str] = []
     conf = LOCATIONS.read_text(encoding="utf-8")
     pages = re.search(r"\n    location ~ \^/\(\?<link_kind>\[a-z\]\)\$ \{\n(.*?)\n    \}", conf, re.S)
@@ -616,8 +621,24 @@ def route_failures(kinds: list[str]) -> list[str]:
         block = re.search(rf"\n    {re.escape(location)}\n(.*?)\n    \}}", conf, re.S)
         if not block or "return 404;" not in block.group(1):
             failures.append(f"{LOCATIONS.relative_to(ROOT).as_posix()}: no `{location}` that answers 404")
+    # The pictures: a location of their own, whose headers are the site's but Cross-Origin-Resource-Policy.
+    og = re.search(r"\n    location \^~ /assets/og/ \{\n(.*?)\n    \}", conf, re.S)
+    for line in ("include /etc/nginx/snippets/khandaq-og-security-headers.conf;", "root /var/www/khandaq-site;"):
+        if not og or line not in og.group(1):
+            failures.append(f"{LOCATIONS.relative_to(ROOT).as_posix()}: the location of /assets/og/ has no `{line}`")
+    site_lines = [line for line in SITE_HEADERS.read_text(encoding="utf-8").splitlines() if line.startswith("add_header ")]
+    og_lines = [line for line in OG_HEADERS.read_text(encoding="utf-8").splitlines() if line.startswith("add_header ")]
+    for name, lines, want in (("khandaq-security-headers.conf", site_lines, "same-origin"),
+                              ("khandaq-og-security-headers.conf", og_lines, "cross-origin")):
+        if [line for line in lines if line.startswith(CORP)] != [f"{CORP}{want} always;"]:
+            failures.append(f"infra/nginx/{name}: Cross-Origin-Resource-Policy is not {want}, once")
+    if [line for line in og_lines if not line.startswith(CORP)] != [line for line in site_lines if not line.startswith(CORP)]:
+        failures.append("infra/nginx/khandaq-og-security-headers.conf: its headers are not the site's but one; "
+                        "run scripts/generate-security-headers.py")
     deploy = DEPLOY.read_text(encoding="utf-8")
-    for line, what in (('scp -p "${LINK_PAGES[@]}" "$REMOTE:$INCOMING/"', "upload web/link.html and its copies"),
+    for line, what in (('scp -p "$ROOT/infra/nginx/khandaq-og-security-headers.conf" '
+                        '"$REMOTE:/etc/nginx/snippets/khandaq-og-security-headers.conf"', "upload the pictures' headers"),
+                       ('scp -p "${LINK_PAGES[@]}" "$REMOTE:$INCOMING/"', "upload web/link.html and its copies"),
                        ('if [[ -f "$WEB/link-$kind.html" ]]; then LINK_PAGES+=("$WEB/link-$kind.html"); '
                         'else GONE_LINK_PAGES+=" link-$kind.html"; fi', "list the copies of every letter"),
                        ("for name in $GONE_LINK_PAGES; do", "delete from the server the copy of a kind with none")):

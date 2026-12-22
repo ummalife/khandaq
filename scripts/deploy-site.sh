@@ -62,6 +62,11 @@ if [[ "${1:-}" == "--rollback" ]]; then
       cp -a '$PREV/_nginx/khandaq-link-security-headers.conf' /etc/nginx/snippets/khandaq-link-security-headers.conf
       echo '    restored: khandaq-link-security-headers.conf'
     fi
+    # KHANDAQ (task 46): the headers of the pictures of link previews, the same way.
+    if [ -f '$PREV/_nginx/khandaq-og-security-headers.conf' ]; then
+      cp -a '$PREV/_nginx/khandaq-og-security-headers.conf' /etc/nginx/snippets/khandaq-og-security-headers.conf
+      echo '    restored: khandaq-og-security-headers.conf'
+    fi
     if [ -f '$PREV/_nginx/site.conf' ]; then
       cp -a '$PREV/_nginx/site.conf' '$NGINX_SITE'
       echo '    restored: nginx site'
@@ -585,6 +590,7 @@ ssh "$REMOTE" "set -e
     mkdir -p '$SNAP_ROOT/$STAMP/_nginx'
     cp -a /etc/nginx/snippets/khandaq-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
     cp -a /etc/nginx/snippets/khandaq-link-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
+    cp -a /etc/nginx/snippets/khandaq-og-security-headers.conf '$SNAP_ROOT/$STAMP/_nginx/' 2>/dev/null || true
     cp -a '$NGINX_SITE' '$SNAP_ROOT/$STAMP/_nginx/site.conf' 2>/dev/null || true
     echo \"    snapshot: $SNAP_ROOT/$STAMP (+ nginx)\"
   else
@@ -835,6 +841,8 @@ ssh "$REMOTE" "mkdir -p /etc/nginx/snippets"
 scp -p "$ROOT/infra/nginx/khandaq-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-security-headers.conf"
 # KHANDAQ (links, task 11): the invitation page's location includes this one instead.
 scp -p "$ROOT/infra/nginx/khandaq-link-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-link-security-headers.conf"
+# KHANDAQ (task 46): and the location of the pictures of link previews, /assets/og/, this one.
+scp -p "$ROOT/infra/nginx/khandaq-og-security-headers.conf" "$REMOTE:/etc/nginx/snippets/khandaq-og-security-headers.conf"
 
 echo "==> Patch nginx (static UI only; Matrix API unchanged)"
 ssh "$REMOTE" "python3 <<'PY'

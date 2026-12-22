@@ -21,7 +21,9 @@ So this runs against the public HTTPS endpoint, never against localhost, and fai
     bytes;
   * the invitation page answers at /u, /g and /a with its copy for that kind (web/link-<kind>.html) and at
     any other letter with web/link.html, the committed bytes and its own stricter headers, and /U, /u/x,
-    /link.html and /link-<kind>.html do not serve it; the files iOS and Android read to open those links
+    /link.html and /link-<kind>.html do not serve it; the pictures of those previews are the committed bytes
+    with Cross-Origin-Resource-Policy cross-origin, while the rest of /assets/ keeps same-origin; the files
+    iOS and Android read to open those links
     in the app are 200, one Content-Type of application/json, no redirect, valid JSON, the committed
     bytes;
   * the desktop update manifest verifies against the release key from this repository, in its own
@@ -123,6 +125,11 @@ LINK_PAGES = {f"/{kind}": f"web/link-{kind}.html" for kind in LINK_KINDS}
 LINK_PAGES[f"/{next(c for c in 'zyxwvutsrqponmlkjihgfedcba' if c not in LINK_KINDS)}"] = "web/link.html"
 NOT_LINK_PAGE = {"/U": 404, "/u/x": 404, "/link.html": 404, "/ru": 301,
                  **{f"/link-{kind}.html": 404 for kind in LINK_KINDS}}
+# KHANDAQ (task 46): the pictures of those previews are for other sites and apps to show, so they go out
+# with Cross-Origin-Resource-Policy cross-origin; any other file of /assets/ keeps the site's same-origin.
+PREVIEW_PICTURES = sorted({kind["image"] for kind in json.loads(
+    (ROOT / "tools" / "link-preview" / "previews.json").read_text(encoding="utf-8"))["kinds"].values()})
+SAME_ORIGIN_ASSET = "/assets/pwa-512.png"
 # Its headers differ from the site's (khandaq-link-security-headers.conf): these exact values.
 LINK_PAGE_HEADERS = {
     "referrer-policy": "no-referrer",
@@ -510,6 +517,40 @@ def check_link_page(base: str, published: str | None) -> None:
                  f"(nginx serves it at ^/[a-z]$ only)")
         else:
             ok(f"{path}: {status}, not the invitation page")
+
+
+def check_preview_pictures(base: str, published: str | None) -> None:
+    """KHANDAQ (task 46): is each picture of a link preview served as committed, cross-origin, with the
+    site's headers, and is the rest of /assets/ still same-origin?"""
+    for path in PREVIEW_PICTURES:
+        want = committed_bytes(published, f"web{path}")
+        if want is None:
+            checks_bump()
+            print(f"  note: web{path} is not in the published commit {published[:12]}, not checked")
+            continue
+        status, headers, body = get(f"{base}{path}")
+        if status is None:
+            continue
+        kind = "image/jpeg" if path.endswith(".jpg") else "image/png"
+        ctype = headers.get("content-type", "").split(";", 1)[0].strip().lower()
+        corp = headers.get("cross-origin-resource-policy", "").strip().lower()
+        if status != 200 or ctype != kind or body != want:
+            fail(f"{path} answers {status}, {ctype!r}, {len(body)} B: not the committed {kind} of {len(want)} B")
+        elif corp != "cross-origin":
+            fail(f"{path}: Cross-Origin-Resource-Policy is {corp!r}, not cross-origin: other sites and apps "
+                 f"would not show the picture")
+        else:
+            ok(f"{path}: 200, the committed {kind}, Cross-Origin-Resource-Policy cross-origin")
+            check_headers(f"{base}{path}", path)
+    status, headers, _ = get(f"{base}{SAME_ORIGIN_ASSET}")
+    if status is None:
+        return
+    corp = headers.get("cross-origin-resource-policy", "").strip().lower()
+    if status != 200 or corp != "same-origin":
+        fail(f"{SAME_ORIGIN_ASSET} answers {status} with Cross-Origin-Resource-Policy {corp!r}, not same-origin: "
+             f"cross-origin is for the pictures of link previews only")
+    else:
+        ok(f"{SAME_ORIGIN_ASSET}: Cross-Origin-Resource-Policy same-origin, as the rest of /assets/")
 
 
 def check_app_link_files(base: str, published: str | None) -> None:
@@ -919,6 +960,7 @@ def main() -> int:
     check_ownership_files(base, published_sha, INDEXNOW_KEY_FILE, "text/plain", "IndexNow key file")
     print("-- invitation page (docs/LINKS.md section 11)")
     check_link_page(base, published_sha)
+    check_preview_pictures(base, published_sha)
     print("-- app link files (docs/LINKS.md section 3)")
     check_app_link_files(base, published_sha)
 

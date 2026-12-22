@@ -536,7 +536,10 @@ picture (`summary_large_image`): a JPEG of 1200 by 630 under `/assets/og/`, at m
 Khandaq mark of the app icon, the same words in Russian and English and chat bubbles at the sides.
 Everything that matters is inside the middle 630 by 630, which some apps cut the picture down to; the
 bubbles may go. `tools/link-preview/render-cards.mjs` draws it (headless Edge, then ImageMagick), and a
-picture that changes gets a new name (`-v2`), since a crawler keeps a picture by its address. Any other
+picture that changes gets a new name (`-v2`), since a crawler keeps a picture by its address. The pictures
+go out with the site's headers but one, `Cross-Origin-Resource-Policy: cross-origin`
+(`infra/nginx/khandaq-og-security-headers.conf`), as other sites and apps show them; the rest of
+`/assets/` keeps `same-origin`. Any other
 letter keeps the shared preview of `web/link.html`: the title «Вас пригласили в Khandaq», the app icon,
 one line of description in Russian and English.
 

@@ -32,7 +32,7 @@
           "notesUrl": "https://khandaq.org/changelog",
           "released": "2026-12-22",
           "remindHours": 72,
-          "rollout": 20,
+          "rollout": 100,
           "version": "0.2.119"
         }
       },
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797929369
+  "serial": 1797957360
 }

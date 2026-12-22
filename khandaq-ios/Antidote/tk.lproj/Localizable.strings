@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Ýazgyny wagtlaýyn duruz";
 
 "voice_recording_resume" = "Ýazgyny dowam et";
+
 "voice_recording_lock" = "Gulpla";
 
 "voice_recording_slide_hint" = "‹ ýatyr   ⌃ gulpla";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Sesli habarlar";
 
 "attachments_empty" = "Bu ýerde entek hiç zat ýok";
+
 "chat_gallery_tab_media" = "Suratlar we wideolar";
+
 "chat_gallery_tab_voice" = "Sesli habarlar";
+
 "chat_gallery_read_failed" = "Goşundylary okap bolmady.";
+
 "chat_gallery_show_in_chat" = "Çatda görkez";
 
 "attachments_not_downloaded" = "Bu faýl entek ýükläp alynmady.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Täzeden onlaýn";
 
 "air_filter_all" = "Hemmesi";
+
 "air_filter_online" = "Onlaýn";
 
 "air_filter_requests" = "Haýyşlar";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Ýolda";
 
 "air_section_live" = "Häzir onlaýn";
-
 
 "air_section_saved" = "Diňe siziň üçin";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Entek saýlanan çat ýok";
 
 "air_empty_no_favorites_body" = "Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.";
+
 "air_empty_no_online_title" = "Hiç kim onlaýn däl";
+
 "air_empty_no_online_body" = "Kontaktlar onlaýn wagty şu ýerde görünýär.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "%d baýt galdy";
 
 "air_compose_bytes_over" = "Çäkden %d baýt artyk";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bellik diňe bu enjamda galýar";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Iň köp %d çat berkidip bilersiňiz";
 
 "air_pinned_a11y" = "Berkidilen";
+
 "air_row_muted" = "sessiz";
 
 "air_presence_away_days" = "%d gün bäri oflaýn";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Bu çatyň taryhy arassalansynmy?";
 
 "air_dossier_clear_history_message" = "Habarlar we olaryň faýllary diňe bu enjamdan aýrylýar; beýleki adamyňky özünde galýar.";
+
 "air_dossier_page_title" = "Kontaktyň profili";
 
 "air_group_settings" = "Toparyň sazlamalary";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Bu topardaky açary";
 
 "air_group_member_key_note" = "Bu açar onuňky diňe şu toparda: ol ony kontakt hökmünde goşmaýar. “Kontaktlara goş” buýrugyny ulanyň.";
+
 "air_group_member_kept_link" = "Bu agza kontaktlaryňyzyň biri bilen baglanyşdyrylypdy. Şol kontakt Khandaq-yň täze wersiýasynda muny tassyklanda, baglanyşyk yzyna geler.";
 
 "air_group_contact_accept_message_format" = "“%@” toparyndan gelen haýyşyňyzy kabul etdim";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Beýle atly kontakt ýok";
 
 "air_invite_search" = "Kontakt gözle";
+
 "air_contacts_search" = "Gözleg";
 
 "air_new_group_title" = "Täze topar";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) gaty uly: faýlyň iň uly ölçegi %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faýl gaty uly: faýlyň iň uly ölçegi %@.";
+
 "air_file_their_limit_format" = "Onuň Khandaq programmasynda faýlyň iň uly ölçegi: %@.";
+
 "air_file_no_space_format" = "Ýer ýeterlik däl: %1$@ üçin %2$@ gerek, %3$@ boş.";
+
 "air_file_keep_open" = "Faýl iberilýänçä Khandaq-y açyk saklaň";
 
 "air_video_not_small_enough_format" = "Wideony %@ ölçeginden kiçeldip bolmady. Has gysgasyny iberiň.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Çykýan jaň";
 
 "air_calls_empty" = "Entek jaň ýok";
+
 "air_call_new" = "Täze jaň";
 
 "air_call_ended" = "Jaň tamamlandy";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Wideo bilen";
 
 "air_call_end" = "Tamamla";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Kiçelt";
+
 "air_group_video_stop_name" = "Topar wideosyny duruz";
+
 "air_group_video_next" = "Indiki wideo";
 
 "air_call_mic" = "Mikrofon";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Adaty";
 
 "air_settings_notify_level_note" = "“Tekstsiz” kimiň ýazandygyny görkezýär, teksti görkezmeýär. “Iberijiniň adysyz” teksti adsyz, toparsyz we suratsyz görkezýär, ýöne tekstiň özi kimiň ýazandygyny aňladyp biler. “Öçük” bu profil üçin hiç zat görkezmeýär.";
-
 
 "air_settings_chat_sounds" = "Çatdaky sesler";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID-ňiz taýýar";
 
 "air_first_id_body" = "ID-ňizi ýazmak isleýän adamlaryňyza iberiň ýa-da olara QR kody görkeziň.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Paýlaş";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Entek bu enjamda bolmadyk faýllary ugradyp bolmaýar";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "“Saklanan habarlar” bölümine sakla";
 
 "air_msg_saved_to_saved" = "“Saklanan habarlar” bölümine saklandy";
+
 "air_file_save" = "Telefonda ýatda sakla";
+
 "air_file_export_title" = "Nusgasy telefonda ýatda saklansynmy?";
+
 "air_file_export_message" = "Nusga Khandaq-dan daşarda saklanýar we şifrlenmeýär.";
+
 "air_file_export_action" = "Ýatda sakla";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Bu ýerde deslapky taýmeriňiz işleýär: bu topardaky habarlaryňyz iberilenden %@ geçende pozulýar.";
 
-"air_autodelete_days" = "%d gün";
-
-"air_autodelete_hours" = "%d sagat";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d minut";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d sagat";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d gün";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d hepde";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d aý";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d hat eýýäm awtomatik pozulypdy.";
-
-"air_autodelete_weeks" = "%d hepde";

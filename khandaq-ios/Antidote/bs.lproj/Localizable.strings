@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Pauziraj snimanje";
 
 "voice_recording_resume" = "Nastavi snimanje";
+
 "voice_recording_lock" = "Zaključaj";
 
 "voice_recording_slide_hint" = "‹ otkaži   ⌃ zaključaj";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Glasovne";
 
 "attachments_empty" = "Ovdje još nema ničega";
+
 "chat_gallery_tab_media" = "Fotografije i videozapisi";
+
 "chat_gallery_tab_voice" = "Glasovne poruke";
+
 "chat_gallery_read_failed" = "Prilozi se nisu mogli pročitati.";
+
 "chat_gallery_show_in_chat" = "Prikaži u razgovoru";
 
 "attachments_not_downloaded" = "Ova datoteka još nije preuzeta.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Ponovo na mreži";
 
 "air_filter_all" = "Sve";
+
 "air_filter_online" = "Na mreži";
 
 "air_filter_requests" = "Zahtjevi";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "U tranzitu";
 
 "air_section_live" = "Sada na mreži";
-
 
 "air_section_saved" = "Samo za vas";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Još nema omiljenih";
 
 "air_empty_no_favorites_body" = "Označite razgovor u njegovom meniju i pojavit će se ovdje.";
+
 "air_empty_no_online_title" = "Niko nije na mreži";
+
 "air_empty_no_online_body" = "Kontakti se ovdje pojavljuju dok su na mreži.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "još %d bajtova";
 
 "air_compose_bytes_over" = "%d bajtova preko ograničenja";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bilješka ostaje samo na ovom uređaju";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Možete zakačiti najviše %d razgovora";
 
 "air_pinned_a11y" = "Zakačeno";
+
 "air_row_muted" = "utišano";
 
 "air_presence_away_days" = "van mreže %d dana";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Očistiti historiju ovog razgovora?";
 
 "air_dossier_clear_history_message" = "Poruke i njihove datoteke uklanjaju se samo s ovog uređaja; druga osoba zadržava svoje.";
+
 "air_dossier_page_title" = "Profil kontakta";
 
 "air_group_settings" = "Postavke grupe";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Ključ u ovoj grupi";
 
 "air_group_member_key_note" = "Ovaj ključ pripada osobi samo u ovoj grupi: ne dodaje je kao kontakt. Koristite „Dodaj u kontakte“.";
+
 "air_group_member_kept_link" = "Ovaj član je bio povezan s jednim od vaših kontakata. Veza se vraća kada taj kontakt to potvrdi u novoj verziji Khandaqa.";
 
 "air_group_contact_accept_message_format" = "Prihvatam vaš zahtjev iz grupe „%@“";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Nema kontakta s tim imenom";
 
 "air_invite_search" = "Pronađi kontakt";
+
 "air_contacts_search" = "Pretraga";
 
 "air_new_group_title" = "Nova grupa";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) je prevelika: najveća dozvoljena veličina datoteke je %3$@.";
 
 "air_file_too_large_unnamed_format" = "Datoteka je prevelika: najveća dozvoljena veličina je %@.";
+
 "air_file_their_limit_format" = "Khandaq te osobe prima datoteke do %@.";
+
 "air_file_no_space_format" = "Nema dovoljno prostora: za %1$@ je potrebno %2$@, slobodno je %3$@.";
+
 "air_file_keep_open" = "Ne zatvarajte Khandaq dok se datoteka ne pošalje";
 
 "air_video_not_small_enough_format" = "Video nije bilo moguće smanjiti ispod %@. Pošaljite kraći.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Odlazni poziv";
 
 "air_calls_empty" = "Još nema poziva";
+
 "air_call_new" = "Novi poziv";
 
 "air_call_ended" = "Poziv je završen";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "S videom";
 
 "air_call_end" = "Završi";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Smanji";
+
 "air_group_video_stop_name" = "Zaustavi grupni video";
+
 "air_group_video_next" = "Sljedeći video";
 
 "air_call_mic" = "Mikrofon";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Normalno";
 
 "air_settings_notify_level_note" = "„Bez teksta“ navodi ko je pisao i ne prikazuje tekst. „Bez imena pošiljaoca“ prikazuje tekst bez imena, grupe i fotografije, iako sam tekst može otkriti ko je pisao. „Isključeno“ za ovaj profil ne prikazuje ništa.";
-
 
 "air_settings_chat_sounds" = "Zvukovi u razgovoru";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "Vaš ID je spreman";
 
 "air_first_id_body" = "Pošaljite svoj ID ljudima kojima želite pisati ili im pokažite QR kod.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Podijeli";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Datoteke kojih još nema na ovom uređaju ne mogu se proslijediti";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Sačuvaj u „Sačuvane poruke“";
 
 "air_msg_saved_to_saved" = "Sačuvano u „Sačuvane poruke“";
+
 "air_file_save" = "Sačuvaj na telefon";
+
 "air_file_export_title" = "Sačuvati kopiju na telefon?";
+
 "air_file_export_message" = "Kopija se čuva izvan Khandaqa i nije šifrovana.";
+
 "air_file_export_action" = "Sačuvaj";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Ovdje važi vaš zadani tajmer: %@. Vaše poruke u ovoj grupi se brišu nakon tog vremena od slanja.";
 
-"air_autodelete_days" = "%d dana";
-
-"air_autodelete_hours" = "%d sati";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d minuta";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d sati";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d dana";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d sedmica";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d mjeseci";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d poruka je već bilo automatski izbrisano.";
-
-"air_autodelete_weeks" = "%d sedmica";

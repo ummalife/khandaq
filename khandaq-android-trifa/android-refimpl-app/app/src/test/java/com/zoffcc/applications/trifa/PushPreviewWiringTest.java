@@ -24,7 +24,7 @@ public class PushPreviewWiringTest
     public void packet_190_is_registered_and_dispatched()
     {
         final String main = read(TRIFA + "MainActivity.java");
-        final String registrar = method(main, "private void register_khandaq_lossless_pktids()");
+        final String registrar = method(main, "static void register_khandaq_lossless_pktids(");
         assertTrue(registrar.contains("tox_callback_friend_lossless_packet_per_pktid(PushPreviewCrypto.PKT_PUSH_PREVIEW)"));
         final int branch = main.indexOf("else if (data[0] == (byte) PushPreviewCrypto.PKT_PUSH_PREVIEW)");
         assertTrue("190 has its branch in the lossless dispatch", branch >= 0);

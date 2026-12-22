@@ -99,7 +99,8 @@ final class ChatPickRowsTests: XCTestCase {
         let plain = try group(named: "Lessons", number: 2, topic: "", latest: 10, in: realmManager)
         try group(named: "Friday circle", number: 3, topic: "", latest: 30, in: realmManager)
 
-        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects)
+        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects,
+                                           submanagerGroups: OCTSubmanagerGroupsMock())
         let chosen = ChosenGroup()
         picker.delegate = chosen
         host(UINavigationController(rootViewController: picker))
@@ -154,7 +155,8 @@ final class ChatPickRowsTests: XCTestCase {
     /// With no group at all the list says so, with no search over it; Cancel answers once.
     func testWithNoGroupTheListSaysSo() throws {
         let (objects, _) = try profile()
-        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects)
+        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects,
+                                           submanagerGroups: OCTSubmanagerGroupsMock())
         let chosen = ChosenGroup()
         picker.delegate = chosen
         host(UINavigationController(rootViewController: picker))
@@ -167,6 +169,46 @@ final class ChatPickRowsTests: XCTestCase {
         picker.presentationControllerDidDismiss(UIPresentationController(presentedViewController: UIViewController(),
                                                                          presenting: nil))
         XCTAssertEqual(chosen.cancelled, 1)
+    }
+
+    /// KHANDAQ (22.12.2026, docs/DESIGN-forward-multi.md G11): Send to group lists the groups we are in, as Forward
+    /// does: a group we left is not there, the search does not find it, and one left while the list is open hands
+    /// nothing on. With every group left the list says there is none.
+    func testAGroupWeLeftIsNotAmongTheGroupsOfAFile() throws {
+        let (objects, realmManager) = try profile()
+        let old = try group(named: "Old circle", number: 1, topic: "", latest: 40, in: realmManager)
+        let book = try group(named: "Book club", number: 2, topic: "", latest: 20, in: realmManager)
+        let lessons = try group(named: "Lessons", number: 3, topic: "", latest: 10, in: realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        try groups.leaveGroupKeepingHistory(in: old)
+
+        let picker = GroupSelectController(theme: try theme(), submanagerObjects: objects, submanagerGroups: groups)
+        let chosen = ChosenGroup()
+        picker.delegate = chosen
+        host(UINavigationController(rootViewController: picker))
+        picker.loadViewIfNeeded()
+        XCTAssertEqual(picker.shown.map { $0.title }, ["Book club", "Lessons"], "a group we left is offered")
+        XCTAssertEqual(rows(of: picker).count, 2)
+        type("old", in: picker)
+        XCTAssertEqual(picker.shown.count, 0, "the search finds a group we left")
+        XCTAssertFalse(picker.note.isHidden)
+        XCTAssertEqual(picker.note.text, String(localized: "air_forward_none"))
+        type("", in: picker)
+
+        // Left while the list is open: its row stays where it stood, and a tap on it hands nothing on.
+        try groups.leaveGroupKeepingHistory(in: lessons)
+        tap(1, in: picker)
+        XCTAssertEqual(chosen.groups.count, 0, "a group we left was handed on")
+        tap(0, in: picker)
+        XCTAssertEqual(chosen.groups.map { $0.uniqueIdentifier }, [book.uniqueIdentifier])
+
+        try groups.leaveGroupKeepingHistory(in: book)
+        let none = GroupSelectController(theme: try theme(), submanagerObjects: objects, submanagerGroups: groups)
+        host(UINavigationController(rootViewController: none))
+        none.loadViewIfNeeded()
+        XCTAssertEqual(none.shown.count, 0)
+        XCTAssertTrue(none.search.isHidden, "a search over groups we left")
+        XCTAssertEqual(none.note.text, String(localized: "group_select_no_groups"))
     }
 
     /// A row of a person given again to a group keeps neither the dot nor the words of the person.

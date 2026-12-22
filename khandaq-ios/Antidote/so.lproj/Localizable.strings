@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Hakad geli duubista";
 
 "voice_recording_resume" = "Sii wad duubista";
+
 "voice_recording_lock" = "Xir";
 
 "voice_recording_slide_hint" = "‹ jooji   ⌃ quful";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Cod";
 
 "attachments_empty" = "Weli halkan waxba ma yaallaan";
+
 "chat_gallery_tab_media" = "Sawirro iyo fiidiyowyo";
+
 "chat_gallery_tab_voice" = "Fariimaha codka";
+
 "chat_gallery_read_failed" = "Lifaaqyada lama akhrin karin.";
+
 "chat_gallery_show_in_chat" = "Ku muuji wada-sheekaysiga";
 
 "attachments_not_downloaded" = "Faylkan weli lama soo dejin.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Dib ugu soo laabtay khadka";
 
 "air_filter_all" = "Dhammaan";
+
 "air_filter_online" = "Khadka ku jira";
 
 "air_filter_requests" = "Codsiyada";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Jidka ku jira";
 
 "air_section_live" = "Hadda khadka ku jira";
-
 
 "air_section_saved" = "Adiga keliya";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Weli ma jiraan kuwa la jecel yahay";
 
 "air_empty_no_favorites_body" = "Ku calaamadee wada-sheekaysi liiskiisa doorashooyinka, halkan ayuu ka muuqan doonaa.";
+
 "air_empty_no_online_title" = "Qofna khadka kuma jiro";
+
 "air_empty_no_online_body" = "Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "%d bayt ayaa haray";
 
 "air_compose_bytes_over" = "%d bayt ayaa xadka dhaafay";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Qoraalku qalabkan oo keliya ayuu ku jirayaa";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Waxaad kor ku hayn kartaa ilaa %d wada-sheekaysi";
 
 "air_pinned_a11y" = "Kor lagu hayo";
+
 "air_row_muted" = "la aamusiyay";
 
 "air_presence_away_days" = "khadka ka maqan %d maalmood";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Ma nadiifisaa taariikhda wada-sheekaysigan?";
 
 "air_dossier_clear_history_message" = "Fariimaha iyo faylashooda waxaa laga saarayaa qalabkan oo keliya; qofka kale kuwiisa wuu haystaa.";
+
 "air_dossier_page_title" = "Profile-ka xiriirka";
 
 "air_group_settings" = "Dejinta kooxda";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Furaha kooxdan";
 
 "air_group_member_key_note" = "Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro. Isticmaal “Ku dar xiriirrada”.";
+
 "air_group_member_kept_link" = "Xubintan waxay ku xirnayd mid ka mid ah xiriirradaada. Xiriirku wuu soo laabanayaa marka xiriirkaasi ku xaqiijiyo Khandaq cusub.";
 
 "air_group_contact_accept_message_format" = "Waan aqbalay codsigaaga ka yimid kooxda “%@”";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Xiriir magacaas leh ma jiro";
 
 "air_invite_search" = "Raadi xiriir";
+
 "air_contacts_search" = "Raadi";
 
 "air_new_group_title" = "Koox cusub";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faylku aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %@.";
+
 "air_file_their_limit_format" = "Khandaq-kiisa wuxuu qaadaa faylal ilaa %@.";
+
 "air_file_no_space_format" = "Meel ku filan ma jirto: %1$@ wuxuu u baahan yahay %2$@, %3$@ ayaa bannaan.";
+
 "air_file_keep_open" = "Khandaq furan u daa ilaa faylka la diro";
 
 "air_video_not_small_enough_format" = "Fiidiyowga lagama dhigi karin mid ka yar %@. Dir mid ka gaaban.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Wicitaan baxaya";
 
 "air_calls_empty" = "Weli ma jiraan wicitaanno";
+
 "air_call_new" = "Wicitaan cusub";
 
 "air_call_ended" = "Wicitaanku wuu dhammaaday";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Muuqaal leh";
 
 "air_call_end" = "Jooji";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Yaree";
+
 "air_group_video_stop_name" = "Jooji muuqaalka kooxda";
+
 "air_group_video_next" = "Muuqaalka xiga";
 
 "air_call_mic" = "Makarafoon";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Caadi";
 
 "air_settings_notify_level_note" = "“Qoraal la'aan” wuxuu sheegaa cidda wax qortay, erayadana wuu ka reebaa. “Magaca soo diraha la'aan” wuxuu muujiyaa erayada iyadoo aan la muujin magaca, kooxda iyo sawirka, inkastoo erayadu laftoodu sheegi karaan cidda qortay. “Dansan” waxba uma muujiyo profile-kan.";
-
 
 "air_settings_chat_sounds" = "Codadka wada-sheekaysiga";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID-gaagu waa diyaar";
 
 "air_first_id_body" = "U dir ID-gaaga dadka aad rabto inaad u qorto, ama tus koodhka QR.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "La wadaag";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Faylasha aan weli qalabkan ku jirin looma sii diri karo";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Ku keydi “Fariimaha la keydiyay”";
 
 "air_msg_saved_to_saved" = "Waxaa lagu keydiyay “Fariimaha la keydiyay”";
+
 "air_file_save" = "Ku keydi taleefanka";
+
 "air_file_export_title" = "Ma ku keydisaa nuqul taleefanka?";
+
 "air_file_export_message" = "Nuqulka waxaa lagu hayaa Khandaq dibaddiisa, mana sireysna.";
+
 "air_file_export_action" = "Keydi";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Saacadda asalka ah ee aad dejisay ayaa halkan khusaysa: fariimahaaga kooxdan waxaa la tirtiraa %@ kadib marka la diro.";
 
-"air_autodelete_days" = "%d maalmood";
-
-"air_autodelete_hours" = "%d saacadood";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d daqiiqo";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d saacadood";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d maalmood";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d toddobaad";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d bilood";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d fariimood ayaa horay si toos ah loo tirtiray.";
-
-"air_autodelete_weeks" = "%d toddobaad";

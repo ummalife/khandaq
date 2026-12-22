@@ -79,6 +79,8 @@ final class OpenedFileQuestion {
 
     private let file: URL
     private let objects: OCTSubmanagerObjects
+    /// Which groups we left: Send to group does not list them.
+    private let groups: OCTSubmanagerGroups
     private let theme: Theme
     /// What the steps stand over.
     private let root: () -> UIViewController?
@@ -86,9 +88,11 @@ final class OpenedFileQuestion {
     /// It ends once: a file of the same name opened after it has its copy at the same place.
     private var isOver = false
 
-    init(file: URL, objects: OCTSubmanagerObjects, theme: Theme, root: @escaping () -> UIViewController?, answers: Answers) {
+    init(file: URL, objects: OCTSubmanagerObjects, groups: OCTSubmanagerGroups, theme: Theme,
+         root: @escaping () -> UIViewController?, answers: Answers) {
         self.file = file
         self.objects = objects
+        self.groups = groups
         self.theme = theme
         self.root = root
         self.answers = answers
@@ -148,7 +152,8 @@ final class OpenedFileQuestion {
     }
 
     private func chooseGroup() {
-        let list = GroupSelectController(theme: theme, submanagerObjects: objects, userInfo: self)
+        let list = GroupSelectController(theme: theme, submanagerObjects: objects, submanagerGroups: groups,
+                                         userInfo: self)
         list.delegate = self
         list.title = String(localized: "file_send_to_group")
         show { _ in AirPickSheet.around(list) }

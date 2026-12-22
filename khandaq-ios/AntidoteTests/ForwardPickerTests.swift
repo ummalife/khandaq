@@ -120,6 +120,45 @@ final class ForwardPickerTests: XCTestCase {
                                                               String(repeating: "B2", count: 32): String(repeating: "B2", count: 32)])
     }
 
+    /// KHANDAQ (22.12.2026, docs/DESIGN-forward-multi.md section 4 and G11): a group we left is gone from the chats
+    /// of the pickers, as Android marks it (Gone.LEFT): no picker lists it, a forward's, a share's from another app
+    /// or Apply to chats of auto-delete, no search finds it, and a mark it had goes with it. Left with its history its
+    /// number is -1, and the core then reads our right to write there as a member's: it stood as a group that takes a
+    /// forward.
+    func testAGroupWeLeftIsListedByNoPicker() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        _ = try bed.chat(with: amina, latest: 2000)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let study = try bed.group(named: "Study circle", number: 4, latest: 1000)
+        try bed.groups.leaveGroupKeepingHistory(in: lessons)
+        XCTAssertEqual(lessons.groupNumber, -1)
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let left = try XCTUnwrap(targets.first { $0.chat.id == lessons.uniqueIdentifier }).chat
+        XCTAssertEqual(left.gone, .left)
+        XCTAssertEqual(left.refusal, "")
+        XCTAssertEqual(try XCTUnwrap(targets.first { $0.chat.id == study.uniqueIdentifier }).chat.gone, .none)
+        let chats = targets.map { $0.chat }
+        let listed = ["Saved Messages", "Amina", "Study circle"]
+        XCTAssertEqual(ForwardTargets.rows(chats, privateOf: nil, query: nil).map { $0.title }, listed, "a forward")
+        XCTAssertEqual(ForwardTargets.rows(chats, privateOf: nil, query: "less").count, 0,
+                       "the search finds a group we left")
+        let marks = [lessons.uniqueIdentifier ?? "", study.uniqueIdentifier ?? ""]
+        XCTAssertEqual(ForwardTargets.marked(marks, chats: chats, privateOf: nil), [study.uniqueIdentifier ?? ""],
+                       "a group we left keeps its mark")
+
+        let item = ShareInboxItem(type: .text, text: "Salam", fileName: nil, relativePath: nil)
+        let payload = ShareInboxPayload(version: 1, createdAt: 0, items: [item])
+        let share = ActiveSessionCoordinator.sharePicker(for: payload, manager: bed.manager, chosen: { _, _, _ in },
+                                                         left: {})
+        XCTAssertEqual(share.choice.rows.map { $0.title }, listed, "a share from another app")
+
+        let apply = AutoDeleteApply.targets(targets).map { $0.chat }
+        XCTAssertEqual(ForwardTargets.rows(apply, privateOf: nil, query: nil).map { $0.title },
+                       ["Amina", "Study circle"], "Apply to chats of auto-delete")
+    }
+
     // MARK: - Choosing
 
     func testATapMarksARowAndTheBarCountsThem() {

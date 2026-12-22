@@ -811,9 +811,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
             self?.sendOpenedFile(file.path, toGroup: chat)
             self?.askAgainOfShare()
         })
-        OpenedFileQuestion(file: url, objects: toxManager.objects, theme: theme, root: { [weak self] in
-            self?.rootViewController()
-        }, answers: answers).ask()
+        OpenedFileQuestion(file: url, objects: toxManager.objects, groups: toxManager.groups, theme: theme,
+                           root: { [weak self] in self?.rootViewController() }, answers: answers).ask()
     }
 
     /// Whether a file opened in the app is offered as a profile to import: a Tox save, in the main space.
@@ -871,7 +870,23 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     /// is shared under its title. One chat goes as before, the comment first; several each get the comment and the
     /// share, with one sound and a toast that counts them.
     private func shareTargetsSheet(for payload: ShareInboxPayload, source: UIView) -> UIViewController {
-        let targets = MessageForwarder.targets(manager: toxManager)
+        let chosen: ShareChosen = { [weak self] chats, comment, targets in
+            self?.deliverShare(payload, to: chats, comment: comment, targets: targets)
+        }
+        let left: () -> Void = { [weak self] in
+            self?.confirmDroppingShare(payload)
+        }
+        return ActiveSessionCoordinator.sharePicker(for: payload, manager: toxManager, chosen: chosen, left: left)
+    }
+
+    /// What Send of the picker of a share hands on: the chats marked, the comment, the targets by their id.
+    typealias ShareChosen = (_ chats: [ForwardTargets.Chat], _ comment: String,
+                             _ targets: [String: MessageForwarder.Target]) -> Void
+
+    /// The picker of a share over the chats of `manager`, as MessageForwarder.targets lists them.
+    static func sharePicker(for payload: ShareInboxPayload, manager: OCTManager, chosen: @escaping ShareChosen,
+                            left: @escaping () -> Void) -> ForwardPicker {
+        let targets = MessageForwarder.targets(manager: manager)
         var byId: [String: MessageForwarder.Target] = [:]
         var tiles: [String: (style: AirTileView.Style, photo: UIImage?)] = [:]
         for target in targets {
@@ -883,14 +898,12 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                              chats: targets.map { $0.chat },
                              tiles: tiles,
                              people: MessageForwarder.people(of: targets),
-                             submanagerObjects: toxManager.objects,
+                             submanagerObjects: manager.objects,
                              privateOf: nil,
-                             chosen: { [weak self] chats, comment in
-                                 self?.deliverShare(payload, to: chats, comment: comment, targets: byId)
+                             chosen: { chats, comment in
+                                 chosen(chats, comment, byId)
                              },
-                             left: { [weak self] in
-                                 self?.confirmDroppingShare(payload)
-                             })
+                             left: left)
     }
 
     private func deliverShare(_ payload: ShareInboxPayload,

@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Sitisha kurekodi";
 
 "voice_recording_resume" = "Endelea kurekodi";
+
 "voice_recording_lock" = "Funga";
 
 "voice_recording_slide_hint" = "‹ ghairi   ⌃ funga";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Jumbe za sauti";
 
 "attachments_empty" = "Bado hakuna kitu hapa";
+
 "chat_gallery_tab_media" = "Picha na video";
+
 "chat_gallery_tab_voice" = "Jumbe za sauti";
+
 "chat_gallery_read_failed" = "Viambatisho havikuweza kusomwa.";
+
 "chat_gallery_show_in_chat" = "Onyesha kwenye gumzo";
 
 "attachments_not_downloaded" = "Faili hii bado haijapakuliwa.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Umerudi mtandaoni";
 
 "air_filter_all" = "Zote";
+
 "air_filter_online" = "Mtandaoni";
 
 "air_filter_requests" = "Maombi";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Njiani";
 
 "air_section_live" = "Mtandaoni sasa";
-
 
 "air_section_saved" = "Kwa ajili yako tu";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Bado hakuna vipendwa";
 
 "air_empty_no_favorites_body" = "Weka alama kwenye gumzo kupitia menyu yake nalo litaonekana hapa.";
+
 "air_empty_no_online_title" = "Hakuna aliye mtandaoni";
+
 "air_empty_no_online_body" = "Waasiliani huonekana hapa wakiwa mtandaoni.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "baiti %d zimebaki";
 
 "air_compose_bytes_over" = "baiti %d zaidi ya kikomo";
+
 "air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Dokezo linabaki kwenye kifaa hiki tu";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Unaweza kubandika hadi gumzo %d";
 
 "air_pinned_a11y" = "Gumzo lililobandikwa";
+
 "air_row_muted" = "amenyamazishwa";
 
 "air_presence_away_days" = "nje ya mtandao kwa siku %d";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Ungependa kufuta historia ya gumzo hili?";
 
 "air_dossier_clear_history_message" = "Jumbe na faili zake zitaondolewa kwenye kifaa hiki tu; mtu mwingine anabaki na zake.";
+
 "air_dossier_page_title" = "Wasifu wa mwasiliani";
 
 "air_group_settings" = "Mipangilio ya kikundi";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Ufunguo kwenye kikundi hiki";
 
 "air_group_member_key_note" = "Ufunguo huu ni wake kwenye kikundi hiki tu: haumwongezi kama mwasiliani. Tumia “Ongeza kwenye waasiliani”.";
+
 "air_group_member_kept_link" = "Mwanachama huyu aliunganishwa na mmoja wa waasiliani wako. Muunganisho utarudi mwasiliani huyo atakapouthibitisha katika toleo jipya la Khandaq.";
 
 "air_group_contact_accept_message_format" = "Nimekubali ombi lako kutoka kikundi “%@”";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Hakuna mwasiliani mwenye jina hilo";
 
 "air_invite_search" = "Tafuta mwasiliani";
+
 "air_contacts_search" = "Tafuta";
 
 "air_new_group_title" = "Kikundi kipya";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ni kubwa mno: faili inaweza kuwa hadi %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faili ni kubwa mno: faili inaweza kuwa hadi %@.";
+
 "air_file_their_limit_format" = "Khandaq yake hupokea faili za hadi %@.";
+
 "air_file_no_space_format" = "Hakuna nafasi ya kutosha: %1$@ inahitaji %2$@, %3$@ zimebaki wazi.";
+
 "air_file_keep_open" = "Usifunge Khandaq hadi faili litumwe";
 
 "air_video_not_small_enough_format" = "Video haikuweza kufanywa ndogo kuliko %@. Tuma iliyo fupi zaidi.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Simu inayotoka";
 
 "air_calls_empty" = "Bado hakuna simu";
+
 "air_call_new" = "Simu mpya";
 
 "air_call_ended" = "Simu imeisha";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Kwa video";
 
 "air_call_end" = "Kata simu";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Punguza";
+
 "air_group_video_stop_name" = "Simamisha video ya kikundi";
+
 "air_group_video_next" = "Video inayofuata";
 
 "air_call_mic" = "Maikrofoni";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Kawaida";
 
 "air_settings_notify_level_note" = "“Bila maandishi” hutaja aliyeandika na huficha maneno. “Bila jina la mtumaji” huonyesha maneno bila jina, kikundi wala picha, ingawa maneno yenyewe yanaweza kuonyesha aliyeyaandika. “Imezimwa” haionyeshi chochote kwa wasifu huu.";
-
 
 "air_settings_chat_sounds" = "Sauti kwenye gumzo";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID yako iko tayari";
 
 "air_first_id_body" = "Tuma ID yako kwa watu unaotaka kuwaandikia, au waonyeshe msimbo wa QR.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Shiriki";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Faili ambazo bado hazipo kwenye kifaa hiki haziwezi kusambazwa";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Hifadhi kwenye Ujumbe Uliohifadhiwa";
 
 "air_msg_saved_to_saved" = "Imehifadhiwa kwenye Ujumbe Uliohifadhiwa";
+
 "air_file_save" = "Hifadhi kwenye simu";
+
 "air_file_export_title" = "Ungependa kuhifadhi nakala kwenye simu?";
+
 "air_file_export_message" = "Nakala huhifadhiwa nje ya Khandaq na haijasimbwa.";
+
 "air_file_export_action" = "Hifadhi";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Kipima muda chako chaguomsingi kinatumika hapa: jumbe zako katika kikundi hiki zinafutwa %@ baada ya kutumwa.";
 
-"air_autodelete_days" = "siku %d";
-
-"air_autodelete_hours" = "saa %d";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "dakika %d";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "saa %d";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "siku %d";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "wiki %d";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "miezi %d";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "Jumbe %d zilikuwa zimeshafutwa kiotomatiki.";
-
-"air_autodelete_weeks" = "wiki %d";

@@ -24,7 +24,7 @@ public class GroupInviteMembersWiringTest
     public void packet_162_is_registered_and_dispatched()
     {
         final String main = read(TRIFA + "MainActivity.java");
-        final String register = method(main, "private void register_khandaq_lossless_pktids()");
+        final String register = method(main, "static void register_khandaq_lossless_pktids(");
         // toxcore drops a lossless packet whose id has no callback of its own.
         assertTrue(register.contains(
                 "tox_callback_friend_lossless_packet_per_pktid(GroupInviteMembers.PKT_INVITE_MEMBER)"));

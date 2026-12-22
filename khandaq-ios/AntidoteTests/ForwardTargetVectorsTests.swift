@@ -74,6 +74,28 @@ final class ForwardTargetVectorsTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (22.12.2026, G11): the cases of a group we left are among the cases of the rows, and iOS lists such a
+    /// group in none of them and keeps no mark of it (MessageForwarder.targets gives a group we left that `gone`).
+    func testTheCasesOfAGroupWeLeftAreRun() throws {
+        let cases = try XCTUnwrap(try Self.vectors()["rows"] as? [[String: Any]])
+        var run: [String] = []
+        for one in cases {
+            let chats = try Self.chats(one["chats"])
+            let left = chats.filter { $0.gone == .left }.map { $0.id }
+            guard !left.isEmpty else {
+                continue
+            }
+            let letter = one["letter"] as? String ?? "?"
+            run.append(letter)
+            let privateOf = one["privateOf"] as? String
+            let rows = ForwardTargets.rows(chats, privateOf: privateOf, query: one["query"] as? String).map { $0.id }
+            XCTAssertTrue(Set(rows).isDisjoint(with: left), letter)
+            let marked = ForwardTargets.marked(one["chosen"] as? [String] ?? [], chats: chats, privateOf: privateOf)
+            XCTAssertTrue(Set(marked).isDisjoint(with: left), letter)
+        }
+        XCTAssertTrue(run.contains("r5"), "the case of a group we left is not run: \(run)")
+    }
+
     func testEveryChooseCase() throws {
         let cases = try XCTUnwrap(try Self.vectors()["choose"] as? [[String: Any]])
         XCTAssertFalse(cases.isEmpty)

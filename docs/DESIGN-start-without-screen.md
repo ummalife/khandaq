@@ -7,8 +7,9 @@ mornings.
 
 **Status:** decided by main, 21.12.2026; the owner is told and may change 1 to 6 (§14). Built: commit 1, the
 notification (§9); commit 2, the settings read in one place with the proxy first in every process (§5, §8);
-commit 3, what a running Tox needs made by `ToxStart` from a context (§8); and commit 4, the file store opened with
-the database, off the main thread (§8). The rest is not built.
+commit 3, what a running Tox needs made by `ToxStart` from a context (§8); commit 4, the file store opened with the
+database, off the main thread (§8); and commit 5, the start of Tox taking a context, not an activity (§8). The rest is
+not built.
 **Clients:** Android; iOS and the desktop are in §12. **PARITY:** SYS-03.
 
 "Today" below is Khandaq before commit 1. Paths are short: Android files stand under
@@ -147,7 +148,7 @@ Commit 1 starts nothing yet, so there a start is a notification too, and rows th
 brings this works at once:
 
 - the identity anchor `kq_own_tox_pubkey`: written each time the profile has loaded (`:3635`, since 0.2.40), removed by
-  Delete profile (`DbSecretKeyStorage.java:749`) and after ten starts in a row without a profile (`:3443`);
+  Delete profile (`DbSecretKeyStorage.java:749`) and at the tenth start in a row without a profile (`:3443`);
 - the session flag: off at Log out, on at the sign-in.
 
 Three marks are new. Commit 1 writes the day Tox ran last, at each of its starts and from the 15-minute worker, once a
@@ -279,11 +280,13 @@ opening after a force stop brings `BOOT_COMPLETED`.
   (`HelperGeneric.java:5448`), a crash (`MainApplication.java:709`).
 - The start no longer hangs on its screen. Today a person who leaves during a long open stays offline (`:897-901`).
 
-**A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the ten starts after
-which a new identity is made (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out,
-clears Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. When it
-fails, it stops the service, posts the notification and ends the process, so the person's start is a fresh one; a
-screen that already waits gets the failure.
+**A start by itself never** makes a profile, a database or a file store (`:1661`), counts toward the starts in a row
+without a profile (`:3417-3447`), sets the save aside (`TrifaToxService.java:959-965`), logs the profile out, clears
+Keystore entries (`DbSecretKeyStorage.java:1491`), or finishes an erase, a restore or a password change. Of those starts
+in a row, the tenth takes the anchor away and lets the core make a key pair, but its own check holds that key against
+the anchor it read first and refuses it (MISMATCH); a new identity comes at the eleventh, as `IdentityRulesTest` holds.
+When a start by itself fails, it stops the service, posts the notification and ends the process, so the person's start
+is a fresh one; a screen that already waits gets the failure.
 
 ## 7. What Android allows
 
@@ -346,7 +349,7 @@ fault of the move shows itself before anything starts alone. Every commit brings
 | 2 | The settings are read in one place, as the proxy is already (`SocksProxy.load`). **Built**: `AppSettings`, which the main screen reads as it did. A process without the screen has, as before, the proxy and, of the main screen's settings, only the notification switches and Hide emoji of living beings | new `AppSettings.java`; `MainActivity.java`, `MainApplication.java` |
 | 3 | What a running Tox needs is made without an activity (§1, second table). **Built**: `ToxStart` makes from a context the metrics, the handler of the main thread and the context of the helpers, the folders for files, the audio manager, the notification channels with their ids and the folder of the save. The main screen, the first screen and the QA receiver call it where they made them before, so nothing else changes yet. The settings: `AppSettings.load` takes a context since commit 2; a process without the main screen reads only those of row 2 until the commit that starts Tox without it. The key and the look of the profile come with the open (§3, §6) | new `ToxStart.java`; `MainActivity.java`, `StartMainActivityWrapper.java`, `QaGroupBroadcastReceiver.java` |
 | 4 | The file store opens with the database, off the main thread; only a person's start makes a new one. **Built**: `ProfileStore.open` opens it after the database and the profile's mode, the order of before, and waits for it; the main screen no longer opens it on the main thread. It opens on one thread, `kq-files`, that lasts as long as the process, as the main thread did: IOCipher keeps a mount as the connection of the thread that made it and closes it when that thread ends, while the store still counts as mounted, so an unmount after that would free it a second time (read in `libiocipher2.so` of IOCipher 1.0.28). No code reaches such an unmount today (`TrifaToxService.stop_me` has one, and its one caller, `MainActivity.exit_application_from_menu`, is called by nothing); the thread keeps the state of before for a commit that adds one (Q15). Any other thread opens a connection of its own at its first touch of the store, as before; the main thread is now one of them, so its first touch pays for that opening, which the mount paid before; not measured. Every way to the main screen comes after such an open in its process, and the crash that forgets the store forgets the database too (`MainApplication.java:705-706`), so the next start opens both. A store that does not mount, also after a second try, is made new only when a person started the open, which both callers are until commit 8; a start by itself fails instead. A new profile has no store, and IOCipher does not mount a path that is not there (its native library says "does not exist or is not readable"), so every new profile is made that way, as before | `ProfileStore.java`, `MainActivity.java` |
-| 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes | `MainActivity.java`, `TrifaToxService.java` |
+| 5 | The start of Tox takes a context, not an activity: `tox_thread_start`, `init_tox_with_heal` and the four methods they call become static where they stand; not a line of the identity rules moves or changes. **Built**: the four are `own_pubkey_anchor`, `newest_usable_parked_savedata`, `accept_loaded_identity` and `register_khandaq_lossless_pktids`. The start takes the context its settings and keys come from, and the instance of the two native methods of an instance it calls, `init` and the registrar of packets, whose C code takes only the class from it (§1, Q8); the main screen passes itself for both, as `this` was before, and `global_start_tox` stays a method of the screen. Inside the rules only those receivers changed. `TrifaToxService` needed nothing: its part of the start, `tox_thread_start_fg`, is a method of the service already | `MainActivity.java` |
 | 6 | One start at a time (§6) | `ToxStart.java`, `ProfileStore.java`, `MainActivity.java`, `CheckPasswordActivity.java`, `StartMainActivityWrapper.java`, `TrifaToxService.java`, `ProfileContentFragment.java`, `HelperGeneric.java`, `MainApplication.java`, `NetworkKeepAliveWorker.java`, `QaGroupBroadcastReceiver.java` |
 | 7 | The lock before an open profile (§4) | `StartMainActivityWrapper.java`, `AppLockHelper.java`, `HelperToxNotification.java` |
 | 8 | **Khandaq starts by itself** after an update and a restart; a wake lock of 3 minutes at most, until it is online; the switch | `ToxStart.java`, `TrifaToxService.java`, `BootReceiver.java`, `StartNotice.java`, `SettingsActivity.java`, `res/xml/pref_general.xml`, `res/values*`, `design/DESIGN.md`, in `docs/`: `PARITY.md`, `PARITY-settings.md`, `POWER.md`, `ANDROID-PERMISSIONS.md` |
@@ -419,10 +422,21 @@ New words in all, each in 37 languages: the sentence of §3, in commit 1, and th
   by the old way (10241), a new profile (the schema the old way gave it), a version table with no row, and a step that
   fails at every start: two starts stop at it, the third runs it the old way and the rest after it, and a kill counts
   no failure.
+- `IdentityRulesTest` (Robolectric, commit 5), with a stand-in for the native library: the rules that guard the
+  identity as the start runs them, the very same tests before commit 5 and after it. Only the anchor left: no Tox
+  at all, the session may write nothing, the start is counted; a save of fewer than 32 bytes counts as none. The
+  tenth start in a row without a profile forgets the anchor, but the key pair the core makes then is refused by
+  the check of that same start, which read the anchor before; the eleventh start keeps a new one. Only the save:
+  opened under the key of now, and its key becomes the anchor. A save of another identity than the anchor:
+  refused, nothing written over it. A save under the key of before: opened with that key and written again under
+  the key of now, after the check and never before it. A save that no key opens: kept as it is, and the next start
+  goes to the sign-in page. The newest copy set aside comes back as a copy. An import moves the anchor once.
 - These hold the old places by their words and change with them: `StartAfterRestartTest`, `StartLockFirstTest`,
   `ProfileStoreTest`, `SpaceSwitchWiringTest`, `NetworkHoldTest`, `NetworkSwitchesTest`, `SocksProxyTest`,
   `WakePushTest`, `WakeWiringTest`, `QaReceiverInBackgroundTest`, `BackgroundWorkRowTest`, `SettingsContractWordsTest`,
-  `SettingsNetworkKitTest`.
+  `SettingsNetworkKitTest`, `ToxStartTest`; the registrar of packets is held by `ContactIdsWiringTest`,
+  `GroupInviteMembersWiringTest`, `HelperMessageSeenTest`, `PushPreviewWiringTest` and
+  `FileReofferAfterTheirCancelTest`.
 
 **Robolectric, `:app:testOldAndroid`**, on Android 8.1, 9, 10, 11 and 14, one test in a class as `OnOldAndroid` asks
 
@@ -484,7 +498,7 @@ because an update runs only when the person pressed Update (`khandaq-desktop/win
 
 1 to 12 were decided by main on 21.12.2026, all as recommended; the owner is told and may change 1 to 6. 13 came with
 commit 1 and was decided by main on 22.12.2026, as recommended. 14 came with commit 3 and is open until commit 8. 15
-came with commit 4 and was decided by main on 22.12.2026.
+came with commit 4 and was decided by main on 22.12.2026. 16 came with commit 5 and is open until commit 8.
 
 | Q | Question | Whose | Decided |
 |---|---|---|---|
@@ -503,3 +517,4 @@ came with commit 4 and was decided by main on 22.12.2026.
 | 13 | When the switch comes (commit 8), does row 6a, the 30 days, stay beside it? | main | Yes: no update should bring an app back to life that nobody opened for a month. |
 | 14 | The volume of the native audio in a process without the main screen. The main screen sets it to 100 percent (step 17, `na_set_audio_play_volume_percent(100)`); before that, and in a process without the screen until a call or a group sets it, its factor is the start value, `native_audio_volumeMultiplier = -20.0f` (`khandaq-android-trifa/android-refimpl-app/native-audio-jni/src/main/cpp/native-audio-jni.c:210`). As the code reads, the factor is used only for a volume above 0 and below 100 (`native-audio-jni.c:479-481`), the volume starts at 100 (`native-audio-jni.c:208`), and the one setter sets both for a volume from 0 to 100, so such a process plays at full volume as one with the screen does; not tried on a phone. The factor of toxcore's side, `volumeMultiplier = -20.0f` (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:238`), is set only by the screens of calls, with or without the main screen. Does the start without the screen set the volume as the main screen does? I recommend it does, so both ways start alike. | main | Open, for commit 8. |
 | 15 | Where does an unmount of the file store run, once some code needs one? IOCipher keeps a mount twice: as the own connection of the thread that made it (libsqlfs in `libiocipher2.so` of IOCipher 1.0.28 sets it with `pthread_setspecific` under a key whose destructor is `sqlfs_t_finalize`) and as the pointer that `unmount()` closes. When that thread ends, its connection is closed while the store still counts as mounted, and an unmount after that would free it a second time. Neither mount nor unmount takes a lock: no `pthread_mutex` call in the native functions of `VirtualFileSystem` nor in the open and close of libsqlfs (read in the x86_64 build). An unmount closes only the connection of the mount; those that other threads opened at their first touch of the store stay counted, so `isMounted()` stays true after it. No code unmounts today (§8, row 4), and commit 4 opens the store on `kq-files`, a thread that lives as long as the process (`ProfileStore.FILES_THREAD`). | main | On `kq-files`, through `ProfileStore` as the mount, so the two never run at once and the connection of the mount is closed once. |
+| 16 | How does the start without the screen (commit 8) call the two native methods of an instance, `init` and the registrar of packets? Since commit 5 the start takes them through `natives`. The C code of `init` takes only the class from it (`khandaq-android-trifa/jni-c-toxcore/jni-c-toxcore.c:3105-3107`), and that of the registrar does not read it (`jni-c-toxcore.c:3721-3732`). The ways, and their cost. **A: static natives, the C changed.** The C of `init` takes the class it is given, or finds `MainActivity` by its name, as it does already when built with `JAVA_LINUX` (`jni-c-toxcore.c:3108-3110`). That is a new native library for the four ABIs, which the pins in `khandaq-android-trifa/android-refimpl-app/app/nativelibs/SHA256SUMS.txt` take only with a deliberate rebuild of the native stack, and the Java and the library in one commit: a library of before under a static `init` would take the class of `Class` for that of `MainActivity` and find none of its callbacks. The registrar alone needs no C: its JNI name is the same for a static method, and it does not read what it is given. **B: an instance never shown** (Q8, now). `new MainActivity()`, made once and kept for the process; nothing to build. It must be made on the main thread: the constructor of androidx's `ComponentActivity` adds lifecycle observers, and androidx allows that only on the main thread (`LifecycleRegistry`, read in activity 1.9.0 and lifecycle-runtime 2.7.0). The fields of `MainActivity` that its constructor fills are nulls, flags, numbers and two objects (`:672`, `:683`). It is not a context, so it may go only where `natives` goes. **C: another way.** The natives on a class of their own (other names in the C, or `RegisterNatives`) cost the rebuild of A and more C. An object made without its constructor (`sun.misc.Unsafe.allocateInstance`) is a hidden API of Android, which a later version may refuse. I recommend B for commit 8, and A with the next planned build of the native library, as Q8 says. | main | Open, for commit 8. |

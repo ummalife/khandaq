@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Таваққуфи сабт";
 
 "voice_recording_resume" = "Идомаи сабт";
+
 "voice_recording_lock" = "Қулф кардан";
 
 "voice_recording_slide_hint" = "‹ бекор   ⌃ қулф";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Овозӣ";
 
 "attachments_empty" = "Ҳоло ин ҷо холӣ аст";
+
 "chat_gallery_tab_media" = "Аксҳо ва видеоҳо";
+
 "chat_gallery_tab_voice" = "Паёмҳои овозӣ";
+
 "chat_gallery_read_failed" = "Замимаҳоро хондан нашуд.";
+
 "chat_gallery_show_in_chat" = "Дар чат нишон додан";
 
 "attachments_not_downloaded" = "Ин файл ҳанӯз боргирӣ нашудааст.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Боз дар шабака";
 
 "air_filter_all" = "Ҳама";
+
 "air_filter_online" = "Дар шабака";
 
 "air_filter_requests" = "Дархостҳо";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Дар роҳ";
 
 "air_section_live" = "Ҳоло дар шабака";
-
 
 "air_section_saved" = "Танҳо барои шумо";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Ҳанӯз баргузида нест";
 
 "air_empty_no_favorites_body" = "Чатро тавассути менюи он қайд кунед, то дар ин ҷо пайдо шавад.";
+
 "air_empty_no_online_title" = "Ҳеҷ кас дар шабака нест";
+
 "air_empty_no_online_body" = "Мухотабон то вақте ки дар шабака ҳастанд, дар ин ҷо намоён мешаванд.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "%d байт боқӣ монд";
 
 "air_compose_bytes_over" = "%d байт аз ҳад зиёд";
+
 "air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Ин қайд танҳо дар ҳамин дастгоҳ мемонад";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Шумо метавонед то %d чатро часпонед";
 
 "air_pinned_a11y" = "Часпондашуда";
+
 "air_row_muted" = "бесадо";
 
 "air_presence_away_days" = "%d рӯз боз дар шабака нест";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Таърихи ин чат тоза карда шавад?";
 
 "air_dossier_clear_history_message" = "Паёмҳо ва файлҳои онҳо танҳо аз ин дастгоҳ хориҷ карда мешаванд; ҳамсӯҳбат паёмҳои худро нигоҳ медорад.";
+
 "air_dossier_page_title" = "Профили мухотаб";
 
 "air_group_settings" = "Танзимоти гурӯҳ";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Калид дар ин гурӯҳ";
 
 "air_group_member_key_note" = "Ин калид танҳо дар ҳамин гурӯҳ аз они ӯст: он ӯро ҳамчун мухотаб илова намекунад. «Илова ба мухотабон»-ро истифода баред.";
+
 "air_group_member_kept_link" = "Ин аъзо бо яке аз мухотабони шумо пайваст буд. Вақте ки он мухотаб инро дар Khandaq-и навтарин тасдиқ мекунад, пайванд бармегардад.";
 
 "air_group_contact_accept_message_format" = "Ман дархости шуморо аз гурӯҳи «%@» қабул кардам";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Мухотаб бо чунин ном нест";
 
 "air_invite_search" = "Ёфтани мухотаб";
+
 "air_contacts_search" = "Ҷустуҷӯ";
 
 "air_new_group_title" = "Гурӯҳи нав";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) аз ҳад калон аст: ҳаҷми файл метавонад то %3$@ бошад.";
 
 "air_file_too_large_unnamed_format" = "Файл аз ҳад калон аст: ҳаҷми файл метавонад то %@ бошад.";
+
 "air_file_their_limit_format" = "Khandaq-и ӯ файлҳоро то %@ қабул мекунад.";
+
 "air_file_no_space_format" = "Ҷой кифоя нест: %1$@ %2$@ талаб мекунад, %3$@ холӣ аст.";
+
 "air_file_keep_open" = "То фиристода шудани файл Khandaq-ро кушода нигоҳ доред";
 
 "air_video_not_small_enough_format" = "Видеоро аз %@ хурдтар кардан нашуд. Видеои кӯтоҳтар фиристед.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Занги баромадӣ";
 
 "air_calls_empty" = "Ҳанӯз занг нест";
+
 "air_call_new" = "Занги нав";
 
 "air_call_ended" = "Занг анҷом ёфт";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Бо видео";
 
 "air_call_end" = "Анҷом додан";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Хурд кардан";
+
 "air_group_video_stop_name" = "Қатъ кардани видеои гурӯҳ";
+
 "air_group_video_next" = "Видеои навбатӣ";
 
 "air_call_mic" = "Микрофон";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Муқаррарӣ";
 
 "air_settings_notify_level_note" = "«Бе матн» мегӯяд, ки кӣ навишт, вале калимаҳоро нишон намедиҳад. «Бе номи фиристанда» калимаҳоро бе ном, гурӯҳ ё акс нишон медиҳад, гарчанде ки худи калимаҳо метавонанд нишон диҳанд, ки онҳоро кӣ навиштааст. «Хомӯш» барои ин профил ҳеҷ чизро нишон намедиҳад.";
-
 
 "air_settings_chat_sounds" = "Садоҳо дар чат";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID-и шумо тайёр аст";
 
 "air_first_id_body" = "ID-и худро ба одамоне, ки мехоҳед ба онҳо нависед, фиристед ё QR-кодро ба онҳо нишон диҳед.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Мубодила кардан";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Файлҳоеро, ки ҳанӯз дар ин дастгоҳ нестанд, бозфиристодан мумкин нест";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Ба «Паёмҳои захирашуда» захира кардан";
 
 "air_msg_saved_to_saved" = "Ба «Паёмҳои захирашуда» захира шуд";
+
 "air_file_save" = "Захира дар телефон";
+
 "air_file_export_title" = "Нусха дар телефон захира карда шавад?";
+
 "air_file_export_message" = "Нусха берун аз Khandaq нигоҳ дошта мешавад ва рамзгузорӣ нашудааст.";
+
 "air_file_export_action" = "Захира кардан";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Дар ин ҷо таймери пешфарзи шумо амал мекунад: паёмҳои шумо дар ин гурӯҳ %@ пас аз фиристодан нест мешаванд.";
 
-"air_autodelete_days" = "%d рӯз";
-
-"air_autodelete_hours" = "%d соат";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d дақиқа";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d соат";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d рӯз";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d ҳафта";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d моҳ";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d паём аллакай худкор нест карда шуда буд.";
-
-"air_autodelete_weeks" = "%d ҳафта";

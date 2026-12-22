@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Жазуды кідірту";
 
 "voice_recording_resume" = "Жазуды жалғастыру";
+
 "voice_recording_lock" = "Бекіту";
 
 "voice_recording_slide_hint" = "‹ бас тарту   ⌃ бекіту";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Дауыстық хабарлар";
 
 "attachments_empty" = "Әзірге мұнда ештеңе жоқ";
+
 "chat_gallery_tab_media" = "Фотолар мен бейнелер";
+
 "chat_gallery_tab_voice" = "Дауыстық хабарлар";
+
 "chat_gallery_read_failed" = "Тіркемелерді оқу мүмкін болмады.";
+
 "chat_gallery_show_in_chat" = "Чатта көрсету";
 
 "attachments_not_downloaded" = "Бұл файл әлі жүктеп алынбаған.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Желі қалпына келді";
 
 "air_filter_all" = "Барлығы";
+
 "air_filter_online" = "Желіде";
 
 "air_filter_requests" = "Сұраулар";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Жолда";
 
 "air_section_live" = "Қазір желіде";
-
 
 "air_section_saved" = "Өзіңіз үшін";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Әзірге таңдаулылар жоқ";
 
 "air_empty_no_favorites_body" = "Чатты оның мәзірінде белгілеңіз, сонда ол осында болады.";
+
 "air_empty_no_online_title" = "Желіде ешкім жоқ";
+
 "air_empty_no_online_body" = "Контактілер желіде тұрған кезде осында көрінеді.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "%d байт қалды";
 
 "air_compose_bytes_over" = "Шектен %d байт асып кетті";
+
 "air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Жазба тек осы құрылғыда қалады";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "%d чатқа дейін бекітуге болады";
 
 "air_pinned_a11y" = "Бекітілген";
+
 "air_row_muted" = "үнсіз";
 
 "air_presence_away_days" = "%d күннен бері желіде емес";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Бұл чаттың тарихы тазалансын ба?";
 
 "air_dossier_clear_history_message" = "Хабарлар мен олардың файлдары тек осы құрылғыдан жойылады; әңгімелесушіде өз хабарлары сақталады.";
+
 "air_dossier_page_title" = "Контакт профилі";
 
 "air_group_settings" = "Топ баптаулары";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Осы топтағы кілті";
 
 "air_group_member_key_note" = "Бұл кілт оған тек осы топта тиесілі: ол оны контакт ретінде қоспайды. «Контактілерге қосу» әрекетін пайдаланыңыз.";
+
 "air_group_member_kept_link" = "Бұл қатысушы контактілеріңіздің бірімен байланыстырылған еді. Сол контакт Khandaq-тың жаңа нұсқасында растағанда, байланыс қайта оралады.";
 
 "air_group_contact_accept_message_format" = "«%@» тобынан келген сұрауыңызды қабылдадым";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Мұндай аты бар контакт жоқ";
 
 "air_invite_search" = "Контакт табу";
+
 "air_contacts_search" = "Іздеу";
 
 "air_new_group_title" = "Жаңа топ";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) тым үлкен: файлдың ең үлкен өлшемі %3$@.";
 
 "air_file_too_large_unnamed_format" = "Файл тым үлкен: файлдың ең үлкен өлшемі %@.";
+
 "air_file_their_limit_format" = "Оның Khandaq қолданбасындағы файл шегі: %@.";
+
 "air_file_no_space_format" = "Орын жеткіліксіз: %1$@ үшін %2$@ керек, бос орын %3$@.";
+
 "air_file_keep_open" = "Файл жіберілгенше Khandaq-ты ашық ұстаңыз";
 
 "air_video_not_small_enough_format" = "Бейнені %@ өлшемінен кішірейту мүмкін болмады. Қысқарақ бейне жіберіңіз.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Шығыс қоңырау";
 
 "air_calls_empty" = "Әзірге қоңыраулар жоқ";
+
 "air_call_new" = "Жаңа қоңырау";
 
 "air_call_ended" = "Қоңырау аяқталды";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Бейнемен";
 
 "air_call_end" = "Аяқтау";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Кішірейту";
+
 "air_group_video_stop_name" = "Топ бейнесін тоқтату";
+
 "air_group_video_next" = "Келесі бейне";
 
 "air_call_mic" = "Микрофон";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Қалыпты";
 
 "air_settings_notify_level_note" = "«Мәтінсіз» кім жазғанын көрсетеді, бірақ сөздерді көрсетпейді. «Жіберуші атынсыз» сөздерді атсыз, топсыз және фотосыз көрсетеді, бірақ сөздердің өзі кім жазғанын аңғартуы мүмкін. «Өшірулі» бұл профиль үшін ештеңе көрсетпейді.";
-
 
 "air_settings_chat_sounds" = "Чаттағы дыбыстар";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID-іңіз дайын";
 
 "air_first_id_body" = "ID-іңізді жазғыңыз келетін адамдарға жіберіңіз немесе оларға QR-кодты көрсетіңіз.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Бөлісу";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "Осы құрылғыда әлі жоқ файлдарды қайта жіберу мүмкін емес";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "«Сақталған хабарлар» бөліміне сақтау";
 
 "air_msg_saved_to_saved" = "«Сақталған хабарлар» бөліміне сақталды";
+
 "air_file_save" = "Телефонға сақтау";
+
 "air_file_export_title" = "Көшірмесі телефонға сақталсын ба?";
+
 "air_file_export_message" = "Көшірме Khandaq-тан тыс сақталады және шифрланбайды.";
+
 "air_file_export_action" = "Сақтау";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Мұнда әдепкі таймеріңіз қолданылады: осы топтағы хабарларыңыз жіберілгеннен кейін %@ өткен соң жойылады.";
 
-"air_autodelete_days" = "%d күн";
-
-"air_autodelete_hours" = "%d сағат";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "%d минут";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "%d сағат";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "%d күн";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "%d апта";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "%d ай";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "%d хабар бұрын автоматты түрде жойылған еді.";
-
-"air_autodelete_weeks" = "%d апта";

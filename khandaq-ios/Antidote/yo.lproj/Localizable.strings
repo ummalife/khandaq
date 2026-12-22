@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Dá ìgbohùnsílẹ̀ dúró";
 
 "voice_recording_resume" = "Tẹ̀síwájú ìgbohùnsílẹ̀";
+
 "voice_recording_lock" = "Tìpa";
 
 "voice_recording_slide_hint" = "‹ fagilé   ⌃ tìpa";
@@ -1045,9 +1046,13 @@
 "attachments_voice" = "Ohùn";
 
 "attachments_empty" = "Kò tíì sí nǹkan kan níbí";
+
 "chat_gallery_tab_media" = "Àwọn fọ́tò àti fídíò";
+
 "chat_gallery_tab_voice" = "Ìfiránṣẹ́ ohùn";
+
 "chat_gallery_read_failed" = "A kò lè ka àwọn àsomọ́ náà.";
+
 "chat_gallery_show_in_chat" = "Fi hàn nínú ìjíròrò";
 
 "attachments_not_downloaded" = "A kò tíì gba fáìlì yìí sílẹ̀.";
@@ -1316,6 +1321,7 @@
 "air_net_band_back" = "Ẹ ti padà sórí ayélujára";
 
 "air_filter_all" = "Gbogbo";
+
 "air_filter_online" = "Lórí ayélujára";
 
 "air_filter_requests" = "Ìbéèrè";
@@ -1323,7 +1329,6 @@
 "air_filter_transit" = "Lójú ọ̀nà";
 
 "air_section_live" = "Lórí ayélujára báyìí";
-
 
 "air_section_saved" = "Fún yín nìkan";
 
@@ -1411,7 +1416,9 @@
 "air_empty_no_favorites_title" = "Kò tíì sí àyànfẹ́";
 
 "air_empty_no_favorites_body" = "Ẹ sàmì sí ìjíròrò kan nínú mẹ́nù rẹ̀, yóò sì wà níbí.";
+
 "air_empty_no_online_title" = "Kò sí ẹnikẹ́ni lórí ayélujára";
+
 "air_empty_no_online_body" = "Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.";
 
 /* KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.8): the filter Online while "Who sees that I'm online" is Nobody. */
@@ -1443,6 +1450,7 @@
 "air_compose_bytes_left" = "báìtì %d ló kù";
 
 "air_compose_bytes_over" = "báìtì %d ju ààlà lọ";
+
 "air_compose_emoji" = "Émójì";
 
 "air_compose_hint_saved" = "Àkọsílẹ̀ náà yóò wà lórí ẹ̀rọ yìí nìkan";
@@ -1528,6 +1536,7 @@
 "air_pin_limit" = "Ẹ lè kan ìjíròrò %d mọ́ òkè ní púpọ̀ jùlọ";
 
 "air_pinned_a11y" = "A ti kàn án mọ́ òkè";
+
 "air_row_muted" = "ó ti dákẹ́";
 
 "air_presence_away_days" = "kò sí lórí ayélujára fún ọjọ́ %d";
@@ -1880,6 +1889,7 @@
 "air_dossier_clear_history_title" = "Pa ìtàn ìjíròrò yìí rẹ́?";
 
 "air_dossier_clear_history_message" = "A ó pa àwọn ìfiránṣẹ́ àti fáìlì wọn rẹ́ lórí ẹ̀rọ yìí nìkan; ẹni kejì yóò ṣì ní tirẹ̀.";
+
 "air_dossier_page_title" = "Profáìlì olùbásọ̀rọ̀";
 
 "air_group_settings" = "Ètò ẹgbẹ́";
@@ -1911,6 +1921,7 @@
 "air_group_member_key_title" = "Kọ́kọ́rọ́ nínú ẹgbẹ́ yìí";
 
 "air_group_member_key_note" = "Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.";
+
 "air_group_member_kept_link" = "Ọmọ ẹgbẹ́ yìí ti so mọ́ ọ̀kan nínú àwọn olùbásọ̀rọ̀ yín. Ìsopọ̀ náà yóò padà nígbà tí olùbásọ̀rọ̀ yẹn bá fìdí rẹ̀ múlẹ̀ nínú Khandaq tí a ṣe ìmúdójúìwọ̀n rẹ̀.";
 
 "air_group_contact_accept_message_format" = "Mo ti gba ìbéèrè yín láti inú ẹgbẹ́ “%@”";
@@ -2022,6 +2033,7 @@
 "air_invite_nobody_found" = "Kò sí olùbásọ̀rọ̀ tí ó ní orúkọ yẹn";
 
 "air_invite_search" = "Wá olùbásọ̀rọ̀";
+
 "air_contacts_search" = "Wá";
 
 "air_new_group_title" = "Ẹgbẹ́ tuntun";
@@ -2153,8 +2165,11 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ti tóbi jù: fáìlì lè tó %3$@ ní púpọ̀ jùlọ.";
 
 "air_file_too_large_unnamed_format" = "Fáìlì náà ti tóbi jù: fáìlì lè tó %@ ní púpọ̀ jùlọ.";
+
 "air_file_their_limit_format" = "Khandaq tiwọn ń gba fáìlì tó tó %@.";
+
 "air_file_no_space_format" = "Ààyè kò tó: %1$@ nílò %2$@, %3$@ ló ṣófo.";
+
 "air_file_keep_open" = "Ẹ jẹ́ kí Khandaq wà ní ṣíṣí títí fáìlì náà yóò fi lọ";
 
 "air_video_not_small_enough_format" = "A kò lè mú fídíò náà kéré ju %@ lọ. Ẹ fi èyí tí ó kúrú jù ránṣẹ́.";
@@ -2231,6 +2246,7 @@
 "air_call_outgoing" = "Ìpè tí ó jáde";
 
 "air_calls_empty" = "Kò tíì sí ìpè";
+
 "air_call_new" = "Ìpè tuntun";
 
 "air_call_ended" = "Ìpè ti parí";
@@ -2248,8 +2264,12 @@
 "air_call_answer_video" = "Pẹ̀lú fídíò";
 
 "air_call_end" = "Parí";
+
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Dín kù";
+
 "air_group_video_stop_name" = "Dá fídíò ẹgbẹ́ dúró";
+
 "air_group_video_next" = "Fídíò tó kàn";
 
 "air_call_mic" = "Gbohùngbohùn";
@@ -2494,7 +2514,6 @@
 "air_notify_level_normal" = "Déédéé";
 
 "air_settings_notify_level_note" = "“Láìsí ọ̀rọ̀” ń dárúkọ ẹni tí ó kọ̀wé, ó sì ń fi ọ̀rọ̀ pamọ́. “Láìsí orúkọ olùfiránṣẹ́” ń fi ọ̀rọ̀ hàn láìsí orúkọ, ẹgbẹ́ tàbí fọ́tò, bí ó tilẹ̀ jẹ́ pé ọ̀rọ̀ náà fúnra rẹ̀ lè fi ẹni tí ó kọ ọ́ hàn. “Pípa” kò fi nǹkan kan hàn fún profáìlì yìí.";
-
 
 "air_settings_chat_sounds" = "Ìró nínú ìjíròrò";
 
@@ -2832,6 +2851,7 @@
 "air_first_id_title" = "ID yín ti ṣetán";
 
 "air_first_id_body" = "Ẹ fi ID yín ránṣẹ́ sí àwọn tí ẹ fẹ́ bá kọ̀wé, tàbí kí ẹ fi kóòdù QR hàn wọ́n.";
+
 "air_id_card_title" = "ID";
 
 "air_first_share" = "Pín";
@@ -3281,12 +3301,17 @@
 
 "air_forward_files_away" = "A kò lè fi àwọn fáìlì tí kò tíì sí lórí ẹ̀rọ yìí ránṣẹ́ síwájú";
 
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
 
 "air_msg_saved_to_saved" = "A ti fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
+
 "air_file_save" = "Fi pamọ́ sórí fóònù";
+
 "air_file_export_title" = "Fi ẹ̀dà kan pamọ́ sórí fóònù?";
+
 "air_file_export_message" = "A ń tọ́jú ẹ̀dà náà lóde Khandaq, a kò sì pàrokò rẹ̀.";
+
 "air_file_export_action" = "Fi pamọ́";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
@@ -3696,14 +3721,20 @@
 /* auto-delete: a service line of our own timer in a group: %@ a period's name */
 "air_autodelete_line_own_default" = "Aago àtilẹ̀wá yín ló ń ṣiṣẹ́ níbí: a máa ń pa àwọn ìfiránṣẹ́ yín nínú ẹgbẹ́ yìí rẹ́ ní %@ lẹ́yìn tí a fi wọ́n ránṣẹ́.";
 
-"air_autodelete_days" = "ọjọ́ %d";
-
-"air_autodelete_hours" = "wákàtí %d";
-
+/* auto-delete: a period of %d minutes (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_minutes" = "ìṣẹ́jú %d";
 
+/* auto-delete: a period of %d hours (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_hours" = "wákàtí %d";
+
+/* auto-delete: a period of %d days (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_days" = "ọjọ́ %d";
+
+/* auto-delete: a period of %d weeks (the forms are in Localizable.stringsdict; this is its other form) */
+"air_autodelete_weeks" = "ọ̀sẹ̀ %d";
+
+/* auto-delete: a period of %d months (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_months" = "oṣù %d";
 
+/* auto-delete: after a restore, how many messages had ended (the forms are in Localizable.stringsdict; this is its other form) */
 "air_autodelete_restored" = "Wọ́n ti pa ìfiránṣẹ́ %d rẹ́ láìfọwọ́yí tẹ́lẹ̀.";
-
-"air_autodelete_weeks" = "ọ̀sẹ̀ %d";

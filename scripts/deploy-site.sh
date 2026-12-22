@@ -835,6 +835,21 @@ if [[ $UPDATE_V2_UPLOAD -eq 1 ]]; then
 fi
 scp -p "$ROOT/infra/nginx/khandaq-static-site.locations.conf" "$REMOTE:/tmp/khandaq-static-site.locations.conf"
 
+# KHANDAQ (task 46, 22.12.2026): the files nginx reads, as they are before this deploy writes any of
+# them. A config that nginx -t refuses, or a patch that fails, puts them back below: until then the
+# refused files stayed on disk with nothing reloaded, so the next reload of nginx, by anyone, would
+# trip over them, and a restart would leave the site down. The copy goes once the new config is loaded.
+NGINX_SNIPPETS="khandaq-security-headers.conf khandaq-link-security-headers.conf khandaq-og-security-headers.conf"
+NGINX_BEFORE="$REMOTE_BACKUP_ROOT/nginx-before-$STAMP"
+ssh "$REMOTE" "set -e
+  rm -rf '$NGINX_BEFORE'
+  mkdir -p '$NGINX_BEFORE'
+  cp -aL '$NGINX_SITE' '$NGINX_BEFORE/site.conf'
+  for f in $NGINX_SNIPPETS; do
+    if [ -f /etc/nginx/snippets/\$f ]; then cp -a /etc/nginx/snippets/\$f '$NGINX_BEFORE/'; fi
+  done
+  echo '    nginx as it was: $NGINX_BEFORE'"
+
 # Every location block includes this file, so it must exist BEFORE nginx -t runs or the reload
 # fails closed and the site keeps serving the previous config.
 ssh "$REMOTE" "mkdir -p /etc/nginx/snippets"
@@ -899,7 +914,32 @@ new_lines = lines[:start] + [snippet] + lines[end + 1:]
 nginx.write_text(''.join(new_lines))
 print(f'Patched {nginx}: lines {start + 1}-{end + 1}')
 PY
-nginx -t && systemctl reload nginx"
+patched=\$?
+if [ \"\$patched\" -eq 0 ] && nginx -t; then
+  systemctl reload nginx && rm -rf '$NGINX_BEFORE'
+else
+  if [ \"\$patched\" -ne 0 ]; then
+    echo 'ERROR: the nginx site was not patched' >&2
+  else
+    echo 'ERROR: nginx -t refused the new config' >&2
+  fi
+  echo '    the files nginx had before go back, and nothing is reloaded' >&2
+  cat '$NGINX_BEFORE/site.conf' > '$NGINX_SITE'
+  for f in $NGINX_SNIPPETS; do
+    if [ -f '$NGINX_BEFORE/'\$f ]; then
+      cp -a '$NGINX_BEFORE/'\$f /etc/nginx/snippets/\$f
+    else
+      rm -f /etc/nginx/snippets/\$f
+    fi
+  done
+  if nginx -t; then
+    echo '    nginx -t accepts the files put back; nginx runs on the config it had' >&2
+  else
+    echo '    ERROR: the files put back fail nginx -t too: mend them before any reload ($NGINX_BEFORE)' >&2
+  fi
+  echo '    the site holds the new files: scripts/deploy-site.sh --rollback puts the previous ones back' >&2
+  exit 1
+fi"
 
 echo "==> Permissions"
 ssh "$REMOTE" "chown -R www-data:www-data '$REMOTE_SITE_DIR' && chmod -R a+r '$REMOTE_SITE_DIR' && find '$REMOTE_SITE_DIR' -type d -exec chmod 755 {} +"

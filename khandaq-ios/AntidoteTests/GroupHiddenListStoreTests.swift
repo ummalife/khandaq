@@ -345,7 +345,7 @@ final class GroupHiddenListStoreTests: XCTestCase {
         return (0..<rows.count).compactMap { index -> (format: String, row: OCTMessageAbstract)? in
             let row = unsafeBitCast(rows.object(at: index) as AnyObject, to: OCTMessageAbstract.self)
             guard let payload = row.messageText?.groupSystemPayload,
-                  let json = try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any],
+                  let json = (try? JSONSerialization.jsonObject(with: Data(payload.utf8))) as? [String: Any],
                   let format = json["format"] as? String, formats.contains(format) else {
                 return nil
             }

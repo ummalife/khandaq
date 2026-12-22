@@ -1296,7 +1296,6 @@ public class PinActivity extends AirScreenActivity
         }
         firstEntry = typed;
         moveTo(Step.REPEAT);
-        titleView.announceForAccessibility(titleView.getText());
     }
 
     /** The repetition: the lock made (set) or its PIN changed (change), off the main thread. */
@@ -1426,6 +1425,9 @@ public class PinActivity extends AirScreenActivity
             forgotButton.setVisibility(next == Step.CURRENT ? View.VISIBLE : View.GONE);
         }
         restRefusal();
+        // KHANDAQ (accessibility, 22.12.2026): each step says its title. Only Repeat said it, so Change PIN went on
+        // from the right current PIN to the new one in silence, as did the steps after Forgot PIN and a mismatch.
+        titleView.announceForAccessibility(titleView.getText());
         if (passwordField != null)
         {
             AirStepKit.showKeyboard(passwordField.edit);
@@ -2384,6 +2386,12 @@ public class PinActivity extends AirScreenActivity
         refused = false;
         restRefusal();
         setInputEnabled(!busy);
+        if (!busy)
+        {
+            // KHANDAQ (accessibility, 22.12.2026): the keys work again, and a screen reader hears it, as it heard the
+            // wait begin; before, the wait's words just went from the line.
+            titleView.announceForAccessibility(titleView.getText());
+        }
         if (passwordField != null)
         {
             AirStepKit.showKeyboard(passwordField.edit);

@@ -480,8 +480,8 @@ release. Nothing is listed as tested without a run.
   with the list hidden; nor with Android or the desktop. The words in the 36 languages other than English were not
   read by a speaker of each.
 - GRP-31 on the desktop (23.12.2026): by its unit tests only (test_airgrouphiddenlist, every vector;
-  test_grouphiddenlistservice, over a fake core; test_airgroup, test_airsystemrow, test_airgroupviews, test_history),
-  not by hand: no desktop took the state from another member, and the dossier's list, its search, the @mentions, a
+  test_grouphiddenlistservice, over a fake core; test_airgroup, test_airsystemrow, test_airgroupviews,
+  test_groupsystemrows, test_history), not by hand: no desktop took the state from another member, and the dossier's list, its search, the @mentions, a
   member's menu and page, a key typed in New contact and on the line over the list, a private conversation, the
   switch and the lines of rules 23 and 26 were not seen with the list hidden; nor with Android or iOS. The two packet
   paths of the core and its sends were read, not run against toxcore. The words in the 36 languages other than

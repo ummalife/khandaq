@@ -67,8 +67,11 @@ public class AirFileSpokenTest
     {
         final String entry = read(JAVA + "AirFileEntry.java");
         assertTrue(bare(body(entry, "private static void describe(final Context context, final Views v, final Entry e)"))
-                           .contains("append(sentence,spokenWhat(context.getString(R.string.air_voice_spoken),"
-                                     + "e.voiceNote,e.voice&&visible(v.player),e.fileName,e.name),join);"));
+                           .contains("append(sentence,spokenWhat(context,v,e),join);"));
+        // KHANDAQ (accessibility A-06): the same words when one of ours is not sent (FileNotSentTest).
+        assertTrue(bare(body(entry, "private static CharSequence spokenWhat(final Context context, final Views v,"))
+                           .contains("returnspokenWhat(context.getString(R.string.air_voice_spoken),e.voiceNote,"
+                                     + "e.voice&&visible(v.player),e.fileName,e.name);"));
         assertTrue(bare(entry).contains("e.voiceNote=HelperFiletransfer.isVoiceMessage(m);"));
         assertTrue(bare(entry).contains("e.voiceNote=HelperFiletransfer.isGroupVoiceMessage(m);"));
     }

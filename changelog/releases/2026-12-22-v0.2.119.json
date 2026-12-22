@@ -1,0 +1,97 @@
+{
+  "version": "0.2.119",
+  "date": "2026-12-22",
+  "title": "Who sees that I'm online",
+  "summary": "Android gets 0.2.119. You choose who sees that you are online, the chat list no longer jumps as people come online, a video can be played before sending and shows its picture even when it opens on a blank frame, and a PIN typed on a keyboard no longer loses its first digit. The computer stays at 0.2.116, and the iPhone app is not part of this release.",
+  "ru": {
+    "title": "Кто видит, что я в сети",
+    "summary": "Android получает версию 0.2.119. Можно выбрать, кто видит, что вы в сети, список чатов больше не прыгает, когда люди появляются в сети, видео можно посмотреть перед отправкой, и у него есть картинка, даже если оно начинается с пустого кадра, а PIN-код с клавиатуры больше не теряет первую цифру. На компьютере остаётся 0.2.116, приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "medium",
+      "title": "Android: Who sees that I'm online",
+      "description": "Settings, Privacy has Who sees that I'm online: Everyone, My contacts or Nobody. It starts at Everyone, so nothing changes until you pick another. The people you hide it from see no online dot of yours in Khandaq for Android, and in place of online or a time they see last seen recently, within a week, within a month or a long time ago. It is mutual: you see them the same way, and with Nobody the filter Online says why it is empty. Your contacts still see when their messages reach you, older versions of Khandaq and other Tox apps may still show that you are online, and the iPhone app and the computer do not follow the setting yet. The choice goes into the profile backup (#1998).",
+      "ru": {
+        "title": "Android: «Кто видит, что я в сети»",
+        "description": "В «Настройки», «Приватность» появилась настройка «Кто видит, что я в сети»: «Все», «Мои контакты» или «Никто». Сначала стоит «Все», и пока вы её не поменяете, ничего не меняется. Те, от кого вы это скрыли, в Khandaq для Android не видят у вас точку «в сети», а вместо «в сети» или времени видят «был(а) недавно», «был(а) на этой неделе», «был(а) в этом месяце» или «был(а) давно». Это взаимно: вы видите их так же, а при «Никто» фильтр «В сети» объясняет, почему он пуст. Контакты по-прежнему видят, когда их сообщения до вас доходят, старые версии Khandaq и другие приложения Tox могут показывать, что вы в сети, а приложение для iPhone и версия для компьютера этой настройке пока не следуют. Выбор входит в резервную копию профиля (#1998)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: the chat list no longer jumps as people come online",
+      "description": "In All the chats stood in Online now and Offline by presence, so while the phone connected its contacts came up one after another and the whole list jumped. Now every chat that is not pinned stands in Chats whoever is online: a person coming online or going away changes only the dot on their photo, and no row moves. While Khandaq connects, the list waits for the contacts to report, 6 seconds at the most, so that their dots come together. Online now is left to the filter Online, and Offline is gone (#2008, #2009).",
+      "ru": {
+        "title": "Android: список чатов не прыгает, когда люди появляются в сети",
+        "description": "Во «Все» чаты стояли в разделах «В сети сейчас» и «Не в сети», поэтому, пока телефон подключался, контакты поднимались один за другим и весь список прыгал. Теперь каждый незакреплённый чат стоит в «Чатах», кто бы ни был в сети: когда человек появляется в сети или уходит, меняется только точка на его фото, и ни одна строка не двигается. Пока Khandaq подключается, список ждёт ответов контактов, не дольше 6 секунд, чтобы их точки появились вместе. «В сети сейчас» остался только в фильтре «В сети», а раздела «Не в сети» больше нет (#2008, #2009)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: a PIN typed on a keyboard no longer loses its first digit",
+      "description": "With a hardware keyboard the first digit of a PIN went to moving the focus, so every PIN typed on a keyboard was a digit short and counted as a wrong try, toward the waits and, with Erase after 10 wrong tries on, the erase. Now the digits and Delete of the keyboard reach the keypad, the focus starts on the key 1, and after a wrong try or a wait it comes back to the key it was on instead of Forgot PIN?. With TalkBack each step of setting, changing or resetting a PIN says its title, and the end of a wait is said when the keys work again (#2006).",
+      "ru": {
+        "title": "Android: PIN-код с клавиатуры больше не теряет первую цифру",
+        "description": "С подключённой клавиатурой первая цифра PIN-кода уходила на перемещение фокуса, поэтому каждый PIN-код, набранный на клавиатуре, был на цифру короче и считался неверной попыткой, а это приближало паузы и, если включено «Стирать после 10 неверных попыток», стирание. Теперь цифры и Delete клавиатуры попадают на цифровую панель, фокус сразу стоит на клавише 1, а после неверной попытки или паузы возвращается на прежнюю клавишу, а не на «Забыли PIN-код?». С TalkBack каждый шаг установки, смены и сброса PIN-кода произносит свой заголовок, а конец паузы объявляется, когда клавиши снова работают (#2006)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a video can be played before sending",
+      "description": "On the send screen the page of a video showed its frame and Play, but a touch did nothing. Now a touch on the frame or on Play opens the chat's player, and Back brings back the send screen as you left it, with the caption, the items and the keyboard as they were. TalkBack reads Play as a button, Play video (#2007).",
+      "ru": {
+        "title": "Android: видео можно посмотреть перед отправкой",
+        "description": "На экране отправки у видео были кадр и кнопка воспроизведения, но касание ничего не делало. Теперь касание кадра или кнопки открывает плеер чата, а «Назад» возвращает экран отправки таким, каким вы его оставили: подпись, выбранное и клавиатура на месте. TalkBack называет кнопку «Воспроизвести видео» (#2007)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a video shows its picture past a blank start, and a tap on its box never cancels it",
+      "description": "A video whose first frame is nearly one colour, such as a screen recording that opens on a page still loading, stood in the chat as a grey box. Now its picture is the first of these that is not blank: its first frame, one from 1 second on and, in a video longer than 2 seconds, one from its middle (#2010). A tap on the box of a photo or a video sent to you that is still coming could cancel it. Now the tap starts it, as Accept does, or asks for it again, as Download again does, and never cancels, declines or pauses it: Cancel and Decline stay the buttons of its row. Once a video you asked for is all here while its message is on the screen, TalkBack says Video downloaded (#2018).",
+      "ru": {
+        "title": "Android: у видео есть картинка и при пустом начале, а касание его рамки не отменяет загрузку",
+        "description": "Видео, у которого первый кадр почти одного цвета, например запись экрана, начатая на ещё не загруженной странице, стояло в чате серым прямоугольником. Теперь его картинка: первый непустой из первого кадра, кадра с 1-й секунды и, у видео длиннее 2 секунд, кадра из середины (#2010). Касание рамки входящего фото или видео, которое ещё не загрузилось, могло отменить загрузку. Теперь касание запускает её, как «Принять», или запрашивает файл снова, как «Скачать снова», и никогда не отменяет, не отклоняет и не приостанавливает: «Отменить» и «Отклонить» остаются кнопками его строки. Когда запрошенное вами видео пришло целиком, а его сообщение на экране, TalkBack говорит «Видео загружено» (#2018)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: an update of the database cut short goes on where it stopped",
+      "description": "An update of Khandaq brings steps for its database. A step that failed was only noted and never run again, and a start cut short in the middle ran every step again at the next one. Now each step goes through whole or not at all: one cut short by a kill or a power cut, or one that failed, runs again at the next start, and the steps after it wait for it. A step that fails at two starts in a row runs the old way at the third, so it never holds the others back (#1999).",
+      "ru": {
+        "title": "Android: прерванное обновление базы продолжается с того места, где остановилось",
+        "description": "Обновление Khandaq приносит шаги для его базы данных. Шаг, который не удался, только записывался в журнал и больше не выполнялся, а если запуск прерывали посередине, при следующем все шаги выполнялись заново. Теперь каждый шаг проходит целиком или не проходит совсем: прерванный тем, что приложение закрыли принудительно или отключилось питание, как и неудавшийся, выполняется снова при следующем запуске, а следующие шаги его ждут. Шаг, который не удался два запуска подряд, на третьем выполняется по-старому, чтобы не задерживать остальные (#1999)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: no message when the charger is plugged in or out",
+      "description": "Plugging the phone in or out showed Charger connected or Charger disconnected with the Khandaq icon. It came from an old part of the app that did nothing else; that part is gone, with its two texts (#1995).",
+      "ru": {
+        "title": "Android: никаких сообщений при подключении и отключении зарядки",
+        "description": "Когда телефон ставили на зарядку или снимали с неё, появлялось сообщение «Зарядка подключена» или «Зарядка отключена» со значком Khandaq. Его показывала старая часть приложения, которая больше ничего не делала; теперь её нет вместе с этими двумя текстами (#1995)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

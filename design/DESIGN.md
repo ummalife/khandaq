@@ -226,7 +226,8 @@ Rules on top of the generated palette below:
   `qr-page` 268 at most (`.id-qr-frame.big`), an action of My profile `you-action` 76 high
   (`.id-vertical .id-act`) and the profile's photo on the sign-in page `signin-portrait` 88. The pictures
   of a grid stand `media-gap` 3 apart wherever the kit draws one (`.mm-grid`): an album in a bubble, the
-  gallery of a chat and the photos of the attachment sheet; the album's cells of
+  gallery of a chat (its newest day the kit's mosaic, `.mm-large-grid`, on both phones: docs/CHAT-GALLERY.md
+  section 5) and the photos of the attachment sheet; the album's cells of
   DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
   a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
   the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius

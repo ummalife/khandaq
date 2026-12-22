@@ -196,11 +196,16 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
 
     /// A video that is here over a light frame, as the owner's of 22.12.2026 was: Play stands out on it, its length in
     /// its corner.
-    func testAVideoThatIsHereOverALightFrame() throws {
+    func testAVideoThatIsHereOverALightFrame() {
         let model = fileEntry(ChatIncomingFileCellModel(), state: .done, name: "lesson.mp4", bytes: 48_000_000,
                               uti: "public.mpeg-4")
         model.previewSize = CGSize(width: 360, height: 416)
-        verifyVideo(model, frame: UIImage(cgImage: try ChatPhotoTests.scene(360, 416, light: true)))
+        // No `throws` on a test with pictures: its selector would end in "AndReturnError:", a colon in their names.
+        guard let scene = try? ChatPhotoTests.scene(360, 416, light: true) else {
+            XCTFail("no light frame of 360 by 416")
+            return
+        }
+        verifyVideo(model, frame: UIImage(cgImage: scene))
     }
 }
 

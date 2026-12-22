@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import SnapKit
 import UIKit
 
 /// KHANDAQ (task 15): what the window of a new version and the required screen say (docs/UPDATES.md section 8). The
@@ -81,6 +82,8 @@ final class AirUpdateWindowController: AirScrollController, UIAdaptivePresentati
     let updateButton = AirButton(style: .ink, title: String(localized: "update_update"))
     let laterButton = AirButton(style: .normal, title: String(localized: "update_later"))
     let busyNote = AirKit.note(String(localized: "update_busy"))
+    /// Where Update and Later stand (AirUpdateFoot).
+    private(set) var foot: AirUpdateFoot!
     private var timer: Timer?
     /// Update or Later was pressed: the dismissal that follows is not a swipe.
     private var answered = false
@@ -104,13 +107,29 @@ final class AirUpdateWindowController: AirScrollController, UIAdaptivePresentati
         laterButton.accessibilityIdentifier = "update.window.later"
         laterButton.addTarget(self, action: #selector(laterTapped), for: .touchUpInside)
         busyNote.accessibilityIdentifier = "update.window.busy"
-        addSection(nil, views: [updateButton, busyNote, laterButton])
+        foot = AirUpdateFoot(section: addSection(nil, views: [updateButton, busyNote, laterButton]), of: self)
         refresh()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: false)
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // KHANDAQ (accessibility, task 38): at the accessibility sizes of the text the card opens at its full height,
+        // where its words and buttons have room (docs/UPDATES.md section 8); it can still be pulled down to half.
+        // Here and not in viewWillAppear: only now is the size of the text the card's own.
+        if traitCollection.preferredContentSizeCategory.isAccessibilityCategory,
+           let sheet = navigationController?.sheetPresentationController {
+            sheet.selectedDetentIdentifier = .large
+        }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        foot.place()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -198,6 +217,8 @@ final class AirUpdateRequiredController: AirScrollController {
     let updateButton = AirButton(style: .ink, title: String(localized: "update_update"))
     let note = AirKit.note("")
     let continueButton = AirButton(style: .normal, title: String(localized: "update_continue"))
+    /// Where Update and Continue for now stand (AirUpdateFoot).
+    private(set) var foot: AirUpdateFoot!
     private var timer: Timer?
     /// Update failed here: Continue for now is offered, and the failure stays said.
     private(set) var failed = false
@@ -225,13 +246,18 @@ final class AirUpdateRequiredController: AirScrollController {
         continueButton.accessibilityIdentifier = "update.required.continue"
         continueButton.addTarget(self, action: #selector(continueTapped), for: .touchUpInside)
         continueButton.isHidden = true
-        addSection(nil, views: [updateButton, note, continueButton])
+        foot = AirUpdateFoot(section: addSection(nil, views: [updateButton, note, continueButton]), of: self)
         refresh()
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         navigationController?.setNavigationBarHidden(true, animated: false)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        foot.place()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -292,6 +318,116 @@ final class AirUpdateRequiredController: AirScrollController {
             return
         }
         presenting.dismiss(animated: true, completion: then)
+    }
+}
+
+/**
+ KHANDAQ (accessibility, task 38): where the buttons of the window and of the required screen stand, so that they stay
+ in sight at any size of the text, on a small phone, in the card at half height and on a phone on its side
+ (docs/UPDATES.md section 8). While the column fits the room the screen shows, up to the end of its buttons, they end
+ it as before. When it does not, they stand in a foot at the bottom, on the page's ground under a hairline, and only
+ the words above them scroll; unless the foot, its margins and the safe area under it in, would take more than half of
+ the height, when everything scrolls as one column again. The words come before the buttons for VoiceOver either way.
+ */
+final class AirUpdateFoot {
+    /// The foot, on the screen while the buttons stand in it.
+    let bar = UIView()
+    /// The section of the buttons, the last of the column or the foot's.
+    let section: UIStackView
+    private(set) var inFoot = false
+    private unowned let screen: AirScrollController
+
+    init(section: UIStackView, of screen: AirScrollController) {
+        self.section = section
+        self.screen = screen
+        bar.backgroundColor = KQColor.bg
+        bar.accessibilityIdentifier = "update.foot"
+        let rule = UIView()
+        rule.backgroundColor = KQColor.line
+        bar.addSubview(rule)
+        rule.snp.makeConstraints {
+            $0.leading.trailing.top.equalToSuperview()
+            $0.height.equalTo(KQStroke.hairline)
+        }
+    }
+
+    /**
+     Whether the buttons stand in the foot: the column up to the end of its buttons (`column`, its margin over it in) is
+     taller than the room the scroll shows, the `height` of the screen without its safe `top` and `bottom`, and the
+     foot (`foot`, its margins and the safe area under it in) takes no more than half of the height under the safe top.
+     */
+    static func standsInFoot(column: CGFloat, foot: CGFloat, height: CGFloat, top: CGFloat, bottom: CGFloat) -> Bool {
+        guard column > height - top - bottom + 0.5 else {
+            return false
+        }
+        return 2 * foot <= height - top
+    }
+
+    /// Measures the column and the buttons at the width of the column, and puts the buttons where they belong; the
+    /// screen asks after each layout of its view.
+    func place() {
+        let view: UIView = screen.view
+        let safe = view.safeAreaInsets
+        let width = AirScrollController.columnWidth(safeWidth: view.bounds.width - safe.left - safe.right)
+        guard view.bounds.height > 0, width > 0 else {
+            return
+        }
+        let buttons = section.isHidden ? 0 : AirUpdateFoot.height(of: section, width: width)
+        var column = AirUpdateFoot.height(of: screen.column, width: width)
+        if inFoot && buttons > 0 {
+            column += screen.column.spacing + buttons
+        }
+        // The column stands 16 under the top of the scroll (AirScrollController).
+        let wanted = AirUpdateFoot.standsInFoot(column: KQSpace.x16 + column,
+                                                foot: KQStroke.hairline + 2 * KQSpace.x12 + buttons + safe.bottom,
+                                                height: view.bounds.height, top: safe.top, bottom: safe.bottom)
+        if wanted != inFoot {
+            move(toFoot: wanted)
+        }
+    }
+
+    private func move(toFoot: Bool) {
+        inFoot = toFoot
+        let view: UIView = screen.view
+        section.snp.removeConstraints()
+        if toFoot {
+            screen.column.removeArrangedSubview(section)
+            section.removeFromSuperview()
+            view.addSubview(bar)
+            bar.snp.makeConstraints {
+                $0.leading.trailing.bottom.equalToSuperview()
+                // As low as its buttons let it: an AirButton grows with its words and has no height of its own, and
+                // nothing else holds the foot's, so the layout could give it the whole screen.
+                $0.height.equalTo(0).priority(.low)
+            }
+            bar.addSubview(section)
+            section.snp.makeConstraints {
+                $0.top.equalToSuperview().offset(KQStroke.hairline + KQSpace.x12)
+                $0.bottom.equalTo(bar.safeAreaLayoutGuide).offset(-KQSpace.x12)
+                $0.centerX.equalTo(view.safeAreaLayoutGuide)
+                $0.width.equalTo(screen.column)
+            }
+            screen.scroll.snp.remakeConstraints {
+                $0.top.leading.trailing.equalToSuperview()
+                $0.bottom.equalTo(bar.snp.top)
+            }
+        }
+        else {
+            section.removeFromSuperview()
+            bar.snp.removeConstraints()
+            bar.removeFromSuperview()
+            screen.column.addArrangedSubview(section)
+            screen.scroll.snp.remakeConstraints {
+                $0.edges.equalToSuperview()
+            }
+        }
+    }
+
+    /// The height `view` takes at `width`, its lines wrapped.
+    private static func height(of view: UIView, width: CGFloat) -> CGFloat {
+        return view.systemLayoutSizeFitting(CGSize(width: width, height: UILayoutFittingCompressedSize.height),
+                                            withHorizontalFittingPriority: .required,
+                                            verticalFittingPriority: .fittingSizeLevel).height
     }
 }
 

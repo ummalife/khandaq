@@ -827,6 +827,74 @@ final class UpdateCheckTests: XCTestCase {
                                        windowOpen: false), .nothing)
     }
 
+    /**
+     KHANDAQ (accessibility, task 38, 22.12.2026): the session made again (a theme, a language: RunningCoordinator
+     .reloadTheme puts a new root in the window in a cross dissolve) takes the required screen with the old root, and
+     UIKit lets it go, so the weak hold of UpdateFlow on it comes to nil; the main screen of the new session then puts
+     it up again over the new root. A person below the minimum is never left without it.
+     */
+    func testTheRequiredScreenComesBackOverTheNewRootOnceTheSessionIsMadeAgain() throws {
+        serveSigned(UpdateCheckTests.manifest(UpdateCheckTests.serial, extra: UpdateCheckTests.required))
+        let check = self.check()
+        check.checkNow()
+        let flow = UpdateFlow(check: check)
+        flow.busy = {
+            return false
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = AirWindow(windowScene: scene)
+        window.frame = UIScreen.main.bounds
+        window.isHidden = false
+        let appWindow = AppDelegate.shared.window
+        AppDelegate.shared.window = window
+        defer {
+            autoreleasepool {
+                window.rootViewController?.dismiss(animated: false, completion: nil)
+                window.rootViewController = nil
+                window.isHidden = true
+                AppDelegate.shared.window = appWindow
+            }
+        }
+        weak var first: AirUpdateRequiredController?
+        autoreleasepool {
+            window.rootViewController = UIViewController()
+            window.layoutIfNeeded()
+            flow.mainAppeared()
+            first = window.rootViewController?.presentedViewController as? AirUpdateRequiredController
+        }
+        XCTAssertTrue(spin(until: { first?.viewIfLoaded?.window === window }), "the required screen covers the app")
+
+        autoreleasepool {
+            flow.mainDisappeared()
+            UIView.transition(with: window, duration: ThemeChrome.transitionDuration,
+                              options: [.transitionCrossDissolve, .allowAnimatedContent], animations: {
+                window.rootViewController = UIViewController()
+                window.layoutIfNeeded()
+            }, completion: nil)
+        }
+        XCTAssertTrue(spin(until: { first == nil }), "the screen went with the old root and was let go")
+
+        autoreleasepool {
+            flow.mainAppeared()
+        }
+        XCTAssertTrue(spin(until: {
+            (window.rootViewController?.presentedViewController as? AirUpdateRequiredController)?.viewIfLoaded?.window
+                === window
+        }), "the main screen of the new session puts it up again")
+    }
+
+    /// Runs the main queue until `condition` holds, at most 10 s; nothing it reads stays in the test's own pool.
+    private func spin(until condition: () -> Bool) -> Bool {
+        let bound = Date().addingTimeInterval(10)
+        while Date() < bound {
+            if autoreleasepool(invoking: condition) {
+                return true
+            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        return autoreleasepool(invoking: condition)
+    }
+
     func testTheWindowShowsOverTheMainScreenAloneAndOnce() {
         let prompt = UpdateDecision(.prompt, "prompt", kind: UpdatePolicy.regular)
         XCTAssertEqual(UpdateFlow.step(prompt, mainVisible: true, continued: false, presented: .nothing,

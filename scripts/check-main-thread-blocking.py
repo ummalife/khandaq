@@ -72,6 +72,10 @@ ALLOWED_BARE_JOINS = {
         1, "not a Thread: KhandaqCommunity.Join, the app's join of Khandaq Community by chat id. autoJoin "
            "calls it only from joinIfDue, on the khandaq-community-join thread that "
            "CommunityAutoJoin.onNodeConnected starts, never on the main thread"),
+    ("ProfileStore.java", "final Opened found = underWay.done.join();"): (
+        1, "not a Thread: the CompletableFuture of the profile's open under way (one open at a time, SYS-03). "
+           "ProfileStore.open refuses the main thread with an IllegalStateException just above it, so only its "
+           "own threads (MainActivity.onCreate's open, the sign-in page's kq-open) ever wait here"),
 }
 
 seen: dict[tuple[str, str], int] = {}

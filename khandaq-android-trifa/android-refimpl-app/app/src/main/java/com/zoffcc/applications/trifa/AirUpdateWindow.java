@@ -145,7 +145,8 @@ final class AirUpdateWindow
             sheet.add(more, R.dimen.kq_space_12);
         }
         final TextView busyLine = AirScreenKit.note(themed, themed.getString(R.string.air_update_busy));
-        sheet.add(busyLine, R.dimen.kq_space_16);
+        // KHANDAQ (task 38): why Update is off stays beside it, under the notes that scroll.
+        sheet.addToFoot(busyLine, R.dimen.kq_space_16);
         final AirUpdateWindow window = new AirUpdateWindow(activity, sheet, busyLine);
         final String kind = decision.kind == null ? UpdatePolicy.REGULAR : decision.kind;
         window.update = sheet.verb(themed.getString(R.string.air_update_update), false, v -> {
@@ -168,9 +169,14 @@ final class AirUpdateWindow
         return window;
     }
 
+    /**
+     * KHANDAQ (task 38): a window over a screen that is gone is not showing, whatever its dialog says: UpdateFlow then
+     * shows the next one. A screen made again took its window's dialog with it unclosed, which said isShowing() for
+     * good, and Check for updates showed nothing until the app started again.
+     */
     boolean showing()
     {
-        return sheet.dialog.isShowing();
+        return !activity.isFinishing() && !activity.isDestroyed() && sheet.dialog.isShowing();
     }
 
     void dismiss()

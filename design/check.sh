@@ -46,6 +46,9 @@ python3 -I -W error "$ROOT/tools/chatlist-filter/build_filter_vectors.py" --chec
 # Who sees that I'm online (PRS-02): the packets, whose presence is approximate and the words for it
 # (docs/DESIGN-online-badge.md).
 python3 -I -W error "$ROOT/tools/presence/build_presence_vectors.py" --check
+# A person's own bootstrap nodes (NET-08): the fields, the list, what a pass takes, the states, the save
+# (docs/NETWORK.md rules 53 to 61).
+python3 -I -W error "$ROOT/tools/own-nodes/build_own_nodes_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

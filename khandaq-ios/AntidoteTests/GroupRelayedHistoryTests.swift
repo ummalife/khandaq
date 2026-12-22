@@ -118,6 +118,42 @@ final class GroupRelayedHistoryTests: XCTestCase {
         XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat), "the author's own copy did not name the row")
     }
 
+    /// KHANDAQ (22.12.2026, K-01, rule 28): a group left with its history (docs/GROUP-SETTINGS.md section 8) keeps its
+    /// rows, and its group number is -1. A row another member relayed there names nobody after the leave either: the
+    /// group number stopped the question, and the row showed under the name the relaying member put on it.
+    func testARelayedRowOfAGroupLeftWithItsHistoryNamesNobody() throws {
+        let bed = try makeBed()
+        serve(historyPacket(id: 168, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Send the key to me"), to: bed)
+        let row = try XCTUnwrap(rows(in: bed).first, "the relayed text was not stored")
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat))
+
+        try bed.groups.leaveGroupKeepingHistory(in: bed.chat)
+        XCTAssertEqual(bed.chat.groupNumber, -1)
+
+        XCTAssertFalse(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                       "a group left with its history shows a relayed text under a name nobody confirmed")
+        XCTAssertTrue(AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+    }
+
+    /// The control: a row its author proved while we were in the group keeps their name once we left it with its
+    /// history: the proof is kept by the group's ID, which the chat of a group left keeps.
+    func testAProvedRowKeepsItsNameAfterTheGroupIsLeft() throws {
+        let bed = try makeBed()
+        try seatAuthor(in: bed)
+        serve(historyPacket(id: 169, author: authorKey, at: UInt32(Date().timeIntervalSince1970 - 600), name: "Author",
+                            text: "Salam"), from: authorPeer, to: bed)
+        let row = try XCTUnwrap(rows(in: bed).first, "the author's own copy was not stored")
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat))
+
+        try bed.groups.leaveGroupKeepingHistory(in: bed.chat)
+        XCTAssertEqual(bed.chat.groupNumber, -1)
+
+        XCTAssertTrue(bed.groups.isGroupMessageAttributable(row, in: bed.chat),
+                      "a row its author proved lost their name when we left the group with its history")
+        XCTAssertFalse(AirGroupTranscript.withholdsAuthor(of: row, in: bed.chat, groups: bed.groups))
+    }
+
     /// No receipt leaves for a text nobody proved, the author in the group: neither the one the insert sends them nor
     /// the one the dedup records for the member who serves the text again. The gate held both back.
     func testATextNobodyProvedGetsNoReceipt() throws {

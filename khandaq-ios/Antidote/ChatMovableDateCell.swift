@@ -295,21 +295,6 @@ class ChatMovableDateCell: BaseCell {
         movableContentViewTopConstraint.update(offset: marksHeight(logWidth: logWidth))
     }
 
-    /// The width of the log in a row `width` wide: what the table's editing and the safe area leave the content view.
-    /// UIKit gives the content view its width as it lays the cell out, so the cell is laid out in `width` first: a content
-    /// view still as wide as another width left it (a new cell, a cell of another row, Select begun or ended, the device
-    /// turned) gave the row the height of that width, taller or shorter than what it showed.
-    func logWidth(forRow width: CGFloat) -> CGFloat {
-        guard width > 0 else {
-            return 0
-        }
-        if bounds.width != width {
-            bounds.size.width = width
-        }
-        layoutIfNeeded()
-        return contentView.bounds.width
-    }
-
     override func systemLayoutSizeFitting(_ targetSize: CGSize,
                                           withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
                                           verticalFittingPriority: UILayoutPriority) -> CGSize {
@@ -1418,5 +1403,23 @@ extension UITableView {
         else {
             UIView.performWithoutAnimation(measure)
         }
+    }
+}
+
+extension UITableViewCell {
+    /// The width of the log in a row `width` wide: what the table's editing and the safe area leave the content view.
+    /// UIKit gives the content view its width as it lays the cell out, so the cell is laid out in `width` first: a content
+    /// view still as wide as another width left it (a new cell, a cell of another row, Select begun or ended, the device
+    /// turned) gave the row the height of that width, taller or shorter than what it showed. The rows of bubbles and the
+    /// system lines of a group are measured so (AirSystemLineCell).
+    func logWidth(forRow width: CGFloat) -> CGFloat {
+        guard width > 0 else {
+            return 0
+        }
+        if bounds.width != width {
+            bounds.size.width = width
+        }
+        layoutIfNeeded()
+        return contentView.bounds.width
     }
 }

@@ -360,9 +360,10 @@ final class AirSystemLineCell: UITableViewCell {
     override func systemLayoutSizeFitting(_ targetSize: CGSize,
                                           withHorizontalFittingPriority horizontalFittingPriority: UILayoutPriority,
                                           verticalFittingPriority: UILayoutPriority) -> CGSize {
-        // What the table's editing takes of the row's width is the content view's no longer.
-        let chrome = bounds.width > 0 ? max(0, bounds.width - contentView.bounds.width) : 0
-        let plate = lineView.plateSize(widest: AirServicePlate.widest(logWidth: max(0, targetSize.width - chrome)))
+        // KHANDAQ (22.12.2026, found on the screen of a new group): in the width the content view gets in a row this wide,
+        // as the row of a bubble is measured (logWidth(forRow:)). Measured in the width the content view had last, the
+        // newest line of a group, in two lines, had the height of one, and the field cut its plate.
+        let plate = lineView.plateSize(widest: AirServicePlate.widest(logWidth: logWidth(forRow: targetSize.width)))
         return CGSize(width: targetSize.width, height: insets.top + plate.height + insets.bottom)
     }
 

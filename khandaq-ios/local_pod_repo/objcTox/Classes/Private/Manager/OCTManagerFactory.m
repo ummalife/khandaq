@@ -89,6 +89,12 @@ static NSString *const kKQRestoreSettingsPrimaryKey = @"kSettingsStorageObjectPr
         realmEncryptionKey = [self realmEncryptionKeyWithConfiguration:configuration
                                                               password:encryptPassword
                                                                  error:&decryptRealmError];
+
+        // KHANDAQ (task 48): a file grown large is compacted here, before the main thread opens it.
+        if (realmEncryptionKey) {
+            [OCTRealmManager compactDatabaseIfNeededAtURL:[NSURL fileURLWithPath:configuration.fileStorage.pathForDatabase]
+                                            encryptionKey:realmEncryptionKey];
+        }
     });
 
 

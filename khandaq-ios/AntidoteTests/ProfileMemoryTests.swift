@@ -1,0 +1,1951 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+import MachO
+@testable import Antidote
+
+/**
+ Task 48: the system ended the app for its memory, at its limit for one app (3.3 GB on the phone), an hour or two after
+ each start, while it wrote gigabytes to its storage. A profile's Realm file is encrypted: every part of it the app reads
+ is decrypted into memory of the app's own and stays there while the file is open, so the memory follows the parts of
+ the file the app has read, and the parts a write puts its new data in. Realm Core 13.4.1 never gives them back on iOS:
+ its default target is read from /proc/meminfo, which iOS lacks, and comes out negative (file_mapper.cpp:174/177), then
+ divided by an unsigned page size (:435) it becomes a target no file reaches. A target of its own (REALM_PAGE_GOVERNOR_CFG
+ is read before main, :207/:219, so only the tests can give one) frees nothing either while the main thread's reader
+ lives (a pass needs every reader to have started after the last one, the reader is marked only where its transaction
+ starts, transaction.cpp:113, and refresh moves the same transaction on), which is as long as the file is open. The save
+ of the Tox profile, with every group's state in it, was written whole at each change of a contact's link and status.
+
+ Measured here, on profiles of the tests' own and the app's copies of objcTox and Realm (GroupTestBed.appClass): the
+ memory the system counts (phys_footprint), the bytes Realm keeps decrypted, the size of the file, the versions Realm
+ keeps, the write transactions (RealmWrites) and the saves of the Tox profile. The numbers are printed as "T48 ios"
+ lines. What changed with task 48, which the tests hold: a file grown large, half of it or more free, is compacted
+ before the main thread opens it, off it, when the file fits in three quarters of the memory the app may still take
+ (Realm 13 makes a file smaller itself only when more than two thirds of it is free, to one and a half times its data,
+ and on the storage at its next open); a text that comes into a group, live or from its history, no longer reads the
+ group's history to find a copy of it, and a lookup by time compares 1,000 rows at most; a contact's link, status, name
+ and status message ask for a save that waits up to 3 s for the others (once at most a window, at once when the app
+ leaves the screen); what toxcore gives again as it was writes nothing.
+ */
+final class ProfileMemoryTests: XCTestCase {
+    private let password = "profile-memory-test"
+    private var profiles: [T48Profile] = []
+    private var folders: [URL] = []
+    private var kept: [AnyObject] = []
+    private var writes: RealmWrites?
+    private var ownNode: AirNetworkState = .connecting
+    private var chatKeys: [String] = []
+
+    override func setUp() {
+        super.setUp()
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+        writes = RealmWrites()
+    }
+
+    override func tearDown() {
+        writes?.remove()
+        writes = nil
+        kept = []
+        for profile in profiles {
+            profile.close()
+            profile.remove()
+        }
+        profiles = []
+        for folder in folders {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        folders = []
+        for key in chatKeys {
+            UserDefaults.standard.removeObject(forKey: "KhandaqAnnouncedJoins:" + key)
+        }
+        chatKeys = []
+        AirSelfNetwork.update(ownNode)
+        super.tearDown()
+    }
+
+    // MARK: - What an encrypted profile keeps in memory
+
+    /**
+     The history of a chat, 48,000 texts of 2 KB, read whole: Realm keeps the parts of the file it decrypted while the
+     file is open, and gives them back when it closes. With REALM_PAGE_GOVERNOR_CFG (a file "target <bytes>") Realm's
+     reclaimer has a target on iOS too; what it gives back in 8 s is printed: with the main thread's reader alive, after
+     that reader moved on to a newer version, and after it ended.
+     */
+    func testAnEncryptedProfileKeepsWhatItReadDecryptedWhileItIsOpen() throws {
+        let profile = try makeProfile("decrypted")
+        try profile.open()
+        let chatId = "t48-history"
+        try profile.addTexts(48_000, size: 2048, chatId: chatId)
+        profile.close()
+        let closed = countedDecryptedBytes("written and closed")
+
+        try profile.open()
+        let opened = countedDecryptedBytes("opened")
+        let footprintOpened = T48Probe.footprint()
+        let started = CACurrentMediaTime()
+        let read = try profile.readTexts(chatId: chatId)
+        let readSeconds = CACurrentMediaTime() - started
+        XCTAssertEqual(read.count, 48_000)
+        let afterRead = countedDecryptedBytes("read")
+        let footprintRead = T48Probe.footprint()
+        settle(8)
+        let later = T48Probe.decryptedBytes()
+        let footprintLater = T48Probe.footprint()
+        // The reader of the main thread moved on to a newer version of the file (a write of its own, and a refresh), as
+        // the app's moves on at each of its writes: the same transaction of Realm, advanced, not a new one.
+        if let realm = profile.realmManager?.realm {
+            realm.beginWriteTransaction()
+            try realm.commitWriteTransaction()
+            realm.refresh()
+        }
+        settle(8)
+        let advanced = T48Probe.decryptedBytes()
+        // The reader of the main thread ended (-[RLMRealm invalidate]), the file still open: what the reclaimer gives
+        // back then, with no reader of the file left.
+        profile.realmManager?.realm.invalidate()
+        settle(8)
+        let invalidated = T48Probe.decryptedBytes()
+        let footprintInvalidated = T48Probe.footprint()
+        profile.close()
+        let afterClose = countedDecryptedBytes("closed")
+        let footprintClosed = T48Probe.footprint()
+
+        let governor = ProcessInfo.processInfo.environment["REALM_PAGE_GOVERNOR_CFG"] ?? "none"
+        report("decrypted", ["governor=\(governor)",
+                             "file=\(mb(T48Probe.fileSize(profile.fileURL)))",
+                             "texts=\(mb(UInt64(read.bytes)))",
+                             "read_s=\(String(format: "%.2f", readSeconds))",
+                             "decrypted_closed=\(mb(closed))",
+                             "decrypted_opened=\(mb(opened))",
+                             "decrypted_read=\(mb(afterRead))",
+                             "decrypted_after8s=\(mb(later))",
+                             "decrypted_advanced8s=\(mb(advanced))",
+                             "decrypted_reader_ended8s=\(mb(invalidated))",
+                             "decrypted_closed_again=\(mb(afterClose))",
+                             "footprint_opened=\(mb(footprintOpened))",
+                             "footprint_read=\(mb(footprintRead))",
+                             "footprint_after8s=\(mb(footprintLater))",
+                             "footprint_reader_ended8s=\(mb(footprintInvalidated))",
+                             "footprint_closed=\(mb(footprintClosed))"])
+
+        guard let readBytes = afterRead, let closedBytes = afterClose else {
+            print("T48 ios decrypted: Realm's count of decrypted pages is not reachable in this build")
+            return
+        }
+        // What was read stays decrypted while the file is open; it goes when the file closes.
+        XCTAssertGreaterThanOrEqual(readBytes, UInt64(read.bytes) / 2, "the history read was not decrypted into memory")
+        XCTAssertLessThan(closedBytes, readBytes / 10, "a closed file kept its decrypted pages")
+    }
+
+    // MARK: - Compaction
+
+    /// A profile's file of 150 MB with a tenth of it in use, compacted off the main thread: smaller, with its texts.
+    func testABloatedProfileIsCompactedAndKeepsItsTexts() throws {
+        let profile = try makeProfile("bloated")
+        try profile.open()
+        let chatId = "t48-bloated"
+        try profile.addTexts(64_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 10, chatId: chatId)
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        let run = compactOffTheMainThread(compact, profile)
+        let after = T48Probe.fileSize(profile.fileURL)
+        report("compaction", ["file=\(mb(before))->\(mb(after))",
+                              "s=\(String(format: "%.2f", run.seconds))",
+                              "peak_footprint=\(mb(run.peakFootprint))"])
+        XCTAssertTrue(run.compacted, "a file nine tenths free was not compacted")
+        XCTAssertLessThanOrEqual(after, before / 4, "the compacted file is not smaller")
+
+        try profile.open()
+        let texts = try profile.readTexts(chatId: chatId)
+        XCTAssertEqual(texts.count, 6_400, "the compacted file lost texts")
+        XCTAssertEqual(texts.first, "0 " + String(repeating: "x", count: 2048), "the compacted file changed a text")
+        profile.close()
+
+        // Compacted, it is left as it is.
+        XCTAssertFalse(compactOffTheMainThread(compact, profile).compacted, "a compacted file was compacted again")
+    }
+
+    /**
+     What a file mostly free costs in memory, before its compaction and after it: 64,000 texts of 2 KB, nine tenths of
+     them removed, the 6,400 left read whole as a history is read, then 3,000 texts that come in, each its own write,
+     while a reader holds the version of the file it began at, as the app's Realm of the main thread and the notifier's
+     transaction hold theirs. The texts left lie apart over the whole file, and Realm decrypts a whole page of it for
+     each; compacted, they lie together. The file as its texts were removed is copied: one copy is used as it is, the
+     other compacted first, as a start compacts it, and then used the same way. Realm 13 makes a file more than two
+     thirds free smaller itself once its writes have moved all the data below one and a half times its size and no
+     reader holds the places it left: the file used first may be there by its first write with no reader behind, the
+     compaction's own open, and the compaction is then not asked about it. The size of the file and of its data (a
+     compacted copy) are taken before the compaction decides: a file no more than four times its data is not what this
+     test is about, and it is skipped with its numbers; a larger one has to be compacted by the compaction, to a
+     quarter of its size at most.
+     */
+    func testABloatedProfileReadAndWrittenBeforeAndAfterItsCompaction() throws {
+        let profile = try makeProfile("bloated-use")
+        try profile.open()
+        let chatId = "t48-bloated-use"
+        try profile.addTexts(64_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 10, chatId: chatId)
+        let data = try profile.compactedCopySize()
+        profile.close()
+        let copy = try makeCopy(of: profile, "bloated-use-compacted")
+        settle(1.5)
+
+        let bloated = try useOnce(profile, chatId: chatId, step: "bloated")
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        let sizeBefore = T48Probe.fileSize(copy.fileURL)
+        report("bloated before its compaction", ["file=\(mb(sizeBefore))", "data=\(mb(data))"])
+        guard sizeBefore > 4 * data else {
+            throw XCTSkip("the file came out of the removal no more than four times its data: \(mb(sizeBefore)) for "
+                + "\(mb(data))")
+        }
+        let compaction = compactOffTheMainThread(compact, copy)
+        let sizeAfter = T48Probe.fileSize(copy.fileURL)
+        report("bloated compaction", ["compacted=\(compaction.compacted)", "file=\(mb(sizeBefore))->\(mb(sizeAfter))",
+                                      "s=\(String(format: "%.2f", compaction.seconds))",
+                                      "peak_footprint=\(mb(compaction.peakFootprint))"])
+        XCTAssertTrue(compaction.compacted, "a file of \(mb(sizeBefore)) with \(mb(data)) of data was not compacted")
+        XCTAssertLessThanOrEqual(sizeAfter * 4, sizeBefore, "the compaction left more than a quarter of the file")
+        settle(1.5)
+        let compacted = try useOnce(copy, chatId: chatId, step: "compacted")
+
+        XCTAssertEqual(compacted.texts, bloated.texts, "the compacted file lost texts")
+        guard let bloatedRead = bloated.decryptedRead, let compactedRead = compacted.decryptedRead else {
+            print("T48 ios bloated use: Realm's count of decrypted pages is not reachable in this build")
+            return
+        }
+        XCTAssertLessThanOrEqual(compactedRead * 4, bloatedRead * 3,
+                                 "the history of the compacted file decrypted about as much as before")
+    }
+
+    /// Opens the profile, reads its history whole, takes 3,000 texts that come in, each its own write, while a reader
+    /// (a frozen Realm) holds the version it began at, and closes it: the bytes decrypted, the memory, the file, its
+    /// data (the size of a compacted copy) and the texts.
+    private func useOnce(_ profile: T48Profile, chatId: String,
+                         step: String) throws -> (decryptedRead: UInt64?, data: UInt64, texts: Int) {
+        var opened: UInt64?
+        var afterRead: UInt64?
+        var afterWrites: UInt64?
+        var footprintOpened: UInt64 = 0
+        var footprintRead: UInt64 = 0
+        var footprintWrites: UInt64 = 0
+        var read = (count: 0, bytes: 0, first: String?.none)
+        var writeSeconds = 0.0
+        var fileWritten: UInt64 = 0
+        var data: UInt64 = 0
+        var total = 0
+        // The pool lets go of every object of the profile before it closes, so that its file closes with it.
+        try autoreleasepool {
+            let realm: RLMRealm = try profile.open().realm
+            opened = countedDecryptedBytes("\(step), opened")
+            footprintOpened = T48Probe.footprint()
+            read = try profile.readTexts(chatId: chatId)
+            afterRead = countedDecryptedBytes("\(step), read", verdict: true)
+            footprintRead = T48Probe.footprint()
+            let started = CACurrentMediaTime()
+            // The reader lets go of its version as this pool ends, after the last write.
+            try autoreleasepool {
+                let reader = realm.freeze()
+                try withExtendedLifetime(reader) {
+                    try profile.addTextsOneByOne(3_000, size: 300, chatId: chatId)
+                }
+            }
+            writeSeconds = CACurrentMediaTime() - started
+            fileWritten = T48Probe.fileSize(profile.fileURL)
+            afterWrites = countedDecryptedBytes("\(step), written")
+            footprintWrites = T48Probe.footprint()
+            total = try profile.countTexts(chatId: chatId)
+            data = try profile.compactedCopySize()
+        }
+        profile.close()
+        let closed = countedDecryptedBytes("\(step), closed")
+        report("bloated use", [step,
+                               "decrypted_closed=\(mb(closed))",
+                               "file_written=\(mb(fileWritten))",
+                               "file=\(mb(T48Probe.fileSize(profile.fileURL)))",
+                               "data=\(mb(data))",
+                               "texts_read=\(read.count)",
+                               "text_bytes=\(mb(UInt64(read.bytes)))",
+                               "decrypted_opened=\(mb(opened))",
+                               "decrypted_read=\(mb(afterRead))",
+                               "decrypted_after_3000_writes=\(mb(afterWrites))",
+                               "footprint_opened=\(mb(footprintOpened))",
+                               "footprint_read=\(mb(footprintRead))",
+                               "footprint_after_writes=\(mb(footprintWrites))",
+                               "writes_s=\(String(format: "%.2f", writeSeconds))"])
+        return (afterRead, data, total)
+    }
+
+    /// A profile mostly in use is left as it is, and so is one of a schema the open migrates.
+    func testAProfileInUseIsLeftAsItIs() throws {
+        let profile = try makeProfile("in-use")
+        try profile.open()
+        try profile.addTexts(40_000, size: 2048, chatId: "t48-in-use")
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        let run = compactOffTheMainThread(compact, profile)
+        report("compaction in use", ["file=\(mb(before))->\(mb(T48Probe.fileSize(profile.fileURL)))",
+                                     "s=\(String(format: "%.2f", run.seconds))"])
+        XCTAssertFalse(run.compacted, "a file in use was compacted")
+        XCTAssertGreaterThanOrEqual(T48Probe.fileSize(profile.fileURL), before / 2)
+    }
+
+    /**
+     A file more than half free and no more than two thirds: Realm 13 never makes it smaller itself, through any writes
+     and opens, as it moves the data of a file toward its start only when more than two thirds of it is free; the
+     compaction does, to about its data.
+     */
+    func testAProfileLessThanTwoThirdsFreeIsMadeSmallerOnlyByTheCompaction() throws {
+        let profile = try makeProfile("two-thirds")
+        try profile.open()
+        let chatId = "t48-two-thirds"
+        try profile.addTexts(64_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 40, chatId: chatId)
+        let data = try profile.compactedCopySize()
+        let removed = T48Probe.fileSize(profile.fileURL)
+        guard removed > 2 * data, removed <= 3 * data else {
+            throw XCTSkip("the file is not between half and two thirds free: \(mb(removed)) for \(mb(data))")
+        }
+        // All Realm does itself: 300 writes with no reader behind, then an open that opens the file first.
+        try profile.addTextsOneByOne(300, size: 300, chatId: chatId)
+        profile.close()
+        try profile.open()
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        let run = compactOffTheMainThread(compact, profile)
+        let after = T48Probe.fileSize(profile.fileURL)
+        report("two thirds free", ["file=\(mb(removed))", "data=\(mb(data))", "after_writes_and_an_open=\(mb(before))",
+                                   "compacted=\(run.compacted)", "file=\(mb(before))->\(mb(after))",
+                                   "s=\(String(format: "%.2f", run.seconds))",
+                                   "peak_footprint=\(mb(run.peakFootprint))"])
+        XCTAssertGreaterThanOrEqual(before, removed, "Realm made a file no more than two thirds free smaller itself")
+        XCTAssertTrue(run.compacted, "a file more than half free was not compacted")
+        XCTAssertLessThanOrEqual(after * 2, before, "the compaction left more than half of the file")
+
+        try profile.open()
+        XCTAssertEqual(try profile.countTexts(chatId: chatId), 25_900, "the compacted file lost texts")
+        profile.close()
+    }
+
+    /**
+     A compaction the app did not live through (the system or the person ended it during one) leaves its mark beside the
+     file, the number of them: after one the file is compacted again and the mark goes; after two it is left as it is, so
+     a start that is ended in its compaction every time still comes up.
+     */
+    func testACompactionTheAppDidNotLiveThroughIsTriedOnceMore() throws {
+        let profile = try makeProfile("unfinished")
+        try profile.open()
+        let chatId = "t48-unfinished"
+        try profile.addTexts(40_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 5, chatId: chatId)
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        let mark = URL(fileURLWithPath: profile.fileURL.path + ".compacting")
+
+        try "2".write(to: mark, atomically: true, encoding: .utf8)
+        XCTAssertFalse(compactOffTheMainThread(compact, profile).compacted, "a file two compactions of which ended the app was compacted")
+        XCTAssertEqual(T48Probe.fileSize(profile.fileURL), before, "a file two compactions of which ended the app changed")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: mark.path), "the mark of two compactions that did not end went")
+
+        try "1".write(to: mark, atomically: true, encoding: .utf8)
+        XCTAssertTrue(compactOffTheMainThread(compact, profile).compacted, "a file one compaction of which ended the app was not compacted")
+        XCTAssertLessThan(T48Probe.fileSize(profile.fileURL), before / 2)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: mark.path), "the mark stayed after a compaction that ended")
+    }
+
+    /**
+     The app ended after a compacted file took the place of the profile's and before Realm made it whole
+     (realm-core#6807: a file no open reads then, which the open moves aside with the whole history). The file as it
+     was, kept beside it, is put back at the next start, with its texts, and compacted again.
+     */
+    func testTheFileOfACompactionThatDidNotEndIsPutBack() throws {
+        let profile = try makeProfile("put-back")
+        try profile.open()
+        let chatId = "t48-put-back"
+        try profile.addTexts(40_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 5, chatId: chatId)
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+
+        // What such an end leaves: the file as it was beside the profile's, a file no open reads in its place, the mark.
+        let original = profile.fileURL.path + ".precompact"
+        XCTAssertEqual(link(profile.fileURL.path, original), 0, "the file as it was was not kept beside it")
+        let broken = profile.folder.appendingPathComponent("broken")
+        try Data(repeating: 0x5A, count: 8192).write(to: broken)
+        XCTAssertEqual(rename(broken.path, profile.fileURL.path), 0, "nothing took the place of the profile's file")
+        try "1".write(to: URL(fileURLWithPath: profile.fileURL.path + ".compacting"), atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(compactOffTheMainThread(compact, profile).compacted, "the file put back was not compacted")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: original), "the file as it was stayed beside the profile's")
+        XCTAssertLessThan(T48Probe.fileSize(profile.fileURL), before / 2, "the file put back was not compacted")
+        try profile.open()
+        XCTAssertEqual(try profile.countTexts(chatId: chatId), 2_000, "the profile put back lost texts")
+        profile.close()
+    }
+
+    /**
+     The start of a profile (OCTManagerFactory, through ToxFactory as the app starts one) compacts its file before the
+     main thread opens it: the file of 150 MB, a tenth of it in use, is smaller when the manager comes, with its texts.
+     */
+    func testTheStartOfABloatedProfileCompactsItsFile() throws {
+        let configuration = try makeConfiguration("start")
+        let key = randomKey()
+        let sealed = try OCTToxEncryptSave.encryptData(key, withPassphrase: password)
+        try sealed.write(to: URL(fileURLWithPath: configuration.fileStorage.pathForDatabaseEncryptionKey))
+        let profile = try T48Profile(fileURL: URL(fileURLWithPath: configuration.fileStorage.pathForDatabase), key: key)
+        profiles.append(profile)
+        try profile.open()
+        let chatId = "t48-start"
+        try profile.addTexts(64_000, size: 2048, chatId: chatId)
+        try profile.deleteTexts(keepingPercent: 10, chatId: chatId)
+        profile.close()
+        let before = T48Probe.fileSize(profile.fileURL)
+
+        let started = CACurrentMediaTime()
+        var manager: OCTManager? = try startManager(configuration)
+        let seconds = CACurrentMediaTime() - started
+        let after = T48Probe.fileSize(profile.fileURL)
+        report("start", ["file=\(mb(before))->\(mb(after))", "start_s=\(String(format: "%.2f", seconds))"])
+        XCTAssertLessThanOrEqual(after, before / 4, "the start of the profile left its file as it was")
+
+        let realmManager = unsafeBitCast(try XCTUnwrap((manager as? NSObject)?.value(forKey: "realmManager")) as AnyObject,
+                                         to: OCTRealmManager.self)
+        let messages = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+            .objects(in: realmManager.realm, with: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
+        XCTAssertEqual(messages.count, 6_400, "the profile lost texts at its start")
+        manager = nil
+        settle(0.5)
+    }
+
+    /**
+     How long compacting a large profile takes, and the memory it takes, off the main thread. KQ_T48_COMPACT lists the
+     files to make: "<MB>:<percent kept>[:<bytes of a text>[:spread]]", for example "1024:10,3072:10,256:25:1024:spread";
+     without it the test is skipped. Texts of 16 KB unless said; the texts kept are the first of each hundred, or with
+     "spread" one in every 100 / percent, each apart from the next.
+     */
+    func testHowLongALargeProfileTakesToCompact() throws {
+        guard let spec = ProcessInfo.processInfo.environment["KQ_T48_COMPACT"], !spec.isEmpty else {
+            throw XCTSkip("KQ_T48_COMPACT lists no file to compact")
+        }
+        guard let compact = T48Probe.compaction() else {
+            XCTFail("objcTox compacts no profile (+[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:])")
+            return
+        }
+        for item in spec.split(separator: ",") {
+            let fields = item.split(separator: ":").map { $0.trimmingCharacters(in: .whitespaces) }
+            let numbers = fields.prefix(3).compactMap { Int($0) }
+            let spread = fields.count == 4 && fields[3] == "spread"
+            guard numbers.count == min(fields.count, 3), numbers.count >= 2, fields.count <= 3 || spread,
+                  numbers[0] > 0, numbers[1] > 0, numbers[1] <= 100, numbers.count < 3 || numbers[2] >= 64 else {
+                XCTFail("KQ_T48_COMPACT: \(item) is not <MB>:<percent kept>[:<bytes of a text>[:spread]]")
+                continue
+            }
+            let parts = [numbers[0], numbers[1]]
+            let textBytes = numbers.count == 3 ? numbers[2] : 16 * 1024
+            let profile = try makeProfile("large-\(parts[0])-\(parts[1])")
+            try profile.open()
+            let chatId = "t48-large"
+            let made = CACurrentMediaTime()
+            try profile.addTexts(parts[0] * 1_048_576 / textBytes, size: textBytes, chatId: chatId)
+            try profile.deleteTexts(keepingPercent: parts[1], chatId: chatId, spread: spread)
+            profile.close()
+            let makeSeconds = CACurrentMediaTime() - made
+            settle(1.5)
+            let before = T48Probe.fileSize(profile.fileURL)
+            let footprintBefore = T48Probe.footprint()
+            // The load of the machine around the run, and when it ran (Unix time), to be read with what ran beside it.
+            let startedAt = Int(Date().timeIntervalSince1970)
+            let loadBefore = loadAverage()
+            let run = compactOffTheMainThread(compact, profile)
+            let after = T48Probe.fileSize(profile.fileURL)
+            report("large compaction", ["mb=\(parts[0])",
+                                        "kept_percent=\(parts[1])",
+                                        "text_bytes=\(textBytes)",
+                                        "spread=\(spread)",
+                                        "file=\(mb(before))->\(mb(after))",
+                                        "compacted=\(run.compacted)",
+                                        "s=\(String(format: "%.2f", run.seconds))",
+                                        "footprint_before=\(mb(footprintBefore))",
+                                        "peak_footprint=\(mb(run.peakFootprint))",
+                                        "make_s=\(String(format: "%.1f", makeSeconds))",
+                                        "available=\(mb(T48Probe.availableMemory()))",
+                                        "at=\(startedAt)",
+                                        "load1=\(loadBefore)->\(loadAverage())"])
+            if parts[1] <= 40 {
+                XCTAssertTrue(run.compacted, "a file \(100 - parts[1])% free was not compacted")
+                XCTAssertLessThan(after, before, "the compacted file is not smaller")
+            }
+            profile.remove()
+            profiles.removeAll { $0 === profile }
+        }
+    }
+
+    // MARK: - The save of the Tox profile
+
+    /**
+     A contact whose link comes and goes 40 times, with their status again each time, as toxcore tells it: the whole Tox
+     profile was saved at each of them (60 saves). It is saved once, at the end of its window of 3 s, and what is on
+     disk is what toxcore holds.
+     */
+    func testTheLinkOfAContactThatComesAndGoesSavesTheProfileOnceAWindow() throws {
+        let world = try startWorld("flaps")
+        let saves = try XCTUnwrap(ToxSaves(of: world.tox), "the saves of the profile cannot be counted")
+        defer {
+            saves.remove()
+        }
+        let friendNumber = world.tox.addFriendWithNoRequest(withPublicKey: contactKey(1), error: nil)
+        XCTAssertNotEqual(friendNumber, kOCTToxFriendNumberFailure, "toxcore took no contact")
+
+        for _ in 0..<20 {
+            world.friends.friendConnectionChanged(tox: world.tox, status: .TCP, friendNumber: friendNumber)
+            world.friends.friendStatusChanged(tox: world.tox, status: OCTToxUserStatus.none, friendNumber: friendNumber)
+            world.friends.friendConnectionChanged(tox: world.tox, status: OCTToxConnectionStatus.none, friendNumber: friendNumber)
+        }
+        let atOnce = saves.count
+        settle(3.6)
+        let afterWindow = saves.count
+        report("save flaps", ["callbacks=60", "saves_at_once=\(atOnce)", "saves_after_window=\(afterWindow)"])
+        XCTAssertEqual(atOnce, 0, "a contact's link and status saved the whole profile at once")
+        XCTAssertEqual(afterWindow, 1, "the window of the saves wrote the profile \(afterWindow) times")
+        saves.remove()
+        XCTAssertEqual(try savedOnDisk(world), world.tox.save(), "the profile on disk is not what toxcore holds")
+    }
+
+    /// What waits for its window is saved at once as the app leaves the screen or goes to the background.
+    func testWhatWaitsIsSavedAsTheAppLeavesTheScreen() throws {
+        let world = try startWorld("leaving")
+        let friendNumber = world.tox.addFriendWithNoRequest(withPublicKey: contactKey(2), error: nil)
+        XCTAssertNotEqual(friendNumber, kOCTToxFriendNumberFailure, "toxcore took no contact")
+        for name in [Notification.Name.UIApplicationWillResignActive, Notification.Name.UIApplicationDidEnterBackground] {
+            let saves = try XCTUnwrap(ToxSaves(of: world.tox), "the saves of the profile cannot be counted")
+            world.friends.friendConnectionChanged(tox: world.tox, status: .UDP, friendNumber: friendNumber)
+            world.friends.friendConnectionChanged(tox: world.tox, status: OCTToxConnectionStatus.none, friendNumber: friendNumber)
+            let atOnce = saves.count
+            NotificationCenter.default.post(name: name, object: nil)
+            let leaving = saves.count
+            NotificationCenter.default.post(name: .UIApplicationWillEnterForeground, object: nil)
+            NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
+            settle(3.6)
+            let afterWindow = saves.count
+            saves.remove()
+            report("save leaving", [name.rawValue, "saves_at_once=\(atOnce)", "leaving=\(leaving)", "after_window=\(afterWindow)"])
+            XCTAssertEqual(atOnce, 0, "a contact's link saved the whole profile at once")
+            XCTAssertEqual(leaving, 1, "\(name.rawValue) did not save what waited")
+            XCTAssertEqual(afterWindow, 1, "the window saved again what \(name.rawValue) saved")
+            XCTAssertEqual(try savedOnDisk(world), world.tox.save(), "the profile on disk is not what toxcore holds")
+        }
+    }
+
+    /// A save made at once (a change of our own) takes what waits: its window writes nothing more.
+    func testASaveAtOnceTakesWhatWaits() throws {
+        let world = try startWorld("at-once")
+        let saves = try XCTUnwrap(ToxSaves(of: world.tox), "the saves of the profile cannot be counted")
+        defer {
+            saves.remove()
+        }
+        let friendNumber = world.tox.addFriendWithNoRequest(withPublicKey: contactKey(3), error: nil)
+        XCTAssertNotEqual(friendNumber, kOCTToxFriendNumberFailure, "toxcore took no contact")
+        world.friends.friendConnectionChanged(tox: world.tox, status: .TCP, friendNumber: friendNumber)
+        let atOnce = saves.count
+        try world.manager.user.setUserName("Profile memory")
+        let own = saves.count
+        settle(3.6)
+        let afterWindow = saves.count
+        report("save at once", ["saves_at_once=\(atOnce)", "own=\(own)", "after_window=\(afterWindow)"])
+        XCTAssertEqual(atOnce, 0, "a contact's link saved the whole profile at once")
+        XCTAssertEqual(own, 1, "a change of our own was not saved at once")
+        XCTAssertEqual(afterWindow, 1, "the window saved again what a save at once took")
+    }
+
+    // MARK: - What toxcore gives again as it was
+
+    /// A member known with its name, role and key, as toxcore gives it again, writes nothing; a new name is written.
+    func testAMemberAsItWasWritesNothing() throws {
+        let writes = try XCTUnwrap(self.writes, "the writes of the profile cannot be counted")
+        let bed = try GroupTestBed(peerName: "AZ iOS")
+        kept.append(bed)
+        folders.append(bed.directory)
+        let chat = bed.chat
+        let key = String(repeating: "7a", count: 32)
+        let peers = try T48Peers(bed.realmManager)
+        peers.upsert(chat: chat, peerId: 4, name: "Bilal", role: .user, key: key)
+
+        writes.count = 0
+        for _ in 0..<10 {
+            peers.upsert(chat: chat, peerId: 4, name: "Bilal", role: .user, key: key)
+            peers.upsert(chat: chat, peerId: 4, name: "", role: .user, key: nil)
+        }
+        let quiet = writes.count
+        peers.upsert(chat: chat, peerId: 4, name: "Bilal K.", role: .user, key: key)
+        let renamed = writes.count - quiet
+        peers.upsert(chat: chat, peerId: 4, name: "Bilal K.", role: .moderator, key: key)
+        let promoted = writes.count - quiet - renamed
+        report("quiet member", ["writes_as_it_was=\(quiet)", "renamed=\(renamed)", "promoted=\(promoted)"])
+        XCTAssertEqual(quiet, 0, "a member as it was wrote the profile \(quiet) times")
+        XCTAssertEqual(renamed, 1)
+        XCTAssertEqual(promoted, 1)
+        let row = try XCTUnwrap(bed.realmManager.groupPeer(for: chat, peerId: 4))
+        XCTAssertEqual(row.peerName, "Bilal K.")
+        XCTAssertEqual(row.peerRole, Int32(OCTToxGroupRole.moderator.rawValue))
+        XCTAssertEqual(row.peerPublicKeyHex, key)
+    }
+
+    /// A contact's status, status message, name and typing as they were write nothing; a change is written.
+    func testAContactAsItWasWritesNothing() throws {
+        let writes = try XCTUnwrap(self.writes, "the writes of the profile cannot be counted")
+        let profile = try makeProfile("quiet-contact")
+        let realmManager = try profile.open()
+        let tox = T48ContactsTox(real: try GroupTestBed.makeTox(savedData: nil))
+        let source = T48Source(tox: tox, realTox: nil, realmManager: realmManager, saveURL: nil)
+        let friends = try makeFriends(source)
+        try addContact(1, to: realmManager, tox: tox)
+
+        writes.count = 0
+        for _ in 0..<10 {
+            friends.friendStatusChanged(tox: tox, status: OCTToxUserStatus.none, friendNumber: 1)
+            friends.friendStatusMessageChanged(tox: tox, statusMessage: "Here", friendNumber: 1)
+            friends.friendNameChanged(tox: tox, name: "Contact 1", friendNumber: 1)
+            friends.friendTypingChanged(tox: tox, isTyping: false, friendNumber: 1)
+        }
+        let quiet = writes.count
+        friends.friendStatusChanged(tox: tox, status: .away, friendNumber: 1)
+        friends.friendStatusMessageChanged(tox: tox, statusMessage: "Away", friendNumber: 1)
+        friends.friendNameChanged(tox: tox, name: "Contact One", friendNumber: 1)
+        friends.friendTypingChanged(tox: tox, isTyping: true, friendNumber: 1)
+        let changed = writes.count - quiet
+        report("quiet contact", ["writes_as_it_was=\(quiet)", "changes=\(changed)"])
+        XCTAssertEqual(quiet, 0, "a contact as it was wrote the profile \(quiet) times")
+        XCTAssertEqual(changed, 4, "a change of a contact was not written")
+        let row = try XCTUnwrap(realmManager.friend(publicKey: contactKey(1)))
+        XCTAssertEqual(row.status, .away)
+        XCTAssertEqual(row.statusMessage, "Away")
+        XCTAssertEqual(row.name, "Contact One")
+        XCTAssertEqual(row.nickname, "Contact One", "the nickname that followed the name stopped following it")
+        XCTAssertTrue(row.isTyping)
+    }
+
+    /// A nickname the person chose stays when the contact's name comes again or changes.
+    func testANicknameOfOurOwnStaysAsTheNameComesAgain() throws {
+        let profile = try makeProfile("nickname")
+        let realmManager = try profile.open()
+        let tox = T48ContactsTox(real: try GroupTestBed.makeTox(savedData: nil))
+        let source = T48Source(tox: tox, realTox: nil, realmManager: realmManager, saveURL: nil)
+        let friends = try makeFriends(source)
+        try addContact(1, to: realmManager, tox: tox, nickname: "Brother")
+        friends.friendNameChanged(tox: tox, name: "Contact 1", friendNumber: 1)
+        friends.friendNameChanged(tox: tox, name: "Contact 1 new", friendNumber: 1)
+        let row = try XCTUnwrap(realmManager.friend(publicKey: contactKey(1)))
+        XCTAssertEqual(row.name, "Contact 1 new")
+        XCTAssertEqual(row.nickname, "Brother")
+    }
+
+    // MARK: - A busy hour
+
+    /**
+     An hour of a busy profile, sped up: a history of 60,000 texts of 2 KB in a group of 40; 30 rounds, each with 20
+     contacts whose link goes and comes back (toxcore giving their name, status message, status and typing again), five
+     members who leave and five who come back with their names, ten texts that come in, the last 200 texts read as the
+     group's screen opens; a search through the whole history at round 20. Counted: the writes and saves of the contacts,
+     the writes of the members' names as they were, and the file, versions, decrypted bytes and memory over the rounds.
+     Before the search no round reads the history: what is read stays decrypted while the profile is open.
+     */
+    func testABusyHourOfAProfile() throws {
+        let writes = try XCTUnwrap(self.writes, "the writes of the profile cannot be counted")
+        let profile = try makeProfile("busy")
+        let realmManager = try profile.open()
+        let realTox = try GroupTestBed.makeTox(savedData: nil)
+        var error: NSError?
+        let group = realTox.groupNew(with: .private, groupName: "Busy group", peerName: "AZ iOS", error: &error)
+        if let error = error {
+            throw error
+        }
+        let chatIdHex = try realTox.groupChatIdHex(forGroupNumber: group).uppercased()
+        let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
+                                                                            groupName: "Busy group", privacyState: .private))
+        chatKeys.append(chat.uniqueIdentifier)
+        try profile.addTexts(60_000, size: 2048, chatId: chat.uniqueIdentifier)
+
+        func member(_ number: Int) -> MembersTox.Peer {
+            return MembersTox.Peer(peerId: UInt32(number), key: String(format: "%064lX", 0x4800 + number),
+                                   name: "Member \(number)", role: .user, online: true)
+        }
+        let members = MembersTox(real: realTox, selfKey: String(repeating: "5E", count: 32), peers: (1...39).map(member))
+        let tox = T48ContactsTox(real: members)
+        let saveURL = profile.folder.appendingPathComponent("profile.tox")
+        let contactsSource = T48Source(tox: tox, realTox: realTox, realmManager: realmManager, saveURL: saveURL)
+        let groupsSource = T48Source(tox: tox, realTox: realTox, realmManager: realmManager, saveURL: saveURL)
+        let friends = try makeFriends(contactsSource)
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(groupsSource, forKey: "dataSource")
+        kept += [members, tox, contactsSource, groupsSource, friends, groups, realTox]
+        let contacts = Array(1...20)
+        for number in contacts {
+            try addContact(number, to: realmManager, tox: tox)
+        }
+        (groups as AnyObject as! OCTSubmanagerGroups).refreshPeers(for: chat)
+        settle(1)
+        let decryptedAtStart = countedDecryptedBytes("busy hour, start", verdict: true)
+
+        writes.count = 0
+        let filesAtStart = T48Probe.fileSize(profile.fileURL)
+        let writtenAtStart = T48Probe.logicalWrites()
+        let footprintAtStart = T48Probe.footprint()
+        var contactWrites = 0
+        var nameWrites = 0
+        var flaps = 0
+        var names = 0
+        var maxVersions: UInt64 = 0
+        var decryptedBeforeSearch: UInt64?
+        let started = CACurrentMediaTime()
+        let rounds = 30
+        for round in 0..<rounds {
+            // 1. Contacts whose link goes and comes back.
+            var before = writes.count
+            for number in contacts {
+                let friendNumber = OCTToxFriendNumber(number)
+                tox.connections[friendNumber] = OCTToxConnectionStatus.none
+                friends.friendConnectionChanged(tox: tox, status: OCTToxConnectionStatus.none, friendNumber: friendNumber)
+                tox.connections[friendNumber] = .TCP
+                friends.friendConnectionChanged(tox: tox, status: .TCP, friendNumber: friendNumber)
+                friends.friendNameChanged(tox: tox, name: "Contact \(number)", friendNumber: friendNumber)
+                friends.friendStatusMessageChanged(tox: tox, statusMessage: "Here", friendNumber: friendNumber)
+                friends.friendStatusChanged(tox: tox, status: OCTToxUserStatus.none, friendNumber: friendNumber)
+                friends.friendTypingChanged(tox: tox, isTyping: false, friendNumber: friendNumber)
+                flaps += 1
+            }
+            contactWrites += writes.count - before
+
+            // 2. Five members leave and five come back.
+            for step in 0..<5 {
+                let number = 1 + (round * 5 + step) % 39
+                members.peers.removeAll { $0.peerId == UInt32(number) }
+                groups.tox(tox, groupPeerExitWithGroupNumber: group, peerId: UInt32(number), exitType: .timeout,
+                           name: "Member \(number)", partMessage: nil)
+            }
+            for step in 0..<5 {
+                let number = 1 + (round * 5 + step) % 39
+                members.peers.append(member(number))
+                groups.tox(tox, groupPeerJoinWithGroupNumber: group, peerId: UInt32(number))
+            }
+            settle(0.35)
+
+            // 3. Their names again, as toxcore gives them after a join.
+            before = writes.count
+            for step in 0..<5 {
+                let number = 1 + (round * 5 + step) % 39
+                groups.tox(tox, groupPeerNameUpdate: "Member \(number)", groupNumber: group, peerId: UInt32(number))
+                names += 1
+            }
+            nameWrites += writes.count - before
+
+            // 4. Ten texts come in.
+            for step in 0..<10 {
+                let number = 1 + (round * 7 + step) % 39
+                groups.tox(tox, groupMessage: "Round \(round) text \(step)", type: .normal, groupNumber: group,
+                           peerId: UInt32(number), messageId: UInt32(round * 10 + step + 1))
+            }
+
+            // 5. The group's screen opens: its last 200 texts; at round 20 a search through the whole history.
+            _ = try profile.readTexts(chatId: chat.uniqueIdentifier, newest: 200)
+            if round == 20 {
+                decryptedBeforeSearch = countedDecryptedBytes("busy hour, before the search", verdict: true)
+                _ = try profile.search("needle", chatId: chat.uniqueIdentifier)
+            }
+            settle(0.1)
+
+            let versions = T48Probe.versions(of: realmManager.realm) ?? 0
+            maxVersions = max(maxVersions, versions)
+            if round % 5 == 4 || round == rounds - 1 {
+                report("busy round", ["round=\(round + 1)",
+                                      "writes=\(writes.count)",
+                                      "file=\(mb(T48Probe.fileSize(profile.fileURL)))",
+                                      "versions=\(versions)",
+                                      "decrypted=\(mb(T48Probe.decryptedBytes()))",
+                                      "footprint=\(mb(T48Probe.footprint()))",
+                                      "saves_at_once=\(contactsSource.savesAtOnce + groupsSource.savesAtOnce)",
+                                      "saves_written=\(contactsSource.savesWritten + groupsSource.savesWritten)"])
+            }
+        }
+        let seconds = CACurrentMediaTime() - started
+        settle(3.6)
+
+        let written = T48Probe.logicalWrites().flatMap { end in writtenAtStart.map { end &- $0 } }
+        // The rows of the group a text that comes in now has its words compared with, by time (45 s) and by time and
+        // sender's name as the history's dedup asks (120 s).
+        let now = Date().timeIntervalSince1970
+        let windowRows45 = try windowRows(realmManager, chatId: chat.uniqueIdentifier, around: now, seconds: 45)
+        let windowRows120 = try windowRows(realmManager, chatId: chat.uniqueIdentifier, around: now, seconds: 120)
+        report("busy hour", ["rounds=\(rounds)",
+                             "s=\(String(format: "%.1f", seconds))",
+                             "writes=\(writes.count)",
+                             "contact_writes=\(contactWrites)",
+                             "flaps=\(flaps)",
+                             "name_writes=\(nameWrites)",
+                             "names=\(names)",
+                             "contact_saves_at_once=\(contactsSource.savesAtOnce)",
+                             "contact_saves_asked=\(contactsSource.savesAsked)",
+                             "contact_saves_written=\(contactsSource.savesWritten)",
+                             "save_bytes=\(contactsSource.bytesSaved + groupsSource.bytesSaved)",
+                             "group_saves_at_once=\(groupsSource.savesAtOnce)",
+                             "file=\(mb(filesAtStart))->\(mb(T48Probe.fileSize(profile.fileURL)))",
+                             "max_versions=\(maxVersions)",
+                             "decrypted=\(mb(decryptedAtStart))->\(mb(T48Probe.decryptedBytes()))",
+                             "decrypted_before_search=\(mb(decryptedBeforeSearch))",
+                             "footprint=\(mb(footprintAtStart))->\(mb(T48Probe.footprint()))",
+                             "logical_writes=\(mb(written))",
+                             "window_rows_45s=\(windowRows45)",
+                             "window_rows_120s=\(windowRows120)"])
+
+        XCTAssertEqual(contactsSource.savesAtOnce, 0, "contacts coming and going saved the whole profile at once")
+        XCTAssertLessThanOrEqual(contactsSource.savesWritten, Int(seconds / 3) + 2,
+                                 "contacts coming and going saved the profile more than once a window")
+        XCTAssertLessThanOrEqual(contactWrites, 2 * flaps, "a contact coming back wrote what toxcore gave again as it was")
+        XCTAssertEqual(nameWrites, 0, "the names of members as they were wrote the profile")
+        XCTAssertLessThanOrEqual(maxVersions, 50, "the profile keeps old versions")
+        if let start = decryptedAtStart, let beforeSearch = decryptedBeforeSearch {
+            XCTAssertLessThanOrEqual(beforeSearch > start ? beforeSearch - start : 0, 24 * 1_048_576,
+                                     "twenty rounds without a search read the group's history")
+        }
+    }
+
+    /**
+     Texts that come into a group read little of the group's history. To find a copy of a text near its time the profile
+     asked Realm for a row of the chat with its words, the words named before the window of time, and Realm checks the
+     conditions of a row in their order: it read the text of each row of the chat, and in an encrypted file each page
+     read stays decrypted while the profile is open, so the first text after a start decrypted the whole history. With
+     40,000 texts of 2 KB in a group (textsComingIn), three texts, a relayed copy and a record of the history grow the
+     decrypted bytes by at most 16 MB (a fifth of the texts kept), and the dedup stays as it was: the copy and the record
+     of a text kept here are copies, the record of another text is none, the same id with other words is a text of its
+     own.
+     */
+    func testATextThatComesInReadsLittleOfItsGroupsHistory() throws {
+        let seen = try textsComingIn(history: 40_000, name: "text-comes-in")
+        report("text comes in", seen.steps)
+
+        XCTAssertEqual(seen.stored, [1, 1, 1, 1], "a text that came in was not stored once, or a copy of one was stored")
+        XCTAssertFalse(seen.recordTaken, "a record of the history with words of its own was taken for a copy")
+        XCTAssertTrue(seen.copyTaken, "a record of the history of a text kept here was not taken for a copy")
+        guard let growth = seen.growth else {
+            print("T48 ios text comes in: Realm's count of decrypted pages is not reachable in this build")
+            return
+        }
+        XCTAssertLessThanOrEqual(growth, 16 * 1_048_576, "texts that came in read the group's history")
+    }
+
+    /**
+     The copies of a text are found as before: by their exact words, in their own chat, public or private as asked, by
+     id, by time and the sender's name, and by the author's key in any case. The words are now compared on the rows the
+     other conditions of the lookup leave, no longer by Realm; this holds both ways. Also reported: whether a row 20 s
+     after the time asked for is within a window of 45 s (the bounds go to the predicate as %f).
+     */
+    func testTheCopiesOfATextAreFoundAsBefore() throws {
+        let profile = try makeProfile("copies")
+        let realmManager = try profile.open()
+        let realm: RLMRealm = realmManager.realm
+        let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 7,
+                                                                            chatIdHex: String(repeating: "AB", count: 32),
+                                                                            groupName: "Copies", privacyState: .private))
+        let other: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 8,
+                                                                             chatIdHex: String(repeating: "CD", count: 32),
+                                                                             groupName: "Other", privacyState: .private))
+        chatKeys += [chat.uniqueIdentifier, other.uniqueIdentifier]
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        // Times the predicate's %f keeps as they are (multiples of 128 s).
+        let live = 1_766_400_000.0
+        let relayed = 1_766_272_000.0
+        let author = String(repeating: "AB12", count: 16)
+        let privateAuthor = String(repeating: "cd34", count: 16)
+        func add(_ words: String, in chat: OCTChat, id: Int32, at date: Double, name: String? = nil,
+                 senderKey: String? = nil, historySync: Bool = false, privateFrom: String? = nil) throws {
+            let text = textClass.init()
+            text.uniqueIdentifier = UUID().uuidString
+            text.text = words
+            text.messageId = OCTToxMessageId(id)
+            text.groupPeerName = name
+            text.groupSenderPubkey = senderKey
+            let message = messageClass.init()
+            message.uniqueIdentifier = UUID().uuidString
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = date
+            message.groupSyncDedupTimestamp = historySync ? 0 : date
+            message.groupHistorySync = historySync
+            message.groupPrivateMessage = privateFrom != nil
+            message.groupPrivatePeerPubkey = privateFrom
+            message.groupSenderPeerId = 3
+            message.messageText = text
+            realm.beginWriteTransaction()
+            realm.add(message)
+            try realm.commitWriteTransaction()
+        }
+        try add("Same words", in: chat, id: 77, at: live, name: "Member 1")
+        try add("Relayed words", in: chat, id: 88, at: relayed, senderKey: author, historySync: true)
+        try add("Twenty seconds after", in: chat, id: 66, at: relayed + 20, name: "Member 2")
+        try add("Private words", in: chat, id: 99, at: live - 128 * 1_000, privateFrom: privateAuthor)
+        try add("Cafe\u{301}", in: chat, id: 55, at: live - 128 * 2_000, name: "Member 1")
+        try add("Words of another chat", in: other, id: 44, at: live, name: "Member 1")
+
+        let manager = realmManager as AnyObject
+        func method<F>(_ name: String, as type: F.Type) throws -> (Selector, F) {
+            let selector = NSSelectorFromString(name)
+            let found = try XCTUnwrap(class_getInstanceMethod(object_getClass(manager), selector), "no -\(name)")
+            return (selector, unsafeBitCast(method_getImplementation(found), to: type))
+        }
+        typealias ByIdOfPeer = @convention(c) (AnyObject, Selector, OCTChat, UInt32, UInt32, NSString) -> Bool
+        typealias ById = @convention(c) (AnyObject, Selector, OCTChat, UInt32, NSString) -> Bool
+        typealias Private = @convention(c) (AnyObject, Selector, OCTChat, NSString, NSString) -> Bool
+        typealias Near = @convention(c) (AnyObject, Selector, OCTChat, NSString, Double, Double) -> Bool
+        typealias NearByName = @convention(c) (AnyObject, Selector, OCTChat, NSString, NSString?, Double, Double) -> Bool
+        typealias First = @convention(c) (AnyObject, Selector, NSPredicate, NSString, NSString?, NSString?) -> AnyObject?
+        let (byIdOfPeerSelector, byIdOfPeer) = try method("groupTextMessageExistsInChat:messageId:peerId:text:",
+                                                          as: ByIdOfPeer.self)
+        let (byIdSelector, byId) = try method("groupTextMessageExistsInChat:messageId:text:", as: ById.self)
+        let (privateSelector, privateText) = try method("groupPrivateTextMessageExistsInChat:authorPubkey:text:",
+                                                        as: Private.self)
+        let (nearSelector, near) = try method("groupTextMessageExistsInChat:text:nearDateInterval:windowSeconds:",
+                                              as: Near.self)
+        let (nearByNameSelector, nearByName) = try method(
+            "groupTextMessageExistsInChat:text:senderName:nearDateInterval:windowSeconds:", as: NearByName.self)
+
+        // By id and words, public rows of the chat only.
+        XCTAssertTrue(byId(manager, byIdSelector, chat, 77, "Same words"))
+        XCTAssertFalse(byId(manager, byIdSelector, chat, 77, "Same words "))
+        XCTAssertFalse(byId(manager, byIdSelector, chat, 77, "same words"))
+        XCTAssertFalse(byId(manager, byIdSelector, chat, 78, "Same words"))
+        XCTAssertFalse(byId(manager, byIdSelector, other, 77, "Same words"))
+        XCTAssertFalse(byId(manager, byIdSelector, chat, 99, "Private words"), "a private row counted as a public copy")
+        XCTAssertTrue(byId(manager, byIdSelector, chat, 55, "Cafe\u{301}" as NSString))
+        XCTAssertFalse(byId(manager, byIdSelector, chat, 55, "Caf\u{E9}" as NSString), "the words compared as equivalent")
+        XCTAssertTrue(byIdOfPeer(manager, byIdOfPeerSelector, chat, 77, 12, "Same words"))
+        XCTAssertFalse(byIdOfPeer(manager, byIdOfPeerSelector, chat, 77, 12, "Other words"))
+        // A private text of its author.
+        XCTAssertTrue(privateText(manager, privateSelector, chat, privateAuthor as NSString, "Private words"))
+        XCTAssertTrue(privateText(manager, privateSelector, chat, privateAuthor.uppercased() as NSString, "Private words"))
+        XCTAssertFalse(privateText(manager, privateSelector, chat, privateAuthor as NSString, "Same words"))
+        XCTAssertFalse(privateText(manager, privateSelector, chat, author.lowercased() as NSString, "Private words"))
+        // By words near a time, with or without the sender's name.
+        XCTAssertTrue(nearByName(manager, nearByNameSelector, chat, "Same words", "Member 1", live, 45))
+        XCTAssertFalse(nearByName(manager, nearByNameSelector, chat, "Same words", "Member 2", live, 45))
+        XCTAssertFalse(nearByName(manager, nearByNameSelector, chat, "Other words", "Member 1", live, 45))
+        XCTAssertFalse(nearByName(manager, nearByNameSelector, chat, "Same words", "Member 1", live + 128 * 1_000, 45))
+        XCTAssertFalse(nearByName(manager, nearByNameSelector, other, "Same words", "Member 1", live, 45))
+        XCTAssertTrue(nearByName(manager, nearByNameSelector, chat, "Same words", nil, live, 45))
+        XCTAssertTrue(near(manager, nearSelector, chat, "Same words", live, 3))
+        XCTAssertFalse(near(manager, nearSelector, chat, "Same word", live, 3))
+        XCTAssertFalse(near(manager, nearSelector, chat, "Private words", live - 128 * 1_000, 3), "a private row counted")
+        XCTAssertTrue(near(manager, nearSelector, chat, "Relayed words", relayed, 3))
+        // The first row of a predicate by its words and its author's key, as the proof of a relayed copy looks for it.
+        let (firstSelector, first) = try method("firstRowOfPredicate:withText:senderName:authorKeyHex:", as: First.self)
+        let relayedRows = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupHistorySync == YES", chat.uniqueIdentifier)
+        XCTAssertNotNil(first(manager, firstSelector, relayedRows, "Relayed words", nil, author.lowercased() as NSString))
+        XCTAssertNil(first(manager, firstSelector, relayedRows, "Relayed words", nil, privateAuthor as NSString))
+        XCTAssertNil(first(manager, firstSelector, relayedRows, "Same words", nil, nil))
+        let liveRows = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupHistorySync == NO", chat.uniqueIdentifier)
+        XCTAssertNil(first(manager, firstSelector, liveRows, "Same words", nil, author as NSString),
+                     "a row with no author's key matched one")
+
+        let window = nearByName(manager, nearByNameSelector, chat, "Twenty seconds after", "Member 2", relayed, 45)
+        report("copies", ["a_row_20s_after_within_45s=\(window)"])
+    }
+
+    /**
+     A lookup of a text's copy by time compares the words of 1,000 rows of its window at most, the nearest in time first
+     (kOCTTextLookupWindowRows in OCTRealmManager): with 1,500 texts within 100 s of the time asked for, as in a flood, a
+     copy at that time is found, and one 100 s from it, in the window but beyond its 1,000 nearest texts, is not; asked
+     for near its own time it is. Before the words of each row of a window were compared, however many it held.
+     */
+    func testAFloodHasItsThousandTextsNearestInTimeCompared() throws {
+        let profile = try makeProfile("flood")
+        let realmManager = try profile.open()
+        let realm: RLMRealm = realmManager.realm
+        let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: 9,
+                                                                            chatIdHex: String(repeating: "EF", count: 32),
+                                                                            groupName: "Flood", privacyState: .private))
+        chatKeys.append(chat.uniqueIdentifier)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        // A time the predicate's %f keeps as it is (a multiple of 128 s).
+        let time = 1_766_400_000.0
+        let flood = 1_500
+        func row(_ words: String, id: Int, at date: Double, name: String) -> OCTMessageAbstract {
+            let text = textClass.init()
+            text.uniqueIdentifier = UUID().uuidString
+            text.text = words
+            text.messageId = OCTToxMessageId(id)
+            text.groupPeerName = name
+            let message = messageClass.init()
+            message.uniqueIdentifier = UUID().uuidString
+            message.chatUniqueIdentifier = chat.uniqueIdentifier
+            message.dateInterval = date
+            message.groupSyncDedupTimestamp = date
+            message.messageText = text
+            return message
+        }
+        realm.beginWriteTransaction()
+        for index in 0..<flood {
+            realm.add(row("Flood \(index)", id: index + 1, at: time - 100 + 200 * Double(index) / Double(flood),
+                          name: "Member 3"))
+        }
+        realm.add(row("At the time", id: 20_001, at: time, name: "Member 1"))
+        realm.add(row("Far from the time", id: 20_002, at: time - 99.9, name: "Member 1"))
+        try realm.commitWriteTransaction()
+
+        let manager = realmManager as AnyObject
+        func method<F>(_ name: String, as type: F.Type) throws -> (Selector, F) {
+            let selector = NSSelectorFromString(name)
+            let found = try XCTUnwrap(class_getInstanceMethod(object_getClass(manager), selector), "no -\(name)")
+            return (selector, unsafeBitCast(method_getImplementation(found), to: type))
+        }
+        typealias Near = @convention(c) (AnyObject, Selector, OCTChat, NSString, Double, Double) -> Bool
+        typealias NearByName = @convention(c) (AnyObject, Selector, OCTChat, NSString, NSString?, Double, Double) -> Bool
+        typealias First = @convention(c) (AnyObject, Selector, NSPredicate, NSString, NSString?, NSString?) -> AnyObject?
+        let (nearSelector, near) = try method("groupTextMessageExistsInChat:text:nearDateInterval:windowSeconds:",
+                                              as: Near.self)
+        let (nearByNameSelector, nearByName) = try method(
+            "groupTextMessageExistsInChat:text:senderName:nearDateInterval:windowSeconds:", as: NearByName.self)
+        let (firstSelector, first) = try method("firstRowOfPredicate:withText:senderName:authorKeyHex:", as: First.self)
+
+        let rows = try windowRows(realmManager, chatId: chat.uniqueIdentifier, around: time, seconds: 120)
+        XCTAssertEqual(rows, flood + 2, "the window of 120 s does not hold the flood")
+        let window = windowPredicate(chatId: chat.uniqueIdentifier, around: time, seconds: 120)
+        XCTAssertNotNil(first(manager, firstSelector, window, "Far from the time", "Member 1", nil),
+                        "the window does not hold the copy far from the time")
+        XCTAssertTrue(nearByName(manager, nearByNameSelector, chat, "At the time", "Member 1", time, 120))
+        XCTAssertTrue(near(manager, nearSelector, chat, "At the time", time, 120))
+        let farByName = nearByName(manager, nearByNameSelector, chat, "Far from the time", "Member 1", time, 120)
+        let far = near(manager, nearSelector, chat, "Far from the time", time, 120)
+        XCTAssertFalse(farByName, "more than 1,000 rows of a window compared")
+        XCTAssertFalse(far, "more than 1,000 rows of a window compared")
+        XCTAssertTrue(nearByName(manager, nearByNameSelector, chat, "Far from the time", "Member 1", time - 99.9, 120),
+                      "a copy asked for near its own time not found")
+        report("flood", ["window_rows=\(rows)", "far_copy_found=\(farByName || far)"])
+    }
+
+    // MARK: - Helpers
+
+    /**
+     What texts that come into a group read of its history: `history` texts of 2 KB in the group, one a second up to
+     now, the profile opened again and the group's screen read (its newest 200 texts); then, one step after the other,
+     three texts from three members, a copy of the first that a fourth member relays (its id, its words), a record of the
+     group's history from a fifth (a text of the middle of the history, as the history's dedup takes it) and a record of
+     the second text. The decrypted bytes after each step and the rows of the windows of time the lookups compare.
+     */
+    private func textsComingIn(history: Int, name: String) throws -> T48TextsComingIn {
+        let profile = try makeProfile(name)
+        let realTox = try GroupTestBed.makeTox(savedData: nil)
+        var error: NSError?
+        let group = realTox.groupNew(with: .private, groupName: "Busy group", peerName: "AZ iOS", error: &error)
+        if let error = error {
+            throw error
+        }
+        let chatIdHex = try realTox.groupChatIdHex(forGroupNumber: group).uppercased()
+        let historyStart = Date().timeIntervalSince1970 - Double(history)
+        // The history written, and every object of that open let go, so that the file closes before it opens again.
+        let chatId: String = try autoreleasepool { () throws -> String in
+            let realmManager = try profile.open()
+            let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
+                                                                                groupName: "Busy group",
+                                                                                privacyState: .private))
+            let chatId: String = chat.uniqueIdentifier
+            try profile.addTexts(history, size: 2048, chatId: chatId)
+            return chatId
+        }
+        chatKeys.append(chatId)
+        profile.close()
+        settle(1.5)
+
+        let realmManager = try profile.open()
+        let chat: OCTChat = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: group, chatIdHex: chatIdHex,
+                                                                            groupName: "Busy group", privacyState: .private))
+        func member(_ number: Int) -> MembersTox.Peer {
+            return MembersTox.Peer(peerId: UInt32(number), key: String(format: "%064lX", 0x4800 + number),
+                                   name: "Member \(number)", role: .user, online: true)
+        }
+        let members = MembersTox(real: realTox, selfKey: String(repeating: "5E", count: 32), peers: (1...5).map(member))
+        let tox = T48ContactsTox(real: members)
+        let source = T48Source(tox: tox, realTox: realTox, realmManager: realmManager,
+                               saveURL: profile.folder.appendingPathComponent("profile.tox"))
+        let groups = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        groups.setValue(source, forKey: "dataSource")
+        kept += [members, tox, source, groups, realTox]
+        (groups as AnyObject as! OCTSubmanagerGroups).refreshPeers(for: chat)
+        _ = try profile.readTexts(chatId: chatId, newest: 200)
+        settle(1.5)
+
+        var seen = T48TextsComingIn()
+        let before = countedDecryptedBytes("opened with the newest 200", verdict: true)
+        seen.steps = ["history=\(mb(UInt64(history * 2048)))", "opened_with_newest_200=\(mb(before))"]
+        for number in 1...3 {
+            groups.tox(tox, groupMessage: "Text \(number) that comes in", type: .normal, groupNumber: group,
+                       peerId: UInt32(number), messageId: UInt32(9_000 + number))
+            seen.steps.append("text\(number)=\(mb(countedDecryptedBytes("text \(number)")))")
+        }
+        let now = Date().timeIntervalSince1970
+        let liveWindowRows = try windowRows(realmManager, chatId: chatId, around: now, seconds: 45)
+        seen.steps.append("live_window_rows=\(liveWindowRows)")
+        groups.tox(tox, groupMessage: "Text 1 that comes in", type: .normal, groupNumber: group, peerId: 4, messageId: 9_001)
+        seen.steps.append("relayed_copy=\(mb(countedDecryptedBytes("relayed copy")))")
+
+        let histSync = try XCTUnwrap(groups.value(forKey: "histSync") as? NSObject, "the group's history sync is not set up")
+        let block = try XCTUnwrap(histSync.value(forKey: "messageExistsBlock"), "the history sync has no dedup")
+        let exists = unsafeBitCast(block as AnyObject, to: T48MessageExists.self)
+        let recordTime = historyStart + Double(history / 2) + 0.5
+        seen.recordTaken = exists(chat, 9_100, 5, String(format: "%064lX", 0x4805) as NSString, "Member 5",
+                                  "A text of the history", recordTime)
+        seen.steps.append("history_record=\(mb(countedDecryptedBytes("record of the history")))")
+        let recordWindowRows = try windowRows(realmManager, chatId: chatId, around: recordTime, seconds: 120)
+        seen.steps.append("record_window_rows=\(recordWindowRows)")
+        seen.copyTaken = exists(chat, 9_002, 2, String(format: "%064lX", 0x4802) as NSString, "Member 2",
+                                "Text 2 that comes in", now)
+        let after = countedDecryptedBytes("copy of a text kept", verdict: true)
+
+        groups.tox(tox, groupMessage: "Other words", type: .normal, groupNumber: group, peerId: 1, messageId: 9_001)
+        settle(0.5)
+        seen.stored = try ["Text 1 that comes in", "Text 2 that comes in", "Text 3 that comes in", "Other words"].map {
+            try profile.countTexts(chatId: chatId, words: $0)
+        }
+        seen.steps += ["stored=\(seen.stored.map { String($0) }.joined(separator: "/"))",
+                       "footprint=\(mb(T48Probe.footprint()))"]
+        if let start = before, let end = after {
+            seen.growth = end > start ? end - start : 0
+        }
+        return seen
+    }
+
+    /// The rows of the chat in a window of `seconds` around `time`, whose words a lookup of a text's copy by time
+    /// compares: the predicate of -[OCTRealmManager groupTextMessageExistsInChat:text:nearDateInterval:windowSeconds:]
+    /// as it goes to Realm, its bounds given as there.
+    private func windowPredicate(chatId: String, around time: Double, seconds: Double) -> NSPredicate {
+        return NSPredicate(format: "chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil"
+                           + " AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0"
+                           + " AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
+                           chatId, time - seconds, time + seconds, time - seconds, time + seconds)
+    }
+
+    private func windowRows(_ realmManager: OCTRealmManager, chatId: String, around time: Double,
+                            seconds: Double) throws -> Int {
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let predicate = windowPredicate(chatId: chatId, around: time, seconds: seconds)
+        return autoreleasepool {
+            Int(messageClass.objects(in: realmManager.realm, with: predicate).count)
+        }
+    }
+
+    private func makeProfile(_ name: String) throws -> T48Profile {
+        let profile = try T48Profile(name: name)
+        profiles.append(profile)
+        return profile
+    }
+
+    /// A profile of its own with a copy of the file of `profile`, which is closed, and its key.
+    private func makeCopy(of profile: T48Profile, _ name: String) throws -> T48Profile {
+        let copy = try T48Profile(name: name, key: XCTUnwrap(profile.key))
+        profiles.append(copy)
+        try FileManager.default.copyItem(at: profile.fileURL, to: copy.fileURL)
+        return copy
+    }
+
+    private func randomKey() -> Data {
+        return Data((0..<64).map { _ in UInt8.random(in: 0...255) })
+    }
+
+    /// A contact's key toxcore takes (the last byte below 0x80).
+    private func contactKey(_ number: Int) -> String {
+        return String(format: "%062lX", 0x5A5A00 + number) + "21"
+    }
+
+    private func addContact(_ number: Int, to realmManager: OCTRealmManager, tox: T48ContactsTox,
+                            nickname: String? = nil) throws {
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.publicKey = contactKey(number)
+        friend.name = "Contact \(number)"
+        friend.nickname = nickname ?? "Contact \(number)"
+        friend.statusMessage = "Here"
+        friend.friendNumber = OCTToxFriendNumber(number)
+        realmManager.add(friend)
+        tox.keys[OCTToxFriendNumber(number)] = contactKey(number)
+        tox.names[OCTToxFriendNumber(number)] = "Contact \(number)"
+    }
+
+    private func makeFriends(_ source: T48Source) throws -> OCTSubmanagerFriendsImpl {
+        let friends = try GroupTestBed.appClass("OCTSubmanagerFriendsImpl", as: OCTSubmanagerFriendsImpl.Type.self).init()
+        // The data source is weak: the test keeps it.
+        friends.setValue(source, forKey: "dataSource")
+        kept += [source, friends]
+        return friends
+    }
+
+    private func compactOffTheMainThread(_ compact: @escaping (URL, Data?) -> Bool,
+                                         _ profile: T48Profile) -> (compacted: Bool, seconds: Double, peakFootprint: UInt64) {
+        let peak = T48PeakFootprint()
+        let done = expectation(description: "compacted")
+        var compacted = false
+        let started = CACurrentMediaTime()
+        DispatchQueue.global(qos: .userInitiated).async {
+            compacted = compact(profile.fileURL, profile.key)
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 900)
+        let seconds = CACurrentMediaTime() - started
+        return (compacted, seconds, peak.stop())
+    }
+
+    private func makeConfiguration(_ name: String) throws -> OCTManagerConfiguration {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("t48-\(name)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        folders.append(folder)
+        let configuration = try XCTUnwrap(OCTManagerConfiguration.configurationWithBaseDirectory(folder.path))
+        // A core that never connects: no UDP, no local network, its network held, a proxy nobody listens on.
+        configuration.options.udpEnabled = false
+        configuration.options.localDiscoveryEnabled = false
+        configuration.options.holePunchingEnabled = false
+        configuration.options.proxyType = .socks5
+        configuration.options.proxyHost = "127.0.0.1"
+        let stub = try WakeRouteTests.ProxyStub(.socks5)
+        configuration.options.proxyPort = stub.port
+        stub.stop()
+        configuration.networkHeld = true
+        return configuration
+    }
+
+    private func startManager(_ configuration: OCTManagerConfiguration) throws -> OCTManager {
+        let made = expectation(description: "the manager")
+        var manager: OCTManager?
+        ToxFactory.createToxWithConfiguration(configuration, encryptPassword: password, successBlock: { created in
+            manager = created
+            made.fulfill()
+        }, failureBlock: { error in
+            XCTFail("no manager: \(error)")
+            made.fulfill()
+        })
+        wait(for: [made], timeout: 300)
+        return try XCTUnwrap(manager)
+    }
+
+    /// A real manager on a profile of the test's own, its Tox and its contacts submanager, reached by their keys (the
+    /// bundle of the tests links a copy of objcTox of its own).
+    private func startWorld(_ name: String) throws -> T48World {
+        let configuration = try makeConfiguration(name)
+        let manager = try startManager(configuration)
+        let impl = try XCTUnwrap(manager as? NSObject)
+        let tox = unsafeBitCast(try XCTUnwrap(impl.value(forKey: "tox")) as AnyObject, to: OCTTox.self)
+        let friends = unsafeBitCast(manager.friends as AnyObject, to: OCTSubmanagerFriendsImpl.self)
+        kept.append(impl)
+        return T48World(manager: manager, tox: tox, friends: friends, configuration: configuration)
+    }
+
+    private func savedOnDisk(_ world: T48World) throws -> Data {
+        let sealed = try Data(contentsOf: URL(fileURLWithPath: world.configuration.fileStorage.pathForToxSaveFile))
+        return try OCTToxEncryptSave.decryptData(sealed, withPassphrase: password)
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        let settled = expectation(description: "the main loop ran")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            settled.fulfill()
+        }
+        wait(for: [settled], timeout: seconds + 60)
+    }
+
+    /// The bytes Realm keeps decrypted, once its count holds what the steps before read. Realm counts them only in a
+    /// pass of its page reclaimer, which a timer of a second, with a second of leeway, runs at background priority, and
+    /// a busy machine puts such work off for seconds: a count read at once can be seconds old. So the count is read
+    /// from 2.2 s after the step and once a block run at background priority has run (within 30 s, or 120 s where the
+    /// test's verdict rests on the count: a machine with a load of 100 held such work off for more than 30 s), every
+    /// 0.2 s until it has held for 1.2 s, longer than the reclaimer's passes are apart, within 8 s. A count that did
+    /// not settle is printed ("counter not settled", with the counts read) and fails the test where its verdict rests
+    /// on it.
+    private func countedDecryptedBytes(_ step: String, verdict: Bool = false,
+                                       file: StaticString = #filePath, line: UInt = #line) -> UInt64? {
+        settle(2.2)
+        let ran = XCTestExpectation(description: "a block of background priority ran")
+        let enqueued = CACurrentMediaTime()
+        DispatchQueue.global(qos: .background).async {
+            ran.fulfill()
+        }
+        let backgroundLimit = verdict ? 120 : 30
+        let background = XCTWaiter.wait(for: [ran], timeout: TimeInterval(backgroundLimit))
+        let waited = CACurrentMediaTime() - enqueued
+        if waited > 1 {
+            print("T48 ios counter: \(step) waited \(String(format: "%.1f", waited)) s for work of background priority")
+        }
+        guard var count = T48Probe.decryptedBytes() else {
+            return nil
+        }
+        var counts = [count]
+        let polled = CACurrentMediaTime()
+        var heldSince = polled
+        while CACurrentMediaTime() - heldSince < 1.2 {
+            if background != .completed || CACurrentMediaTime() - polled >= 8 {
+                let message = "counter not settled: \(step) read " + counts.map { mb($0) }.joined(separator: " ")
+                    + (background == .completed ? " in 8 s"
+                        : ", no work of background priority ran in \(backgroundLimit) s")
+                print("T48 ios \(message)")
+                if verdict {
+                    XCTFail(message, file: file, line: line)
+                }
+                return count
+            }
+            settle(0.2)
+            guard let now = T48Probe.decryptedBytes() else {
+                return nil
+            }
+            if now != count {
+                count = now
+                counts.append(now)
+                heldSince = CACurrentMediaTime()
+            }
+        }
+        return count
+    }
+
+    private func mb(_ bytes: UInt64?) -> String {
+        guard let bytes = bytes else {
+            return "n/a"
+        }
+        return String(format: "%.1fMB", Double(bytes) / 1_048_576)
+    }
+
+    private func report(_ step: String, _ values: [String]) {
+        print("T48 ios \(step): " + values.joined(separator: " "))
+    }
+
+    /// The load of the machine over the last minute (the simulator runs on the Mac's kernel).
+    private func loadAverage() -> String {
+        var loads = [Double](repeating: 0, count: 3)
+        guard getloadavg(&loads, 3) == 3 else {
+            return "n/a"
+        }
+        return String(format: "%.2f", loads[0])
+    }
+}
+
+/// A real manager of a test and the parts of it the test drives.
+struct T48World {
+    let manager: OCTManager
+    let tox: OCTTox
+    let friends: OCTSubmanagerFriendsImpl
+    let configuration: OCTManagerConfiguration
+}
+
+/// What the tests of task 48 read of the process and of a profile.
+enum T48Probe {
+    private static let decryptedPagesSymbol = "_ZN5realm4util23get_num_decrypted_pagesEv"
+    private static let versionsSymbol = "_ZNK5realm5Realm22get_number_of_versionsEv"
+
+    /// The image of the app's code, whose copy of Realm objcTox uses: the bundle of the tests carries a copy of its own.
+    /// Khandaq.debug.dylib in a Debug build.
+    private static let appImage: UnsafeMutableRawPointer? = {
+        for index in 0..<_dyld_image_count() {
+            guard let cName = _dyld_get_image_name(index) else {
+                continue
+            }
+            let name = String(cString: cName)
+            guard name.contains(".app/"), !name.contains(".xctest/") else {
+                continue
+            }
+            if let handle = dlopen(cName, RTLD_NOLOAD | RTLD_LAZY), dlsym(handle, decryptedPagesSymbol) != nil {
+                return handle
+            }
+        }
+        return nil
+    }()
+
+    /// The memory the system counts against the app (phys_footprint).
+    static func footprint() -> UInt64 {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) { pointer -> kern_return_t in
+            return pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                return task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? info.phys_footprint : 0
+    }
+
+    /// The bytes the app wrote to files since it started (proc_pid_rusage, ri_logical_writes).
+    static func logicalWrites() -> UInt64? {
+        typealias PidRusage = @convention(c) (Int32, Int32, UnsafeMutableRawPointer?) -> Int32
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "proc_pid_rusage") else {
+            return nil
+        }
+        var info = rusage_info_v4()
+        let result = withUnsafeMutablePointer(to: &info) { pointer -> Int32 in
+            return unsafeBitCast(symbol, to: PidRusage.self)(getpid(), 4, UnsafeMutableRawPointer(pointer))
+        }
+        return result == 0 ? info.ri_logical_writes : nil
+    }
+
+    /// The bytes of the Realm files of the app it keeps decrypted (Realm's count of decrypted pages, which its reclaimer
+    /// updates in its passes, about once a second; ProfileMemoryTests.countedDecryptedBytes waits for one).
+    static func decryptedBytes() -> UInt64? {
+        guard let image = appImage, let symbol = dlsym(image, decryptedPagesSymbol) else {
+            return nil
+        }
+        typealias Pages = @convention(c) () -> UInt
+        return UInt64(unsafeBitCast(symbol, to: Pages.self)()) * UInt64(getpagesize())
+    }
+
+    /// The versions of its file Realm keeps for `realm` and its readers (realm::Realm::get_number_of_versions).
+    static func versions(of realm: RLMRealm) -> UInt64? {
+        guard let image = appImage, let symbol = dlsym(image, versionsSymbol),
+              let ivar = class_getInstanceVariable(object_getClass(realm), "_realm") else {
+            return nil
+        }
+        let object = UnsafeRawPointer(Unmanaged.passUnretained(realm).toOpaque())
+        guard let shared = object.load(fromByteOffset: ivar_getOffset(ivar), as: UnsafeRawPointer?.self) else {
+            return nil
+        }
+        typealias Versions = @convention(c) (UnsafeRawPointer) -> UInt64
+        return unsafeBitCast(symbol, to: Versions.self)(shared)
+    }
+
+    /// What the system still lets the app take before it ends it (os_proc_available_memory): 0 where it sets no limit.
+    static func availableMemory() -> UInt64? {
+        typealias Available = @convention(c) () -> UInt
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "os_proc_available_memory") else {
+            return nil
+        }
+        return UInt64(unsafeBitCast(symbol, to: Available.self)())
+    }
+
+    static func fileSize(_ url: URL) -> UInt64 {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return (attributes?[.size] as? NSNumber)?.uint64Value ?? 0
+    }
+
+    /// The app's +[OCTRealmManager compactDatabaseIfNeededAtURL:encryptionKey:], nil before task 48.
+    static func compaction() -> ((URL, Data?) -> Bool)? {
+        guard let cls = NSClassFromString("OCTRealmManager") else {
+            return nil
+        }
+        let selector = NSSelectorFromString("compactDatabaseIfNeededAtURL:encryptionKey:")
+        guard let method = class_getClassMethod(cls, selector) else {
+            return nil
+        }
+        typealias Compact = @convention(c) (AnyClass, Selector, NSURL, NSData?) -> Bool
+        let compact = unsafeBitCast(method_getImplementation(method), to: Compact.self)
+        return { url, key in
+            return compact(cls, selector, url as NSURL, key.map { $0 as NSData })
+        }
+    }
+}
+
+/// The highest footprint while it runs, read every 20 ms off the main thread.
+final class T48PeakFootprint {
+    private let lock = NSLock()
+    private var peak: UInt64 = 0
+    private var running = true
+    private let finished = DispatchSemaphore(value: 0)
+
+    init() {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            while let self = self, self.isRunning {
+                let now = T48Probe.footprint()
+                self.lock.lock()
+                self.peak = max(self.peak, now)
+                self.lock.unlock()
+                usleep(20_000)
+            }
+            self?.finished.signal()
+        }
+    }
+
+    private var isRunning: Bool {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return running
+    }
+
+    func stop() -> UInt64 {
+        lock.lock()
+        running = false
+        lock.unlock()
+        _ = finished.wait(timeout: .now() + 2)
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return max(peak, T48Probe.footprint())
+    }
+}
+
+/// A profile's Realm file of a test's own and the app's OCTRealmManager on it, encrypted with a key of its own.
+final class T48Profile {
+    let folder: URL
+    let fileURL: URL
+    let key: Data?
+    private(set) var realmManager: OCTRealmManager?
+    private let ownsFolder: Bool
+
+    /// A profile in a folder of its own, with a key of its own unless one is given.
+    init(name: String, key: Data = Data((0..<64).map { _ in UInt8.random(in: 0...255) })) throws {
+        folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("t48-\(name)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        fileURL = folder.appendingPathComponent("profile.realm")
+        self.key = key
+        ownsFolder = true
+    }
+
+    init(fileURL: URL, key: Data?) throws {
+        folder = fileURL.deletingLastPathComponent()
+        self.fileURL = fileURL
+        self.key = key
+        ownsFolder = false
+    }
+
+    @discardableResult
+    func open() throws -> OCTRealmManager {
+        if let realmManager = realmManager {
+            return realmManager
+        }
+        let made = try autoreleasepool { () -> OCTRealmManager in
+            return try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+                .init(databaseFileURL: fileURL, encryptionKey: key))
+        }
+        realmManager = made
+        return made
+    }
+
+    /// The file closed: the manager and its Realm let go of.
+    func close() {
+        autoreleasepool {
+            realmManager?.realm.invalidate()
+            realmManager = nil
+        }
+    }
+
+    func remove() {
+        close()
+        if ownsFolder {
+            try? FileManager.default.removeItem(at: folder)
+        }
+    }
+
+    /// `count` texts of `size` bytes in the chat, a thousand to a write, as a history the app stored: the n-th, the n-th
+    /// oldest, says "n " and its letters.
+    func addTexts(_ count: Int, size: Int, chatId: String) throws {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let letters = String(repeating: "x", count: size)
+        let start = Date().timeIntervalSince1970 - Double(count)
+        var index = 0
+        while index < count {
+            try autoreleasepool {
+                realm.beginWriteTransaction()
+                let end = min(count, index + 1000)
+                while index < end {
+                    let text = textClass.init()
+                    text.uniqueIdentifier = UUID().uuidString
+                    text.text = "\(index) " + letters
+                    text.isDelivered = true
+                    let message = messageClass.init()
+                    message.uniqueIdentifier = UUID().uuidString
+                    message.chatUniqueIdentifier = chatId
+                    message.dateInterval = start + Double(index)
+                    message.messageText = text
+                    realm.add(message)
+                    index += 1
+                }
+                try realm.commitWriteTransaction()
+            }
+        }
+    }
+
+    /// The data the file holds: the size of a copy of it that Realm writes compacted, as a compaction leaves it.
+    func compactedCopySize() throws -> UInt64 {
+        let copy = folder.appendingPathComponent("compacted-copy.realm")
+        try? FileManager.default.removeItem(at: copy)
+        defer {
+            try? FileManager.default.removeItem(at: copy)
+        }
+        try XCTUnwrap(realmManager).realm.writeCopy(to: copy, encryptionKey: key)
+        return T48Probe.fileSize(copy)
+    }
+
+    /// `count` texts of `size` bytes that come in one by one, each its own write, after the texts the chat has.
+    func addTextsOneByOne(_ count: Int, size: Int, chatId: String) throws {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let letters = String(repeating: "y", count: size)
+        let start = Date().timeIntervalSince1970
+        for index in 0..<count {
+            try autoreleasepool {
+                realm.beginWriteTransaction()
+                let text = textClass.init()
+                text.uniqueIdentifier = UUID().uuidString
+                text.text = "in \(index) " + letters
+                let message = messageClass.init()
+                message.uniqueIdentifier = UUID().uuidString
+                message.chatUniqueIdentifier = chatId
+                message.dateInterval = start + Double(index)
+                message.messageText = text
+                realm.add(message)
+                try realm.commitWriteTransaction()
+            }
+        }
+    }
+
+    /// The number of texts of the chat. The pool lets go of the results, which hold the file open, before the caller
+    /// closes the profile.
+    func countTexts(chatId: String) throws -> Int {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        return autoreleasepool {
+            Int(messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@", chatId)).count)
+        }
+    }
+
+    /// The number of texts of the chat with exactly these words.
+    func countTexts(chatId: String, words: String) throws -> Int {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        return autoreleasepool {
+            Int(messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.text == %@",
+                                                                  chatId, words)).count)
+        }
+    }
+
+    /// Removes the texts of the chat but `percent` of them: of each hundred by date, the first `percent` stay; `spread`,
+    /// one in every 100 / `percent` stays, each apart from the next as a file grown by its free space holds them.
+    func deleteTexts(keepingPercent percent: Int, chatId: String, spread: Bool = false) throws {
+        guard percent < 100 else {
+            return
+        }
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let every = max(1, 100 / percent)
+        try autoreleasepool {
+            let messages = messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
+                .sortedResults(usingKeyPath: "dateInterval", ascending: true)
+            var doomed: [RLMObject] = []
+            for index in 0..<messages.count where spread ? Int(index) % every != 0 : Int(index % 100) >= percent {
+                let message = unsafeBitCast(messages.object(at: index) as AnyObject, to: OCTMessageAbstract.self)
+                if let text = message.messageText {
+                    doomed.append(text)
+                }
+                doomed.append(message)
+            }
+            realm.beginWriteTransaction()
+            realm.deleteObjects(doomed as NSArray)
+            try realm.commitWriteTransaction()
+        }
+    }
+
+    /// The texts of the chat read, newest first (`newest` of them, or all): their number, their bytes, the oldest one.
+    func readTexts(chatId: String, newest: Int = Int.max) throws -> (count: Int, bytes: Int, first: String?) {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        var count = 0
+        var bytes = 0
+        var first: String?
+        autoreleasepool {
+            let messages = messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
+                .sortedResults(usingKeyPath: "dateInterval", ascending: false)
+            let total = Int(messages.count)
+            let limit = min(total, newest)
+            var index = 0
+            while index < limit {
+                autoreleasepool {
+                    let end = min(limit, index + 2000)
+                    while index < end {
+                        let message = unsafeBitCast(messages.object(at: UInt(index)) as AnyObject, to: OCTMessageAbstract.self)
+                        let text = message.messageText?.text ?? ""
+                        bytes += text.utf8.count
+                        count += 1
+                        if index == total - 1 {
+                            first = text
+                        }
+                        index += 1
+                    }
+                }
+            }
+        }
+        return (count, bytes, first)
+    }
+
+    /// A search through every text of the chat, as the search of a conversation runs it.
+    func search(_ words: String, chatId: String) throws -> Int {
+        let realm: RLMRealm = try XCTUnwrap(realmManager).realm
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        return autoreleasepool { () -> Int in
+            let found = messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.text CONTAINS[c] %@",
+                                                                          chatId, words))
+            return Int(found.count)
+        }
+    }
+}
+
+/// What ProfileMemoryTests.textsComingIn(history:name:) saw: its steps as printed, the bytes decrypted from the first
+/// text to the last record, the rows kept of each text, and whether the history's dedup took the record of a text of
+/// its own (it should not) and the record of a text kept here (it should) for copies.
+struct T48TextsComingIn {
+    var steps: [String] = []
+    var growth: UInt64?
+    var stored: [Int] = []
+    var recordTaken = false
+    var copyTaken = false
+}
+
+/// The dedup of the group's history (OCTNgcGroupHistSyncMessageExistsBlock): chat, message id, peer, author's key, name,
+/// words, time.
+typealias T48MessageExists = @convention(block) (OCTChat, UInt32, UInt32, NSString?, NSString?, NSString?, Double) -> Bool
+
+/// OCTRealmManager's upsert of a group's peer, as the groups submanager calls it.
+final class T48Peers {
+    private let realmManager: OCTRealmManager
+    private let selector = NSSelectorFromString("upsertGroupPeerForChat:peerId:peerName:peerRole:peerPublicKeyHex:")
+    private typealias Upsert = @convention(c) (AnyObject, Selector, AnyObject, UInt32, NSString?, Int, NSString?) -> Void
+    private let upsertPeer: Upsert
+
+    init(_ realmManager: OCTRealmManager) throws {
+        self.realmManager = realmManager
+        let method = try XCTUnwrap(class_getInstanceMethod(object_getClass(realmManager), selector),
+                                   "OCTRealmManager has no upsertGroupPeerForChat:peerId:peerName:peerRole:peerPublicKeyHex:")
+        upsertPeer = unsafeBitCast(method_getImplementation(method), to: Upsert.self)
+    }
+
+    func upsert(chat: OCTChat, peerId: UInt32, name: String, role: OCTToxGroupRole, key: String?) {
+        upsertPeer(realmManager, selector, chat, peerId, name as NSString, role.rawValue, key.map { $0 as NSString })
+    }
+}
+
+/// Counts the saves of a Tox profile (-[OCTTox save]) of one Tox while it is installed, in both copies of the class.
+final class ToxSaves {
+    private let lock = NSLock()
+    private var counted = 0
+    private var installed: [(method: Method, original: IMP)] = []
+
+    var count: Int {
+        lock.lock()
+        defer {
+            lock.unlock()
+        }
+        return counted
+    }
+
+    init?(of tox: OCTTox) {
+        let selector = NSSelectorFromString("save")
+        var classes: [AnyClass] = [OCTTox.self]
+        if let app = NSClassFromString("OCTTox"), app !== OCTTox.self {
+            classes.append(app)
+        }
+        typealias Save = @convention(c) (AnyObject, Selector) -> AnyObject?
+        let watched = ObjectIdentifier(tox)
+        for cls in classes {
+            guard let method = class_getInstanceMethod(cls, selector) else {
+                continue
+            }
+            let original = method_getImplementation(method)
+            let save = unsafeBitCast(original, to: Save.self)
+            let counting: @convention(block) (AnyObject) -> AnyObject? = { [weak self] saved in
+                if let self = self, ObjectIdentifier(saved) == watched {
+                    self.lock.lock()
+                    self.counted += 1
+                    self.lock.unlock()
+                }
+                return save(saved, selector)
+            }
+            method_setImplementation(method, imp_implementationWithBlock(counting))
+            installed.append((method, original))
+        }
+        guard !installed.isEmpty else {
+            return nil
+        }
+    }
+
+    /// Puts the methods back as they were.
+    func remove() {
+        for (method, original) in installed {
+            method_setImplementation(method, original)
+        }
+        installed = []
+    }
+}
+
+/// Stands in for OCTTox where the contacts submanager asks it about contacts: their keys, names and links, and the
+/// packets that go as one comes online, which are taken. Everything else goes to `real`: a Tox, or a group's MembersTox.
+final class T48ContactsTox: NSObject {
+    var keys: [OCTToxFriendNumber: String] = [:]
+    var names: [OCTToxFriendNumber: String] = [:]
+    var connections: [OCTToxFriendNumber: OCTToxConnectionStatus] = [:]
+    private let real: NSObject
+
+    init(real: NSObject) {
+        self.real = real
+        super.init()
+    }
+
+    override func forwardingTarget(for aSelector: Selector!) -> Any? {
+        return real
+    }
+
+    override func responds(to aSelector: Selector!) -> Bool {
+        return super.responds(to: aSelector) || real.responds(to: aSelector)
+    }
+
+    @objc(publicKeyFromFriendNumber:error:)
+    func key(ofFriendNumber friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> String? {
+        return keys[friendNumber]
+    }
+
+    @objc(friendConnectionStatusWithFriendNumber:error:)
+    func connection(ofFriendNumber friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> OCTToxConnectionStatus {
+        return connections[friendNumber] ?? OCTToxConnectionStatus.none
+    }
+
+    @objc func friendsArray() -> [NSNumber] {
+        return keys.keys.sorted().map { NSNumber(value: $0) }
+    }
+
+    @objc(friendNameWithFriendNumber:error:)
+    func name(ofFriendNumber friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> String? {
+        return names[friendNumber]
+    }
+
+    @objc(friendGetCapabilitiesWithFriendNumber:)
+    func capabilities(ofFriendNumber friendNumber: OCTToxFriendNumber) -> OCTToxCapabilities {
+        return 0
+    }
+
+    @objc(friendGetLastOnlineWithFriendNumber:error:)
+    func lastOnline(ofFriendNumber friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> Date? {
+        return Date()
+    }
+
+    @objc(sendLosslessPacketWithFriendNumber:bytes:error:)
+    func sendLosslessPacket(toFriendNumber friendNumber: OCTToxFriendNumber, bytes: Data, error: NSErrorPointer) -> Bool {
+        return true
+    }
+
+    @objc(sendLosslessPacketWithFriendNumber:pktid:data:error:)
+    func sendLosslessPacket(toFriendNumber friendNumber: OCTToxFriendNumber, pktid: UInt8, data: String, error: NSErrorPointer) -> Bool {
+        return true
+    }
+}
+
+/// What the submanagers ask their manager for (OCTSubmanagerDataSource), counting the saves of the Tox profile they ask
+/// for: at once (-managerSaveTox) and the ones that may wait (-managerSaveToxSoon), which are written as OCTManagerImpl
+/// writes them, once at the end of a window of 3 s. A save writes the real Tox's profile to `saveURL`.
+final class T48Source: NSObject {
+    private let tox: NSObject
+    private let realTox: OCTTox?
+    private let realmManager: OCTRealmManager
+    private let saveURL: URL?
+    let center = NotificationCenter()
+    private(set) var savesAtOnce = 0
+    private(set) var savesAsked = 0
+    private(set) var savesWritten = 0
+    private(set) var bytesSaved = 0
+    private var waiting = false
+
+    init(tox: NSObject, realTox: OCTTox?, realmManager: OCTRealmManager, saveURL: URL?) {
+        self.tox = tox
+        self.realTox = realTox
+        self.realmManager = realmManager
+        self.saveURL = saveURL
+        super.init()
+    }
+
+    @objc func managerGetTox() -> NSObject {
+        return tox
+    }
+
+    @objc func managerIsToxConnected() -> Bool {
+        return false
+    }
+
+    @objc func managerSaveTox() {
+        savesAtOnce += 1
+        write()
+    }
+
+    @objc func managerSaveToxSoon() {
+        savesAsked += 1
+        guard !waiting else {
+            return
+        }
+        waiting = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            guard let self = self, self.waiting else {
+                return
+            }
+            self.write()
+        }
+    }
+
+    private func write() {
+        waiting = false
+        savesWritten += 1
+        guard let realTox = realTox, let saveURL = saveURL else {
+            return
+        }
+        guard let data = realTox.save() else {
+            return
+        }
+        bytesSaved += data.count
+        try? data.write(to: saveURL, options: .atomic)
+    }
+
+    @objc func managerGetRealmManager() -> OCTRealmManager {
+        return realmManager
+    }
+
+    @objc func managerGetNotificationCenter() -> NotificationCenter {
+        return center
+    }
+
+    @objc func managerUseFauxOfflineMessaging() -> Bool {
+        return false
+    }
+
+    @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFriends() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFiles() -> NSObject? {
+        return nil
+    }
+
+    @objc func managerGetFileStorage() -> NSObject? {
+        return nil
+    }
+}

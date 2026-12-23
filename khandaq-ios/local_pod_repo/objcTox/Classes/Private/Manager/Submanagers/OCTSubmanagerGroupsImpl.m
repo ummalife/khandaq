@@ -4784,13 +4784,16 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
 
+    // KHANDAQ (task 48): the words and the author compared on the rows of the id only, which comes with every copy a
+    // member relays (-[OCTRealmManager firstRowOfPredicate:withText:senderName:authorKeyHex:]).
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
                               @"chatUniqueIdentifier == %@ AND groupHistorySync == YES AND groupSystemMessage == NO"
-                              @" AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d"
-                              @" AND messageText.text == %@ AND messageText.groupSenderPubkey ==[c] %@",
-                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text, authorKeyHex];
-    OCTMessageAbstract *relayed = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
-                                                                                   predicate:predicate] firstObject];
+                              @" AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
+    OCTMessageAbstract *relayed = [[self.dataSource managerGetRealmManager] firstRowOfPredicate:predicate
+                                                                                       withText:text
+                                                                                     senderName:nil
+                                                                                   authorKeyHex:authorKeyHex];
 
     if (! relayed) {
         return;
@@ -7115,12 +7118,16 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return OCTNgcGroupHistSyncOwnTextTaken;
     }
 
+    // KHANDAQ (task 48): the words and the author compared on the rows of the id only
+    // (-[OCTRealmManager firstRowOfPredicate:withText:senderName:authorKeyHex:]).
     NSPredicate *memberCopyPredicate = [NSPredicate predicateWithFormat:
                                         @"chatUniqueIdentifier == %@ AND messageText.messageId == %d AND groupHistorySync == YES"
-                                        @" AND groupSystemMessage == NO AND groupPrivateMessage == NO AND messageText.text == %@"
-                                        @" AND messageText.groupSenderPubkey ==[c] %@",
-                                        chat.uniqueIdentifier, (OCTToxMessageId)messageId, text, authorPubkeyHex];
-    OCTMessageAbstract *memberCopy = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:memberCopyPredicate] firstObject];
+                                        @" AND groupSystemMessage == NO AND groupPrivateMessage == NO",
+                                        chat.uniqueIdentifier, (OCTToxMessageId)messageId];
+    OCTMessageAbstract *memberCopy = [realmManager firstRowOfPredicate:memberCopyPredicate
+                                                              withText:text
+                                                            senderName:nil
+                                                          authorKeyHex:authorPubkeyHex];
 
     if (memberCopy) {
         [realmManager makeGroupSyncedMessageOwn:memberCopy authorPubkeyHex:authorPubkeyHex dateInterval:sentAt];

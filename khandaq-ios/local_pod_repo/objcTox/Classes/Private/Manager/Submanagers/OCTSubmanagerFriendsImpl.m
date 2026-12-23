@@ -154,7 +154,9 @@ static BOOL OCTIsGenericDefaultFriendName(NSString *name)
     return NO;
 }
 
-static void OCTApplyFriendName(OCTFriend *friend, NSString *name, NSString *publicKey, NSString *groupMemberName)
+/// The nickname OCTApplyFriendName gives `friend` for `name`: its own when the person chose one. KHANDAQ (task 48): also
+/// what a name that came again is checked against before anything is written.
+static NSString *OCTFriendNicknameForName(OCTFriend *friend, NSString *name, NSString *publicKey, NSString *groupMemberName)
 {
     // KHANDAQ (#97): preserve a user-chosen nickname. Only keep the nickname tracking the friend's
     // name when the user hasn't set a custom alias (nickname empty, still equal to the previous name,
@@ -167,16 +169,30 @@ static void OCTApplyFriendName(OCTFriend *friend, NSString *name, NSString *publ
         || [friend.nickname isEqualToString:OCTShortPublicKeyLabel(publicKey)]
         || (groupMemberName.length > 0 && [friend.nickname isEqualToString:groupMemberName]);
 
+    if (! nicknameTracksName) {
+        return friend.nickname;
+    }
+
+    if (!OCTIsGenericDefaultFriendName(name)) {
+        return name;
+    }
+
+    if (groupMemberName.length > 0) {
+        return groupMemberName;
+    }
+
+    return OCTShortPublicKeyLabel(publicKey);
+}
+
+static void OCTApplyFriendName(OCTFriend *friend, NSString *name, NSString *publicKey, NSString *groupMemberName)
+{
+    // Worked out from the name before this one.
+    NSString *nickname = OCTFriendNicknameForName(friend, name, publicKey, groupMemberName);
+
     friend.name = name ?: @"";
 
-    if (nicknameTracksName) {
-        if (!OCTIsGenericDefaultFriendName(name)) {
-            friend.nickname = name;
-        } else if (groupMemberName.length > 0) {
-            friend.nickname = groupMemberName;
-        } else {
-            friend.nickname = OCTShortPublicKeyLabel(publicKey);
-        }
+    if (! [friend.nickname isEqualToString:nickname]) {
+        friend.nickname = nickname;
     }
 }
 
@@ -803,7 +819,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
 - (void)tox:(OCTTox *)tox friendNameUpdate:(NSString *)name friendNumber:(OCTToxFriendNumber)friendNumber
 {
-    [self.dataSource managerSaveTox];
+    [self saveToxSoon];
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
@@ -815,6 +831,14 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     }
 
     NSString *groupMemberName = [self groupMemberNameForContact:publicKey];
+
+    // KHANDAQ (task 48): toxcore gives a contact's name again at each of their connections; the same name writes
+    // nothing.
+    if ([friend.name isEqualToString:(name ?: @"")]
+        && [friend.nickname isEqualToString:OCTFriendNicknameForName(friend, name, publicKey, groupMemberName)]) {
+        return;
+    }
+
     [realmManager updateObject:friend withBlock:^(OCTFriend *theFriend) {
         // KHANDAQ (#97): apply via the shared helper, which preserves a user-chosen nickname.
         OCTApplyFriendName(theFriend, name, publicKey, groupMemberName);
@@ -903,13 +927,14 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
 - (void)tox:(OCTTox *)tox friendStatusMessageUpdate:(NSString *)statusMessage friendNumber:(OCTToxFriendNumber)friendNumber
 {
-    [self.dataSource managerSaveTox];
+    [self saveToxSoon];
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
     OCTFriend *friend = [realmManager friendWithPublicKey:publicKey];
 
-    if (! friend) {
+    // KHANDAQ (task 48): toxcore gives it again at each of the contact's connections; the same one writes nothing.
+    if (! friend || (friend.statusMessage == statusMessage || [friend.statusMessage isEqualToString:statusMessage])) {
         return;
     }
 
@@ -920,13 +945,14 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
 - (void)tox:(OCTTox *)tox friendStatusUpdate:(OCTToxUserStatus)status friendNumber:(OCTToxFriendNumber)friendNumber
 {
-    [self.dataSource managerSaveTox];
+    [self saveToxSoon];
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
     OCTFriend *friend = [realmManager friendWithPublicKey:publicKey];
 
-    if (! friend) {
+    // KHANDAQ (task 48): toxcore gives it again at each of the contact's connections; the same one writes nothing.
+    if (! friend || friend.status == status) {
         return;
     }
 
@@ -941,7 +967,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
     OCTFriend *friend = [realmManager friendWithPublicKey:publicKey];
 
-    if (! friend) {
+    // KHANDAQ (task 48): what the contact's row says already writes nothing.
+    if (! friend || friend.isTyping == isTyping) {
         return;
     }
 
@@ -967,7 +994,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
 - (void)tox:(OCTTox *)tox friendConnectionStatusChanged:(OCTToxConnectionStatus)status friendNumber:(OCTToxFriendNumber)friendNumber
 {
-    [self.dataSource managerSaveTox];
+    [self saveToxSoon];
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
@@ -1040,6 +1067,20 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 }
 
 #pragma mark -  Private
+
+/// KHANDAQ (task 48): the save of the profile for what toxcore tells of a contact (their link, status, name, status
+/// message), which may wait a few seconds for the others of a reconnection; at once with a data source without it.
+- (void)saveToxSoon
+{
+    id<OCTSubmanagerDataSource> dataSource = self.dataSource;
+
+    if ([dataSource respondsToSelector:@selector(managerSaveToxSoon)]) {
+        [dataSource managerSaveToxSoon];
+    }
+    else {
+        [dataSource managerSaveTox];
+    }
+}
 
 - (BOOL)keepContactAddressHex:(nullable NSString *)addressHex
 {

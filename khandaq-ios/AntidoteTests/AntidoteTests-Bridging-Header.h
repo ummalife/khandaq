@@ -1537,6 +1537,18 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (nonnull OCTOnlineSeenContacts *)onlineSeenContacts;
 @end
 
+// Task 48 (ProfileMemoryTests): what toxcore tells of a contact again at each of their connections.
+@interface OCTSubmanagerFriendsImpl (ProfileMemory)
+- (void)tox:(nonnull id)tox friendNameUpdate:(nonnull NSString *)name friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendNameChanged(tox:name:friendNumber:));
+- (void)tox:(nonnull id)tox friendStatusMessageUpdate:(nonnull NSString *)statusMessage friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendStatusMessageChanged(tox:statusMessage:friendNumber:));
+- (void)tox:(nonnull id)tox friendStatusUpdate:(OCTToxUserStatus)status friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendStatusChanged(tox:status:friendNumber:));
+- (void)tox:(nonnull id)tox friendIsTypingUpdate:(BOOL)isTyping friendNumber:(OCTToxFriendNumber)friendNumber
+    NS_SWIFT_NAME(friendTypingChanged(tox:isTyping:friendNumber:));
+@end
+
 // 23.12.2026 (GRP-31, docs/GROUP-HIDDEN-LIST.md): a group's hidden member list: its rules and the runtime over them, from
 // its own header (Foundation only), which GroupHiddenListRuntimeTests runs over a platform of its own. objcTox is
 // unchanged by these declarations.

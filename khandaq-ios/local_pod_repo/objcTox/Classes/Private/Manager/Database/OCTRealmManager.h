@@ -49,6 +49,24 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                              error:(NSError **)error;
 
 /**
+ * KHANDAQ (task 48): compacts a profile's file before it is opened, off the main thread, when it is at least 64 MB and
+ * at most half of it holds data. An encrypted profile keeps every page of its file the app has read or written
+ * decrypted in the app's memory while it is open, so a file grown large kept the app's memory growing towards its size
+ * until the system ended it. A file open anywhere else is left as it is; a profile of another schema version is left
+ * to the open, which migrates it; a file larger than three quarters of the memory the system still lets the app take
+ * is not compacted, as a compaction keeps up to the whole file decrypted until it ends (when the data is spread over
+ * it). The file as it was stays beside it (a hard link) until the compaction has ended, and the next call puts it back
+ * if it did not end (realm-core#6807: a file the app ended in the middle of its compaction no open reads); after two
+ * compactions the app did not live through (a mark beside the file counts them) the file is no longer compacted.
+ *
+ * @param fileURL The profile's Realm file.
+ * @param encryptionKey Its key, or nil for an unencrypted file.
+ *
+ * @return YES when the file was compacted and is smaller.
+ */
++ (BOOL)compactDatabaseIfNeededAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey;
+
+/**
  * Create RealmManager.
  *
  * @param fileURL path to Realm file. File will be created if it doesn't exist.
@@ -354,6 +372,22 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  */
 - (NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(NSString *)uniqueIdentifier
                                                        packetsFromMessage:(NSArray<NSData *> *(^)(OCTMessageAbstract *message))packetsBlock;
+
+/**
+ * KHANDAQ (task 48): the first row the predicate finds, in its order, whose text keeps the words `text` and, when they
+ * are given, the sender name `senderName` and the author's key `authorKeyHex` (in any case); nil when none does. The
+ * words go here and not in the predicate: Realm checks the conditions of each row it tries in their order, reading a
+ * linked object's field for each, and the lookups by time named the words before their window of time, so they read
+ * the text of each row of the chat; in an encrypted file each page read stays decrypted while the profile is open
+ * (Realm Core 13.4.1 lets none go before the file closes), and the first text that came into a group after a start
+ * decrypted its whole history. Only the rows the predicate leaves (one chat and an id, or one author) have their words
+ * read here, whatever order Realm takes, and they compare as Realm compared them: exactly. The lookups by time compare
+ * 1,000 rows of their window at most, the nearest in time first.
+ */
+- (nullable OCTMessageAbstract *)firstRowOfPredicate:(nonnull NSPredicate *)predicate
+                                            withText:(nonnull NSString *)text
+                                          senderName:(nullable NSString *)senderName
+                                        authorKeyHex:(nullable NSString *)authorKeyHex;
 
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId

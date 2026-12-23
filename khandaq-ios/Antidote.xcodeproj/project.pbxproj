@@ -23,6 +23,7 @@
 		KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */; };
 		KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000D1 /* GroupSystemPayloadTests.swift */; };
 		KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000C1 /* AirSystemLineTests.swift */; };
+		KQMEMG0000000000000000A2 /* ProfileMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */; };
 		KQSYSL0000000000000000B2 /* AirSystemLineCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000B1 /* AirSystemLineCell.swift */; };
 		KQSYSL0000000000000000A2 /* AirSystemLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSYSL0000000000000000A1 /* AirSystemLine.swift */; };
 		KHNAMES0000000000000018 /* OwnNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNAMES0000000000000017 /* OwnNameTests.swift */; };
@@ -1494,6 +1495,7 @@
 		KQLEAVE00000000000000002 /* GroupLeaveNoticeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLeaveNoticeTests.swift; sourceTree = "<group>"; };
 		KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPendingLeaveTests.swift; sourceTree = "<group>"; };
 		KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupSelfNameTests.swift; sourceTree = "<group>"; };
+		KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileMemoryTests.swift; sourceTree = "<group>"; };
 		KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPasswordPromptTests.swift; sourceTree = "<group>"; };
 		KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationScreensTests.swift; sourceTree = "<group>"; };
 		KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupInvitationPasswordTests.swift; sourceTree = "<group>"; };
@@ -1971,6 +1973,7 @@
 				KQSYSL0000000000000000E1 /* GroupSystemLineScreenTests.swift */,
 				KQPLEAVE0000000000000002 /* GroupPendingLeaveTests.swift */,
 				KQSELFNM0000000000000002 /* GroupSelfNameTests.swift */,
+				KQMEMG0000000000000000A1 /* ProfileMemoryTests.swift */,
 				KQPWPROM0000000000000002 /* GroupPasswordPromptTests.swift */,
 				KQINVSCR0000000000000002 /* GroupInvitationScreensTests.swift */,
 				KQINVPWD0000000000000002 /* GroupInvitationPasswordTests.swift */,
@@ -4098,6 +4101,7 @@
 				KHCHATSNDT000000000002 /* ChatSoundTests.swift in Sources */,
 				KHPUSHNTFT000000000002 /* PushNotifyTests.swift in Sources */,
 				KQSYSL0000000000000000C2 /* AirSystemLineTests.swift in Sources */,
+				KQMEMG0000000000000000A2 /* ProfileMemoryTests.swift in Sources */,
 				KQSYSL0000000000000000D2 /* GroupSystemPayloadTests.swift in Sources */,
 				KQSYSL0000000000000000E2 /* GroupSystemLineScreenTests.swift in Sources */,
 				KQSYSL0000000000000000F2 /* AirSystemLineCellSnapshotTest.swift in Sources */,

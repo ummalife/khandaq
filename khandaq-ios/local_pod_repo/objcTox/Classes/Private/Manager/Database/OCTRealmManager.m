@@ -3,6 +3,10 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import <Realm/Realm.h>
+#include <unistd.h>
+#if TARGET_OS_IPHONE
+#import <os/proc.h>
+#endif
 
 #import "OCTRealmManager.h"
 #import "OCTFriend.h"
@@ -39,6 +43,85 @@ static NSString *const kOCTGroupMutedMembersKeyPrefix = @"kqgroupmuted:";
 static NSString *const kOCTGroupLeftKeyPrefix = @"kqgroupleft:";
 /// The newest removals a chat keeps; a reply to an older one shows its quote again.
 static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
+
+/// KHANDAQ (task 48): a profile's file smaller than this is not compacted (+compactDatabaseIfNeededAtURL:encryptionKey:).
+static const unsigned long long kOCTCompactionMinimumFileSize = 64ull * 1024 * 1024;
+
+/// KHANDAQ (task 48): the compactions of a file the app did not live through (the system or the person ended it during
+/// one) after which the file is no longer compacted, lest a start that is ended in it every time never comes up.
+static const NSInteger kOCTCompactionMaxUnfinished = 2;
+
+/// The mark, beside the file, of a compaction begun and not ended: the number of them.
+static NSString *const kOCTCompactionMarkSuffix = @".compacting";
+
+/// The file as it was before a compaction, beside it until the compaction ends: a hard link, no copy.
+static NSString *const kOCTCompactionOriginalSuffix = @".precompact";
+
+/// KHANDAQ (task 48): the rows of a window of time whose words a lookup of a text's copy compares, at most, the nearest
+/// in time first (-rowOfWindowPredicate:nearDateInterval:withText:senderName:). The window of a text that comes into a
+/// group holds the group's texts of a few minutes, a few hundred at most where people write; more is a flood, in which
+/// a copy farther in time than this many texts is taken for a text of its own.
+static const NSUInteger kOCTTextLookupWindowRows = 1000;
+
+/// KHANDAQ (task 48): whether a row is a text with these exact words, of this sender's name and this author when given
+/// (the key compared ignoring case). Compared here, on the rows a query leaves, and not by the query: Realm reads a
+/// linked object's field for each row it tries, in the order the conditions come, and in an encrypted file every page
+/// read stays decrypted while it is open.
+static BOOL OCTRowHasText(OCTMessageAbstract *row, NSString *text, NSString *senderName, NSString *authorKeyHex)
+{
+    OCTMessageText *messageText = row.messageText;
+    NSString *author = messageText.groupSenderPubkey;
+
+    return [messageText.text isEqualToString:text]
+        && (! senderName || [messageText.groupPeerName isEqualToString:senderName])
+        && (! authorKeyHex || (author && [author caseInsensitiveCompare:authorKeyHex] == NSOrderedSame));
+}
+
+/// KHANDAQ (task 48): puts back the file as it was before a compaction that did not end. Realm writes a compacted file
+/// in its streaming form and makes it whole only after it took the place of the file; an app ended between the two
+/// (Realm Core before 13.17.1, realm-core#6807) left a file no open reads, which the open moves aside with the whole
+/// history. Returns whether it was put back; a compaction that had not yet replaced the file leaves only its link.
+static BOOL OCTPutBackFileOfUnfinishedCompaction(NSString *path)
+{
+    NSString *originalPath = [path stringByAppendingString:kOCTCompactionOriginalSuffix];
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSDictionary<NSFileAttributeKey, id> *original = [fileManager attributesOfItemAtPath:originalPath error:nil];
+
+    if (! original) {
+        return NO;
+    }
+
+    NSDictionary<NSFileAttributeKey, id> *current = [fileManager attributesOfItemAtPath:path error:nil];
+
+    if ([current[NSFileSystemFileNumber] isEqual:original[NSFileSystemFileNumber]]) {
+        unlink(originalPath.fileSystemRepresentation);
+        return NO;
+    }
+
+    if (rename(originalPath.fileSystemRepresentation, path.fileSystemRepresentation) != 0) {
+        OCTLogCCWarn(@"compaction: the file as it was before a compaction that did not end was not put back (errno %d)", errno);
+        return NO;
+    }
+
+    OCTLogCCWarn(@"compaction: the file as it was before a compaction that did not end is put back");
+    return YES;
+}
+
+/// KHANDAQ (task 48): whether compacting a file of `fileSize` bytes fits in what the system still lets the app take.
+/// Each page the compaction reads stays decrypted in the app's memory until it ends: 1.1 to 1.35 times the data it
+/// keeps when the data lies together (files of 1 to 3 GB in the tests), and nearly the whole file when the data is
+/// spread over it (97% of a file of 336 MB with a text of 1 KB in each of its pages). So the file, the most it can read,
+/// may take three quarters at most; the rest is the app's while it starts. Unknown (no limit, as in the simulator): yes.
+static BOOL OCTCompactionFitsInMemory(unsigned long long fileSize)
+{
+#if TARGET_OS_IPHONE
+    if (@available(iOS 13.0, *)) {
+        const size_t available = os_proc_available_memory();
+        return available == 0 || fileSize <= available - available / 4;
+    }
+#endif
+    return YES;
+}
 
 /// KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came no later than this after the
 /// start of the whole second its msgV3 trailer says came live: that second, as its author's client cut it, and one
@@ -423,7 +506,9 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
 
 #pragma mark -  Other methods
 
-+ (RLMRealm *)createRealmWithFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error
+/// The configuration every open of a profile's file uses: -createRealmWithFileURL:encryptionKey:error: and the
+/// compaction before it (KHANDAQ, task 48).
++ (RLMRealmConfiguration *)configurationWithFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
 {
     RLMRealmConfiguration *configuration = [RLMRealmConfiguration defaultConfiguration];
     configuration.fileURL = fileURL;
@@ -436,6 +521,107 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     configuration.deleteRealmIfMigrationNeeded = NO;
     configuration.migrationBlock = [self realmMigrationBlock];
     configuration.encryptionKey = encryptionKey;
+
+    return configuration;
+}
+
++ (BOOL)compactDatabaseIfNeededAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey
+{
+    NSString *path = fileURL.path;
+    // Before anything reads the file.
+    OCTPutBackFileOfUnfinishedCompaction(path);
+
+    const unsigned long long sizeBefore = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil].fileSize;
+
+    if (sizeBefore < kOCTCompactionMinimumFileSize) {
+        return NO;
+    }
+
+    // A profile of another schema is left to the open, which migrates it as it did.
+    NSError *error = nil;
+    const uint64_t version = [RLMRealm schemaVersionAtURL:fileURL encryptionKey:encryptionKey error:&error];
+
+    if (error || version != kCurrentSchemeVersion) {
+        OCTLogInfo(@"compaction: the profile is left as it is (schema %llu, error %@)", version, error);
+        return NO;
+    }
+
+    // A compaction the app did not live through left its mark: after kOCTCompactionMaxUnfinished of them the file is
+    // left as it is, and the start goes on as it did before task 48.
+    NSString *markPath = [path stringByAppendingString:kOCTCompactionMarkSuffix];
+    const NSInteger unfinished = [[NSString stringWithContentsOfFile:markPath encoding:NSUTF8StringEncoding error:nil] integerValue];
+
+    if (unfinished >= kOCTCompactionMaxUnfinished) {
+        OCTLogWarn(@"compaction: %ld of them did not end; the profile is left as it is", (long)unfinished);
+        return NO;
+    }
+
+    __block BOOL compacting = NO;
+    __block NSUInteger countedBytes = 0;
+    __block NSUInteger usedBytes = 0;
+    RLMRealmConfiguration *configuration = [self configurationWithFileURL:fileURL encryptionKey:encryptionKey];
+    // Realm asks only when it opens the file afresh, and with the file open anywhere else (another Realm of it alive,
+    // in this process or another) it leaves it as it is. It counts the file as far as its data may reach: less than
+    // the file once Realm has moved the data toward the start itself, which the file shows from its next open.
+    configuration.shouldCompactOnLaunch = ^BOOL(NSUInteger totalBytes, NSUInteger bytesUsed) {
+        countedBytes = totalBytes;
+        usedBytes = bytesUsed;
+        compacting = totalBytes >= kOCTCompactionMinimumFileSize && bytesUsed <= totalBytes / 2
+            && OCTCompactionFitsInMemory(totalBytes);
+        return compacting;
+    };
+
+    // The file as it was stays beside it until the compaction has ended (OCTPutBackFileOfUnfinishedCompaction).
+    NSString *originalPath = [path stringByAppendingString:kOCTCompactionOriginalSuffix];
+
+    if (link(path.fileSystemRepresentation, originalPath.fileSystemRepresentation) != 0) {
+        OCTLogWarn(@"compaction: the file as it was cannot be kept beside it (errno %d); the profile is left as it is", errno);
+        return NO;
+    }
+
+    const CFAbsoluteTime started = CFAbsoluteTimeGetCurrent();
+    [[NSString stringWithFormat:@"%ld", (long)(unfinished + 1)] writeToFile:markPath
+                                                                  atomically:YES
+                                                                    encoding:NSUTF8StringEncoding
+                                                                       error:nil];
+
+    NSError *openError = nil;
+
+    @autoreleasepool {
+        RLMRealm *realm = [RLMRealm realmWithConfiguration:configuration error:&openError];
+        [realm invalidate];
+    }
+
+    if (openError) {
+        // Whatever the compaction did to the file, the file as it was goes back.
+        OCTPutBackFileOfUnfinishedCompaction(path);
+    }
+    else {
+        unlink(originalPath.fileSystemRepresentation);
+    }
+
+    [[NSFileManager defaultManager] removeItemAtPath:markPath error:nil];
+
+    if (openError) {
+        OCTLogWarn(@"compaction: the profile did not open: %@", openError);
+        return NO;
+    }
+
+    const unsigned long long sizeAfter = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:nil].fileSize;
+    OCTLogInfo(@"compaction: %@, file %llu -> %llu bytes, %lu in use of %lu Realm counts, %.2f s",
+               compacting ? @"done" : @"not needed",
+               sizeBefore,
+               sizeAfter,
+               (unsigned long)usedBytes,
+               (unsigned long)countedBytes,
+               CFAbsoluteTimeGetCurrent() - started);
+
+    return compacting && sizeAfter < sizeBefore;
+}
+
++ (RLMRealm *)createRealmWithFileURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey error:(NSError **)error
+{
+    RLMRealmConfiguration *configuration = [self configurationWithFileURL:fileURL encryptionKey:encryptionKey];
 
     RLMRealm *realm = [RLMRealm realmWithConfiguration:configuration error:error];
 
@@ -749,9 +935,9 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     dispatch_sync(self.queue, ^{
         OCTGroupPeer *peer = [OCTGroupPeer objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
 
-        [self.realm beginWriteTransaction];
-
         if (! peer) {
+            [self.realm beginWriteTransaction];
+
             peer = [OCTGroupPeer new];
             peer.uniqueIdentifier = uniqueIdentifier;
             peer.chatUniqueIdentifier = chat.uniqueIdentifier;
@@ -791,6 +977,16 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
             [self.realm commitWriteTransaction];
             return;
         }
+
+        // KHANDAQ (task 48): a peer as it was writes nothing. Each join, name and role of a member came here, and an
+        // empty commit is a new version of the whole profile on disk all the same.
+        if (! (peerName.length > 0 && ! [peer.peerName isEqualToString:peerName])
+            && peer.peerRole == (int32_t)peerRole
+            && ! (normalizedPubkey.length > 0 && ! [peer.peerPublicKeyHex isEqualToString:normalizedPubkey])) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
 
         if (peerName.length > 0 && ! [peer.peerName isEqualToString:peerName]) {
             peer.peerName = peerName;
@@ -2578,6 +2774,95 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return packets;
 }
 
+- (nullable OCTMessageAbstract *)firstRowOfPredicate:(nonnull NSPredicate *)predicate
+                                            withText:(nonnull NSString *)text
+                                          senderName:(nullable NSString *)senderName
+                                        authorKeyHex:(nullable NSString *)authorKeyHex
+{
+    __block OCTMessageAbstract *found = nil;
+
+    dispatch_sync(self.queue, ^{
+        @autoreleasepool {
+            for (OCTMessageAbstract *row in [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]) {
+                if (OCTRowHasText(row, text, senderName, authorKeyHex)) {
+                    found = row;
+                    break;
+                }
+            }
+        }
+    });
+
+    return found;
+}
+
+/// KHANDAQ (task 48): -firstRowOfPredicate:withText:senderName:authorKeyHex: of the rows of a window of time around
+/// `dateInterval`; of more than kOCTTextLookupWindowRows of them, of that many nearest to it in time, the nearest first.
+- (nullable OCTMessageAbstract *)rowOfWindowPredicate:(NSPredicate *)predicate
+                                     nearDateInterval:(NSTimeInterval)dateInterval
+                                             withText:(NSString *)text
+                                           senderName:(nullable NSString *)senderName
+{
+    __block OCTMessageAbstract *found = nil;
+
+    dispatch_sync(self.queue, ^{
+        @autoreleasepool {
+            RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+            const NSUInteger count = rows.count;
+
+            if (count <= kOCTTextLookupWindowRows) {
+                for (OCTMessageAbstract *row in rows) {
+                    if (OCTRowHasText(row, text, senderName, nil)) {
+                        found = row;
+                        break;
+                    }
+                }
+                return;
+            }
+
+            RLMResults<OCTMessageAbstract *> *sorted = [rows sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
+            // The first row at the time or after it; the rows before it are compared down from it, those at or after it
+            // up from there, whichever of the two next is nearer in time first.
+            NSUInteger after = 0;
+            NSUInteger high = count;
+
+            while (after < high) {
+                const NSUInteger middle = after + (high - after) / 2;
+
+                if (sorted[middle].dateInterval < dateInterval) {
+                    after = middle + 1;
+                }
+                else {
+                    high = middle;
+                }
+            }
+
+            NSUInteger before = after;
+
+            for (NSUInteger compared = 0; compared < kOCTTextLookupWindowRows; compared++) {
+                BOOL takeAfter = after < count;
+
+                if (takeAfter && before > 0) {
+                    const NSTimeInterval laterBy = sorted[after].dateInterval - dateInterval;
+                    const NSTimeInterval earlierBy = dateInterval - sorted[before - 1].dateInterval;
+                    takeAfter = laterBy <= earlierBy;
+                }
+
+                OCTMessageAbstract *row = takeAfter ? sorted[after++] : sorted[--before];
+
+                if (OCTRowHasText(row, text, senderName, nil)) {
+                    found = row;
+                    break;
+                }
+            }
+
+            OCTLogInfo(@"text lookup: %lu rows in the window of time, the %lu nearest compared at most",
+                       (unsigned long)count, (unsigned long)kOCTTextLookupWindowRows);
+        }
+    });
+
+    return found;
+}
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                               peerId:(uint32_t)peerId
@@ -2598,12 +2883,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // its live copy whenever its name and time differed too (QA-Live of 0.2.63: a text from Windows twice
     // on the iPhone, once under the short key Android named its author by). The retraction, reaction and
     // edit lookups in OCTSubmanagerGroupsImpl already pass the id this way.
+    // KHANDAQ (task 48): the words compared on the rows the query leaves, see
+    // -firstRowOfPredicate:withText:senderName:authorKeyHex:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d AND messageText.text == %@",
-                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (BOOL)groupPrivateTextMessageExistsInChat:(OCTChat *)chat
@@ -2618,12 +2904,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
     // A private message we got keeps its author, the counterparty, in groupPrivatePeerPubkey (lower case) and their
     // peer number in groupSenderPeerId; one we sent has 0 there and our own key is never an author the sync stores.
+    // KHANDAQ (task 48): the words compared on the rows of this author the query leaves, see
+    // -firstRowOfPredicate:withText:senderName:authorKeyHex:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSenderPeerId != 0 AND groupPrivatePeerPubkey == %@ AND messageText != nil AND messageText.text == %@",
-                              chat.uniqueIdentifier, authorPubkeyHex.lowercaseString, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSenderPeerId != 0 AND groupPrivatePeerPubkey == %@ AND messageText != nil",
+                              chat.uniqueIdentifier, authorPubkeyHex.lowercaseString];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
@@ -2638,13 +2925,12 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     }
 
     // KHANDAQ (audit): public-timeline scope, see the peerId variant above; the id as the row keeps it (0.2.63),
-    // see there too.
+    // see there too. KHANDAQ (task 48): the words compared on the rows the query leaves.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d AND messageText.text == %@",
-                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (RLMResults *)groupPublicTextRowsInChat:(OCTChat *)chat
@@ -2686,12 +2972,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // re-syncs (clamp moved dateInterval to "now", so only the original-timestamp branch matches) while
     // legacy rows (groupSyncDedupTimestamp == 0) still match via dateInterval as before.
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
+    // KHANDAQ (task 48): the words compared on the rows of the window, see
+    // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.text == %@ AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, text, lower, upper, lower, upper];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
+                              chat.uniqueIdentifier, lower, upper, lower, upper];
 
-    return results.count > 0;
+    return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:nil] != nil;
 }
 
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
@@ -2718,12 +3005,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     }
 
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
+    // KHANDAQ (task 48): the words and the name compared on the rows of the window, see
+    // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.text == %@ AND messageText.groupPeerName == %@ AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, text, senderName, lower, upper, lower, upper];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
+                              chat.uniqueIdentifier, lower, upper, lower, upper];
 
-    return results.count > 0;
+    return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:senderName] != nil;
 }
 
 /**

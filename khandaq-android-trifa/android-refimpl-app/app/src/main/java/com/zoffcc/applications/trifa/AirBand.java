@@ -6,7 +6,6 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,7 +16,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
-import android.view.accessibility.AccessibilityManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
@@ -532,23 +530,10 @@ final class AirBand
         }
     }
 
-    /** The time a band stays for someone who asked the system for longer to read and act. */
+    /** The time a band stays for someone who asked the system for longer to read and act (a tap opens it). */
     private static long recommendedStayMs(final Context context)
     {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q)
-        {
-            return AirBandRule.BAND_MS;
-        }
-        final AccessibilityManager accessibility = (AccessibilityManager) context.getSystemService(
-                Context.ACCESSIBILITY_SERVICE);
-        if (accessibility == null)
-        {
-            return AirBandRule.BAND_MS;
-        }
-        return accessibility.getRecommendedTimeoutMillis((int) AirBandRule.BAND_MS,
-                                                         AccessibilityManager.FLAG_CONTENT_TEXT
-                                                         | AccessibilityManager.FLAG_CONTENT_ICONS
-                                                         | AccessibilityManager.FLAG_CONTENT_CONTROLS);
+        return AirTimeout.recommendedMs(context, AirBandRule.BAND_MS, true);
     }
 
     /** What a tap opens: the chat, the way the Air list opens it, or Air with its Requests. */

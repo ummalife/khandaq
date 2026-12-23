@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.os.Handler;
 import android.os.Looper;
@@ -13,7 +14,7 @@ import androidx.annotation.Nullable;
  * the field instead of in a toast (design/DESIGN.md, "Errors and questions on the phone"). A failure is
  * in the danger colour; a rule, such as a size limit, in the second ink with what to do. The words come
  * in with a fade and a 4 dp rise, are spoken, and give the line back to the conversation when the field
- * changes or after {@link #SHOW_MS}.
+ * changes or after {@link #stayMs}.
  */
 final class AirComposerNotice
 {
@@ -73,7 +74,21 @@ final class AirComposerNotice
         {
             AirErrorDetails.attach(row, details);
         }
-        MAIN.postDelayed(timeout, details == null ? SHOW_MS : 2 * SHOW_MS);
+        final long stay = stayMs(line.getContext(), details != null);
+        if (stay != AirTimeout.STAYS)
+        {
+            MAIN.postDelayed(timeout, stay);
+        }
+    }
+
+    /**
+     * How long the words stay: {@link #SHOW_MS}, twice that with Details, or the longer time someone asked the system
+     * for (accessibility A-05, WCAG 2.2.1: "Time to take action", AirTimeout.noticeMs). With Details while TalkBack is
+     * on before Android 10 they stay until the field changes ({@link AirTimeout#STAYS}).
+     */
+    static long stayMs(final Context context, final boolean details)
+    {
+        return AirTimeout.noticeMs(context, details ? 2 * SHOW_MS : SHOW_MS, details);
     }
 
     /** Ends the notice now; the panel's own words come back. Nothing happens when none is shown. */

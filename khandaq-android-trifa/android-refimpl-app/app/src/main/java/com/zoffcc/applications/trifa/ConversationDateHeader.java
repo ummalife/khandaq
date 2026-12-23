@@ -77,6 +77,15 @@ public class ConversationDateHeader extends HeaderViewHolder
         if (!TextUtils.equals(tv.getText(), day))
         {
             tv.setText(day);
+            if (tv.isInLayout())
+            {
+                // KHANDAQ (inbox #243, 24.12.2026): a day the log gives from inside the window's layout pass (its
+                // onScrolled(0, 0) once a layout changed the rows it shows: the chat opening, the Community's card
+                // coming) left the plate the size of its words before, as its row is laid out after the log in that
+                // pass: an empty plate stayed a pill of its paddings alone, its day cut away, for as long as the day
+                // was the same. It is measured for its day once that pass is over.
+                tv.post(tv::requestLayout);
+            }
         }
         if (moving && tv.getVisibility() != View.VISIBLE)
         {

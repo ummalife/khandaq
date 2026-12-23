@@ -79,6 +79,9 @@
 #include <jni.h>
 // ------- Android/JNI stuff -------
 
+// KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): the save without the nodes of the last run.
+#include "own_nodes_save.h"
+
 
 // ----------- version -----------
 // ----------- version -----------
@@ -236,6 +239,11 @@ uint8_t global_av_call_active = 0;
 
 int audio_play_volume_percent_c = 10;
 float volumeMultiplier = -20.0f;
+
+// KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): Only my nodes as the Java side read it right before the start
+// (MainActivity.khandaq_set_own_nodes_only); while it is on, create_tox hands toxcore the save without the DHT
+// nodes, the TCP relays and the onion path nodes of the last run.
+static int khandaq_own_nodes_only = 0;
 
 #define PROCESS_GROUP_INCOMING_AUDIO_EVERY_MS 40
 long global_group_audio_acitve_num = -1;
@@ -823,6 +831,18 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
         {
             // save data is not encrypted (yet) !
             savedata = savedata_enc;
+        }
+
+        // KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): under Only my nodes toxcore gets the save without the
+        // nodes of the last run, which it would go to before any pass and which may be built-in ones. Only what it
+        // is handed changes: the file stays as it is until the next save, which holds what this run learns. A save
+        // that cannot be read goes as it is. The log says sizes alone, never a node.
+        if (khandaq_own_nodes_only == 1)
+        {
+            int save_read = 0;
+            const long whole = fsize;
+            fsize = (long)khandaq_save_without_nodes(savedata, (size_t)fsize, &save_read);
+            dbg(2, "create_tox:own nodes only:save read=%d bytes=%ld kept=%ld", save_read, whole, fsize);
         }
 
         options.savedata_type = TOX_SAVEDATA_TYPE_TOX_SAVE;
@@ -2547,6 +2567,14 @@ Java_com_zoffcc_applications_trifa_MainActivity_set_1av_1call_1status(JNIEnv *en
     global_av_call_active = (uint8_t)status;
     pthread_cond_broadcast(&av_threads_cond);
     pthread_mutex_unlock(&av_threads_lock);
+}
+
+// KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): set before every start of Tox, read by create_tox.
+JNIEXPORT void JNICALL
+Java_com_zoffcc_applications_trifa_MainActivity_khandaq_1set_1own_1nodes_1only(JNIEnv *env, jclass clazz, jint on)
+{
+    TRACE_LOGGER();
+    khandaq_own_nodes_only = (on == 1) ? 1 : 0;
 }
 
 JNIEXPORT void JNICALL

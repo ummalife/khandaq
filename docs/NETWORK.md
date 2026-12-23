@@ -253,7 +253,7 @@ desktop takes its file. `tools/own-nodes/build_own_nodes_vectors.py` is the refe
 writes `tools/own-nodes/own_nodes_vectors.json`, which the tests of the phones read (`--check` in design/check.sh).
 Android: `OwnBootstrapNodes` (the rules the vectors hold), `OwnBootstrapNodesStore` (the list and Only my nodes),
 `OwnBootstrapPass` (what a pass takes, the states, what the log says), `AirOwnNodesActivity` and `AirOwnNodeActivity`
-(the screen and a node's page).
+(the screen and a node's page), `jni-c-toxcore/own_nodes_save.h` (the save, rule 55).
 
 53. **A node** is four fields, and the list holds 8 nodes at most:
     - The address: an IPv4 address, an IPv6 address (in square brackets or not), or a name; spaces, tabs and line

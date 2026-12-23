@@ -1451,7 +1451,8 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.clearFrames()
         ngcVideoOverlay.setVisible(false)
         ngcVideoOverlay.setStarted(nil)
-        saveEnteredText()
+        // KHANDAQ (task 48): the draft typed since the field last rested is written as the group leaves the screen.
+        inputViewManager?.saveEnteredText()
         replyController.savePending(forChatId: chat.uniqueIdentifier)
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.
         if isMovingFromParentViewController || isBeingDismissed || navigationController?.isBeingDismissed == true {
@@ -2957,12 +2958,6 @@ private extension ChatGroupController {
             self.handleMessagesChange(change)
         }
         tableView?.reloadData()
-    }
-
-    func saveEnteredText() {
-        // KHANDAQ (28.11.2026): while the field holds an edit, the draft is what it held before.
-        let text = messageEditor?.draftWhileEditing ?? chatInputView.text
-        submanagerObjects.change(chat, enteredText: text.isEmpty ? nil : text)
     }
 
     /// KHANDAQ (MED-14): the end of the log: the entry of a video of ours being made smaller, then the note of the

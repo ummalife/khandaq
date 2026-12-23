@@ -1571,7 +1571,9 @@ public class MaintenanceActivity extends KqActivity implements StrongBuilder.Cal
                 dialog.dismiss();
             }
 
-            Toast.makeText(c, R.string.maintenance_export_ready, Toast.LENGTH_LONG).show();
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): the export can end under a lock; its words wait for it to go.
+            ToastGate.show(c, c.getText(R.string.maintenance_export_ready), Toast.LENGTH_LONG,
+                           ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 
@@ -1654,7 +1656,9 @@ public class MaintenanceActivity extends KqActivity implements StrongBuilder.Cal
                 dialog.dismiss();
             }
 
-            Toast.makeText(c, R.string.maintenance_export_ready, Toast.LENGTH_LONG).show();
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): the export can end under a lock; its words wait for it to go.
+            ToastGate.show(c, c.getText(R.string.maintenance_export_ready), Toast.LENGTH_LONG,
+                           ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 

@@ -213,8 +213,9 @@ final class AirSheet
         }
         if (!tell(context, title, words))
         {
-            // The screen went while the work ran: the outcome still reaches the person.
-            Toast.makeText(context.getApplicationContext(), words, Toast.LENGTH_LONG).show();
+            // The screen went while the work ran: the outcome still reaches the person, once a lock that came
+            // meanwhile goes (SEC-01, docs/DESIGN-spaces.md 7.1).
+            ToastGate.show(context.getApplicationContext(), words, Toast.LENGTH_LONG, ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 

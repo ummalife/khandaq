@@ -112,7 +112,8 @@ final class PlaintextExportGate
                     final Activity a = host.get();
                     if (a != null)
                     {
-                        Toast.makeText(a, R.string.air_export_cancelled, Toast.LENGTH_LONG).show();
+                        ToastGate.show(a, a.getText(R.string.air_export_cancelled), Toast.LENGTH_LONG,
+                                       ToastGate.Keep.LIFE);
                     }
                 });
     }

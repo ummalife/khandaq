@@ -273,7 +273,8 @@ final class AirComposerNotice
             {
                 return;
             }
-            HelperGeneric.display_toast(text.toString(), true, 0);
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): it comes by itself, under a lock too; it waits for it to go.
+            HelperGeneric.display_toast(text.toString(), true, 0, ToastGate.Keep.UNTIL_UNLOCK);
         });
     }
 }

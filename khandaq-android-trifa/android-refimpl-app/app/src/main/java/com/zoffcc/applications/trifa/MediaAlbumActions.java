@@ -324,7 +324,8 @@ final class MediaAlbumActions
                     missing++;
                 }
             }
-            display_toast(words(app, said(saved, failed, missing), missing), false, 0);
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): Save all can end under a lock; the words wait for it to go.
+            display_toast(words(app, said(saved, failed, missing), missing), false, 0, ToastGate.Keep.UNTIL_UNLOCK);
         }, "khandaq-album-save").start();
     }
 

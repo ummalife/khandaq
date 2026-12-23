@@ -765,7 +765,8 @@ final class AirForwardSend
                              : app.getString(R.string.air_msg_saved_to_saved) + (more.isEmpty() ? "" : "\n" + more);
         if (!words.isEmpty())
         {
-            HelperGeneric.display_toast(words, false, 300);
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): it can come after a lock did; it waits for it to go.
+            HelperGeneric.display_toast(words, false, 300, ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 

@@ -149,6 +149,33 @@ The directions expected, to be checked by measuring and not taken on trust:
 - A script that anyone can run on their own phone gives the same numbers (`adb shell dumpsys batterystats`; on an
   iPhone the Power Profiler of Xcode, `xctrace`: Xcode 27.3 lists no Energy Log).
 
+**The script for an Android phone** is `tools/power/phone_power.py`: Python 3 and adb, no root, nothing installed on
+the phone. Khandaq open with its profile, the phone on adb:
+
+```bash
+python3 tools/power/phone_power.py run --scenario background --minutes 30 --label before --out before.json
+python3 tools/power/phone_power.py table before.json after.json
+```
+
+- The scenarios: `background`, `screen-off`, `doze`, `open`, `conversation`, `call`, `media`, and `bad-network` on an
+  emulator only. The script takes each one's own steps (Home, the screen kept on or turned off, Doze forced, the
+  emulator's network slowed) and undoes them at the end. A conversation, a call and media are made by the other side.
+- For the window Android is told that the phone is on its battery (`dumpsys battery unplug`), as on a charger it
+  counts nothing; `dumpsys battery reset` gives it the truth back at the end, after an error or Ctrl-C too. As when a
+  charger is pulled out, at 90 % or more Android 13 then begins its counts since the last charge anew.
+- It reads Khandaq's uid alone: `dumpsys batterystats -c` (not `--checkin`, which hands over and deletes the system's
+  last saved period), `dumpsys alarm` and `/proc` of the app's process; open descriptors from a debug build only
+  (`run-as`). UDP and TCP apart need root and are not counted.
+- The table is that of section 2, per hour: one label, or two (before, after and the difference; each label's mean, so
+  A B B A is four runs). Runs of different scenarios are not compared.
+- Android 13 counts partial wakelocks on the battery with the screen off only: with the screen on they are 0. An
+  emulator counts no network in batterystats (no byte of any app, 23.12.2026): there the network rows are n/a, and the
+  network of a bench is counted from the host's capture of its ports.
+- Each adb command wakes the phone for a moment, so the screen-off and doze scenarios take no samples between the two
+  readings unless asked. A phone on USB may not sleep as it would on its battery alone.
+- Its `--self-test` (design/check.sh) reads the fixtures of `tools/power/fixtures`, cut from a run of doze on an
+  emulator's test profile without root. The script has run on an emulator of Android 13 only, not yet on a phone.
+
 ## 5. Done
 
 PWR-01 is `yes` on a platform when all of this holds:

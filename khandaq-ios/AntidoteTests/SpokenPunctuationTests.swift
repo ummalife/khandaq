@@ -7,9 +7,9 @@ import XCTest
 
 /// KHANDAQ (accessibility B, APP-12, docs/SPOKEN.md): places VoiceOver reads, each in languages whose comma, colon or
 /// full stop is not the English one, as Android's SpokenPunctuationTest reads its own: an entry, a message not sent and
-/// a row of the list with the comma of Arabic, Persian and Urdu; the band of no network and the hints under the field
-/// with the full stop of Japanese, Chinese, Urdu, Bengali and Amharic; the pinned message after its title with the
-/// colon of French, Japanese, Chinese and Amharic.
+/// a row of the list with the comma of Arabic, Persian and Urdu; the band of no network, the hints under the field and
+/// a toast with its action with the full stop of Japanese, Chinese, Urdu, Bengali and Amharic; the pinned message after
+/// its title with the colon of French, Japanese, Chinese and Amharic.
 final class SpokenPunctuationTests: XCTestCase {
     /// The language, then its comma, as docs/SPOKEN.md section 1 writes it.
     private static let commas = [("ar", "\u{060C} "), ("fa", "\u{060C} "), ("ur", "\u{060C} ")]
@@ -89,6 +89,30 @@ final class SpokenPunctuationTests: XCTestCase {
             hint.setHint(AirComposeHint(text: "Amina is offline", dot: .none), animated: false)
             hint.setCounter(text: "12")
             XCTAssertEqual(hint.accessibilityLabel, "Amina is offline" + stop + "12", language)
+        }
+    }
+
+    /// A toast says its text and its action as two sentences, with the full stop of the language; one without an action
+    /// says its text alone. What a toast tells a screen reader is heard through AirToast.post.
+    func testAToastSaysItsTextAndItsActionWithTheFullStopOfTheLanguage() {
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
+        var heard: [String] = []
+        let postBefore = AirToast.post
+        AirToast.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                heard.append((argument as? String) ?? String(describing: argument))
+            }
+        }
+        defer {
+            AirToast.post = postBefore
+        }
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        for (language, stop) in Self.stops {
+            speak(language)
+            heard = []
+            AirToast.show("Message not sent", actionTitle: "Retry", seconds: 60, in: host).dismiss(animated: false)
+            AirToast.show("Copied", in: host).dismiss(animated: false)
+            XCTAssertEqual(heard, ["Message not sent" + stop + "Retry", "Copied"], language)
         }
     }
 

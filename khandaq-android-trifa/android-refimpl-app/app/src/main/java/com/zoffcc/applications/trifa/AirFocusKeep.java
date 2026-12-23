@@ -33,9 +33,9 @@ import java.util.function.IntPredicate;
  * (takeKept). The focus comes back once the new drawing is laid out, before its first frame: TalkBack keeps a focus
  * the app gives a new window before it puts its own on the window's first control. The control says its own state
  * (selected, on, its value); nothing more is announced. A finger's taps hold no focus: for them nothing moves, the
- * screen not even scrolled.
+ * screen not even scrolled. Public for handOver, which the voice note's player takes from its own package.
  */
-final class AirFocusKeep
+public final class AirFocusKeep
 {
     /**
      * KHANDAQ (accessibility A-21): how long a slider whose choice makes the screen again waits after a step that no
@@ -200,6 +200,39 @@ final class AirFocusKeep
     static boolean focus(@NonNull final View root, @Nullable final String... keys)
     {
         return take(root, keys) != null;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-11, 23.12.2026; docs/SPOKEN.md section 4): a control that goes and the one that takes
+     * its place, as Listen and Pause of a voice note at a tap and at the note's end. {@code coming} is shown, and it
+     * takes the focus {@code going} held, TalkBack's and a keyboard's, before {@code going} goes: the person stays
+     * where they stood, and the control now there says its name as any control TalkBack comes to. A control that held
+     * no focus moves none, so a finger's tap with no screen reader leaves the focus as it is; nothing is announced.
+     */
+    public static void handOver(@NonNull final View going, @NonNull final View coming)
+    {
+        final boolean shown = going.getVisibility() == View.VISIBLE;
+        final boolean keyboard = shown && going.isFocused();
+        final boolean spoken = shown && spokenOn(going);
+        coming.setVisibility(View.VISIBLE);
+        if (keyboard)
+        {
+            coming.requestFocus();
+        }
+        if (spoken)
+        {
+            coming.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }
+        going.setVisibility(View.GONE);
+    }
+
+    /** Whether TalkBack's focus stands on {@code view} itself. */
+    private static boolean spokenOn(@NonNull final View view)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        return accessibility != null && accessibility.isEnabled()
+               && view.createAccessibilityNodeInfo().isAccessibilityFocused();
     }
 
     /**

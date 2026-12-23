@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Slušaj</string>
     <string name="air_voice_pause">Pauza</string>
     <string name="air_voice_spoken">Glasovna poruka</string>
+    <string name="air_voice_position">Položaj reprodukcije</string>
+    <string name="air_voice_position_format">%1$s od %2$s</string>
     <string name="air_file_saved_format">Sačuvano u %s</string>
     <string name="air_file_saved_app_folder_format">Sačuvano u folderu aplikacije: %s</string>
     <string name="air_file_save_failed">Datoteka nije sačuvana. Pokušajte ponovo</string>

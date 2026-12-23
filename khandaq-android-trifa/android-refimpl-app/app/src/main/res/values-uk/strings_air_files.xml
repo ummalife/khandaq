@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Слухати</string>
     <string name="air_voice_pause">Пауза</string>
     <string name="air_voice_spoken">Голосове повідомлення</string>
+    <string name="air_voice_position">Позиція відтворення</string>
+    <string name="air_voice_position_format">%1$s з %2$s</string>
     <string name="air_file_saved_format">Збережено в %s</string>
     <string name="air_file_saved_app_folder_format">Збережено в папці застосунку: %s</string>
     <string name="air_file_save_failed">Файл не збережено. Спробуйте ще раз</string>

@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Saurara</string>
     <string name="air_voice_pause">Dakata</string>
     <string name="air_voice_spoken">Saƙon murya</string>
+    <string name="air_voice_position">Wurin kunnawa</string>
+    <string name="air_voice_position_format">%1$s cikin %2$s</string>
     <string name="air_file_saved_format">An ajiye a %s</string>
     <string name="air_file_saved_app_folder_format">An ajiye a babban fayil na manhajar: %s</string>
     <string name="air_file_save_failed">Ba a ajiye fayil ɗin ba. Ku sake gwadawa</string>

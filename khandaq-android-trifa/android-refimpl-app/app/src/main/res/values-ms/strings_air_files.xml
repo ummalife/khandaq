@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Dengar</string>
     <string name="air_voice_pause">Jeda</string>
     <string name="air_voice_spoken">Mesej suara</string>
+    <string name="air_voice_position">Kedudukan main balik</string>
+    <string name="air_voice_position_format">%1$s daripada %2$s</string>
     <string name="air_file_saved_format">Disimpan ke %s</string>
     <string name="air_file_saved_app_folder_format">Disimpan dalam folder aplikasi: %s</string>
     <string name="air_file_save_failed">Fail tidak dapat disimpan. Cuba lagi</string>

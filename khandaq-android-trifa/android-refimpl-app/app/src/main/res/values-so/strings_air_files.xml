@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Dhageyso</string>
     <string name="air_voice_pause">Hakad geli</string>
     <string name="air_voice_spoken">Fariin cod ah</string>
+    <string name="air_voice_position">Meesha dhageysiga</string>
+    <string name="air_voice_position_format">%1$s ka mid ah %2$s</string>
     <string name="air_file_saved_format">Waxaa lagu keydiyay %s</string>
     <string name="air_file_saved_app_folder_format">Waxaa lagu keydiyay galka app-ka: %s</string>
     <string name="air_file_save_failed">Faylka lama keydin. Isku day mar kale</string>

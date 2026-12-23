@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Guhdarî bikin</string>
     <string name="air_voice_pause">Rawestînin</string>
     <string name="air_voice_spoken">Peyama dengî</string>
+    <string name="air_voice_position">Cihê lêdanê</string>
+    <string name="air_voice_position_format">%1$s ji %2$s</string>
     <string name="air_file_saved_format">Li %s hate tomarkirin</string>
     <string name="air_file_saved_app_folder_format">Di peldanka sepanê de hate tomarkirin: %s</string>
     <string name="air_file_save_failed">Pel nehat tomarkirin. Dîsa biceribînin</string>

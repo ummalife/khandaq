@@ -36,9 +36,11 @@ import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
 
 import java.io.File;
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -637,6 +639,9 @@ public class PlayerVisualizerSeekbarTest
         lay(holder);
         assertFalse(unknown.dispatchTouchEvent(event(MotionEvent.ACTION_DOWN, INSET, MIDDLE)));
         assertTrue(heard.isEmpty());
+        // A-37: it says its name.
+        final AccessibilityNodeInfo named = unknown.createAccessibilityNodeInfo();
+        assertEquals("Playback position", String.valueOf(named.getContentDescription()));
 
         // a held knob is let go of when its note turns out not to be here
         bar.setSeekable(true);
@@ -658,6 +663,9 @@ public class PlayerVisualizerSeekbarTest
         assertEquals(0f, range.getMin(), 0f);
         assertEquals(60_000f, range.getMax(), 0f);
         assertEquals(12_000f, range.getCurrent(), 0f);
+        // A-37 (23.12.2026): its name and its place in words, as iOS says them, not a percentage of the range.
+        assertEquals("Playback position", String.valueOf(info.getContentDescription()));
+        assertEquals("0:12 of 1:00", String.valueOf(info.getStateDescription()));
         assertTrue(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD));
         assertTrue(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD));
 
@@ -855,7 +863,8 @@ public class PlayerVisualizerSeekbarTest
 
     /**
      * The app's resources are not in the unit tests: its colours (the seek bar's defaults) each read as grey, and a
-     * size of a library's (ItemTouchHelper's escape velocities) as 120 dp.
+     * size of a library's (ItemTouchHelper's escape velocities) as 120 dp. Its words come from res/values, as a phone
+     * in English shows them: the wave says its name and its place with them (A-37, 23.12.2026).
      */
     private static Context colours(final Context base)
     {
@@ -866,6 +875,27 @@ public class PlayerVisualizerSeekbarTest
             public int getColor(final int id, final Theme theme)
             {
                 return Color.GRAY;
+            }
+
+            @Override
+            public CharSequence getText(final int id)
+            {
+                final String words = english(id);
+                return words != null ? words : super.getText(id);
+            }
+
+            @Override
+            public String getString(final int id)
+            {
+                final String words = english(id);
+                return words != null ? words : super.getString(id);
+            }
+
+            @Override
+            public String getString(final int id, final Object... formatArgs)
+            {
+                final String words = english(id);
+                return words != null ? String.format(Locale.ROOT, words, formatArgs) : super.getString(id, formatArgs);
             }
 
             @Override
@@ -889,6 +919,50 @@ public class PlayerVisualizerSeekbarTest
                 return stubbed;
             }
         };
+    }
+
+    /** The app's string with this id as res/values has it, null for an id that is no string of the app's. */
+    private static String english(final int id)
+    {
+        for (final Field field : R.string.class.getFields())
+        {
+            try
+            {
+                if (field.getType() == int.class && field.getInt(null) == id)
+                {
+                    return valueOf(field.getName());
+                }
+            }
+            catch (IllegalAccessException e)
+            {
+                throw new AssertionError(field.getName(), e);
+            }
+        }
+        return null;
+    }
+
+    private static String valueOf(final String name)
+    {
+        File values = new File(RES + "values");
+        if (!values.isDirectory())
+        {
+            values = new File("app/" + RES + "values");
+        }
+        final File[] files = values.listFiles((dir, file) -> file.startsWith("strings") && file.endsWith(".xml"));
+        assertNotNull(values.getPath(), files);
+        for (final File file : files)
+        {
+            final NodeList all = xml(file.getPath()).getElementsByTagName("string");
+            for (int i = 0; i < all.getLength(); i++)
+            {
+                final Element string = (Element) all.item(i);
+                if (name.equals(string.getAttribute("name")))
+                {
+                    return string.getTextContent().replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n");
+                }
+            }
+        }
+        throw new AssertionError("no string " + name + " in res/values");
     }
 
     private static void lay(final View view)

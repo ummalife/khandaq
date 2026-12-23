@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Escuchar</string>
     <string name="air_voice_pause">Pausar</string>
     <string name="air_voice_spoken">Mensaje de voz</string>
+    <string name="air_voice_position">Posición de reproducción</string>
+    <string name="air_voice_position_format">%1$s de %2$s</string>
     <string name="air_file_saved_format">Guardado en %s</string>
     <string name="air_file_saved_app_folder_format">Guardado en la carpeta de la app: %s</string>
     <string name="air_file_save_failed">No se ha guardado el archivo. Inténtalo de nuevo</string>

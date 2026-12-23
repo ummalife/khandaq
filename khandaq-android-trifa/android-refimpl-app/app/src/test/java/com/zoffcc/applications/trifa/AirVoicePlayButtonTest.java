@@ -255,8 +255,10 @@ public class AirVoicePlayButtonTest
             assertTrue(player, source.contains("imgPause = this.findViewById(R.id.imgPause);"));
             assertTrue(player, source.contains("imgPlay.setOnClickListener(imgPlayClickListener);"));
             assertTrue(player, source.contains("imgPause.setOnClickListener(imgPauseClickListener);"));
-            assertTrue(player, source.contains("imgPause.setVisibility(playing ? View.VISIBLE : View.GONE);"));
-            assertTrue(player, source.contains("imgPlay.setVisibility(playing ? View.GONE : View.VISIBLE);"));
+            // The swap, Pause while the note plays and Listen else, hands the focus over (accessibility A-11,
+            // AirFocusKeep.handOver; VoiceFocusTest).
+            assertTrue(player, source.contains("AirFocusKeep.handOver(imgPlay, imgPause);"));
+            assertTrue(player, source.contains("AirFocusKeep.handOver(imgPause, imgPlay);"));
             // A long press on the button still selects the note (#192): the player takes the gesture over.
             assertTrue(player, source.contains("return true; // steal the rest of the gesture from the play button / seekbar"));
             assertTrue(player, source.contains("t.performLongClick();"));

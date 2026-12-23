@@ -15,6 +15,8 @@
     <string name="air_voice_listen">استماع</string>
     <string name="air_voice_pause">إيقاف مؤقت</string>
     <string name="air_voice_spoken">رسالة صوتية</string>
+    <string name="air_voice_position">موضع التشغيل</string>
+    <string name="air_voice_position_format">%1$s من %2$s</string>
     <string name="air_file_saved_format">حُفظ في %s</string>
     <string name="air_file_saved_app_folder_format">حُفظ في مجلد التطبيق: %s</string>
     <string name="air_file_save_failed">لم يُحفظ الملف. حاول مرة أخرى</string>

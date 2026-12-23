@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Tinglash</string>
     <string name="air_voice_pause">Pauza</string>
     <string name="air_voice_spoken">Ovozli xabar</string>
+    <string name="air_voice_position">Ijro o‘rni</string>
+    <string name="air_voice_position_format">%1$s / %2$s</string>
     <string name="air_file_saved_format">Saqlandi: %s</string>
     <string name="air_file_saved_app_folder_format">Ilova jildiga saqlandi: %s</string>
     <string name="air_file_save_failed">Faylni saqlab bo‘lmadi. Qayta urinib ko‘ring</string>

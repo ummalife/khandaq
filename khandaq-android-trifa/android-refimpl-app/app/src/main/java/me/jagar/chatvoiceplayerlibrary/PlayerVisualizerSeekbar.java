@@ -21,6 +21,7 @@ import com.zoffcc.applications.trifa.ReplySwipeCallback;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompatSeekBar {
 
@@ -354,7 +355,9 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
 
     /**
      * KHANDAQ (29.11): TalkBack hears the note's place in its length, and steps it 5 s on or back; a note that cannot
-     * be moved in offers no step.
+     * be moved in offers no step. KHANDAQ (accessibility A-37, 23.12.2026): its name and its place in words, as the
+     * wave says them on iOS (ChatVoiceMessageView): "Playback position", "0:12 of 0:40", not a percentage; the place
+     * only with a length.
      */
     @Override
     public void onInitializeAccessibilityNodeInfo(final AccessibilityNodeInfo info) {
@@ -362,6 +365,11 @@ public class PlayerVisualizerSeekbar extends androidx.appcompat.widget.AppCompat
         final int at = Math.max(0, Math.min(getProgress(), durationMs));
         info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0, Math.max(0, durationMs), at));
+        info.setContentDescription(getContext().getString(R.string.air_voice_position));
+        if (durationMs > 0) {
+            AccessibilityNodeInfoCompat.wrap(info).setStateDescription(getContext().getString(
+                    R.string.air_voice_position_format, MediaSeek.time(at), MediaSeek.time(durationMs)));
+        }
         info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
         info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
         info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS);

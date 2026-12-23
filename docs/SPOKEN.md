@@ -11,6 +11,9 @@ Version 3, 23.12.2026 (A, part 2): the line of a refusal or a failure (`AirUi.sa
 say their words themselves, once each time they come; why the speed of a voice note and "Call ended" stay
 announcements.
 
+Version 4, 23.12.2026 (A-11, A-37): a control that goes from under the focus gives it to the one in its place, as
+Listen and Pause of a voice note do; the wave of a voice note says its name and its place in words.
+
 ## 1. The separators
 
 A text the app says of one thing is its parts in a row, with one of three separators between two parts:
@@ -71,7 +74,10 @@ may ignore its events. The app says a change in one of three ways, by what shows
 2. **The step of a page** is the title of its pane (`setAccessibilityPaneTitle`): a screen reader says a new title of a
    pane as it says the title of a new screen. A title that stays the same is not said again.
 3. **What the person moved** takes the screen reader's focus, and the screen reader says it as it says any element it
-   comes to. Only after the person's own action: nothing the other side does moves the focus.
+   comes to. Only after the person's own action: nothing the other side does moves the focus. A control that goes
+   from under the focus, TalkBack's or a keyboard's, gives it to the control that takes its place before it goes
+   (`AirFocusKeep.handOver`), as Pause takes Listen's place at a tap on a voice note and Listen takes Pause's at the
+   note's end: the person stays where they stood. A focus that stood elsewhere stays there.
 
 Where no element on the screen shows the words, the announcement stays (section 6). The look does not change: what
 the screen shows and when stays as it was; only what is said, and when it is said, as below.
@@ -90,6 +96,7 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | Each step of the PIN and the recovery key | the title of the step | the pane of the PIN (2) |
 | New contact: "Request on its way", then "Request accepted" | the title of the page | the pane of the page (2) |
 | The two pictures of a call swapped by a tap | the small picture: its name and what a tap on it does | the focus, on the small picture (3) |
+| Listen and Pause of a voice note take each other's place, at a tap, Enter or the note's end; its speed goes at the end | the control in its place: "Pause", "Listen" | the focus, TalkBack's or a keyboard's, from the control that held it to the one in its place (3); none moves when it stood elsewhere |
 
 ## 6. Where the announcement stays
 
@@ -126,6 +133,6 @@ its method: a new one fails the test, which points here. The helpers that announ
 
 | Client | What it does |
 |---|---|
-| Android | Section 5, since 22.12.2026; the lines of `AirUi.sayOnLine` and the notes under a field since 23.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap`. Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight; nothing of a line's way into sight; a live region of its own kept as it is, the same words on it said again each time, also from Android 13, where its text set again the same is no change; under Details, and its Details going and coming held back too), `SpokenSpeedTest` (the change of the pill of a voice note goes out from around it), `SpokenChangesTest` (the pane title and the focus as they go out), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). On an emulator with Android 11, the test's own UiAutomation as the screen reader: `SpokenLineDeviceTest` (each kind of line of `AirUi.sayOnLine` shows the same words twice, with animations on and off: what reaches the service and the line's node then), `PinKeyboardDeviceTest` (a wrong PIN twice said once each time by its note, the same words; a wait of the PIN said by its note). Not with TalkBack itself. |
+| Android | Section 5, since 22.12.2026; the lines of `AirUi.sayOnLine` and the notes under a field and the hand-over of a voice note's Listen and Pause since 23.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap` and of `AirFocusKeep.handOver`. Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight; nothing of a line's way into sight; a live region of its own kept as it is, the same words on it said again each time, also from Android 13, where its text set again the same is no change; under Details, and its Details going and coming held back too), `SpokenSpeedTest` (the change of the pill of a voice note goes out from around it), `SpokenChangesTest` (the pane title and the focus as they go out), `VoiceFocusTest` (the hand-over on Android 11 to 14: TalkBack's focus and a keyboard's go straight to the control in the place of the one that held them, and none moves when it stood elsewhere; both players by their sources), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). On an emulator with Android 11, the test's own UiAutomation as the screen reader: `SpokenLineDeviceTest` (each kind of line of `AirUi.sayOnLine` shows the same words twice, with animations on and off: what reaches the service and the line's node then), `PinKeyboardDeviceTest` (a wrong PIN twice said once each time by its note, the same words; a wait of the PIN said by its note), `VoiceFocusDeviceTest` (the players of a sent and a received voice note as a chat's row has them: a tap, Enter and the note's end on Listen, Pause and the speed, with the focus there or elsewhere; the wave's name and place before and after a step). Not with TalkBack itself. |
 | iOS | Not checked against this document yet: VoiceOver's announcement is no deprecated way there. |
 | Desktop | Not checked against this document yet. |

@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Écouter</string>
     <string name="air_voice_pause">Pause</string>
     <string name="air_voice_spoken">Message vocal</string>
+    <string name="air_voice_position">Position de lecture</string>
+    <string name="air_voice_position_format">%1$s sur %2$s</string>
     <string name="air_file_saved_format">Enregistré dans %s</string>
     <string name="air_file_saved_app_folder_format">Enregistré dans le dossier de l’application : %s</string>
     <string name="air_file_save_failed">Le fichier n’a pas été enregistré. Réessayez</string>

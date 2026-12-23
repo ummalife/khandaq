@@ -1472,6 +1472,26 @@ public class Message
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the term of the chat list's newest messages of a person (ChatListUiHelper,
+    // AirRepository.lastDirectMessage), which only index_newest_rcvd_on_Message and index_newest_sent_on_Message
+    // (MainActivity, schema 10261) serve: their first column is the first 8 characters of the key, which no other query
+    // writes, and they are partial on them, so no other query can take them; the "+" keeps
+    // index_tox_friendpubkey_on_Message out of the plan, which SQLite would take instead where persons' keys begin
+    // alike and ANALYZE has run, with a sort of all the person's rows. The rows are those of tox_friendpubkeyEq: the
+    // first term holds wherever the second does, and NULL equals nothing; another person whose key begins alike costs
+    // a read of their rows, not a row of them (NewestIndexTest).
+    public Message tox_friendpubkeyNewestEq(String tox_friendpubkey)
+    {
+        this.sql_where = this.sql_where + " and substr(tox_friendpubkey, 1, 8)=substr(?" + (BINDVAR_OFFSET_WHERE
+                                                                                           + bind_where_count) + ", 1, 8) ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, tox_friendpubkey));
+        bind_where_count++;
+        this.sql_where = this.sql_where + " and +tox_friendpubkey=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, tox_friendpubkey));
+        bind_where_count++;
+        return this;
+    }
+
     public Message directionNotEq(int direction)
     {
         this.sql_where = this.sql_where + " and direction<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

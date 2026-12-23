@@ -67,6 +67,8 @@ final class MediaAlbumUi
     static final String SELF = "self";
     /** Before the key of an author who is not confirmed (ChatCaptionHelper.author_confirmed). */
     static final String UNCONFIRMED = "unconfirmed:";
+    /** After it, before the member that relayed the row (ChatCaptionHelper.relayer_of). */
+    static final String THROUGH = ":via:";
     /** Redraws the grid of an anchor only: an item of it changed (MessagelistAdapter, GroupMessagelistAdapter). */
     static final Object PAYLOAD_ALBUM = new Object();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -549,15 +551,32 @@ final class MediaAlbumUi
             final long t = (!own && (g.rcvd_timestamp > 0)) ? g.rcvd_timestamp : g.sent_timestamp;
             // KHANDAQ (01.12.2026): a text whose author is not confirmed (KQ-03) is nobody's caption, and a file like
             // that is in an album only with others like it, never in one of the member it names.
+            // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): others like it claim that key
+            // through the member that relayed it too, and such a text is the caption of such an album. Rows kept
+            // without that member are albums of their own, as before, and the caption of none (ChatCaptionHelper
+            // .same_proof).
             final boolean confirmed = ChatCaptionHelper.author_confirmed(g);
-            final boolean plain = !file && confirmed && (g.private_message == 0) && (g.text != null)
+            final String via = ChatCaptionHelper.relayer_of(g);
+            final boolean plain = !file && (confirmed || (via != null)) && (g.private_message == 0) && (g.text != null)
                                   && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(g.tox_group_peer_pubkey)
                                   && (HelperLocationMessage.parse(g.text) == null);
-            final String author = (confirmed ? "" : UNCONFIRMED) + upper(g.tox_group_peer_pubkey);
-            return new MediaAlbum.Row(g.id, file, author, file ? g.msg_id_hash : null, t, plain,
+            return new MediaAlbum.Row(g.id, file, groupAuthorOf(g), file ? g.msg_id_hash : null, t, plain,
                                       (!own && file) ? t : -1L);
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): the author of a row of a group as an
+     * album groups its items, and the line of a forwarded file its file (ForwardLineUi): the key in capitals, after
+     * {@link #UNCONFIRMED} for a row whose author is not confirmed, and then {@link #THROUGH} and the member that
+     * relayed such a row when it was kept with it (ChatCaptionHelper.relayer_of).
+     */
+    static String groupAuthorOf(final GroupMessage g)
+    {
+        final String via = ChatCaptionHelper.relayer_of(g);
+        return (ChatCaptionHelper.author_confirmed(g) ? "" : UNCONFIRMED) + upper(g.tox_group_peer_pubkey)
+               + ((via == null) ? "" : THROUGH + via);
     }
 
     // ---- the album of a message on screen ----

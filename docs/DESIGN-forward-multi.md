@@ -198,8 +198,10 @@ album's caption, and flags bit 0 set even with no words. A circle keeps its circ
 - **in a group** a text has no id the sender chooses, so the line is the first text of the file's author, not private
   and not a place, dated 0 to 5 s after the file's row (dated when its offer comes, DESIGN-media-albums.md 2.3), whose
   words open with the header lines of a forward, and only when the file's id is a forward tag, an album tag with flags
-  bit 1 or a circle tag with flags bit 0. A forwarded text is no caption (section 5) stays the rule for every other
-  file: only a file that says a line follows takes one;
+  bit 1 or a circle tag with flags bit 0. For rows of the group's history that name nobody, that author is the one
+  an album goes by: the key they claim through the member that relayed them (DESIGN-ngc-signed-history-sync.md
+  section 13, rule 6). A forwarded text is no caption (section 5) stays the rule for every other file: only a file
+  that says a line follows takes one;
 - an album's caption is joined as DESIGN-media-albums.md 2.3 says (by its tag to a person, by item count minus 1 in a
   group).
 

@@ -243,7 +243,8 @@ public class ForwardLineVectorsTest
         }
     }
 
-    private static JsonObject vectors()
+    /** tools/forwards/forward_vectors.json, as the tests of the line of a file read it (ForwardLineUiTest too). */
+    static JsonObject vectors()
     {
         final File file = new File(VECTORS);
         assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());

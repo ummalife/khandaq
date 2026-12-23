@@ -13,6 +13,7 @@ import com.zoffcc.applications.sorm.Message;
 import org.khandaq.messenger.R;
 
 import java.util.List;
+import java.util.Locale;
 
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
@@ -310,12 +311,47 @@ public class ChatCaptionHelper
 
     /**
      * KHANDAQ (01.12.2026): whether the row names its author for certain. Ours does; a row whose author is not confirmed
-     * (KQ-03) is nobody's caption, and takes none.
+     * (KQ-03) is the caption only of a row like it, and takes only such a caption (same_proof).
      */
     static boolean author_confirmed(final GroupMessage m)
     {
         return (m.direction == 1)
                || !GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m);
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): whether two rows of a group may be one, a
+     * picture and its caption or the items of an album. Both name their author for certain, whoever relayed them; or
+     * both name nobody and claim their author through one member that relayed both, kept for both. A row that names
+     * its author and one that names nobody never are (tools/replies/reply_vectors.json, "relayed").
+     */
+    static boolean same_proof(final GroupMessage a, final GroupMessage b)
+    {
+        final boolean confirmed = author_confirmed(a);
+        if (confirmed != author_confirmed(b))
+        {
+            return false;
+        }
+        if (confirmed)
+        {
+            return true;
+        }
+        final String via = relayer_of(a);
+        return (via != null) && via.equals(relayer_of(b));
+    }
+
+    /**
+     * KHANDAQ (GRP-29, rule 6): the member through whom a row that names nobody claims its author, the key in capitals;
+     * null for a row of its author for certain, whoever relayed it, and for one kept without that member.
+     */
+    @Nullable
+    static String relayer_of(final GroupMessage m)
+    {
+        if (author_confirmed(m) || !HelperGroup.is_valid_group_peer_pubkey(m.tox_group_peer_pubkey_syncer_01))
+        {
+            return null;
+        }
+        return m.tox_group_peer_pubkey_syncer_01.trim().toUpperCase(Locale.ROOT);
     }
 
     static boolean is_group_caption_pair(final GroupMessage file_msg, final GroupMessage text_msg)
@@ -365,7 +401,8 @@ public class ChatCaptionHelper
         {
             return false;
         }
-        if (!author_confirmed(file_msg) || !author_confirmed(text_msg))
+        // KHANDAQ (GRP-29, rule 6): both of that author for certain, or both claiming them through one member.
+        if (!same_proof(file_msg, text_msg))
         {
             return false;
         }

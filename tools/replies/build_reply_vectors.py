@@ -1327,7 +1327,8 @@ def glues():
     yield glue("relayed",
                "Every case of the rows that came by the history with the member that relayed each, on the rows the "
                "client keeps and folds: a picture and its words that nobody confirmed are one when they claim one "
-               "author through one member (DESIGN-ngc-signed-history-sync.md section 13).")
+               "author through one member (DESIGN-ngc-signed-history-sync.md section 13).",
+               android=["every_case_of_the_relayed_rows"])
     yield glue("late",
                "Every case of the late captions, on the rows the client keeps and folds as it stores them: a person's "
                "words stood at the second they say, before the picture they came right after, are its caption "

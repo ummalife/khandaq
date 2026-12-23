@@ -83,12 +83,13 @@ final class OldProfileMigrationTests: XCTestCase {
         54: ["OCTFriend": ["hidesOnline"], "OCTGroupMember": ["hidesOnline"]],
         55: ["OCTMessageAbstract": ["groupRelayerPubkey"], "OCTMessageText": ["authorSigTs", "authorSig"]],
         56: ["OCTMessageFile": ["fileSigTs", "fileSha256", "fileSig", "fileTailSha256", "fileTail"]],
+        57: ["OCTGroupMember": ["firstSeenDateInterval"]],
     ]
 
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 56
+    private static let today: UInt64 = 57
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000
@@ -163,7 +164,8 @@ final class OldProfileMigrationTests: XCTestCase {
     /// A profile of every version from 5 on opens at today's with all it held, and the steps make of it what they make of
     /// a profile updated a version at a time: the texts we sent delivered (7), a message ordered by the second it was
     /// sent (40, by the second 14 kept), a finished file delivered once somebody confirmed it (27, with the
-    /// confirmations 24 kept), and the members of a group known by key (46, with the keys 30 kept).
+    /// confirmations 24 kept), the members of a group known by key (46, with the keys 30 kept), and none of them seen
+    /// online for the first time (57), a member the profile kept or one 46 made of a peer.
     func testAProfileOfEveryOlderSchemaOpensAtTodays() throws {
         let directory = try makeDirectory("every-schema")
         for version in Self.oldest ..< Self.today {
@@ -205,7 +207,17 @@ final class OldProfileMigrationTests: XCTestCase {
                 XCTAssertEqual(try order("m3"), Self.written + 200, "\(at): a file sent after it came")
 
                 let members = try rows("OCTGroupMember", in: manager)
-                XCTAssertEqual(members.count, (30 ..< 46).contains(version) ? 2 : 0, "\(at): members")
+                let kept = (30 ..< 46).contains(version) ? 2 : (version >= 46 ? 1 : 0)
+                XCTAssertEqual(members.count, kept, "\(at): members")
+                for member in members {
+                    XCTAssertEqual(member.value(forKey: "firstSeenDateInterval") as? TimeInterval, 0,
+                                   "\(at): first seen")
+                }
+                if version >= 46 {
+                    let dana = try row("OCTGroupMember", "group-1:\(Self.hexKey("d1"))", in: manager)
+                    XCTAssertEqual(dana.value(forKey: "name") as? String, "Dana", at)
+                    XCTAssertEqual(dana.value(forKey: "lastSeenDateInterval") as? TimeInterval, Self.written + 500, at)
+                }
                 if (30 ..< 46).contains(version) {
                     let amina = try row("OCTGroupMember", "group-1:\(Self.hexKey("a1"))", in: manager)
                     XCTAssertEqual(amina.value(forKey: "name") as? String, "Amina", at)
@@ -336,6 +348,18 @@ final class OldProfileMigrationTests: XCTestCase {
                 peer.peerLastSeenDateInterval = seen
                 realm.add(peer)
             }
+        }
+
+        // A member kept by key (46), last seen online after the texts.
+        if classes.contains("OCTGroupMember") {
+            let member = try GroupTestBed.appClass("OCTGroupMember", as: OCTGroupMember.Type.self).init()
+            member.uniqueIdentifier = "group-1:\(Self.hexKey("d1"))"
+            member.chatUniqueIdentifier = "group-1"
+            member.publicKeyHex = Self.hexKey("d1")
+            member.name = "Dana"
+            member.role = Int32(OCTToxGroupRole.user.rawValue)
+            member.lastSeenDateInterval = Self.written + 500
+            realm.add(member)
         }
 
         // The one settings row of a profile, under the key the realm manager gives it.

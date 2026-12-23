@@ -26,6 +26,7 @@
 #import "OCTFileTools.h"
 #import "OCTNgcGroupFileTransfer.h"
 #import "OCTNgcGroupHistSync.h"
+#import "OCTNgcHistoryCatchUp.h"
 #import "OCTNgcHskAnnounce.h"
 #import "OCTNgcHskStore.h"
 #import "OCTNgcSignedHistory.h"
@@ -10728,6 +10729,97 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // has to arrive second, or the receiver would reject every legitimately signed message in the
         // group. Clients that have not upgraded drop 0x02 unread and are unaffected by the order.
         return [signedPackets arrayByAddingObjectsFromArray:packets];
+    };
+
+    // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve, after the 130 minutes: the texts of the group
+    // between since and the 130 minutes that this device can send with their 02 02, written after it first saw the
+    // member, newest first, each with its 02 02 right before its 01 02 and its end (02 68) before both. The realm gives
+    // the rows its query can choose (OCTRealmManager groupHistoryLongPartForGroupNumber:part:rowFromMessage:), and the
+    // long part checks each again, by the packets the serve makes of it.
+    self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber,
+                                                                             NSString *askerPubHex,
+                                                                             uint64_t since,
+                                                                             NSTimeInterval now) {
+        __strong typeof(weakSelf) self = weakSelf;
+
+        if (! self || ! self.histSync) {
+            return @[];
+        }
+
+        OCTNgcGroupHistSync *histSync = self.histSync;
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
+
+        if (! servedChat) {
+            return @[];
+        }
+
+        NSTimeInterval firstSeen = [realmManager groupMemberFirstSeenDateIntervalForChat:servedChat
+                                                                            publicKeyHex:askerPubHex];
+        OCTNgcHistoryLongPart *part = [[OCTNgcHistoryLongPart alloc] initWithAskerPubHex:askerPubHex
+                                                                                   since:since
+                                                                                     now:now
+                                                                               firstSeen:firstSeen];
+
+        if (! part.readsRows) {
+            return @[];
+        }
+
+        // Outside the queue of the realm, as for the 130 minutes above.
+        [self.signedHistory prepareKeyForGroupNumber:groupNumber];
+        [self writeKeptLiveSignatures];
+        OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+        NSPredicate *notEnding = [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(now * 1000.0)];
+        NSMutableArray<NSData *> *packets = [NSMutableArray new];
+
+        [realmManager groupHistoryLongPartForGroupNumber:groupNumber
+                                                    part:part
+                                          rowFromMessage:^BOOL (OCTMessageAbstract *message) {
+            NSData *signedTwin = nil;
+            NSData *packet = [histSync buildSyncPacketForMessage:message
+                                                     groupNumber:groupNumber
+                                                      signedTwin:&signedTwin];
+            const BOOL served = packet != nil && ! message.restoredFromBackup && [notEnding evaluateWithObject:message];
+
+            if ([part takesTextAt:message.dateInterval
+                     authorPubHex:[OCTNgcHistoryCatchUp authorOfHistoryText:packet]
+                           served:served
+                           edited:message.edited
+                       signedCopy:signedTwin != nil
+                            bytes:packet.length + signedTwin.length]) {
+                NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
+
+                if (end) {
+                    [packets addObject:end];
+                }
+
+                [packets addObject:signedTwin];
+                [packets addObject:packet];
+            }
+
+            return ! part.full;
+        }];
+
+        return packets;
+    };
+
+    // KHANDAQ (docs/NETWORK.md C6 rule 35): what the client of the long catch-up reads of the group: its newest row
+    // here, and the members online, ours and the ones we had there before left out (memberHistoryPeersOfGroupNumber:).
+    self.histSync.newestHistoryRowBlock = ^NSTimeInterval (uint32_t groupNumber) {
+        OCTRealmManager *realmManager = [weakSelf.dataSource managerGetRealmManager];
+
+        return [realmManager groupNewestHistoryRowDateIntervalForGroupNumber:groupNumber];
+    };
+    self.histSync.onlineMemberKeysBlock = ^NSArray<NSString *> *(uint32_t groupNumber) {
+        NSMutableArray<NSString *> *keys = [NSMutableArray array];
+
+        for (OCTNewMemberHistoryPeer *peer in [weakSelf memberHistoryPeersOfGroupNumber:groupNumber]) {
+            if (peer.online && ! peer.own) {
+                [keys addObject:peer.key];
+            }
+        }
+
+        return keys;
     };
 }
 

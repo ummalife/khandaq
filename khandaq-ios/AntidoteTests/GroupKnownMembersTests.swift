@@ -520,6 +520,46 @@ final class GroupKnownMembersTests: XCTestCase {
         XCTAssertEqual(storedMembers(chatKey: chatKey).count, 0)
     }
 
+    // MARK: - The first sight (docs/NETWORK.md C6 rule 36)
+
+    /// The long catch-up serves a member only rows written after this device first saw it online in the group: a member
+    /// toxcore lists online is first seen then and keeps that time; one it lists offline, or a new name alone, is not
+    /// seen until it is online; a member kept before schema 57 is first seen when it is online again, though within the
+    /// minute it was last seen.
+    func testAMemberIsFirstSeenWhenItIsOnlineAndKeepsThatTime() throws {
+        let groups = try start(listing: [amina(1), dana(4, online: false)])
+        let listed = Date().timeIntervalSince1970
+        groups.refreshPeers(for: chat)
+        let aminaSeen = try XCTUnwrap(firstSeen(key("A1")), "the member listed online is not kept")
+        XCTAssertGreaterThanOrEqual(aminaSeen, listed)
+        XCTAssertLessThanOrEqual(aminaSeen, Date().timeIntervalSince1970)
+        XCTAssertEqual(firstSeen(key("D1")), 0, "the member listed offline was seen")
+
+        let realmManager = try XCTUnwrap(bed).realmManager
+        realmManager.rememberGroupMembers([["publicKeyHex": key("C1"), "name": "Chen"]], for: chat, at: listed + 60)
+        XCTAssertEqual(firstSeen(key("C1")), 0, "a new name alone saw its member")
+
+        let kept = try GroupTestBed.appClass("OCTGroupMember", as: OCTGroupMember.Type.self).init()
+        kept.uniqueIdentifier = chat.uniqueIdentifier + ":" + key("E1").lowercased()
+        kept.chatUniqueIdentifier = chat.uniqueIdentifier
+        kept.publicKeyHex = key("E1").lowercased()
+        kept.name = "Emre"
+        kept.role = Int32(OCTToxGroupRole.user.rawValue)
+        kept.lastSeenDateInterval = listed + 3590
+        realmManager.add(kept)
+
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        func online(_ byte: String, _ name: String) -> [String: Any] {
+            return ["publicKeyHex": key(byte), "name": name, "role": role, "online": true]
+        }
+        realmManager.rememberGroupMembers([online("A1", "Amina"), online("C1", "Chen"), online("D1", "Dana"),
+                                           online("E1", "Emre")], for: chat, at: listed + 3600)
+        XCTAssertEqual(firstSeen(key("A1")), aminaSeen, "a member seen again was first seen again")
+        XCTAssertEqual(firstSeen(key("C1")), listed + 3600)
+        XCTAssertEqual(firstSeen(key("D1")), listed + 3600)
+        XCTAssertEqual(firstSeen(key("E1")), listed + 3600, "a member kept before was not seen within the minute")
+    }
+
     // MARK: - A profile of schema 45
 
     /// The first start after the update: the members come from the peer rows the profile has, toxcore's list at the
@@ -727,6 +767,15 @@ final class GroupKnownMembersTests: XCTestCase {
     /// (-groupReactionWakeContactForAuthorHex:..., which -wakeAuthorOfGroupMessage:... sends the wake to).
     private func reactionWakes(_ authorKey: String) -> String? {
         return impl?.groupReactionWakeContact(forAuthorHex: authorKey, chatIdHex: chat.groupChatIdHex, in: chat)?.publicKey
+    }
+
+    /// When this device first saw the member with this key online in the bed's group (0: not yet), nil when it keeps no
+    /// such member.
+    private func firstSeen(_ memberKey: String) -> TimeInterval? {
+        let member = storedMembers(chatKey: chat.uniqueIdentifier).first {
+            ($0.value(forKey: "publicKeyHex") as? String) == memberKey.lowercased()
+        }
+        return member?.value(forKey: "firstSeenDateInterval") as? TimeInterval
     }
 
     private func storedMembers(chatKey: String) -> [AnyObject] {

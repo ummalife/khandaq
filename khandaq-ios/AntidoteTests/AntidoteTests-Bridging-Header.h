@@ -308,6 +308,9 @@
 // builds for each member it serves.
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
+// 23.12.2026 (docs/NETWORK.md C6 rule 36): the long part of a serve to a member that asked with the long request.
+@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historyLongPartPacketsForGroupBlock)
+    (uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since, NSTimeInterval now);
 // 05.12.2026 (inbox #137): a file of a serve put together by the new member's side (a preview, 02 62, or a voice note,
 // 02 63 and 02 64), stored as its storeFileBlock stores it.
 - (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
@@ -1616,3 +1619,25 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // declarations.
 #import <objcTox/OCTGroupFileSignature.h>
 #import <objcTox/OCTGroupFileRecord.h>
+
+// 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
+// (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs; what the profile reads for a long part and for the client
+// that asks (GroupLongCatchUpTests, GroupLiveSignatureTests); and that client in the history sync, which is its device.
+// objcTox is unchanged by these declarations.
+#import <objcTox/OCTNgcHistoryCatchUp.h>
+@interface OCTRealmManager (LongCatchUp)
+- (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
+                                            part:(nonnull OCTNgcHistoryLongPart *)part
+                                  rowFromMessage:(BOOL (^_Nonnull)(OCTMessageAbstract *_Nonnull message))rowBlock
+    NS_SWIFT_NAME(groupHistoryLongPart(groupNumber:part:rowFromMessage:));
+- (NSTimeInterval)groupMemberFirstSeenDateIntervalForChat:(nonnull OCTChat *)chat
+                                               publicKeyHex:(nullable NSString *)publicKeyHex
+    NS_SWIFT_NAME(groupMemberFirstSeen(chat:key:));
+- (NSTimeInterval)groupNewestHistoryRowDateIntervalForGroupNumber:(uint32_t)groupNumber
+    NS_SWIFT_NAME(groupNewestHistoryRow(groupNumber:));
+@end
+@interface OCTNgcGroupHistSync (LongCatchUp) <OCTNgcHistoryCatchUpDevice>
+@property (nonatomic, strong, nullable) OCTNgcHistoryCatchUpClient *catchUp;
+@property (nonatomic, copy, nullable) NSTimeInterval (^newestHistoryRowBlock)(uint32_t groupNumber);
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^onlineMemberKeysBlock)(uint32_t groupNumber);
+@end

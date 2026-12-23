@@ -507,6 +507,70 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(try fileRows(in: closed.bed).count, 0, "a record in a group that is not public made a row")
     }
 
+    /// docs/NETWORK.md C6 rule 38: a record older than 200 minutes makes the row of its file back to a day and 5
+    /// minutes when its author's signature verifies with the key this device learned; unsigned, signed by an author
+    /// whose key it never learned, or past the day, it makes none.
+    func testARecordOlderThan200MinutesMakesItsRowOnlyWhenItsSignatureVerifies() throws {
+        let world = try start()
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let dropped: [(String, Data)] = [
+            ("unsigned, 5 hours old", try record(of: Self.file(0xC1, name: "c6-1.jpg", count: 3_000),
+                                                 ts: now - 5 * 3600, signer: nil, in: world.bed)),
+            ("signed by an author whose key was never learned",
+             try record(of: Self.file(0xC2, name: "c6-2.jpg", count: 3_000), author: Self.writerKey,
+                        ts: now - 5 * 3600, signer: otherSigner, in: world.bed)),
+            ("signed, a day and 6 minutes old", try record(of: Self.file(0xC3, name: "c6-3.jpg", count: 3_000),
+                                                           ts: now - 24 * 3600 - 6 * 60, signer: authorSigner,
+                                                           in: world.bed)),
+        ]
+        for (what, packet) in dropped {
+            serve(packet, from: Self.relayPeer, in: world)
+            XCTAssertEqual(try fileRows(in: world.bed).count, 0, what)
+        }
+
+        let proved = Self.file(0xC4, name: "c6-4.jpg", count: 3_000)
+        serve(try record(of: proved, ts: now - 23 * 3600, signer: authorSigner, in: world.bed), from: Self.relayPeer,
+              in: world)
+        let rows = try rowsById(in: world.bed)
+        XCTAssertEqual(rows.count, 1)
+        let row = try XCTUnwrap(rows[proved.idHex], "a record of 23 hours its author's signature proves made no row")
+        XCTAssertEqual(row.dateInterval, TimeInterval(now - 23 * 3600))
+        XCTAssertEqual(row.messageFile?.fileSigTs, Int64(now - 23 * 3600))
+    }
+
+    /// docs/NETWORK.md C6 rule 35: a record older than 130 minutes whose signature verifies, from the member the
+    /// catch-up asked, is its answer; one within the 130 minutes, an unsigned one, or one another member served is not.
+    func testARecordOlderThan130MinutesThatVerifiesFromTheMemberAskedAnswersTheCatchUp() throws {
+        let world = try start()
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        world.groups.setupHistSyncIfNeeded()
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: world.bed.group)
+        phone.newest = phone.now - 6 * 3600
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+        try XCTUnwrap(world.groups.histSync).catchUp = phone.client
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
+
+        let now = UInt64(Date().timeIntervalSince1970)
+        let files = (0xD1 ... 0xD4).map { Self.file(UInt8($0), name: "c6-answer-\($0).jpg", count: 3_000) }
+        func packet(_ index: Int, ago: UInt64, signed: Bool = true) throws -> Data {
+            return try record(of: files[index], ts: now - ago, signer: signed ? authorSigner : nil, in: world.bed)
+        }
+        serve(try packet(0, ago: 2 * 3600), from: Self.relayPeer, in: world)
+        serve(try packet(1, ago: 3 * 3600, signed: false), from: Self.relayPeer, in: world)
+        serve(try packet(2, ago: 3 * 3600), from: Self.otherPeer, in: world)
+        XCTAssertEqual(phone.ended, [])
+        serve(try packet(3, ago: 140 * 60), from: Self.relayPeer, in: world)
+        XCTAssertEqual(phone.ended, ["answered"])
+        let stored = Set(try rowsById(in: world.bed).keys)
+        XCTAssertTrue(stored.isSuperset(of: [files[0].idHex, files[2].idHex, files[3].idHex]),
+                      "a record that is signed made no row")
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another

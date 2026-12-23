@@ -404,9 +404,17 @@ extension ChatGroupController {
         else if !submanagerGroups.isGroupMessageAttributable(message, in: chat) {
             // KHANDAQ (re-review 2026-08-22, KQ-03): a relayed row naming an author whose signing key has
             // gone stale is kept but not attributed: the name is replaced rather than annotated.
-            label = String(localized: "air_group_author_unconfirmed")
+            // KHANDAQ (owner, D3 of 22.12.2026; GRP-29, DESIGN-ngc-signed-history-sync.md section 13): its line names
+            // the author it claims, with a question mark, and the member that relayed it, by the names this device
+            // knows; VoiceOver hears the question mark in words. In the bubble's meta colour with the plain tile, and
+            // a tap on either opens nobody, as before.
+            let relayed = GroupRelayedRowLine.ofRow(message,
+                                                    members: groupMembers,
+                                                    ours: AirGroupMembers.selfKey(in: groupMembers)
+                                                        ?? submanagerGroups.groupSelfPublicKey(for: chat))
+            label = relayed.line ?? String(localized: "air_group_author_unconfirmed")
             entry.authorColor = KQColor.bubbleOtherMeta
-            entry.spokenAuthor = label
+            entry.spokenAuthor = relayed.spoken ?? label
             tile = .unconfirmed
             unconfirmed = true
         }

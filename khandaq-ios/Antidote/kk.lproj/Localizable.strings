@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Авторы расталмаған";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ арқылы)";
+
+"air_group_author_unconfirmed_via" = "Авторы расталмаған (%1$@ арқылы)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, авторы расталмаған, %2$@ арқылы";
+
+"air_group_author_unconfirmed_via_spoken" = "Авторы расталмаған, %1$@ арқылы";
+
 "air_group_mentions_you" = "Сізді белгілейді";
 
 "air_group_live_on" = "қосулы";

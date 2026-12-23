@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "作成者は未確認";
 
+"air_group_author_claimed_via" = "%1$@？（%2$@経由）";
+
+"air_group_author_unconfirmed_via" = "作成者は未確認（%1$@経由）";
+
+"air_group_author_claimed_via_spoken" = "%1$@、作成者は未確認、%2$@経由";
+
+"air_group_author_unconfirmed_via_spoken" = "作成者は未確認、%1$@経由";
+
 "air_group_mentions_you" = "あなたへのメンション";
 
 "air_group_live_on" = "オン";

@@ -176,10 +176,17 @@ enum ChatListContent {
     /// KHANDAQ (redesign v2, C02; on Android AirRowPreview): the member a group's row names before its preview: the
     /// author of the message shown there, when it is shown as a message (not a draft, not typing), is not ours and is
     /// not a system line (which names its member itself). Empty otherwise, and for an entry that kept no name.
-    static func previewAuthor(of message: OCTMessageAbstract?, shownAsMessage: Bool) -> String {
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): "Author not confirmed" for a row its
+    /// chat names nobody over (`confirmed`, OCTSubmanagerGroups isGroupMessageAttributable): only the bubble names the
+    /// author such a row claims, and the member that relayed it; it named the author the row came with.
+    static func previewAuthor(of message: OCTMessageAbstract?, shownAsMessage: Bool,
+                              confirmed: (OCTMessageAbstract) -> Bool) -> String {
         guard shownAsMessage, let message = message, !message.isInvalidated, !message.isOutgoing(),
               !message.groupSystemMessage else {
             return ""
+        }
+        guard confirmed(message) else {
+            return String(localized: "air_group_author_unconfirmed")
         }
         return AirGroupTranscript.authorName(of: message) ?? ""
     }

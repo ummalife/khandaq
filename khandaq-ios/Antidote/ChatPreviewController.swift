@@ -30,6 +30,9 @@ struct ChatPreviewEntry {
     let side: Side
     /// The author written over the entry; only the first entry of another member's run in a group has one.
     let author: String?
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 4): what VoiceOver says for `author` when
+    /// it is not the words themselves: the line of a row nobody confirmed, its question mark in words.
+    let spokenAuthor: String?
     let authorColor: UIColor?
     /// The tile of another member's entry in a group, nil elsewhere. Every entry of the run keeps its column, and
     /// only the last shows the tile (showsTile).
@@ -48,13 +51,14 @@ struct ChatPreviewEntry {
     /// colours as the conversation does.
     let inGroup: Bool
 
-    init(text: String, side: Side, author: String? = nil, authorColor: UIColor? = nil,
+    init(text: String, side: Side, author: String? = nil, spokenAuthor: String? = nil, authorColor: UIColor? = nil,
          tile: AirTileView.Style? = nil, showsTile: Bool = false, tilePhoto: UIImage? = nil,
          reply: MessageReplyHelper.ReplyMeta? = nil, media: Media? = nil,
          runPlace: AirBubbleRunPlace = .alone, isPrivate: Bool = false, inGroup: Bool = false) {
         self.text = text
         self.side = side
         self.author = author
+        self.spokenAuthor = spokenAuthor
         self.authorColor = authorColor
         self.tile = tile
         self.showsTile = showsTile
@@ -255,6 +259,16 @@ extension ChatPreviewController {
         }
 
         let runs = messages.map { AirGroupTranscript.runKey(of: $0, in: chat, groups: groups) }
+        // KHANDAQ (GRP-29): the members, read once, and only for a row nobody confirmed that names who relayed it.
+        var membersRead: [AirGroupMember]?
+        func members() -> [AirGroupMember] {
+            if let read = membersRead {
+                return read
+            }
+            let read = AirGroupMembers.load(chat: chat, submanagerGroups: groups)
+            membersRead = read
+            return read
+        }
         return messages.indices.map { index -> ChatPreviewEntry in
             let message = messages[index]
             if message.groupSystemMessage {
@@ -277,10 +291,11 @@ extension ChatPreviewController {
                 return ChatPreviewEntry(text: text, side: .outgoing, reply: shown.reply, media: shown.media,
                                         runPlace: place, isPrivate: message.groupPrivateMessage, inGroup: true)
             }
-            let author = groupAuthor(of: message, in: chat, groups: groups)
+            let author = groupAuthor(of: message, in: chat, groups: groups, members: members)
             return ChatPreviewEntry(text: text,
                                     side: .incoming,
                                     author: place.joinsAbove ? nil : author.name,
+                                    spokenAuthor: place.joinsAbove ? nil : author.spoken,
                                     authorColor: place.joinsAbove ? nil : author.color,
                                     tile: author.tile,
                                     showsTile: !place.joinsBelow,
@@ -305,12 +320,23 @@ extension ChatPreviewController {
 
     /// Who wrote another member's entry, as the conversation names them (ChatGroupController.configureGroupEntry)
     /// without the role, which the preview has no members for: their name in their tone, the plain tile for an
-    /// author whose signing key went stale (KQ-03) or nobody can name.
+    /// author whose signing key went stale (KQ-03) or nobody can name. `spoken`: what VoiceOver says for the name
+    /// when it is not the name itself.
     private static func groupAuthor(of message: OCTMessageAbstract,
                                     in chat: OCTChat,
-                                    groups: OCTSubmanagerGroups) -> (name: String, color: UIColor, tile: AirTileView.Style) {
+                                    groups: OCTSubmanagerGroups,
+                                    members: () -> [AirGroupMember])
+        -> (name: String, spoken: String?, color: UIColor, tile: AirTileView.Style) {
         guard groups.isGroupMessageAttributable(message, in: chat) else {
-            return (String(localized: "air_group_author_unconfirmed"), KQColor.bubbleOtherMeta, .unconfirmed)
+            // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13): the line its bubble shows, which names
+            // the author it claims with a question mark and the member that relayed it, in the bubble's meta colour.
+            let list = (message.groupRelayerPubkey ?? "").isEmpty ? [] : members()
+            let relayed = GroupRelayedRowLine.ofRow(message,
+                                                    members: list,
+                                                    ours: AirGroupMembers.selfKey(in: list)
+                                                        ?? groups.groupSelfPublicKey(for: chat))
+            let line = relayed.line ?? String(localized: "air_group_author_unconfirmed")
+            return (line, relayed.spoken ?? line, KQColor.bubbleOtherMeta, .unconfirmed)
         }
         let knownName = AirGroupTranscript.peerName(of: message, in: chat, groups: groups)
         let name = knownName ?? String(localized: "air_group_author_unknown")
@@ -321,7 +347,7 @@ extension ChatPreviewController {
             ? .unconfirmed
             : .person(initials: AirInitials.from(name), tone: tone)
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): as the conversation colours it.
-        return (name, AirBubbleFill.other.nameColor(tone: AirTone.color(at: tone), inGroup: true), tile)
+        return (name, nil, AirBubbleFill.other.nameColor(tone: AirTone.color(at: tone), inGroup: true), tile)
     }
 
     /// What the entry of a message says and shows: its words without the reply and mention markup of the wire, the
@@ -515,6 +541,7 @@ private final class BubbleCell: UITableViewCell {
                                                       rightToLeftInterface: airRunsRightToLeft)
         }
         authorLabel.text = entry.author
+        authorLabel.accessibilityLabel = entry.spokenAuthor
         authorLabel.textColor = entry.authorColor
         authorLabel.isHidden = entry.author == nil
 

@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Nivîser nehatiye piştrastkirin";
 
+"air_group_author_claimed_via" = "%1$@? (bi rêya %2$@)";
+
+"air_group_author_unconfirmed_via" = "Nivîser nehatiye piştrastkirin (bi rêya %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, nivîser nehatiye piştrastkirin, bi rêya %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Nivîser nehatiye piştrastkirin, bi rêya %1$@";
+
 "air_group_mentions_you" = "Behsa we dike";
 
 "air_group_live_on" = "vekirî";

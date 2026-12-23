@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "A kò jẹ́rìí sí ẹni tí ó kọ ọ́";
 
+"air_group_author_claimed_via" = "%1$@? (nípasẹ̀ %2$@)";
+
+"air_group_author_unconfirmed_via" = "A kò jẹ́rìí sí ẹni tí ó kọ ọ́ (nípasẹ̀ %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, a kò jẹ́rìí sí ẹni tí ó kọ ọ́, nípasẹ̀ %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "A kò jẹ́rìí sí ẹni tí ó kọ ọ́, nípasẹ̀ %1$@";
+
 "air_group_mentions_you" = "Ó dárúkọ yín";
 
 "air_group_live_on" = "títàn";

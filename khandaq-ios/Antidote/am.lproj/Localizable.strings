@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "ጸሐፊው አልተረጋገጠም";
 
+"air_group_author_claimed_via" = "%1$@? (በ%2$@ በኩል)";
+
+"air_group_author_unconfirmed_via" = "ጸሐፊው አልተረጋገጠም (በ%1$@ በኩል)";
+
+"air_group_author_claimed_via_spoken" = "%1$@፣ ጸሐፊው አልተረጋገጠም፣ በ%2$@ በኩል";
+
+"air_group_author_unconfirmed_via_spoken" = "ጸሐፊው አልተረጋገጠም፣ በ%1$@ በኩል";
+
 "air_group_mentions_you" = "እርስዎን ይጠቅሳል";
 
 "air_group_live_on" = "በርቷል";

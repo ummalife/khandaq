@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Auteur niet bevestigd";
 
+"air_group_author_claimed_via" = "%1$@? (via %2$@)";
+
+"air_group_author_unconfirmed_via" = "Auteur niet bevestigd (via %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, auteur niet bevestigd, via %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Auteur niet bevestigd, via %1$@";
+
 "air_group_mentions_you" = "Vermeldt jou";
 
 "air_group_live_on" = "aan";

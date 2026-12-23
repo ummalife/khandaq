@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "لکھݨ والے دی تصدیق نہیں";
 
+"air_group_author_claimed_via" = "%1$@؟ (%2$@ راہیں)";
+
+"air_group_author_unconfirmed_via" = "لکھݨ والے دی تصدیق نہیں (%1$@ راہیں)";
+
+"air_group_author_claimed_via_spoken" = "%1$@، لکھݨ والے دی تصدیق نہیں، %2$@ راہیں";
+
+"air_group_author_unconfirmed_via_spoken" = "لکھݨ والے دی تصدیق نہیں، %1$@ راہیں";
+
 "air_group_mentions_you" = "تہاڈا ذکر کردا اے";
 
 "air_group_live_on" = "چالو";

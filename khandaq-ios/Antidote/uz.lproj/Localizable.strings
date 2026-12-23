@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Muallif tasdiqlanmagan";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ orqali)";
+
+"air_group_author_unconfirmed_via" = "Muallif tasdiqlanmagan (%1$@ orqali)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, muallif tasdiqlanmagan, %2$@ orqali";
+
+"air_group_author_unconfirmed_via_spoken" = "Muallif tasdiqlanmagan, %1$@ orqali";
+
 "air_group_mentions_you" = "Sizni eslatib o‘tadi";
 
 "air_group_live_on" = "yoqilgan";

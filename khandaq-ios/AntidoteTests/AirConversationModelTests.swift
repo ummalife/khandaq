@@ -11431,3 +11431,301 @@ final class PersonFloatingDayTests: XCTestCase {
         return nil
     }
 }
+
+// MARK: - A row of the history nobody confirmed, on the screens (GRP-29)
+
+/**
+ KHANDAQ (owner, D3 of 22.12.2026; GRP-29, DESIGN-ngc-signed-history-sync.md section 13): a row of the history nobody
+ confirmed on the screens of this device, with the members it knows, by the keys and the names of
+ tools/relayed-rows/relayed_row_vectors.json. The line over its bubble names the author it claims with a question mark
+ and the member that relayed it, by their names here and never by the name the row came with, and VoiceOver hears the
+ question mark in words; the preview of a long press shows that line. Outside them (rule 5) the list of chats and a
+ search say "Author not confirmed", and a reply to it and a forward of it name nobody. The rule, case by case:
+ GroupRelayedRowLineTests.
+ */
+final class GroupRelayedRowLineScreenTests: XCTestCase, GroupScreenTesting {
+    fileprivate let lastRead = Date().timeIntervalSince1970
+    fileprivate var directories: [URL] = []
+    fileprivate var window: UIWindow?
+    fileprivate var screen: ChatGroupController?
+    fileprivate var kept: [AnyObject] = []
+
+    private let aminaKey = String(repeating: "0A", count: 29) + "A1B2C3"
+    private let yusufKey = String(repeating: "0B", count: 29) + "D4E5F6"
+    private let oursKey = String(repeating: "0C", count: 29) + "E1E2E3"
+    private let strangerKey = String(repeating: "0D", count: 29) + "7A8B9C"
+
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        AppLanguage.set("en")
+    }
+
+    override func tearDown() {
+        closeGroupScreen()
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    /// The line over the bubble of a text and of a picture names the author they claim with a question mark and the
+    /// member that relayed them, by the names of the members list, never by the name a row came with; a key this device
+    /// knows no name for says "Author not confirmed (via Yusuf)", and a row kept without the member that relayed it
+    /// "Author not confirmed". VoiceOver hears the question mark in words. The line opens nobody, the tile is the plain
+    /// one and the line has the meta colour of the bubble, as before.
+    func testTheLineOverABubbleNamesWhomItClaimsAndWhoRelayedIt() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let claimed = try relayed("Salam", claims: aminaKey, came: "Teacher", via: yusufKey, at: lastRead - 2_400,
+                                  in: chat, realmManager)
+        let unknown = try relayed("Peace", claims: strangerKey, came: "Amina", via: yusufKey, at: lastRead - 1_800,
+                                  in: chat, realmManager)
+        let alone = try relayed("Hello", claims: aminaKey, came: "Amina", via: nil, at: lastRead - 1_200, in: chat,
+                                realmManager)
+        let picture = try storePicture(of: aminaKey, at: lastRead - 600, in: chat, realmManager, peer: 0, synced: true)
+        try inOneWrite(realmManager) {
+            picture.groupRelayerPubkey = yusufKey
+        }
+        let groups = CaptionGroups()
+        groups.unconfirmed = [claimed.uniqueIdentifier, unknown.uniqueIdentifier, alone.uniqueIdentifier,
+                              picture.uniqueIdentifier]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+
+        let claimedLine = KhandaqNames.isolate("Amina") + "? (via " + KhandaqNames.isolate("Yusuf") + ")"
+        let claimedSpoken = KhandaqNames.isolate("Amina") + ", author not confirmed, via "
+            + KhandaqNames.isolate("Yusuf")
+        let unknownLine = "Author not confirmed (via " + KhandaqNames.isolate("Yusuf") + ")"
+        let unknownSpoken = "Author not confirmed, via " + KhandaqNames.isolate("Yusuf")
+        let notConfirmed = String(localized: "air_group_author_unconfirmed")
+        let rows: [(OCTMessageAbstract, String, String, String)] = [
+            (claimed, claimedLine, claimedSpoken, "a text"),
+            (unknown, unknownLine, unknownSpoken, "a text of a key nobody here names"),
+            (alone, notConfirmed, notConfirmed, "a text kept without the member that relayed it"),
+            (picture, claimedLine, claimedSpoken, "a picture"),
+        ]
+        for (row, line, spoken, what) in rows {
+            let model = try configured(row, in: screen)
+            XCTAssertEqual(model.authorText, line, what)
+            XCTAssertEqual(model.spokenAuthor, spoken, what)
+            XCTAssertNil(model.onAuthorTap, "\(what): the line opens a member")
+            XCTAssertEqual(model.authorTile?.style, .unconfirmed, what)
+            XCTAssertEqual(model.authorColor, KQColor.bubbleOtherMeta, what)
+            XCTAssertTrue(try shownWords(of: row, in: screen).contains(line),
+                          "\(what): the bubble does not show \(line)")
+        }
+        XCTAssertFalse(try shownWords(of: claimed, in: screen).contains { $0.contains("Teacher") },
+                       "the bubble names the author by the name the row came with")
+        let spokenEntry = try textCell(of: claimed, in: screen).accessibilityLabel ?? ""
+        XCTAssertTrue(spokenEntry.hasPrefix(claimedSpoken), spokenEntry)
+    }
+
+    /// Whoever uses the device has no name in the line, over the bubble and in the preview of a long press, by the key
+    /// the group gives them: toxcore does not list them yet, so the members list has no key of theirs, and a row of the
+    /// list names that key.
+    func testOurOwnKeyHasNoNameInTheLine() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 4, key: oursKey, name: "Karim", in: chat, realmManager)
+        let ofOurs = try relayed("Salam", claims: oursKey, came: "Karim", via: aminaKey, at: lastRead - 600, in: chat,
+                                 realmManager)
+        let groups = CaptionGroups()
+        groups.selfPublicKey = oursKey
+        groups.unconfirmed = [ofOurs.uniqueIdentifier]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+
+        XCTAssertNil(AirGroupMembers.selfKey(in: screen.groupMembers), "the members list has a key of ours")
+        let line = "Author not confirmed (via " + KhandaqNames.isolate("Amina") + ")"
+        XCTAssertEqual(try configured(ofOurs, in: screen).authorText, line, "the bubble")
+        XCTAssertEqual(ChatPreviewController.entries(of: [ofOurs], in: chat, groups: groups).first?.author, line,
+                       "the preview of a long press")
+    }
+
+    /// The preview of a long press shows the line its bubble shows, and VoiceOver hears it as over the bubble; a row
+    /// kept without the member that relayed it still says "Author not confirmed" there.
+    func testThePreviewOfALongPressShowsTheLineOfTheBubble() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let claimed = try relayed("Salam", claims: aminaKey, came: "Teacher", via: yusufKey, at: lastRead - 1_200,
+                                  in: chat, realmManager)
+        let alone = try relayed("Hello", claims: aminaKey, came: "Amina", via: nil, at: lastRead - 600, in: chat,
+                                realmManager)
+        let groups = CaptionGroups()
+        groups.unconfirmed = [claimed.uniqueIdentifier, alone.uniqueIdentifier]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+
+        let entries = ChatPreviewController.entries(of: [claimed, alone], in: chat, groups: groups)
+
+        let notConfirmed = String(localized: "air_group_author_unconfirmed")
+        XCTAssertEqual(entries.map { $0.author },
+                       [KhandaqNames.isolate("Amina") + "? (via " + KhandaqNames.isolate("Yusuf") + ")", notConfirmed])
+        XCTAssertEqual(entries.map { $0.spokenAuthor },
+                       [KhandaqNames.isolate("Amina") + ", author not confirmed, via " + KhandaqNames.isolate("Yusuf"),
+                        notConfirmed])
+        XCTAssertEqual(entries.map { $0.tile }, [.unconfirmed, .unconfirmed])
+        XCTAssertEqual(entries.map { $0.authorColor }, [KQColor.bubbleOtherMeta, KQColor.bubbleOtherMeta])
+        XCTAssertEqual(entries.first?.author, try configured(claimed, in: screen).authorText,
+                       "the preview shows another line than the bubble")
+
+        // The bubble of the preview shows the line, and VoiceOver hears it in words there.
+        let preview = ChatPreviewController(theme: ThemeAppearance.resolvedTheme(),
+                                            title: ChatListContent.groupTitle(for: chat),
+                                            tile: .group(initials: "G", tone: 0),
+                                            photo: nil,
+                                            entries: entries)
+        preview.loadViewIfNeeded()
+        func all<View: UIView>(_ type: View.Type, in view: UIView) -> [View] {
+            return view.subviews.flatMap { subview -> [View] in
+                ((subview as? View).map { [$0] } ?? []) + all(type, in: subview)
+            }
+        }
+        let table = try XCTUnwrap(all(UITableView.self, in: preview.view).first, "the preview draws no list")
+        let cell = preview.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0))
+        let shown = try XCTUnwrap(all(UILabel.self, in: cell).first { $0.text == entries.first?.author },
+                                  "the bubble of the preview does not show the line")
+        XCTAssertEqual(shown.accessibilityLabel, entries.first?.spokenAuthor,
+                       "VoiceOver hears the line of the preview as it is written")
+    }
+
+    /// The list of chats and a search say "Author not confirmed" before the words of such a row, whoever relayed it,
+    /// even when the name it came with is the one of the author it claims; once its author is confirmed they name them.
+    func testTheListOfChatsAndASearchSayAuthorNotConfirmed() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let row = try relayed("Salam", claims: aminaKey, came: "Amina", via: yusufKey, at: lastRead - 600, in: chat,
+                              realmManager)
+        try inOneWrite(realmManager) {
+            chat.lastMessage = row
+        }
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let groups = CaptionGroups()
+        groups.realm = realmManager.realm
+        groups.unconfirmed = [row.uniqueIdentifier]
+
+        let notConfirmed = String(localized: "air_group_author_unconfirmed")
+        XCTAssertEqual(try listAuthor(of: chat, realmManager, groups: groups), notConfirmed, "the list of chats")
+        XCTAssertEqual(searchAuthor(of: "Salam", in: chat, realmManager, groups: groups), notConfirmed, "a search")
+
+        groups.unconfirmed = []
+        XCTAssertEqual(try listAuthor(of: chat, realmManager, groups: groups), "Amina", "the list of chats, confirmed")
+        XCTAssertEqual(searchAuthor(of: "Salam", in: chat, realmManager, groups: groups), "Amina",
+                       "a search, confirmed")
+    }
+
+    /// A reply to such a row and a forward of it name nobody, whatever its line names: the head of the reply carries no
+    /// key and no name, and the header of the forward names nobody.
+    func testAReplyAndAForwardOfARowNobodyConfirmedNameNobody() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let row = try relayed("Salam", claims: aminaKey, came: "Amina", via: yusufKey, at: lastRead - 600, in: chat,
+                              realmManager)
+        let groups = CaptionGroups()
+        groups.unconfirmed = [row.uniqueIdentifier]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+        XCTAssertEqual(try configured(row, in: screen).authorText,
+                       KhandaqNames.isolate("Amina") + "? (via " + KhandaqNames.isolate("Yusuf") + ")")
+
+        screen.startReply(to: row)
+        let head = try XCTUnwrap(screen.replyController.pendingMeta, "no reply began")
+        XCTAssertEqual(head.senderName, "", "the head of the reply names the author it claims")
+        XCTAssertEqual(head.senderPubkeyTail, "", "the head of the reply carries the key it claims")
+
+        let withholds = AirGroupTranscript.withholdsAuthor(of: row, in: chat, groups: groups)
+        XCTAssertTrue(withholds)
+        let source = MessageForwarder.forwardSource(of: row, ownName: "Karim", inSavedMessages: false, isGroup: true,
+                                                    groupTitle: "Book club", withholdsAuthor: withholds,
+                                                    friend: { _ in nil })
+        let goes = try XCTUnwrap(MessageForwarder.forwardedText(row, source: source, toSaved: false))
+        let header = try XCTUnwrap(goes.header, "a forward to people went without a header")
+        let names = try XCTUnwrap(ForwardHeaders.parse(header + "\n" + goes.words), "the header is not read back").names
+        XCTAssertEqual(names.first?.name, "", "the forward names the author it claims")
+    }
+
+    // MARK: - Helpers
+
+    /// A member of the group as objcTox keeps them.
+    private func member(peerId: Int32, key: String, name: String, in chat: OCTChat,
+                        _ realmManager: OCTRealmManager) throws {
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = peerId
+        peer.peerName = name
+        peer.peerPublicKeyHex = key
+        realmManager.add(peer)
+    }
+
+    /// A text of the group the history brought, as objcTox keeps it: the author it claims and the name it came with on
+    /// the text, and the member whose packet stored it on the row (nil: a row kept without them).
+    private func relayed(_ words: String, claims key: String, came name: String, via relayer: String?,
+                         at date: TimeInterval, in chat: OCTChat,
+                         _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let message = try storeWords(words, of: key, at: date, in: chat, realmManager, peer: 0, synced: true)
+        try inOneWrite(realmManager) {
+            message.messageText?.groupPeerName = name
+            message.groupRelayerPubkey = relayer?.uppercased()
+        }
+        return message
+    }
+
+    /// The entry of `message` as the screen configures it for its row (ChatGroupController.configureGroupEntry).
+    private func configured(_ message: OCTMessageAbstract,
+                            in screen: ChatGroupController) throws -> ChatMovableDateCellModel {
+        let model = ChatMovableDateCellModel()
+        screen.configureGroupEntry(model, message: message, row: try row(of: message, in: screen).display)
+        return model
+    }
+
+    /// The cell the table draws for the text `message`.
+    private func textCell(of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> AirEntryTextCell {
+        let table = try XCTUnwrap(screen.tableView)
+        let display = try row(of: message, in: screen).display
+        let cell = screen.tableView(table, cellForRowAt: IndexPath(row: display, section: 0))
+        return try XCTUnwrap(cell as? AirEntryTextCell, "the entry is not drawn as a text")
+    }
+
+    /// What the list of chats writes before the preview of the row of `chat`.
+    private func listAuthor(of chat: OCTChat, _ realmManager: OCTRealmManager,
+                            groups: OCTSubmanagerGroupsMock) throws -> String {
+        let realm: RLMRealm = realmManager.realm
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(),
+                                     tableView: UITableView(),
+                                     submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                     submanagerGroups: groups,
+                                     submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                     submanagerFriends: OCTSubmanagerFriendsMock())
+        kept.append(list)
+        for section in list.snapshot.sections {
+            for case .entry(let entry) in section.items where entry.id == chat.uniqueIdentifier {
+                return entry.previewAuthor
+            }
+        }
+        XCTFail("the list of chats has no row of the group")
+        return ""
+    }
+
+    /// What a search of the list of chats for `words` writes before the words of the message of `chat` it finds; nil
+    /// when it finds none.
+    private func searchAuthor(of words: String, in chat: OCTChat, _ realmManager: OCTRealmManager,
+                              groups: OCTSubmanagerGroupsMock) -> String? {
+        let outcome = GlobalChatSearch.run(query: words,
+                                           submanagerObjects: OCTSubmanagerObjectsMock(realm: realmManager.realm),
+                                           submanagerGroups: groups)
+        return outcome.messages.first { $0.chat.uniqueIdentifier == chat.uniqueIdentifier }?.author
+    }
+}

@@ -1182,6 +1182,10 @@
 "air_new_group_name_too_long" = "The name is too long for a group: shorten it";
 "air_group_author_role_format" = "%1$@, %2$@";
 "air_group_author_unconfirmed" = "Author not confirmed";
+"air_group_author_claimed_via" = "%1$@? (via %2$@)";
+"air_group_author_unconfirmed_via" = "Author not confirmed (via %1$@)";
+"air_group_author_claimed_via_spoken" = "%1$@, author not confirmed, via %2$@";
+"air_group_author_unconfirmed_via_spoken" = "Author not confirmed, via %1$@";
 "air_group_mentions_you" = "Mentions you";
 "air_group_live_on" = "on";
 "air_group_open_chat" = "Open the conversation";

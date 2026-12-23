@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Автора не підтверджено";
 
+"air_group_author_claimed_via" = "%1$@? (через %2$@)";
+
+"air_group_author_unconfirmed_via" = "Автора не підтверджено (через %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, автора не підтверджено, через %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Автора не підтверджено, через %1$@";
+
 "air_group_mentions_you" = "Згадує вас";
 
 "air_group_live_on" = "увімкнено";

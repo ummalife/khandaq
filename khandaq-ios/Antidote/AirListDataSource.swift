@@ -768,6 +768,9 @@ private extension AirListDataSource {
         let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
         let (preview, style) = previewLine(for: chat, friend: nil)
         let last = ChatListContent.shownLastMessage(in: chat)
+        let author = ChatListContent.previewAuthor(of: last, shownAsMessage: style == .message && !preview.isEmpty) {
+            submanagerGroups.isGroupMessageAttributable($0, in: chat)
+        }
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .group,
                         title: ChatListContent.groupTitle(for: chat),
@@ -786,7 +789,7 @@ private extension AirListDataSource {
                         tone: AirTone.index(for: chat.uniqueIdentifier),
                         isPinned: KhandaqCommunity.isCommunity(chat),
                         isMuted: ChatNotifications.isMuted(chat),
-                        previewAuthor: ChatListContent.previewAuthor(of: last, shownAsMessage: style == .message && !preview.isEmpty))
+                        previewAuthor: author)
     }
 
     func savedEntry(for chat: OCTChat, isFavorite: Bool) -> AirEntry {
@@ -875,7 +878,8 @@ private extension AirListDataSource {
     }
 
     func findMessages(matching query: String) -> [AirMessageHit] {
-        let outcome = GlobalChatSearch.run(query: query, submanagerObjects: submanagerObjects)
+        let outcome = GlobalChatSearch.run(query: query, submanagerObjects: submanagerObjects,
+                                           submanagerGroups: submanagerGroups)
         var seen = Set<String>()
         var hits: [AirMessageHit] = []
         for (index, hit) in outcome.messages.enumerated() {

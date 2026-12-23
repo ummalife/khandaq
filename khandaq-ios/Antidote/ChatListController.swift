@@ -1050,7 +1050,8 @@ enum GlobalChatSearch {
     // Cap message results so a huge history can't stall the UI on every keystroke.
     private static let messageResultLimit = 80
 
-    static func run(query: String, submanagerObjects: OCTSubmanagerObjects) -> Outcome {
+    static func run(query: String, submanagerObjects: OCTSubmanagerObjects,
+                    submanagerGroups: OCTSubmanagerGroups) -> Outcome {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return Outcome(chats: [], messages: [])
@@ -1107,7 +1108,13 @@ enum GlobalChatSearch {
                fileName.range(of: trimmed, options: opts) == nil {
                 continue
             }
-            let author = chat.isGroup && !message.isOutgoing() ? AirGroupTranscript.authorName(of: message) ?? "" : ""
+            // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): named as the row of its chat
+            // names it, "Author not confirmed" for a row its chat names nobody over.
+            let author = chat.isGroup
+                ? ChatListContent.previewAuthor(of: message, shownAsMessage: true, confirmed: {
+                    submanagerGroups.isGroupMessageAttributable($0, in: chat)
+                })
+                : ""
             messageHits.append(MessageHit(chat: chat, title: MessageForwarder.displayName(for: chat),
                                           snippet: snippet, messageId: message.uniqueIdentifier ?? "",
                                           date: message.date(), author: author))

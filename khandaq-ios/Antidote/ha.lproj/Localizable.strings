@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Ba a tabbatar da marubuci ba";
 
+"air_group_author_claimed_via" = "%1$@? (ta hannun %2$@)";
+
+"air_group_author_unconfirmed_via" = "Ba a tabbatar da marubuci ba (ta hannun %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, ba a tabbatar da marubuci ba, ta hannun %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Ba a tabbatar da marubuci ba, ta hannun %1$@";
+
 "air_group_mentions_you" = "Ya ambace ku";
 
 "air_group_live_on" = "a kunne";

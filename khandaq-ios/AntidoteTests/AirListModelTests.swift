@@ -986,13 +986,21 @@ class AirListModelTests: XCTestCase {
             message.groupSystemMessage = system
             return message
         }
-        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false), shownAsMessage: true), "Zayd")
-        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false), shownAsMessage: false), "")
-        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Me", outgoing: true), shownAsMessage: true), "")
-        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false, system: true),
-                                                     shownAsMessage: true), "")
-        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: nil, outgoing: false), shownAsMessage: true), "")
-        XCTAssertEqual(ChatListContent.previewAuthor(of: nil, shownAsMessage: true), "")
+        // `confirmed`: whether the chat names the author over the row (OCTSubmanagerGroups isGroupMessageAttributable).
+        func author(_ message: OCTMessageAbstract?, shown: Bool = true, confirmed: Bool = true) -> String {
+            return ChatListContent.previewAuthor(of: message, shownAsMessage: shown, confirmed: { _ in confirmed })
+        }
+        XCTAssertEqual(author(try message(peer: "Zayd", outgoing: false)), "Zayd")
+        XCTAssertEqual(author(try message(peer: "Zayd", outgoing: false), shown: false), "")
+        XCTAssertEqual(author(try message(peer: "Me", outgoing: true)), "")
+        XCTAssertEqual(author(try message(peer: "Zayd", outgoing: false, system: true)), "")
+        XCTAssertEqual(author(try message(peer: nil, outgoing: false)), "")
+        XCTAssertEqual(author(nil), "")
+        // KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row its chat names nobody over is
+        // not named here either, whatever name it came with.
+        XCTAssertEqual(author(try message(peer: "Zayd", outgoing: false), confirmed: false),
+                       String(localized: "air_group_author_unconfirmed"))
+        XCTAssertEqual(author(try message(peer: "Zayd", outgoing: false), shown: false, confirmed: false), "")
     }
 
     // MARK: - Fonts and strings

@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Penulis tidak disahkan";
 
+"air_group_author_claimed_via" = "%1$@? (melalui %2$@)";
+
+"air_group_author_unconfirmed_via" = "Penulis tidak disahkan (melalui %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, penulis tidak disahkan, melalui %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Penulis tidak disahkan, melalui %1$@";
+
 "air_group_mentions_you" = "Menyebut anda";
 
 "air_group_live_on" = "hidup";

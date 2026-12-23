@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Autori nuk është konfirmuar";
 
+"air_group_author_claimed_via" = "%1$@? (përmes %2$@)";
+
+"air_group_author_unconfirmed_via" = "Autori nuk është konfirmuar (përmes %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, autori nuk është konfirmuar, përmes %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Autori nuk është konfirmuar, përmes %1$@";
+
 "air_group_mentions_you" = "Ju përmend";
 
 "air_group_live_on" = "ndezur";

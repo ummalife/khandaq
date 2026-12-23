@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Autor nije potvrđen";
 
+"air_group_author_claimed_via" = "%1$@? (preko %2$@)";
+
+"air_group_author_unconfirmed_via" = "Autor nije potvrđen (preko %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, autor nije potvrđen, preko %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Autor nije potvrđen, preko %1$@";
+
 "air_group_mentions_you" = "Spominje vas";
 
 "air_group_live_on" = "uključeno";

@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Автору ырасталган эмес";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ аркылуу)";
+
+"air_group_author_unconfirmed_via" = "Автору ырасталган эмес (%1$@ аркылуу)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, автору ырасталган эмес, %2$@ аркылуу";
+
+"air_group_author_unconfirmed_via_spoken" = "Автору ырасталган эмес, %1$@ аркылуу";
+
 "air_group_mentions_you" = "Сизди эскерет";
 
 "air_group_live_on" = "күйүк";

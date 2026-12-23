@@ -503,13 +503,27 @@
    "the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either",
    "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"
   ],
-  "ios": []
+  "ios": [
+   "testEveryCaseOfTheRelayedRowLine",
+   "testTheWordsAreThoseOfTheVectors",
+   "testARowItsAuthorRelayedIsTheirsAndOneKeptBefore0512StillNamesNobody",
+   "testInALanguageWrittenRightToLeftTheNamesAndTheKeyKeepTheirLetters",
+   "testTheLineOfARowIsByTheNamesOfTheMembersList",
+   "testTheLineOverABubbleNamesWhomItClaimsAndWhoRelayedIt",
+   "testOurOwnKeyHasNoNameInTheLine",
+   "testThePreviewOfALongPressShowsTheLineOfTheBubble",
+   "testTheListOfChatsAndASearchSayAuthorNotConfirmed",
+   "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"
+  ]
  },
  "testFiles": {
   "android": [
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedRowLineTest.java",
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedHistoryTest.java"
   ],
-  "ios": []
+  "ios": [
+   "khandaq-ios/AntidoteTests/GroupRelayedRowLineTests.swift",
+   "khandaq-ios/AntidoteTests/AirConversationModelTests.swift"
+  ]
  }
 }

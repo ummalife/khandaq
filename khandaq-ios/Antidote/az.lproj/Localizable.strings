@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Müəllif təsdiqlənməyib";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ vasitəsilə)";
+
+"air_group_author_unconfirmed_via" = "Müəllif təsdiqlənməyib (%1$@ vasitəsilə)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, müəllif təsdiqlənməyib, %2$@ vasitəsilə";
+
+"air_group_author_unconfirmed_via_spoken" = "Müəllif təsdiqlənməyib, %1$@ vasitəsilə";
+
 "air_group_mentions_you" = "Sizi qeyd edir";
 
 "air_group_live_on" = "aktiv";

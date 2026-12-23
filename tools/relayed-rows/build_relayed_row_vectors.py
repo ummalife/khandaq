@@ -61,9 +61,10 @@ ALWAYS = {"tone": False, "tile": "plain", "opens": "nothing", "run": "alone", "c
 ANDROID_RES = ROOT / "khandaq-android-trifa/android-refimpl-app/app/src/main/res"
 IOS_STRINGS = ROOT / "khandaq-ios/Antidote"
 ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/"
+IOS_TESTS = "khandaq-ios/AntidoteTests/"
 TEST_FILES = {
     "android": [ANDROID_TESTS + "GroupRelayedRowLineTest.java", ANDROID_TESTS + "GroupRelayedHistoryTest.java"],
-    "ios": [],
+    "ios": [IOS_TESTS + "GroupRelayedRowLineTests.swift", IOS_TESTS + "AirConversationModelTests.swift"],
 }
 TESTS = {
     "android": ["every_case_of_the_relayed_row_line", "the_words_are_those_of_the_vectors",
@@ -73,7 +74,14 @@ TESTS = {
                 "a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody",
                 "the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either",
                 "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"],
-    "ios": [],
+    "ios": ["testEveryCaseOfTheRelayedRowLine", "testTheWordsAreThoseOfTheVectors",
+            "testARowItsAuthorRelayedIsTheirsAndOneKeptBefore0512StillNamesNobody",
+            "testInALanguageWrittenRightToLeftTheNamesAndTheKeyKeepTheirLetters",
+            "testTheLineOfARowIsByTheNamesOfTheMembersList",
+            "testTheLineOverABubbleNamesWhomItClaimsAndWhoRelayedIt", "testOurOwnKeyHasNoNameInTheLine",
+            "testThePreviewOfALongPressShowsTheLineOfTheBubble",
+            "testTheListOfChatsAndASearchSayAuthorNotConfirmed",
+            "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"],
 }
 
 

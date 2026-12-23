@@ -778,6 +778,19 @@ public final class DbSecretKeyStorage
         {
         }
         deleteRecursive(context, new File(context.getNoBackupFilesDir(), KqPhotoFolder.WALLPAPERS));
+        // KHANDAQ (23.12.2026; docs/DESIGN-spaces.md 13.3): the vault took the second space's slots with it, so its PIN
+        // and its recovery key open nothing any more and nothing reaches its folders: they go too, as with Erase
+        // everything. Nothing without the switch, as the lock's own erase of the second space (LockSession).
+        if (Spaces.spacesOn)
+        {
+            try
+            {
+                SpaceKeeper.eraseAll(context);
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
         // 2b) KHANDAQ (0.2.64): the push previews of the deleted profile: its master key, so that no K its contacts
         // were given opens anything any more, the keys they gave it, and the rest of what previews keep.
         try

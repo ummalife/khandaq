@@ -994,11 +994,15 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   Android the folder `wallpapers` under `noBackupFilesDir`, outside the profile's folders, which Erase everything and
   deleting the profile take whole, with the lock (A11, 08.12.2026). On Android both leave one folder, empty: the start
   that finishes them asks whether a profile is there through `Context.getDir`, which makes the folder of the database,
-  `app_dbs`, again, as on a new install, with nothing of the profile in it (23.12.2026). With the switch of S2 on,
-  neither takes the second space's folder `files/spaces/<id>` yet (its database, IOCipher container, Tox save,
-  `key.bin` and settings): its slot goes with the lock, so its PIN opens nothing any more, but the folder stays on the
-  phone, until making a second space again erases every folder under `spaces/` (23.12.2026; the switch is off in
-  every build).
+  `app_dbs`, again, as on a new install, with nothing of the profile in it (23.12.2026). Deleting the main space's
+  profile on Android (Delete profile, and Delete and create new on the sign-in page) takes the lock whole too: the
+  vault goes, and with it the second space's slots, so its PIN and its recovery key open nothing any more. Nothing in
+  this design keeps a second space for a main profile deleted under it, and no way is left to reach it, so with the
+  switch of S2 on both erase the second space as well, as Erase everything does (11): its folder `files/spaces/<id>`
+  (its database, IOCipher container, Tox save, `key.bin` and settings), its wallpaper photos, its caches and its
+  temporary copies; data that nothing can open any more does not stay on the phone (23.12.2026; before, its folder
+  stayed until making a second space again erased every folder under `spaces/`). Without the switch nothing of it
+  runs, as with the lock's own erase of the second space; the switch is off in every build.
 
 ## 14. Existing users
 

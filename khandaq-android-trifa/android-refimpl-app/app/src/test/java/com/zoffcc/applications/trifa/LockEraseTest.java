@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Collections;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -36,7 +37,8 @@ import static org.junit.Assert.fail;
  * outlives the profile it held the key of. Both take the folder of the database whole; the start that finishes them
  * makes it again, empty, when it asks where to go (23.12.2026). The flag of a deleted profile goes last too, as the
  * marker of an erase, so a start cut short in the middle leaves it to the next start; a wipe that fails with an
- * exception takes it all the same.
+ * exception takes it all the same. With the switch of the second space on, both take that space too: its slots went
+ * with the vault, so nothing reaches it any more.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -91,6 +93,19 @@ public class LockEraseTest
     private File database() throws IOException
     {
         return touch(new File(context.getDir("dbs", Context.MODE_PRIVATE), MainActivity.MAIN_DB_NAME));
+    }
+
+    private static final String SPACE = "0123456789abcdef0123456789abcdef";
+
+    /** A second space as S2 keeps it: its database, Tox save and key.bin, a wallpaper photo, a cache, a copy. */
+    private File[] secondSpace() throws IOException
+    {
+        final File dir = SpaceRoots.spaceDir(context.getFilesDir(), SPACE);
+        return new File[]{touch(new File(SpaceRoots.dbsDir(dir), MainActivity.MAIN_DB_NAME)),
+                          touch(new File(dir, "savedata.tox")), touch(SpaceRoots.keyFile(dir)),
+                          touch(new File(SpaceRoots.photosDir(context.getNoBackupFilesDir(), SPACE), "photo.jpg")),
+                          touch(new File(new File(context.getCacheDir(), Spaces.FOLDER), "cache")),
+                          touch(new File(new File(context.getExternalFilesDir(null), Spaces.FOLDER), "copy")), dir};
     }
 
     @Test
@@ -273,5 +288,55 @@ public class LockEraseTest
         }
         assertTrue(save.exists());
         assertFalse(prefs.contains(ProfileDetailsActivity.PREF__pending_profile_wipe));
+    }
+
+    @Test
+    public void the_second_space_goes_with_the_lock_on_both_ways() throws IOException
+    {
+        Spaces.spacesOn = true;
+        try
+        {
+            for (final boolean everything : new boolean[]{false, true})
+            {
+                final File db = database();
+                final File[] space = secondSpace();
+                assertEquals(Collections.singletonList(SPACE), SpaceKeeper.ids(context.getFilesDir()));
+                if (everything)
+                {
+                    assertTrue(AppLockHelper.beginErase(context));
+                    AppLockHelper.finishErase(context);
+                }
+                else
+                {
+                    // Delete profile of the main space, and Forgot the password?, as the start finishes them.
+                    prefs.edit().putBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, true).commit();
+                    ProfileDetailsActivity.finishPendingWipe(context);
+                }
+                assertFalse(db.exists());
+                for (final File file : space)
+                {
+                    assertFalse((everything ? "Erase everything: " : "Delete profile: ") + file.getName(),
+                                file.exists());
+                }
+                assertEquals(Collections.emptyList(), SpaceKeeper.ids(context.getFilesDir()));
+            }
+        }
+        finally
+        {
+            Spaces.spacesOn = Spaces.SPACES;
+        }
+    }
+
+    /** Without the switch, as in every build, the wipe runs nothing of the second space, as the lock's own erase. */
+    @Test
+    public void without_the_switch_the_wipe_runs_nothing_of_the_second_space() throws IOException
+    {
+        assertFalse(Spaces.spacesOn);
+        final File[] space = secondSpace();
+        prefs.edit().putBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, true).commit();
+        ProfileDetailsActivity.finishPendingWipe(context);
+        assertFalse(prefs.contains(ProfileDetailsActivity.PREF__pending_profile_wipe));
+        assertEquals(Collections.singletonList(SPACE), SpaceKeeper.ids(context.getFilesDir()));
+        assertTrue(space[0].exists());
     }
 }

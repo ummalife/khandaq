@@ -1,0 +1,563 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+
+/**
+ KHANDAQ (23.12.2026, TestFlight 1.4.34): a profile of any older schema opens at today's. The realm manager runs every
+ step above the profile's own version at once, so a step can meet a row older than a property it reads: a profile of
+ schema 23 stopped the app at every start, in step 27, which read the confirmations of a file that came with step 24.
+ Step 40 did the same to a profile older than 14 (the second a message was sent), step 46 to one older than the groups.
+
+ Each profile here is written as the app of its version wrote it, today's classes without what came after that version,
+ encrypted as the realm manager encrypts a profile (a key of 64 bytes), and opened as the app opens it: by the
+ configuration of the realm manager (createRealmWithFileURL:encryptionKey:error:, where an exception of a step is caught
+ and fails the test where the app stopped), then by the realm manager itself. objcTox and Realm are linked into this
+ test bundle as well as into the app, and the two copies do not mix (OwnCaptionOrderTests): every object of theirs is
+ made from the app's copy of its class.
+ */
+final class OldProfileMigrationTests: XCTestCase {
+    /// What each version added to a profile, by class: its properties, or the whole class (no properties named). A
+    /// version not here added nothing the steps name. The groups came with 17 (OCTChat.isGroup): the properties of
+    /// groups no step names (OCTChat.groupChatIdHex and groupName, OCTMessageText.groupPeerName, the class OCTGroupPeer)
+    /// are taken to have come with them; 32 and 33 added Saved Messages and the captions.
+    private static let additions: [UInt64: [String: [String]]] = [
+        6: ["OCTSettingsStorageObject": ["genericSettingsData"]],
+        8: ["OCTFriend": ["pushToken"]],
+        11: ["OCTFriend": ["msgv3Capability"]],
+        12: ["OCTMessageText": ["msgv3HashHex"]],
+        13: ["OCTMessageText": ["sentPush"]],
+        14: ["OCTMessageAbstract": ["tssent", "tsrcvd"]],
+        16: ["OCTFriend": ["capabilities2"]],
+        17: [
+            "OCTChat": ["isGroup", "groupNumber", "groupPrivacyState", "groupChatIdHex", "groupName"],
+            "OCTMessageAbstract": ["groupSenderPeerId"],
+            "OCTMessageText": ["groupPeerName"],
+            "OCTGroupPeer": [],
+        ],
+        18: ["OCTChat": ["groupPeerCount"]],
+        19: ["OCTMessageFile": ["groupMsgIdHashHex", "groupTransferProgress"]],
+        20: ["OCTMessageAbstract": ["groupHistorySync"]],
+        21: ["OCTChat": ["groupNotificationsSilent"], "OCTGroupPeer": ["peerNotificationsSilent"]],
+        22: ["OCTGroupPeer": ["peerRole"]],
+        23: [
+            "OCTChat": ["groupTopic", "groupPassword"],
+            "OCTMessageAbstract": ["groupPrivateMessage", "groupPrivatePeerId"],
+            "OCTMessageText": ["groupSyncConfirmations"],
+        ],
+        24: [
+            "OCTChat": ["groupTopicLockEnabled", "groupPeerLimit"],
+            "OCTMessageText": ["groupSyncPeerKey1", "groupSyncPeerKey2", "groupSyncPeerKey3"],
+            "OCTMessageFile": ["groupSyncConfirmations", "groupSyncPeerKey1", "groupSyncPeerKey2", "groupSyncPeerKey3"],
+        ],
+        25: ["OCTGroupPeer": ["privateLastReadDateInterval"]],
+        26: ["OCTChat": ["groupVoiceState"]],
+        27: ["OCTMessageFile": ["isDelivered"]],
+        28: ["OCTMessageAbstract": ["groupSystemMessage"]],
+        29: ["OCTMessageAbstract": ["groupPendingSend"]],
+        30: ["OCTGroupPeer": ["peerPublicKeyHex"], "OCTSettingsStorageObject": ["groupShowSystemMessages"]],
+        31: ["OCTGroupPeer": ["peerLastSeenDateInterval"]],
+        32: ["OCTChat": ["isSavedMessages"]],
+        33: ["OCTMessageAbstract": ["isCaption"]],
+        34: ["OCTMessageAbstract": ["groupPrivatePeerPubkey"]],
+        35: ["OCTMessageAbstract": ["groupSyncDedupTimestamp"]],
+        36: ["OCTMessageFile": ["groupPeerName", "groupSenderPubkey"]],
+        37: ["OCTMessageAbstract": ["reactionsJSON", "reactionsPending"]],
+        38: ["OCTMessageFile": ["fileIdHex"]],
+        39: ["OCTMessageAbstract": ["edited", "editedTimestamp", "editPending"]],
+        40: ["OCTMessageAbstract": ["sortTimestamp"]],
+        41: ["OCTNgcKeyValue": []],
+        42: ["OCTMessageText": ["groupSenderPubkey"]],
+        43: ["OCTFriend": ["seenWatermark", "seenReportedDateInterval", "seenPendingPacket"]],
+        44: ["OCTMessageFile": ["transferredBytes"]],
+        45: ["OCTMessageFile": ["replyHeader"]],
+        46: ["OCTGroupMember": []],
+        47: ["OCTFriend": ["address"]],
+        48: ["OCTMessageText": ["groupSystemPayload"]],
+        49: ["OCTChatBadge": []],
+        50: ["OCTMessageAbstract": ["restoredFromBackup"]],
+        51: ["OCTMessageAbstract": ["autoDeleteExpires", "autoDeleteSource", "autoDeleteSent", "autoDeletePeriod"]],
+        52: ["OCTChat": ["groupPhotoSetAt", "groupPhotoSize", "groupPhotoHash", "groupPhotoData"]],
+        53: ["OCTMessageAbstract": ["earlierVersionsJSON"]],
+        54: ["OCTFriend": ["hidesOnline"], "OCTGroupMember": ["hidesOnline"]],
+    ]
+
+    /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
+    /// before, which no class of today has.
+    private static let oldest: UInt64 = 5
+    private static let today: UInt64 = 54
+
+    /// When the messages of the profiles were written and sent.
+    private static let written: TimeInterval = 1_700_000_000
+
+    /// The key every profile here is encrypted with: 64 bytes, as OCTManagerFactory makes the key of a profile.
+    private let key = Data((0 ..< 64).map { UInt8(truncatingIfNeeded: $0 &* 37 &+ 11) })
+    private var directories: [URL] = []
+    /// Today's classes, as the realm manager opens a new profile with them.
+    private var todaysSchema: NSObject?
+
+    override func tearDown() {
+        todaysSchema = nil
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    // MARK: - The profile of the report
+
+    /// The profile of the report: schema 23, whose files had no confirmations. It opens at today's schema with all it
+    /// held, and none of its files is delivered, as a profile updated a version at a time has it: 24 gave every file
+    /// no confirmations, and 27 delivered a finished file somebody confirmed. Its texts keep the confirmations they had.
+    func testAProfileOfSchema23OpensWithItsFilesNotDelivered() throws {
+        let url = try makeDirectory("schema-23").appendingPathComponent("profile.realm")
+        try writeProfile(ofVersion: 23, at: url)
+
+        let manager = try XCTUnwrap(try openAsTheApp(url))
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, Self.today)
+        let files = try rows("OCTMessageFile", in: manager)
+        XCTAssertEqual(files.count, 4)
+        for file in files {
+            XCTAssertEqual(file.value(forKey: "isDelivered") as? Bool, false, "\(text(of: file.value(forKey: "uniqueIdentifier")))")
+        }
+        XCTAssertEqual(try row("OCTMessageText", "text-g1", in: manager).value(forKey: "groupSyncConfirmations") as? Int, 3)
+        XCTAssertEqual(try rows("OCTMessageAbstract", in: manager).count, 7)
+        XCTAssertEqual(try rows("OCTGroupPeer", in: manager).count, 3)
+        XCTAssertEqual(try row("OCTChat", "chat-1", in: manager).value(forKey: "enteredText") as? String, "Draft")
+    }
+
+    // MARK: - A version at a time
+
+    /// A profile updated through any version and then to today's holds the very rows of one updated to today's at once:
+    /// of schema 20 through 23, the one of the report, or through 24, the first whose files counted confirmations; of
+    /// 13, which kept no second a message was sent; of 23, whose files counted none; of 5, the oldest here.
+    func testAProfileHoldsTheSameRowsUpdatedThroughAnyVersionAsAtOnce() throws {
+        for base: UInt64 in [5, 13, 20, 23] {
+            let directory = try makeDirectory("schema-\(base)")
+            let profile = directory.appendingPathComponent("profile.realm")
+            try writeProfile(ofVersion: base, at: profile)
+
+            let atOnce = directory.appendingPathComponent("at-once.realm")
+            try FileManager.default.copyItem(at: profile, to: atOnce)
+            let expected = try autoreleasepool { try dump(of: try XCTUnwrap(try openAsTheApp(atOnce, version: base))) }
+            XCTAssertGreaterThan(expected.count, 10, "schema \(base)")
+
+            for middle in base + 1 ..< Self.today {
+                let url = directory.appendingPathComponent("through-\(middle).realm")
+                try FileManager.default.copyItem(at: profile, to: url)
+                guard try update(url, from: base, to: middle) else {
+                    continue
+                }
+                let through = try autoreleasepool { try dump(of: try XCTUnwrap(try openAsTheApp(url, version: middle))) }
+                let way = "\(base), \(middle), \(Self.today)"
+                XCTAssertEqual(through.subtracting(expected).sorted(), [], "\(way): rows not there at once")
+                XCTAssertEqual(expected.subtracting(through).sorted(), [], "\(way): rows lost on the way")
+            }
+        }
+    }
+
+    // MARK: - Every version
+
+    /// A profile of every version from 5 on opens at today's with all it held, and the steps make of it what they make of
+    /// a profile updated a version at a time: the texts we sent delivered (7), a message ordered by the second it was
+    /// sent (40, by the second 14 kept), a finished file delivered once somebody confirmed it (27, with the
+    /// confirmations 24 kept), and the members of a group known by key (46, with the keys 30 kept).
+    func testAProfileOfEveryOlderSchemaOpensAtTodays() throws {
+        let directory = try makeDirectory("every-schema")
+        for version in Self.oldest ..< Self.today {
+            try autoreleasepool {
+                let url = directory.appendingPathComponent("schema-\(version).realm")
+                try writeProfile(ofVersion: version, at: url)
+                guard let manager = try openAsTheApp(url, version: version) else {
+                    return
+                }
+                let at = "schema \(version)"
+                XCTAssertEqual(manager.realm.configuration.schemaVersion, Self.today, at)
+                XCTAssertEqual(try rows("OCTFriend", in: manager).count, 1, at)
+                XCTAssertEqual(try rows("OCTChat", in: manager).count, 2, at)
+                XCTAssertEqual(try rows("OCTMessageAbstract", in: manager).count, 7, at)
+                XCTAssertEqual(try rows("OCTMessageText", in: manager).count, 3, at)
+                XCTAssertEqual(try rows("OCTMessageFile", in: manager).count, 4, at)
+                XCTAssertEqual(try rows("OCTSettingsStorageObject", in: manager).count, 1, at)
+                XCTAssertEqual(try rows("OCTGroupPeer", in: manager).count, version >= 17 ? 3 : 0, at)
+                let chat = try row("OCTChat", "chat-1", in: manager)
+                XCTAssertEqual(chat.value(forKey: "enteredText") as? String, "Draft", at)
+                XCTAssertEqual(text(of: chat.value(forKey: "lastMessage")), "->m2", at)
+                XCTAssertEqual(text(of: chat.value(forKey: "friends")), "[friend-1]", at)
+
+                func delivered(_ className: String, _ identifier: String) throws -> Bool? {
+                    return try row(className, identifier, in: manager).value(forKey: "isDelivered") as? Bool
+                }
+                XCTAssertEqual(try delivered("OCTMessageText", "text-m1"), version < 7, "\(at): our text")
+                XCTAssertEqual(try delivered("OCTMessageText", "text-m2"), true, "\(at): their text")
+                XCTAssertEqual(try delivered("OCTMessageFile", "file-m3"), version >= 24, "\(at): a confirmed file")
+                XCTAssertEqual(try delivered("OCTMessageFile", "file-m4"), false, "\(at): a file nobody confirmed")
+                XCTAssertEqual(try delivered("OCTMessageFile", "file-m5"), false, "\(at): a cancelled file")
+                XCTAssertEqual(try delivered("OCTMessageFile", "file-g2"), version >= 24, "\(at): a confirmed file of the group")
+
+                func order(_ identifier: String) throws -> TimeInterval? {
+                    return try row("OCTMessageAbstract", identifier, in: manager).value(forKey: "sortTimestamp") as? TimeInterval
+                }
+                XCTAssertEqual(try order("m1"), Self.written + (version < 14 ? 50 : 0), "\(at): a text sent before it came")
+                XCTAssertEqual(try order("m2"), Self.written + 100, "\(at): a text that says no second")
+                XCTAssertEqual(try order("m3"), Self.written + 200, "\(at): a file sent after it came")
+
+                let members = try rows("OCTGroupMember", in: manager)
+                XCTAssertEqual(members.count, (30 ..< 46).contains(version) ? 2 : 0, "\(at): members")
+                if (30 ..< 46).contains(version) {
+                    let amina = try row("OCTGroupMember", "group-1:\(Self.hexKey("a1"))", in: manager)
+                    XCTAssertEqual(amina.value(forKey: "name") as? String, "Amina", at)
+                    XCTAssertEqual(amina.value(forKey: "role") as? Int, OCTToxGroupRole.moderator.rawValue, at)
+                    XCTAssertEqual(amina.value(forKey: "lastSeenDateInterval") as? TimeInterval,
+                                   version >= 31 ? Self.written : 0, at)
+                    let unnamed = try row("OCTGroupMember", "group-1:\(Self.hexKey("b1"))", in: manager)
+                    XCTAssertNil(unnamed.value(forKey: "name") as? String, "\(at): the name OCTTox gives a peer without one")
+                }
+            }
+        }
+    }
+
+    // MARK: - Profiles
+
+    /// Writes a profile of `version`: today's classes without what came after it, the rows any version could hold (a
+    /// property the version lacks is not written), encrypted with the profile's key.
+    private func writeProfile(ofVersion version: UInt64, at url: URL) throws {
+        let configuration = try self.configuration(ofVersion: version, at: url)
+        try autoreleasepool {
+            let realm = try open(configuration)
+            realm.beginWriteTransaction()
+            do {
+                try addRows(to: realm)
+            }
+            catch {
+                realm.cancelWriteTransaction()
+                throw error
+            }
+            try realm.commitWriteTransaction()
+        }
+    }
+
+    /// A person and the chat with them, a group with three peers (you first, one named by OCTTox for want of a name),
+    /// texts and files both ways, and the settings of the profile.
+    private func addRows(to realm: RLMRealm) throws {
+        let classes = Set(try XCTUnwrap(realm.schema.value(forKey: "objectSchema") as? [AnyObject])
+            .compactMap { $0.value(forKey: "className") as? String })
+
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.uniqueIdentifier = "friend-1"
+        friend.publicKey = Self.hexKey("f1").uppercased()
+        friend.nickname = "Bilal"
+        friend.name = "Bilal"
+        friend.statusMessage = "At work"
+        realm.add(friend)
+
+        let chatClass = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self)
+        let chat = chatClass.init()
+        chat.uniqueIdentifier = "chat-1"
+        chat.friends.add(friend)
+        chat.enteredText = "Draft"
+        chat.lastActivityDateInterval = Self.written + 200
+        realm.add(chat)
+
+        let group = chatClass.init()
+        group.uniqueIdentifier = "group-1"
+        group.isGroup = true
+        group.groupNumber = 0
+        group.groupName = "Study circle"
+        group.groupChatIdHex = Self.hexKey("c1")
+        group.lastActivityDateInterval = Self.written + 400
+        realm.add(group)
+
+        let textClass = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self)
+        let fileClass = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        /// A message stored `came` seconds after `written`, sent `sent` seconds after it (nil: it says no second).
+        @discardableResult
+        func message(_ identifier: String, in chat: String, from sender: String?, came: TimeInterval, sent: TimeInterval?,
+                     text: (words: String, delivered: Bool, confirmations: Int32)? = nil,
+                     file: (type: OCTMessageFileType, confirmations: Int32, delivered: Bool)? = nil) -> OCTMessageAbstract {
+            let row = messageClass.init()
+            row.uniqueIdentifier = identifier
+            row.chatUniqueIdentifier = chat
+            row.senderUniqueIdentifier = sender
+            row.dateInterval = Self.written + came
+            row.tssent = sent.map { Self.written + $0 } ?? 0
+            // As 40 made it of the second it was sent.
+            row.sortTimestamp = row.tssent > 0 ? min(row.tssent, row.dateInterval) : row.dateInterval
+            if let text = text {
+                let words = textClass.init()
+                words.uniqueIdentifier = "text-\(identifier)"
+                words.text = text.words
+                words.isDelivered = text.delivered
+                words.groupSyncConfirmations = text.confirmations
+                row.messageText = words
+            }
+            if let file = file {
+                let sending = fileClass.init()
+                sending.uniqueIdentifier = "file-\(identifier)"
+                sending.fileName = "\(identifier).jpg"
+                sending.fileUTI = "public.jpeg"
+                sending.fileSize = 2048
+                sending.fileType = file.type
+                sending.groupSyncConfirmations = file.confirmations
+                // As 27 made it of the confirmations.
+                sending.isDelivered = file.delivered
+                row.messageFile = sending
+            }
+            realm.add(row)
+            return row
+        }
+        // Ours, stored 50 seconds after it was sent; theirs, which says no second; ours, sent by a clock ahead.
+        message("m1", in: "chat-1", from: nil, came: 50, sent: 0, text: ("Hello", false, 0))
+        chat.lastMessage = message("m2", in: "chat-1", from: "friend-1", came: 100, sent: nil, text: ("Hi there", true, 0))
+        message("m3", in: "chat-1", from: nil, came: 200, sent: 300, file: (.ready, 2, true))
+        message("m4", in: "chat-1", from: nil, came: 250, sent: nil, file: (.ready, 0, false))
+        message("m5", in: "chat-1", from: nil, came: 260, sent: nil, file: (.canceled, 1, false))
+        message("g1", in: "group-1", from: nil, came: 300, sent: nil, text: ("Hello all", true, 3))
+        message("g2", in: "group-1", from: nil, came: 400, sent: nil, file: (.ready, 1, true))
+
+        if classes.contains("OCTGroupPeer") {
+            let peerClass = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self)
+            let peers: [(Int32, String, String, OCTToxGroupRole, TimeInterval)] = [
+                (0, Self.hexKey("e1"), "AZ iOS", .founder, 0),
+                (3, Self.hexKey("a1"), "Amina", .moderator, Self.written),
+                (4, Self.hexKey("b1"), "Peer 4", .user, 0),
+            ]
+            for (peerId, key, name, role, seen) in peers {
+                let peer = peerClass.init()
+                peer.uniqueIdentifier = "group-1:\(peerId)"
+                peer.chatUniqueIdentifier = "group-1"
+                peer.peerId = peerId
+                peer.peerName = name
+                peer.peerPublicKeyHex = key
+                peer.peerRole = Int32(role.rawValue)
+                peer.peerLastSeenDateInterval = seen
+                realm.add(peer)
+            }
+        }
+
+        // The one settings row of a profile, under the key the realm manager gives it.
+        let settings = try GroupTestBed.appClass("OCTSettingsStorageObject", as: NSObject.Type.self).init()
+        settings.setValue("kSettingsStorageObjectPrimaryKey", forKey: "uniqueIdentifier")
+        settings.setValue(true, forKey: "bootstrapDidConnect")
+        settings.setValue(Data("{}".utf8), forKey: "genericSettingsData")
+        realm.add(unsafeBitCast(settings, to: RLMObject.self))
+    }
+
+    /// Updates the profile at `url` from `old` to `version` as the app of `version` did: its classes, and the steps of the
+    /// realm manager above `old` up to `version`, in their order. False, the test failed, if the profile stopped there.
+    private func update(_ url: URL, from old: UInt64, to version: UInt64) throws -> Bool {
+        let managerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
+        typealias Step = @convention(c) (AnyClass, Selector, AnyObject) -> Void
+        // A version with no step (6, 41) only changed the classes.
+        let steps: [(Selector, Step)] = (old + 1 ... version).compactMap { number in
+            let selector = NSSelectorFromString("doMigrationVersion\(number):")
+            return class_getClassMethod(managerClass, selector).map {
+                (selector, unsafeBitCast(method_getImplementation($0), to: Step.self))
+            }
+        }
+        let configuration = try self.configuration(ofVersion: version, at: url)
+        configuration.migrationBlock = { migration, _ in
+            for (selector, step) in steps {
+                step(managerClass, selector, migration)
+            }
+        }
+        var failure: Error?
+        let exception = try objcException {
+            autoreleasepool {
+                do {
+                    _ = try self.open(configuration)
+                }
+                catch {
+                    failure = error
+                }
+            }
+        }
+        XCTAssertNil(exception, "\(old) to \(version) stopped the app: \(exception?.reason ?? "")")
+        XCTAssertNil(failure, "\(old) to \(version): the profile did not open")
+        return exception == nil && failure == nil
+    }
+
+    /// Opens the profile at `url` as the app does (OCTManagerFactory): first by the configuration of today the realm
+    /// manager makes, encrypted with the profile's key, where a step that throws is caught; then by the realm manager.
+    private func openAsTheApp(_ url: URL, version: UInt64? = nil, file: StaticString = #filePath,
+                              line: UInt = #line) throws -> OCTRealmManager? {
+        let managerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
+        let selector = NSSelectorFromString("createRealmWithFileURL:encryptionKey:error:")
+        let method = try XCTUnwrap(class_getClassMethod(managerClass, selector), "the realm manager makes no realm")
+        typealias Make = @convention(c) (AnyClass, Selector, NSURL, NSData?,
+                                         AutoreleasingUnsafeMutablePointer<NSError?>?) -> Unmanaged<AnyObject>?
+        let make = unsafeBitCast(method_getImplementation(method), to: Make.self)
+        let key = self.key as NSData
+        var opened = false
+        var failure: NSError?
+        let exception = try objcException {
+            autoreleasepool {
+                var error: NSError?
+                opened = make(managerClass, selector, url as NSURL, key, &error) != nil
+                failure = error
+            }
+        }
+        let profile = version.map { "the profile of schema \($0)" } ?? "the profile"
+        if let exception = exception {
+            XCTFail("\(profile) stopped the app: \(exception.name.rawValue), \(exception.reason ?? "")", file: file, line: line)
+            return nil
+        }
+        guard opened else {
+            XCTFail("\(profile) did not open: \(failure.map { "\($0)" } ?? "no error")", file: file, line: line)
+            return nil
+        }
+        return try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: url, encryptionKey: self.key), file: file, line: line)
+    }
+
+    /// The configuration of a profile of `version` at `url`: its classes, encrypted with the profile's key.
+    private func configuration(ofVersion version: UInt64, at url: URL) throws -> RLMRealmConfiguration {
+        let configuration = try GroupTestBed.appClass("RLMRealmConfiguration", as: RLMRealmConfiguration.Type.self).default()
+        configuration.fileURL = url
+        configuration.schemaVersion = version
+        configuration.encryptionKey = key
+        // The default configuration of the process may come with these from objcTox: a profile written here needs
+        // neither, and one updated here is given its steps.
+        configuration.deleteRealmIfMigrationNeeded = false
+        configuration.migrationBlock = nil
+        (configuration as AnyObject).setValue(try schema(ofVersion: version), forKey: "customSchema")
+        return configuration
+    }
+
+    /// Today's classes without what came after `version` (additions): Realm's own schema objects, of the app's copy of
+    /// Realm, copied whole (RLMSchema and RLMObjectSchema copy what they hold) and changed by key.
+    private func schema(ofVersion version: UInt64) throws -> AnyObject {
+        if todaysSchema == nil {
+            let directory = try makeDirectory("today")
+            let today = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+                .init(databaseFileURL: directory.appendingPathComponent("today.realm"), encryptionKey: nil))
+            todaysSchema = try XCTUnwrap(today.realm.schema.copy() as? NSObject)
+        }
+        let schema = try XCTUnwrap(todaysSchema?.copy() as? NSObject)
+        var laterProperties: [String: Set<String>] = [:]
+        var laterClasses = Set<String>()
+        for (added, classes) in Self.additions where added > version {
+            for (className, properties) in classes {
+                if properties.isEmpty {
+                    laterClasses.insert(className)
+                }
+                else {
+                    laterProperties[className, default: []].formUnion(properties)
+                }
+            }
+        }
+        let objectSchemas = try XCTUnwrap(schema.value(forKey: "objectSchema") as? [AnyObject])
+        var kept: [AnyObject] = []
+        for objectSchema in objectSchemas {
+            let className = try XCTUnwrap(objectSchema.value(forKey: "className") as? String)
+            guard !laterClasses.contains(className) else {
+                continue
+            }
+            if let later = laterProperties[className] {
+                let properties = try XCTUnwrap(objectSchema.value(forKey: "properties") as? [AnyObject])
+                let before = properties.filter { !later.contains(($0.value(forKey: "name") as? String) ?? "") }
+                XCTAssertEqual(before.count, properties.count - later.count, "today's \(className) has each of \(later.sorted())")
+                objectSchema.setValue(before, forKey: "properties")
+            }
+            kept.append(objectSchema)
+        }
+        XCTAssertEqual(kept.count, objectSchemas.count - laterClasses.count, "today's profile has each of \(laterClasses.sorted())")
+        schema.setValue(kept, forKey: "objectSchema")
+        return schema
+    }
+
+    /// The app's RLMRealm of `configuration`, or the error it did not open with.
+    private func open(_ configuration: RLMRealmConfiguration) throws -> RLMRealm {
+        let realmClass: AnyClass = try XCTUnwrap(NSClassFromString("RLMRealm"))
+        let selector = NSSelectorFromString("realmWithConfiguration:error:")
+        let method = try XCTUnwrap(class_getClassMethod(realmClass, selector), "RLMRealm opens no configuration")
+        typealias Open = @convention(c) (AnyClass, Selector, RLMRealmConfiguration,
+                                         AutoreleasingUnsafeMutablePointer<NSError?>?) -> Unmanaged<RLMRealm>?
+        var error: NSError?
+        let opened = unsafeBitCast(method_getImplementation(method), to: Open.self)(realmClass, selector, configuration, &error)
+        guard let realm = opened?.takeUnretainedValue() else {
+            throw error ?? NSError(domain: "OldProfileMigrationTests", code: 1,
+                                   userInfo: [NSLocalizedDescriptionKey: "the profile did not open"])
+        }
+        return realm
+    }
+
+    // MARK: - Rows
+
+    /// The rows of `className` in the profile.
+    private func rows(_ className: String, in manager: OCTRealmManager) throws -> [NSObject] {
+        let results = try XCTUnwrap((manager.realm as AnyObject).perform(NSSelectorFromString("allObjects:"), with: className),
+                                    "the profile has no \(className)")
+        return try XCTUnwrap(results.takeUnretainedValue().value(forKey: "self") as? [NSObject])
+    }
+
+    /// The row of `className` with the key `identifier`.
+    private func row(_ className: String, _ identifier: String, in manager: OCTRealmManager) throws -> NSObject {
+        let found = try rows(className, in: manager).first { ($0.value(forKey: "uniqueIdentifier") as? String) == identifier }
+        return try XCTUnwrap(found, "no \(className) \(identifier)")
+    }
+
+    /// Every row of the profile as a line: its class and each of its properties, the rows a link or a list leads to by
+    /// their keys.
+    private func dump(of manager: OCTRealmManager) throws -> Set<String> {
+        var lines = Set<String>()
+        for objectSchema in try XCTUnwrap(manager.realm.schema.value(forKey: "objectSchema") as? [AnyObject]) {
+            let className = try XCTUnwrap(objectSchema.value(forKey: "className") as? String)
+            let properties = try XCTUnwrap(objectSchema.value(forKey: "properties") as? [AnyObject])
+                .compactMap { $0.value(forKey: "name") as? String }
+                .sorted()
+            for row in try rows(className, in: manager) {
+                lines.insert(([className] + properties.map { "\($0)=\(text(of: row.value(forKey: $0)))" }).joined(separator: " "))
+            }
+        }
+        return lines
+    }
+
+    /// A value of a row as a line: a row a link leads to by its key, a list by the keys of its rows, bytes in base 64.
+    private func text(of value: Any?) -> String {
+        guard let value = value, !(value is NSNull) else {
+            return "nil"
+        }
+        if let object = value as? NSObject {
+            if let list: AnyClass = NSClassFromString("RLMArray"), object.isKind(of: list) {
+                let keys = (object.value(forKey: "uniqueIdentifier") as? [Any]) ?? []
+                return "[" + keys.map { text(of: $0) }.joined(separator: ",") + "]"
+            }
+            if let row: AnyClass = NSClassFromString("RLMObject"), object.isKind(of: row) {
+                return "->" + text(of: object.value(forKey: "uniqueIdentifier"))
+            }
+        }
+        if let data = value as? Data {
+            return data.base64EncodedString()
+        }
+        return "\(value)"
+    }
+
+    // MARK: - Helpers
+
+    private static func hexKey(_ pair: String) -> String {
+        return String(repeating: pair, count: 32)
+    }
+
+    private func makeDirectory(_ name: String) throws -> URL {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("old-profile-\(name)-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        return directory
+    }
+
+    /// The Objective-C exception `body` throws, nil if none: the app's ExceptionHandling catches it, found at run time as
+    /// the app's classes are (appClass), so that the test fails where the app would stop.
+    private func objcException(in body: @escaping () -> Void) throws -> NSException? {
+        typealias TryCatch = @convention(c) (AnyClass, Selector, @convention(block) () -> Void,
+                                             @convention(block) (NSException) -> Void) -> Void
+        let handling: AnyClass = try XCTUnwrap(NSClassFromString("ExceptionHandling"), "the app has no ExceptionHandling")
+        let selector = NSSelectorFromString("tryWithBlock:catch:")
+        let method = try XCTUnwrap(class_getClassMethod(handling, selector), "ExceptionHandling has no tryWithBlock:catch:")
+        var caught: NSException?
+        unsafeBitCast(method_getImplementation(method), to: TryCatch.self)(handling, selector, body, { caught = $0 })
+        return caught
+    }
+}

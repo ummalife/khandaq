@@ -219,7 +219,7 @@ public class PowerWiringTest
     {
         final String group = bare(body(code("trifa/HelperGroup.java"), "static boolean outbox_group_work_pending()"));
         final String watchdog = bare(code("trifa/MessageDeliveryWatchdog.java"));
-        final String waiting = "orma.selectFromGroupMessage().directionEq(1).message_id_toxEq(";
+        final String waiting = "orma.selectFromGroupMessage().directionWithIdEq(1).message_id_toxEq(";
         assertTrue(group.contains(waiting + "PENDING_GROUP_MESSAGE_ID_TOX).orderBySent_timestampAsc().limit(20)"));
         assertTrue(watchdog.contains(waiting + "HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).orderBySent_timestampAsc()"
                                      + ".limit(20)"));

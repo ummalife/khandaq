@@ -476,8 +476,8 @@ public class AutoDeleteGroupTest
     public void the_database_keeps_a_private_text_and_a_text_of_the_group_apart() throws Exception
     {
         final String group = SettingsParitySource.java("AutoDeleteGroup.java");
-        assertTrue(group.contains(".message_id_toxEq(textId(anchorHex)).directionEq(0) "
-                                  + ".private_messageEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)"));
+        assertTrue(group.contains(".message_id_toxEq(textId(anchorHex)).directionWithIdEq(0) "
+                                  + ".private_messageWithIdEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)"));
         assertTrue(group.contains(".directionEq(0).private_messageEq(1) "
                                   + ".TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value) "
                                   + ".rcvd_timestampGe(sinceMs).orderByIdAsc().toList();"));

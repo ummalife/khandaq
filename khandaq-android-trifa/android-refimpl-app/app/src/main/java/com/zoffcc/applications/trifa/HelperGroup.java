@@ -11035,8 +11035,8 @@ public class HelperGroup
         try
         {
             final java.util.List<GroupMessage> pending = orma.selectFromGroupMessage().
-                    group_identifierEq(id_lower).
-                    directionEq(1).
+                    group_identifierWithIdEq(id_lower).
+                    directionWithIdEq(1).
                     message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
                     orderBySent_timestampAsc().
                     toList();
@@ -12465,7 +12465,7 @@ public class HelperGroup
     {
         final java.util.HashSet<String> groups = new java.util.HashSet<>();
         for (final GroupMessage gm : orma.selectFromGroupMessage().
-                directionEq(1).
+                directionWithIdEq(1).
                 message_id_toxEq(PENDING_GROUP_MESSAGE_ID_TOX).
                 orderBySent_timestampAsc().
                 limit(20).

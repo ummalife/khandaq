@@ -918,8 +918,8 @@ public class HelperMessageReaction
                         return;
                     }
                     final List<GroupMessage> list = orma.selectFromGroupMessage().
-                            group_identifierEq(groupIdentifier).
-                            tox_group_peer_pubkeyEq(authorPubkey).
+                            group_identifierWithIdEq(groupIdentifier).
+                            tox_group_peer_pubkeyWithIdEq(authorPubkey).
                             message_id_toxEq(messageIdHex).
                             orderByIdDesc().
                             toList();

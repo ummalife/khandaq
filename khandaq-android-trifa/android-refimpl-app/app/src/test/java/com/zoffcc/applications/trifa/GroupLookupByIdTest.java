@@ -42,10 +42,10 @@ import static org.junit.Assert.fail;
  * index_message_id_tox_on_GroupMessage, not the whole group, every row of its author or every row we sent through
  * another index: the terms beside the id are written with "+" (GroupMessage.group_identifierWithIdEq and the others),
  * which keeps their columns' indexes out of the plan. On a database made by every step of the app's schema
- * (AppSchemaForTest): every lookup of the app's sources with such terms takes the index of the id; a term with "+"
- * gives the rows of the plain term on stored values of every kind; and every such lookup of the app gives the rows
- * that the same lookup with the plain terms gave, on rows of every kind (NULL, either case, the app's own lines,
- * ours and theirs) for values of every kind.
+ * (AppSchemaForTest): every lookup by id of the app's sources takes the index of the id, but the one of the empty id;
+ * a term with "+" gives the rows of the plain term on stored values of every kind; and every lookup with such terms
+ * gives the rows that the same lookup with the plain terms gave, on rows of every kind (NULL, either case, the app's
+ * own lines, ours and theirs) for values of every kind.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -73,10 +73,12 @@ public class GroupLookupByIdTest
         PLAIN.put("TRIFA_SYNC_TYPEWithIdEq", "TRIFA_SYNC_TYPEEq");
     }
 
-    /** The lookups by id with terms beside the id, by file: those of a text that comes into a group. */
-    private static final Map<String, Integer> LOOKUPS_WITH_ID = new TreeMap<>(Map.of("GroupLiveSignature.java", 1,
-                                                                                     "GroupWrittenTime.java", 1,
-                                                                                     "HelperGroup.java", 14));
+    /** The lookups by id with terms beside the id, by file. */
+    private static final Map<String, Integer> LOOKUPS_WITH_ID = new TreeMap<>(Map.of(
+            "AirRepository.java", 1, "AutoDeleteGroup.java", 1, "GroupLiveSignature.java", 1,
+            "GroupMessageListFragment.java", 1, "GroupWrittenTime.java", 1, "HelperGroup.java", 16,
+            "HelperMessageDelete.java", 1, "HelperMessageEdit.java", 1, "HelperMessageReaction.java", 1,
+            "MessageDeliveryWatchdog.java", 1));
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -120,6 +122,33 @@ public class GroupLookupByIdTest
             withId.merge(chain.file, 1, Integer::sum);
         }
         assertEquals(LOOKUPS_WITH_ID, withId);
+    }
+
+    @Test
+    public void every_lookup_by_id_takes_the_index_of_the_id_but_the_one_of_the_empty_id()
+    {
+        // The empty id is that of the app's own lines, of files and of the rows the history brought: a lookup of it
+        // reads them all whatever index it takes, and it stays as it was (AirRepository.groupTransitCounts).
+        final List<String> emptyId = new ArrayList<>();
+        int lookups = 0;
+        for (final Chain chain : chainsOfTheApp())
+        {
+            final int id = chain.names.indexOf("message_id_toxEq");
+            if (id < 0)
+            {
+                continue;
+            }
+            if (chain.args.get(id).equals("\"\""))
+            {
+                emptyId.add(chain.file);
+                continue;
+            }
+            final String plan = AppSchemaForTest.plan(db, sql(chain.query(null, false)));
+            assertTrue(chain.where + ": " + plan, plan.contains("USING INDEX " + INDEX + " (message_id_tox=?)"));
+            lookups++;
+        }
+        assertEquals(List.of("AirRepository.java"), emptyId);
+        assertTrue(lookups + " lookups", lookups >= LOOKUPS_WITH_ID.values().stream().mapToInt(n -> n).sum());
     }
 
     @Test
@@ -394,6 +423,7 @@ public class GroupLookupByIdTest
         final boolean update;
         final List<String> names = new ArrayList<>();
         final List<Integer> counts = new ArrayList<>();
+        final List<String> args = new ArrayList<>();
 
         Chain(final String file, final int line, final boolean update)
         {
@@ -552,6 +582,7 @@ public class GroupLookupByIdTest
                     }
                     chain.names.add(call.group(1));
                     chain.counts.add(argCount(text.substring(call.end(), end - 1)));
+                    chain.args.add(text.substring(call.end(), end - 1).trim());
                     at = end;
                 }
                 if (!chain.names.isEmpty())

@@ -120,10 +120,10 @@ final class AutoDeleteGroup
                                                   .msg_id_hashEq(anchorHex.toUpperCase(Locale.ROOT)).directionEq(0)
                                                   .orderByIdDesc().toList()
                                             : orma.selectFromGroupMessage()
-                                                  .group_identifierEq(groupId.toLowerCase(Locale.ROOT))
-                                                  .tox_group_peer_pubkeyEq(author.toUpperCase(Locale.ROOT))
-                                                  .message_id_toxEq(textId(anchorHex)).directionEq(0)
-                                                  .private_messageEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)
+                                                  .group_identifierWithIdEq(groupId.toLowerCase(Locale.ROOT))
+                                                  .tox_group_peer_pubkeyWithIdEq(author.toUpperCase(Locale.ROOT))
+                                                  .message_id_toxEq(textId(anchorHex)).directionWithIdEq(0)
+                                                  .private_messageWithIdEq(kind == AutoDelete.KIND_PRIVATE ? 1 : 0)
                                                   .orderByIdDesc().toList();
             if (rows != null)
             {

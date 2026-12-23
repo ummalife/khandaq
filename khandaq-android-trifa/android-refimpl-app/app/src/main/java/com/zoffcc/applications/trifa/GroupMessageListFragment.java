@@ -1068,8 +1068,8 @@ public class GroupMessageListFragment extends Fragment
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 5.2 rule 3): the lines of our own auto-delete timer stand
         // in the chat while the other lines of the app are hidden.
         loaded.addAll(orma.selectFromGroupMessage().
-                group_identifierEq(current_group_id.toLowerCase()).
-                tox_group_peer_pubkeyEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
+                group_identifierWithIdEq(current_group_id.toLowerCase()).
+                tox_group_peer_pubkeyWithIdEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY).
                 message_id_toxEq(AutoDeleteGroup.LINE_MARK).
                 toList());
         GroupMessageLayoutHelper.sortMessagesForChatDisplay(loaded);

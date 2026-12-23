@@ -585,11 +585,26 @@ public class HelperGroup
         }
     }
 
+    /**
+     * KHANDAQ (task 48): the rows stored for the group on the screen go to its log through this one thread, one after
+     * the other, in the order they were stored (add_single_group_message_from_messge_id), as a person's do
+     * (HelperMessage.add_single_message_from_messge_id). A thread of its own for each, as before, started 500 threads
+     * for the 500 texts of a group's history sync, each of them waiting for the log while the group was not open.
+     */
+    private static final java.util.concurrent.ExecutorService GROUP_ROW_ADDS =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                final Thread thread = new Thread(runnable, "kq-group-row-adds");
+                thread.setDaemon(true);
+                return thread;
+            });
+
     public static void add_single_group_message_from_messge_id(final long message_id, final boolean force)
     {
+        // KHANDAQ (task 48): the rows stored with this one wait for the log no longer than it does.
+        final long until = android.os.SystemClock.uptimeMillis() + HelperMessage.ROW_WAITS_MS;
         try
         {
-            Thread t = new Thread()
+            GROUP_ROW_ADDS.execute(new Runnable()
             {
                 @Override
                 public void run()
@@ -609,7 +624,8 @@ public class HelperGroup
                                     if (MainActivity.group_message_list_fragment == null)
                                     {
                                         long loop = 0;
-                                        while (loop < 40)
+                                        // KHANDAQ (task 48): and no longer than 8 s after the row was stored.
+                                        while ((loop < 40) && (android.os.SystemClock.uptimeMillis() < until))
                                         {
                                             loop++;
                                             try
@@ -645,8 +661,7 @@ public class HelperGroup
                         }
                     }
                 }
-            };
-            t.start();
+            });
         }
         catch (Exception e)
         {

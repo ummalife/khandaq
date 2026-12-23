@@ -337,7 +337,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10261; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10262; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2544,6 +2544,18 @@ public class MainActivity extends KqActivity
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_on_GroupMessage` ON `GroupMessage` (substr(`group_identifier`, 1, 8), `rcvd_timestamp`) WHERE substr(`group_identifier`, 1, 8) IS NOT NULL");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_rcvd_on_Message` ON `Message` (substr(`tox_friendpubkey`, 1, 8), `rcvd_timestamp`) WHERE substr(`tox_friendpubkey`, 1, 8) IS NOT NULL");
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_sent_on_Message` ON `Message` (substr(`tox_friendpubkey`, 1, 8), `sent_timestamp`) WHERE substr(`tox_friendpubkey`, 1, 8) IS NOT NULL");
+        }
+        // KHANDAQ (task 48, PWR-03): the chat list's unread count of each chat (ChatListUiHelper, MediaAlbumUi,
+        // ForwardLineUi) read every unread row of every chat, taken by index_is_new_on_GroupMessage or
+        // index_is_new_on_Message, which SQLite takes, of the indexes of equal cost, as the one made last. These
+        // indexes hold only the unread rows, so they stay small and an unread row costs them a write only while it is
+        // unread. Each is partial on "is_new + 0 = 1", which only those queries write (GroupMessage.is_newUnread,
+        // Message.is_newUnread), and SQLite takes a partial index only for a query whose terms imply its WHERE, so no
+        // other query's plan changes with them, nor after ANALYZE (UnreadIndexTest). Built on ProfileStore's thread, as
+        // every step: 126 to 170 ms for 200k rows in each table on a computer, on a file, 3 in 100 of them unread.
+        if (new_version == 10262) {
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_unread_on_GroupMessage` ON `GroupMessage` (is_new + 0, `group_identifier`) WHERE is_new + 0 = 1");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_unread_on_Message` ON `Message` (is_new + 0, `tox_friendpubkey`) WHERE is_new + 0 = 1");
         }
     }
 

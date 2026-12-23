@@ -262,8 +262,9 @@ final class ForwardLineUi
         try
         {
             final List<ForwardLine.Row> rows = new ArrayList<>();
+            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_Message (Message.is_newUnread).
             for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
-                    .is_newEq(true).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+                    .is_newUnread().TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
             {
                 if (ForwardLineAlerts.saysALineFollows(ForwardLine.read(m.ft_id_anchor_hex)))
                 {
@@ -275,7 +276,7 @@ final class ForwardLineUi
                 return total;
             }
             for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
-                    .is_newEq(true).msg_idv3_hashLike(ForwardLine.TAG_PREFIX_HEX + "%").toList())
+                    .is_newUnread().msg_idv3_hashLike(ForwardLine.TAG_PREFIX_HEX + "%").toList())
             {
                 rows.add(rowOf(m));
             }
@@ -302,8 +303,9 @@ final class ForwardLineUi
             final List<ForwardLine.Row> rows = new ArrayList<>();
             long first = Long.MAX_VALUE;
             long last = Long.MIN_VALUE;
+            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
             for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .group_identifierEq(groupIdentifierLower).is_newUnread()
                     .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
             {
                 final ForwardLine.Row row = rowOf(g);
@@ -319,7 +321,7 @@ final class ForwardLineUi
                 return total;
             }
             for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .group_identifierEq(groupIdentifierLower).is_newUnread()
                     .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).toList())
             {
                 final ForwardLine.Row row = rowOf(g);

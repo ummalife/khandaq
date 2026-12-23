@@ -63,7 +63,9 @@ final class ChatListUiHelper
         int count = 0;
         try
         {
-            count = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newEq(true).count();
+            // KHANDAQ (task 48, PWR-03): by index_unread_on_Message, the unread rows of the person, not those of
+            // every chat (Message.is_newUnread).
+            count = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newUnread().count();
             // KHANDAQ (task 31): without the unread messages past their end.
             count = AutoDeleteFriend.unread(friendPubkey, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).
@@ -95,7 +97,9 @@ final class ChatListUiHelper
         int count = 0;
         try
         {
-            count = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(lower).is_newEq(true).count();
+            // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not those of
+            // every chat (GroupMessage.is_newUnread).
+            count = TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(lower).is_newUnread().count();
             // KHANDAQ (task 31): without the unread messages past their auto-delete end.
             count = AutoDeleteGroup.unread(lower, count);
             // KHANDAQ (owner task 4): an album with its caption is one message (DESIGN-media-albums.md 5.5).

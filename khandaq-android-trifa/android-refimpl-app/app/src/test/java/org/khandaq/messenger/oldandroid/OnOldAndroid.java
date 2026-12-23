@@ -292,6 +292,25 @@ public abstract class OnOldAndroid
         ShadowLooper.idleMainLooper(ms, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * KHANDAQ (23.12.2026): what Air's list caught at a refresh, as the app logged it, or null. The list catches every
+     * fault of its refresh and keeps the rows it showed (AirRepository, "refresh:EE:"), so an empty list told no more:
+     * the_chats_open failed on every version with "its longest list has 0" while the database of the tests could not
+     * read a term of the chat list (#2113). Now that fault is the failure.
+     */
+    @Nullable
+    private static String listCaught()
+    {
+        for (final ShadowLog.LogItem item : ShadowLog.getLogs())
+        {
+            if (item.msg != null && item.msg.startsWith("refresh:EE:"))
+            {
+                return item.tag + " " + item.msg;
+            }
+        }
+        return null;
+    }
+
     /** A screen of the app as the system runs it, from its first moment to its last. */
     static final class Screen
     {
@@ -353,6 +372,11 @@ public abstract class OnOldAndroid
             final long since = System.currentTimeMillis();
             while (!held.getAsBoolean())
             {
+                final String caught = listCaught();
+                if (caught != null)
+                {
+                    fail(name + " never held " + what + ": " + caught);
+                }
                 if (System.currentTimeMillis() - since > PATIENCE_MS)
                 {
                     fail(name + " never held " + what + "; its longest list has " + longestList());

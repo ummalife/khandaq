@@ -11688,7 +11688,9 @@
      "every_case_of_the_relayed_rows"
     ],
     "desktop": [],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheRelayedRows"
+    ]
    }
   },
   {

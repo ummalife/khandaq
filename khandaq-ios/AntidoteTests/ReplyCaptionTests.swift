@@ -20,6 +20,9 @@ final class ReplyCaptionTests: XCTestCase {
         "A": String(repeating: "B2", count: 28) + "BBBB0002",
         "B": String(repeating: "C3", count: 28) + "CCCC0003",
         "C": String(repeating: "D4", count: 28) + "DDDD0004",
+        // KHANDAQ (GRP-29): members who relayed rows of the history ("via" of the cases of "relayed").
+        "Z": String(repeating: "E5", count: 28) + "EEEE0005",
+        "W": String(repeating: "97", count: 28) + "99990009",
     ]
     /// Our key in a group: one of its own.
     private static let groupSelf = String(repeating: "F6", count: 28) + "FFFF0006"
@@ -69,6 +72,15 @@ final class ReplyCaptionTests: XCTestCase {
     /// which the log stands before it at the second they say, are its caption all the same.
     func testEveryCaseOfTheLateCaptions() throws {
         try everyCase(of: try Self.cases(in: "late"))
+    }
+
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): rows the history of a group brought,
+    /// each with the member that relayed it: a picture and its words that nobody confirmed are one when they claim one
+    /// author through one member, and so are the items of an album and their words; a row that names its author and
+    /// one that names nobody never are, two that name their author are one whoever relayed them, and rows kept
+    /// without that member take no caption, as before.
+    func testEveryCaseOfTheRelayedRows() throws {
+        try everyCase(of: try Self.cases(in: "relayed"))
     }
 
     /// KHANDAQ (23.12.2026, MSG-20): words flagged as a caption that a phone stood over a picture of the other side
@@ -697,6 +709,12 @@ final class ReplyCaptionTests: XCTestCase {
         if one.group {
             message.groupSenderPeerId = ours ? 0 : Self.peers[author] ?? 7
             message.groupHistorySync = row["confirmed"] as? Bool == false
+            // KHANDAQ (GRP-29): a row the history brought with the member that relayed it ("via"), or kept without that
+            // member (null), as objcTox keeps it; its author is confirmed or not as the case says.
+            if let via = row["via"] {
+                message.groupHistorySync = true
+                message.groupRelayerPubkey = (via as? String).flatMap { Self.keys[$0] }
+            }
             if row["private"] as? Bool == true {
                 message.groupPrivateMessage = true
                 // Ours goes to a member; another's came to us.
@@ -850,13 +868,15 @@ final class ReplyCaptionTests: XCTestCase {
     }
 
     /// What the quote of a file without a caption says: the label of its album while two items or more of it are
-    /// here, else of what it is.
+    /// here and the case shows them as one ("shownBy": the items of an album that nobody confirmed, through two
+    /// members, are photos of their own), else of what it is.
     private static func label(of one: Case, row id: Int) -> String {
         let row = self.row(id, of: one) ?? [:]
         if let album = row["album"] as? [String: Any] {
             let of = int(album["of"])
             let items = one.log.filter {
                 ($0["album"] as? [String: Any]).map { int($0["of"]) == of } == true && $0["kind"] as? String != "text"
+                    && one.shownBy[int($0["row"])] == one.shownBy[id]
             }
             if items.count > 1 {
                 let videos = items.filter { $0["kind"] as? String == "video" }.count

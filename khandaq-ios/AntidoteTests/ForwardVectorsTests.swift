@@ -10,6 +10,9 @@ import XCTest
 /// where the repository keeps them; then what a forward hands the core and what it keeps in Saved Messages.
 final class ForwardVectorsTests: XCTestCase {
     private static let friendId = "forward-friend-A"
+    /// KHANDAQ (GRP-29): the keys in a group of the author and the members who relayed the rows of "relayed".
+    private static let relayedKeys = ["A": String(repeating: "B2", count: 32), "Z": String(repeating: "E5", count: 32),
+                                      "W": String(repeating: "97", count: 32)]
 
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
@@ -640,6 +643,31 @@ final class ForwardVectorsTests: XCTestCase {
         return message
     }
 
+    /// KHANDAQ (GRP-29): a row of a case of "relayed" as objcTox keeps a row of a group its history brought: the key of
+    /// its author on its text or its file, the member that relayed it ("via"; none for null, as a row stored before it
+    /// was kept), a file by its tag.
+    private func relayedRow(_ row: [String: Any]) throws -> OCTMessageAbstract {
+        let key = Self.relayedKeys[row["author"] as? String ?? ""] ?? ""
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.dateInterval = 1_795_870_000 + TimeInterval((row["ms"] as? NSNumber)?.int64Value ?? 0) / 1000
+        message.groupHistorySync = true
+        message.groupRelayerPubkey = (row["via"] as? String).flatMap { Self.relayedKeys[$0] }
+        if row["kind"] as? String == "text" {
+            let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = row["text"] as? String
+            text.groupSenderPubkey = key
+            message.messageText = text
+        }
+        else {
+            let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+            file.fileName = row["kind"] as? String == "voice" ? "voice.m4a" : "photo.jpg"
+            file.groupMsgIdHashHex = row["id"] as? String
+            file.groupSenderPubkey = key
+            message.messageFile = file
+        }
+        return message
+    }
+
     /// The line over the words of a forward as this device shows it.
     private static func shownLine(name: String, group: String?) -> String {
         let said = name.isEmpty
@@ -764,6 +792,42 @@ final class ForwardVectorsTests: XCTestCase {
                 if caption != show["caption"] as? String {
                     wrong.append("\(what): the caption \(String(describing: caption))")
                 }
+            }
+        }
+        XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))
+    }
+
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): every case of the forwarded files of a
+    /// group and their lines that came by its history ("relayed"), on the rows as objcTox keeps them, read as the chat
+    /// reads them (ForwardLineLog.row): a file and its line that name nobody are one only when they claim one author
+    /// through one member, or were both kept without that member, as before; a row that names its author and one that
+    /// names nobody never are, and two that name their author are one whoever relayed them.
+    func testEveryCaseOfTheRelayedFiles() throws {
+        let relayed = try XCTUnwrap(try Self.vectors()["relayed"] as? [[String: Any]])
+        XCTAssertGreaterThan(relayed.count, 0)
+        var wrong: [String] = []
+        for one in relayed {
+            let what = one["what"] as? String ?? ""
+            var rows: [ForwardLine.Row?] = []
+            var numbers: [Int] = []
+            for row in one["rows"] as? [[String: Any]] ?? [] {
+                let nobody = row["confirmed"] as? Bool == false
+                rows.append(ForwardLineLog.row(of: try relayedRow(row), isGroup: true, withheld: { _ in nobody }))
+                numbers.append((row["row"] as? NSNumber)?.intValue ?? -1)
+            }
+            for (key, value) in one["lineOf"] as? [String: Any] ?? [:] {
+                guard let number = Int(key), let at = numbers.firstIndex(of: number) else {
+                    wrong.append("\(what): no row \(key)")
+                    continue
+                }
+                let found = ForwardLine.lineOf(rows, at: at, isGroup: true)
+                let expected = (value as? NSNumber).flatMap { numbers.firstIndex(of: $0.intValue) }
+                if found != expected {
+                    wrong.append("\(what): \(String(describing: found)), not \(String(describing: expected))")
+                }
+            }
+            if let row = Self.differs(rows, isGroup: true) {
+                wrong.append("\(what): the search of the chat, row \(row)")
             }
         }
         XCTAssertTrue(wrong.isEmpty, wrong.joined(separator: "\n"))

@@ -160,8 +160,8 @@ Ids observed in use today, under `version=0x01`:
 `0x50` is free, which is why §4.2 uses it. **Anything new must be added to this table in the same commit that introduces it** — the ids are spread across three codebases and there is no other place they are written down.
 
 Under `version=0x02`: `0x02` and `0x03` signed history (§4.3), `0x21` live video v2, `0x50` the announcement (§4.2),
-`0x51` the author's live signature of a text (§11), `0x52` the author's live signature of a file and `0x53` the
-record of a file in the history (§12),
+`0x51` the author's live signature of a text (§11), `0x52` the author's live signature of a file, `0x53` the
+record of a file in the history and `0x54` the request for a file to a member that holds it (§12),
 and `0x12`, `0x13`, `0x14` reserved for the v2 offer of a group file over 200 MiB (docs/LARGE-FILES.md, section 3).
 `0x60` to `0x66` are the history for new members (docs/DESIGN-history-new-members.md, section 4): request,
 answer, preview, voice note, voice part, end, and the founder's setting. `0x68` is the end of a message under its author's
@@ -666,31 +666,71 @@ This section takes the second way.
    - **The author's own BEGIN** of that `file_id`, from the author's peer, names a row that is nobody's, as the author's
      live copy names a text (section 10). It may be the answer to our REQUEST or a BEGIN to a member who came.
 6. **Where the bytes come from.**
-   - **A signed record that verified.** The first source is the member that sent it, when its flags say that it holds
-     the file and it is in the group now. Then the author, when online. Then another member whose record of the same
-     file said that it holds it.
-     - One source is asked at a time, with REQUEST `01 14` for the whole file (44 bytes, a count of 0) sent to that
-       member alone. The requests for the chunks still missing go to that member alone too.
-     - A member that sends nothing for a minute (docs/LARGE-FILES.md section 11.2) gives way to the next one.
+   - **A row of the history that keeps its author's signature**: a signed record that verified made it or named it
+     (rule 5). Its sources, in this order:
+     1. the member whose record made the row or named it, when that record said that it holds the file (bit 1);
+     2. the author;
+     3. each other member whose record of the file said that it holds it, in the order the records came.
+
+     A member is a source once, at its first place, and the author only as the author. A device keeps at most 8 holders
+     of a file besides its author, the first that said so, in memory for 24 hours from the first. Cases: `source-*`
+     (section 9).
+   - **One source at a time**: the first of the order that is in the group now, that sent no bytes of the file with
+     another hash, and that was not silent since the file was last asked from its first source.
+     - The author is asked with REQUEST `01 14`, which every client answers for a file of its own. Any other member is
+       asked with the request to a holder, `02 54` (below), which old clients drop. The first request to a source asks
+       for the whole file (a count of 0), to that member alone. The requests for the chunks still missing go to that
+       member alone too, in the same packet.
+     - All the bytes of a file come from one source. When another source is asked, what came from the one before is
+       dropped, so a wrong hash names the member that sent the bytes.
+     - A source that sends nothing for a minute (docs/LARGE-FILES.md section 11.2) gives way to the next.
      - When all the bytes are here, their hash must be the signed one. If it is not, the bytes are dropped, that member
-       is not asked for that file again, and the next one is asked.
-   - **A record that is unsigned or not proved.** The bytes come from its author only, as today.
-   - What a file that stopped says follows docs/LARGE-FILES.md section 11.2, by the author's presence.
-7. **Serving another member's file.** A member answers a REQUEST for a file that is not its own only when all of these
-   hold:
-   - the REQUEST came to it alone. A REQUEST to the whole group is answered by the file's author alone, as today;
-   - it keeps the author's signature of the file (rule 3) and the whole file, whose hash it checked;
-   - the file was sent less than 24 hours ago, which is the window in which its author serves it (docs/LARGE-FILES.md
-     section 5);
+       is not asked for that file again, and the next one is asked. The author's bytes too: such a row is the author's
+       only by the hash it signed.
+     - When no source is left, the file stops, and what it says follows docs/LARGE-FILES.md section 11.2, by the
+       author's presence. A tap, or a source that comes into the group, asks again from the first source.
+   - **Any other row** (a record unsigned or not proved, a file whose author's BEGIN came live): its bytes come from its
+     author only, with `01 14`, as today.
+   - A row of the history that keeps its author's signature asks only its source. It never asks the whole group, or
+     each member one by one, as Android did for any file whose author was away (#126).
+   - **The request to a holder, `02 54`**, 44 bytes and 4 more for each chunk it lists, numbers big-endian:
+
+     ```
+     magic(6) 66 77 88 11 34 35 | 02 | 54 | file_id(32) | count(4) | count chunk indices (4 each)
+     ```
+
+     These are the bytes of a `01 14` in its list form, which every client reads (docs/LARGE-FILES.md section 5), with
+     the version `02` and the id `54`. A count of 0 and nothing after it asks for the whole file: its BEGIN, then its
+     chunks. A count of 1 to 256 asks for those chunks, and a chunk past the end of the file is left out. Any other
+     length or count drops it, and so does a list with no chunk of the file: `02 54` has no bitmap form. A `02 54` that
+     came to the whole group is dropped by every member. Cases: `holder-request-*` (its bytes) and `holder-read-*`
+     (what it asks for), section 9.
+
+     Why a packet of its own: no field of `01 14` is skipped by the old clients and still answered by an old author.
+     iOS answers a request for the whole file only when it is 44 bytes long, and the desktop likewise; both drop one
+     with a byte more. The desktop drops a list followed by more bytes than its chunks. Android takes any request it
+     cannot read for one of the whole file. A high bit of the count makes iOS and the desktop drop the request, and
+     Android send the whole file.
+7. **Serving another member's file.** A member answers only `02 54` for a file that is not its own; `01 14` for such a
+   file it drops, whoever sent it and however it came. It answers a `02 54` only when all of these hold:
+   - the `02 54` came to it alone;
+   - it keeps the author's signature of the file (rule 3) over the name it would send (rule 4), and the whole file is
+     here with the signed hash. Whether the hash was checked is kept in memory: after a restart the file is hashed
+     again before it goes;
+   - the file was sent less than 24 hours ago by its signed `ts`, which is the window in which its author serves it
+     (docs/LARGE-FILES.md section 5);
    - the file is not private, not deleted here, and not restored from a backup;
    - its own downloads setting would take that file by itself now (docs/LARGE-FILES.md section 2). A phone on a network
      where its person takes no file by itself sends no other member's file;
-   - it is not sending another member's file at that moment, and it has not sent this file whole to this member twice
-     in the last 24 hours.
+   - it is not sending another member's file at that moment. The chunks asked by the member it is sending this file to
+     join that send;
+   - for the whole file: it has not sent this file whole to this member twice in the last 24 hours. For chunks: it sent
+     this file whole to this member in the last 24 hours. It counts in memory, by the member's key.
 
    It answers as an author does (docs/LARGE-FILES.md section 5), to that member alone and at the pace of a group's
    files: first a BEGIN with the author's `file_id`, `created`, name, size, chunk payload, chunks and tail, then the
-   chunks. It never sends `02 52`: that packet is the author's alone.
+   chunks. It never sends `02 52`: that packet is the author's alone. The author of the file answers a `02 54` that came
+   to it alone as its `01 14`, for a file of v1. Cases: `holder-serve-*` (section 9).
 
    A member takes such a BEGIN only when all of these hold:
    - it comes from a member it asked for that file;
@@ -699,11 +739,18 @@ This section takes the second way.
 
    The file's assembly is then bound to that member (audit F-5), as one opened by its author is.
 8. **Old clients.**
-   - Each drops `02 52` and `02 53` by version and id, as it drops `02 51` (section 11, rule 6).
-   - None of them asks a member other than the author for a file, so none gets a BEGIN from one. A member answers only a
-     REQUEST sent to it alone, and old clients send a REQUEST only to the author (Android) or to the whole group (iOS).
-   - The desktop sends and takes neither packet. Its own files and their records stay unsigned until it signs
-     (section 11, rule 6).
+   - Each drops `02 52`, `02 53` and `02 54` by version and id, as it drops `02 51` (section 11, rule 6). Android
+     passes a packet of version `02` to its transfer of files only for the ids `12` to `14`, and to its signed history
+     only for `02`; iOS's transfer of files takes the ids `11` to `14` and its history the signed `02 02` alone; the
+     desktop's transfer takes version `02` only for `12` to `14`.
+   - None of them sends `02 54`, so no member sends one of them another member's file, and none gets a BEGIN that it
+     would drop. Their `01 14` goes to the author (Android, and to each member online when the author is away), or to
+     the whole group (iOS): only the author answers it.
+   - An old author answers the `01 14` of a new member, as before. It drops `02 54`, which goes only to a member that is
+     not the author.
+   - The desktop sends and takes none of the three packets. Its own files and their records stay unsigned until it signs
+     (section 11, rule 6). iOS and the desktop, when they take a file's bytes from members, ask a holder with `02 54`
+     and the author with `01 14`, as Android does.
 9. **What it costs.**
    - Sending: one SHA-256 pass over the file before it goes (the sender reads every byte to send it anyway), and 144
      bytes per file to each member online.
@@ -711,7 +758,8 @@ This section takes the second way.
      The tail holds a poster of up to 12,288 bytes, often a few KB. A file of one packet adds 499 bytes before its
      `01 03`.
    - Bytes: as many as when the member was online, from whichever member holds them. Sources are asked one at a time,
-     so the bytes never come twice. The author no longer has to be back.
+     so the bytes come once, unless a source falls silent or sends other bytes; one holder sends a file whole to one
+     member at most twice a day. The author no longer has to be back.
    - Storage: 136 bytes per file row (`ts`, `sha256`, `sig`, `tail_sha256`) and the tail as it came (up to 12,303
      bytes), on every member that keeps the signature.
 10. **What a relaying member can and cannot do.**
@@ -721,7 +769,7 @@ This section takes the second way.
       another hash are dropped, whoever sent them.
     - It can withhold a record or the bytes, as it can withhold a text. Another member, or the author, serves them.
     - It can waste one download, at most the file's size, by sending other bytes. After that it is not asked for that
-      file again.
+      file again. By sending nothing it costs a minute, until the file is next asked from its first source.
     - It can make up a record of a file with no signature, or of an author who does not sign. Such a row is nobody's
       (section 13), and its bytes come only from the author it names.
     - It learns nothing new. A record goes where the rows go: in the serves of a public group (NETWORK.md C6 rule 40),
@@ -737,6 +785,9 @@ This section takes the second way.
       - `file-signature-basic`, `file-record-signed`, `file-record-unsigned` and `file-record-withheld` give every
         byte of `02 52` and `02 53`, with its tail and without it.
       - The `serve-cap-*` cases give which files of a serve get a record, with their tails, withheld or none.
+      - The `holder-request-*` vectors give every byte of `02 54`; the `holder-read-*` cases what one asks for, the
+        `source-*` cases whom a file's bytes are asked of and with which packet, and the `holder-serve-*` cases what a
+        member that holds another member's file answers.
     - On each phone:
       - a file that goes out is followed by its `02 52`, after each BEGIN and to the recipients of that BEGIN;
       - a `02 52` is kept only with a BEGIN from the same peer, and only when it verifies;
@@ -746,7 +797,8 @@ This section takes the second way.
         member's session (every tail withheld);
       - the bytes come from the member that sent the record, then from the author, then from another member, one at a
         time; when the bytes are wrong, the next source is asked;
-      - a member answers a REQUEST for another member's file only under rule 7.
+      - a holder is asked with `02 54` and the author with `01 14`, to that member alone, never the whole group;
+      - a member answers a `02 54` for another member's file only under rule 7, and a `01 14` for one never.
 
 ## 13. A row nobody confirmed: what its line says, and its caption (22 Dec 2026)
 
@@ -864,6 +916,9 @@ file-signature-basic            144  b48099cd78ce2d0cc0abeee3c02ea2f5cfa643ce98f
 file-record-signed              524  3d6b5e18c6d2ef01ea825babc5a8139827baa74745d077c574afedffd91cdff8
 file-record-unsigned            524  9b5497664388cc3961b8a62d5cadf770bd9cea4a46714a80b4124260ed7d6b57
 file-record-withheld            499  0829d97cce80df41e5410da5f21e135b7471eeb261232ab6d16e1e70702a4b41
+holder-request-whole             44  24e90545ebde9cc803d240fa56a60b737f551ce93721ecfd57f5172d2df279c7
+holder-request-chunks            60  da30b83a99907c0b34baa95bfdbc68f3139eb9e08117f0f05acb68090d408310
+holder-request-256             1068  559eedaacd861cc0c5d60fc7b55489a0cee1ff5b1913493a331cd09081147722
 ```
 
 The cap of the records of one serve (section 12, rule 4) is checked case by case against what the file writes by
@@ -880,6 +935,56 @@ serve-cap-long-signed-only         5  tail 4 bare 0 withheld 0 none 1
 serve-cap-by-time                 65  tail 64 bare 0 withheld 0 none 1
 serve-cap-session                  3  tail 0 bare 1 withheld 2 none 0
 serve-cap-session-64              66  tail 0 bare 0 withheld 64 none 2
+```
+
+Where a file's bytes come from (section 12, rules 6 and 7) is checked the same way, case by case against what the file
+writes by hand: what a `02 54` asks of a file of so many chunks, whom the bytes are asked of now and with which packet
+(the first is asked; none: the file stops), and what a member that holds another member's file answers. Unless a case
+says otherwise, a source case is a row the relayer's record made, with the author and one more holder in the group,
+and a serve case asks for the whole file of another member, an hour old, that nothing keeps from going:
+
+```
+case                                outcome
+holder-read-whole                   whole
+holder-read-chunks                  0, 7, 5675
+holder-read-past-the-file           3
+holder-read-none-of-the-file        none
+holder-read-byte-after              none
+holder-read-257                     none
+holder-read-short                   none
+holder-read-bitmap                  none
+source-relayer-first                relayer 02 54, author 01 14, holder-1 02 54
+source-relayer-away                 author 01 14, holder-1 02 54
+source-relayer-holds-not            author 01 14, holder-1 02 54
+source-author-away                  relayer 02 54, holder-1 02 54
+source-wrong-bytes                  author 01 14, holder-1 02 54
+source-author-wrong-bytes           relayer 02 54, holder-1 02 54
+source-silence                      author 01 14, holder-1 02 54
+source-all-silent                   none
+source-unsigned                     author 01 14
+source-unsigned-author-away         none
+source-eight-holders                relayer 02 54, author 01 14, holder-1 02 54, holder-2 02 54, holder-3 02 54,
+                                    holder-4 02 54, holder-5 02 54, holder-6 02 54, holder-7 02 54
+source-author-relays                author 01 14, holder-1 02 54
+source-named-twice                  relayer 02 54, author 01 14, holder-1 02 54, holder-2 02 54
+holder-serve-whole                  whole
+holder-serve-to-the-group           none
+holder-serve-own-file               author
+holder-serve-own-file-to-the-group  none
+holder-serve-no-signature           none
+holder-serve-other-hash             none
+holder-serve-a-day-old              none
+holder-serve-almost-a-day           whole
+holder-serve-private                none
+holder-serve-deleted                none
+holder-serve-restored               none
+holder-serve-setting                none
+holder-serve-busy                   none
+holder-serve-second-whole           whole
+holder-serve-third-whole            none
+holder-serve-chunks                 chunks
+holder-serve-chunks-first           none
+holder-serve-chunks-join            joins
 ```
 
 Векторы **не случайные** — каждый изолирует конкретную ошибку:

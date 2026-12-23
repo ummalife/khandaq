@@ -19,7 +19,10 @@ Run:  python3 ngc_histsync_vectors.py            # print the vectors
       python3 ngc_histsync_vectors.py --json     # the bytes of each, and the cases of the cap ("serve-cap")
 
 The cap of the records of one serve (section 12, rule 4) is no byte string: its cases say which files get a
-record, with or without the tail of their BEGIN, and each is checked against what is written here by hand.
+record, with or without the tail of their BEGIN, and each is checked against what is written here by hand. So
+are the cases of where a file's bytes come from (section 12, rules 6 and 7): what a request to a member that
+holds another member's file (02 54) asks for ("holder-read"), the members a file's bytes are asked of and the
+packet that asks each ("source"), and what a member that holds the file answers ("holder-serve").
 
 The vectors are deliberately NOT random: each one isolates something a careless implementation gets
 wrong.
@@ -43,6 +46,18 @@ MAX_TAIL = 15 + 12_288
 RECORDS_A_SERVE = 64
 TAILS_A_SERVE = 512 * 1024
 FLAG_SIGNED, FLAG_HOLDS, FLAG_WITHHELD = 0x01, 0x02, 0x04
+# Section 12, rule 6: the request to a member that holds another member's file. It has the bytes of a 01 14
+# (docs/LARGE-FILES.md section 5): the header of 44, then the chunks it lists, at most 256, the most a
+# REQUEST of any client lists.
+PKT_HOLDER_REQUEST = 0x54
+REQUEST_HEADER = 44
+LISTED_MAX = 256
+# Section 12, rule 6: the members a device keeps as holders of one file, the first that said so.
+HOLDERS_KEPT = 8
+# Section 12, rule 7: a member serves another member's file within a day of its time, and the whole file to
+# one member at most twice a day.
+DAY_SECONDS = 24 * 3600
+WHOLE_SERVES_A_DAY = 2
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -164,6 +179,95 @@ def records_of_serve(files: list, session: bool = False) -> list:
     return out
 
 
+def holder_request_packet(file_id: bytes, chunks: list) -> bytes:
+    """
+    magic(6) | 02 | 54 | file_id(32) | count(4) | the chunks, 4 bytes each, numbers big-endian.
+
+    The request to a member that holds another member's file (section 12, rule 6): the bytes of a 01 14 in
+    the form of a list, which every client reads, with the version 02 and the id 54. A count of 0 and
+    nothing after it, 44 bytes, asks for the whole file: its BEGIN, then its chunks. A count of 1 to 256
+    asks for those chunks.
+    """
+    assert len(file_id) == 32 and len(chunks) <= LISTED_MAX
+    assert all(0 <= c < 2**32 for c in chunks)
+    return (MAGIC + bytes([VERSION_SIGNED, PKT_HOLDER_REQUEST]) + file_id + len(chunks).to_bytes(4, "big")
+            + b"".join(c.to_bytes(4, "big") for c in chunks))
+
+
+def read_holder_request(packet: bytes, total_chunks: int):
+    """
+    What a 02 54 asks of a file of `total_chunks` chunks (section 12, rule 7): "whole", or the chunks it lists
+    that the file has, each once and the lowest first. None drops it: a length other than 44 and 4 bytes a
+    chunk, a count over 256, or not one chunk of the file.
+    """
+    if (len(packet) < REQUEST_HEADER or packet[:6] != MAGIC or packet[6] != VERSION_SIGNED
+            or packet[7] != PKT_HOLDER_REQUEST):
+        return None
+    count = int.from_bytes(packet[40:REQUEST_HEADER], "big")
+    if count > LISTED_MAX or len(packet) != REQUEST_HEADER + 4 * count:
+        return None
+    if count == 0:
+        return "whole"
+    at = [REQUEST_HEADER + 4 * k for k in range(count)]
+    listed = {int.from_bytes(packet[a:a + 4], "big") for a in at}
+    return sorted(c for c in listed if c < total_chunks) or None
+
+
+def sources_of(case: dict) -> list:
+    """
+    The members a file's bytes are asked of now (section 12, rule 6), in their order, each with the packet
+    that asks it: 01 14 the author, 02 54 any other. The first is asked, alone. None left: the file stops
+    and waits for a source.
+
+    `case`: "signed", whether the row came from the history and keeps its author's signature (rule 5); its
+    "author"; the "relayer", the member whose record made the row or named it, and "relayer_holds", whether
+    that record said it holds the file; the "holders", the members whose records of the file said so after
+    it, in the order they came; who is "in_group" now; who sent bytes with another hash ("wrong"); who sent
+    nothing for a minute since the file was last asked from the first source ("silent").
+    """
+    author = case["author"]
+    order = [author]
+    if case["signed"]:
+        relayer_first = case["relayer_holds"] and case["relayer"] != author
+        named = ([case["relayer"]] if case["relayer_holds"] else []) + case["holders"]
+        kept = []
+        for member in named:
+            if member != author and member not in kept and len(kept) < HOLDERS_KEPT:
+                kept.append(member)
+        order = kept[:1] + [author] + kept[1:] if relayer_first else [author] + kept
+    return [f"{m} {'01 14' if m == author else '02 54'}" for m in order
+            if m in case["in_group"] and m not in case["wrong"] and m not in case["silent"]]
+
+
+def holder_answer(case: dict):
+    """
+    What a member does with a 02 54 (section 12, rule 7): "whole" (the BEGIN, then the chunks), "chunks"
+    (those asked), "joins" (the chunks asked join the serve of this file to this member that runs),
+    "author" (the file is its own: it answers as it answers a 01 14), or None (nothing).
+
+    `case`: whether it came to the member "alone"; whether it "asks" for the "whole" file or for "chunks";
+    whether the file is its "own"; whether it keeps the author's "signature" over the name it would send;
+    whether the whole file is here with the signed "hash"; the file's "age" in seconds, by its signed ts;
+    whether the file is "private", "deleted" here or "restored" from a backup; whether its downloads
+    setting "takes" the file by itself now; what it is "serving" of another member's file now (None, "this"
+    file to this member, or "other"); how many times it sent this file whole to this member in the last
+    24 hours ("whole_sent").
+    """
+    if not case["alone"]:
+        return None
+    if case["own"]:
+        return "author"
+    if not case["signature"] or not case["hash"] or case["age"] >= DAY_SECONDS:
+        return None
+    if case["private"] or case["deleted"] or case["restored"] or not case["takes"]:
+        return None
+    if case["serving"] is not None:
+        return "joins" if case["serving"] == "this" else None
+    if case["asks"] == "whole":
+        return "whole" if case["whole_sent"] < WHOLE_SERVES_A_DAY else None
+    return "chunks" if case["whole_sent"] > 0 else None
+
+
 def poster_tail(kind: int, width: int, height: int, length_ms: int, poster: bytes) -> bytes:
     """The tail of a BEGIN, as docs/LARGE-FILES.md section 11.3 lays it out."""
     return (b"KQM" + bytes([0x01, kind]) + width.to_bytes(2, "big") + height.to_bytes(2, "big")
@@ -280,6 +384,10 @@ FILE_VECTORS = [
                 file_sha256=bytes(32), file_name=b""),
 ]
 
+# A file of 200 MiB, the largest of v1, comes in 5,676 chunks of 36,952 bytes (docs/LARGE-FILES.md).
+CHUNKS_OF_200_MIB = 5_676
+LAST_CHUNK_OF_200_MIB = CHUNKS_OF_200_MIB - 1
+
 # Not a signature: a fixed pattern in its place, so that a vector of a packet freezes where each of its
 # bytes goes. The signature itself is Ed25519 from libsodium on every client, over a pre-image above.
 SIG_PATTERN = bytes(range(0x40, 0x80))
@@ -323,6 +431,21 @@ PACKET_VECTORS = [
                                      PHOTO_SHA256, SIG_PATTERN, b"photo_20261222_101500.jpg",
                                      PHOTO_TAIL),
     },
+    {
+        "name": "holder-request-whole",
+        "why": "44 bytes, a count of 0 and nothing after it: the whole file, of a member that holds it",
+        "packet": holder_request_packet(FILE_ID, []),
+    },
+    {
+        "name": "holder-request-chunks",
+        "why": "4 chunks of 4 bytes after the count: 300 and 5,675 catch a chunk written in 1 byte",
+        "packet": holder_request_packet(FILE_ID, [0, 7, 300, LAST_CHUNK_OF_200_MIB]),
+    },
+    {
+        "name": "holder-request-256",
+        "why": "the most chunks one request lists, 1,068 bytes",
+        "packet": holder_request_packet(FILE_ID, list(range(LISTED_MAX))),
+    },
 ]
 
 
@@ -359,6 +482,124 @@ SERVE_CAP_VECTORS = [
      "session": True, "files": served(66, 5_000), "want": ["withheld"] * 64 + [None] * 2},
 ]
 
+
+
+def listed(count, chunks):
+    """A 02 54 whose count and chunks are written apart, as a careless writer would."""
+    return (MAGIC + bytes([VERSION_SIGNED, PKT_HOLDER_REQUEST]) + FILE_ID + count.to_bytes(4, "big")
+            + b"".join(c.to_bytes(4, "big") for c in chunks))
+
+
+# What a 02 54 asks of a file of that many chunks (section 12, rule 7), written by hand.
+HOLDER_READ_VECTORS = [
+    {"name": "holder-read-whole", "why": "a count of 0 and nothing after it: the whole file",
+     "packet": holder_request_packet(FILE_ID, []), "chunks": CHUNKS_OF_200_MIB, "want": "whole"},
+    {"name": "holder-read-chunks", "why": "each chunk once, the lowest first, in whatever order they came",
+     "packet": holder_request_packet(FILE_ID, [LAST_CHUNK_OF_200_MIB, 7, 7, 0]), "chunks": CHUNKS_OF_200_MIB,
+     "want": [0, 7, LAST_CHUNK_OF_200_MIB]},
+    {"name": "holder-read-past-the-file", "why": "a chunk the file does not have is left out",
+     "packet": holder_request_packet(FILE_ID, [3, 9]), "chunks": 5, "want": [3]},
+    {"name": "holder-read-none-of-the-file", "why": "not one chunk the file has: dropped",
+     "packet": holder_request_packet(FILE_ID, [9]), "chunks": 5, "want": None},
+    {"name": "holder-read-byte-after", "why": "the whole file and one byte more: dropped, not read as the whole file",
+     "packet": holder_request_packet(FILE_ID, []) + bytes(1), "chunks": 5, "want": None},
+    {"name": "holder-read-257", "why": "a count over 256 is dropped, though its chunks are all there",
+     "packet": listed(257, range(257)), "chunks": CHUNKS_OF_200_MIB, "want": None},
+    {"name": "holder-read-short", "why": "a count of 3 with 2 chunks after it: dropped",
+     "packet": listed(3, [0, 1]), "chunks": 5, "want": None},
+    {"name": "holder-read-bitmap",
+     "why": "the bitmap of an Android up to 0.2.56 (the file's count of chunks, then a bit each) is no 02 54",
+     "packet": listed(5, []) + bytes([0x1f]), "chunks": 5, "want": None},
+]
+
+
+def source_case(name, why, want, **inputs):
+    """
+    A case of the sources (section 12, rule 6): a signed row that the relayer's record made, its author and
+    one more holder, all in the group, unless it says.
+    """
+    case = {"name": name, "why": why, "signed": True, "author": "author", "relayer": "relayer",
+            "relayer_holds": True, "holders": ["holder-1"], "in_group": ["author", "relayer", "holder-1"],
+            "wrong": [], "silent": [], "want": want}
+    case.update(inputs)
+    return case
+
+
+NINE_HOLDERS = [f"holder-{i}" for i in range(1, 10)]
+SOURCE_VECTORS = [
+    source_case("source-relayer-first", "the member whose record made the row holds it: it, the author, another",
+                ["relayer 02 54", "author 01 14", "holder-1 02 54"]),
+    source_case("source-relayer-away", "a member not in the group now is not asked",
+                ["author 01 14", "holder-1 02 54"], in_group=["author", "holder-1"]),
+    source_case("source-relayer-holds-not", "a record that does not say it holds the file makes no source",
+                ["author 01 14", "holder-1 02 54"], relayer_holds=False),
+    source_case("source-author-away", "the author away: the members that hold it, the relayer first",
+                ["relayer 02 54", "holder-1 02 54"], in_group=["relayer", "holder-1"]),
+    source_case("source-wrong-bytes", "bytes with another hash: that member is not asked for the file again",
+                ["author 01 14", "holder-1 02 54"], wrong=["relayer"]),
+    source_case("source-author-wrong-bytes", "for a row of the history, the author's bytes with another hash too",
+                ["relayer 02 54", "holder-1 02 54"], wrong=["author"]),
+    source_case("source-silence", "a member silent for a minute gives way to the next",
+                ["author 01 14", "holder-1 02 54"], silent=["relayer"]),
+    source_case("source-all-silent", "every source silent: none is asked until the file is asked from the first again",
+                [], silent=["relayer", "author", "holder-1"]),
+    source_case("source-unsigned", "a row that keeps no signature takes its bytes from its author only",
+                ["author 01 14"], signed=False),
+    source_case("source-unsigned-author-away", "and waits for its author, whoever else holds the file",
+                [], signed=False, in_group=["relayer", "holder-1"]),
+    source_case("source-eight-holders", "8 holders a file, the relayer among them: the 8th and the 9th after it are not kept",
+                ["relayer 02 54", "author 01 14"] + [f"holder-{i} 02 54" for i in range(1, 8)],
+                holders=NINE_HOLDERS, in_group=["author", "relayer"] + NINE_HOLDERS),
+    source_case("source-author-relays", "the author sent the record: asked as the author, once",
+                ["author 01 14", "holder-1 02 54"], relayer="author", in_group=["author", "holder-1"]),
+    source_case("source-named-twice", "a member named again keeps its first place; the author is never a holder here",
+                ["relayer 02 54", "author 01 14", "holder-1 02 54", "holder-2 02 54"],
+                holders=["holder-1", "author", "relayer", "holder-1", "holder-2"],
+                in_group=["author", "relayer", "holder-1", "holder-2"]),
+]
+
+
+def serve_case(name, why, want, **inputs):
+    """
+    A case of a holder's answer (section 12, rule 7): the whole file asked by a member alone, of a file of
+    another member an hour old, signed and with the signed hash, that nothing keeps from going, unless it says.
+    """
+    case = {"name": name, "why": why, "alone": True, "asks": "whole", "own": False, "signature": True,
+            "hash": True, "age": 3600, "private": False, "deleted": False, "restored": False, "takes": True,
+            "serving": None, "whole_sent": 0, "want": want}
+    case.update(inputs)
+    return case
+
+
+HOLDER_SERVE_VECTORS = [
+    serve_case("holder-serve-whole", "everything holds: the BEGIN, then the chunks", "whole"),
+    serve_case("holder-serve-to-the-group", "a 02 54 that came to the whole group is answered by nobody", None,
+               alone=False),
+    serve_case("holder-serve-own-file", "its own file: answered as a 01 14 is", "author", own=True),
+    serve_case("holder-serve-own-file-to-the-group", "not by its author either, when it came to the whole group",
+               None, own=True, alone=False),
+    serve_case("holder-serve-no-signature", "a file whose signature it does not keep is not served", None,
+               signature=False),
+    serve_case("holder-serve-other-hash", "nor one whose bytes do not have the signed hash", None, hash=False),
+    serve_case("holder-serve-a-day-old", "a file 24 hours old is past the day its author serves it", None,
+               age=DAY_SECONDS),
+    serve_case("holder-serve-almost-a-day", "a second less is within it", "whole", age=DAY_SECONDS - 1),
+    serve_case("holder-serve-private", "a private file is never served", None, private=True),
+    serve_case("holder-serve-deleted", "nor one deleted here", None, deleted=True),
+    serve_case("holder-serve-restored", "nor one a backup restored", None, restored=True),
+    serve_case("holder-serve-setting", "a network where its person takes no file by itself sends none", None,
+               takes=False),
+    serve_case("holder-serve-busy", "one member's file at a time", None, serving="other"),
+    serve_case("holder-serve-second-whole", "the whole file to one member twice a day", "whole", whole_sent=1),
+    serve_case("holder-serve-third-whole", "not a third time", None, whole_sent=2),
+    serve_case("holder-serve-chunks", "the chunks a member misses of a file it was sent whole", "chunks",
+               asks="chunks", whole_sent=1),
+    serve_case("holder-serve-chunks-first", "no chunks of a file the member was not sent whole", None,
+               asks="chunks"),
+    serve_case("holder-serve-chunks-join", "chunks asked while the file goes to that member join its serve",
+               "joins", asks="chunks", serving="this", whole_sent=1),
+]
+
 # Frozen expected digests. If a change to the pre-image is ever intended, these MUST be regenerated
 # in the same commit that changes the format, and the design document's version bumped with them.
 EXPECTED = {
@@ -383,6 +624,9 @@ EXPECTED = {
     "file-record-signed": "3d6b5e18c6d2ef01ea825babc5a8139827baa74745d077c574afedffd91cdff8",
     "file-record-unsigned": "9b5497664388cc3961b8a62d5cadf770bd9cea4a46714a80b4124260ed7d6b57",
     "file-record-withheld": "0829d97cce80df41e5410da5f21e135b7471eeb261232ab6d16e1e70702a4b41",
+    "holder-request-whole": "24e90545ebde9cc803d240fa56a60b737f551ce93721ecfd57f5172d2df279c7",
+    "holder-request-chunks": "da30b83a99907c0b34baa95bfdbc68f3139eb9e08117f0f05acb68090d408310",
+    "holder-request-256": "559eedaacd861cc0c5d60fc7b55489a0cee1ff5b1913493a331cd09081147722",
 }
 
 
@@ -415,9 +659,26 @@ def cap_summary(records):
                     (("tail", "tail"), ("bare", "bare"), ("withheld", "withheld"), ("none", None)))
 
 
+def said(outcome):
+    """A case's outcome as section 9 writes it."""
+    if outcome is None or outcome == []:
+        return "none"
+    if isinstance(outcome, list):
+        return ", ".join(str(o) for o in outcome)
+    return outcome
+
+
+def rule_cases():
+    """The cases of rules 6 and 7, each with what the reference makes of it."""
+    return ([(v, read_holder_request(v["packet"], v["chunks"])) for v in HOLDER_READ_VECTORS]
+            + [(v, sources_of(v)) for v in SOURCE_VECTORS]
+            + [(v, holder_answer(v)) for v in HOLDER_SERVE_VECTORS])
+
+
 def main():
     got = compute_all()
     caps = {v["name"]: records_of_serve(v["files"], v["session"]) for v in SERVE_CAP_VECTORS}
+    rules = rule_cases()
     if "--check" in sys.argv:
         bad = [n for n, (_, d) in got.items() if EXPECTED.get(n) != d]
         for n in bad:
@@ -425,15 +686,27 @@ def main():
         wrong = [v["name"] for v in SERVE_CAP_VECTORS if caps[v["name"]] != v["want"]]
         for n in wrong:
             print(f"MISMATCH {n}\n  the reference says {cap_summary(caps[n])}")
+        astray = [(v["name"], came) for v, came in rules if came != v["want"]]
+        for n, came in astray:
+            print(f"MISMATCH {n}\n  the reference says {said(came)}")
         print(f"\n{len(got) - len(bad)}/{len(got)} vectors match, "
-              f"{len(caps) - len(wrong)}/{len(caps)} cases of the cap")
-        return 1 if bad or wrong else 0
+              f"{len(caps) - len(wrong)}/{len(caps)} cases of the cap, "
+              f"{len(rules) - len(astray)}/{len(rules)} cases of the sources and the holders")
+        return 1 if bad or wrong or astray else 0
     if "--json" in sys.argv:
         out = {n: {("packet_hex" if n in PACKET_NAMES else "preimage_hex"): p.hex(), "sha256": d}
                for n, (p, d) in got.items()}
         out["serve-cap"] = {"records_a_serve": RECORDS_A_SERVE, "tails_a_serve": TAILS_A_SERVE,
                             "cases": [{"name": v["name"], "session": v["session"], "files": v["files"],
                                        "records": caps[v["name"]]} for v in SERVE_CAP_VECTORS]}
+        out["holder-read"] = [{"name": v["name"], "packet_hex": v["packet"].hex(), "chunks": v["chunks"],
+                               "asks": came} for v, came in rules if v in HOLDER_READ_VECTORS]
+        out["source"] = {"holders_kept": HOLDERS_KEPT,
+                         "cases": [{k: v[k] for k in v if k not in ("why", "want")} | {"asked": came}
+                                   for v, came in rules if v in SOURCE_VECTORS]}
+        out["holder-serve"] = {"day_seconds": DAY_SECONDS, "whole_serves_a_day": WHOLE_SERVES_A_DAY,
+                               "cases": [{k: v[k] for k in v if k not in ("why", "want")} | {"answer": came}
+                                         for v, came in rules if v in HOLDER_SERVE_VECTORS]}
         print(json.dumps(out, indent=2))
         return 0
     print(f"{'vector':<30} {'len':>5}  sha256(pre-image or packet)")
@@ -442,6 +715,9 @@ def main():
     print(f"\n{'case of the cap':<30} {'files':>5}  records")
     for v in SERVE_CAP_VECTORS:
         print(f"{v['name']:<30} {len(v['files']):>5}  {cap_summary(caps[v['name']])}")
+    print(f"\n{'case of the sources and the holders':<36}  outcome")
+    for v, came in rules:
+        print(f"{v['name']:<36}  {said(came)}")
     return 0
 
 

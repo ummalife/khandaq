@@ -118,7 +118,8 @@ public class SpokenWiringTest
     public void the_state_line_of_a_call_says_connected_the_same_way()
     {
         final String speech = source("CallStateSpeech.java");
-        assertTrue(speech.contains("this.spoken=newSpokenOnce(line);"));
+        assertTrue("over the lock, as the call screen comes (docs/DESIGN-spaces.md 9.4)",
+                   speech.contains("this.spoken=newSpokenOnce(line,true);"));
         assertTrue(speech.contains("if(notUpShown){spoken.say(connected);}"));
         assertFalse("no delegate of its own", speech.contains("AccessibilityDelegate"));
     }
@@ -126,7 +127,8 @@ public class SpokenWiringTest
     /**
      * The line of AirUi.sayOnLine (52 places) says its words once its fade ends, at once with reduced motion, and
      * nothing of its way there; a field note the same, its live region its own; the announcement stays for a line no
-     * screen reader reaches and for a plain line with a failure's Details (docs/SPOKEN.md section 6).
+     * screen reader reaches and for a plain line with a failure's Details (docs/SPOKEN.md section 6), through the
+     * lock's gate (ToastGate.say, SEC-01).
      */
     @Test
     public void the_line_of_a_refusal_says_its_words_once_it_shows_them()
@@ -138,8 +140,9 @@ public class SpokenWiringTest
                       "if(reducedMotion()){line.setAlpha(1f);line.setTranslationY(0f);if(spoken!=null){"
                       + "spoken.say(words);}}",
                       "if(spoken!=null){fade.withEndAction(()->spoken.say(words));}fade.start();}",
-                      "if(spoken==null){line.announceForAccessibility(text);}");
-        assertEquals("the words said one way", 1, count(say, "announceForAccessibility"));
+                      "if(spoken==null){ToastGate.say(line,text);}");
+        assertEquals("the words said one way", 1, count(say, "ToastGate.say(line,text)"));
+        assertEquals("never past the lock's gate", 0, count(say, "announceForAccessibility"));
         assertEquals("at the fade's end, or at once", 2, count(say, "spoken.say(words)"));
         assertTrue(body(ui, "privatestaticbooleansaysItself(finalTextViewline,@NullablefinalStringdetails)").contains(
                 "returnline.isImportantForAccessibility()&&((details==null)||details.isEmpty()"

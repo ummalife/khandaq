@@ -592,6 +592,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         // What the way chosen means stays in sight over Create profile (DESIGN.md: read before it is chosen).
         modeNote = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
         ViewCompat.setAccessibilityLiveRegion(modeNote, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        SpokenOnce.quietUnderLock(modeNote);
         page.addView(modeNote, spaced(R.dimen.kq_space_8));
         bars[PAGE_PASSWORD] = new AirStepKit.MainBar(page, getString(R.string.air_first_create),
                                                      getResources().getDimensionPixelSize(R.dimen.kq_space_16),

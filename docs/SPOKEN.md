@@ -18,6 +18,9 @@ alone while the note has no length yet: no range and no place, not "0%".
 Version 5, 23.12.2026 (A-07, A-34): the bar of a voice note that records is a pane with its words; the row it covers
 leaves what a screen reader reads while it covers it; the focus of the microphone goes to the bar and comes back.
 
+Version 6, 23.12.2026 (SEC-01): under a lock a line said once tells nothing and says its words once after it, if still
+to the point; every other live region of the app keeps as quiet (section 6).
+
 ## 1. The separators
 
 A text the app says of one thing is its parts in a row, with one of three separators between two parts:
@@ -156,7 +159,13 @@ action only within its own time; the same words once, three at most. `LockHoldsW
 list, each line said once (`SpokenOnce`) and each snackbar made past `AirToast.show` to what it does under a lock: the
 answer to a touch, which no lock comes between; the lock's own words; the call screen, which comes over the lock; a gate
 of its own (`AirChatSpeech` asks the gate, `TheirVideosAskedFor` the focus of its window); or not yet, the next step:
-the next voice note (`PlayNextChain`), the network's band (`AirNoNetworkBand`) and the other lines of `AirUi.sayOnLine`.
+the next voice note (`PlayNextChain`). A line said once (`SpokenOnce`) has the gate in it (SEC-01, since 23.12.2026):
+under a lock it tells nothing, its own live region either, and its words wait as above, said once after the lock only
+if nothing was said, held or ended on the line since, it is on the screen and it shows what it showed; a line of a
+lock's own page and the call's line speak over the lock. Every other live region of the app is as quiet
+(`SpokenOnce.quietUnderLock`; `LockHoldsWordsSitesTest` lists each with what it tells), and a line of
+`AirUi.sayOnLine` that announces goes through `ToastGate.say`. Words told an instant before a lock, whose change goes
+out once it is up, are lost (`SpokenOnceLockTest`).
 
 ## 7. The clients
 

@@ -67,8 +67,11 @@ final class AirSelectBar
             return null;
         }
         final Context context = root.getContext();
+        final TextView count = root.findViewById(R.id.chat_select_count);
+        // A live region of the bar: it tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1).
+        SpokenOnce.quietUnderLock(count);
         return new AirSelectBar(root, root.findViewById(R.id.chat_select_forward),
-                                root.findViewById(R.id.chat_select_copy), root.findViewById(R.id.chat_select_count),
+                                root.findViewById(R.id.chat_select_copy), count,
                                 root.findViewById(R.id.chat_select_delete),
                                 picked -> context.getString(R.string.air_chats_selected_format, picked), act);
     }

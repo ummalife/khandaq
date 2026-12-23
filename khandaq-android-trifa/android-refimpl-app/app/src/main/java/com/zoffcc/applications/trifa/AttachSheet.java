@@ -104,6 +104,13 @@ final class AttachSheet
      */
     static void styleOptions(final Context context, final View content, final BottomSheetDialog sheet)
     {
+        // The count of what is chosen, a live region of the sheet, tells nothing under a lock (SEC-01,
+        // docs/DESIGN-spaces.md 7.1).
+        final View count = content.findViewById(R.id.attach_selected_count);
+        if (count != null)
+        {
+            SpokenOnce.quietUnderLock(count);
+        }
         final ColorStateList accent = ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent));
         final int[][] glyphs = {{R.id.attach_chip_gallery_icon, R.drawable.kq_ic_images},
                                 {R.id.attach_chip_camera_icon, R.drawable.kq_ic_camera},

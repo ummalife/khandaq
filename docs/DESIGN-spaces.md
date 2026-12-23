@@ -489,8 +489,17 @@ and under a row of a sheet (`ToastGate.later`) come then, within ten minutes, wh
 before that holds them again (`LockHoldsWordsTest`). Each other announcement, line said once and snackbar is on a list
 with what it does under a lock (`LockHoldsWordsSitesTest`, docs/SPOKEN.md section 6). Before, nothing held a snackbar,
 the composer's words (a file without room names the file), the mark or the messages in transit gone as the PIN came over
-their screen. The network's band, the next voice message and the other lines under a field still speak by themselves
-while a lock can be up: Android's next step.
+their screen. Since 23.12.2026 a line said once (`SpokenOnce`: the network's band, the counters of the preview and of
+the viewer, the lines under a field and of a refusal) tells nothing while a lock holds words, its own live region
+either, from the start of a page of a lock; words it says then wait with the toasts and come once, right after a screen
+of the app shows with no lock up, within ten minutes, only if nothing was said, held or ended on the line since, it is
+on the screen and it still shows what it showed. Every other live region of the app (how many are chosen, the hit of a
+search, the state of a change of the password, why a group is read only, a field's note) tells nothing under a lock
+either (`SpokenOnce.quietUnderLock`), and the words of a line no screen reader reaches (`AirUi.sayOnLine`) wait as an
+announcement does. A lock's own page (the PIN's refusal and its wait, the notes of the password's page) and the line of
+the call screen ("Connected", 9.4) speak with the lock up. A known edge: words told an instant before a lock, whose
+change goes out once its page has started, are lost, not said after it (`SpokenOnceLockTest`,
+`LockHoldsWordsSitesTest`). The next voice message still speaks by itself while a lock can be up: Android's next step.
 
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh

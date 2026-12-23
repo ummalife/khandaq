@@ -246,6 +246,8 @@ public class AirFragment extends Fragment
         choiceBar = root.findViewById(R.id.air_choice_bar);
         choiceLine = root.findViewById(R.id.air_choice_line);
         choiceCount = root.findViewById(R.id.air_choice_count);
+        // A live region of its layout: it tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1).
+        SpokenOnce.quietUnderLock(choiceCount);
         final View choiceCancel = root.findViewById(R.id.air_choice_cancel);
         final View choiceDelete = root.findViewById(R.id.air_choice_delete);
         AirUi.markAsButton(choiceCancel);
@@ -744,6 +746,7 @@ public class AirFragment extends Fragment
         final int gutter = res.getDimensionPixelSize(R.dimen.kq_space_16);
         commandRefusal.setPaddingRelative(gutter, res.getDimensionPixelSize(R.dimen.kq_space_4), gutter, 0);
         commandRefusal.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        SpokenOnce.quietUnderLock(commandRefusal);
         commandRefusal.setVisibility(View.GONE);
         header.addView(commandRefusal, header.indexOfChild(row) + 1, AirScreenKit.matchWidth());
 

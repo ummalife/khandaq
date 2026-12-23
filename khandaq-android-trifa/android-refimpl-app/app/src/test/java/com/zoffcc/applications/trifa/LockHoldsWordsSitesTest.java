@@ -10,7 +10,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -25,7 +29,9 @@ import static org.junit.Assert.assertTrue;
  * in-app band and the chat's speech ask the same (ToastGate.holdsWords). Every announcement kept
  * (SpokenAnnounceTest.KEPT), every line said once (SpokenOnce) and every snackbar made past AirToast.show is on a list
  * with what it does under a lock: the answer to a touch, which no lock comes between; the lock's own words; the call
- * screen, which comes over the lock (9.4); a gate of its own; or not yet, the next step. A new one fails here.
+ * screen, which comes over the lock (9.4); a gate of its own; or not yet, the next step. Every other live region of the
+ * app's own is kept quiet under a lock (SpokenOnce.quietUnderLock) or taken off, on a list with what it tells. A new
+ * one fails here.
  */
 public class LockHoldsWordsSitesTest
 {
@@ -39,6 +45,10 @@ public class LockHoldsWordsSitesTest
     private static final String LOCK = "the lock's own words, on its page";
     private static final String CALL = "the call screen, which comes over the lock (docs/DESIGN-spaces.md 9.4)";
     private static final String NEXT = "not yet: it asks no lock, the next step (docs/DESIGN-spaces.md 7.1)";
+    private static final String SPOKEN = "SpokenOnce's own gate: nothing of it is told while a lock holds words, and "
+                                         + "its words come once the lock goes, if still to the point";
+    private static final String OFF = "no live region where it shows: its screen takes it off, a line a screen reader "
+                                      + "does not reach, whose words come through ToastGate.later";
 
     /** Each announcement kept (SpokenAnnounceTest.KEPT), by its key: what it does under a lock. */
     private static final Map<String, String> UNDER_LOCK = new TreeMap<>();
@@ -69,19 +79,17 @@ public class LockHoldsWordsSitesTest
         UNDER_LOCK.put("TheirVideosAskedFor.drawn", FOCUS);
         UNDER_LOCK.put("PinActivity.endWait", LOCK);
         UNDER_LOCK.put("CallingActivity.show_call_ended", CALL);
-        // The next voice note as one ends; a line of AirUi.sayOnLine a screen reader does not reach (the composer's,
-        // whose words that come by themselves reach it through ToastGate.later) or that opens a code for support.
+        // The next voice note as one ends.
         UNDER_LOCK.put("PlayNextChain.announce", NEXT);
-        UNDER_LOCK.put("AirUi.sayOnLine", NEXT);
     }
 
     /** The lines said once (SpokenOnce), by the file that makes them: how many, and what they do under a lock. */
     private static final String[][] SPOKEN_ONCE = {
             {"AirBandView.java", "1", "the band, which comes with no lock only: AirBand.isLocked asks the gate"},
             {"AirNewContactActivity.java", "2", "the answers to the key typed and to Send, on the page in front"},
-            {"AirNoNetworkBand.java", "1", NEXT},
-            {"AirUi.java", "1", "the lines of AirUi.sayOnLine: what comes by itself to the composer and under a row of "
-                                + "a sheet reaches them through ToastGate.later; the others: " + NEXT},
+            {"AirNoNetworkBand.java", "1", SPOKEN},
+            {"AirUi.java", "1", "the lines of AirUi.sayOnLine: " + SPOKEN + "; on a lock's own page they speak (the "
+                                + "PIN's refusal)"},
             {"CallStateSpeech.java", "1", CALL},
             {"MediaAlbumViewer.java", "1", FOCUS + ": the new place of a page the person turned (accessibility A-12)"},
             {"MediaSendPreviewActivity.java", "2", "the counter: an edit of the person's that failed, as its editor "
@@ -89,6 +97,41 @@ public class LockHoldsWordsSitesTest
                                                    + "Move earlier or Move later is pressed on the page in front "
                                                    + "(accessibility A-14); a caption too long for an album, as a key "
                                                    + "is typed on the page in front (accessibility A-13)"},
+    };
+
+    /**
+     * Every live region of the app's own outside SpokenOnce, as its layout or its code makes it ("{file} {id or
+     * field}"): the source that keeps it quiet under a lock (SpokenOnce.quietUnderLock) or takes it off, the code that
+     * does, and what it tells.
+     */
+    private static final String[][] LIVE_REGIONS = {
+            {"activity_group_message_list.xml air_compose_hint", "AirGroupPanel.java",
+             "hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);", OFF},
+            {"activity_group_message_list.xml air_group_read_only_text", "AirGroupPanel.java",
+             "SpokenOnce.quietUnderLock(readOnlyText);",
+             "why the group is read only, which a role given or taken changes"},
+            {"activity_message_list.xml air_compose_hint", "AirChatPanel.java",
+             "hint.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_NONE);", OFF},
+            {"activity_rekey_progress.xml rekey_title", "StartMainActivityWrapper.java",
+             "SpokenOnce.quietUnderLock(findViewById(R.id.rekey_title));",
+             "the state of a change of the password or of a restore at the start"},
+            {"bottomsheet_attach.xml attach_selected_count", "AttachSheet.java", "SpokenOnce.quietUnderLock(count);",
+             "how many are chosen, which a new row of recent media empties"},
+            {"chat_search_steps.xml chat_search_counter", "ChatSearchSession.java",
+             "SpokenOnce.quietUnderLock(counter);", "the hit of a search on screen, of how many"},
+            {"chat_select_bar.xml chat_select_count", "AirSelectBar.java", "SpokenOnce.quietUnderLock(count);",
+             "how many messages are chosen"},
+            {"fragment_air.xml air_choice_count", "AirFragment.java", "SpokenOnce.quietUnderLock(choiceCount);",
+             "how many chats are chosen"},
+            {"AirFirstLaunchActivity.java modeNote", "AirFirstLaunchActivity.java",
+             "SpokenOnce.quietUnderLock(modeNote);", "what the way chosen at the first start means"},
+            {"AirFragment.java commandRefusal", "AirFragment.java", "SpokenOnce.quietUnderLock(commandRefusal);",
+             "why a command was refused"},
+            {"AirStepKit.java note", "AirStepKit.java", "SpokenOnce.quietUnderLock(note);",
+             "a field's note: its rule, and what is wrong with what was typed"},
+            {"PinActivity.java refusal", "PinActivity.java", "refusal=centred(AirStepKit.fieldNote(this,null));",
+             "the PIN's refusal, a field's note (AirStepKit.fieldNote), quiet as every note: on its lock's own page it "
+             + "speaks"},
     };
 
     /** The snackbars made past AirToast.show, which waits for the lock (AirToast.make): by file, how many, and why. */
@@ -156,7 +199,83 @@ public class LockHoldsWordsSitesTest
         assertEquals("the snackbars made past AirToast.show, by file", listed(SNACKBARS), past);
     }
 
+    @Test
+    public void every_live_region_tells_nothing_under_a_lock_and_is_on_the_list_with_what_it_tells()
+    {
+        final Set<String> listed = new TreeSet<>();
+        for (final String[] entry : LIVE_REGIONS)
+        {
+            assertFalse("what " + entry[0] + " tells", entry[3].isEmpty());
+            assertTrue(entry[0] + " kept quiet under a lock in " + entry[1] + ": " + entry[2],
+                       code(entry[1]).contains(bare(entry[2])));
+            listed.add(entry[0]);
+        }
+        assertEquals("the live regions of the app's own, by the layout or the code that makes each", liveRegions(),
+                     listed);
+        assertTrue("the filter itself", code("SpokenOnce.java").contains(
+                "staticvoidquietUnderLock(@NonNullfinalViewview){view.setAccessibilityDelegate(newQuiet());}"));
+    }
+
     // ---- helpers ----
+
+    /**
+     * Every live region the app's layouts and code make, but SpokenOnce's own while it says its words: an element of a
+     * layout by its id, a view of the code by the receiver or the first argument of setAccessibilityLiveRegion.
+     */
+    private static Set<String> liveRegions()
+    {
+        final Set<String> found = new TreeSet<>();
+        final Pattern id = Pattern.compile("android:id=\"@\\+id/(\\w+)\"");
+        for (final Path layout : layouts())
+        {
+            final String text = read(layout.toFile()).replaceAll("(?s)<!--.*?-->", "");
+            final Matcher live = Pattern.compile("android:accessibilityLiveRegion=\"(polite|assertive)\"")
+                                        .matcher(text);
+            while (live.find())
+            {
+                final String tag = text.substring(text.lastIndexOf('<', live.start()), text.indexOf('>', live.end()));
+                final Matcher named = id.matcher(tag);
+                found.add(layout.getFileName() + " " + (named.find() ? named.group(1) : "(no id)"));
+            }
+        }
+        final Pattern call = Pattern.compile("(\\w+)\\.setAccessibilityLiveRegion\\(([^;]*?)\\);");
+        for (final Path source : sources())
+        {
+            final String name = source.getFileName().toString();
+            if (name.equals("SpokenOnce.java"))
+            {
+                continue;
+            }
+            final Matcher given = call.matcher(bare(ToastGateSitesTest.codeOnly(read(source.toFile()))));
+            while (given.find())
+            {
+                final String arguments = given.group(2);
+                if (arguments.contains("LIVE_REGION_POLITE") || arguments.contains("LIVE_REGION_ASSERTIVE"))
+                {
+                    final boolean compat = given.group(1).equals("ViewCompat");
+                    found.add(name + " " + (compat ? arguments.substring(0, arguments.indexOf(',')) : given.group(1)));
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Every layout of the app, of each qualifier. */
+    private static List<Path> layouts()
+    {
+        try (Stream<Path> walk = Files.walk(file("src/main/res").toPath(), 2))
+        {
+            final List<Path> found = walk.filter(p -> p.getFileName().toString().endsWith(".xml")
+                                                      && p.getParent().getFileName().toString().startsWith("layout"))
+                                         .sorted().collect(Collectors.toCollection(ArrayList::new));
+            assertTrue("the layouts were not found", found.size() > 100);
+            return found;
+        }
+        catch (IOException e)
+        {
+            throw new AssertionError(e);
+        }
+    }
 
     private static Map<String, Integer> listed(final String[][] list)
     {

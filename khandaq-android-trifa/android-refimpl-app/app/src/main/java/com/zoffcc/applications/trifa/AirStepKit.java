@@ -290,6 +290,8 @@ final class AirStepKit
         note.setText(hint);
         note.setVisibility(View.VISIBLE);
         ViewCompat.setAccessibilityLiveRegion(note, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        // Its live region tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1), but on a lock's own page.
+        SpokenOnce.quietUnderLock(note);
         return note;
     }
 

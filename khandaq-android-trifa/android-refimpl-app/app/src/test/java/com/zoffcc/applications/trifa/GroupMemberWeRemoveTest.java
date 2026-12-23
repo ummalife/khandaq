@@ -408,21 +408,31 @@ public class GroupMemberWeRemoveTest
         g.setAccessible(true);
         final Set<String> reading = (Set<String>) g.get(null);
         final String id = group.toLowerCase(Locale.ENGLISH);
-        final long until = System.currentTimeMillis() + 5_000L;
         // A read an earlier look at the members started may still be on its way: once it has noted its time and
         // before it ends, a look starts no read of its own, and the time removed below would never come back.
-        while (reading.contains(id) && System.currentTimeMillis() < until)
-        {
-            Thread.sleep(10L);
-        }
+        // KHANDAQ (23.12.2026): the end of each read is waited for, by no clock: the 5 s of the wall clock this
+        // waited before ran out once in a full run of the JVM tests, in GroupOwnOldTextsTest, which reads alike.
+        awaitSavedPeerReads();
         assertFalse("an earlier read of the saved peers ended", reading.contains(id));
         readAt.remove(id);
         members();
-        while (!readAt.containsKey(id) && System.currentTimeMillis() < until)
-        {
-            Thread.sleep(10L);
-        }
+        awaitSavedPeerReads();
         assertTrue("saved peers read", readAt.containsKey(id));
+    }
+
+    /**
+     * Waits, by no clock, for the reads of saved peers on their way to end, however long they take: each runs on a
+     * thread of its own, which HelperGroup.get_saved_peer_roster_cached starts before it returns.
+     */
+    private static void awaitSavedPeerReads() throws InterruptedException
+    {
+        for (final Thread read : Thread.getAllStackTraces().keySet())
+        {
+            if ("roster-cache".equals(read.getName()))
+            {
+                read.join();
+            }
+        }
     }
 
     // ---- what is read ----

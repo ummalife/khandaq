@@ -133,9 +133,9 @@
         }
       ],
       "name": "FBSnapshotTestCase",
-      "purl": "pkg:cocoapods/FBSnapshotTestCase@unknown",
+      "purl": "pkg:cocoapods/FBSnapshotTestCase@2.1.4",
       "type": "library",
-      "version": "unknown"
+      "version": "2.1.4"
     },
     {
       "group": "cocoapods",
@@ -146,9 +146,9 @@
         }
       ],
       "name": "Firebase",
-      "purl": "pkg:cocoapods/Firebase@unknown",
+      "purl": "pkg:cocoapods/Firebase@8.15.0",
       "type": "library",
-      "version": "unknown"
+      "version": "8.15.0"
     },
     {
       "group": "cocoapods",
@@ -159,9 +159,9 @@
         }
       ],
       "name": "FirebaseCore",
-      "purl": "pkg:cocoapods/FirebaseCore@= 8.15.0",
+      "purl": "pkg:cocoapods/FirebaseCore@8.15.0",
       "type": "library",
-      "version": "= 8.15.0"
+      "version": "8.15.0"
     },
     {
       "group": "cocoapods",
@@ -172,9 +172,9 @@
         }
       ],
       "name": "FirebaseCoreDiagnostics",
-      "purl": "pkg:cocoapods/FirebaseCoreDiagnostics@~> 8.0",
+      "purl": "pkg:cocoapods/FirebaseCoreDiagnostics@8.15.0",
       "type": "library",
-      "version": "~> 8.0"
+      "version": "8.15.0"
     },
     {
       "group": "cocoapods",
@@ -198,9 +198,9 @@
         }
       ],
       "name": "FirebaseMessaging",
-      "purl": "pkg:cocoapods/FirebaseMessaging@~> 8.15.0",
+      "purl": "pkg:cocoapods/FirebaseMessaging@8.15.0",
       "type": "library",
-      "version": "~> 8.15.0"
+      "version": "8.15.0"
     },
     {
       "group": "cocoapods",
@@ -211,9 +211,9 @@
         }
       ],
       "name": "GoogleDataTransport",
-      "purl": "pkg:cocoapods/GoogleDataTransport@~> 9.1",
+      "purl": "pkg:cocoapods/GoogleDataTransport@9.4.1",
       "type": "library",
-      "version": "~> 9.1"
+      "version": "9.4.1"
     },
     {
       "group": "cocoapods",
@@ -224,9 +224,9 @@
         }
       ],
       "name": "GoogleUtilities",
-      "purl": "pkg:cocoapods/GoogleUtilities@unknown",
+      "purl": "pkg:cocoapods/GoogleUtilities@7.13.3",
       "type": "library",
-      "version": "unknown"
+      "version": "7.13.3"
     },
     {
       "group": "cocoapods",
@@ -259,13 +259,26 @@
       "hashes": [
         {
           "alg": "SHA-1",
+          "content": "589f2c84dacb1f5aaf6e4cec1f292551fe748e74"
+        }
+      ],
+      "name": "OCMock",
+      "purl": "pkg:cocoapods/OCMock@3.9.4",
+      "type": "library",
+      "version": "3.9.4"
+    },
+    {
+      "group": "cocoapods",
+      "hashes": [
+        {
+          "alg": "SHA-1",
           "content": "f5707f49cb48b9636751c5b2e7d227e43fba9f47"
         }
       ],
       "name": "PromisesObjC",
-      "purl": "pkg:cocoapods/PromisesObjC@< 3.0, >= 1.2",
+      "purl": "pkg:cocoapods/PromisesObjC@2.4.0",
       "type": "library",
-      "version": "< 3.0, >= 1.2"
+      "version": "2.4.0"
     },
     {
       "group": "cocoapods",
@@ -289,9 +302,9 @@
         }
       ],
       "name": "Realm",
-      "purl": "pkg:cocoapods/Realm@= 10.36.0",
+      "purl": "pkg:cocoapods/Realm@10.36.0",
       "type": "library",
-      "version": "= 10.36.0"
+      "version": "10.36.0"
     },
     {
       "group": "cocoapods",
@@ -315,9 +328,9 @@
         }
       ],
       "name": "SDCAutoLayout",
-      "purl": "pkg:cocoapods/SDCAutoLayout@~> 2.0",
+      "purl": "pkg:cocoapods/SDCAutoLayout@2.0.3",
       "type": "library",
-      "version": "~> 2.0"
+      "version": "2.0.3"
     },
     {
       "group": "cocoapods",
@@ -354,9 +367,22 @@
         }
       ],
       "name": "TPCircularBuffer",
-      "purl": "pkg:cocoapods/TPCircularBuffer@~> 0.0.1",
+      "purl": "pkg:cocoapods/TPCircularBuffer@0.0.1",
       "type": "library",
-      "version": "~> 0.0.1"
+      "version": "0.0.1"
+    },
+    {
+      "group": "cocoapods",
+      "hashes": [
+        {
+          "alg": "SHA-1",
+          "content": "a6fc3e0378f3870036ec562a7537cbf6dbae4bf6"
+        }
+      ],
+      "name": "UITextView+Placeholder",
+      "purl": "pkg:cocoapods/UITextView+Placeholder@1.1.1",
+      "type": "library",
+      "version": "1.1.1"
     },
     {
       "group": "cocoapods",
@@ -402,13 +428,13 @@
       "hashes": [
         {
           "alg": "SHA-1",
-          "content": "9a8faa5ef2fa0d2d57bd7f7d79bf8fb7c1a9f0ea"
+          "content": "416093225d9d842687ec03fbff8019321bb284f9"
         }
       ],
       "name": "libsodium",
-      "purl": "pkg:cocoapods/libsodium@1.0.12",
+      "purl": "pkg:cocoapods/libsodium@1.0.18",
       "type": "library",
-      "version": "1.0.12"
+      "version": "1.0.18"
     },
     {
       "group": "cocoapods",
@@ -419,16 +445,16 @@
         }
       ],
       "name": "nanopb",
-      "purl": "pkg:cocoapods/nanopb@~> 2.30908.0",
+      "purl": "pkg:cocoapods/nanopb@2.30908.0",
       "type": "library",
-      "version": "~> 2.30908.0"
+      "version": "2.30908.0"
     },
     {
       "group": "cocoapods",
       "hashes": [
         {
           "alg": "SHA-1",
-          "content": "31fde098f8a28a69da0bbab1dc231d0cad84a711"
+          "content": "8ed234c83e3a05c90237f7dc22ede9393b3f6e6a"
         }
       ],
       "name": "objcTox",
@@ -441,13 +467,13 @@
       "hashes": [
         {
           "alg": "SHA-1",
-          "content": "96f12a3a99d8d3513b535ba437c19803f79f6857"
+          "content": "668501a5ab1a88653df562fe0067b2cf27eabf41"
         }
       ],
       "name": "toxcore",
-      "purl": "pkg:cocoapods/toxcore@~> 0.2.19",
+      "purl": "pkg:cocoapods/toxcore@0.2.19",
       "type": "library",
-      "version": "~> 0.2.19"
+      "version": "0.2.19"
     },
     {
       "group": "gem",
@@ -4083,6 +4109,34 @@
       "scope": "required",
       "type": "library",
       "version": "1.0.0-beta1"
+    },
+    {
+      "group": "maven",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1565e9ef014f7cb7193f0462e4d817480aff4b333fc7f7e0052bb932cc28820d"
+        }
+      ],
+      "name": "com.google.android.play:app-update",
+      "purl": "pkg:maven/com.google.android.play/app-update@2.1.0",
+      "scope": "required",
+      "type": "library",
+      "version": "2.1.0"
+    },
+    {
+      "group": "maven",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4303255f152c59b954919bb471d14ee5fed2df783565dea8528b08083ba7342b"
+        }
+      ],
+      "name": "com.google.android.play:core-common",
+      "purl": "pkg:maven/com.google.android.play/core-common@2.0.3",
+      "scope": "required",
+      "type": "library",
+      "version": "2.0.3"
     },
     {
       "group": "maven",

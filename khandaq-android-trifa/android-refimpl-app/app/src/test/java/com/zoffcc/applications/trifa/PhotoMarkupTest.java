@@ -138,6 +138,25 @@ public class PhotoMarkupTest
     }
 
     @Test
+    public void undo_and_text_are_said_as_buttons()
+    {
+        // Accessibility A-34 (23.12.2026): Cancel and Done are image buttons, which TalkBack says as buttons; Undo and
+        // Text are words in text views, said as buttons through AirUi.markAsButton, once found.
+        final Document layout = xml(RES + "layout/activity_photo_markup.xml");
+        assertEquals("ImageButton", byId(layout, "@+id/photo_markup_cancel").getTagName());
+        assertEquals("ImageButton", byId(layout, "@+id/photo_markup_done").getTagName());
+        assertEquals("TextView", byId(layout, "@+id/photo_markup_undo").getTagName());
+        assertEquals("TextView", byId(layout, "@+id/photo_markup_text").getTagName());
+        final String create = method(read(JAVA + "PhotoMarkupActivity.java"), "protected void onCreate(")
+                .replaceAll("//[^\n]*", "").replaceAll("\\s+", "");
+        assertTrue("Undo and Text marked as buttons once found: " + create,
+                   create.contains("undo=findViewById(R.id.photo_markup_undo);"
+                                   + "done=findViewById(R.id.photo_markup_done);"
+                                   + "text=findViewById(R.id.photo_markup_text);"
+                                   + "AirUi.markAsButton(undo);AirUi.markAsButton(text);"));
+    }
+
+    @Test
     public void the_words_are_in_every_language_the_app_ships()
     {
         for (final String locale : LOCALES)

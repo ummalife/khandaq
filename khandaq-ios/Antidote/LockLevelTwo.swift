@@ -153,6 +153,10 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
     private var waitTimer: Timer?
     /// KHANDAQ (task 18, I11; DESIGN-spaces.md 11): Forgot PIN at the start, as at the lock of the open profile.
     private(set) lazy var forgotFlow: LockForgotFlow = makeForgotFlow()
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): where the app leaving the screen is heard while Forgot PIN sets
+    /// the new PIN or shows its key (watchLeaves); a test gives one of its own.
+    var center: NotificationCenter = .default
+    private var leaveWatch: NSObjectProtocol?
 
     init(window: UIWindow, session: LockSession, onOpened: @escaping (URL?) -> Void) {
         self.window = window
@@ -163,6 +167,9 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
 
     deinit {
         waitTimer?.invalidate()
+        if let watch = leaveWatch {
+            center.removeObserver(watch)
+        }
     }
 
     func startWithOptions(_ options: CoordinatorOptions?) {
@@ -248,6 +255,7 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         flow.willSetNewPin = { [weak self] in
             self?.waitTimer?.invalidate()
             self?.waitTimer = nil
+            self?.watchLeaves()
         }
         flow.finished = { [weak self] opened in
             self?.forgotFinished(opened)
@@ -269,8 +277,44 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         onErased()
     }
 
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): from the new PIN after Forgot PIN to its key seen, the app leaving
+     the screen is heard here. Nothing of the profile is open at this start, nor its interval, so any leave counts as
+     one past it (leftDuringForgot).
+     */
+    private func watchLeaves() {
+        guard leaveWatch == nil else {
+            return
+        }
+        leaveWatch = center.addObserver(forName: .UIApplicationDidEnterBackground, object: nil, queue: .main) {
+            [weak self] _ in
+            self?.leftDuringForgot()
+        }
+    }
+
+    private func stopWatchingLeaves() {
+        if let watch = leaveWatch {
+            center.removeObserver(watch)
+        }
+        leaveWatch = nil
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the app left while Forgot PIN set the new PIN or showed its key:
+     what the way back opened goes, with the password held and the new PIN typed so far, and the start asks the PIN
+     again. A key written already stays kept unseen, and comes again after the PIN of its slot (answered).
+     */
+    private func leftDuringForgot() {
+        stopWatchingLeaves()
+        LockLevelTwo.drop()
+        forgotFlow.abandon()
+        window.rootViewController?.dismiss(animated: false)
+        startWithOptions(nil)
+    }
+
     /// The new PIN set after Forgot PIN: a recovery key's slot opens key.bin now; the password is held already.
     private func forgotFinished(_ opened: LockVault.Slot?) {
+        stopWatchingLeaves()
         guard let opened = opened else {
             open()
             return
@@ -352,6 +396,19 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
             return
         }
         controller.inputEnabled = true
+        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the PIN of the slot whose new key was left unseen: the same
+        // key again, heard leaving as before, then the start goes on as this PIN says.
+        if result.right, let opened = result.opened, forgotFlow.keptKey?.slot == opened.index {
+            watchLeaves()
+            forgotFlow.showKept(over: controller) { [weak self, weak controller] in
+                guard let self = self, let controller = controller else {
+                    return
+                }
+                self.stopWatchingLeaves()
+                self.answered(result, secret: secret, controller: controller)
+            }
+            return
+        }
         if result.right, let opened = result.opened, opened.index == 1, LockSession.spacesOn, let secret = secret {
             openSecond(opened, secret: secret)
             return

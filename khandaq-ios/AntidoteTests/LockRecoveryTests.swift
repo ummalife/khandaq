@@ -297,6 +297,325 @@ final class LockRecoveryTests: XCTestCase {
         XCTAssertFalse(lock.attempt("246813").right, "the PIN before still opened")
     }
 
+    // MARK: A leave during Forgot PIN at the start (DESIGN-spaces.md 11)
+
+    /// A start at level 2 over `lock` that hears the app leave on a center of its own; `opened` counts its way on.
+    private func levelTwoStart(_ lock: LockSession, opened: @escaping () -> Void)
+        -> (start: LevelTwoStartCoordinator, window: UIWindow, center: NotificationCenter) {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        let start = LevelTwoStartCoordinator(window: window, session: lock) { _ in
+            opened()
+        }
+        let center = NotificationCenter()
+        start.center = center
+        addTeardownBlock {
+            LockLevelTwo.drop()
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        start.startWithOptions(nil)
+        return (start, window, center)
+    }
+
+    /// Forgot PIN at the start with `key`, then `pin` as the new PIN, typed once; the page that asks it again.
+    private func newPinAfterKey(_ key: Data, _ pin: String, start: LevelTwoStartCoordinator,
+                                window: UIWindow) throws -> EnterPinController {
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.useRecoveryKey(LockVault.recoveryText(key), over: pad)
+        waitUntil("the new PIN asked") { window.rootViewController !== pad }
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.enterPinController(first, successWithPin: pin)
+        let again = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(again === first, "the new PIN was not asked twice")
+        return again
+    }
+
+    /// The start's own page, asked again after a leave: a new one, with Forgot PIN under it.
+    private func startsAgain(_ window: UIWindow, after pages: [UIViewController]) throws -> EnterPinController {
+        let page = try XCTUnwrap(window.rootViewController as? EnterPinController, "no PIN asked after the leave")
+        XCTAssertFalse(pages.contains { $0 === page }, "a page from before the leave stayed")
+        XCTAssertNotNil(page.onForgot, "the start's page has Forgot PIN under it")
+        return page
+    }
+
+    /// A PIN typed at the start's page, and its answer.
+    private func enter(_ pin: String, at page: EnterPinController, of start: LevelTwoStartCoordinator) {
+        start.enterPinController(page, entered: pin)
+        XCTAssertFalse(page.inputEnabled)
+        waitUntil("answered") { page.inputEnabled }
+    }
+
+    /// Without a leave, Forgot PIN at the start goes on as before: the new PIN, its key seen, the profile open. A leave
+    /// once it opened is no longer Forgot PIN's.
+    func testAtTheStartWithoutALeaveForgotPinGoesOnAsBefore() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown = 0
+        start.forgotFlow.showKey = { _, _, done in
+            shown += 1
+            done()
+        }
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(shown, 1)
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+        let after = window.rootViewController
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile", "a leave after the start went on was Forgot's")
+        XCTAssertTrue(window.rootViewController === after, "a leave after the start went on asked the PIN")
+        XCTAssertEqual(opened, 1)
+    }
+
+    /// A leave after the recovery key, before the new PIN is written: what the key opened goes, with the new PIN typed
+    /// so far, and the start asks the PIN again. The lock, its PIN and its key stay as they were. A leave before
+    /// Forgot PIN, nothing of the profile open, changes nothing.
+    func testAtTheStartALeaveBeforeTheNewPinIsWrittenAsksThePinAgain() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown = 0
+        start.forgotFlow.showKey = { _, _, done in
+            shown += 1
+            done()
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        XCTAssertTrue(window.rootViewController === pad, "a leave before Forgot PIN changed the start")
+
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        let back = try startsAgain(window, after: [pad, again])
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        XCTAssertTrue(window.rootViewController === back, "the new PIN typed before the leave went on")
+        XCTAssertNil(start.forgotFlow.keptKey)
+
+        enter("864213", at: back, of: start)
+        XCTAssertEqual(opened, 0, "the new PIN typed before the leave was written")
+        XCTAssertEqual(shown, 0)
+        XCTAssertNotNil(lock.recover(LockVault.recoveryText(key)), "the key before was replaced")
+        enter("246813", at: back, of: start)
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(opened, 1)
+        XCTAssertEqual(shown, 0)
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+    }
+
+    /// A leave after the profile's password, before the new PIN: the password held goes, and the start asks the PIN
+    /// again; the PIN before still opens.
+    func testAtTheStartALeaveAfterThePasswordLetsItGo() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        // As the profile's save says (testAtTheStartThePasswordIsCheckedAgainstTheSave).
+        start.forgotFlow.passwordCheck = {
+            return { $0 == "pw-of-the-profile" }
+        }
+        start.forgotFlow.useProfilePassword("pw-of-the-profile", over: pad)
+        waitUntil("the new PIN asked") { window.rootViewController !== pad }
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        XCTAssertNil(LockLevelTwo.heldPassword, "the password held stayed after the leave")
+        let back = try startsAgain(window, after: [pad, first])
+        start.forgotFlow.enterPinController(first, successWithPin: "864213")
+        XCTAssertTrue(window.rootViewController === back, "the new PIN's page from before the leave went on")
+        enter("246813", at: back, of: start)
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+    }
+
+    /// A leave on the new key's page: the page goes and the key stays kept. The start asks the PIN, the new one now: a
+    /// wrong one shows nothing, the right one the same key again, and the profile opens once it is seen. A leave on the
+    /// key shown again keeps it again; a leave once the profile opened is no longer Forgot PIN's.
+    func testAtTheStartALeaveOnTheKeysPageKeepsItForThePin() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        var seen: [() -> Void] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            seen.append(done)
+        }
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("the new key's page") { shown.count == 1 }
+        let newKey = shown[0]
+        XCTAssertNotEqual(newKey, key)
+
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        let back = try startsAgain(window, after: [again])
+        XCTAssertEqual(start.forgotFlow.keptKey?.key, newKey)
+        seen[0]()
+        XCTAssertEqual(opened, 0, "the key's page left behind opened the profile")
+        enter("246813", at: back, of: start)
+        XCTAssertEqual(shown.count, 1, "the PIN before showed the key")
+        enter("864213", at: back, of: start)
+        XCTAssertEqual(shown.count, 2, "the new PIN did not show the key again")
+        XCTAssertEqual(shown[1], newKey)
+        XCTAssertEqual(opened, 0, "the profile opened before the key was seen")
+
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        let backAgain = try startsAgain(window, after: [again, back])
+        seen[1]()
+        XCTAssertEqual(opened, 0, "the key shown again and left behind opened the profile")
+        enter("864213", at: backAgain, of: start)
+        XCTAssertEqual(shown.count, 3)
+        XCTAssertEqual(shown[2], newKey)
+        seen[2]()
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(opened, 1)
+        XCTAssertNil(start.forgotFlow.keptKey)
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile", "a leave after the start went on was Forgot's")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opened")
+        XCTAssertNotNil(lock.recover(LockVault.recoveryText(newKey)))
+    }
+
+    /// A leave while the new PIN is written: the write ends without a page, its key kept unseen; the start asks the
+    /// PIN, and the new one shows the key before the profile opens.
+    func testAtTheStartALeaveWhileTheNewPinIsWrittenKeepsItsKey() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            done()
+        }
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        // The write runs off the main thread; its answer comes after this leave.
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        let back = try startsAgain(window, after: [again])
+        waitUntil("the key written and kept") { start.forgotFlow.keptKey != nil }
+        XCTAssertTrue(window.rootViewController === back, "the write's end took the place of the start's page")
+        XCTAssertTrue(shown.isEmpty, "the key was shown without the PIN")
+        XCTAssertEqual(start.forgotFlow.keptKey?.slot, 0)
+        XCTAssertEqual(opened, 0)
+
+        enter("864213", at: back, of: start)
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(shown.count, 1, "the key kept was not shown after the PIN")
+        let written = try XCTUnwrap(shown.first)
+        XCTAssertNotEqual(written, key)
+        XCTAssertNotNil(lock.recover(LockVault.recoveryText(written)))
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+    }
+
+    /// A key kept over a leave is no longer shown once a newer key of its space was written: Forgot PIN again from the
+    /// start's page, with the key kept, writes another, and the PIN shows nothing of the one before.
+    func testAtTheStartAKeyKeptGoesOnceANewerOneIsWritten() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        var seen: [() -> Void] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            seen.append(done)
+        }
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("the new key's page") { shown.count == 1 }
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        _ = try startsAgain(window, after: [again])
+        let kept = shown[0]
+        XCTAssertEqual(start.forgotFlow.keptKey?.key, kept)
+
+        let againAfter = try newPinAfterKey(kept, "753951", start: start, window: window)
+        start.forgotFlow.enterPinController(againAfter, successWithPin: "753951")
+        waitUntil("the newer key's page") { shown.count == 2 }
+        XCTAssertNotEqual(shown[1], kept)
+        XCTAssertNil(start.forgotFlow.keptKey, "the key kept before stayed after a newer one was written")
+        // key.bin gone: the way on fails, and the start asks the PIN again.
+        let lockFolder = folder.appendingPathComponent("support/lock")
+        try FileManager.default.removeItem(at: lockFolder.appendingPathComponent("key.bin"))
+        seen[1]()
+        waitUntil("asked again") {
+            (window.rootViewController as? EnterPinController)?.descriptionText
+                == String(localized: "air_lock_open_failed")
+        }
+        let failed = try startsAgain(window, after: [againAfter])
+        enter("753951", at: failed, of: start)
+        XCTAssertEqual(shown.count, 2, "the key kept before showed after a newer one")
+        XCTAssertEqual(opened, 0)
+    }
+
+    /// The key kept shows only after the PIN of its own space: the second space's PIN at the start shows nothing of the
+    /// main space's key.
+    func testAtTheStartTheKeyKeptShowsOnlyAfterThePinOfItsSpace() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        XCTAssertNotNil(lock.makeSecond("135792"), "no second space")
+        var opened = 0
+        let (start, window, center) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        var seen: [() -> Void] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            seen.append(done)
+        }
+        let again = try newPinAfterKey(key, "864213", start: start, window: window)
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("the new key's page") { shown.count == 1 }
+        center.post(name: .UIApplicationDidEnterBackground, object: nil)
+        let back = try startsAgain(window, after: [again])
+
+        enter("135792", at: back, of: start)
+        XCTAssertEqual(shown.count, 1, "the second space's PIN showed the main space's key")
+        XCTAssertEqual(start.forgotFlow.keptKey?.slot, 0)
+        enter("864213", at: back, of: start)
+        XCTAssertEqual(shown.count, 2)
+        XCTAssertEqual(shown[1], shown[0])
+        seen[1]()
+        waitUntil("opened") { opened > 0 }
+        XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+    }
+
     /// At the start the password is checked against the profile's save, as nothing of the profile is open: the right
     /// one is taken; a wrong one, an empty one and a save without a password are not.
     func testAtTheStartThePasswordIsCheckedAgainstTheSave() throws {

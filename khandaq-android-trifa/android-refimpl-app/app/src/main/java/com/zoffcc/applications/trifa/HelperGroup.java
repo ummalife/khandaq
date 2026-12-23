@@ -9978,7 +9978,15 @@ public class HelperGroup
                 }
                 try
                 {
-                    ensure_group_peer_recorded(group_id, groupNumber, existing.tox_group_peer_pubkey, null);
+                    // KHANDAQ (GRP-29, rule 5): the key of a row nobody confirmed is what the member who relayed it
+                    // put there. As for a row of the history sync (audit F-6), it goes into the members' table only
+                    // while toxcore lists it in the group: else the member who relayed it would put a member there.
+                    if (existing.TRIFA_SYNC_TYPE
+                        != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value
+                        || get_group_peernum_from_peer_pubkey(group_id, existing.tox_group_peer_pubkey) >= 0)
+                    {
+                        ensure_group_peer_recorded(group_id, groupNumber, existing.tox_group_peer_pubkey, null);
+                    }
                     final String livePeerName = tox_group_peer_get_raw_name(existing.group_identifier,
                             existing.tox_group_peer_pubkey, -1L);
                     if (!TextUtils.isEmpty(livePeerName))

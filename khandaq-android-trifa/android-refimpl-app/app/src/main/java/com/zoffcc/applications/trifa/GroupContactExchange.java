@@ -932,6 +932,10 @@ final class GroupContactExchange
      * 3): one online there now first, then one the group's records know: its list of members, our offers (pending or
      * waiting), its history (their messages and files, and our private messages to them). Null for any other key.
      * Reads toxcore and the database.
+     *
+     * <p>KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row nobody confirmed is not one of
+     * theirs here. The key it names is what the member who relayed it put there, so a key only such rows name is
+     * nobody's (case 4), and the name they came with names nobody.
      */
     @Nullable
     static AirNewContactModel.GroupMember findMember(@Nullable final String hex)
@@ -995,14 +999,18 @@ final class GroupContactExchange
                                                   waitsFor(gid, key, System.currentTimeMillis()));
     }
 
-    /** The newest message or file of the member in the group's history, received or sent privately to us. */
+    /**
+     * The newest message or file of the member in the group's history, received or sent privately to us; a row
+     * nobody confirmed is not theirs (GRP-29, rule 5).
+     */
     @Nullable
     private static GroupMessage newestMessageFrom(final String gid, final String key)
     {
         for (final String variant : new String[]{key, key.toLowerCase(Locale.ROOT)})
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().group_identifierEq(gid)
-                    .tox_group_peer_pubkeyEq(variant).orderBySent_timestampDesc().limit(1).toList();
+                    .tox_group_peer_pubkeyEq(variant).TRIFA_SYNC_TYPENotEq(UNCONFIRMED)
+                    .orderBySent_timestampDesc().limit(1).toList();
             if (rows != null && !rows.isEmpty())
             {
                 return rows.get(0);
@@ -2114,7 +2122,17 @@ final class GroupContactExchange
     /** How many of a member's newest entries in a group are read for a name. */
     private static final int HISTORY_NAME_ROWS = 50;
 
-    /** The name the newest of a member's entries in the group kept (as it arrived, cleaned here); null for none. */
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row of the group's history nobody
+     * confirmed. The author it names and the name it came with are the claim of the member who relayed it, so neither
+     * finds nor names anybody here. Every row is stored with its type, so the column is never empty.
+     */
+    private static final int UNCONFIRMED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+
+    /**
+     * The name the newest of a member's entries in the group kept (as it arrived, cleaned here); null for none. A row
+     * nobody confirmed is not theirs (GRP-29, rule 5).
+     */
     @Nullable
     private static String nameInHistory(@Nullable final String gid, @Nullable final String member)
     {
@@ -2139,6 +2157,7 @@ final class GroupContactExchange
                                                     .group_identifierEq(gid.toLowerCase(Locale.ROOT))
                                                     .tox_group_peer_pubkeyEq(variant)
                                                     .tox_group_peernameIsNotNull()
+                                                    .TRIFA_SYNC_TYPENotEq(UNCONFIRMED)
                                                     .orderByIdDesc()
                                                     .limit(HISTORY_NAME_ROWS)
                                                     .toList();

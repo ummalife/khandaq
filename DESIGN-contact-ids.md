@@ -185,11 +185,14 @@ check 0/4), and "Send request" stays off: 64 characters never go as a request. I
    - those in the group now (toxcore's peer list);
    - those it keeps on disk: its list of the group's members, our offers (pending or waiting) and
      the private messages of the group;
-   - the authors of the messages and files in the group's history.
+   - the authors of the messages and files in the group's history. A row nobody confirmed
+     (DESIGN-ngc-signed-history-sync.md §13, rule 5) is nobody's here: the key it names is what the
+     member who relayed it put there. A key that only such rows name is case 4.
 
    As §1 there: "«B» in the group «G»" with "Send a contact request", which makes the offer (below).
    While an offer to B waits, the line says instead "The request goes when «B» is back in «G»." with
-   no link. B is their name in the group, or the name kept with their newest message.
+   no link. B is their name in the group, or the name kept with their newest message that names its
+   author, else the label of their key.
 4. **Anything else**: "This is a key, not an ID: a Khandaq ID has 76 characters. Ask them for their
    ID, or use Add to contacts on them in a group." with no link.
 

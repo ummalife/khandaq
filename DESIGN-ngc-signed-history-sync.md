@@ -869,11 +869,20 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
      longer be on their device." stand for the notes by name (docs/LARGE-FILES.md sections 10 and 11.2), on its entry
      and on a tap in the gallery. "Author not confirmed" is not put in their place: the sentences would not hold in
      many languages.
+   - a key typed or pasted in New contact is not found by such a row, and is not named by it (23 Dec 2026): a member
+     who is not in the group now is found among the authors of the rows that name their author, and named by the
+     newest of those (DESIGN-contact-ids.md section 3, case 3). A key that only such rows name is nobody's (case 4),
+     and the group names it by the label of the key.
+   - the end of the download of its file puts the key it claims in the group's list of members only while toxcore
+     lists that key in the group, as the history sync does for any row (audit F-6) (23 Dec 2026). The name comes from
+     toxcore, never from the row.
 
-   Known, not done yet (23 Dec 2026): a member who is no longer in the group is still found among the authors of its
-   history, rows nobody confirmed among them, and is named by the name the newest of their rows came with
-   (DESIGN-contact-ids.md section 3, case 3; Android `GroupContactExchange`). So the name such a row came with can stand
-   for the key it claims there. A task of its own.
+   Known edge (23 Dec 2026): until then the end of such a download on Android put the key the row claimed in the
+   group's list of members, whether toxcore listed it or not. Those entries stay, and nothing migrates them: nothing
+   tells them from the members toxcore keeps from earlier sessions, which have no time of their last sighting either.
+   They carry no name: the end of a download never took the one the row came with. So such a key shows in the list
+   of members as a member who is offline, and New contact finds it, both by the label of the key ("Member #A1B2C3"),
+   never by the name a row came with.
 6. **Its caption.** A picture and the text right after it that both name nobody are a picture with its caption when:
    - they claim the same author key;
    - one member relayed both, and the client kept it for both;
@@ -901,7 +910,9 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
      - every case of each;
      - the tap opens nothing;
      - the list of chats keeps "Author not confirmed";
-     - the gallery, the notes of a file and a search name nobody (rule 5).
+     - the gallery, the notes of a file and a search name nobody (rule 5);
+     - a key only such rows name is nobody's in New contact, a member who left is found and named by the rows that
+       name their author, and the end of a file's download puts a key among the members only as rule 5 says.
 
    Each port names its tests in each of these files.
 

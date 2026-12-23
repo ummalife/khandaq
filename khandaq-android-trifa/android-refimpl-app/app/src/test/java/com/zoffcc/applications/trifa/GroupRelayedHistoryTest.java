@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
+import com.zoffcc.applications.sorm.GroupPeerDB;
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
 
@@ -79,6 +80,10 @@ import static org.junit.Assert.assertTrue;
  * <p>These run the receive path as it is (HelperGroup.handle_incoming_sync_group_message, NgcSignedHistory), its
  * database included (InMemoryOrma): toxcore is the stand-in {@link Tox}, and the members are an author whose key was
  * announced a minute ago, an author who never announced one, and two members who hand the history over.
+ *
+ * <p>KHANDAQ (23.12.2026, GRP-29 rule 5): the end of the download of a file
+ * (HelperGroup.handle_incoming_group_file_complete) and the lookup of a key typed in New contact
+ * (GroupContactExchange.findMember) run here too, on the same rows.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupRelayedHistoryTest.Tox.class})
@@ -121,6 +126,9 @@ public class GroupRelayedHistoryTest
     private static final String LEGACY_WORDS = "Five, in sha Allah";
 
     private static final long HOUR_MS = 3_600_000L;
+
+    /** The size of a file whose bytes came whole: not the one its row was stored with (see {@link #file}). */
+    private static final long WHOLE_FILE_BYTES = 245_760L;
 
     private static final int ATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
     private static final int UNATTRIBUTED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
@@ -802,6 +810,73 @@ public class GroupRelayedHistoryTest
         }
     }
 
+    // ---- GRP-29, rule 5 (23.12.2026): a member who is not in the group now (DESIGN-contact-ids.md section 3) ----
+
+    @Test
+    public void a_key_only_rows_nobody_confirmed_name_is_no_member_and_has_its_label()
+    {
+        // A member relayed a text and a file under a key this phone never saw in the group, and named it "Amina".
+        kept(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
+        file(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7");
+        // The key typed or pasted in New contact is nobody's (case 4), and the group names it by its label.
+        assertNull(found(STRANGER_KEY));
+        assertEquals(HelperFriend.member_fallback_label(STRANGER_KEY),
+                     GroupContactExchange.memberName(group, STRANGER_KEY));
+    }
+
+    @Test
+    public void a_member_who_left_is_found_by_their_own_rows_and_named_by_them_never_by_one_nobody_confirmed()
+    {
+        Tox.leave(AUTHOR);
+        Tox.leave(LEGACY);
+        // Amina's own copy of a text, and a newer row another member relayed under that key with another name.
+        kept(AUTHOR_KEY, "Amina", AUTHOR_KEY, ATTRIBUTED, (ts - 600L) * 1000L);
+        kept(AUTHOR_KEY, "Karim", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
+        // A text of Bilal's that came live.
+        final GroupMessage bilal = live(LEGACY_KEY, "Bilal", (ts - 300L) * 1000L);
+        bilal.id = db.insertIntoGroupMessage(bilal);
+
+        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
+        assertNotNull(amina);
+        assertEquals(group, amina.groupId);
+        assertEquals("Amina", amina.name);
+        assertEquals("Amina", GroupContactExchange.memberName(group, AUTHOR_KEY));
+        final AirNewContactModel.GroupMember other = found(LEGACY_KEY);
+        assertNotNull(other);
+        assertEquals("Bilal", other.name);
+    }
+
+    @Test
+    public void a_member_in_the_group_is_named_as_toxcore_names_them_whatever_a_row_nobody_confirmed_says()
+    {
+        kept(AUTHOR_KEY, "Karim", RELAY_KEY, UNATTRIBUTED, ts * 1000L);
+        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
+        assertNotNull(amina);
+        assertEquals("Amina", amina.name);
+        assertEquals("Amina", GroupContactExchange.memberName(group, AUTHOR_KEY));
+    }
+
+    @Test
+    public void a_file_nobody_confirmed_puts_its_key_in_the_list_of_members_only_while_the_group_lists_it()
+    {
+        // The bytes came whole of a file a member relayed under a key this phone never saw in the group.
+        completes(file(STRANGER_KEY, "Amina", RELAY_KEY, UNATTRIBUTED, "garden.jpg", "A7"));
+        assertNull(HelperGroup.lookup_group_peer_by_pubkey(group, STRANGER_KEY));
+        assertNull(found(STRANGER_KEY));
+        // The same of a key the group lists now puts its member there, by the name toxcore gives it (audit F-6).
+        completes(file(RELAY_TWO_KEY, "Yusuf", RELAY_KEY, UNATTRIBUTED, "lesson.pdf", "B8"));
+        final GroupPeerDB listed = HelperGroup.lookup_group_peer_by_pubkey(group, RELAY_TWO_KEY);
+        assertNotNull(listed);
+        assertEquals("Relay two", listed.peer_name);
+        // A file whose author is proved puts them there though they left the group, as before.
+        Tox.leave(AUTHOR);
+        completes(file(AUTHOR_KEY, "Amina", AUTHOR_KEY, ATTRIBUTED, "notes.txt", "C9"));
+        assertNotNull(HelperGroup.lookup_group_peer_by_pubkey(group, AUTHOR_KEY));
+        final AirNewContactModel.GroupMember amina = found(AUTHOR_KEY);
+        assertNotNull(amina);
+        assertEquals("Amina", amina.name);
+    }
+
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----
 
     @Test
@@ -1294,6 +1369,63 @@ public class GroupRelayedHistoryTest
         return m;
     }
 
+    /**
+     * A text of the history, stored as the phone keeps one, as {@link #file} is: nothing of it went through the list of
+     * the group's members.
+     */
+    private GroupMessage kept(final String authorKey, final String name, final String relayerKey, final int syncType,
+                              final long sentMs)
+    {
+        final GroupMessage m = live(authorKey, name, sentMs);
+        m.tox_group_peer_pubkey_syncer_01 = relayerKey;
+        m.TRIFA_SYNC_TYPE = syncType;
+        m.was_synced = true;
+        m.id = db.insertIntoGroupMessage(m);
+        return m;
+    }
+
+    /**
+     * The bytes of the file of the row came whole from a member that sends it (NgcGroupFileTransfer, its assembly
+     * complete), and the row took them.
+     */
+    private void completes(final GroupMessage row)
+    {
+        final NgcGroupFileTransfer.IncomingAssembly asm = new NgcGroupFileTransfer.IncomingAssembly();
+        asm.msgId = HelperGeneric.hex_to_bytes(row.msg_id_hash);
+        asm.groupId = group;
+        asm.groupNumber = Tox.group;
+        asm.peerId = RELAY;
+        asm.senderPubkey = RELAY_KEY;
+        asm.filename = row.file_name;
+        asm.displayFilename = row.file_name;
+        asm.totalSize = WHOLE_FILE_BYTES;
+        HelperGroup.handle_incoming_group_file_complete(Tox.group, RELAY, asm);
+        for (final GroupMessage stored : db.groupMessages.all())
+        {
+            if (stored.id == row.id)
+            {
+                assertEquals(WHOLE_FILE_BYTES, stored.filesize);
+                return;
+            }
+        }
+        throw new AssertionError("no row " + row.id);
+    }
+
+    /** The member of one of our groups the key is (GroupContactExchange.findMember), with Tox up as on a phone. */
+    private static AirNewContactModel.GroupMember found(final String key)
+    {
+        final boolean wasUp = TrifaToxService.is_tox_started;
+        TrifaToxService.is_tox_started = true;
+        try
+        {
+            return GroupContactExchange.findMember(key);
+        }
+        finally
+        {
+            TrifaToxService.is_tox_started = wasUp;
+        }
+    }
+
     /** The note of the entry of a member's file of which part came before it stopped (AirFileEntry.applyGroupState). */
     private static String noteOf(final Context context, final GroupMessage m)
     {
@@ -1451,6 +1583,13 @@ public class GroupRelayedHistoryTest
             NAMES.put(peer, name);
         }
 
+        /** The member left the group: toxcore lists it no more. */
+        static void leave(final long peer)
+        {
+            KEYS.remove(peer);
+            NAMES.remove(peer);
+        }
+
         /**
          * The delivery receipts sent (each goes from a thread of its own after 200 ms): once there are as many as
          * expected, and a while longer for any that should not have gone.
@@ -1550,6 +1689,13 @@ public class GroupRelayedHistoryTest
                 return null;
             }
             return peer_id == SELF ? SELF_KEY : KEYS.get(peer_id);
+        }
+
+        /** The groups we are in: this one (GroupContactExchange looks a key up in them). */
+        @Implementation
+        protected static long[] tox_group_get_grouplist()
+        {
+            return group >= 0L ? new long[]{group} : new long[0];
         }
 
         @Implementation

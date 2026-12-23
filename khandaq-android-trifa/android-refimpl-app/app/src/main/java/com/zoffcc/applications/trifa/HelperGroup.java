@@ -13967,6 +13967,16 @@ public class HelperGroup
 
     static void sync_group_message_history(final long group_number, final long peer_id)
     {
+        sync_group_message_history(group_number, peer_id, NgcHistoryCatchUp.PLAIN);
+    }
+
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rules 35 and 36): {@code long_since} is the since of a long request, in Unix seconds
+     * (NgcHistoryCatchUp.readRequest), or NgcHistoryCatchUp.PLAIN: after the 130 minutes the serve sends its long part,
+     * of the member's missed rows from then.
+     */
+    static void sync_group_message_history(final long group_number, final long peer_id, final long long_since)
+    {
         // KHANDAQ (11.12.2026, docs/DESIGN-history-new-members.md rule 38): every serve of the 130 minutes comes here,
         // the answer to 01 01 and every path that serves by itself (the group connecting or opened, a member back, a
         // reconnect, the network back, a resync after a message or a file that did not get through): only in a public
@@ -14002,7 +14012,13 @@ public class HelperGroup
         // from one peer was a remote denial of service; iOS has had the same 20s per-peer cooldown
         // since OCTNgcGroupHistSync.m was written. Keyed on the peer's stable public key, because
         // NGC peer ids churn and the attacker can cause that churn.
-        if (!NgcHistoryRequestPolicy.allowRequest(group_identifier, peer_pubkey, System.currentTimeMillis()))
+        // KHANDAQ (docs/NETWORK.md C6 rule 36): and the long part of a long request 30 minutes after the last one to
+        // the member; within the 20 s a long request gets its long part alone.
+        final long request_ms = System.currentTimeMillis();
+        final boolean serves_recent = NgcHistoryRequestPolicy.allowRequest(group_identifier, peer_pubkey, request_ms);
+        final boolean serves_long = long_since >= 0L
+                                    && NgcHistoryRequestPolicy.allowLongPart(group_identifier, peer_pubkey, request_ms);
+        if (!serves_recent && !serves_long)
         {
             HelperGeneric.logI(TAG, "sync_group_message_history:request cooldown -> dropping");
             return;
@@ -14016,9 +14032,10 @@ public class HelperGroup
                 try
                 {
                     final int history_window_seconds = TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK;
+                    final long serve_ms = System.currentTimeMillis();
                     final long sync_from_ts = history_window_seconds <= 0
                             ? 0
-                            : System.currentTimeMillis() - (history_window_seconds * 1000L);
+                            : serve_ms - (history_window_seconds * 1000L);
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:sync_from_ts:" + sync_from_ts);
 
@@ -14038,15 +14055,32 @@ public class HelperGroup
                     // KHANDAQ (0.2.56): rows this peer is known to hold are left out (NgcHistoryServeLedger).
                     // Every serve used to re-send the whole window, and the churn of one member served every
                     // member again: 200-370 packets a minute for an hour after a 64-part text in QA.
-                    final NgcHistoryServeLedger.Serve ledger_serve =
-                            NgcHistoryServeLedger.beginServe(group_identifier, peer_pubkey, System.currentTimeMillis());
+                    // KHANDAQ (docs/NETWORK.md C6 rule 36): none when the long part goes alone.
+                    final NgcHistoryServeLedger.Serve ledger_serve = !serves_recent ? null
+                            : NgcHistoryServeLedger.beginServe(group_identifier, peer_pubkey,
+                                                               System.currentTimeMillis());
+                    // KHANDAQ (docs/NETWORK.md C6 rule 36): the rows of the long part, between since and the 130
+                    // minutes, written after this device first saw the member.
+                    final GroupPeerDB asker_row = serves_long
+                            ? lookup_group_peer_by_pubkey(group_identifier, peer_pubkey) : null;
+                    final NgcHistoryCatchUp.LongPart long_part = (asker_row == null) ? NgcHistoryCatchUp.LongPart.NONE
+                            : NgcHistoryCatchUp.longPart(orma.selectFromGroupMessage()
+                                                                 .group_identifierEq(group_identifier)
+                                                                 .private_messageEq(0)
+                                                                 .tox_group_peer_pubkeyNotEq("-1")
+                                                                 .sent_timestampGt(long_since * 1000L)
+                                                                 .sent_timestampLe(sync_from_ts)
+                                                                 .toList(),
+                                                         long_since, serve_ms, asker_row.first_join_timestamp,
+                                                         peer_pubkey, NgcHistoryCatchUp.APP);
                     // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records (02 53) of
-                    // the files among these rows, each in its file's place.
-                    final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofRecent(
-                            group_identifier, peer_pubkey, rows_of_serve,
+                    // the files among these rows, each in its file's place; and of those of the long part, under one
+                    // cap with the 130 minutes, which do not go again when the long part goes alone.
+                    final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofServe(
+                            group_identifier, peer_pubkey, rows_of_serve, long_part.files,
                             packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
 
-                    while (i1.hasNext())
+                    while (serves_recent && i1.hasNext())
                     {
                         try
                         {
@@ -14154,10 +14188,47 @@ public class HelperGroup
                         }
                     }
 
+                    // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part, newest first: a text with its 02 02 right
+                    // before its 01 02 and never without it, a file as its signed record alone.
+                    int long_sent = 0;
+                    for (final GroupMessage gm : long_part.rows)
+                    {
+                        try
+                        {
+                            // Its end may have come since the part was chosen (docs/AUTO-DELETE.md section 8 rule 1).
+                            if (!AutoDeleteGroup.serves(gm))
+                            {
+                                file_records.drop(gm);
+                                continue;
+                            }
+                            if (gm.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+                            {
+                                if (file_records.has(gm))
+                                {
+                                    AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                                    file_records.send(gm);
+                                }
+                                continue;
+                            }
+                            AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                            if (NgcSignedHistory.sendSignedTextTo(group_identifier, peer_pubkey, gm)
+                                == NgcSignedHistory.SIGNED_COPY_SENT
+                                && send_ngch_syncmsg(group_identifier, peer_pubkey, gm))
+                            {
+                                long_sent++;
+                            }
+                        }
+                        catch (Exception e2)
+                        {
+                            e2.printStackTrace();
+                        }
+                    }
+
                     HelperGeneric.logI(TAG, "sync_group_message_history:serve gid="
                             + group_identifier_short(group_identifier, false) + " peer="
                             + (peer_pubkey == null ? "null" : peer_pubkey.substring(0, Math.min(8, peer_pubkey.length())))
-                            + " " + ledger_serve.summary() + " records=" + file_records.sent());
+                            + " " + (ledger_serve == null ? "long part alone" : ledger_serve.summary())
+                            + " records=" + file_records.sent() + " long=" + long_sent + "/" + long_part.rows.size());
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:END");
                 }

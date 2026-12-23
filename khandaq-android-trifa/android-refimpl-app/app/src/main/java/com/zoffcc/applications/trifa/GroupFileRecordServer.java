@@ -26,8 +26,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  *       which the serve sends whole too (01 03), gets one right before that and only a signed one;</li>
  *   <li>a new member's session (NewMemberHistoryServer): a record withholding its tail for each file of its window
  *       that it does not send whole, right before its preview, or alone in its file's place;</li>
- *   <li>the long catch-up of NETWORK.md C6, which Android does not have yet: it is to get its records through
- *       {@link #ofServe}, one cap with the 130 minutes before it, signed ones only.</li>
+ *   <li>the long catch-up of NETWORK.md C6, after the 130 minutes (NgcHistoryCatchUp.longPart): its records through
+ *       {@link #ofServe}, one cap with the 130 minutes before it, signed ones only, each alone in its file's
+ *       place.</li>
  * </ul>
  * A record is signed only when the signature its row keeps verifies over what the record says (GroupFileSignature
  * .verifiesRow): every member that knows the author's key drops a record whose signature does not verify.
@@ -274,9 +275,10 @@ final class GroupFileRecordServer
     /**
      * The one point through which a serve of the history gets its records: the 130 minutes ({@code recent}) and the
      * long catch-up of NETWORK.md C6 that follows them ({@code longCatchUp}), one cap for both (section 12 rule 4).
-     * Android has no long catch-up yet. When it comes, it gives here its rows between since and 130 minutes ago, those
-     * of files from before the asker was seen in the group left out, and calls {@link Plan#send} for each row in its
-     * place, newest first. Its records go signed or not at all, and no bytes of a file go with them, not even a 01 03.
+     * The long catch-up gives here the files of its long part (NgcHistoryCatchUp.longPart: between since and 130
+     * minutes ago, written after this device first saw the asker in the group) and calls {@link Plan#send} for each
+     * in its place, newest first. Its records go signed or not at all, and no bytes of a file go with them, not even a
+     * 01 03.
      */
     static Plan ofServe(final String groupId, final String peerKey, final List<GroupMessage> recent,
                         final List<GroupMessage> longCatchUp, final Sender sender)

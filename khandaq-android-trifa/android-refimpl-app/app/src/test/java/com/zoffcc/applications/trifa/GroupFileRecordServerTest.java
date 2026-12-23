@@ -567,17 +567,23 @@ public class GroupFileRecordServerTest
     public void it_is_wired_into_the_130_minutes_and_a_new_members_session()
     {
         final String helper = read(JAVA + "HelperGroup.java");
-        assertInOrder(bare(body(helper, "static void sync_group_message_history(")),
+        assertInOrder(bare(body(helper, "static void sync_group_message_history(final long group_number, final long "
+                                        + "peer_id, final long long_since)")),
                       "Iterator<com.zoffcc.applications.sorm.GroupMessage>i1=rows_of_serve.iterator();",
-                      "finalGroupFileRecordServer.Planfile_records=GroupFileRecordServer.ofRecent(group_identifier,"
-                      + "peer_pubkey,rows_of_serve,packet->GroupFileRecordServer.toMember(group_identifier,"
-                      + "peer_pubkey,packet));",
+                      "finalGroupFileRecordServer.Planfile_records=GroupFileRecordServer.ofServe(group_identifier,"
+                      + "peer_pubkey,rows_of_serve,long_part.files,packet->GroupFileRecordServer.toMember("
+                      + "group_identifier,peer_pubkey,packet));",
                       "if(!NgcHistoryServePolicy.isServable(gm)){continue;}if(!AutoDeleteGroup.serves(gm)){continue;}",
                       "if(NgcGroupFileTransfer.shouldUseChunkedTransfer(syncFileSize)){if(file_records.has(gm))"
                       + "{AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);file_records.send(gm);}"
                       + "continue;}",
                       "AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);file_records.send(gm);"
-                      + "send_ngch_syncfile(group_identifier,peer_pubkey,gm);");
+                      + "send_ngch_syncfile(group_identifier,peer_pubkey,gm);",
+                      // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part after it, each file as its record alone.
+                      "for(finalGroupMessagegm:long_part.rows){try{if(!AutoDeleteGroup.serves(gm)){"
+                      + "file_records.drop(gm);continue;}if(gm.TRIFA_MESSAGE_TYPE==TRIFA_MSG_FILE.value){"
+                      + "if(file_records.has(gm)){AutoDeleteGroup.beforeServe(group_identifier,peer_pubkey,gm);"
+                      + "file_records.send(gm);}continue;}");
 
         final String server = read(JAVA + "NewMemberHistoryServer.java");
         assertInOrder(bare(body(server, "private static void answer(")),

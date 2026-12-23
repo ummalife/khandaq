@@ -40,9 +40,22 @@ public class GroupPrivateMessagesTest
         assertTrue(check > rows);
         assertTrue(check < helper.indexOf("send_ngch_syncfile(group_identifier, peer_pubkey, gm)", rows));
         assertTrue(check < helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", rows));
-        // That query is the only one that serves history: one sender of synced texts and one of files.
-        assertTrue(helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)")
-                   == helper.lastIndexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)"));
+        // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part's query, after it, leaves private rows out too, and its
+        // rows go through NgcHistoryCatchUp.longPart, which asks NgcHistoryServePolicy of each (NgcHistoryCatchUpTest).
+        final int longQuery = helper.indexOf("orma.selectFromGroupMessage()", rows);
+        final int longRows = helper.indexOf(".toList()", longQuery);
+        assertTrue(longQuery > rows && longRows > longQuery);
+        assertTrue(helper.substring(longQuery, longRows).contains(".private_messageEq(0)"));
+        assertTrue(helper.indexOf("NgcHistoryCatchUp.longPart(", serve) < longQuery);
+        final String catchUp = read("NgcHistoryCatchUp.java");
+        assertTrue(catchUp.indexOf("return NgcHistoryServePolicy.isServable(gm) && AutoDeleteGroup.serves(gm);")
+                   > catchUp.indexOf("static final Rows APP = new Rows()"));
+        // Those two queries are the only ones that serve history: two senders of synced texts, the 130 minutes' and
+        // the long part's, and one of files.
+        final int firstText = helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)");
+        final int longText = helper.indexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)", firstText + 1);
+        assertTrue(longText > helper.indexOf("for (final GroupMessage gm : long_part.rows)", serve));
+        assertTrue(longText == helper.lastIndexOf("send_ngch_syncmsg(group_identifier, peer_pubkey, gm)"));
         assertTrue(helper.indexOf("send_ngch_syncfile(group_identifier, peer_pubkey, gm)")
                    == helper.lastIndexOf("send_ngch_syncfile(group_identifier, peer_pubkey, gm)"));
     }

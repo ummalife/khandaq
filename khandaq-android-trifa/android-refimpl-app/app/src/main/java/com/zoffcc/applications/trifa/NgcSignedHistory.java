@@ -144,6 +144,26 @@ final class NgcSignedHistory
         }
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 36): whether the row has a signed copy for {@link #sendSignedTextTo} to send, as
+     * the long catch-up sends no text without one: ours, which it signs as it sends it, or a member's whose author's
+     * signature this device kept. Nothing is signed here.
+     */
+    static boolean hasSignedCopy(final GroupMessage m)
+    {
+        if (m == null || m.text == null || m.private_message != 0)
+        {
+            return false;
+        }
+        if (m.direction != 1)
+        {
+            return buildKeptSignedText(m) != null;
+        }
+        final byte[] authorPub = NgcHskStore.fromHex(m.tox_group_peer_pubkey);
+        return authorPub != null && authorPub.length == NgcHistSig.PUBKEY_SIZE
+               && m.text.getBytes(StandardCharsets.UTF_8).length <= NgcHistSigParser.MAX_TEXT_BYTES;
+    }
+
     /** Four bytes, zero-filled when the id is missing or malformed — the same fallback 0x01 uses. */
     private static byte[] msgIdBytes(final String messageIdToxHex)
     {

@@ -633,6 +633,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-net-crypto-rest.py
           python3 scripts/check-net-crypto-rest.py --self-test
+      # KHANDAQ (DHT save): a start that reached only the LAN saved its loaded nodes again with the same nodes after
+      # them. Every copy of toxcore (and the Android build) must save at most MAX_SAVED_DHT_NODES nodes, each once, in
+      # the bytes dht_size counts: the save of TokTok c-toxcore 03accfd9ca and 2f1b711a9c, with the nodes packed one at
+      # a time. Each check must catch the mutant made for it.
+      - name: Every toxcore copy must save at most MAX_SAVED_DHT_NODES nodes of the DHT, each once
+        run: |
+          set -euo pipefail
+          python3 scripts/check-dht-save.py
+          python3 scripts/check-dht-save.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

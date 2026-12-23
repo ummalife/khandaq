@@ -12,9 +12,12 @@ import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.EditText;
 import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.khandaq.messenger.R;
 
@@ -280,6 +283,162 @@ public final class AirFocusKeep
             }
         }
         return false;
+    }
+
+    /**
+     * KHANDAQ (accessibility A-19, 23.12.2026; docs/SPOKEN.md section 4): the place in {@code list} of the row of
+     * {@code control}, a card answered by its own button (Accept on a request), when TalkBack's focus stands in that
+     * row, on it or on a view in it: its adapter position; NO_POSITION when the focus stands elsewhere or there is none
+     * (a finger's tap, no screen reader). A keyboard's focus is the list's own: RecyclerView gives it to the row in the
+     * place of one that goes.
+     */
+    static int spokenRow(@NonNull final RecyclerView list, @NonNull final View control)
+    {
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) list.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        if (accessibility == null || !accessibility.isEnabled())
+        {
+            return RecyclerView.NO_POSITION;
+        }
+        final View row = list.findContainingItemView(control);
+        return row != null && spokenIn(row) ? list.getChildAdapterPosition(row) : RecyclerView.NO_POSITION;
+    }
+
+    /**
+     * Once {@code list} is laid out again, before it is drawn: TalkBack's focus on the row now at {@code place}
+     * (spokenRow), where the row that held it went from, or on the first row after it that reads anything, else on the
+     * nearest before it, as RecyclerView gives a keyboard's focus; then {@code then}, so that what it says comes after
+     * the row TalkBack came to. With NO_POSITION only {@code then}, as with a list in no window; a list that leaves
+     * its window before it is drawn does neither. Nothing is announced.
+     */
+    static void giveRow(@NonNull final RecyclerView list, final int place, @NonNull final Runnable then)
+    {
+        if (!list.isAttachedToWindow())
+        {
+            then.run();
+            return;
+        }
+        OneShotPreDrawListener.add(list, () -> {
+            final View first = place == RecyclerView.NO_POSITION ? null : readAt(list, place);
+            if (first != null)
+            {
+                first.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+            }
+            then.run();
+        });
+    }
+
+    /**
+     * The element TalkBack comes to first in the row at {@code place} in {@code list}, else in the first row after it
+     * that has one, else in the nearest before it: rows laid out only. Null for none.
+     */
+    @Nullable
+    private static View readAt(@NonNull final RecyclerView list, final int place)
+    {
+        final RecyclerView.Adapter<?> adapter = list.getAdapter();
+        final int count = adapter == null ? 0 : adapter.getItemCount();
+        for (int at = place; at < count; at++)
+        {
+            final RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(at);
+            if (row == null)
+            {
+                break;
+            }
+            final View first = firstRead(row.itemView);
+            if (first != null)
+            {
+                return first;
+            }
+        }
+        for (int at = Math.min(place, count) - 1; at >= 0; at--)
+        {
+            final RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(at);
+            if (row == null)
+            {
+                return null;
+            }
+            final View first = firstRead(row.itemView);
+            if (first != null)
+            {
+                return first;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The element of {@code view} TalkBack comes to first, as it reads a row of a list: the view itself when it is a
+     * control or reads words, its own or those of the elements in it that are no controls (a card's title, time and
+     * text, read as one); else the first such element in it. Shown and of importance to accessibility; null for none.
+     */
+    @Nullable
+    private static View firstRead(@NonNull final View view)
+    {
+        if (view.getVisibility() != View.VISIBLE)
+        {
+            return null;
+        }
+        if (view.isImportantForAccessibility() && (control(view) || reads(view)))
+        {
+            return view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final View found = firstRead(group.getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether {@code view} is a control: a tap, a long press or a keyboard acts on it. */
+    private static boolean control(@NonNull final View view)
+    {
+        return view.isClickable() || view.isLongClickable() || view.isFocusable();
+    }
+
+    /** Whether {@code view} reads words: its own, a description or a text shown, or those of an element in it. */
+    private static boolean reads(@NonNull final View view)
+    {
+        if (view.getVisibility() != View.VISIBLE)
+        {
+            return false;
+        }
+        if (view.isImportantForAccessibility() && hasWords(view))
+        {
+            return true;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final View child = group.getChildAt(i);
+                // A control's words are its own: TalkBack reads them as it comes to it.
+                if (!control(child) && reads(child))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether {@code view} has words of its own: a description, or a text it shows. */
+    private static boolean hasWords(@NonNull final View view)
+    {
+        final CharSequence description = view.getContentDescription();
+        if (description != null && description.length() > 0)
+        {
+            return true;
+        }
+        return view instanceof TextView && ((TextView) view).getText().length() > 0;
     }
 
     /**

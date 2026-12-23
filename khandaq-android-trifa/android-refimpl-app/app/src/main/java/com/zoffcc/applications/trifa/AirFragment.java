@@ -176,6 +176,9 @@ public class AirFragment extends Fragment
     private TextView choiceCount;
     /** Cards declined while their toast still offers Undo: hidden, not yet removed (E12). */
     private final Set<String> declining = new HashSet<>();
+    /** KHANDAQ (accessibility A-19): a card answered by Accept, until the list shows it gone; null for none. */
+    @Nullable
+    private Accepted accepted = null;
 
     private final Runnable tick = new Runnable()
     {
@@ -357,6 +360,8 @@ public class AirFragment extends Fragment
         {
             clipboard.removePrimaryClipChangedListener(clipChanged);
         }
+        // A card accepted just before the screen was left says nothing when it comes back (A-19).
+        accepted = null;
     }
 
     @Override
@@ -1602,6 +1607,7 @@ public class AirFragment extends Fragment
                 revealed = true;
                 revealOnFirstDraw();
             }
+            sayAccepted(snapshot.rows);
         });
         // While "New contact with this ID", the group row or the member row stands over the list, "nothing found"
         // says nothing new; under the member row its "check that it is complete: 76 characters" would be wrong.
@@ -2106,19 +2112,72 @@ public class AirFragment extends Fragment
     }
 
     @Override
-    public void onAccept(final AirModel.Request request)
+    public void onAccept(final View control, final AirModel.Request request)
     {
         if (request.kind == AirModel.Request.Kind.GROUP_INVITE)
         {
             joinInvite(request);
             return;
         }
+        // KHANDAQ (accessibility A-19): TalkBack's focus in the card, where it stands, before the card goes.
+        final int place = list != null ? AirFocusKeep.spokenRow(list, control) : RecyclerView.NO_POSITION;
         if (request.kind == AirModel.Request.Kind.GROUP_CONTACT)
         {
-            acceptGroupContact(request);
+            acceptGroupContact(request, place);
             return;
         }
         acceptContactRequest(request.publicKey);
+        accepted = new Accepted(request, place, true);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-19): a card answered by Accept, which goes with a next drawing of the list: its row, the
+     * place in the list TalkBack's focus stood on in it (AirFocusKeep.spokenRow), and whether "Request accepted" is
+     * said, not after words the card said as it was accepted.
+     */
+    private static final class Accepted
+    {
+        final String row;
+        final int place;
+        final boolean says;
+
+        Accepted(final AirModel.Request request, final int place, final boolean says)
+        {
+            this.row = AirModel.Item.of(request).id();
+            this.place = place;
+            this.says = says;
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-19, 23.12.2026; docs/SPOKEN.md sections 4 and 5): a card answered by Accept, once the
+     * list shows it gone: TalkBack's focus, where it stood in the card, on the row in its place, then "Request
+     * accepted" as a toast, which a screen reader says after that row. The card went with nothing said before, and
+     * TalkBack's focus went with it.
+     */
+    private void sayAccepted(final List<AirModel.Row> rows)
+    {
+        final Accepted answer = accepted;
+        final RecyclerView target = list;
+        final View root = getView();
+        if (answer == null || target == null || root == null)
+        {
+            return;
+        }
+        for (final AirModel.Row shown : rows)
+        {
+            if (answer.row.equals(shown.id()))
+            {
+                return;
+            }
+        }
+        accepted = null;
+        AirFocusKeep.giveRow(target, answer.place, () -> {
+            if (answer.says && root.isAttachedToWindow())
+            {
+                AirToast.show(root, root.getContext().getString(R.string.air_nc_accepted_title));
+            }
+        });
     }
 
     /** Accept on a contact request: here and on the card of a link from that person (LinkCardActivity). */
@@ -2136,7 +2195,7 @@ public class AirFragment extends Fragment
      * in the offer, marked with its nonce, so the member adds us without asking again
      * (GroupContactExchange). What stops it is said as a toast; the card stays then.
      */
-    private void acceptGroupContact(final AirModel.Request request)
+    private void acceptGroupContact(final AirModel.Request request, final int place)
     {
         final Context context = getContext();
         final AirRequestStore.Pending pending = AirRequestStore.find(request.publicKey);
@@ -2144,11 +2203,17 @@ public class AirFragment extends Fragment
         {
             return;
         }
-        final boolean asked = GroupContactExchange.accept(context, pending, (text, failed) -> sayOnCard(text));
+        final boolean[] said = {false};
+        final boolean asked = GroupContactExchange.accept(context, pending, (text, failed) -> {
+            said[0] = true;
+            return sayOnCard(text);
+        });
         if (asked)
         {
             AirRequestStore.remove(request.publicKey);
             AirRepository.requestRefresh();
+            // Accepted with words said (one already a contact): those words are the answer.
+            accepted = new Accepted(request, place, !said[0]);
         }
     }
 

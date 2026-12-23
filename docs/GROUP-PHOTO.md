@@ -191,9 +191,12 @@ Java `byte` reads them as the same positive number.
 
 34. **The tile of a group** shows its photo, centre-cropped to the tile's shape, wherever the client draws that tile:
     the chat list row, the header of the chat, the dossier of the group (its head), the in-app banner, the forward
-    picker, the rows of search and of the command line, the preview of a long press (iOS), and the old iPad list
-    (iOS `ChatListTableManager`). Without a photo, or for a group this device holds no JPEG for, the initials as today.
-    Khandaq Community: its logo, always.
+    picker, the rows of search and of the command line, the preview of a long press (iOS), the old iPad list
+    (iOS `ChatListTableManager`), and the group's face in its call (on the sender's tile while nobody sends, and at
+    the call's end where the client shows one). Without a photo, or for a group this device holds no JPEG for, the
+    initials as today. Khandaq Community: its logo, always.
+    A photo set, changed or removed while a tile of the group is on the screen shows on it at once: the header of the
+    open chat, and the group's face while its call goes on, wait for no new opening and no new start (Q7).
 35. **The dossier:** a founder or moderator sees **Set photo** (no photo) or **Change photo** and **Remove photo**
     (rule 1); everyone may open the photo whole in the app's viewer by a tap on it. The screens are those of the
     redesign (design/v2); this contract gives them what to show and when.
@@ -213,7 +216,8 @@ Java `byte` reads them as the same positive number.
     up (no bit 0, or bit 0 on a state older than one held) adds nothing; a state of our own change adds the line on
     the setter's device too, with our own name. The two strings are new in every client and every language the client
     offers (docs/APP-LANGUAGES.md section 3).
-38. **Accessibility:** the tile keeps the group's name as its description; the viewer says "Photo of «G»".
+38. **Accessibility:** the tile keeps the group's name as its description; the photo at the head of the dossier, which
+    opens the viewer, says "Group photo" (Q6).
 39. **Not shown:** an invitation, a request to join, a link or a QR code of a group shows no photo (whoever holds them
     is no member yet); a member's own tile is theirs, not the group's.
 
@@ -246,8 +250,8 @@ Java `byte` reads them as the same positive number.
 
 43. The owner's rule of 15.12.2026 is "phones first": Android and iOS get this contract first. The desktop gets, in this
     wave, **only** what rule 41 says it does already: it drops the three packets without a word, a log line or a
-    crash. A desktop test feeds each packet of the vectors to both of its paths and checks that nothing changes
-    (section 12).
+    crash. A desktop test (`test_coregroupphoto`) feeds each packet of the vectors to both of its paths and checks that
+    nothing changes (section 12).
 44. **Why not show the photo on the desktop now:** it is not cheap. Showing alone needs the reading of rules 14, 17 and
     23, the asks and their waits (rule 21), the answers (rule 22, as any member asked must answer), the store of
     rule 29 with the encryption of the photos of contacts, and drawing: `AirTile::paintFace` draws no photo for a
@@ -303,8 +307,8 @@ docs/PARITY.md gets the row with the first client commit:
 ## 13. Decisions (16.12.2026)
 
 Decided by the coordinator on 16.12.2026, each as proposed; on 17.12.2026, that Android keeps the state in a table of
-its own (rule 29). Q1, Q2 and Q4 are the protocol: a change of them after the clients ship is a new version of the
-wire.
+its own (rule 29); on 22.12.2026, Q6 and Q7. Q1, Q2 and Q4 are the protocol: a change of them after the clients ship
+is a new version of the wire.
 
 | | Question | Decided | Other way |
 |---|---|---|---|
@@ -313,6 +317,8 @@ wire.
 | Q3 | A line in the log at a change | yes, local (rule 37), with its two strings in every language of the app | none: the photo changes without a word, as the founder's other settings |
 | Q4 | A member who joins while no founder or moderator is online | initials until one comes online (section 11) | members relay the state: anyone could show any picture to newcomers |
 | Q5 | The backup | not in it (rule 31) | a section of the backup (PROFILE-BACKUP.md), so a lone founder restored keeps serving it |
+| Q6 | What the photo at the head of the dossier says | "Group photo", as both phones said it (rule 38) | "Photo of «G»", the words this contract had first |
+| Q7 | A photo changed during the group's call | its face shows the new one at once, as the header does (rule 34) | the photo of the call's start until the call starts again |
 
 ## 14. Where it goes
 

@@ -971,7 +971,7 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
         self.window = window
         host.view.addSubview(panel)
         panel.frame = host.view.bounds
-        panel.setFaces(group: .group(initials: AirInitials.from("Trip to Elbrus"), tone: 2),
+        panel.setFaces(group: .group(initials: AirInitials.from("Trip to Elbrus"), tone: 2), photo: nil,
                        own: .me(initials: AirInitials.from("Amina Karimova")))
         panel.setVisible(true)
         panel.updateRemoteFrame(nil)

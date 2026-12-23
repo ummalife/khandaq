@@ -14,7 +14,8 @@ import XCTest
  the initials; the dossier offers the rows of the photo to whom objcTox lets change it, off with why while the group is
  not connected, none to a member or in a group left; a square set or a removal shows on the head at once, a refusal is
  said under the rows, and the head opens the photo whole; a picked picture is read upright and not decoded whole; the
- list, the preview of a long press and the header of the chat show the photo.
+ list, the preview of a long press and the header of the chat show the photo, and so does the group's face in its call,
+ which follows a change during the call; every place of a group's tile shows the photo.
  */
 final class GroupPhotoScreensTests: XCTestCase {
     private var windows: [UIWindow] = []
@@ -420,6 +421,106 @@ final class GroupPhotoScreensTests: XCTestCase {
         screen.endAppearanceTransition()
     }
 
+    // MARK: - The group's face in its call (rule 34)
+
+    /// As Android's (bind_ngc_faces, AirGroupPanel.show): the group's face on the sender's tile shows the photo as the
+    /// video starts, and follows a photo changed or removed while the call goes on (main, 22.12.2026).
+    func testTheGroupsFaceInItsCallShowsThePhotoAndFollowsItsChanges() throws {
+        let (chat, groups, realm) = try group(role: .user)
+        let jpeg = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
+        hold(jpeg, in: chat, realm: realm)
+        let picture = try XCTUnwrap(AirGroupPhoto.image(of: chat))
+        let screen = try chatScreen(chat, groups, realm)
+        let face = try XCTUnwrap(view(in: screen.ngcVideoOverlay, "air.group.video.face.group") as? AirTileView)
+
+        // As the video starts.
+        screen.bindNgcVideoFaces()
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: face) === picture, "the face shows no photo")
+
+        // Changed during the call: the new photo, as on the header.
+        let other = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture(width: 400, height: 600))
+        hold(other, in: chat, realm: realm, setAt: 1_765_000_060)
+        spin()
+        let changed = try XCTUnwrap(AirGroupPhoto.image(of: chat))
+        XCTAssertFalse(changed === picture)
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: face) === changed, "the face kept the photo before")
+
+        // Removed during the call: the initials.
+        hold(nil, in: chat, realm: realm, setAt: 1_765_000_120)
+        spin()
+        XCTAssertNil(GroupPhotoScreensTests.shownPhoto(in: face), "the face kept a photo removed")
+        XCTAssertEqual(GroupPhotoScreensTests.initials(in: face), AirInitials.from("Book club"))
+        screen.beginAppearanceTransition(false, animated: false)
+        screen.endAppearanceTransition()
+    }
+
+    // MARK: - Every place of a group's tile (rule 34)
+
+    /// As Android's GroupTilesShowTheirPhotoTest: every file of the app that draws a tile as a group's, by naming the
+    /// group's style (`.group(initials:`) or what gives it for a group's chat or row (`tileStyle(for`), is one of the
+    /// places below, each with what in it shows the photo. A new place fails here until it shows the photo too and is
+    /// added: the group's face in its call drew none.
+    func testEveryPlaceThatDrawsTheTileOfAGroupShowsItsPhoto() throws {
+        // One statement a place: the type checker of Swift takes a long literal of joined strings slowly.
+        var places: [String: [String]] = [:]
+        // The head of the dossier, empty until the dossier shows the group on it.
+        places["AirGroupPhoto.swift"] = ["show(style: .group(initials: \"\", tone: 0), photo: nil)",
+                                         "func show(style: AirTileView.Style, photo: UIImage?) { "
+                                             + "tile.configure(style: style, photo: photo)"]
+        places["AirGroupDossier.swift"] = ["let picture = AirGroupPhoto.image(of: chat) "
+                                               + "let style = ChatListContent.tileStyle(for: chat, title: groupName) "
+                                               + "headTile.show(style: style, photo: picture)"]
+        // The rows of the list and of its search: a chat found, a message found.
+        places["AirListDataSource.swift"] = ["avatarData: KhandaqCommunity.isCommunity(chat) ? nil : chat.groupPhotoData,",
+                                             "(cell as? AirRowCell)?.configure(with: entry, "
+                                                 + "photo: photo(for: entry.id, data: entry.avatarData))",
+                                             "let tile = tileStyle(forChatId: hit.chatId, title: hit.title) "
+                                                 + "cell.configure(with: hit, query: query, tile: tile.style, photo: tile.photo)",
+                                             "return (style, AirGroupPhoto.image(of: chat))"]
+        places["AirRowCell.swift"] = ["tile.configure(style: AirRowCell.tileStyle(for: entry), photo: photo)",
+                                      "func configure(with hit: AirMessageHit, query: String, tile style: AirTileView.Style, "
+                                          + "photo: UIImage?) { tile.configure(style: style, photo: photo)"]
+        // The header of the chat, which follows a change, and so does the group's face in its call.
+        places["ChatGroupController+Air.swift"] = ["groupTitleView.configure(name: name, "
+                                                       + "style: KhandaqCommunity.isCommunity(chat) ? .community "
+                                                       + ": .group(initials: AirInitials.from(name), "
+                                                       + "tone: AirTone.index(for: chat.uniqueIdentifier)), "
+                                                       + "photo: AirGroupPhoto.image(of: chat))",
+                                                   "groupPhotoWatch.watch(chat) { [weak self] in guard let self = self, "
+                                                       + "self.mayHear() else { return } "
+                                                       + "self.refreshGroupAir(animated: false) self.bindNgcVideoFaces() }"]
+        // The group's face in its call, as the video starts.
+        places["ChatGroupController.swift"] = ["ngcVideoOverlay.setFaces(group: group, photo: AirGroupPhoto.image(of: chat),",
+                                               "self.bindNgcVideoFaces() self.ngcVideoOverlay.setVisible(true)"]
+        // The preview of a long press.
+        places["ChatListContent.swift"] = ["photo = AirGroupPhoto.image(of: chat)",
+                                           "tile: tileStyle(for: chat, title: title), photo: photo,"]
+        // The picker of a forward, and of a share from another app.
+        places["ForwardPicker.swift"] = ["tile: (style, AirGroupPhoto.image(of: chat))"]
+        // The choice of a group.
+        places["GroupSelectController.swift"] = ["row.show(group: group.title, topic: group.topic, tile: group.tile, "
+                                                     + "photo: AirGroupPhoto.image(of: group.chat))"]
+        // The in-app band of a message of the group.
+        places["NotificationCoordinator.swift"] = ["icon = AirGroupPhoto.image(of: chat)"]
+        let code = try GroupPhotoScreensTests.appCode()
+        let drawers = code.filter { $0.value.contains(".group(initials:") || $0.value.contains("tileStyle(for") }.keys
+        XCTAssertEqual(drawers.sorted(), places.keys.sorted(), "the places that draw a group's tile")
+        for (place, shows) in places {
+            for words in shows {
+                XCTAssertTrue(code[place]?.contains(GroupPhotoScreensTests.bare(words)) == true, "\(place): \(words)")
+            }
+        }
+        // What draws the tile it is given with the photo it is given: the faces of the call, the preview of a long
+        // press and the in-app band; and the old iPad list, which draws no AirTileView.
+        let given = ["GroupNgcVideoOverlayView.swift": "theirFace.configure(style: group, photo: photo)",
+                     "ChatPreviewController.swift": "tileView.configure(style: tile, photo: photo)",
+                     "NotificationWindow.swift": "tileView.configure(style: tile, photo: photo)",
+                     "ChatListTableManager.swift": "model.avatar = AirGroupPhoto.image(of: chat) ??"]
+        for (place, words) in given {
+            XCTAssertTrue(code[place]?.contains(GroupPhotoScreensTests.bare(words)) == true, "\(place): \(words)")
+        }
+    }
+
     // MARK: - Helpers
 
     /// A picture of the test's own: a sky, a sun in its middle and a ground, wider than high unless said.
@@ -533,6 +634,46 @@ final class GroupPhotoScreensTests: XCTestCase {
         CGImageDestinationAddImage(destination, picture, [kCGImagePropertyOrientation: orientation] as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         return url
+    }
+
+    /// The chat of the group on the screen, as the list opens it.
+    private func chatScreen(_ chat: OCTChat, _ groups: OCTSubmanagerGroupsMock,
+                            _ realm: RLMRealm) throws -> ChatGroupController {
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietChat()
+        kept.append(contentsOf: [objects, chats, friends, user, delegate] as [AnyObject])
+        let screen = ChatGroupController(theme: try theme(), chat: chat, submanagerGroups: groups,
+                                         submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                         submanagerUser: user, delegate: delegate)
+        host(UINavigationController(rootViewController: screen))
+        screen.beginAppearanceTransition(true, animated: false)
+        screen.endAppearanceTransition()
+        return screen
+    }
+
+    /// The code of the app's Swift files, by file name, without comments and white space.
+    static func appCode() throws -> [String: String] {
+        let app = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Antidote")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil))
+        var code: [String: String] = [:]
+        for case let file as URL in files where file.pathExtension == "swift" {
+            XCTAssertNil(code[file.lastPathComponent], "two files named \(file.lastPathComponent)")
+            code[file.lastPathComponent] = bare(try String(contentsOf: file, encoding: .utf8))
+        }
+        XCTAssertGreaterThan(code.count, 100, app.path)
+        return code
+    }
+
+    /// Swift without its comments (whole lines of them and blocks) and without white space.
+    static func bare(_ source: String) -> String {
+        let blocks = source.replacingOccurrences(of: "/\\*[\\s\\S]*?\\*/", with: "", options: .regularExpression)
+        let lines = blocks.components(separatedBy: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }
+        return lines.joined().components(separatedBy: .whitespacesAndNewlines).joined()
     }
 
     /// Realm tells the watches on the next turns of the main loop.

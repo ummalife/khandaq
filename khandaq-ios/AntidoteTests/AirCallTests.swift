@@ -1230,7 +1230,7 @@ class GroupVideoPanelTests: XCTestCase {
     /// camera sends nothing; while someone sends and their frame is not there yet, the wait turns instead.
     func testATileWithoutAPictureShowsItsFace() {
         let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
-        panel.setFaces(group: .group(initials: "TE", tone: 2), own: .me(initials: "AK"))
+        panel.setFaces(group: .group(initials: "TE", tone: 2), photo: nil, own: .me(initials: "AK"))
         panel.setVisible(true)
         panel.layoutIfNeeded()
         // The call's own colours in either appearance of the app, the faces' too.

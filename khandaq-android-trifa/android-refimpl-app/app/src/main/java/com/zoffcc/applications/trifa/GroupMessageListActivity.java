@@ -267,6 +267,13 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             };
     AirTileView ngc_video_their_face = null;
     AirTileView ngc_video_own_face = null;
+    /** KHANDAQ (GRP-25, rule 34, Q7): the group's face at the call's end, which follows the photo as the other does. */
+    AirTileView ngc_call_ended_group_face = null;
+    /**
+     * KHANDAQ (GRP-25, rule 34, Q7): the key of the photo of the header's read the group's faces of the call show
+     * (GroupPhotos.photoKey, "null" for none); null while they show the list's read.
+     */
+    private String ngc_group_photo_shown = null;
     static final int NGC_FRONT_CAMERA_USED = 1;
     static final int NGC_BACK_CAMERA_USED = 2;
     static int ngc_active_camera_type = NGC_BACK_CAMERA_USED;
@@ -731,6 +738,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         ngc_speaker_button = findViewById(R.id.ngc_speaker_button);
         ngc_video_their_face = findViewById(R.id.ngc_video_their_face);
         ngc_video_own_face = findViewById(R.id.ngc_video_own_face);
+        ngc_call_ended_group_face = findViewById(R.id.ngc_call_ended_group_face);
         ml_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
         ngc_audio_bar_in_v = (BarLevelDrawable) findViewById(R.id.ngc_audio_bar_in_v);
@@ -5121,7 +5129,7 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         ngc_video_own_face.bind(AirTileView.Kind.ME,
                                 data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         // KHANDAQ (redesign v2, C07; W7): the call's end shows the same two faces.
-        final AirTileView endedGroupFace = findViewById(R.id.ngc_call_ended_group_face);
+        final AirTileView endedGroupFace = ngc_call_ended_group_face;
         final AirTileView endedOwnFace = findViewById(R.id.ngc_call_ended_own_face);
         if ((endedGroupFace != null) && (endedOwnFace != null))
         {
@@ -5129,6 +5137,37 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
             endedOwnFace.bind(AirTileView.Kind.ME,
                               data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
         }
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34, Q7): the photo of the header's last read over the list's, which
+        // is not built again while the list is not on the screen: a photo changed while this chat was open.
+        ngc_group_photo_shown = null;
+        final AirGroupPanel panel = airPanel;
+        final AirGroupPanel.Snapshot read = (panel == null) ? null : panel.shown();
+        if (read != null)
+        {
+            show_ngc_group_photo(read.groupId, read.photo);
+        }
+    }
+
+    /**
+     * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34, Q7; main, 22.12.2026): the photo of the header's read on the
+     * group's faces of its call, on the sender's tile and at the call's end: a photo set, changed or removed while the
+     * call goes on shows there at once. AirGroupPanel.show hands it over with each read it shows; nothing is read here,
+     * and a read with the same photo loads nothing again.
+     */
+    void show_ngc_group_photo(final String groupId, @Nullable final ChatBubbleUiHelper.AvatarMeta photo)
+    {
+        if ((groupId == null) || !groupId.equalsIgnoreCase(group_id))
+        {
+            return;
+        }
+        final String key = String.valueOf(GroupPhotos.photoKey(groupId, photo));
+        if (key.equals(ngc_group_photo_shown))
+        {
+            return;
+        }
+        ngc_group_photo_shown = key;
+        AirGroupVideoPanel.showGroupPhoto(ngc_video_their_face, groupId, photo);
+        AirGroupVideoPanel.showGroupPhoto(ngc_call_ended_group_face, groupId, photo);
     }
 
     /**

@@ -376,9 +376,10 @@ final class GroupNgcVideoOverlayView: UIView {
         }
     }
 
-    /// The faces of the tiles: the group's on the sender's tile, yours on your tile.
-    func setFaces(group: AirTileView.Style, own: AirTileView.Style) {
-        theirFace.configure(style: group, photo: nil)
+    /// The faces of the tiles: the group's on the sender's tile, its photo over its initials (GRP-25,
+    /// docs/GROUP-PHOTO.md rule 34; nil for its initials), yours on your tile.
+    func setFaces(group: AirTileView.Style, photo: UIImage?, own: AirTileView.Style) {
+        theirFace.configure(style: group, photo: photo)
         ownFace.configure(style: own, photo: nil)
     }
 

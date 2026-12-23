@@ -153,7 +153,7 @@ class ChatGroupController: PortraitChatController {
     fileprivate var playNext: PlayNextChain?
     /// KHANDAQ (audit#2 finding 1): fires when a signature proves a row that is already on screen.
     fileprivate var signedHistoryVerdictObserver: NSObjectProtocol?
-    fileprivate let ngcVideoOverlay = GroupNgcVideoOverlayView()
+    let ngcVideoOverlay = GroupNgcVideoOverlayView()
     /// KHANDAQ (redesign v2, C07; W6): the group's live video as the kit's group call, presented over the chat.
     fileprivate lazy var groupCall = AirGroupCallController(panel: ngcVideoOverlay)
     // KHANDAQ (task 10, power P3): stops while the app is in the background.
@@ -1201,14 +1201,20 @@ class ChatGroupController: PortraitChatController {
     }
 
     /// KHANDAQ (redesign v2, C07): the faces of the panel's tiles without a picture, as Android's bind_ngc_faces: the
-    /// group's tile as its header draws it, and yours by your name.
-    private func bindNgcVideoFaces() {
+    /// group's tile as its header draws it, its photo over its initials (GRP-25, docs/GROUP-PHOTO.md rule 34), and
+    /// yours by your name. Bound as the video starts, and again whenever the group's photo is set, changed or removed
+    /// (startAirGroup), the call going on or not (main, 22.12.2026).
+    func bindNgcVideoFaces() {
+        guard !chat.isInvalidated else {
+            return
+        }
         let stored = ChatListContent.groupTitle(for: chat)
         let name = stored.isEmpty ? String(localized: "group_chat_default_title") : stored
         let group: AirTileView.Style = KhandaqCommunity.isCommunity(chat)
             ? .community
             : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier))
         ngcVideoOverlay.setFaces(group: group,
+                                 photo: AirGroupPhoto.image(of: chat),
                                  own: .me(initials: AirInitials.from(NameDisplay.own(submanagerUser?.userName()))))
     }
 

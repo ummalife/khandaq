@@ -1277,6 +1277,9 @@ private:
     // KHANDAQ (task 14, desktop part 2): the one that turns v2 sending on for its own core and
     // reads what a file of ours keeps, test/core/coregroupfile_test.cpp.
     friend class TestCoreGroupFile;
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 43): the one that hands the packets of a group's
+    // photo to both callbacks of a group's custom packets, test/core/coregroupphoto_test.cpp.
+    friend class TestCoreGroupPhoto;
 
     Core(QThread* coreThread_, IBootstrapListGenerator& bootstrapListGenerator_, const ICoreSettings& settings_);
 

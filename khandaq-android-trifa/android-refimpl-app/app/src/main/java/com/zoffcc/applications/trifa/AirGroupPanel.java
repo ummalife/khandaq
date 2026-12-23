@@ -689,6 +689,16 @@ final class AirGroupPanel
         bindTile(groupId, title, null);
     }
 
+    /**
+     * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the read the header shows now, whose photo the group's faces of its
+     * call show too (GroupMessageListActivity.bind_ngc_faces); null before the first read.
+     */
+    @androidx.annotation.Nullable
+    Snapshot shown()
+    {
+        return shown;
+    }
+
     /** KHANDAQ (task 16, stage 3, part 2): the group's name as the header shows it now; null before the first read. */
     String shownTitle()
     {
@@ -734,6 +744,9 @@ final class AirGroupPanel
         }
         setText(name, s.title);
         bindTile(s.groupId, s.title, s.photo);
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34, Q7): the group's face in its call takes the same photo, the call
+        // going on or not (main, 22.12.2026).
+        activity.show_ngc_group_photo(s.groupId, s.photo);
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, while we are in it.
         AirCommunityCard.bind(root, s.groupId, !s.left);
 

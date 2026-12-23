@@ -4,7 +4,7 @@ Task 49 (the owner, 23.12.2026): a voice note, an audio file or a circle played 
 loudspeaker, also with the phone at the ear. Raised to the ear, the sound should go on through the earpiece with the
 screen off; taken from the ear, it should stop being heard.
 
-**Status:** the rule for both phones (§1). Android has it (§2); iOS comes in its own change (§3). **Clients:** Android
+**Status:** the rule for both phones (§1). Android has it (§2), iOS too (§3). **Clients:** Android
 (`khandaq-android-trifa`), iOS (`khandaq-ios`). The desktop (macOS, Windows, Linux) has no earpiece and no proximity
 sensor: `n/a`. **PARITY:** a new row MED-30. Nothing travels: no packet, no setting.
 
@@ -85,16 +85,34 @@ players, Android 11's speakerphone, headphones, a phone without the sensor, the 
 
 ## 3. iOS
 
-The rule of §1 with the means of iOS, in its own change:
+`EarPlayback` decides and asks a phone (`EarPhone`): the app's is `IPhoneEar`; the tests give one of their own with a
+clock, so that no test turns the sensor on or sets up a session that records. Everything runs on the main queue.
 
-- The earpiece needs the session `.playAndRecord` without `.defaultToSpeaker`, the output not overridden. The session
-  is set so only while the microphone's permission is granted or denied: with no answer yet, a session for recording
-  could make the system ask, and the app never asks for it to play a message, so the ear does not work then. A constant
-  switches the ear off on iOS as a whole, for the case that a phone shows the microphone in use for such a session; it
-  is on.
-- The screen: proximity monitoring (`UIDevice.isProximityMonitoringEnabled`), on only while rule 1 holds, which turns
-  the screen off near the ear by itself; not touched while a call has it.
-- Back: the session's category, mode and options as they were.
+- **Hooks:** the voice notes' player (its notification of every change, and the session it plays in), the circle with
+  sound (`VideoCirclePlayer`: it plays, pauses and stops, and the session it plays in), a chain that waits
+  (`PlayNextChain`), `PlayNext.recordingStarts` (rule 8), `viewDidAppear` and `viewWillDisappear` of
+  `ChatPrivateController` and `ChatGroupController`, and the app going to the background (rules 1 and 7).
+- **Plays:** a voice note or an audio file plays, a circle plays with sound, or a chain waits for the next one.
+  Silence counts after 300 ms, within which the next one of a chain starts.
+- **Able to:** proximity monitoring that turns on, only the phone's own loudspeaker or earpiece in the route, no call
+  (ours or the phone's), and the microphone's permission granted or denied. With no answer yet a session for recording
+  could make the system ask, and the app never asks for it to play a message, so the ear does not work then. A
+  constant (`EarPlayback.onIOS`) switches the ear off on iOS as a whole, for the case that a phone shows the
+  microphone in use for such a session; it is on.
+- **The screen:** proximity monitoring (`UIDevice.isProximityMonitoringEnabled`), on only while rule 1 holds, turns the
+  screen off near the ear by itself; it is left alone while a call of ours has it. At the ear the idle timer is off, so
+  that the phone does not lock by itself, and as it was after.
+- **To the ear:** the session `.playAndRecord` with `.allowBluetoothA2DP` and without `.defaultToSpeaker`, the mode
+  `.default`, the output not overridden, active; the players go on in it from where they are. What starts at the ear
+  (the next one of a chain) plays in that session.
+- **Back:** what plays pauses first (rules 4 and 7), the way it pauses when headphones go
+  (`PlayNext.observeAudioTakenAway`), then the session's category, options and mode are as before the ear (left alone
+  when a call of ours set the session up meanwhile), and the session goes once nothing plays, as before.
+- **Sounds:** `AlertAudioPlayer.play` plays no chat sound at the ear (rule 3).
+
+Tests: `EarPlaybackStateTests` (the rule, with its times), `EarPlaybackSessionTests` (the session of the ear and the
+one after it), `EarPlaybackPlayersTests` (the two conversations, a voice note, a circle, a chain, a recording, the
+chat sounds).
 
 ## 4. Where the two phones differ
 

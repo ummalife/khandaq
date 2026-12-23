@@ -761,6 +761,8 @@ class ChatGroupController: PortraitChatController {
         isConversationOnScreen = true
         // KHANDAQ (redesign v2, MED-29): a voice note started away (the chat's gallery) starts no chain here.
         playNext?.shown()
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a voice note or a circle with sound may go to the earpiece.
+        EarPlayback.shared.chatAppeared(self)
         absenceMark.backIfShown()
         inputViewManager?.presentHandedMedia()
         badgeJumps?.isOnScreen = true
@@ -1414,6 +1416,8 @@ class ChatGroupController: PortraitChatController {
         // and with it the frame of the log that waited (stopListening): nothing is put on the log.
         // KHANDAQ (task 29): leaving ends a wait for the next voice note or circle.
         playNext?.stop()
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
+        EarPlayback.shared.chatLeft(self)
         guard mayHear() else {
             stopIncomingVideoMonitoring()
             isConversationOnScreen = false

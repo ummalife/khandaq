@@ -756,12 +756,9 @@ final class VideoCirclePlayer {
         stopAll()
         self.theirs = theirs
         // The voice note's way of playing (ChatVoiceMessagePlayer): the playback session; a voice note stops.
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): at the ear, the session of the ear (EarPlayback).
         ChatVoiceMessagePlayer.shared.stop()
-        let session = AVAudioSession.sharedInstance()
-        if (try? session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])) == nil {
-            try? session.setCategory(AVAudioSessionCategoryPlayback)
-        }
-        try? session.setActive(true)
+        EarPlayback.shared.sessionForPlaying()
         // KHANDAQ (task 18, I8): a circle of the open second space plays through its resource loader.
         let item = AVPlayerItem(asset: SpaceMedia.asset(path))
         let player = AVQueuePlayer(items: [item])
@@ -779,6 +776,8 @@ final class VideoCirclePlayer {
         player.play()
         playingSince = Date()
         view.showPlayback(.withSound)
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): it plays with sound: the phone at the ear takes it there.
+        EarPlayback.shared.soundMayHaveChanged()
     }
 
     /// A second tap: pause, and go on.
@@ -798,6 +797,8 @@ final class VideoCirclePlayer {
             frames.start()
             view?.showPlayback(.withSound)
         }
+        // KHANDAQ (task 49): paused or played on, for the ear.
+        EarPlayback.shared.soundMayHaveChanged()
     }
 
     /// The circle `id` stops, if it plays, and shows its first picture again.
@@ -841,6 +842,8 @@ final class VideoCirclePlayer {
         if wasPlaying {
             view?.attach(nil)
             view?.showPlayback(.none)
+            // KHANDAQ (task 49): nothing of it plays any more, for the ear.
+            EarPlayback.shared.soundMayHaveChanged()
         }
     }
 

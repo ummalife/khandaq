@@ -1312,7 +1312,8 @@ final class AirToast: UIView {
         }
         current = toast
         toast.present(seconds: seconds)
-        let words = [text, actionTitle].compactMap { $0 }.joined(separator: ". ")
+        // KHANDAQ (APP-12, docs/SPOKEN.md): the text and its action, two sentences with the language's full stop.
+        let words = [text, actionTitle].compactMap { $0 }.joined(separator: SpokenJoin.current.sentences)
         // KHANDAQ (DESIGN-spaces.md 7.1): what the app says while a lock is up stays under it: the words wait for the
         // lock to go, and are said then if the toast still shows.
         if PinAuthorizationCoordinator.isUnderLock(host) {

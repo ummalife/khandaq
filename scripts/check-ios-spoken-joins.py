@@ -41,8 +41,6 @@ LOG = "a log, in English for whoever reads it"
 EXCEPTIONS = {
     ("SpokenJoin.swift", 'static let english = SpokenJoin(parts: ", ", afterLabel: ": ", sentences: ". ")'):
         "the English separators, said where a format breaks rule 2",
-    ("AirScreenKit.swift", '[text, actionTitle].compactMap { $0 }.joined(separator: ". ")'):
-        "the announcement of a toast and its action: the next step of APP-12 on iOS (docs/SPOKEN.md, section 3)",
     ("AirGroupModel.swift", 'NameDisplay.isolate(member.name) + ", " + statusLine(for: member, now: now)'):
         "a moderator to ask, the title of a button of a sheet: " + SHOWN,
     ("NotificationCoordinator.swift", 'let body = "\\(object.title): \\(object.body)"'):

@@ -316,6 +316,37 @@ final class CirclePlayback
         return nextRow != NO_NEXT;
     }
 
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the sound went to the earpiece or came back (EarPlayback). The
+     * circle that plays with sound takes the voice call's usage there, or the media's again, where it is: the player
+     * makes its audio again with a short gap, and the audio focus is not its own, so any usage goes.
+     */
+    static void routeChanged()
+    {
+        final ExoPlayer p = player;
+        if (p != null && sound)
+        {
+            p.setAudioAttributes(attributes(EarPlayback.atTheEar()), false);
+        }
+    }
+
+    /** The voice call's usage at the ear, the media's elsewhere. */
+    static AudioAttributes attributes(final boolean ear)
+    {
+        return ear ? new AudioAttributes.Builder().setUsage(C.USAGE_VOICE_COMMUNICATION)
+                                                  .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build()
+                   : new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                                                  .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build();
+    }
+
+    /** The usage of the circle that plays with sound, -1 for none (the tests). */
+    @VisibleForTesting
+    static int soundUsage()
+    {
+        final ExoPlayer p = player;
+        return (p != null && sound) ? p.getAudioAttributes().usage : -1;
+    }
+
     /** The circle the chain plays next is at least half on screen: it plays with sound; true when it did. */
     private static boolean playNextIfShown()
     {
@@ -489,10 +520,9 @@ final class CirclePlayback
     private static void start(final CircleTileView tile, final Uri uri, final boolean withSound)
     {
         final ExoPlayer p = new ExoPlayer.Builder(tile.getContext()).build();
-        // The media stream, as a voice note plays; muted while it autoplays.
-        p.setAudioAttributes(new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-                                                           .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(),
-                             false);
+        // The media stream, as a voice note plays; muted while it autoplays. KHANDAQ (task 49): with sound at the ear
+        // (the next one of a chain), the voice call's.
+        p.setAudioAttributes(attributes(withSound && EarPlayback.atTheEar()), false);
         p.setVolume(withSound ? 1f : 0f);
         p.setRepeatMode(withSound ? Player.REPEAT_MODE_OFF : Player.REPEAT_MODE_ONE);
         p.setVideoTextureView(tile.video());

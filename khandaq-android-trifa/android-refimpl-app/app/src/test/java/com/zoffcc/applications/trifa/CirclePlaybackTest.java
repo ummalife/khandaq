@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import androidx.media3.common.C;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -67,6 +69,7 @@ public class CirclePlaybackTest
     @After
     public void nothingPlays()
     {
+        EarPlayback.forget();
         CirclePlayback.stopAll();
         // Its conversation goes, so its circles leave the screen as they do when a conversation is left.
         screen.pause().stop().destroy();
@@ -281,6 +284,43 @@ public class CirclePlaybackTest
             ChatVoicePlaybackManager.stopAndForget(note);
             ChatVoicePlaybackManager.releaseAll();
         }
+    }
+
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a circle that plays with sound, the phone raised to the ear in
+     * its chat, takes the voice call's usage where it is, with the same player, and plays on; another one played at the
+     * ear starts with it; taken from the ear, the one that plays pauses and takes the media's usage back.
+     */
+    @Test
+    public void a_circle_with_sound_at_the_ear_takes_the_voice_usage_and_gives_it_back()
+    {
+        final EarTestRig phone = EarTestRig.phone(activity);
+        EarPlayback.chatShown(activity);
+        CirclePlayback.tap(upper);
+        settle(upper);
+        assertTrue(CirclePlayback.soundPlays());
+        assertEquals(C.USAGE_MEDIA, CirclePlayback.soundUsage());
+
+        phone.raised();
+
+        assertTrue(EarPlayback.atTheEar());
+        assertEquals(C.USAGE_VOICE_COMMUNICATION, CirclePlayback.soundUsage());
+        assertTrue("it plays on", CirclePlayback.soundPlays());
+        assertEquals("with the same player", 1, CirclePlayback.livePlayers);
+
+        // Another circle played at the ear starts there.
+        CirclePlayback.tap(lower);
+        settle(lower);
+        assertTrue(CirclePlayback.isSounding(lower));
+        assertTrue(EarPlayback.atTheEar());
+        assertEquals(C.USAGE_VOICE_COMMUNICATION, CirclePlayback.soundUsage());
+
+        phone.lowered();
+
+        assertFalse(EarPlayback.atTheEar());
+        assertFalse("it pauses", CirclePlayback.soundPlays());
+        assertTrue("paused, not stopped", CirclePlayback.isSounding(lower));
+        assertEquals(C.USAGE_MEDIA, CirclePlayback.soundUsage());
     }
 
     /**

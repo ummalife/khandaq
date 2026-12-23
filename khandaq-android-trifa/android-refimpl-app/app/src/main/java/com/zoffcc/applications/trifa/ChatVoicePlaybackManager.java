@@ -47,6 +47,8 @@ public final class ChatVoicePlaybackManager
     private static String activePath = null;
     private static boolean activeVfs = false;
     private static boolean prepared = false;
+    /** KHANDAQ (task 49): the player was made for the earpiece (the voice call stream), not for the media. */
+    private static boolean mpEar = false;
 
     private static final ConcurrentHashMap<String, Integer> savedPosMs = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Integer> durationsMs = new ConcurrentHashMap<>();
@@ -99,6 +101,12 @@ public final class ChatVoicePlaybackManager
         {
             if (path.equals(activePath) && mp != null && prepared)
             {
+                // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): made for the other route while it rested (the ear
+                // came or went meanwhile): made again for this one first, at the same place.
+                if (mpEar != EarPlayback.atTheEar())
+                {
+                    rebuild(EarPlayback.atTheEar());
+                }
                 if (!mp.isPlaying())
                 {
                     mp.start();
@@ -131,63 +139,10 @@ public final class ChatVoicePlaybackManager
             activeVfs = vfs;
 
             setSource(mp, path, vfs);
-            mp.setAudioStreamType(AudioManager.STREAM_MUSIC);
-            mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener()
-            {
-                @Override
-                public void onCompletion(MediaPlayer player)
-                {
-                    // finished: forget the resume position so the next play starts from 0
-                    final Long seekLeft;
-                    synchronized (ChatVoicePlaybackManager.class)
-                    {
-                        if (activePath != null)
-                        {
-                            savedPosMs.remove(activePath);
-                        }
-                        seekLeft = handSeekLeftMs.remove(path);
-                        try
-                        {
-                            player.seekTo(0);
-                        }
-                        catch (Exception ignored)
-                        {
-                        }
-                    }
-                    notifyTickOnUi();
-                    // KHANDAQ (task 29): it reached the end of its file by playing; the next one may start
-                    // (PlayNextChain), once the bubbles heard that this one is at rest; else the focus goes.
-                    ui.post(() -> PlayNextChain.voiceEnded(path, seekLeft));
-                    PlaybackFocus.settle();
-                }
-            });
-            mp.setOnErrorListener(new MediaPlayer.OnErrorListener()
-            {
-                @Override
-                public boolean onError(MediaPlayer player, int what, int extra)
-                {
-                    stopAndForget(path);
-                    return true;
-                }
-            });
-            mp.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener()
-            {
-                @Override
-                public void onSeekComplete(MediaPlayer player)
-                {
-                    // KHANDAQ (#82): the knob hears at once that the player is where it was put, and the ticks go on
-                    // for a note that plays: a player that calls itself paused while it seeks (some phones) stopped
-                    // them at a tick that came meanwhile.
-                    synchronized (ChatVoicePlaybackManager.class)
-                    {
-                        if ((player == mp) && isPlaying())
-                        {
-                            startTicker();
-                        }
-                    }
-                    notifyTickOnUi();
-                }
-            });
+            // KHANDAQ (task 49): at the ear (the next one of a chain) the voice call stream, else the media.
+            mpEar = EarPlayback.atTheEar();
+            mp.setAudioStreamType(stream(mpEar));
+            wire(mp, path);
             mp.prepare();
             prepared = true;
             try
@@ -350,7 +305,122 @@ public final class ChatVoicePlaybackManager
         activePath = null;
         activeVfs = false;
         prepared = false;
+        mpEar = false;
         PlaybackFocus.settle();
+    }
+
+    // ---------------------------------------------------------------- the ear
+
+    /**
+     * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the sound went to the earpiece or came back (EarPlayback). A
+     * player takes its stream before it prepares, so the active file gets a player made again for the new route, at the
+     * same place and speed, playing on when it played and paused when it was. False only when the file that plays
+     * could not be made for the earpiece: everything stays as it was. One that plays and cannot be made back for the
+     * media pauses, so that it does not go on in the voice call stream away from the ear; a paused one that could not
+     * be made again is tried again as it plays next (play).
+     */
+    static synchronized boolean routeChanged()
+    {
+        final boolean toEar = EarPlayback.atTheEar();
+        if (mp == null || !prepared || activePath == null || mpEar == toEar)
+        {
+            return true;
+        }
+        final boolean playing = isPlaying();
+        if (rebuild(toEar))
+        {
+            return true;
+        }
+        if (playing && !toEar)
+        {
+            pause();
+        }
+        return !playing;
+    }
+
+    private static int stream(final boolean ear)
+    {
+        return ear ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC;
+    }
+
+    /**
+     * The active file in a player made for the earpiece or the media: prepared while the old one goes on, then the old
+     * one pauses, the new one goes to where it stopped and plays on at the same speed when it played; the old one is
+     * let go. False, with the old one as it was, when the new one could not be prepared.
+     */
+    private static boolean rebuild(final boolean ear)
+    {
+        final MediaPlayer old = mp;
+        final String path = activePath;
+        final MediaPlayer fresh = new MediaPlayer();
+        try
+        {
+            setSource(fresh, path, activeVfs);
+            fresh.setAudioStreamType(stream(ear));
+            wire(fresh, path);
+            fresh.prepare();
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "rebuild:EE:" + e.getMessage());
+            try
+            {
+                fresh.release();
+            }
+            catch (Exception ignored)
+            {
+            }
+            return false;
+        }
+        boolean playing = false;
+        int at = 0;
+        try
+        {
+            playing = old.isPlaying();
+            if (playing)
+            {
+                old.pause();
+            }
+            at = old.getCurrentPosition();
+        }
+        catch (Exception ignored)
+        {
+        }
+        mp = fresh;
+        mpEar = ear;
+        if (at > 0)
+        {
+            try
+            {
+                fresh.seekTo(at, MediaPlayer.SEEK_CLOSEST);
+            }
+            catch (Exception ignored)
+            {
+            }
+        }
+        if (playing)
+        {
+            fresh.start();
+            applySpeed();
+            startTicker();
+        }
+        // The old one stops for the system first (MSG-34), and its callbacks no longer count (wire).
+        try
+        {
+            old.stop();
+        }
+        catch (IllegalStateException ignored)
+        {
+        }
+        try
+        {
+            old.release();
+        }
+        catch (Exception ignored)
+        {
+        }
+        notifyTickOnUi();
+        return true;
     }
 
     // ---------------------------------------------------------------- speed
@@ -528,6 +598,81 @@ public final class ChatVoicePlaybackManager
     }
 
     // ---------------------------------------------------------------- internals
+
+    /**
+     * What the player of {@code path} tells: its end, an error, a seek done. KHANDAQ (task 49): a player let go for
+     * another route (rebuild) tells nothing.
+     */
+    private static void wire(final MediaPlayer target, final String path)
+    {
+        target.setOnCompletionListener(new MediaPlayer.OnCompletionListener()
+        {
+            @Override
+            public void onCompletion(MediaPlayer player)
+            {
+                // finished: forget the resume position so the next play starts from 0
+                final Long seekLeft;
+                synchronized (ChatVoicePlaybackManager.class)
+                {
+                    if (player != mp)
+                    {
+                        return;
+                    }
+                    if (activePath != null)
+                    {
+                        savedPosMs.remove(activePath);
+                    }
+                    seekLeft = handSeekLeftMs.remove(path);
+                    try
+                    {
+                        player.seekTo(0);
+                    }
+                    catch (Exception ignored)
+                    {
+                    }
+                }
+                notifyTickOnUi();
+                // KHANDAQ (task 29): it reached the end of its file by playing; the next one may start
+                // (PlayNextChain), once the bubbles heard that this one is at rest; else the focus goes.
+                ui.post(() -> PlayNextChain.voiceEnded(path, seekLeft));
+                PlaybackFocus.settle();
+            }
+        });
+        target.setOnErrorListener(new MediaPlayer.OnErrorListener()
+        {
+            @Override
+            public boolean onError(MediaPlayer player, int what, int extra)
+            {
+                synchronized (ChatVoicePlaybackManager.class)
+                {
+                    if (player != mp)
+                    {
+                        return true;
+                    }
+                }
+                stopAndForget(path);
+                return true;
+            }
+        });
+        target.setOnSeekCompleteListener(new MediaPlayer.OnSeekCompleteListener()
+        {
+            @Override
+            public void onSeekComplete(MediaPlayer player)
+            {
+                // KHANDAQ (#82): the knob hears at once that the player is where it was put, and the ticks go on
+                // for a note that plays: a player that calls itself paused while it seeks (some phones) stopped
+                // them at a tick that came meanwhile.
+                synchronized (ChatVoicePlaybackManager.class)
+                {
+                    if ((player == mp) && isPlaying())
+                    {
+                        startTicker();
+                    }
+                }
+                notifyTickOnUi();
+            }
+        });
+    }
 
     private static void setSource(final MediaPlayer player, final String path, final boolean vfs)
             throws java.io.IOException

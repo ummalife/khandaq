@@ -44,7 +44,9 @@ final class AlertAudioPlayer {
             return
         }
         #endif
-        guard let name = decision.resourceName else {
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): at the ear the chat sounds keep quiet, as in a call
+        // (SOUNDS.md rule 6).
+        guard let name = decision.resourceName, !EarPlayback.shared.atTheEar else {
             return
         }
         if decision.movesBurstClock {

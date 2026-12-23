@@ -432,24 +432,17 @@ final class ChatVoiceMessagePlayer: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    /// The playback session (EarSession.forPlaying). KHANDAQ (task 49, docs/DESIGN-ear-playback.md): at the ear, the
+    /// session of the ear.
     private func activatePlaybackSession() {
-        // NB: `.defaultToSpeaker` is only valid for `.playAndRecord`; combining it with `.playback`
-        // makes setCategory throw, leaving the session in the recorder's category → silent playback.
-        let session = AVAudioSession.sharedInstance()
-        do {
-            try session.setCategory(AVAudioSessionCategoryPlayback, with: [.allowBluetoothA2DP])
-            try session.setActive(true)
-        }
-        catch {
-            try? session.setCategory(AVAudioSessionCategoryPlayback)
-            try? session.setActive(true)
-        }
+        EarPlayback.shared.sessionForPlaying()
     }
 
     /// KHANDAQ (task 10, power P9): once nothing plays, the session the player took up goes, so that the audio
     /// hardware can rest and the audio of other apps goes on. Not while anything else holds it: a recording or a call
-    /// (another category), or a call that rings in a playback session of its own.
-    private func releaseAudioSession() {
+    /// (another category), or a call that rings in a playback session of its own. KHANDAQ (task 49): nor at the ear,
+    /// whose session plays and records; the ear calls it as it gives the session back.
+    func releaseAudioSession() {
         let session = AVAudioSession.sharedInstance()
         guard session.category == AVAudioSessionCategoryPlayback, player?.isPlaying != true else {
             return

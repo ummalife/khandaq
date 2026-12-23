@@ -187,7 +187,8 @@ enum PlayNext {
     // MARK: - The audio taken away
 
     /// Calls `taken` on the main queue when another sound takes the audio (an interruption begins: a call of the phone,
-    /// another app, the system) or the output the sound went to is gone (the headphones). The observers to keep.
+    /// another app, the system) or the output the sound went to is gone (the headphones). KHANDAQ (task 49,
+    /// docs/DESIGN-ear-playback.md): or the phone left the ear the sound went to. The observers to keep.
     static func observeAudioTakenAway(_ taken: @escaping () -> Void) -> [NSObjectProtocol] {
         let center = NotificationCenter.default
         let interruption = center.addObserver(forName: .AVAudioSessionInterruption, object: nil, queue: .main) { notification in
@@ -202,7 +203,10 @@ enum PlayNext {
                 taken()
             }
         }
-        return [interruption, route]
+        let ear = center.addObserver(forName: EarPlayback.leftTheEar, object: nil, queue: .main) { _ in
+            taken()
+        }
+        return [interruption, route, ear]
     }
 
     /// A recording of a voice note or a circle starts: the voice note that plays pauses where it is, a circle that plays
@@ -213,6 +217,9 @@ enum PlayNext {
         if circles.withSound && !circles.isPaused {
             circles.togglePause()
         }
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the session of the ear goes now, before the recording sets up
+        // its own.
+        EarPlayback.shared.recordingStarts()
     }
 
     // MARK: - The players say an end
@@ -281,6 +288,10 @@ final class PlayNextChain {
     /// How often a wait looks at the bytes of the next one.
     static let waitTick: TimeInterval = 0.25
 
+    /// KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the chains that wait for a next one now. The ear stays while one
+    /// waits, as while something plays.
+    private(set) static var waitingChains = 0
+
     private weak var screen: PlayNextScreen?
     private var observer: NSObjectProtocol?
     private var audioObservers: [NSObjectProtocol] = []
@@ -314,7 +325,11 @@ final class PlayNextChain {
             NotificationCenter.default.removeObserver(observer)
         }
         audioObservers.forEach { NotificationCenter.default.removeObserver($0) }
-        waiting?.timer.invalidate()
+        if let wait = waiting {
+            wait.timer.invalidate()
+            PlayNextChain.waitingChains -= 1
+            EarPlayback.shared.soundMayHaveChanged()
+        }
     }
 
     /// The id of the next one the chain waits for, while it waits.
@@ -504,12 +519,21 @@ final class PlayNextChain {
         let timer = Timer.scheduledTimer(withTimeInterval: PlayNextChain.waitTick, repeats: true) { [weak self] _ in
             self?.lookAgain()
         }
+        if waiting == nil {
+            PlayNextChain.waitingChains += 1
+        }
         waiting = (id: id, after: ended, since: Date(), timer: timer)
+        EarPlayback.shared.soundMayHaveChanged()
     }
 
     private func endWait() {
-        waiting?.timer.invalidate()
+        guard let wait = waiting else {
+            return
+        }
+        wait.timer.invalidate()
         waiting = nil
+        PlayNextChain.waitingChains -= 1
+        EarPlayback.shared.soundMayHaveChanged()
     }
 
     /// The next one's bytes came whole: it plays; its download stopped, or something ended the chain (the conversation

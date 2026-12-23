@@ -3002,11 +3002,52 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 {
     NSParameterAssert(chat);
 
-    RLMResults *peerResults = [[self.dataSource managerGetRealmManager] groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    RLMResults *peerResults = [realmManager groupPeersForChatUniqueIdentifier:chat.uniqueIdentifier];
     int32_t total = 0;
 
+    if (peerResults.count == 0) {
+        return total;
+    }
+
+    // KHANDAQ (task 48): one read of the group's private messages, counted by member here, instead of a read for each
+    // member the group lists (unreadPrivateMessageCountForPeerId:inChat:), which the chat list made at every build of
+    // every group, on the main thread. A member counts what that read counted: the messages the member wrote to us
+    // alone (their number as the author and as the other end), after the later of the member's own read date and the
+    // group's. The number goes to that read unsigned, so a number kept negative finds no message.
+    const NSTimeInterval chatRead = chat.lastReadDateInterval;
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND dateInterval > %@",
+                              chat.uniqueIdentifier, @(chatRead)];
+    RLMResults *messages = [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+
+    NSMutableDictionary<NSNumber *, NSMutableArray<NSNumber *> *> *datesByPeer = [NSMutableDictionary new];
+    for (OCTMessageAbstract *message in messages) {
+        const int32_t peerId = message.groupPrivatePeerId;
+        if (peerId < 0 || message.groupSenderPeerId != peerId) {
+            continue;
+        }
+        NSMutableArray<NSNumber *> *dates = datesByPeer[@(peerId)];
+        if (! dates) {
+            dates = [NSMutableArray new];
+            datesByPeer[@(peerId)] = dates;
+        }
+        [dates addObject:@(message.dateInterval)];
+    }
+
     for (OCTGroupPeer *peer in peerResults) {
-        total += [self unreadPrivateMessageCountForPeerId:(uint32_t)peer.peerId inChat:chat];
+        NSArray<NSNumber *> *dates = (peer.peerId < 0) ? nil : datesByPeer[@(peer.peerId)];
+        if (dates.count == 0) {
+            continue;
+        }
+        // The member's own read date as that read took it: the row under the key of their number.
+        OCTGroupPeer *row = [realmManager groupPeerForChat:chat peerId:(uint32_t)peer.peerId];
+        const NSTimeInterval lastRead = MAX(row ? row.privateLastReadDateInterval : 0, chatRead);
+        for (NSNumber *date in dates) {
+            if (date.doubleValue > lastRead) {
+                total += 1;
+            }
+        }
     }
 
     return total;

@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Faili uliyochagua haionekani kuwa wasifu sahihi wa Tox (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Wasifu huu wa .tox umelindwa kwa nenosiri. Khandaq inaweza kuleta wasifu uliohamishwa bila usimbaji fiche tu: hamisha wasifu bila nenosiri kisha ujaribu tena.</string>
     <string name="voice_recording_locked">Kurekodi kumefungwa: gusa kitufe ili kutuma</string>
+    <string name="voice_recording_title">Inarekodi ujumbe wa sauti</string>
     <string name="settings_import_tox_profile_failed">Imeshindwa kuleta faili ya wasifu uliyochagua.</string>
     <string name="layout___first_launch_import_profile_hint">Rejesha wasifu uliopo wa Khandaq/Tox kutoka kwenye faili ya .tox. Ni ID yako ya Tox na waasiliani pekee vinavyoletwa; historia ya gumzo haijumuishwi.</string>
     <string-array name="pref_dark_mode_titles">

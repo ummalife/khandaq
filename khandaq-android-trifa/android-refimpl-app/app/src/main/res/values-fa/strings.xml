@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">فایل انتخاب‌شده شبیه یک پروفایل معتبر Tox (tox) نیست.</string>
     <string name="settings_import_tox_profile_encrypted_file">این پروفایل tox با رمز عبور محافظت شده است. Khandaq فقط می‌تواند خروجی‌های رمزگذاری‌نشدهٔ پروفایل را وارد کند: از پروفایل بدون رمز عبور خروجی بگیرید و دوباره تلاش کنید.</string>
     <string name="voice_recording_locked">ضبط قفل شد: برای ارسال روی دکمه بزنید</string>
+    <string name="voice_recording_title">در حال ضبط پیام صوتی</string>
     <string name="settings_import_tox_profile_failed">وارد کردن فایل پروفایل انتخاب‌شده ممکن نشد.</string>
     <string name="layout___first_launch_import_profile_hint">یک پروفایل موجود Khandaq/Tox را از فایل tox بازیابی کنید. فقط Tox ID و مخاطبان شما وارد می‌شوند؛ تاریخچهٔ گفت‌وگوها شامل نمی‌شود.</string>
     <string-array name="pref_dark_mode_titles">

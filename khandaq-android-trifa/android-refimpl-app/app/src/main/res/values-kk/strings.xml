@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Таңдалған файл жарамды Tox профиліне (.tox) ұқсамайды.</string>
     <string name="settings_import_tox_profile_encrypted_file">Бұл .tox профилі құпиясөзбен қорғалған. Khandaq тек шифрланбаған профиль экспорттарын импорттай алады: профильді құпиясөзсіз экспорттап, қайталап көріңіз.</string>
     <string name="voice_recording_locked">Жазу бекітілді: жіберу үшін түймені түртіңіз</string>
+    <string name="voice_recording_title">Дауыстық хабар жазылуда</string>
     <string name="settings_import_tox_profile_failed">Таңдалған профиль файлын импорттау мүмкін болмады.</string>
     <string name="layout___first_launch_import_profile_hint">Бар Khandaq/Tox профилін .tox файлынан қалпына келтіру. Тек Tox ID мен контактілеріңіз импортталады; чат тарихы кірмейді.</string>
     <string-array name="pref_dark_mode_titles">

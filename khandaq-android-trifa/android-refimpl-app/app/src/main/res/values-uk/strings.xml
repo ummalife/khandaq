@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Вибраний файл не схожий на дійсний профіль Tox (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Цей профіль .tox захищено паролем. Khandaq може імпортувати лише незашифровані експорти профілю: експортуйте профіль без пароля й спробуйте ще раз.</string>
     <string name="voice_recording_locked">Запис закріплено: натисніть кнопку, щоб надіслати</string>
+    <string name="voice_recording_title">Запис голосового повідомлення</string>
     <string name="settings_import_tox_profile_failed">Не вдалося імпортувати вибраний файл профілю.</string>
     <string name="layout___first_launch_import_profile_hint">Відновіть наявний профіль Khandaq/Tox із файлу .tox. Імпортуються лише ваш Tox ID і контакти; історія чатів не імпортується.</string>
     <string-array name="pref_dark_mode_titles">

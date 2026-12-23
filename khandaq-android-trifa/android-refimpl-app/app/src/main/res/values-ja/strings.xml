@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">選択したファイルは有効なToxプロファイル（.tox）ではないようです。</string>
     <string name="settings_import_tox_profile_encrypted_file">この.toxプロファイルはパスワードで保護されています。Khandaqがインポートできるのは、暗号化されていないプロファイルのエクスポートだけです。パスワードなしでプロファイルをエクスポートして、もう一度お試しください。</string>
     <string name="voice_recording_locked">録音をロックしました。ボタンをタップすると送信します</string>
+    <string name="voice_recording_title">ボイスメッセージを録音中</string>
     <string name="settings_import_tox_profile_failed">選択したプロファイルのファイルをインポートできませんでした。</string>
     <string name="layout___first_launch_import_profile_hint">既存のKhandaq/Toxプロファイルを.toxファイルから復元します。インポートされるのはTox IDと連絡先だけで、チャット履歴は含まれません。</string>
     <string-array name="pref_dark_mode_titles">

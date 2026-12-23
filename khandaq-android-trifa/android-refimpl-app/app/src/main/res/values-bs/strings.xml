@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Izabrana datoteka ne izgleda kao ispravan Tox profil (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Ovaj profil .tox zaštićen je lozinkom. Khandaq može uvesti samo nešifrovane izvoze profila: izvezite profil bez lozinke i pokušajte ponovo.</string>
     <string name="voice_recording_locked">Snimanje je zaključano: dodirnite dugme za slanje</string>
+    <string name="voice_recording_title">Snimanje glasovne poruke</string>
     <string name="settings_import_tox_profile_failed">Izabranu datoteku profila nije bilo moguće uvesti.</string>
     <string name="layout___first_launch_import_profile_hint">Vratite postojeći Khandaq/Tox profil iz datoteke .tox. Uvoze se samo vaš Tox ID i kontakti; historija razgovora nije uključena.</string>
     <string-array name="pref_dark_mode_titles">

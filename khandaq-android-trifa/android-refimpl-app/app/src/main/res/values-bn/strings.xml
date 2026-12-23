@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">বেছে নেওয়া ফাইলটি সঠিক Tox প্রোফাইল (.tox) বলে মনে হচ্ছে না।</string>
     <string name="settings_import_tox_profile_encrypted_file">এই .tox প্রোফাইলটি পাসওয়ার্ড দিয়ে সুরক্ষিত। Khandaq শুধু এনক্রিপশন ছাড়া এক্সপোর্ট করা প্রোফাইল ইমপোর্ট করতে পারে: পাসওয়ার্ড ছাড়া প্রোফাইলটি এক্সপোর্ট করে আবার চেষ্টা করুন।</string>
     <string name="voice_recording_locked">রেকর্ডিং লক করা: পাঠাতে বোতামে ট্যাপ করুন</string>
+    <string name="voice_recording_title">ভয়েস মেসেজ রেকর্ড হচ্ছে</string>
     <string name="settings_import_tox_profile_failed">বেছে নেওয়া প্রোফাইল ফাইলটি ইমপোর্ট করা যায়নি।</string>
     <string name="layout___first_launch_import_profile_hint">.tox ফাইল থেকে আগের কোনো Khandaq বা Tox প্রোফাইল ফিরিয়ে আনুন। শুধু আপনার Tox ID ও কন্টাক্ট ইমপোর্ট হয়; চ্যাটের ইতিহাস থাকে না।</string>
     <string-array name="pref_dark_mode_titles">

@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Файли интихобшуда ба профили дурусти Tox (.tox) монанд нест.</string>
     <string name="settings_import_tox_profile_encrypted_file">Ин профили .tox бо парол ҳифз шудааст. Khandaq танҳо профилҳои рамзгузоринашударо ворид карда метавонад: профилро бе парол содир кунед ва боз кӯшиш кунед.</string>
     <string name="voice_recording_locked">Сабт қулф шуд: барои фиристодан тугмаро пахш кунед</string>
+    <string name="voice_recording_title">Паёми овозӣ сабт мешавад</string>
     <string name="settings_import_tox_profile_failed">Файли профили интихобшударо ворид кардан нашуд.</string>
     <string name="layout___first_launch_import_profile_hint">Профили мавҷудаи Khandaq/Tox-ро аз файли .tox барқарор кунед. Танҳо Tox ID ва мухотабони шумо ворид карда мешаванд; таърихи чатҳо дохил намешавад.</string>
     <string-array name="pref_dark_mode_titles">

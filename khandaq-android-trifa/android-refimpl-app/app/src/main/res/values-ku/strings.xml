@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Pelê hilbijartî ne wek profîleke Tox a derbasdar (.tox) xuya dike.</string>
     <string name="settings_import_tox_profile_encrypted_file">Ev profîla .tox bi şîfreyê hatiye parastin. Khandaq tenê dikare profîlên derxistî yên neşîfrekirî têxe: profîlê bê şîfre derxin û dîsa biceribînin.</string>
     <string name="voice_recording_locked">Tomarkirin kilît bû: ji bo şandinê li bişkokê bitikînin</string>
+    <string name="voice_recording_title">Peyameke dengî tê tomarkirin</string>
     <string name="settings_import_tox_profile_failed">Pelê profîlê yê hilbijartî nehat têxistin.</string>
     <string name="layout___first_launch_import_profile_hint">Profîleke Khandaq/Tox a heyî ji pelekî .tox vegerînin. Tenê ID-ya Tox û têkiliyên we tên têxistin; dîroka sohbetê tê de nîne.</string>
     <string-array name="pref_dark_mode_titles">

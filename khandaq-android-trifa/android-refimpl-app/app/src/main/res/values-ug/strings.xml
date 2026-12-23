@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">تاللانغان ھۆججەت ئىناۋەتلىك Tox ئارخىپىغا (tox ھۆججىتى) ئوخشىمايدۇ.</string>
     <string name="settings_import_tox_profile_encrypted_file">بۇ tox ئارخىپى پارول بىلەن قوغدالغان. Khandaq پەقەت شىفىرلانمىغان ئارخىپ ھۆججىتىنىلا ئەكىرەلەيدۇ: ئارخىپنى پارولسىز چىقىرىپ، قايتا سىناڭ.</string>
     <string name="voice_recording_locked">خاتىرىلەش قۇلۇپلاندى: يوللاش ئۈچۈن كۇنۇپكىنى چېكىڭ</string>
+    <string name="voice_recording_title">ئاۋازلىق ئۇچۇر خاتىرىلىنىۋاتىدۇ</string>
     <string name="settings_import_tox_profile_failed">تاللانغان ئارخىپ ھۆججىتىنى ئەكىرگىلى بولمىدى.</string>
     <string name="layout___first_launch_import_profile_hint">مەۋجۇت Khandaq/Tox ئارخىپىنى tox ھۆججىتىدىن ئەسلىگە كەلتۈرۈڭ. پەقەت Tox ID ڭىز ۋە ئالاقىداشلىرىڭىزلا ئەكىرىلىدۇ؛ سۆھبەت خاتىرىسى ئۇنىڭدا يوق.</string>
     <string-array name="pref_dark_mode_titles">

@@ -36,6 +36,9 @@ extension Notification.Name {
     /// reader it opened) closes under the cover. Never for the cover alone: the app leaving the screen within the
     /// interval, the cover of a call.
     static let khandaqLockDidEngage = Notification.Name("KhandaqLockDidEngage")
+    /// KHANDAQ (DESIGN-spaces.md 7.1): a lock's window came up over the app, or the last one up went
+    /// (PinAuthorizationCoordinator.isLockScreenShown): the cover of the app included.
+    static let khandaqLockCoverDidChange = Notification.Name("KhandaqLockCoverDidChange")
 }
 
 class PinAuthorizationCoordinator: NSObject {
@@ -48,6 +51,46 @@ class PinAuthorizationCoordinator: NSObject {
     /// KHANDAQ (0.2.57): whether the PIN lock screen covers the app right now.
     static var isLockScreenShown: Bool {
         return lockWindows.allObjects.contains { !$0.isHidden }
+    }
+
+    /// KHANDAQ (DESIGN-spaces.md 7.1): whether `view` is under a lock that is up, in a window that is not a lock's:
+    /// what the app shows or says there stays under the lock.
+    static func isUnderLock(_ view: UIView) -> Bool {
+        guard isLockScreenShown else {
+            return false
+        }
+        guard let window = (view as? UIWindow) ?? view.window else {
+            return true
+        }
+        return !lockWindows.contains(window)
+    }
+
+    /// Whether a lock's window was up when the last one showed or hid.
+    private static var wasCovering = false
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 7.1): a lock's window showed or hid. While any is up, a screen reader reaches nothing of
+     the app's own windows under it (the app's window, the in-app band's), and the app hears when the first one comes
+     and when the last one goes (khandaqLockCoverDidChange).
+     */
+    fileprivate static func lockWindowShownOrHidden() {
+        let covering = isLockScreenShown
+        for window in windowsUnderLock() {
+            window.accessibilityElementsHidden = covering
+        }
+        guard covering != wasCovering else {
+            return
+        }
+        wasCovering = covering
+        NotificationCenter.default.post(name: .khandaqLockCoverDidChange, object: nil)
+    }
+
+    /// The app's own windows a lock covers: the app's window and the in-app band's, never the keyboard's or a lock's.
+    static func windowsUnderLock() -> [UIWindow] {
+        let bands = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .filter { $0 is NotificationWindow }
+        return (AppDelegate.shared.window.map { [$0] } ?? []) + bands
     }
 
     /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the PIN screen a lock shows now, which the keys of a hardware keyboard
@@ -201,8 +244,10 @@ class PinAuthorizationCoordinator: NSObject {
     private static func makeLockWindow() -> UIWindow {
         let scene = AppDelegate.shared.window?.windowScene
             ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: UIScreen.main.bounds)
+        let window = scene.map { LockWindow(windowScene: $0) } ?? LockWindow(frame: UIScreen.main.bounds)
         AppLanguage.applyDirection(to: window)
+        // KHANDAQ (DESIGN-spaces.md 7.1): a screen reader stays in the lock while it is up, as the eye does.
+        window.accessibilityViewIsModal = true
         return window
     }
 
@@ -893,6 +938,18 @@ extension PinAuthorizationCoordinator {
     func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
         return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,
                                                now: clock())
+    }
+}
+
+/// KHANDAQ (DESIGN-spaces.md 7.1): the window of a lock, which tells the app each time it shows or hides, on every way
+/// (the cover, the PIN, a switch of spaces, an erase).
+private final class LockWindow: UIWindow {
+    override var isHidden: Bool {
+        didSet {
+            if isHidden != oldValue {
+                PinAuthorizationCoordinator.lockWindowShownOrHidden()
+            }
+        }
     }
 }
 

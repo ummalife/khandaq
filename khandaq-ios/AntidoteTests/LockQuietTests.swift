@@ -1,0 +1,479 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import CryptoKit
+import XCTest
+@testable import Antidote
+
+/**
+ KHANDAQ (docs/DESIGN-spaces.md 7.1): what the app shows or says while a lock is up stays under it. A toast or an alert
+ that comes by itself shows in the app's own window, never in a lock's, even when the lock's window is the key window;
+ a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows;
+ the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
+ modal.
+
+ Every vault and lock is one of the test's own, with a software binding; what a toast tells a screen reader is heard
+ through AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app.
+ */
+final class LockQuietTests: XCTestCase {
+    private final class MemoryCopy: LockCopyStore {
+        var data: Data?
+        func read() -> Data? { return data }
+        func write(_ data: Data) { self.data = data }
+        func delete() { data = nil }
+    }
+
+    private final class TestClock: LockSessionClock {
+        var boot = "boot-1"
+        var monotonic: Int64 = 1000
+        var wall: Int64 = 1_800_000_000
+    }
+
+    private final class TestBinding: LockSessionBinding {
+        var key: P256.KeyAgreement.PrivateKey?
+
+        var binder: LockVaultBinder {
+            return LockEnclaveBinding(agree: { [self] point in
+                guard let key = key else {
+                    return nil
+                }
+                return (try? key.sharedSecretFromKeyAgreement(with: point)).map { $0.withUnsafeBytes { Data($0) } }
+            })
+        }
+
+        func ensureKey() -> Bool {
+            if key == nil {
+                key = P256.KeyAgreement.PrivateKey()
+            }
+            return true
+        }
+
+        func deleteKey() {
+            key = nil
+        }
+    }
+
+    private let mainPin = "246813"
+    private let password = "lock password 7"
+    private var folder: URL!
+    /// What toasts told a screen reader, in order.
+    private var heard: [String] = []
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    /// How many times a PIN screen appeared (its title said as it appeared).
+    private var appeared = 0
+    private var pinPostBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var freeBytesBefore: (() -> Int64?)?
+    private var windows: [UIWindow] = []
+    private var previousKey: UIWindow?
+    private var alerts: [UIViewController] = []
+    private var held: [AnyObject] = []
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("lock-quiet-\(UUID().uuidString)",
+                                                                                isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        heard = []
+        postBefore = AirToast.post
+        AirToast.post = { [weak self] notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                self?.heard.append((argument as? String) ?? String(describing: argument))
+            }
+        }
+        appeared = 0
+        pinPostBefore = EnterPinController.post
+        EnterPinController.post = { [weak self] notification, _ in
+            if notification == UIAccessibilityScreenChangedNotification {
+                self?.appeared += 1
+            }
+        }
+        freeBytesBefore = AirFileLimits.freeBytes
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        previousKey = scene.windows.first { $0.isKeyWindow }
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app is hidden from a screen reader with no lock up")
+        dismissToasts()
+    }
+
+    override func tearDown() {
+        for alert in alerts where alert.presentingViewController != nil {
+            alert.dismiss(animated: false)
+        }
+        alerts = []
+        dismissToasts()
+        for window in windows {
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows = []
+        previousKey?.makeKey()
+        previousKey = nil
+        if let post = postBefore {
+            AirToast.post = post
+        }
+        if let post = pinPostBefore {
+            EnterPinController.post = post
+        }
+        if let freeBytes = freeBytesBefore {
+            AirFileLimits.freeBytes = freeBytes
+        }
+        held = []
+        try? FileManager.default.removeItem(at: folder)
+        super.tearDown()
+    }
+
+    // MARK: - What the app shows by itself
+
+    /// The lock's window is the key window, as a field of the lock can make it: what the app shows by itself still
+    /// goes to its own window, under the lock, and says nothing there: the toast of a file without room, of a forward
+    /// refused later, of a copy to Saved Messages refused for want of room, and the alert of a restored profile.
+    func testWhatTheAppShowsByItselfStaysInItsOwnWindowWhenALockIsTheKeyWindow() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let lock = try makeLock("shows", format: LockVault.formatSix)
+        let lockPin = try show(lock)
+        lock.window.makeKey()
+        waitUntil("the lock's window is the key window") { lock.window.isKeyWindow }
+
+        AirFileLimits.sayOverTheScreen("Not enough space: clip.mov")
+        waitUntil("the toast of a file without room") {
+            self.toast(in: app) != nil || self.toast(in: lock.window) != nil
+        }
+        XCTAssertNil(toast(in: lock.window), "the name of a file showed over the lock")
+        XCTAssertEqual(toast(in: app).map { labels(in: $0) }, ["Not enough space: clip.mov"])
+
+        dismissToasts()
+        MessageForwarder.toldLate(title: "Amina", reason: "offline")
+        waitUntil("the toast of a forward refused later") {
+            self.toast(in: app) != nil || self.toast(in: lock.window) != nil
+        }
+        XCTAssertNil(toast(in: lock.window), "the name of a chat showed over the lock")
+        let notSent = String(localized: "air_forward_not_sent", NameDisplay.isolate("Amina"), "offline")
+        XCTAssertEqual(toast(in: app).flatMap { labels(in: $0).first }, notSent)
+
+        dismissToasts()
+        AirFileLimits.freeBytes = { 0 }
+        MessageForwarder.keepInSaved([SavedMessagesQueue.Step.file(.data(Data(count: 64)), named: "note.bin",
+                                                                   write: { _ in })])
+        XCTAssertNil(toast(in: lock.window), "a copy to Saved Messages showed over the lock")
+        let noRoom = AirFileLimits.noRoomText(name: "note.bin", sizeBytes: 64, freeBytes: 0)
+        XCTAssertNotNil(noRoom)
+        XCTAssertEqual(toast(in: app).flatMap { labels(in: $0).first }, noRoom)
+
+        let before = topPresented(over: app)
+        ProfileBackupRestore.announce(ProfileBackupRestore.Outcome())
+        waitUntil("the alert of a restored profile") {
+            lockPin.presentedViewController != nil || self.topPresented(over: app) !== before
+        }
+        if let over = lockPin.presentedViewController {
+            alerts.append(over)
+        }
+        XCTAssertNil(lockPin.presentedViewController, "an alert of the app showed over the lock")
+        let alert = try XCTUnwrap(topPresented(over: app) as? UIAlertController, "no alert in the app's window")
+        alerts.append(alert)
+        XCTAssertEqual(alert.message, String(localized: "air_restore_done"))
+
+        XCTAssertEqual(heard, [], "a screen reader was told under the lock what the app showed")
+    }
+
+    // MARK: - A toast under a lock
+
+    /// A toast says its words as it comes; under a lock it says nothing, and once the lock goes it says them once if it
+    /// still shows. One that went under the lock says nothing.
+    func testAToastUnderALockSaysItsWordsOnceTheLockGoes() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        AirToast.show("Copied", in: app)
+        XCTAssertEqual(heard, ["Copied"], "a toast with no lock up said nothing")
+        dismissToasts()
+        heard = []
+
+        let lock = try makeLock("toast", format: LockVault.formatSix)
+        try show(lock)
+        AirToast.show("Saving to Saved Messages", in: app).dismiss(animated: false)
+        AirToast.show("Not sent to Amina: offline", actionTitle: "OK", seconds: 60, in: app, action: {})
+        XCTAssertEqual(heard, [], "a toast spoke under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertEqual(heard, ["Not sent to Amina: offline. OK"], "the toast left under the lock was not said once")
+
+        try show(lock)
+        XCTAssertTrue(PinAuthorizationCoordinator.isLockScreenShown)
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertEqual(heard, ["Not sent to Amina: offline. OK"], "the toast said its words again")
+    }
+
+    // MARK: - A screen reader under a lock
+
+    /// While a lock is up a screen reader reaches nothing of the app: its window and the in-app band's are hidden from
+    /// it (a band up as the lock comes, and one that comes under it), and the lock's window is modal. Once the lock
+    /// goes, both are there again.
+    func testAScreenReaderReachesNothingOfTheAppWhileALockIsUp() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let band = NotificationWindow()
+        windows.append(band)
+        band.showBanner(title: "Amina Safina", body: "See you at the station", tile: nil, photo: nil, hint: "") {}
+        XCTAssertFalse(band.accessibilityElementsHidden)
+
+        let lock = try makeLock("reader", format: LockVault.formatSix)
+        XCTAssertTrue(lock.window.accessibilityViewIsModal, "a screen reader can leave the lock's window")
+        try show(lock)
+        XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock")
+        XCTAssertTrue(band.accessibilityElementsHidden, "a screen reader reaches the band under the lock")
+
+        band.showBanner(title: "Yusuf", body: "Are you coming?", tile: nil, photo: nil, hint: "") {}
+        XCTAssertTrue(band.accessibilityElementsHidden, "a screen reader reaches a band that came under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app stayed hidden from a screen reader after the lock")
+        if band.isHidden {
+            // The band went by its time (NotificationWindow.bandSeconds) before the lock opened: the next one tells.
+            band.showBanner(title: "Yusuf", body: "I am here", tile: nil, photo: nil, hint: "") {}
+        }
+        XCTAssertFalse(band.accessibilityElementsHidden, "the band stayed hidden from a screen reader after the lock")
+        band.dismissBanner(animated: false)
+    }
+
+    // MARK: - A field of the lock and the key window
+
+    /**
+     The field of a lock that takes a password, and the field of a recovery key under Forgot PIN at a lock of a PIN,
+     then Cancel: whatever UIKit does with the key window as the field takes the keyboard (printed for the record),
+     the toast of a file without room goes to the app's window and says nothing; the app stays hidden from a screen
+     reader; the lock opens with its password or its PIN, and the toast left says its words once.
+     */
+    func testWhatAFieldOfTheLockDoesToTheKeyWindow() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+
+        let byPassword = try makeLock("password", format: LockVault.formatPassword)
+        let passwordScreen = try show(byPassword)
+        let field = try XCTUnwrap(descendant(of: passwordScreen.view, identifier: "air.pin.password") as? UITextField,
+                                  "no field for the password")
+        let passwordFocused = came(within: 5) { field.isFirstResponder }
+        let passwordKey = byPassword.window.isKeyWindow
+        assertTheAppStaysUnder(byPassword, app: app)
+        AirToast.show("Not sent to Amina: offline", seconds: 60, in: app)
+        XCTAssertEqual(heard, [], "a toast spoke under the lock")
+        field.text = password
+        field.sendActions(for: .editingDidEndOnExit)
+        waitUntil("the lock opened with its password") { byPassword.window.isHidden }
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app stayed hidden from a screen reader after the lock")
+        XCTAssertEqual(heard, ["Not sent to Amina: offline"], "the toast left under the lock was not said once")
+        dismissToasts()
+        heard = []
+        previousKey?.makeKey()
+
+        let byPin = try makeLock("forgot", format: LockVault.formatSix)
+        let pinScreen = try show(byPin)
+        let forgot = try XCTUnwrap(pinScreen.onForgot, "no Forgot PIN at the lock")
+        forgot()
+        waitUntil("the ways of Forgot PIN") { self.presentedInFull(over: pinScreen) is UIAlertController }
+        let sheet = try XCTUnwrap(pinScreen.presentedViewController as? UIAlertController)
+        let useKey = try XCTUnwrap(sheet.actions.first { $0.title == String(localized: "air_lock_use_recovery") },
+                                   "no way by a recovery key")
+        // As UIKit does for a tap: the sheet goes, then its action runs.
+        sheet.dismiss(animated: false)
+        waitUntil("the ways of Forgot PIN closed") { pinScreen.presentedViewController == nil }
+        try tap(useKey)
+        waitUntil("the field of a recovery key") {
+            (self.presentedInFull(over: pinScreen) as? UIAlertController)?.textFields?.isEmpty == false
+        }
+        let askKey = try XCTUnwrap(pinScreen.presentedViewController as? UIAlertController)
+        alerts.append(askKey)
+        let keyField = try XCTUnwrap(askKey.textFields?.first)
+        let forgotFocused = came(within: 5) { keyField.isFirstResponder }
+        let forgotKey = byPin.window.isKeyWindow
+        assertTheAppStaysUnder(byPin, app: app)
+
+        // Cancel, which runs nothing of its own: the alert goes.
+        askKey.dismiss(animated: false)
+        waitUntil("Forgot PIN closed") { pinScreen.presentedViewController == nil }
+        let cancelKey = byPin.window.isKeyWindow
+        assertTheAppStaysUnder(byPin, app: app)
+        print("KQ-LOCK-KEY-WINDOW password: field first responder \(passwordFocused), lock's window key \(passwordKey);"
+              + " Forgot PIN: field first responder \(forgotFocused), lock's window key \(forgotKey);"
+              + " after Cancel: lock's window key \(cancelKey)")
+
+        AirToast.show("Not sent to Yusuf: offline", seconds: 60, in: app)
+        try type(mainPin)
+        waitUntil("the lock opened with its PIN") { byPin.window.isHidden }
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app stayed hidden from a screen reader after the lock")
+        XCTAssertEqual(heard, ["Not sent to Yusuf: offline"], "the toast left under the lock was not said once")
+    }
+
+    // MARK: - Helpers
+
+    /// Under `lock`, which is up: the toast of a file without room shows in the app's window, not the lock's, and says
+    /// nothing; the app is hidden from a screen reader.
+    private func assertTheAppStaysUnder(_ lock: PinAuthorizationCoordinator, app: UIWindow,
+                                        file: StaticString = #filePath, line: UInt = #line) {
+        dismissToasts()
+        heard = []
+        AirFileLimits.sayOverTheScreen("Not enough space: clip.mov")
+        waitUntil("the toast of a file without room") {
+            self.toast(in: app) != nil || self.toast(in: lock.window) != nil
+        }
+        XCTAssertNil(toast(in: lock.window), "the name of a file showed over the lock", file: file, line: line)
+        XCTAssertNotNil(toast(in: app), "the toast of a file without room did not show in the app's window",
+                        file: file, line: line)
+        XCTAssertEqual(heard, [], "a toast spoke under the lock", file: file, line: line)
+        XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock",
+                      file: file, line: line)
+        dismissToasts()
+    }
+
+    /// A lock of the test's own in a folder of its own, with its vault made in `format` (mainPin or password), Forgot
+    /// PIN on it and no biometrics; its window goes at the end of the test.
+    private func makeLock(_ name: String, format: UInt8) throws -> PinAuthorizationCoordinator {
+        let root = folder.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true, attributes: nil)
+        let realmManagerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
+        let realmManager = try XCTUnwrap(unsafeBitCast(realmManagerClass, to: OCTRealmManager.Type.self)
+            .init(databaseFileURL: root.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        held.append(realmManager)
+        held.append(objects)
+
+        let binding = TestBinding()
+        let copy = MemoryCopy()
+        let clock = TestClock()
+        let session = { () -> LockSession in
+            let state = LockStateStore(recordURL: root.appendingPathComponent("support/lock/state"), copy: copy,
+                                       signer: LockTriesTests.signer(7), eraseOn: false)
+            return LockSession(vaultURL: root.appendingPathComponent("support/lock/vault.bin"), state: state,
+                               primitives: SodiumLockPrimitives(), binding: binding, clock: clock,
+                               oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64)
+        }
+        let typed = format == LockVault.formatPassword ? password : mainPin
+        _ = try XCTUnwrap(session().make(typed, format: format), "no vault")
+
+        let coordinator = PinAuthorizationCoordinator(submanagerObjects: objects, lockOnStartup: false)
+        coordinator.makeSession = { _ in session() }
+        coordinator.biometricsUsable = { false }
+        coordinator.spaceFolders = SpaceFolders(support: root.appendingPathComponent("support", isDirectory: true),
+                                                temporary: root.appendingPathComponent("tmp", isDirectory: true))
+        held.append(coordinator)
+        windows.append(coordinator.window)
+        return coordinator
+    }
+
+    /// Lock by hand on `lock`, and its PIN screen once it appeared (its title said).
+    @discardableResult
+    private func show(_ lock: PinAuthorizationCoordinator, file: StaticString = #filePath,
+                      line: UInt = #line) throws -> EnterPinController {
+        let before = appeared
+        lock.lockNow()
+        let screen = try XCTUnwrap(lock.window.rootViewController as? EnterPinController, "no lock", file: file,
+                                   line: line)
+        waitUntil("the lock appeared") { self.appeared > before }
+        return screen
+    }
+
+    /// What `controller` presents once its presentation ended; nil while none does or one is still coming.
+    private func presentedInFull(over controller: UIViewController) -> UIViewController? {
+        guard let presented = controller.presentedViewController, !presented.isBeingPresented,
+              presented.viewIfLoaded?.window != nil else {
+            return nil
+        }
+        return presented
+    }
+
+    /// `digits` typed on a keyboard at the lock that asks: each key the app offers for it, to the target it gives.
+    private func type(_ digits: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        for digit in digits {
+            let keys = try XCTUnwrap(AppDelegate.shared.keyCommands, "the app offers no keys for the lock",
+                                     file: file, line: line)
+            let key = try XCTUnwrap(keys.first { $0.input == String(digit) && $0.modifierFlags == [] },
+                                    "no key for \(digit)", file: file, line: line)
+            let action = try XCTUnwrap(key.action, file: file, line: line)
+            let target = try XCTUnwrap(AppDelegate.shared.target(forAction: action, withSender: key),
+                                       "nothing takes the key", file: file, line: line)
+            XCTAssertTrue(UIApplication.shared.sendAction(action, to: target, from: key, for: nil),
+                          file: file, line: line)
+        }
+    }
+
+    /// The handler of `action`, run as a tap on it runs it.
+    private func tap(_ action: UIAlertAction) throws {
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(action.title ?? "") does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+
+    /// The toast that shows in `window`, if one does.
+    private func toast(in window: UIWindow) -> AirToast? {
+        return window.subviews.compactMap { $0 as? AirToast }.last
+    }
+
+    /// Every toast of the app's window and of the test's windows goes.
+    private func dismissToasts() {
+        let shown = (AppDelegate.shared.window.map { [$0] } ?? []) + windows
+        for window in shown {
+            for toast in window.subviews.compactMap({ $0 as? AirToast }) {
+                toast.dismiss(animated: false)
+            }
+        }
+    }
+
+    /// The words of the labels in `view`, in order.
+    private func labels(in view: UIView) -> [String] {
+        if let label = view as? UILabel {
+            return label.text.map { [$0] } ?? []
+        }
+        return view.subviews.flatMap { labels(in: $0) }
+    }
+
+    /// The controller presented last over the root of `window`, nil when none is.
+    private func topPresented(over window: UIWindow) -> UIViewController? {
+        var top = window.rootViewController?.presentedViewController
+        while let next = top?.presentedViewController {
+            top = next
+        }
+        return top
+    }
+
+    private func descendant(of view: UIView, identifier: String) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for subview in view.subviews {
+            if let found = descendant(of: subview, identifier: identifier) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    /// Whether `condition` came true within `timeout`: an observation, which fails nothing.
+    private func came(within timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        return condition()
+    }
+
+    private func waitUntil(_ what: String, timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) {
+        let done = expectation(description: what)
+        var over = false
+        func poll() {
+            guard !over else {
+                return
+            }
+            if condition() {
+                over = true
+                done.fulfill()
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll)
+            }
+        }
+        poll()
+        wait(for: [done], timeout: timeout)
+        over = true
+    }
+}

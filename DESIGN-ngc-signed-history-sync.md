@@ -574,6 +574,10 @@ This section takes the second way.
 
    Otherwise it keeps nothing. Once all the bytes are here (at once for a `01 11`), it hashes them. If the hash differs,
    it drops the signature. The file stays as it is, the author's, because it came from the author.
+   On iOS a file is hashed off the main thread, 64 KiB at a time, one read of a file at a time, and the read stops once
+   its row or its file is deleted, which drops nothing. A `02 52` that comes before the row of its file waits for it
+   with its BEGIN or `01 11`, two minutes and 256 offers at most. A live row that keeps it asks for its bytes as
+   before: only a row of the history asks its author alone (rule 6).
 4. **The record of a file, `02 53`**, 499 bytes and the tail, numbers big-endian:
 
    | Offset | Size | Field |

@@ -81,6 +81,12 @@ final class NgcFileServes
         asked.remove(key);
     }
 
+    /** KHANDAQ (task 41): whether the resend of that key is queued or running. */
+    synchronized boolean has(final String key)
+    {
+        return asked.containsKey(key);
+    }
+
     /**
      * KHANDAQ (0.2.57): the chunks of a member's request ({@code wanted[i]}: chunk i) that the file's own send has
      * passed while it runs: those below {@code passed}, the first chunk it has not sent yet. Null when there are none.

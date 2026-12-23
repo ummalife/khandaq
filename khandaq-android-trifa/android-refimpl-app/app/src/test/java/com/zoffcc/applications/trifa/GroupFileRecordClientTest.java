@@ -183,6 +183,7 @@ public class GroupFileRecordClientTest
         GroupFileSignature.useForTest(null, null, null, null);
         GroupFileTails.useForTest(null);
         GroupFileRecordClient.useForTest(null);
+        GroupFileSources.clearForTest();
     }
 
     // =============================================================================================
@@ -424,6 +425,31 @@ public class GroupFileRecordClientTest
         assertArrayEquals(PHOTO_TAIL, GroupFileTails.get(GROUP, photo.fileIdHex));
         // Named once: a row of its author is held.
         assertEquals(GroupFileRecordClient.HELD, take(OTHER, photo.record));
+    }
+
+    /** KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6). */
+    @Test
+    public void a_proving_record_that_says_its_member_holds_the_file_makes_that_member_a_source()
+    {
+        final String holder = "C1".repeat(32);
+        final Made photo = signed(AUTHOR, authorPair, "photo.jpg", CHUNKED, PHOTO_TAIL, TS);
+        assertEquals(GroupFileRecordClient.STORED, take(OTHER, photo.record));
+        final GroupMessage row = device.rows.get(0);
+        // A record that does not say so: no source.
+        assertEquals(GroupFileRecordClient.HELD, take(holder, photo.record));
+        assertTrue(device.sourced.isEmpty());
+        assertTrue(GroupFileSources.filesOf(GROUP, holder).isEmpty());
+        // One that does: a source of the row here, which may be asked of it now.
+        assertEquals(GroupFileRecordClient.HELD, take(holder, holding(photo).record));
+        assertEquals(Collections.singletonList(row), device.sourced);
+        assertEquals(Collections.singletonList(photo.fileIdHex), GroupFileSources.filesOf(GROUP, holder));
+        assertEquals(AUTHOR, GroupFileSources.pick(row, key -> true, NOW_MS));
+
+        // The record that makes a row and says so: its first source.
+        final Made other = signed(AUTHOR, authorPair, "other.jpg", CHUNKED, PHOTO_TAIL, TS);
+        assertEquals(GroupFileRecordClient.STORED, take(holder, holding(other).record));
+        assertEquals(holder, GroupFileSources.pick(device.rows.get(1), key -> true, NOW_MS));
+        assertEquals(1, device.sourced.size());
     }
 
     @Test
@@ -801,6 +827,20 @@ public class GroupFileRecordClientTest
         return new Made(m.fileId, m.sha256, m.sig, r);
     }
 
+    /** The same record of a member that says it holds the file (bit 1). */
+    private static Made holding(final Made m)
+    {
+        final GroupFileRecord.Record s = m.record;
+        final byte[] p = GroupFileRecord.packet(s.fileId, s.authorPub, s.ts, s.authorName,
+                                                GroupFileRecord.FLAG_SIGNED | GroupFileRecord.FLAG_HOLDS, s.size,
+                                                s.sha256, s.sig, s.name, s.tailSha256, s.tail);
+        assertNotNull(p);
+        final GroupFileRecord.Record r = GroupFileRecord.read(p, p.length);
+        assertNotNull(r);
+        assertTrue(r.holds());
+        return new Made(m.fileId, m.sha256, m.sig, r);
+    }
+
     private Made unsigned(final String author, final String name, final long size, final long ts)
     {
         return unsigned(author, name, size, ts, newFileId());
@@ -864,6 +904,7 @@ public class GroupFileRecordClientTest
         final Map<Long, byte[]> written = new HashMap<>();
         final List<GroupMessage> told = new ArrayList<>();
         final List<GroupMessage> fetched = new ArrayList<>();
+        final List<GroupMessage> sourced = new ArrayList<>();
 
         @Override
         public String ourKey(final long groupNumber)
@@ -1034,6 +1075,12 @@ public class GroupFileRecordClientTest
         public void fetch(final GroupMessage m)
         {
             fetched.add(m);
+        }
+
+        @Override
+        public void sourceCame(final GroupMessage row)
+        {
+            sourced.add(row);
         }
     }
 }

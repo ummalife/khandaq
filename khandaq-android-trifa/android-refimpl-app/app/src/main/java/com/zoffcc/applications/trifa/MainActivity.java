@@ -9635,6 +9635,12 @@ public class MainActivity extends KqActivity
             GroupFileSignature.onPacket(group_number, peer_id, data, length);
             return;
         }
+        // KHANDAQ (task 41, section 12 rule 6): a request to a member that holds a file, sent to the whole group:
+        // nobody answers it.
+        if (GroupFileHolderRequest.isHolderRequest(data, length))
+        {
+            return;
+        }
 
         // KHANDAQ (audit #2 finding 1, step 3): history-signing-key announcement, protocol version
         // 0x02. Checked before everything else because it is an exact-length packet (112 bytes) and
@@ -9895,6 +9901,13 @@ public class MainActivity extends KqActivity
         if (GroupFileRecord.isFileRecord(data, length))
         {
             GroupFileRecordClient.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
+        // KHANDAQ (task 41, section 12 rule 7): a request for a file we hold, to us alone.
+        if (GroupFileHolderRequest.isHolderRequest(data, length))
+        {
+            GroupFileHolderServe.onPacket(group_number, peer_id, data, length);
             return;
         }
 

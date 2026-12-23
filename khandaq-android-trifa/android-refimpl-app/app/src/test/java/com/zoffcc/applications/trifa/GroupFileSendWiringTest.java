@@ -622,7 +622,11 @@ public class GroupFileSendWiringTest
     @Test
     public void a_sender_not_in_the_group_is_away() throws Exception
     {
-        final String online = body(code("HelperGroup.java"), "static boolean is_group_message_sender_online(");
+        // KHANDAQ (task 41, section 12 rule 6): by its key, as the sources of a row of the history are read too.
+        final String helper = code("HelperGroup.java");
+        assertTrue(body(helper, "static boolean is_group_message_sender_online(").contains(
+                "return is_group_peer_key_online(message.group_identifier, message.tox_group_peer_pubkey);"));
+        final String online = body(helper, "static boolean is_group_peer_key_online(");
         final int lookup = online.indexOf("get_group_peernum_from_peer_pubkey(");
         assertTrue(lookup > 0);
         final int missing = online.indexOf("if (peer_id < 0)", lookup);

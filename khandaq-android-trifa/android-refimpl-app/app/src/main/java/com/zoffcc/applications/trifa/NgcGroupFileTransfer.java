@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Predicate;
 
 import static com.zoffcc.applications.trifa.HelperGeneric.bytebuffer_to_hexstring;
 import static com.zoffcc.applications.trifa.HelperGeneric.hex_to_bytes;
@@ -607,6 +608,27 @@ public final class NgcGroupFileTransfer
     static void sendGroupFileChunkedSelective(final GroupMessage g, final long targetPeerId, final boolean[] wanted)
     {
         enqueueChunkedSend(g, targetPeerId, wanted);
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 7): another member's file this device holds,
+     * to the member {@code peerId} that asked for it alone (GroupFileHolderServe), as a file of ours goes on a member's
+     * request: whole when {@code wanted} is null, its BEGIN as its author sent it (beginPacketFor) and then its chunks,
+     * else the chunks wanted.
+     */
+    static void serveTheirFile(final GroupMessage g, final long peerId, final boolean[] wanted)
+    {
+        if (g != null && g.direction != 1 && peerId >= 0L)
+        {
+            enqueueChunkedSend(g, peerId, wanted);
+        }
+    }
+
+    /** KHANDAQ (task 41, section 12 rule 7): whether a send of the file to the member is queued or goes. */
+    static boolean servesTo(final GroupMessage g, final long peerId)
+    {
+        final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
+        return inflightServes.contains(key) || SERVES.has(key + ":" + peerId);
     }
 
     /**
@@ -1202,10 +1224,23 @@ public final class NgcGroupFileTransfer
                 // serves it (handleIncomingFileRequest answers just for its own messages). A BEGIN from
                 // anyone else would fill the file with content of their choosing while the row keeps the
                 // original sender's name. "-1" on either side is "unknown", not an identity to match.
+                // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 7): but a member asked for a row
+                // of the history that keeps its author's signature, which its record said it holds, under the name,
+                // the size and the tail signed (GroupFileSources.takesBegin); its bytes are checked against the signed
+                // hash.
                 if (isRealPubkey(dbMessage.tox_group_peer_pubkey) && isRealPubkey(beginFromPubkey)
-                        && !dbMessage.tox_group_peer_pubkey.equalsIgnoreCase(beginFromPubkey))
+                        && !dbMessage.tox_group_peer_pubkey.equalsIgnoreCase(beginFromPubkey)
+                        && !GroupFileSources.takesBegin(dbMessage, beginFromPubkey, data,
+                                                        Math.min(length, data.length)))
                 {
                     HelperGeneric.logI(TAG, "handleBegin:drop foreign-origin peer=" + peerId + " msg="
+                            + msgIdHex.substring(0, 8));
+                    return;
+                }
+                // KHANDAQ (task 41, section 12 rule 6): all the bytes of such a row come from the source asked.
+                if (GroupFileSources.notAsked(dbMessage, beginFromPubkey))
+                {
+                    HelperGeneric.logI(TAG, "handleBegin:drop not the source asked peer=" + peerId + " msg="
                             + msgIdHex.substring(0, 8));
                     return;
                 }
@@ -1254,6 +1289,13 @@ public final class NgcGroupFileTransfer
             {
                 // Drop the old assembly only HERE: every check above can still reject this BEGIN, and a
                 // rejected BEGIN must not cost the running transfer its state.
+                // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): with the bytes another source
+                // of a row of the history sent: all of a file's bytes come from one.
+                if (GroupFileSources.otherBytes(dbMessage, beginFromPubkey))
+                {
+                    restartAssembly(existingAsm);
+                    GroupFileSources.bytesDropped(dbMessage);
+                }
                 assemblies.remove(assemblyKey);
                 dropOrphanList(assemblyKey);
             }
@@ -1267,6 +1309,8 @@ public final class NgcGroupFileTransfer
             asm.sentMs = sentMs;
 
             putAssembly(assemblyKey, asm);
+            // KHANDAQ (task 41, section 12 rule 6): whose the bytes of a row of the history are, for its hash.
+            GroupFileSources.bytesCome(dbMessage, beginFromPubkey, asm.receivedCount > 0);
 
             HelperGeneric.logI(TAG, "handleBegin:recv gn=" + groupNumber + " peer=" + peerId + " msg="
                     + msgIdHex.substring(0, 8) + " size=" + totalSize + " chunks=" + totalChunks);
@@ -1340,7 +1384,10 @@ public final class NgcGroupFileTransfer
                         return;
                     }
                     final GroupMessage dbMessage = HelperGroup.find_group_message_by_msg_id_hash(groupId, msgIdHex);
-                    if (dbMessage != null && dbMessage.direction != 1 && !isGroupMessageMediaReady(dbMessage, null))
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history
+                    // that keeps its author's signature takes bytes from the source asked alone.
+                    if (dbMessage != null && dbMessage.direction != 1 && !isGroupMessageMediaReady(dbMessage, null)
+                        && GroupFileSources.chunksOpen(dbMessage, peerPubkeyOf(groupNumber, peerId)))
                     {
                         asm = restoreAssemblyFromMessage(groupNumber, groupId, msgId, dbMessage);
                         if (asm != null)
@@ -1536,9 +1583,11 @@ public final class NgcGroupFileTransfer
             final GroupFileHashes.Pair hashes = (versionOf(asm.totalSize) == VERSION_V2)
                                                 ? GroupFileHashes.get(GroupFileHashes.G_OPTS, asm.groupId, msgIdHex)
                                                 : null;
-            if (hashes != null)
+            // KHANDAQ (task 41, section 12 rule 6): a row of the history that keeps its author's signature, by it.
+            final byte[] expected = (hashes != null) ? hashes.file : asm.signedSha256;
+            if (expected != null)
             {
-                checkWholeThenComplete(groupNumber, peerId, assemblyKey, asm, msgIdHex, hashes.file);
+                checkWholeThenComplete(groupNumber, peerId, assemblyKey, asm, msgIdHex, expected);
             }
             else
             {
@@ -1667,7 +1716,13 @@ public final class NgcGroupFileTransfer
         HelperGroup.handle_incoming_group_file_complete(groupNumber, peerId, asm);
         // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the signature its row keeps holds
         // only when the bytes have the hash it signed.
-        if (versionOf(asm.totalSize) != VERSION_V2)
+        // KHANDAQ (task 41, section 12 rule 6): bytes of a row of the history came with the signed hash (checked in
+        // checkWholeThenComplete): they are not read again.
+        if (asm.signedSha256 != null)
+        {
+            GroupFileHolderServe.checked(asm.groupId, msgIdHex, asm.signedSha256);
+        }
+        else if (versionOf(asm.totalSize) != VERSION_V2)
         {
             GroupFileSignature.afterComplete(asm.groupId, msgIdHex, asm.outPath);
         }
@@ -1679,6 +1734,9 @@ public final class NgcGroupFileTransfer
      * chunks written wrong or sent wrong, starts over from no chunk, and its requests ask for all of them again; the
      * second time it is not, it is failed (its row offers to get it again), so that a sender whose hash is wrong does
      * not have it sent without end. Its map is written first, so that a restart meanwhile checks it again.
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): so is a file of v1 of a row of the
+     * history that keeps its author's signature, by the signed hash: bytes with another hash go at once, the member
+     * that sent them is not asked for the file again, and the receive watchdog asks the next source.
      */
     private static void checkWholeThenComplete(final long groupNumber, final long peerId, final String assemblyKey,
                                                final IncomingAssembly asm, final String msgIdHex,
@@ -1701,6 +1759,20 @@ public final class NgcGroupFileTransfer
                     if (whole)
                     {
                         completeReceive(groupNumber, peerId, assemblyKey, asm, msgIdHex);
+                        return;
+                    }
+                    if (versionOf(asm.totalSize) == VERSION_V1)
+                    {
+                        final String from = GroupFileSources.wrongBytes(asm.groupId, msgIdHex);
+                        HelperGeneric.logI(TAG, "handleChunk:not the signed hash, the bytes go msg="
+                                                + msgIdHex.substring(0, 8) + " from="
+                                                + ((from == null) ? "-"
+                                                                  : from.substring(0, Math.min(8, from.length()))));
+                        restartAssembly(asm);
+                        assemblies.remove(assemblyKey);
+                        dropOrphanList(assemblyKey);
+                        NACKS.restart(receiveDoneKey(asm.groupId, msgIdHex));
+                        HelperGroup.arm_ngc_incoming_file_timeout(asm.groupId, msgIdHex);
                         return;
                     }
                     asm.hashMisses++;
@@ -1857,6 +1929,9 @@ public final class NgcGroupFileTransfer
                 asm.senderPubkey = dbMessage.tox_group_peer_pubkey;
             }
         }
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps its
+        // author's signature is whole only with the hash signed (checkWholeThenComplete).
+        asm.signedSha256 = GroupFileSources.sourced(dbMessage) ? NgcHskStore.fromHex(dbMessage.file_sha256) : null;
         // Restore partial progress persisted in a previous session so we resume instead of re-downloading.
         loadReceivedBitmap(asm);
         return asm;
@@ -2558,6 +2633,17 @@ public final class NgcGroupFileTransfer
     private static byte[] buildBeginPacket(final byte[] msgId, final String fileName, final long totalSize,
                                            final int totalChunks, final long created)
     {
+        return beginOfV1(msgId, fileName.getBytes(StandardCharsets.UTF_8), totalSize, totalChunks, created);
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a BEGIN of v1 under the bytes of a name
+     * as they are, cut at 255: another member's file goes under the bytes its author's signature covers
+     * (GroupFileHolderServe.beginOf).
+     */
+    static byte[] beginOfV1(final byte[] msgId, final byte[] fileName, final long totalSize, final int totalChunks,
+                            final long created)
+    {
         final ByteBuffer buf = ByteBuffer.allocate(FILE_BEGIN_HEADER).order(ByteOrder.BIG_ENDIAN);
         putMagic(buf);
         buf.put(PKT_FILE_BEGIN);
@@ -2591,6 +2677,11 @@ public final class NgcGroupFileTransfer
         if ((version == 0) || (version != versionOf(fileSize)))
         {
             return null;
+        }
+        if (g.direction != 1)
+        {
+            // KHANDAQ (task 41, section 12 rule 7): another member's file goes as its author sent it.
+            return (version == VERSION_V1) ? GroupFileHolderServe.beginOf(g, msgId, fileSize, totalChunks) : null;
         }
         if (version == VERSION_V1)
         {
@@ -2671,9 +2762,9 @@ public final class NgcGroupFileTransfer
         buf.put(version);
     }
 
-    private static void putFilename(final ByteBuffer buf, final String fileName)
+    private static void putFilename(final ByteBuffer buf, final byte[] fileName)
     {
-        byte[] fn = fileName.getBytes(StandardCharsets.UTF_8);
+        byte[] fn = fileName;
         if (fn.length > 255)
         {
             fn = Arrays.copyOf(fn, 255);
@@ -2971,6 +3062,15 @@ public final class NgcGroupFileTransfer
                 msgId = fixed;
             }
 
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps
+            // its author's signature asks its source alone (askSource), never the whole group nor each member (#126).
+            if (GroupFileSources.sourced(message))
+            {
+                askSource(groupNum, message, msgId);
+                TrifaToxService.wakeup_tox_thread();
+                return;
+            }
+
             final int totalChunks = (int) ((message.filesize + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX);
             // KHANDAQ (0.2.57): the chunks it misses go as a list, the layout every client reads, in as many packets as
             // it takes (buildListedFileRequestPackets). Without an assembly yet it asks for the whole file, as before.
@@ -3056,6 +3156,106 @@ public final class NgcGroupFileTransfer
         {
             HelperGeneric.logI(TAG, "sendFileResendRequest:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the request of a row of the history that
+     * keeps its author's signature, to its source alone (GroupFileSources.pick): 01 14 to its author, 02 54 to a member
+     * that holds it; the whole file first, then the chunks still missing. Bytes another source sent go first: all of a
+     * file's bytes come from one, so that bytes with another hash name the member that sent them. With no source left
+     * nothing is asked: the file stops until a tap or a source that comes.
+     */
+    private static void askSource(final long groupNum, final GroupMessage message, final byte[] msgId)
+    {
+        final String groupId = message.group_identifier.toLowerCase(Locale.ROOT);
+        final String shortId = message.msg_id_hash.substring(0, Math.min(8, message.msg_id_hash.length()));
+        final String source = GroupFileSources.pick(message, sourceInGroup(groupId), nowMs());
+        if (source == null)
+        {
+            HelperGeneric.logI(TAG, "sendFileResendRequest:no source left msg=" + shortId);
+            return;
+        }
+        final String assemblyKey = assemblyKey(groupNum, msgId);
+        if (GroupFileSources.otherBytes(message, source))
+        {
+            IncomingAssembly other = assemblies.get(assemblyKey);
+            if (other == null)
+            {
+                other = restoreAssemblyFromMessage(groupNum, groupId, msgId, message);
+            }
+            if (other != null)
+            {
+                restartAssembly(other);
+            }
+            assemblies.remove(assemblyKey);
+            dropOrphanList(assemblyKey);
+            GroupFileSources.bytesDropped(message);
+        }
+        final IncomingAssembly asm = assemblies.get(assemblyKey);
+        final int[] missing = missingChunkIndices(groupNum, msgId);
+        final boolean author = source.equalsIgnoreCase(message.tox_group_peer_pubkey);
+        // The first request to a source asks for the whole file: its BEGIN, then its chunks.
+        final boolean whole = (asm == null) || (missing == null) || (asm.receivedCount == 0)
+                              || !source.equalsIgnoreCase(asm.senderPubkey);
+        final byte[][] packets;
+        if (whole)
+        {
+            packets = new byte[][]{author ? buildFileRequestPacket(msgId, 0, null, VERSION_V1)
+                                          : GroupFileHolderRequest.packet(msgId, GroupFileHolderRequest.WHOLE)};
+        }
+        else
+        {
+            packets = author ? buildListedFileRequestPackets(msgId, missing, VERSION_V1)
+                             : GroupFileHolderRequest.packets(msgId, missing);
+        }
+        if (packets.length == 0 || packets[0] == null)
+        {
+            return;
+        }
+        long peerId = -1L;
+        try
+        {
+            peerId = tox_group_peer_by_public_key(groupNum, source.toUpperCase(Locale.ROOT));
+        }
+        catch (Exception ignored)
+        {
+        }
+        if (peerId < 0L)
+        {
+            HelperGeneric.logI(TAG, "sendFileResendRequest:source not in the group msg=" + shortId);
+            return;
+        }
+        HelperGeneric.logI(TAG, "sendFileResendRequest:source msg=" + shortId + (author ? " author" : " holder")
+                                + (whole ? " whole" : " missing=" + missing.length));
+        waitForPeerOnline(groupNum, peerId, 2000L);
+        sendFileRequestPrivately(groupNum, peerId, packets, message.msg_id_hash);
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the source of a row of the history that
+     * keeps its author's signature sent nothing for a minute and gives way to the next, which is asked with all the
+     * requests of a file that starts. False when the row has no sources or none is left: it is given up as any file.
+     */
+    static boolean askNextSource(final GroupMessage m)
+    {
+        if (!GroupFileSources.sourced(m))
+        {
+            return false;
+        }
+        GroupFileSources.silent(m);
+        if (!GroupFileSources.hasSource(m, sourceInGroup(m.group_identifier), nowMs()))
+        {
+            return false;
+        }
+        NACKS.restart(receiveDoneKey(m.group_identifier, m.msg_id_hash));
+        sendFileResendRequest(m);
+        return true;
+    }
+
+    /** KHANDAQ (task 41, section 12 rule 6): whether a source of a file of the group is in it now. */
+    static Predicate<String> sourceInGroup(final String groupId)
+    {
+        return key -> HelperGroup.is_group_peer_key_online(groupId, key);
     }
 
     /**
@@ -4177,6 +4377,12 @@ public final class NgcGroupFileTransfer
          * milliseconds; 0 for none (an older sender, a BEGIN of v2). Its row is dated by it, never after it came.
          */
         long sentMs;
+        /**
+         * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the hash its author signed, of a row
+         * of the history that keeps the signature (GroupFileSources.sourced): the file is whole only with it. Null for
+         * any other.
+         */
+        byte[] signedSha256;
     }
 
     private static final class OrphanChunk

@@ -860,6 +860,11 @@ final class GroupFileSignature
                     r.keep(row, 0L, null, null, null);
                     GroupFileTails.forget(row.group_identifier, row.msg_id_hash);
                 }
+                else
+                {
+                    // KHANDAQ (task 41, section 12 rule 7): checked in this run, as a member that holds it serves it.
+                    GroupFileHolderServe.checked(row);
+                }
             });
         }
         catch (RuntimeException ex)
@@ -870,9 +875,10 @@ final class GroupFileSignature
 
     /**
      * KHANDAQ (task 41, section 12 rule 5): a job that reads the bytes of a file, run off the tox thread one file at a
-     * time with the checks of signatures (GroupFileRecordClient: a record that names a row whose bytes are here).
+     * time with the checks of signatures (GroupFileRecordClient: a record that names a row whose bytes are here). False
+     * when it could not be queued.
      */
-    static void offTheToxThread(final Runnable job)
+    static boolean offTheToxThread(final Runnable job)
     {
         final Executor e;
         synchronized (LOCK)
@@ -882,10 +888,12 @@ final class GroupFileSignature
         try
         {
             e.execute(job);
+            return true;
         }
         catch (RuntimeException ex)
         {
             Log.i(TAG, "offTheToxThread:not queued:" + ex.getMessage());
+            return false;
         }
     }
 

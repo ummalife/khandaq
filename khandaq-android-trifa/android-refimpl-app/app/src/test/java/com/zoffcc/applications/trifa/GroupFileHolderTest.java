@@ -1,0 +1,879 @@
+package com.zoffcc.applications.trifa;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
+import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
+import static com.zoffcc.applications.trifa.ChatPinsTest.body;
+import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.AUTHOR;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.CHUNKS;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.JOINS;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.NONE;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.SERVING_OTHER;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.SERVING_THIS;
+import static com.zoffcc.applications.trifa.GroupFileHolderServe.WHOLE;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.FILE_ID;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.FILE_TS;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.PHOTO_TAIL;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.hex;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.sha256;
+import static com.zoffcc.applications.trifa.GroupFileSignatureTest.utf8;
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rules 6 and 7): the request to a member that holds
+ * another member's file, 02 54, and that member's answer. Its bytes are those of the shared vectors
+ * (ngc_histsync_vectors.py, holder-request-*), a holder reads it as the holder-read cases say and answers as the
+ * holder-serve cases say, and its serve goes as rule 7 says: one member's file at a time, the whole file twice a day
+ * to a member, bytes this run did not hash hashed first, under the BEGIN the author sent.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class GroupFileHolderTest
+{
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String GROUP = GroupFileSignatureTest.GROUP;
+    private static final long GROUP_NUMBER = 7L;
+    private static final String AUTHOR_KEY = GroupFileSignatureTest.AUTHOR;
+    private static final String SELF = GroupFileSignatureTest.SELF;
+    private static final long ASKER_PEER = 11L;
+    private static final String ASKER = "C9".repeat(32);
+    private static final long OTHER_PEER = 12L;
+    private static final String OTHER = "D4".repeat(32);
+    private static final long SELF_PEER = 13L;
+    private static final String FILE_HEX = hex(FILE_ID).toUpperCase(Locale.ROOT);
+    /** 11 chunks of 36,952 bytes, the last one short. */
+    private static final long SIZE = 400_000L;
+    private static final int CHUNKS_OF_200_MIB = 5_676;
+    private static final byte[] NAME = utf8("photo_20261222_101500.jpg");
+
+    private final Stub stub = new Stub();
+    private final Map<String, String> tails = new HashMap<>();
+
+    @Before
+    public void setUp()
+    {
+        stub.row = theirs(System.currentTimeMillis() / 1000L - 3600L);
+        GroupFileHolderServe.useForTest(stub);
+        GroupFileTails.useForTest(new GroupFileTails.Store()
+        {
+            @Override
+            public String get(final String key)
+            {
+                return tails.get(key);
+            }
+
+            @Override
+            public void put(final String key, final String value)
+            {
+                tails.put(key, value);
+            }
+
+            @Override
+            public void remove(final String key)
+            {
+                tails.remove(key);
+            }
+
+            @Override
+            public Map<String, String> all()
+            {
+                return new HashMap<>(tails);
+            }
+        });
+    }
+
+    @After
+    public void tearDown()
+    {
+        GroupFileHolderServe.useForTest(null);
+        GroupFileSignature.useForTest(null, null, null, null);
+        GroupFileTails.useForTest(null);
+    }
+
+    @Test
+    public void the_requests_to_a_holder_are_those_of_the_shared_vectors()
+    {
+        final byte[] whole = GroupFileHolderRequest.packet(FILE_ID, new int[0]);
+        assertNotNull(whole);
+        assertEquals(44, whole.length);
+        assertEquals("24e90545ebde9cc803d240fa56a60b737f551ce93721ecfd57f5172d2df279c7", hex(sha256(whole)));
+        final byte[] chunks = GroupFileHolderRequest.packet(FILE_ID, new int[]{0, 7, 300, CHUNKS_OF_200_MIB - 1});
+        assertNotNull(chunks);
+        assertEquals(60, chunks.length);
+        assertEquals("da30b83a99907c0b34baa95bfdbc68f3139eb9e08117f0f05acb68090d408310", hex(sha256(chunks)));
+        final byte[] most = GroupFileHolderRequest.packet(FILE_ID, range(GroupFileHolderRequest.LISTED_MAX));
+        assertNotNull(most);
+        assertEquals(1_068, most.length);
+        assertEquals("559eedaacd861cc0c5d60fc7b55489a0cee1ff5b1913493a331cd09081147722", hex(sha256(most)));
+
+        // The bytes of a 01 14 in its list form, of the version 02 and the id 54.
+        assertEquals(0x02, whole[6]);
+        assertEquals(0x54, whole[7]);
+        assertArrayEquals(FILE_ID, Arrays.copyOfRange(whole, 8, 40));
+        assertEquals(4, ByteBuffer.wrap(chunks, 40, 4).getInt());
+        assertEquals(300, ByteBuffer.wrap(chunks, 52, 4).getInt());
+
+        // No request a reader drops is built: more than 256 chunks, a chunk below 0, a file_id of another length.
+        assertNull(GroupFileHolderRequest.packet(FILE_ID, range(GroupFileHolderRequest.LISTED_MAX + 1)));
+        assertNull(GroupFileHolderRequest.packet(FILE_ID, new int[]{3, -1}));
+        assertNull(GroupFileHolderRequest.packet(Arrays.copyOf(FILE_ID, 31), new int[0]));
+        assertNull(GroupFileHolderRequest.packet(FILE_ID, null));
+
+        // The chunks a file misses go 256 a request, in their order.
+        final byte[][] parts = GroupFileHolderRequest.packets(FILE_ID, range(600));
+        assertEquals(3, parts.length);
+        assertArrayEquals(most, parts[0]);
+        assertEquals(44 + 4 * 256, parts[1].length);
+        assertEquals(256, ByteBuffer.wrap(parts[1], 44, 4).getInt());
+        assertEquals(44 + 4 * 88, parts[2].length);
+        assertEquals(0, GroupFileHolderRequest.packets(FILE_ID, new int[0]).length);
+
+        // A 02 54 is none of the packets that share its magic and version.
+        assertTrue(GroupFileHolderRequest.isHolderRequest(whole, whole.length));
+        assertFalse(GroupFileRecord.isFileRecord(whole, whole.length));
+        assertFalse(GroupFileSignature.isFileSignature(whole, whole.length));
+        final byte[] record = Arrays.copyOf(whole, whole.length);
+        record[7] = GroupFileRecord.NGC_PKT_FILE_RECORD;
+        assertFalse(GroupFileHolderRequest.isHolderRequest(record, record.length));
+        final byte[] request = Arrays.copyOf(whole, whole.length);
+        request[6] = NgcGroupFileTransfer.VERSION_V1;
+        request[7] = NgcGroupFileTransfer.PKT_FILE_REQUEST;
+        assertFalse(GroupFileHolderRequest.isHolderRequest(request, request.length));
+        assertArrayEquals(FILE_ID, GroupFileHolderRequest.fileId(whole, whole.length));
+        assertNull(GroupFileHolderRequest.fileId(whole, 43));
+    }
+
+    @Test
+    public void a_holder_reads_what_each_request_asks_as_the_holder_read_cases_say()
+    {
+        assertRead("holder-read-whole", GroupFileHolderRequest.packet(FILE_ID, new int[0]), CHUNKS_OF_200_MIB,
+                   GroupFileHolderRequest.WHOLE);
+        assertRead("holder-read-chunks",
+                   GroupFileHolderRequest.packet(FILE_ID, new int[]{CHUNKS_OF_200_MIB - 1, 7, 7, 0}),
+                   CHUNKS_OF_200_MIB, new int[]{0, 7, CHUNKS_OF_200_MIB - 1});
+        assertRead("holder-read-past-the-file", GroupFileHolderRequest.packet(FILE_ID, new int[]{3, 9}), 5,
+                   new int[]{3});
+        assertRead("holder-read-none-of-the-file", GroupFileHolderRequest.packet(FILE_ID, new int[]{9}), 5, null);
+        assertRead("holder-read-byte-after",
+                   Arrays.copyOf(GroupFileHolderRequest.packet(FILE_ID, new int[0]), 45), 5, null);
+        assertRead("holder-read-257", listed(257, range(257)), CHUNKS_OF_200_MIB, null);
+        assertRead("holder-read-short", listed(3, new int[]{0, 1}), 5, null);
+        final byte[] bitmap = listed(5, new int[0]);
+        assertRead("holder-read-bitmap", Arrays.copyOf(bitmap, bitmap.length + 1), 5, null);
+        // The last case's byte, as the bitmap of an Android up to 0.2.56 sets it: dropped all the same.
+        final byte[] bits = Arrays.copyOf(bitmap, bitmap.length + 1);
+        bits[bitmap.length] = 0x1f;
+        assertNull(GroupFileHolderRequest.read(bits, bits.length, 5));
+        // A count with its high bit set is no count of 1 to 256.
+        assertNull(GroupFileHolderRequest.read(listed(0x80000001, new int[]{0}), 48, 5));
+    }
+
+    @Test
+    public void a_holder_answers_as_the_holder_serve_cases_say()
+    {
+        assertAnswer("holder-serve-whole", serveCase(), WHOLE);
+        GroupFileHolderServe.Case c = serveCase();
+        c.alone = false;
+        assertAnswer("holder-serve-to-the-group", c, NONE);
+        c = serveCase();
+        c.own = true;
+        assertAnswer("holder-serve-own-file", c, AUTHOR);
+        c = serveCase();
+        c.own = true;
+        c.alone = false;
+        assertAnswer("holder-serve-own-file-to-the-group", c, NONE);
+        c = serveCase();
+        c.signature = false;
+        assertAnswer("holder-serve-no-signature", c, NONE);
+        c = serveCase();
+        c.hash = false;
+        assertAnswer("holder-serve-other-hash", c, NONE);
+        c = serveCase();
+        c.ageSeconds = GroupFileHolderServe.DAY_SECONDS;
+        assertAnswer("holder-serve-a-day-old", c, NONE);
+        c = serveCase();
+        c.ageSeconds = GroupFileHolderServe.DAY_SECONDS - 1L;
+        assertAnswer("holder-serve-almost-a-day", c, WHOLE);
+        c = serveCase();
+        c.privateFile = true;
+        assertAnswer("holder-serve-private", c, NONE);
+        c = serveCase();
+        c.deleted = true;
+        assertAnswer("holder-serve-deleted", c, NONE);
+        c = serveCase();
+        c.restored = true;
+        assertAnswer("holder-serve-restored", c, NONE);
+        // KHANDAQ (docs/AUTO-DELETE.md section 8, rule 1): the case's end_left, read as AutoDeleteGroup.serves does.
+        final long now = System.currentTimeMillis();
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now + 60_000L, now);
+        assertAnswer("holder-serve-ending", c, NONE);
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now - 1_000L, now);
+        assertAnswer("holder-serve-ended", c, NONE);
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now + 61_000L, now);
+        assertAnswer("holder-serve-ends-later", c, WHOLE);
+        c = serveCase();
+        c.takes = false;
+        assertAnswer("holder-serve-setting", c, NONE);
+        c = serveCase();
+        c.serving = SERVING_OTHER;
+        assertAnswer("holder-serve-busy", c, NONE);
+        c = serveCase();
+        c.wholeSent = 1;
+        assertAnswer("holder-serve-second-whole", c, WHOLE);
+        c = serveCase();
+        c.wholeSent = 2;
+        assertAnswer("holder-serve-third-whole", c, NONE);
+        c = serveCase();
+        c.asksWhole = false;
+        c.wholeSent = 1;
+        assertAnswer("holder-serve-chunks", c, CHUNKS);
+        c = serveCase();
+        c.asksWhole = false;
+        assertAnswer("holder-serve-chunks-first", c, NONE);
+        c = serveCase();
+        c.asksWhole = false;
+        c.serving = SERVING_THIS;
+        c.wholeSent = 1;
+        assertAnswer("holder-serve-chunks-join", c, JOINS);
+    }
+
+    @Test
+    public void a_request_for_a_file_of_its_own_is_answered_as_its_01_14()
+    {
+        stub.row = ours();
+        final byte[] asked = GroupFileHolderRequest.packet(FILE_ID, new int[]{1, 2});
+        ask(ASKER_PEER, asked);
+        assertEquals(1, stub.asAuthor.size());
+        final byte[] request = stub.asAuthor.get(0);
+        assertEquals(asked.length, request.length);
+        assertEquals(NgcGroupFileTransfer.VERSION_V1, request[6]);
+        assertEquals(NgcGroupFileTransfer.PKT_FILE_REQUEST, request[7]);
+        assertArrayEquals(Arrays.copyOfRange(asked, 8, asked.length), Arrays.copyOfRange(request, 8, request.length));
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(2, stub.asAuthor.size());
+        assertEquals(44, stub.asAuthor.get(1).length);
+        // One the author cannot read is dropped as a holder drops it, before the author sees it.
+        ask(ASKER_PEER, listed(3, new int[]{0, 1}));
+        assertEquals(2, stub.asAuthor.size());
+        assertTrue(stub.served.isEmpty());
+    }
+
+    @Test
+    public void a_holder_serves_one_members_file_at_a_time_and_the_whole_file_twice_a_day()
+    {
+        GroupFileHolderServe.checked(stub.row);
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(Collections.singletonList("11 whole"), stub.served);
+        // Another member waits while it goes.
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(1, stub.served.size());
+        // The member it goes to: the chunks it asks for join it, the whole file goes already.
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[]{5, 2, 99}));
+        assertEquals(Arrays.asList("11 whole", "11 2,5"), stub.served);
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(2, stub.served.size());
+
+        stub.running.clear();
+        // Chunks only to a member it sent the file whole.
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[]{1}));
+        assertEquals(2, stub.served.size());
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[]{3}));
+        assertEquals("11 3", stub.served.get(2));
+        stub.running.clear();
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals("11 whole", stub.served.get(3));
+        stub.running.clear();
+        // Not a third time that day; another member counts its own.
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(4, stub.served.size());
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals("12 whole", stub.served.get(4));
+        stub.running.clear();
+
+        // Nobody's request goes from ourselves, nor one for a file it has no row of, nor one it cannot read.
+        ask(SELF_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        final byte[] another = Arrays.copyOf(FILE_ID, FILE_ID.length);
+        another[5] ^= 0x01;
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(another, new int[0]));
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[]{40}));
+        final byte[] whole = GroupFileHolderRequest.packet(FILE_ID, new int[0]);
+        GroupFileHolderServe.onPacket(GROUP_NUMBER, OTHER_PEER, whole, whole.length + 1L);
+        assertEquals(5, stub.served.size());
+        assertTrue(stub.asAuthor.isEmpty());
+    }
+
+    @Test
+    public void bytes_this_run_did_not_hash_are_hashed_once_before_they_go()
+    {
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(1, stub.hashing.size());
+        assertTrue(stub.served.isEmpty());
+        // One hash of the file at a time, whoever asks meanwhile.
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(1, stub.hashing.size());
+        stub.hashing.get(0).done(true);
+        assertEquals(Collections.singletonList("11 whole"), stub.served);
+        stub.running.clear();
+        // Checked: the next one goes at once.
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(Arrays.asList("11 whole", "12 whole"), stub.served);
+        assertEquals(1, stub.hashing.size());
+    }
+
+    @Test
+    public void bytes_with_another_hash_never_go_and_the_file_is_not_hashed_again()
+    {
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(GroupFileHolderServe.holds(stub.row, System.currentTimeMillis()));
+        stub.hashing.get(0).done(false);
+        assertTrue(stub.served.isEmpty());
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(1, stub.hashing.size());
+        assertTrue(stub.served.isEmpty());
+        assertFalse(GroupFileHolderServe.holds(stub.row, System.currentTimeMillis()));
+    }
+
+    @Test
+    public void a_hash_that_could_not_start_or_a_member_gone_meanwhile_sends_nothing()
+    {
+        stub.hashStarts = false;
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(stub.hashing.isEmpty());
+        stub.hashStarts = true;
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(1, stub.hashing.size());
+        // The peer number is another member's by the time the file is hashed.
+        stub.gone.add(ASKER_PEER);
+        stub.hashing.get(0).done(true);
+        assertTrue(stub.served.isEmpty());
+        stub.gone.clear();
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(Collections.singletonList("11 whole"), stub.served);
+    }
+
+    @Test
+    public void nothing_that_rule_7_keeps_from_going_goes_nor_says_it_holds_the_file()
+    {
+        final long now = System.currentTimeMillis();
+        assertTrue(GroupFileHolderServe.holds(stub.row, now));
+        final GroupMessage base = stub.row;
+
+        assertKept("private", () -> stub.row.private_message = 1);
+        assertKept("sent privately", () -> stub.row.sent_privately_to_tox_group_peer_pubkey = ASKER);
+        assertKept("restored", () -> {
+            stub.row.was_synced = true;
+            stub.row.tox_group_peer_pubkey_syncer_01 = null;
+        });
+        assertKept("a day old", () -> stub.row.file_sig_ts = now / 1000L - GroupFileHolderServe.DAY_SECONDS);
+        assertKept("no signature", () -> stub.row.file_sig = null);
+        assertKept("deleted", () -> stub.deleted = true);
+        assertKept("ending by auto-delete", () -> stub.ends = true);
+        assertKept("not taken by itself", () -> stub.takes = false);
+        assertKept("not whole", () -> stub.whole = false);
+        assertKept("no signed name", () -> stub.name = null);
+        assertKept("its tail not kept", () -> stub.tail = null);
+        assertKept("of v2", () -> stub.row.filesize = 200L * 1024L * 1024L + 1L);
+
+        // A row of the history that its relayer named is no restored one.
+        stub.row = base;
+        stub.row.was_synced = true;
+        stub.row.tox_group_peer_pubkey_syncer_01 = OTHER;
+        assertTrue(GroupFileHolderServe.holds(stub.row, now));
+        GroupFileHolderServe.checked(stub.row);
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertEquals(Collections.singletonList("11 whole"), stub.served);
+        // Ours says it holds its file by the rule of the author (GroupFileRecordServer), not by this one.
+        assertFalse(GroupFileHolderServe.holds(ours(), now));
+    }
+
+    @Test
+    public void a_row_a_backup_restored_is_one_synced_from_no_member()
+    {
+        final GroupMessage m = new GroupMessage();
+        assertFalse(GroupFileHolderServe.restored(m));
+        m.was_synced = true;
+        assertTrue(GroupFileHolderServe.restored(m));
+        m.tox_group_peer_pubkey_syncer_01 = "";
+        assertTrue(GroupFileHolderServe.restored(m));
+        m.tox_group_peer_pubkey_syncer_01 = OTHER;
+        assertFalse(GroupFileHolderServe.restored(m));
+    }
+
+    @Test
+    public void the_begin_a_holder_sends_is_the_one_its_author_sent()
+    {
+        final int chunks = GroupFileHolderServe.chunksOf(SIZE);
+        assertEquals(11, chunks);
+        stub.row.file_sig_ts = FILE_TS;
+        final byte[] begin = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                                 NgcGroupFileTransfer.VERSION_V1, null);
+        assertNotNull(begin);
+        final GroupFileSignature.Offer offer = GroupFileSignature.ofBegin(begin, begin.length);
+        assertNotNull(offer);
+        assertArrayEquals(FILE_ID, offer.fileId);
+        assertEquals(FILE_TS, offer.created);
+        assertEquals(SIZE, offer.size);
+        assertArrayEquals(NAME, offer.name);
+        assertArrayEquals(PHOTO_TAIL, offer.tail);
+
+        // Byte for byte the BEGIN of the author's own send of a file without a tail, under that name and time.
+        stub.tail = new byte[0];
+        stub.name = utf8("notes.pdf");
+        final GroupMessage own = ours();
+        own.file_name = "notes.pdf";
+        own.sent_timestamp = FILE_TS * 1000L + 731L;
+        assertArrayEquals(NgcGroupFileTransfer.beginPacketFor(own, FILE_ID, SIZE, chunks,
+                                                              NgcGroupFileTransfer.VERSION_V1, null),
+                          NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                              NgcGroupFileTransfer.VERSION_V1, null));
+
+        // The bytes the signature covers, those of no UTF-8 too.
+        stub.name = new byte[]{(byte) 0xff, 0x41, 0x20};
+        final byte[] raw = NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                               NgcGroupFileTransfer.VERSION_V1, null);
+        assertNotNull(raw);
+        assertArrayEquals(stub.name, GroupFileSignature.ofBegin(raw, raw.length).name);
+
+        // None when it cannot be given back: no signed name, no kept tail, a time a BEGIN cannot carry, another size.
+        stub.name = null;
+        assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                       NgcGroupFileTransfer.VERSION_V1, null));
+        stub.name = NAME;
+        stub.tail = null;
+        assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                       NgcGroupFileTransfer.VERSION_V1, null));
+        stub.tail = PHOTO_TAIL;
+        stub.row.file_sig_ts = 0x1_0000_0000L;
+        assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE, chunks,
+                                                       NgcGroupFileTransfer.VERSION_V1, null));
+        stub.row.file_sig_ts = FILE_TS;
+        assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, SIZE + 1L, chunks,
+                                                       NgcGroupFileTransfer.VERSION_V1, null));
+        // Never an offer of v2 for another member's file.
+        stub.row.filesize = 200L * 1024L * 1024L + 1L;
+        assertNull(NgcGroupFileTransfer.beginPacketFor(stub.row, FILE_ID, stub.row.filesize,
+                                                       GroupFileHolderServe.chunksOf(stub.row.filesize),
+                                                       NgcGroupFileTransfer.VERSION_V2, null));
+    }
+
+    @Test
+    public void bytes_whose_signature_checked_in_this_run_go_without_a_second_hash()
+    {
+        final List<GroupMessage> kept = new ArrayList<>();
+        final boolean[] good = {true};
+        stub.row.filename_fullpath = "/vfs/files/" + GROUP + "/photo.jpg";
+        GroupFileSignature.useForTest(new GroupFileSignature.Rows()
+        {
+            @Override
+            public List<GroupMessage> theirFiles(final String groupId, final String senderKey,
+                                                 final String fileIdHex)
+            {
+                return Collections.singletonList(stub.row);
+            }
+
+            @Override
+            public void keep(final GroupMessage row, final long ts, final String sha256Hex, final String sigHex,
+                             final String tailSha256Hex)
+            {
+                kept.add(row);
+                row.file_sig_ts = ts;
+                row.file_sha256 = sha256Hex;
+                row.file_sig = sigHex;
+                row.file_tail_sha256 = tailSha256Hex;
+            }
+
+            @Override
+            public String completePath(final GroupMessage row)
+            {
+                return row.filename_fullpath;
+            }
+        }, null, new GroupFileSignature.Files()
+        {
+            @Override
+            public byte[] sha256OfOurs(final GroupMessage g)
+            {
+                return null;
+            }
+
+            @Override
+            public boolean hasHash(final String path, final byte[] expected)
+            {
+                return good[0];
+            }
+        }, Runnable::run);
+        GroupFileSignature.afterComplete(GROUP, FILE_HEX, stub.row.filename_fullpath);
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(stub.hashing.isEmpty());
+        assertEquals(Collections.singletonList("11 whole"), stub.served);
+
+        // Bytes with another hash lose the signature: nothing goes and nothing is hashed for them.
+        GroupFileHolderServe.useForTest(stub);
+        good[0] = false;
+        GroupFileSignature.afterComplete(GROUP, FILE_HEX, stub.row.filename_fullpath);
+        assertEquals(1, kept.size());
+        assertNull(stub.row.file_sig);
+        stub.running.clear();
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(stub.hashing.isEmpty());
+        assertEquals(1, stub.served.size());
+
+        // KHANDAQ (task 41, section 12 rule 6): bytes that came from a source with the signed hash are checked as well.
+        stub.row = theirs(System.currentTimeMillis() / 1000L - 3600L);
+        GroupFileHolderServe.useForTest(stub);
+        GroupFileHolderServe.checked(GROUP, FILE_HEX, NgcHskStore.fromHex(stub.row.file_sha256));
+        stub.running.clear();
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(stub.hashing.isEmpty());
+        assertEquals(Arrays.asList("11 whole", "12 whole"), stub.served);
+    }
+
+    @Test
+    public void it_is_wired_where_requests_come_and_files_go()
+    {
+        final String main = read(JAVA + "MainActivity.java");
+        // To us alone: after the mute of a member, with the history's packets, before the transfer of files.
+        assertInOrder(bare(body(main, "static void android_tox_callback_group_custom_private_packet_cb_method(")),
+                      "if(is_group_muted_or_kicked_peer(group_number,peer_id))",
+                      "if(GroupFileRecord.isFileRecord(data,length)){GroupFileRecordClient.onPacket(group_number,"
+                      + "peer_id,data,length);return;}",
+                      "if(GroupFileHolderRequest.isHolderRequest(data,length)){GroupFileHolderServe.onPacket("
+                      + "group_number,peer_id,data,length);return;}",
+                      "if(routeNgcChunkedFileTransferPacket(group_number,peer_id,data,length))");
+        // To the whole group: dropped.
+        final String group = bare(body(main, "static void android_tox_callback_group_custom_packet_cb_method("));
+        assertInOrder(group, "if(GroupFileHolderRequest.isHolderRequest(data,length)){return;}",
+                      "if(routeNgcChunkedFileTransferPacket(group_number,peer_id,data,length))");
+        assertFalse(group.contains("GroupFileHolderServe"));
+        assertEquals(1, count(main, "GroupFileHolderServe.onPacket("));
+
+        // Its BEGIN, then its chunks, as a file of ours goes on a member's request.
+        final String transfer = read(JAVA + "NgcGroupFileTransfer.java");
+        assertInOrder(bare(body(transfer, "static byte[] beginPacketFor(")),
+                      "if((version==0)||(version!=versionOf(fileSize))){returnnull;}",
+                      "if(g.direction!=1){return(version==VERSION_V1)?GroupFileHolderServe.beginOf(g,msgId,fileSize,"
+                      + "totalChunks):null;}",
+                      "if(version==VERSION_V1){returnwithTail(buildBeginPacket(msgId,g.file_name,");
+        assertEquals("{if(g!=null&&g.direction!=1&&peerId>=0L){enqueueChunkedSend(g,peerId,wanted);}}",
+                     bare(body(transfer, "static void serveTheirFile(")));
+        assertTrue(bare(body(transfer, "static boolean servesTo(")).contains(
+                "returninflightServes.contains(key)||SERVES.has(key+\":\"+peerId);"));
+        final String holder = read(JAVA + "GroupFileHolderServe.java");
+        assertTrue(bare(holder).contains("NgcGroupFileTransfer.serveTheirFile(row,peerId,wanted);"));
+        assertTrue(bare(holder).contains("returnNgcGroupFileTransfer.servesTo(row,peerId);"));
+        // A row that ends by auto-delete within 60 s goes no more than the history serves it (AUTO-DELETE.md 8.1).
+        assertTrue(bare(holder).contains("publicbooleanends(finalGroupMessagerow){"
+                                         + "return!AutoDeleteGroup.serves(row);}"));
+        // A file whose bytes had its signed hash in this run is marked, and the bit 1 of its record asks the rule.
+        assertTrue(bare(body(read(JAVA + "GroupFileSignature.java"), "private static void check(")).contains(
+                "else{GroupFileHolderServe.checked(row);}"));
+        assertTrue(bare(read(JAVA + "GroupFileRecordServer.java")).contains(
+                "if(gm.direction!=1){returnGroupFileHolderServe.holds(gm,System.currentTimeMillis());}"));
+    }
+
+    // =============================================================================================
+
+    private void ask(final long peerId, final byte[] packet)
+    {
+        assertNotNull(packet);
+        GroupFileHolderServe.onPacket(GROUP_NUMBER, peerId, packet, packet.length);
+    }
+
+    private void assertKept(final String what, final Runnable change)
+    {
+        GroupFileHolderServe.useForTest(stub);
+        stub.reset();
+        stub.row = theirs(System.currentTimeMillis() / 1000L - 3600L);
+        GroupFileHolderServe.checked(stub.row);
+        change.run();
+        assertFalse(what, GroupFileHolderServe.holds(stub.row, System.currentTimeMillis()));
+        ask(ASKER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(what, stub.served.isEmpty());
+        assertTrue(what, stub.hashing.isEmpty());
+        assertTrue(what, stub.asAuthor.isEmpty());
+        stub.reset();
+        stub.row = theirs(System.currentTimeMillis() / 1000L - 3600L);
+    }
+
+    private static void assertRead(final String name, final byte[] packet, final int totalChunks,
+                                   final int[] expected)
+    {
+        assertNotNull(name, packet);
+        final int[] read = GroupFileHolderRequest.read(packet, packet.length, totalChunks);
+        if (expected == null)
+        {
+            assertNull(name, read);
+        }
+        else if (expected == GroupFileHolderRequest.WHOLE)
+        {
+            assertTrue(name, read == GroupFileHolderRequest.WHOLE);
+        }
+        else
+        {
+            assertArrayEquals(name, expected, read);
+        }
+    }
+
+    private static void assertAnswer(final String name, final GroupFileHolderServe.Case c, final int expected)
+    {
+        assertEquals(name, expected, GroupFileHolderServe.answer(c));
+    }
+
+    /** The whole file asked by a member alone, of another member's file an hour old that nothing keeps (section 9). */
+    private static GroupFileHolderServe.Case serveCase()
+    {
+        final GroupFileHolderServe.Case c = new GroupFileHolderServe.Case();
+        c.alone = true;
+        c.asksWhole = true;
+        c.signature = true;
+        c.hash = true;
+        c.ageSeconds = 3600L;
+        c.takes = true;
+        return c;
+    }
+
+    /** A 02 54 whose count and chunks are written apart, as a careless writer would. */
+    private static byte[] listed(final int count, final int[] chunks)
+    {
+        final ByteBuffer b = ByteBuffer.allocate(44 + 4 * chunks.length);
+        b.put(NgcHistSigParser.MAGIC).put((byte) 0x02).put((byte) 0x54).put(FILE_ID).putInt(count);
+        for (final int chunk : chunks)
+        {
+            b.putInt(chunk);
+        }
+        return b.array();
+    }
+
+    private static int[] range(final int n)
+    {
+        final int[] out = new int[n];
+        for (int i = 0; i < n; i++)
+        {
+            out[i] = i;
+        }
+        return out;
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length()))
+        {
+            n++;
+        }
+        return n;
+    }
+
+    /** Another member's file that came live and keeps its signature, sent at {@code signedTs}. */
+    private static GroupMessage theirs(final long signedTs)
+    {
+        final GroupMessage m = new GroupMessage();
+        m.id = 5L;
+        m.group_identifier = GROUP;
+        m.msg_id_hash = FILE_HEX;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.tox_group_peer_pubkey = AUTHOR_KEY;
+        m.file_name = "photo_20261222_101500.jpg";
+        m.file_name_came = m.file_name;
+        m.filesize = SIZE;
+        m.file_sig_ts = signedTs;
+        m.file_sha256 = "5A".repeat(32);
+        m.file_sig = "6B".repeat(64);
+        m.file_tail_sha256 = hex(sha256(PHOTO_TAIL)).toUpperCase(Locale.ROOT);
+        return m;
+    }
+
+    private static GroupMessage ours()
+    {
+        final GroupMessage m = theirs(FILE_TS);
+        m.direction = 1;
+        m.tox_group_peer_pubkey = SELF;
+        return m;
+    }
+
+    /** The device a holder reads and sends through. */
+    private static final class Stub implements GroupFileHolderServe.Device
+    {
+        GroupMessage row;
+        boolean whole;
+        boolean deleted;
+        boolean ends;
+        boolean takes;
+        byte[] name;
+        byte[] tail;
+        boolean hashStarts;
+        /** Peer numbers that are another member's now. */
+        final Set<Long> gone = new HashSet<>();
+        /** The members a send of the file goes to now. */
+        final Set<Long> running = new HashSet<>();
+        final List<String> served = new ArrayList<>();
+        final List<byte[]> asAuthor = new ArrayList<>();
+        final List<GroupFileHolderServe.Hashed> hashing = new ArrayList<>();
+
+        Stub()
+        {
+            reset();
+        }
+
+        void reset()
+        {
+            whole = true;
+            deleted = false;
+            ends = false;
+            takes = true;
+            name = NAME;
+            tail = PHOTO_TAIL;
+            hashStarts = true;
+            gone.clear();
+            running.clear();
+            served.clear();
+            asAuthor.clear();
+            hashing.clear();
+        }
+
+        @Override
+        public String groupId(final long groupNumber)
+        {
+            return (groupNumber == GROUP_NUMBER) ? GROUP : null;
+        }
+
+        @Override
+        public String memberKey(final long groupNumber, final long peerId)
+        {
+            if (gone.contains(peerId))
+            {
+                return "E5".repeat(32);
+            }
+            if (peerId == ASKER_PEER)
+            {
+                return ASKER;
+            }
+            if (peerId == OTHER_PEER)
+            {
+                return OTHER;
+            }
+            return (peerId == SELF_PEER) ? SELF : null;
+        }
+
+        @Override
+        public String ourKey(final long groupNumber)
+        {
+            return SELF;
+        }
+
+        @Override
+        public GroupMessage row(final String groupId, final String fileIdHex)
+        {
+            return (row != null && GROUP.equals(groupId) && fileIdHex.equalsIgnoreCase(row.msg_id_hash)) ? row : null;
+        }
+
+        @Override
+        public boolean whole(final GroupMessage r)
+        {
+            return whole;
+        }
+
+        @Override
+        public boolean deleted(final GroupMessage r)
+        {
+            return deleted;
+        }
+
+        @Override
+        public boolean ends(final GroupMessage r)
+        {
+            return ends;
+        }
+
+        @Override
+        public boolean takes(final GroupMessage r)
+        {
+            return takes;
+        }
+
+        @Override
+        public byte[] signedName(final String groupId, final GroupMessage r)
+        {
+            return name;
+        }
+
+        @Override
+        public byte[] tail(final String groupId, final GroupMessage r)
+        {
+            return tail;
+        }
+
+        @Override
+        public boolean hash(final GroupMessage r, final byte[] sha256, final GroupFileHolderServe.Hashed then)
+        {
+            if (!hashStarts)
+            {
+                return false;
+            }
+            hashing.add(then);
+            return true;
+        }
+
+        @Override
+        public void asAuthor(final long groupNumber, final long peerId, final byte[] request, final int length)
+        {
+            asAuthor.add(Arrays.copyOf(request, length));
+        }
+
+        @Override
+        public void serve(final GroupMessage r, final long peerId, final boolean[] wanted)
+        {
+            if (wanted == null)
+            {
+                served.add(peerId + " whole");
+            }
+            else
+            {
+                final StringBuilder s = new StringBuilder();
+                for (int i = 0; i < wanted.length; i++)
+                {
+                    if (wanted[i])
+                    {
+                        s.append((s.length() == 0) ? "" : ",").append(i);
+                    }
+                }
+                served.add(peerId + " " + s);
+            }
+            running.add(peerId);
+        }
+
+        @Override
+        public boolean serving(final GroupMessage r, final long peerId)
+        {
+            return running.contains(peerId);
+        }
+    }
+}

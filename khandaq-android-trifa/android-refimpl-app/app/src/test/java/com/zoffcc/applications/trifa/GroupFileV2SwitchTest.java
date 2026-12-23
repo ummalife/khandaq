@@ -247,6 +247,8 @@ public class GroupFileV2SwitchTest
         g.group_identifier = GROUP;
         g.msg_id_hash = GroupFileHashes.hex(MSG_ID);
         g.file_name = "clip.mp4";
+        // A file of ours: another member's goes under the BEGIN its author sent (GroupFileHolderTest).
+        g.direction = 1;
         return g;
     }
 

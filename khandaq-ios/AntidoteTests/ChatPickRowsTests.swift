@@ -125,7 +125,8 @@ final class ChatPickRowsTests: XCTestCase {
         XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: tile) === AirGroupPhoto.image(of: photoGroup), "no photo")
         XCTAssertEqual(rows[2].nameLabel.text, "Lessons")
         XCTAssertTrue(rows[2].reachLabel.isHidden)
-        XCTAssertNil(rows[2].accessibilityValue)
+        // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+        XCTAssertEqual(rows[2].accessibilityValue ?? "", "")
         // One card: its corners on the first row and the last, the kit's rule over every row but the first.
         let top: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
         let bottom: CACornerMask = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
@@ -226,7 +227,8 @@ final class ChatPickRowsTests: XCTestCase {
         XCTAssertTrue(row.reachLabel.isHidden)
         XCTAssertEqual(row.reachLabel.textColor, KQColor.ink2)
         XCTAssertEqual(row.accessibilityLabel, "Book club")
-        XCTAssertNil(row.accessibilityValue)
+        // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+        XCTAssertEqual(row.accessibilityValue ?? "", "")
     }
 
     // MARK: - Helpers

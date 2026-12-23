@@ -249,7 +249,8 @@ final class OnlineDotListsTests: XCTestCase {
         let before = rows()
         XCTAssertEqual(before.map { $0.titleLabel.text }, ["Saved Messages", "Book club", "Amina", "Bilal", "Chen"])
         XCTAssertEqual(before.map { $0.onlineDot.isShown }, [false, false, true, false, false])
-        XCTAssertEqual(before.map { $0.accessibilityValue }, [nil, nil, online, nil, nil])
+        // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+        XCTAssertEqual(before.map { $0.accessibilityValue ?? "" }, ["", "", online, "", ""])
         XCTAssertEqual(world.objects.contactQueries, 1)
 
         // A row drawn again would say its name again.
@@ -258,12 +259,12 @@ final class OnlineDotListsTests: XCTestCase {
         runMainLoop(until: { before[3].onlineDot.isShown })
         XCTAssertEqual(rows().map { ObjectIdentifier($0) }, before.map { ObjectIdentifier($0) }, "the rows were made again")
         XCTAssertEqual(before.map { $0.onlineDot.isShown }, [false, false, true, true, false])
-        XCTAssertEqual(before.map { $0.accessibilityValue }, [nil, nil, online, online, nil])
+        XCTAssertEqual(before.map { $0.accessibilityValue ?? "" }, ["", "", online, online, ""])
         XCTAssertEqual(Set(before.map { $0.titleLabel.text }), ["as it stood"], "a row was drawn again")
 
         AirSelfNetwork.update(.offline)
         XCTAssertEqual(before.map { $0.onlineDot.isShown }, [false, false, false, false, false], "a dot while our node is away")
-        XCTAssertEqual(before.compactMap { $0.accessibilityValue }, [])
+        XCTAssertEqual(before.compactMap { $0.accessibilityValue }.filter { !$0.isEmpty }, [])
         XCTAssertEqual(world.objects.contactQueries, 1, "a change asked for the contacts again")
     }
 
@@ -278,7 +279,8 @@ final class OnlineDotListsTests: XCTestCase {
         givePerson()
         row.configure(chat: chat("group", .group, "Book club"), tile: (.group(initials: "BC", tone: 2), nil), chosen: false)
         XCTAssertFalse(row.onlineDot.isShown)
-        XCTAssertNil(row.accessibilityValue)
+        // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+        XCTAssertEqual(row.accessibilityValue ?? "", "")
     }
 
     // MARK: - Invite and New group
@@ -505,7 +507,8 @@ final class OnlineDotListsTests: XCTestCase {
         for row in rows() {
             let name = row.accessibilityLabel ?? ""
             XCTAssertFalse(row.onlineDot.isShown, "\(name): a dot while our node is away")
-            XCTAssertEqual(row.accessibilityValue, "", "\(name): a word of presence while our node is away")
+            // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+            XCTAssertEqual(row.accessibilityValue ?? "", "", "\(name): a word of presence while our node is away")
         }
         AirSelfNetwork.update(.direct)
         XCTAssertEqual(rows().map { $0.onlineDot.isShown }, [true, true])

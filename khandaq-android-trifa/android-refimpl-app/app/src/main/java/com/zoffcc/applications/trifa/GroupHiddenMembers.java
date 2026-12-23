@@ -221,8 +221,10 @@ final class GroupHiddenMembers
             {
                 if (hidden && (TrifaToxService.orma != null))
                 {
+                    // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not
+                    // those of every chat (GroupMessage.is_newUnread).
                     final List<GroupMessage> unread = TrifaToxService.orma.selectFromGroupMessage().
-                            group_identifierEq(group).is_newEq(true).directionEq(0).toList();
+                            group_identifierEq(group).is_newUnread().directionEq(0).toList();
                     for (final GroupMessage m : readOnHide(unread, key))
                     {
                         TrifaToxService.orma.updateGroupMessage().idEq(m.id).is_new(false).execute();

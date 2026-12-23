@@ -14,9 +14,9 @@ import static org.junit.Assert.assertEquals;
  * {@code is_new + 0=1}, a number written in it. The database in memory of the unit tests and of testOldAndroid
  * (InMemoryOrma) reads it as is_newEq(true): the same rows, of every chat the rows hold and of one no row holds, and
  * the same count, received and sent, and the same rows received only, as the mark over the first unread of a chat
- * reads them (AirUnreadMark); else the list's count would throw, as the newest messages' term did
- * (NewestTermsInMemoryTest). The read mark of a chat's log, which clears the flags by it, clears there what it
- * cleared by is_newEq(true).
+ * reads them (AirUnreadMark), and a group's for a member hidden (GroupHiddenMembers); else the list's count would
+ * throw, as the newest messages' term did (NewestTermsInMemoryTest). The read mark of a chat's log, which clears the
+ * flags by it, clears there what it cleared by is_newEq(true).
  */
 public class UnreadTermInMemoryTest
 {
@@ -79,7 +79,8 @@ public class UnreadTermInMemoryTest
                          ids(orma.selectFromGroupMessage().group_identifierEq(id).is_newUnread().toList()));
             assertEquals(id, plain.size(),
                          orma.selectFromGroupMessage().group_identifierEq(id).is_newUnread().count());
-            // Received: the unread the mark over the first of them reads (AirUnreadMark).
+            // Received: the unread the mark over the first of them reads (AirUnreadMark), and a member's hide
+            // (GroupHiddenMembers).
             final List<Long> fromOthers = ids(orma.selectFromGroupMessage().group_identifierEq(id).is_newEq(true)
                                                   .directionEq(0).toList());
             assertEquals(id, id.equals(ABSENT) ? 0 : 2, fromOthers.size());

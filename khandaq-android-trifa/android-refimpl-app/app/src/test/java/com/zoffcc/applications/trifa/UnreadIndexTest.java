@@ -39,15 +39,15 @@ import static org.junit.Assert.assertTrue;
  * forwarded files (ChatListUiHelper, MediaAlbumUi, ForwardLineUi), the counts of the hidden list of chats as it is read
  * again (FriendListFragment) and of Saved Messages (FavoritesChatHelper), the read marks of a chat's log
  * (MessageListFragment, GroupMessageListFragment) and the reads before them of the chat's unread from others, for the
- * mark over the first of them (AirUnreadMark), are read by the two indexes of schema step 10262 (MainActivity), which
- * hold only the unread rows, on a database made by every step of the app's schema. Their term (is_newUnread) gives
- * the rows is_newEq(true) gave, on rows of every kind, with the indexes and without them (a profile whose step has not
- * run); each statement of it takes the new index, without statistics and after ANALYZE (MaintenanceActivity makes
- * them); each count of a chat by it is the one checked on rows of every kind, each read of a chat's unread from others
- * gives the rows is_newEq(true) gave, and each read mark clears the flags is_newEq(true) cleared; no other statement
- * of GroupMessage or Message in the app changes its plan with them, and no read of a chat by its id and one more term
- * of equality takes them; the step made again, or on a profile of the step before with its rows, changes nothing
- * else.
+ * mark over the first of them (AirUnreadMark), and a group's for a member hidden (GroupHiddenMembers), are read by the
+ * two indexes of schema step 10262 (MainActivity), which hold only the unread rows, on a database made by every step
+ * of the app's schema. Their term (is_newUnread) gives the rows is_newEq(true) gave, on rows of every kind, with the
+ * indexes and without them (a profile whose step has not run); each statement of it takes the new index, without
+ * statistics and after ANALYZE (MaintenanceActivity makes them); each count of a chat by it is the one checked on rows
+ * of every kind, each read of a chat's unread from others gives the rows is_newEq(true) gave, and each read mark clears
+ * the flags is_newEq(true) cleared; no other statement of GroupMessage or Message in the app changes its plan with
+ * them, and no read of a chat by its id and one more term of equality takes them; the step made again, or on a profile
+ * of the step before with its rows, changes nothing else.
  *
  * <p>The SQLite of Android (NATIVE), as NewestIndexTest: Robolectric's LEGACY one, its default on Windows, makes no
  * index on an expression.
@@ -367,7 +367,10 @@ public class UnreadIndexTest
         return (term ? mark.is_newUnread() : mark.is_newEq(true)).is_new(false);
     }
 
-    /** A group's unread from others as AirUnreadMark.unreadOfGroup reads them, by the term or by the flag. */
+    /**
+     * A group's unread from others as AirUnreadMark.unreadOfGroup and GroupHiddenMembers.afterChange read them, by the
+     * term or by the flag.
+     */
     private static GroupMessage groupFromOthers(final String id, final boolean term)
     {
         final GroupMessage read = groupSelect().group_identifierEq(id);
@@ -542,9 +545,9 @@ public class UnreadIndexTest
     /**
      * The statements of the app's sources that write the term: the two counts of the chat list, the reads of the
      * unread albums and forwarded files, the four counts of the hidden list's read, the count of Saved Messages, the
-     * two read marks of a chat's log and the two reads of a chat's unread from others before them, 19 in all; each
-     * takes the new index of its table on the term and the chat's id, and sorts nothing, without statistics and after
-     * ANALYZE.
+     * two read marks of a chat's log, the two reads of a chat's unread from others before them and a group's for a
+     * member hidden, 20 in all; each takes the new index of its table on the term and the chat's id, and sorts
+     * nothing, without statistics and after ANALYZE.
      */
     @Test
     public void the_unread_statements_take_the_new_indexes()
@@ -583,12 +586,13 @@ public class UnreadIndexTest
             // Of ChatListUiHelper a person's count and a group's; of MediaAlbumUi and of ForwardLineUi two reads of a
             // person's and two of a group's; of FriendListFragment two counts of a person's and two of a group's; of
             // FavoritesChatHelper the count of Saved Messages; the read mark of a person's chat and of a group's; of
-            // AirUnreadMark the unread from others of a person's chat and of a group's.
+            // AirUnreadMark the unread from others of a person's chat and of a group's; of GroupHiddenMembers a group's.
             assertEquals(files.toString(), Map.of("AirUnreadMark.java", 2, "ChatListUiHelper.java", 2,
                                                   "FavoritesChatHelper.java", 1, "ForwardLineUi.java", 4,
-                                                  "FriendListFragment.java", 4, "GroupMessageListFragment.java", 1,
-                                                  "MediaAlbumUi.java", 4, "MessageListFragment.java", 1), files);
-            assertEquals(19, places);
+                                                  "FriendListFragment.java", 4, "GroupHiddenMembers.java", 1,
+                                                  "GroupMessageListFragment.java", 1, "MediaAlbumUi.java", 4,
+                                                  "MessageListFragment.java", 1), files);
+            assertEquals(20, places);
         }
     }
 
@@ -663,16 +667,18 @@ public class UnreadIndexTest
     /**
      * Each read of a chat's unread rows from others by the term in the app's sources is the one statement of its table
      * checked here: of each table, AirUnreadMark's, for the mark over the first of them, read before the chat's read
-     * mark clears them. On rows of every kind, chat after chat, with the indexes and without them, it gives the rows
-     * is_newEq(true) gave: those of the flag 1 that came from others.
+     * mark clears them; of GroupMessage, GroupHiddenMembers.afterChange's too, for the unread of a member hidden. On
+     * rows of every kind, chat after chat, with the indexes and without them, it gives the rows is_newEq(true) gave:
+     * those of the flag 1 that came from others.
      */
     @Test
     public void each_read_of_a_chats_unread_from_others_by_the_term_gives_the_rows_it_gave()
     {
         assertEquals(Map.of("AirUnreadMark.java", 1), byTheTerm("Message", "SELECT *", " and direction=",
                 SormQueriesForTest.sql(personFromThem(PERSON, true), "Message", false)));
-        assertEquals(Map.of("AirUnreadMark.java", 1), byTheTerm("GroupMessage", "SELECT *", " and direction=",
-                SormQueriesForTest.sql(groupFromOthers(GROUP, true), "GroupMessage", false)));
+        assertEquals(Map.of("AirUnreadMark.java", 1, "GroupHiddenMembers.java", 1),
+                     byTheTerm("GroupMessage", "SELECT *", " and direction=",
+                               SormQueriesForTest.sql(groupFromOthers(GROUP, true), "GroupMessage", false)));
         everyKindOfRow(db);
         for (final boolean indexed : new boolean[]{true, false})
         {

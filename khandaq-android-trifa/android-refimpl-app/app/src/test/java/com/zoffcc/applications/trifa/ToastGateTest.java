@@ -369,6 +369,59 @@ public class ToastGateTest
         dispatch("dispatchActivityStopped", call);
     }
 
+    @Test
+    public void under_the_pin_words_come_as_its_page_stops_after_the_screen_under_it_came_back()
+    {
+        // As Android takes the PIN's page away once the PIN is in: the screen under it is back (resumed) first, and
+        // the page stops after.
+        pinLock(60);
+        screen = Robolectric.buildActivity(Activity.class).setup();
+        final Activity page = Robolectric.buildActivity(PinActivity.class).get();
+        AppLockHelper.markGateRaised();
+        screen.pause();
+        dispatch("dispatchActivityStarted", page);
+        dispatch("dispatchActivityResumed", page);
+        screen.stop();
+        HelperGeneric.display_toast_with_context(app, "Saved to Download: clip.mov", false, 0,
+                                                 ToastGate.Keep.UNTIL_UNLOCK);
+        idle();
+        assertEquals("a toast over the PIN", 0, ShadowToast.shownToastCount());
+
+        AppLockHelper.markProcessUnlocked();
+        dispatch("dispatchActivityPaused", page);
+        screen.restart().resume();
+        assertEquals("a toast while the PIN's page is still there", 0, ShadowToast.shownToastCount());
+        dispatch("dispatchActivityStopped", page);
+        assertEquals("the toast as the PIN's page stops", 1, ShadowToast.shownToastCount());
+        assertEquals("Saved to Download: clip.mov", ShadowToast.getTextOfLatestToast());
+        dispatch("dispatchActivityDestroyed", page);
+        backAgain();
+        assertEquals("the toast said again", 1, ShadowToast.shownToastCount());
+    }
+
+    @Test
+    public void a_page_of_a_lock_that_stops_as_the_app_goes_lets_no_words_go()
+    {
+        // The PIN being set (Profile, Lock): its page in front, a toast waits; the person goes to another app from it.
+        screen = Robolectric.buildActivity(Activity.class).setup();
+        final Activity page = Robolectric.buildActivity(PinActivity.class).get();
+        screen.pause();
+        dispatch("dispatchActivityStarted", page);
+        dispatch("dispatchActivityResumed", page);
+        screen.stop();
+        HelperGeneric.display_toast_with_context(app, "Copied", false, 0, ToastGate.Keep.UNTIL_UNLOCK);
+        idle();
+        dispatch("dispatchActivityPaused", page);
+        dispatch("dispatchActivityStopped", page);
+        assertEquals("a toast over another app", 0, ShadowToast.shownToastCount());
+
+        // Back: the screen of the app comes again, its words with it.
+        screen.restart().resume();
+        assertEquals(1, ShadowToast.shownToastCount());
+        assertEquals("Copied", ShadowToast.getTextOfLatestToast());
+        dispatch("dispatchActivityDestroyed", page);
+    }
+
     // ---- the two toasts with a name and no tap ----
 
     @Test

@@ -242,8 +242,10 @@ final class ToastGate
     }
 
     /**
-     * The screens of a lock counted as they start and stop, and the words held let go as a screen of ours comes back
-     * (MainApplication, after AppLockHelper.register: a screen whose start raised the PIN finds the gate up).
+     * The screens of a lock counted as they start and stop, and the words held let go as a screen of ours comes back,
+     * or as the last page of a lock stops with a screen of ours open, the one it went from, which came back before it
+     * stopped (MainApplication, after AppLockHelper.register: a screen whose start raised the PIN finds the gate up,
+     * and a page that stops is no longer counted among the screens of ours open).
      */
     static void register(@NonNull final Application app)
     {
@@ -264,6 +266,12 @@ final class ToastGate
                 if (isLockScreen(a) && (lockScreens > 0))
                 {
                     lockScreens--;
+                    // The screen a lock's page goes from is back before the page stops (its resume comes first): the
+                    // words held come now, while a screen of ours is open, not with the next screen.
+                    if ((lockScreens == 0) && AppLockHelper.screenOpen())
+                    {
+                        release(a);
+                    }
                 }
             }
 

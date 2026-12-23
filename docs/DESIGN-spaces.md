@@ -468,11 +468,12 @@ nothing kept VoiceOver from the app's window or the band under it. Android since
 over every activity, the lock's too, and TalkBack reads it, so the app's toasts ask the lock as the band and the chat's
 speech do (`ToastGate`; `AirBand`, `AirChatSpeech`): one shows only while no lock is up or due, no page of a lock is in
 front (the PIN's, or the profile's password of a lock without a PIN) and the phone's own lock screen is not up; else its
-words wait, in memory only, for the next screen of the app to come back with no lock up. A toast kept for its own life
-comes then only if it would still be on the screen, as on iOS; one that can come after the lock did (a contact added
-from a group, a member already in the group, the result of a save, of a forward or of a work whose screen went, a file
-refused for its size) comes within ten minutes of when it came, the answer that a member is in the group already within
-two, a contact added only while still a contact; the same words once, three at most (`ToastGateTest`,
+words wait, in memory only, until a screen of the app is back with no lock up and no page of a lock started: Android
+stops the page of the PIN after the screen under it is back, and the words come as it stops. A toast kept for its own
+life comes then only if it would still be on the screen, as on iOS; one that can come after the lock did (a contact
+added from a group, a member already in the group, the result of a save, of a forward or of a work whose screen went, a
+file refused for its size) comes within ten minutes of when it came, the answer that a member is in the group already
+within two, a contact added only while still a contact; the same words once, three at most (`ToastGateTest`,
 `ToastGateSitesTest`). The call screen still comes over the lock (9.4), and toasts wait over it too. The one toast past
 the gate says that the profile did not open, as the process ends four seconds later, and names no one. Before, every
 toast of the app showed over the lock and TalkBack read it, two with a name and no tap (a contact added from a group, a

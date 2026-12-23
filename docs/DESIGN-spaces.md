@@ -377,7 +377,11 @@ sealed under the main slot's `SK`, which a new PIN, format or recovery key keeps
 ### 5.7 What closing a space wipes
 
 - Android: the second space's process ends. For the main space at lock: the UI caches of chats and thumbnails are
-  dropped; `FLAG_SECURE`/recents rules of 9.7 hold.
+  dropped; `FLAG_SECURE`/recents rules of 9.7 hold. The lock does not wipe the key of the Tox profile's save, which
+  the native library derives once a session (PWR-03): the main space stays online when locked (5.6) and saves with
+  it. The key and the copy of its passphrase are wiped when tox stops (`tox_kill`), when a session starts, and at
+  `exit()` through `atexit`, so also when a process ends by `System.exit`: the second space's, Delete profile's, a
+  new password's (`savedata_key.h`).
 - iOS: the OCTManager is torn down; `NSCache`s emptied; `tmp/spaces/<id>` emptied; the space's delivered
   notifications removed (9.2); the profile secret and `SK` buffers overwritten. Swift `String`s cannot be overwritten:
   secrets are kept in `Data` or `[UInt8]` from the moment they are typed.

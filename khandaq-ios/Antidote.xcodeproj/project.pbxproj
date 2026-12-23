@@ -172,6 +172,7 @@
 		KQAPPDIGITS0000000000001 /* AppDigitsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */; };
 		KQAPPDIGITS0000000000003 /* AirDigitsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */; };
 		KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */; };
+		KQPREDFLT000000000000001 /* PredicateTimeBoundsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPREDFLT000000000000002 /* PredicateTimeBoundsTests.swift */; };
 		KQW1BATCHT00000000000001 /* GroupMediaBatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */; };
 		KQALBUMTST00B00000000000 /* MediaAlbumVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */; };
 		KQALBUMTST01B00000000000 /* MediaAlbumTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */; };
@@ -1105,6 +1106,7 @@
 		KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDigitsTests.swift; sourceTree = "<group>"; };
 		KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirDigitsSnapshotTest.swift; sourceTree = "<group>"; };
 		KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OwnCaptionOrderTests.swift; sourceTree = "<group>"; };
+		KQPREDFLT000000000000002 /* PredicateTimeBoundsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PredicateTimeBoundsTests.swift; sourceTree = "<group>"; };
 		KQW1BATCHT00000000000002 /* GroupMediaBatchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatchTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST00R00000000000 /* MediaAlbumVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumVectorTests.swift; sourceTree = "<group>"; };
 		KQALBUMTST01R00000000000 /* MediaAlbumTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbumTests.swift; sourceTree = "<group>"; };
@@ -2273,6 +2275,7 @@
 				9CDC09241C34083100DC0D63 /* FriendListDataSourceTest.swift */,
 				1160B6801D5FC7CC002DF75B /* KeychainManagerTests.swift */,
 				KQCAPORDER00000000000002 /* OwnCaptionOrderTests.swift */,
+				KQPREDFLT000000000000002 /* PredicateTimeBoundsTests.swift */,
 				KQOWNNODE000000000000002 /* OwnNodeSendTests.swift */,
 				KQAPPDIGITS0000000000002 /* AppDigitsTests.swift */,
 				KQAPPDIGITS0000000000004 /* AirDigitsSnapshotTest.swift */,
@@ -3850,6 +3853,7 @@
 				KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */,
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,
+				KQPREDFLT000000000000001 /* PredicateTimeBoundsTests.swift in Sources */,
 				KQOWNNODE000000000000001 /* OwnNodeSendTests.swift in Sources */,
 				KQAPPDIGITS0000000000001 /* AppDigitsTests.swift in Sources */,
 				KQAPPDIGITS0000000000003 /* AirDigitsSnapshotTest.swift in Sources */,

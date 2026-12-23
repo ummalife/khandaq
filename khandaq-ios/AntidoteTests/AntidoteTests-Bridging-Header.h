@@ -187,6 +187,30 @@
 - (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat;
 - (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
                                          packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
+// 23.12.2026 (PredicateTimeBoundsTests): the bounds of time of objcTox's queries, at moments the test picks: the 130
+// minutes the history serves, the windows in which a group's text is a copy of one here, the day of a group's file.
+- (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat now:(NSTimeInterval)now
+    NS_SWIFT_NAME(groupMessagesForHistorySync(in:now:));
+- (NSArray<NSData *> *)groupHistorySyncPacketsForGroupNumber:(uint32_t)groupNumber
+                                                         now:(NSTimeInterval)now
+                                           packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock
+    NS_SWIFT_NAME(groupHistorySyncPackets(forGroupNumber:now:packetFromMessage:));
+- (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
+                                text:(NSString *)text
+                    nearDateInterval:(NSTimeInterval)dateInterval
+                       windowSeconds:(NSTimeInterval)windowSeconds
+    NS_SWIFT_NAME(groupTextMessageExists(in:text:nearDateInterval:windowSeconds:));
+- (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
+                                text:(NSString *)text
+                          senderName:(NSString *)senderName
+                    nearDateInterval:(NSTimeInterval)dateInterval
+                       windowSeconds:(NSTimeInterval)windowSeconds
+    NS_SWIFT_NAME(groupTextMessageExists(in:text:senderName:nearDateInterval:windowSeconds:));
+- (BOOL)groupReadyFileDuplicateExistsInChat:(OCTChat *)chat
+                                   fileName:(NSString *)fileName
+                                   fileSize:(uint64_t)fileSize
+                                        now:(NSTimeInterval)now
+    NS_SWIFT_NAME(groupReadyFileDuplicateExists(in:fileName:fileSize:now:));
 // 29.11.2026 (DESIGN-contact-ids.md §3): a private message of a group as objcTox stores one, ours or theirs.
 - (OCTMessageAbstract *)addGroupPrivateMessageWithText:(NSString *)text
                                                   type:(OCTToxMessageType)type

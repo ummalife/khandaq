@@ -603,10 +603,7 @@
     <string name="layout___group_id">Qrupun ID-si</string>
     <string name="qr_scan_hint">Kameranı QR koda tutun</string>
     <string name="qr_scan_close">Skaneri bağla</string>
-    <string name="add_self_contact_name">Saxlanılmış mesajlar</string>
     <string name="add_self_contact_suffix">siz</string>
-    <string name="add_self_success">Siz kontakt siyahınıza əlavə edildiniz</string>
-    <string name="add_self_already_in_contacts">Siz artıq kontakt siyahınızdasınız</string>
     <string name="layout___name">Ad</string>
     <string name="layout___push_to_talk">Danışmaq üçün basın</string>
     <string name="layout___nick">Ləqəb:</string>

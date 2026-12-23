@@ -609,10 +609,7 @@
     <string name="layout___group_id">ID del gruppo</string>
     <string name="qr_scan_hint">Inquadra un QR code con la fotocamera</string>
     <string name="qr_scan_close">Chiudi scanner</string>
-    <string name="add_self_contact_name">Messaggi salvati</string>
     <string name="add_self_contact_suffix">tu</string>
-    <string name="add_self_success">Ora sei nel tuo elenco dei contatti</string>
-    <string name="add_self_already_in_contacts">Sei già nel tuo elenco dei contatti</string>
     <string name="layout___name">Nome</string>
     <string name="layout___push_to_talk">Premi per parlare</string>
     <string name="layout___nick">Soprannome:</string>

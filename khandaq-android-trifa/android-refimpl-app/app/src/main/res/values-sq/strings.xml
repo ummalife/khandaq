@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID-ja e grupit</string>
     <string name="qr_scan_hint">Drejtojeni kamerën nga një kod QR</string>
     <string name="qr_scan_close">Mbyll skanerin</string>
-    <string name="add_self_contact_name">Mesazhet e ruajtura</string>
     <string name="add_self_contact_suffix">ju</string>
-    <string name="add_self_success">U shtuat në listën tuaj të kontakteve</string>
-    <string name="add_self_already_in_contacts">Jeni tashmë në listën tuaj të kontakteve</string>
     <string name="layout___name">Emri</string>
     <string name="layout___push_to_talk">Shtyp për të folur</string>
     <string name="layout___nick">Pseudonimi:</string>

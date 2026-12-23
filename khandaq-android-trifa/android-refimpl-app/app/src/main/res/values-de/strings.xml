@@ -603,10 +603,7 @@
     <string name="layout___group_id">Gruppen-ID</string>
     <string name="qr_scan_hint">Richten Sie die Kamera auf einen QR-Code</string>
     <string name="qr_scan_close">Scanner schließen</string>
-    <string name="add_self_contact_name">Gespeicherte Nachrichten</string>
     <string name="add_self_contact_suffix">Sie</string>
-    <string name="add_self_success">Sie wurden zu Ihrer Kontaktliste hinzugefügt</string>
-    <string name="add_self_already_in_contacts">Sie sind bereits in Ihrer Kontaktliste</string>
     <string name="layout___name">Name</string>
     <string name="layout___push_to_talk">Zum Sprechen drücken</string>
     <string name="layout___nick">Spitzname:</string>

@@ -603,10 +603,7 @@
     <string name="layout___group_id">Guruh ID’si</string>
     <string name="qr_scan_hint">Kamerani QR-kodga qarating</string>
     <string name="qr_scan_close">Skanerni yopish</string>
-    <string name="add_self_contact_name">Saqlangan xabarlar</string>
     <string name="add_self_contact_suffix">siz</string>
-    <string name="add_self_success">Siz kontaktlar ro‘yxatingizga qo‘shildingiz</string>
-    <string name="add_self_already_in_contacts">Siz allaqachon kontaktlar ro‘yxatingizdasiz</string>
     <string name="layout___name">Ism</string>
     <string name="layout___push_to_talk">Gapirish uchun bosing</string>
     <string name="layout___nick">Taxallus:</string>

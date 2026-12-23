@@ -189,7 +189,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.hexstring_to_bytebuffe
 import static com.zoffcc.applications.trifa.HelperGeneric.is_nightmode_active;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
-import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper_throttled_last_trigger_ts;
 import static com.zoffcc.applications.trifa.HelperGroup.add_group_peer_to_db;
 import static com.zoffcc.applications.trifa.HelperGroup.add_system_message_to_group_chat;
 import static com.zoffcc.applications.trifa.HelperGroup.android_tox_callback_group_message_cb_method_wrapper;
@@ -3666,9 +3665,6 @@ public class MainActivity extends KqActivity
         {
             HelperMsgNotification.ensure_notification_channels(this, nmn3);
         }
-
-        // reset trigger for throttled saving
-        update_savedata_file_wrapper_throttled_last_trigger_ts = 0;
 
         remove_all_progressDialogs();
 
@@ -8400,7 +8396,7 @@ public class MainActivity extends KqActivity
         else
         {
             conference_num = toxav_join_av_groupchat(friend_number, cookie_buf2, cookie_length);
-            HelperGeneric.update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             long result = toxav_groupchat_disable_av(conference_num);
             HelperGeneric.logI(TAG, "conference_invite_cb:toxav_groupchat_disable_av result=" + result);
         }
@@ -8433,7 +8429,7 @@ public class MainActivity extends KqActivity
 
         HelperConference.add_conference_wrapper(friend_number, conference_num, conference_identifier,
                                                 a_TOX_CONFERENCE_TYPE, true);
-        HelperGeneric.update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
         return conference_identifier;
     }
 
@@ -9057,7 +9053,7 @@ public class MainActivity extends KqActivity
                 HelperGeneric.logI(TAG, "group_invite_cb:leaving stuck instance gn=" + existing_gn + " peers=" + existing_peers
                            + " conn=" + existing_conn + " before invite accept");
                 tox_group_leave(existing_gn, null);
-                update_savedata_file_wrapper();
+                HelperGeneric.update_savedata_file_wrapper_async();
             }
         }
         catch (Exception e)
@@ -9077,7 +9073,7 @@ public class MainActivity extends KqActivity
                                                      (password == null || password.isEmpty()) ? null : password);
 
         HelperGeneric.logI(TAG, "group_invite_cb:fn=" + friend_number + " got invited to group num=" + new_group_num);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
 
         if ((new_group_num >= 0) && (new_group_num < UINT32_MAX_JAVA))
         {

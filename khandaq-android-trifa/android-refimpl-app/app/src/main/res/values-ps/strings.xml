@@ -603,10 +603,7 @@
     <string name="layout___group_id">د ګروپ ID</string>
     <string name="qr_scan_hint">کمره د QR کوډ پر لور ونیسئ</string>
     <string name="qr_scan_close">سکینر بندول</string>
-    <string name="add_self_contact_name">ساتل شوي پیغامونه</string>
     <string name="add_self_contact_suffix">تاسو</string>
-    <string name="add_self_success">تاسو خپل د اړیکو لېست ته زیات شوئ</string>
-    <string name="add_self_already_in_contacts">تاسو له مخکې په خپل د اړیکو لېست کې یاست</string>
     <string name="layout___name">نوم</string>
     <string name="layout___push_to_talk">د خبرو لپاره کېکاږئ</string>
     <string name="layout___nick">لقب:</string>

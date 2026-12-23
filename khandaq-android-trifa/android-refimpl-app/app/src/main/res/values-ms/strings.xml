@@ -597,10 +597,7 @@
     <string name="layout___group_id">ID kumpulan</string>
     <string name="qr_scan_hint">Halakan kamera ke kod QR</string>
     <string name="qr_scan_close">Tutup pengimbas</string>
-    <string name="add_self_contact_name">Mesej Disimpan</string>
     <string name="add_self_contact_suffix">anda</string>
-    <string name="add_self_success">Anda telah ditambah ke senarai kenalan anda</string>
-    <string name="add_self_already_in_contacts">Anda sudah ada dalam senarai kenalan anda</string>
     <string name="layout___name">Nama</string>
     <string name="layout___push_to_talk">Tekan untuk bercakap</string>
     <string name="layout___nick">Nama panggilan:</string>

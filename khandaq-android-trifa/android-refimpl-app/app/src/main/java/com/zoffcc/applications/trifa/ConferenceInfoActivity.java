@@ -29,7 +29,6 @@ import android.widget.TextView;
 import androidx.appcompat.widget.Toolbar;
 
 import static com.zoffcc.applications.trifa.HelperConference.tox_conference_by_confid__wrapper;
-import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
 import static com.zoffcc.applications.trifa.MainActivity.tox_conference_set_title;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
@@ -165,7 +164,7 @@ public class ConferenceInfoActivity extends KqActivity
                     int res = tox_conference_set_title(tox_conference_by_confid__wrapper(conf_id), new_conf_title);
                     if (res == 1)
                     {
-                        update_savedata_file_wrapper(); // after changing conference title
+                        HelperGeneric.update_savedata_file_wrapper_async(); // after changing conference title
                         orma.updateConferenceDB().
                                 conference_identifierEq(conf_id.toLowerCase()).
                                 name(new_conf_title).execute();

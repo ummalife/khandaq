@@ -1096,7 +1096,7 @@ final class AirDemoWorld
             DbSecretKeyStorage.rememberProfileName(context, name);
         }
         MainActivity.tox_self_set_status_message(status);
-        HelperGeneric.update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
         new Handler(Looper.getMainLooper()).post(MainActivity::update_main_profile_bar);
     }
 

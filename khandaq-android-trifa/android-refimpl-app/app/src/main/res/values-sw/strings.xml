@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID ya kikundi</string>
     <string name="qr_scan_hint">Elekeza kamera kwenye msimbo wa QR</string>
     <string name="qr_scan_close">Funga kichanganuzi</string>
-    <string name="add_self_contact_name">Ujumbe Uliohifadhiwa</string>
     <string name="add_self_contact_suffix">wewe</string>
-    <string name="add_self_success">Umeongezwa kwenye orodha yako ya waasiliani</string>
-    <string name="add_self_already_in_contacts">Tayari uko kwenye orodha yako ya waasiliani</string>
     <string name="layout___name">Jina</string>
     <string name="layout___push_to_talk">Bonyeza ili kuzungumza</string>
     <string name="layout___nick">Jina la utani:</string>

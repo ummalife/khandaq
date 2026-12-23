@@ -189,7 +189,7 @@ public class HelperGroup
         }
 
         // save tox savedate file
-        HelperGeneric.update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
         // KHANDAQ (0.2.64): a group joined or created: friends online learn our presence in it (190/02).
         PushPreviewPeers.groupsChanged();
     }
@@ -1315,7 +1315,7 @@ public class HelperGroup
                 set_group_active(group_identifier);
                 reconnect_group_if_disconnected(new_group_num, group_identifier);
                 sync_group_peers_from_tox_to_db(new_group_num);
-                update_savedata_file_wrapper();
+                HelperGeneric.update_savedata_file_wrapper_soon();
                 // KHANDAQ (0.2.64): joined again: friends online learn our presence in it (190/02).
                 PushPreviewPeers.groupsChanged();
                 return new_group_num;
@@ -1452,7 +1452,7 @@ public class HelperGroup
             // KHANDAQ (29.11.2026, inbox #70): a contact who is in the group already says so now
             // (GroupInviteMembers, why 02), and that is said here.
             GroupInviteMembers.invited(group_identifier, friend_public_key);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             display_toast(context_s.getString(R.string.group_invite_friend_success), false, 300);
             return true;
         }
@@ -4229,7 +4229,7 @@ public class HelperGroup
             return null;
         }
 
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
 
         final ByteBuffer groupid_buf = ByteBuffer.allocateDirect(GROUP_ID_LENGTH * 2);
         if (tox_group_get_chat_id(new_group_num, groupid_buf) != 0)
@@ -4258,7 +4258,7 @@ public class HelperGroup
             else
             {
                 password_set = true;
-                update_savedata_file_wrapper();
+                HelperGeneric.update_savedata_file_wrapper_async();
             }
         }
         GroupPasswordJoin.noteSetHere(group_identifier, password_set);
@@ -4350,7 +4350,7 @@ public class HelperGroup
         }
         if (sent > 0)
         {
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
         }
         return sent;
     }
@@ -4500,7 +4500,7 @@ public class HelperGroup
             update_group_in_db_topic(group_identifier, new_title);
             update_group_in_friendlist(group_identifier);
             update_group_in_groupmessagelist(group_identifier);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             return true;
         }
 
@@ -11378,7 +11378,7 @@ public class HelperGroup
             final int res = tox_group_reconnect(group_num);
             HelperGeneric.logI(TAG, "kickstart_group_connection:reconnect id=" + group_identifier + " gn=" + group_num
                     + " res=" + res + " conn=" + tox_group_is_connected(group_num) + " peers=" + tox_group_peer_count(group_num));
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_soon();
             TrifaToxService.wakeup_tox_thread();
         }
         else
@@ -11919,7 +11919,7 @@ public class HelperGroup
                 {
                     // KHANDAQ (29.11.2026, inbox #70): as for an invitation that went at once.
                     GroupInviteMembers.invited(group_identifier, friend_public_key);
-                    update_savedata_file_wrapper();
+                    HelperGeneric.update_savedata_file_wrapper_soon();
                 }
                 if (outcome != GroupPendingInvites.Outcome.LATER)
                 {
@@ -12782,7 +12782,7 @@ public class HelperGroup
                 else
                 {
                     tox_group_disconnect(group_num);
-                    update_savedata_file_wrapper();
+                    HelperGeneric.update_savedata_file_wrapper_soon();
                     try
                     {
                         Thread.sleep(300L);
@@ -12795,7 +12795,7 @@ public class HelperGroup
             final int res = tox_group_reconnect(group_num);
             HelperGeneric.logI(TAG, "reconnect_group_if_disconnected:id=" + group_identifier + " gn=" + group_num
                     + " hard=" + hard_reset + " res=" + res);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_soon();
             TrifaToxService.wakeup_tox_thread();
             return true;
         }
@@ -12936,7 +12936,7 @@ public class HelperGroup
             }
         }
         sync_group_peers_from_tox_to_db(new_group_num);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
         TrifaToxService.wakeup_tox_thread();
 
         try
@@ -13111,7 +13111,7 @@ public class HelperGroup
             final int res = tox_group_reconnect(group_num);
             HelperGeneric.logI(TAG, "refused_group_asked_again:id=" + group_identifier_short(chatId, false)
                     + " gn=" + group_num + " res=" + res);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_soon();
             TrifaToxService.wakeup_tox_thread();
         }
 
@@ -13359,7 +13359,7 @@ public class HelperGroup
                 }
             }
 
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             if ((new_group_num >= 0) && (new_group_num < UINT32_MAX_JAVA))
             {
                 HelperGeneric.logI(TAG, "join_group:new groupnum:=" + new_group_num);

@@ -894,7 +894,7 @@ public class HelperFriend
                     e.printStackTrace();
                 }
 
-                HelperGeneric.update_savedata_file_wrapper(); // save toxcore datafile (new friend added)
+                HelperGeneric.update_savedata_file_wrapper_async(); // save toxcore datafile (new friend added)
                 final FriendList f = new FriendList();
                 f.tox_public_key_string = friend_public_key;
                 f.TOX_USER_STATUS = 0;
@@ -1310,89 +1310,6 @@ public class HelperFriend
         return friend_pubkey.trim().equalsIgnoreCase(own_pubkey);
     }
 
-    static String self_contact_display_name()
-    {
-        if ((global_my_name != null) && (!global_my_name.trim().isEmpty()))
-        {
-            return global_my_name.trim() + " (" + context_s.getString(R.string.add_self_contact_suffix) + ")";
-        }
-
-        return context_s.getString(R.string.add_self_contact_name);
-    }
-
-    static boolean add_self_as_friend()
-    {
-        final String my_toxid = MainActivity.get_my_toxid();
-        if ((my_toxid == null) || (my_toxid.length() < ((TOX_PUBLIC_KEY_SIZE * 2) + 12)))
-        {
-            display_toast(context_s.getString(R.string.add_friend_failed), false, 300);
-            return false;
-        }
-
-        final String my_pubkey = my_toxid.substring(0, (TOX_PUBLIC_KEY_SIZE * 2)).toUpperCase(Locale.ROOT);
-
-        if (lookup_friendlist_by_pubkey(my_pubkey) != null)
-        {
-            display_toast(context_s.getString(R.string.add_self_already_in_contacts), false, 300);
-            return true;
-        }
-
-        long friendnum = MainActivity.tox_friend_add_norequest(my_pubkey);
-        if ((friendnum != UINT32_MAX_JAVA) && (friendnum >= 0))
-        {
-            HelperGeneric.update_savedata_file_wrapper();
-            final FriendList f = new FriendList();
-            f.tox_public_key_string = my_pubkey;
-            f.name = self_contact_display_name();
-            f.TOX_USER_STATUS = 0;
-            f.TOX_CONNECTION = 0;
-            f.TOX_CONNECTION_on_off = HelperGeneric.get_toxconnection_wrapper(f.TOX_CONNECTION);
-            f.avatar_filename = null;
-            f.avatar_pathname = null;
-            f.capabilities = 0;
-            f.added_timestamp = System.currentTimeMillis();
-
-            try
-            {
-                insert_into_friendlist_db(f);
-            }
-            catch (Exception e)
-            {
-                display_toast(context_s.getString(R.string.add_friend_failed), false, 300);
-                return false;
-            }
-
-            update_single_friend_in_friendlist_view(f);
-            display_toast(context_s.getString(R.string.add_self_success), false, 300);
-            return true;
-        }
-
-        final FriendList f = new FriendList();
-        f.tox_public_key_string = my_pubkey;
-        f.name = self_contact_display_name();
-        f.TOX_USER_STATUS = 0;
-        f.TOX_CONNECTION = 0;
-        f.TOX_CONNECTION_on_off = HelperGeneric.get_toxconnection_wrapper(f.TOX_CONNECTION);
-        f.avatar_filename = null;
-        f.avatar_pathname = null;
-        f.capabilities = 0;
-        f.added_timestamp = System.currentTimeMillis();
-
-        try
-        {
-            insert_into_friendlist_db(f);
-        }
-        catch (Exception e)
-        {
-            display_toast(context_s.getString(R.string.add_friend_failed), false, 300);
-            return false;
-        }
-
-        update_single_friend_in_friendlist_view(f);
-        display_toast(context_s.getString(R.string.add_self_success), false, 300);
-        return true;
-    }
-
     static boolean is_tox_profile_ready()
     {
         final String my_toxid = MainActivity.get_my_toxid();
@@ -1508,7 +1425,7 @@ public class HelperFriend
             invalidate_friendnum_cache_for_pubkey(pk);
             MainActivity.cache_pubkey_fnum.put(pk, fn);
             MainActivity.cache_fnum_pubkey.put(fn, pk);
-            HelperGeneric.update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_soon();
             final FriendList fl = lookup_friendlist_by_pubkey(pk);
             if (fl != null)
             {

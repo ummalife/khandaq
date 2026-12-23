@@ -597,10 +597,7 @@
     <string name="layout___group_id">ID-и гурӯҳ</string>
     <string name="qr_scan_hint">Камераро ба QR-код равона кунед</string>
     <string name="qr_scan_close">Пӯшидани сканер</string>
-    <string name="add_self_contact_name">Паёмҳои захирашуда</string>
     <string name="add_self_contact_suffix">шумо</string>
-    <string name="add_self_success">Шумо ба рӯйхати мухотабони худ илова шудед</string>
-    <string name="add_self_already_in_contacts">Шумо аллакай дар рӯйхати мухотабони худ ҳастед</string>
     <string name="layout___name">Ном</string>
     <string name="layout___push_to_talk">Барои гап задан пахш кунед</string>
     <string name="layout___nick">Тахаллус:</string>

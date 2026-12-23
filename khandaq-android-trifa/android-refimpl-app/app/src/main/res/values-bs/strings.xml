@@ -609,10 +609,7 @@
     <string name="layout___group_id">ID grupe</string>
     <string name="qr_scan_hint">Usmjerite kameru prema QR kodu</string>
     <string name="qr_scan_close">Zatvori skener</string>
-    <string name="add_self_contact_name">Sačuvane poruke</string>
     <string name="add_self_contact_suffix">vi</string>
-    <string name="add_self_success">Dodani ste na svoj spisak kontakata</string>
-    <string name="add_self_already_in_contacts">Već ste na svom spisku kontakata</string>
     <string name="layout___name">Ime</string>
     <string name="layout___push_to_talk">Pritisni i govori</string>
     <string name="layout___nick">Nadimak:</string>

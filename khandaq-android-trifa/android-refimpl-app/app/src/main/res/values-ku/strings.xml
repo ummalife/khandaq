@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID-ya komê</string>
     <string name="qr_scan_hint">Kamerayê ber bi koda QR ve bigirin</string>
     <string name="qr_scan_close">Skanerê bigirin</string>
-    <string name="add_self_contact_name">Peyamên tomarkirî</string>
     <string name="add_self_contact_suffix">hûn</string>
-    <string name="add_self_success">Hûn li lîsteya têkiliyên xwe hatin zêdekirin</string>
-    <string name="add_self_already_in_contacts">Hûn jixwe di lîsteya têkiliyên xwe de ne</string>
     <string name="layout___name">Nav</string>
     <string name="layout___push_to_talk">Pêl bikin û biaxivin</string>
     <string name="layout___nick">Nasnav:</string>

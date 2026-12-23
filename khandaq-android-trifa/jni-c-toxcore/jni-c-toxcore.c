@@ -81,6 +81,7 @@
 
 // KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): the save without the nodes of the last run.
 #include "own_nodes_save.h"
+#include "savedata_key.h"
 
 
 // ----------- version -----------
@@ -681,6 +682,10 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
                 int local_discovery_enabled_, const uint8_t *passphrase, size_t passphrase_len,
                 int enable_ipv6, int force_udp_mode)
 {
+    // KHANDAQ (task 48, PWR-03): a session starts with no key of the one before: its load derives one from the salt
+    // of its save, and a profile without a save derives its own at its first save (savedata_key.h).
+    savedata_key_forget();
+
     if (pthread_mutex_init(&group_audio___mutex, NULL) != 0)
     {
         return NULL;
@@ -804,9 +809,12 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
         {
             size_t savedata_len = (size_t)(fsize - TOX_PASS_ENCRYPTION_EXTRA_LENGTH);
             savedata = malloc(savedata_len);
-            TOX_ERR_DECRYPTION error2;
-            bool res_decrypt = tox_pass_decrypt(savedata_enc, (size_t)fsize, passphrase, passphrase_len, savedata, &error2);
-            dbg(9, "create_tox:tox_pass_decrypt:res=%d", (int)res_decrypt);
+            // KHANDAQ (task 48, PWR-03): with a key derived once, from the salt of the save, and kept for the saves
+            // of the session (savedata_key.h).
+            bool res_decrypt = (savedata != NULL)
+                               && savedata_key_decrypt(passphrase, passphrase_len, savedata_enc, (size_t)fsize,
+                                                       savedata);
+            dbg(9, "create_tox:savedata_key_decrypt:res=%d", (int)res_decrypt);
 
             if(savedata_enc)
             {
@@ -815,7 +823,7 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
 
             if(res_decrypt != true)
             {
-                dbg(0, "create_tox:ERROR:tox_pass_decrypt failed, refusing to create a new Tox profile");
+                dbg(0, "create_tox:ERROR:the save did not open, refusing to create a new Tox profile");
                 if(savedata)
                 {
                     free(savedata);
@@ -953,13 +961,14 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
         // dbg(9, "update_savedata_file:size_enc=%d", (int)size_enc);
         savedata_enc = calloc(1, size_enc);
         // dbg(9, "update_savedata_file:savedata_enc=%p", savedata_enc);
-        TOX_ERR_ENCRYPTION error;
-        tox_pass_encrypt((const uint8_t *)savedata, size, passphrase, passphrase_len, savedata_enc, &error);
-        // dbg(9, "update_savedata_file:tox_pass_encrypt:%d", (int)error);
+        // KHANDAQ (task 48, PWR-03): with the key of the session (savedata_key.h), no scrypt at each save.
+        const bool encrypted = (savedata_enc != NULL)
+                               && savedata_key_encrypt(passphrase, passphrase_len, (const uint8_t *)savedata, size,
+                                                       savedata_enc);
 
-        if ((size_enc < TOX_PASS_ENCRYPTION_EXTRA_LENGTH) || (error != TOX_ERR_ENCRYPTION_OK))
+        if ((size_enc < TOX_PASS_ENCRYPTION_EXTRA_LENGTH) || (!encrypted))
         {
-            dbg(9, "update_savedata_file:ERROR:size_enc < TOX_PASS_ENCRYPTION_EXTRA_LENGTH or error != TOX_ERR_ENCRYPTION_OK: error=%d", (int)error);
+            dbg(9, "update_savedata_file:ERROR:size_enc too small or the save was not encrypted");
             free(savedata);
             free(savedata_enc);
             free(full_path_filename);
@@ -1067,7 +1076,8 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
 // so nothing today is fooled, and changing the signature means rebuilding libjni-c-toxcore.so.
 // Noted because the next person to want an encrypted export will read the signature, pass a real
 // passphrase, and get a plaintext private key on disk with no error. If you need that, use
-// tox_pass_encrypt (see update_savedata_file above) — do not extend this one silently.
+// tox_pass_encrypt, or savedata_key_encrypt for the profile's own passphrase as update_savedata_file
+// above does (savedata_key.h) — do not extend this one silently.
 void export_savedata_file_unsecure(const Tox *tox, const uint8_t *passphrase, size_t passphrase_len,
                                    const char *export_full_path_of_file)
 {
@@ -3277,6 +3287,14 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
     if(tox_global == NULL)
     {
         dbg(0, "create_tox failed: refusing to start with a new Tox profile");
+        // KHANDAQ (task 48, PWR-03): no tox, so no key of its save either, should the save have opened before
+        // tox_new failed; and the copy of the passphrase wiped on this way out too.
+        savedata_key_forget();
+        if(passphrase)
+        {
+            sodium_memzero(passphrase, passphrase_len);
+            free(passphrase);
+        }
         return;
     }
     dbg(9, "MainActivity=%p", MainActivity);
@@ -3381,6 +3399,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
 
     if(passphrase)
     {
+        sodium_memzero(passphrase, passphrase_len);
         free(passphrase);
     }
 }
@@ -3420,6 +3439,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file__rea
 
     if(passphrase)
     {
+        sodium_memzero(passphrase, passphrase_len);
         free(passphrase);
     }
 }
@@ -3453,6 +3473,7 @@ void Java_com_zoffcc_applications_trifa_MainActivity_export_1savedata_1file_1uns
 
     if(passphrase)
     {
+        sodium_memzero(passphrase, passphrase_len);
         free(passphrase);
     }
 
@@ -4074,6 +4095,8 @@ void Java_com_zoffcc_applications_trifa_MainActivity_tox_1kill__real(JNIEnv *env
 #else
     tox_kill(tox_global_copy);
 #endif
+    // KHANDAQ (task 48, PWR-03): the key of the save and the copy of its passphrase wiped, after a save under way.
+    savedata_key_forget();
 
     pthread_mutex_destroy(&group_audio___mutex);
 

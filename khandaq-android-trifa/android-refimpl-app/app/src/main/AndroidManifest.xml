@@ -679,7 +679,7 @@
             android:exported="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="watchdog service" />
+                android:value="ongoing peer-to-peer group voice call (audio conference): plays the audio of the group in the background" />
         </service>
 
         <service
@@ -689,7 +689,7 @@
             android:exported="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="watchdog service" />
+                android:value="ongoing peer-to-peer group voice and video call: plays the audio of the group during the call" />
         </service>
 
         <service
@@ -699,7 +699,7 @@
             android:exported="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="watchdog service" />
+                android:value="ongoing peer-to-peer voice or video call with one person: plays their audio in the background" />
         </service>
 
         <receiver android:name="com.zoffcc.applications.trifa.ConfGroupAudioService$ButtonReceiver" android:enabled="true">

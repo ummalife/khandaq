@@ -21,7 +21,7 @@ because a matrix with no owner is a list, not an accountability.
 | `BLUETOOTH_CONNECT` | 31+ | Same, under the API-31 permission split | `HeadsetStateReceiver` |
 | `USE_FULL_SCREEN_INTENT` | all | Ringing an incoming call over the lock screen | `HelperNotification` |
 | `FOREGROUND_SERVICE` | all | The Tox connection is a foreground service | `TrifaToxService` |
-| `FOREGROUND_SERVICE_SPECIAL_USE` | 34+ | Type declaration required from API 34 | `TrifaToxService` |
+| `FOREGROUND_SERVICE_SPECIAL_USE` | 34+ | Type declaration required from API 34; each of these services says what it does in its subtype | `TrifaToxService`, `CallAudioService`, `ConfGroupAudioService`, `GroupGroupAudioService` |
 | `FOREGROUND_SERVICE_MICROPHONE` | 34+ | A call keeps its microphone when the app goes to the background: the call's service is a `microphone` service as well (the type from API 30, its permission from API 34) | `CallAudioService` |
 | `RECEIVE_BOOT_COMPLETED` | all | After a restart of the phone: Khandaq starts by itself, with no screen, while Start after a restart is on and nothing needs the person; else a notification that asks to open it (SYS-03) | `BootReceiver` |
 | `SCHEDULE_EXACT_ALARM` | all | DHT keepalive/re-bootstrap | `TrifaToxService` alarm |
@@ -56,6 +56,17 @@ API 21. Above their bounds they grant nothing: `requestLegacyExternalStorage` is
 | `SYSTEM_ALERT_WINDOW` | No `TYPE_APPLICATION_OVERLAY` and no `canDrawOverlays` anywhere in the app. Incoming calls use a full-screen intent, which is the approved path. Drawing over other apps is the single most abusable permission a messenger can hold, and this one was granting that power for nothing. |
 | `DISABLE_KEYGUARD` | Nothing dismisses the lock screen. The only `KeyguardManager` use is `PlaintextExportGate` asking whether the device has a credential at all, which needs no permission. |
 | `RAISED_THREAD_PRIORITY` | Not an AOSP permission — a vendor string that has never existed on any device this app ships to. It granted nothing and only widened what a reviewer had to account for. |
+
+## A known edge: the microphone of an audio conference in the background
+
+`ConfGroupAudioService`, the service of an audio conference, records the microphone itself and goes on
+in the background: its notification plays, pauses and stops it. It is a `specialUse` service only, with
+no `microphone` type, so on Android 11 and later what it records while Khandaq is in the background may
+be silence, and the others in the conference would stop hearing you. Not checked on a device: that needs
+a second participant online (23.12.2026). The type is not added here, as it changes what the review of
+Google Play sees and the declaration there. The call between two people has the type for this
+(`CallAudioService`, `FOREGROUND_SERVICE_MICROPHONE` above), and `GroupGroupAudioService` needs none: a
+group's video call stops with the group's screen (`GroupMessageListActivity.onPause`).
 
 ## What is deliberately still open
 

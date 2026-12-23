@@ -15,6 +15,7 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
+import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -86,7 +87,8 @@ import static org.junit.Assume.assumeTrue;
  * <p>An emulator has no earpiece. The first test runs on it as it is: nothing changes there. The others run once the
  * walk gave it one for the window (its own audio policy with an earpiece added, mounted over it until the window
  * ends). What the system says at each step (dumpsys of audio, power, display, sensors, the activities and the audio
- * policy) goes into the app's files, kqear/, for the walk to take before the app goes.
+ * policy) goes into the app's files, kqear/, for the walk to take before the app goes; as the voice note goes to the
+ * ear, the audio server's tracks too (their sessions and the processes that made them).
  *
  * <p>Only what the app does fails a test. What is the phone's skips the test with the reason, in its result and in the
  * log (an assumption): a proximity sensor that gives the test's own listener no reading at all, an audio server that is
@@ -270,18 +272,25 @@ public class EarDeviceTest
         final boolean speakerphoneWas = audio().isSpeakerphoneOn();
         // P4: near.
         final Object player = voicePlayer();
+        final int loudSession = sessionOf(player);
         final long t0 = SystemClock.uptimeMillis();
         final int p0 = voicePlace();
         near();
         assertTrue("near: at the ear within " + CHANGE_MS + " ms",
                    waitFor(() -> mode() == EarState.Mode.EAR, CHANGE_MS));
         assertTrue("near: the player made again", waitFor(() -> voicePlayer() != player, CHANGE_MS));
+        // Which track of the audio server has which session, as the new player starts: a session of the app's that
+        // another track already has (one of the system's kept over the audio server's start again, say) is told apart
+        // from one of the app's own.
+        final int earSession = sessionOf(voicePlayer());
+        tracks("voice-near");
         // The new player goes to the old one's place on its own (an asynchronous seek): it is there within a second,
         // where one that started again from the beginning would be seconds behind.
         final boolean there = waitFor(() -> voicePlace() >= p0 - 100, 1_000L);
         final int p1 = voicePlace();
         final long t1 = SystemClock.uptimeMillis();
-        log("P4 the place before the ear " + p0 + " ms, after " + p1 + " ms, " + (t1 - t0) + " ms between");
+        log("P4 the place before the ear " + p0 + " ms, after " + p1 + " ms, " + (t1 - t0) + " ms between;"
+            + " the audio sessions: loud " + loudSession + ", at the ear " + earSession);
         assertTrue("near: from where it was, not from the start: " + p0 + " then " + p1, there);
         assertTrue("near: no skip: " + p0 + " then " + p1 + " in " + (t1 - t0) + " ms", p1 <= p0 + (t1 - t0) + 500);
         assertTrue("near: it plays on", ChatVoicePlaybackManager.isPlaying());
@@ -647,9 +656,6 @@ public class EarDeviceTest
     /** What the system says now, into the app's files (kqear/), for the walk to take. */
     private static void snapshot(@NonNull final String point)
     {
-        final File dir = new File(app.getFilesDir(), "kqear");
-        assertTrue(dir.isDirectory() || dir.mkdirs());
-        // The wall clock first: the snapshots of all the tests of a window, one process each, in their order.
         final long now = System.currentTimeMillis();
         final String[][] dumps = {{"audio", "dumpsys audio"}, {"power", "dumpsys power"},
                                   {"display", "dumpsys display"}, {"sensors", "dumpsys sensorservice"},
@@ -657,17 +663,33 @@ public class EarDeviceTest
                                   {"policy", "dumpsys media.audio_policy"}};
         for (final String[] dump : dumps)
         {
-            final File file = new File(dir, String.format(Locale.ROOT, "%tH%<tM%<tS-%s-%s.txt", now, point, dump[0]));
-            try (FileOutputStream out = new FileOutputStream(file))
-            {
-                out.write(shell(dump[1]).getBytes(StandardCharsets.UTF_8));
-            }
-            catch (IOException e)
-            {
-                throw new AssertionError("the snapshot " + file.getName() + " not written: " + e, e);
-            }
+            save(now, point, dump[0], dump[1]);
         }
         log("snapshot " + point);
+    }
+
+    /** The audio server's tracks now, each with its session and the process that made it, as a snapshot goes. */
+    private static void tracks(@NonNull final String point)
+    {
+        save(System.currentTimeMillis(), point, "tracks", "dumpsys media.audio_flinger");
+        log("tracks " + point);
+    }
+
+    private static void save(final long now, @NonNull final String point, @NonNull final String name,
+                             @NonNull final String command)
+    {
+        final File dir = new File(app.getFilesDir(), "kqear");
+        assertTrue(dir.isDirectory() || dir.mkdirs());
+        // The wall clock first: the snapshots of all the tests of a window, one process each, in their order.
+        final File file = new File(dir, String.format(Locale.ROOT, "%tH%<tM%<tS-%s-%s.txt", now, point, name));
+        try (FileOutputStream out = new FileOutputStream(file))
+        {
+            out.write(shell(command).getBytes(StandardCharsets.UTF_8));
+        }
+        catch (IOException e)
+        {
+            throw new AssertionError("the snapshot " + file.getName() + " not written: " + e, e);
+        }
     }
 
     @NonNull
@@ -885,6 +907,19 @@ public class EarDeviceTest
         catch (ReflectiveOperationException e)
         {
             throw new AssertionError("the voice notes' player: " + e, e);
+        }
+    }
+
+    /** The audio session of a voice notes' player, -1 for none or one let go. */
+    private static int sessionOf(@Nullable final Object player)
+    {
+        try
+        {
+            return (player instanceof MediaPlayer) ? ((MediaPlayer) player).getAudioSessionId() : -1;
+        }
+        catch (IllegalStateException e)
+        {
+            return -1;
         }
     }
 

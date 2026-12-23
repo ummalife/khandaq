@@ -715,8 +715,9 @@ final class GroupLiveSignatureTests: XCTestCase {
         row(0x0C6A_0007, at: now - 199 * 60, "199 minutes C6 7")
 
         let stored = Set(try rows(in: world.bed.realmManager, chat: world.bed.chat).compactMap { $0.messageText?.text })
-        XCTAssertEqual(stored.filter { $0.contains(" C6 ") },
-                       ["Proved C6 5", "A day and 4 minutes C6 6", "199 minutes C6 7"])
+        // A set on both sides: a set's order is new in each run.
+        XCTAssertEqual(Set(stored.filter { $0.contains(" C6 ") }),
+                       ["Proved C6 5", "A day and 4 minutes C6 6", "199 minutes C6 7"] as Set<String>)
         let proved = try storedRow("Proved C6 5", in: world.bed.realmManager, chat: world.bed.chat)
         XCTAssertTrue(proved.groupHistorySync)
         XCTAssertEqual(proved.dateInterval, TimeInterval(fiveHours))

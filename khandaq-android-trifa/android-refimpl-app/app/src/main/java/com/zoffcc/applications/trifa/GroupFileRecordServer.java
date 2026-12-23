@@ -90,8 +90,12 @@ final class GroupFileRecordServer
         public boolean holds(final GroupMessage gm)
         {
             // Its author serves its file to whoever asks for it (NgcGroupFileTransfer.handleIncomingFileRequest),
-            // unless its send was cancelled. Another member's file: section 12 rule 7.
-            return gm.direction == 1 && !HelperGroup.is_ngc_send_cancelled(gm.group_identifier, gm.msg_id_hash);
+            // unless its send was cancelled. Another member's file: section 12 rule 7 (GroupFileHolderServe).
+            if (gm.direction != 1)
+            {
+                return GroupFileHolderServe.holds(gm, System.currentTimeMillis());
+            }
+            return !HelperGroup.is_ngc_send_cancelled(gm.group_identifier, gm.msg_id_hash);
         }
     };
 
@@ -490,7 +494,7 @@ final class GroupFileRecordServer
     }
 
     /** Whether the row keeps a signature of its file: its hash, the signature and the hash of its tail. */
-    private static boolean keepsSignature(final GroupMessage gm)
+    static boolean keepsSignature(final GroupMessage gm)
     {
         final byte[] sha = NgcHskStore.fromHex(gm.file_sha256);
         final byte[] sig = NgcHskStore.fromHex(gm.file_sig);
@@ -501,7 +505,7 @@ final class GroupFileRecordServer
     }
 
     /** Whether the row says its file has a tail: the hash of one, not of no bytes. */
-    private static boolean hasTail(final GroupMessage gm)
+    static boolean hasTail(final GroupMessage gm)
     {
         final byte[] tailSha = NgcHskStore.fromHex(gm.file_tail_sha256);
         return tailSha != null && tailSha.length == GroupFileSignature.SHA256_SIZE
@@ -510,7 +514,7 @@ final class GroupFileRecordServer
 
     /** The tail of the file as this device keeps it, when it has the hash its row says (GroupFileTails); else null. */
     @Nullable
-    private static byte[] keptTail(final String groupId, final GroupMessage gm)
+    static byte[] keptTail(final String groupId, final GroupMessage gm)
     {
         if (!hasTail(gm))
         {

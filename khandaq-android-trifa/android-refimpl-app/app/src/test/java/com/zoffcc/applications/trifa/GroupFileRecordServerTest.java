@@ -76,6 +76,8 @@ public class GroupFileRecordServerTest
     /** The rows the history no longer serves (an end within 60 s). */
     private final Set<Long> ended = new HashSet<>();
     private final Set<Long> cancelled = new HashSet<>();
+    /** The members' files this device would serve (GroupFileHolderServe.holds). */
+    private final Set<Long> held = new HashSet<>();
     private final List<byte[]> sent = new ArrayList<>();
     private boolean refuse = false;
     private long nextId = 0L;
@@ -197,7 +199,7 @@ public class GroupFileRecordServerTest
             @Override
             public boolean holds(final GroupMessage gm)
             {
-                return gm.direction == 1 && !cancelled.contains(gm.id);
+                return (gm.direction == 1) ? !cancelled.contains(gm.id) : held.contains(gm.id);
             }
         });
         known.put(AUTHOR, raw(authorPair));
@@ -356,21 +358,29 @@ public class GroupFileRecordServerTest
     }
 
     @Test
-    public void it_says_it_holds_the_file_only_for_ours_not_cancelled()
+    public void it_says_it_holds_ours_not_cancelled_and_a_members_file_it_would_serve()
     {
         final GroupMessage kept = ours("a.mp4", CHUNKED, VIDEO_TAIL, TS);
         final GroupMessage stopped = ours("b.mp4", CHUNKED, VIDEO_TAIL, TS + 1L);
         cancelled.add(stopped.id);
         final GroupMessage member = theirsSigned(AUTHOR, authorPair, "c.jpg", utf8("c.jpg"), CHUNKED, PHOTO_TAIL,
                                                  TS + 2L);
+        final GroupMessage served = theirsSigned(AUTHOR, authorPair, "e.jpg", utf8("e.jpg"), CHUNKED, PHOTO_TAIL,
+                                                 TS + 4L);
+        held.add(served.id);
         final GroupFileRecordServer.Plan plan =
-                GroupFileRecordServer.ofRecent(GROUP, ASKER, Arrays.asList(kept, stopped, member), this::send);
+                GroupFileRecordServer.ofRecent(GROUP, ASKER, Arrays.asList(kept, stopped, member, served),
+                                               this::send);
         plan.send(kept);
         assertTrue(lastRecord().holds());
         plan.send(stopped);
         assertFalse(lastRecord().holds());
         plan.send(member);
         assertFalse(lastRecord().holds());
+        // Section 12 rule 7: a member's file it holds whole, with the signed hash, and serves (GroupFileHolderTest).
+        plan.send(served);
+        assertTrue(lastRecord().holds());
+        assertTrue(lastRecord().signed());
         assertFalse(plan.refused());
 
         // A record toxcore refused is not counted, does not go again, and says so: a session stops (its rule 23).

@@ -610,6 +610,27 @@ public final class NgcGroupFileTransfer
     }
 
     /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 7): another member's file this device holds,
+     * to the member {@code peerId} that asked for it alone (GroupFileHolderServe), as a file of ours goes on a member's
+     * request: whole when {@code wanted} is null, its BEGIN as its author sent it (beginPacketFor) and then its chunks,
+     * else the chunks wanted.
+     */
+    static void serveTheirFile(final GroupMessage g, final long peerId, final boolean[] wanted)
+    {
+        if (g != null && g.direction != 1 && peerId >= 0L)
+        {
+            enqueueChunkedSend(g, peerId, wanted);
+        }
+    }
+
+    /** KHANDAQ (task 41, section 12 rule 7): whether a send of the file to the member is queued or goes. */
+    static boolean servesTo(final GroupMessage g, final long peerId)
+    {
+        final String key = beginResendKey(g.group_identifier, g.msg_id_hash);
+        return inflightServes.contains(key) || SERVES.has(key + ":" + peerId);
+    }
+
+    /**
      * One in-flight (queued or running) send per message and kind — receiver resend requests arrive every ~12s and
      * would otherwise pile up full re-sends on the single executor, starving freshly picked user files. KHANDAQ
      * (0.2.57): a resend of the chunks a member asked for is one per file and member, and a later request of that
@@ -2558,6 +2579,17 @@ public final class NgcGroupFileTransfer
     private static byte[] buildBeginPacket(final byte[] msgId, final String fileName, final long totalSize,
                                            final int totalChunks, final long created)
     {
+        return beginOfV1(msgId, fileName.getBytes(StandardCharsets.UTF_8), totalSize, totalChunks, created);
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 7): a BEGIN of v1 under the bytes of a name
+     * as they are, cut at 255: another member's file goes under the bytes its author's signature covers
+     * (GroupFileHolderServe.beginOf).
+     */
+    static byte[] beginOfV1(final byte[] msgId, final byte[] fileName, final long totalSize, final int totalChunks,
+                            final long created)
+    {
         final ByteBuffer buf = ByteBuffer.allocate(FILE_BEGIN_HEADER).order(ByteOrder.BIG_ENDIAN);
         putMagic(buf);
         buf.put(PKT_FILE_BEGIN);
@@ -2591,6 +2623,11 @@ public final class NgcGroupFileTransfer
         if ((version == 0) || (version != versionOf(fileSize)))
         {
             return null;
+        }
+        if (g.direction != 1)
+        {
+            // KHANDAQ (task 41, section 12 rule 7): another member's file goes as its author sent it.
+            return (version == VERSION_V1) ? GroupFileHolderServe.beginOf(g, msgId, fileSize, totalChunks) : null;
         }
         if (version == VERSION_V1)
         {
@@ -2671,9 +2708,9 @@ public final class NgcGroupFileTransfer
         buf.put(version);
     }
 
-    private static void putFilename(final ByteBuffer buf, final String fileName)
+    private static void putFilename(final ByteBuffer buf, final byte[] fileName)
     {
-        byte[] fn = fileName.getBytes(StandardCharsets.UTF_8);
+        byte[] fn = fileName;
         if (fn.length > 255)
         {
             fn = Arrays.copyOf(fn, 255);

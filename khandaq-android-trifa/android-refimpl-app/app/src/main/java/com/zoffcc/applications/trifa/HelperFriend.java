@@ -2578,17 +2578,33 @@ public class HelperFriend
         }
     }
 
+    /**
+     * KHANDAQ (task 48, PWR-02): a change of the chats, a message above all, from a person, a group, its history's sync
+     * or a file. Air shows it (AirRepository); the old chat and contact lists are hidden and never shown
+     * (MainActivity.switchMainTab, which reads a list as it shows it), and every message read both of them again: the
+     * chats with an unread count of every chat, the contacts with a thread for each message within their window
+     * (ListReloadWindow). A list is read again only while it is shown; Air is told either way.
+     */
     static void add_all_friends_clear_wrapper(int delay)
     {
+        final FriendListFragment chats = MainActivity.friend_list_fragment;
+        final FriendListFragment contacts = MainActivity.contacts_list_fragment;
+        final boolean read_chats = is_list_shown(chats);
+        final boolean read_contacts = is_list_shown(contacts);
+        if (!read_chats && !read_contacts)
+        {
+            AirRepository.requestRefresh();
+            return;
+        }
         try
         {
-            if (MainActivity.friend_list_fragment != null)
+            if (read_chats)
             {
-                MainActivity.friend_list_fragment.add_all_friends_clear(delay);
+                chats.add_all_friends_clear(delay);
             }
-            if (MainActivity.contacts_list_fragment != null)
+            if (read_contacts)
             {
-                MainActivity.contacts_list_fragment.add_all_friends_clear(delay);
+                contacts.add_all_friends_clear(delay);
             }
         }
         catch (Exception e)

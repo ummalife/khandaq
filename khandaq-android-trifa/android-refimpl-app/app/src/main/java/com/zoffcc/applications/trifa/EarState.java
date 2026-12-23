@@ -13,7 +13,8 @@ package com.zoffcc.applications.trifa;
  * <li>A near, with no output outside the phone (headphones, Bluetooth and the like) and no call: to the ear.</li>
  * <li>A far at the ear that lasts {@link #FAR_MS}: what plays pauses, as when another sound takes the audio focus, and
  * then the sound goes back to where it was; a private message never turns loud by itself. A shorter far is
- * nothing.</li>
+ * nothing. A sensor that says the same far again and again (some report each reading, not only a change) says one
+ * far: it lasts from the first.</li>
  * <li>An output outside the phone comes at the ear: the sound goes back, and so to it, without a pause.</li>
  * <li>Silence at the ear (the audio focus let go after its settle), or a recording that starts: the sound goes back at
  * once, and the screen stays off until the phone leaves the ear, as in a call.</li>
@@ -135,11 +136,17 @@ final class EarState
         {
             return;
         }
+        final boolean wasNear = near;
         near = isNear;
         if (mode == Mode.EAR)
         {
-            phone.cancel(away);
-            if (!isNear)
+            // Only a near ends a far; a far said again is the same far, or a sensor that repeats its reading more often
+            // than FAR_MS would keep the sound at the ear for good after the phone left it.
+            if (isNear)
+            {
+                phone.cancel(away);
+            }
+            else if (wasNear)
             {
                 phone.later(away, FAR_MS);
             }

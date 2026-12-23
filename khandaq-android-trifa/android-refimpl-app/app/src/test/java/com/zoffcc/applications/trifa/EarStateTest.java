@@ -16,7 +16,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): when the sound goes to the earpiece and back (EarState), with a clock
  * and a phone of the test's own: what the phone was asked, in order. The phone at the ear, a far shorter than a quarter
- * of a second, headphones, a call, the chat leaving, a recording and the end of the sound.
+ * of a second, a sensor that says the same reading again and again, headphones, a call, the chat leaving, a recording
+ * and the end of the sound.
  */
 public class EarStateTest
 {
@@ -99,6 +100,82 @@ public class EarStateTest
 
         assertEquals(EarState.Mode.EAR, state.mode());
         assertEquals(List.of(), phone.calls);
+    }
+
+    /**
+     * A sensor that says its reading again every 200 ms, not only when it changes (some phones' do): a far said again
+     * is the same far, and the phone leaves the ear 250 ms after the first of it.
+     */
+    @Test
+    public void a_far_said_again_every_200_ms_leaves_the_ear_250_ms_after_the_first()
+    {
+        playingInAChat();
+        state.reading(true);
+        phone.calls.clear();
+
+        state.reading(false);
+        phone.advance(200L);
+        state.reading(false);
+        phone.advance(EarState.FAR_MS - 200L - 1L);
+        assertEquals("249 ms after the first far", EarState.Mode.EAR, state.mode());
+        phone.advance(1L);
+        assertEquals("250 ms after the first far, said again meanwhile", EarState.Mode.OFF, state.mode());
+        for (int i = 0; i < 10; i++)
+        {
+            phone.advance(200L);
+            state.reading(false);
+        }
+        assertEquals("paused once, then back, the screen not waiting",
+                     List.of("listen off", "pause all", "from ear, screen at once"), phone.calls);
+    }
+
+    /** The same sensor near the ear: the ear comes at the first near, once, and stays while the near is said again. */
+    @Test
+    public void a_near_said_again_every_200_ms_takes_the_ear_at_the_first_and_keeps_it()
+    {
+        playingInAChat();
+        state.reading(false);
+        phone.calls.clear();
+
+        state.reading(true);
+        assertEquals("at the first near", EarState.Mode.EAR, state.mode());
+        for (int i = 0; i < 25; i++)
+        {
+            phone.advance(200L);
+            state.reading(true);
+        }
+        assertEquals(EarState.Mode.EAR, state.mode());
+        assertEquals("to the ear once, nothing more", List.of("to ear"), phone.calls);
+    }
+
+    /** A far said again but shorter than 250 ms is nothing; the next far counts from its own first reading. */
+    @Test
+    public void a_far_said_again_under_250_ms_keeps_the_ear_and_the_next_counts_from_its_first()
+    {
+        playingInAChat();
+        state.reading(true);
+        phone.calls.clear();
+
+        state.reading(false);
+        phone.advance(200L);
+        state.reading(false);
+        phone.advance(40L);
+        for (int i = 0; i < 5; i++)
+        {
+            state.reading(true);
+            phone.advance(200L);
+        }
+        assertEquals("a far of 240 ms, said twice, then near", EarState.Mode.EAR, state.mode());
+        assertEquals(List.of(), phone.calls);
+
+        state.reading(false);
+        phone.advance(200L);
+        state.reading(false);
+        phone.advance(EarState.FAR_MS - 200L - 1L);
+        assertEquals("249 ms after the next far's first", EarState.Mode.EAR, state.mode());
+        phone.advance(1L);
+        assertEquals("250 ms after it", EarState.Mode.OFF, state.mode());
+        assertEquals(List.of("listen off", "pause all", "from ear, screen at once"), phone.calls);
     }
 
     @Test

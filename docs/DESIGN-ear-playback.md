@@ -59,7 +59,9 @@ Paths below are short: Android under
 - **Able to:** a proximity sensor, the screen lock `PROXIMITY_SCREEN_OFF_WAKE_LOCK`, and an earpiece (from Android 12
   among the communication devices, before it among the outputs). A phone without one of them changes nothing.
 - **The sensor:** near is closer than 5 cm, or than the sensor's whole range when it is shorter, as the system reads it
-  for its own screen in a call; a sensor that says only 0 or its range works the same way.
+  for its own screen in a call; a sensor that says only 0 or its range works the same way. A sensor that says its
+  reading again and again, not only when it changes (some phones' do, about five times a second), says one far: the
+  250 ms of rule 4 run from its first reading, and only a near ends them.
 - **To the ear:** the audio mode `MODE_IN_COMMUNICATION`; from Android 12 the earpiece as the communication device
   (`setCommunicationDevice`), on Android 8 to 11 the speakerphone off, its state kept. A `MediaPlayer` takes its stream
   before it prepares, so the voice note gets a player made again for the voice call stream (the voice usage), prepared

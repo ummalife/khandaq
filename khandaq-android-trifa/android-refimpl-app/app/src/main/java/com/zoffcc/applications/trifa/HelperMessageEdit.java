@@ -403,7 +403,10 @@ public class HelperMessageEdit
             catch (Exception ignored)
             {
             }
-            if (gm == null || gm.direction != 0)
+            // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1): nor a private message of the group, which has
+            // no edit: an edit that names one (from another client, or a build before the rule) changes nothing, as a
+            // delete for everyone that names one (HelperMessageDelete.takesGroupDelete).
+            if (gm == null || gm.direction != 0 || gm.private_message != 0)
             {
                 // unknown original (or our own echo) — silent drop, never create rows from edits
                 return;
@@ -454,6 +457,13 @@ public class HelperMessageEdit
     /** Edit OWN group message: update the row, broadcast the edit to the group (best effort). */
     static boolean sendOwnGroupEdit(final long group_number, final GroupMessage gm, final String newText)
     {
+        // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 3.1): a private message of the group has no edit, whoever
+        // asks for one, since the edit goes to every member of the group: the row stays as it is and nothing goes. Save
+        // asks the rule before it comes here (saveGroupEditByPacket); this is the packet's own answer.
+        if (gm == null || gm.private_message != 0)
+        {
+            return false;
+        }
         try
         {
             final long editTs = System.currentTimeMillis() / 1000;

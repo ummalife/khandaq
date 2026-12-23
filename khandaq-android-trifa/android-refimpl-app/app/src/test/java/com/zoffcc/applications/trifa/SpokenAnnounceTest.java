@@ -60,13 +60,15 @@ public class SpokenAnnounceTest
         KEPT.put("LinkCardActivity.onAction", 1);
         KEPT.put("AirNewContactActivity.refreshVerdict", 1);
         KEPT.put("AirNewContactActivity.followVerdict", 1);
-        // A title that does not change.
-        KEPT.put("PinActivity.endWait", 1);
-        // Until a phone shows the way of section 4 for them.
+        // ... a line that opens a code for support, a button; and the composer's, which a screen reader does not reach.
         KEPT.put("AirUi.sayOnLine", 1);
-        KEPT.put("CallingActivity.show_call_ended", 1);
+        // The change of the pill goes out from an element around it (SpokenSpeedTest).
         KEPT.put("me/jagar/chatvoiceplayerlibrary/VoicePlayerView.onClick", 1);
         KEPT.put("me/jagar/chatvoiceplayerlibrary/vVoicePlayerView.onClick", 1);
+        // A title that does not change.
+        KEPT.put("PinActivity.endWait", 1);
+        // The element goes before it is read: the call's screen closes about half a second after "Call ended" shows.
+        KEPT.put("CallingActivity.show_call_ended", 1);
     }
 
     @Test

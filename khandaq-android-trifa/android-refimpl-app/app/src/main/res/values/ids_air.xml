@@ -56,6 +56,8 @@
     <item name="air_ng_mark" type="id" />
     <!-- E21: the line AirUi.sayUnder puts under a field or button of an older screen, found again by it. -->
     <item name="air_note_under" type="id" />
+    <!-- Accessibility A (docs/SPOKEN.md section 4): how a line of AirUi.sayOnLine says its words (SpokenOnce). -->
+    <item name="air_line_spoken" type="id" />
     <!-- KHANDAQ (task 20): More in the toolbar over My profile, and its five items. -->
     <item name="air_you_more" type="id" />
     <item name="air_you_more_edit_name" type="id" />

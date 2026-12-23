@@ -296,7 +296,8 @@ final class AirStepKit
     /** The note back to its hint, or empty when it has none; its room stays. */
     static void showHint(final TextView note, @Nullable final CharSequence hint)
     {
-        // A failure's Details goes with its words.
+        // The words said on the note end with them (AirUi.sayOnLine), and a failure's Details goes too.
+        AirUi.endSaying(note);
         AirErrorDetails.attach(note, null);
         note.animate().cancel();
         note.setAlpha(1f);

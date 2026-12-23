@@ -20,6 +20,11 @@ import androidx.annotation.NonNull;
  * default and drops a phrase said again only within a second. Nothing of it outlives the view in its window: its end
  * comes with the view's leaving the window. The view has no description and no accessibility delegate of its own: the
  * delegate is this one's. All of it runs on the main thread, as the view's own changes do.
+ * <p>
+ * A view that is a live region of its own when it says the words (a field note, AirStepKit.fieldNote) keeps its live
+ * region as it is, at the words and after them, whoever changes it meanwhile: only its description tells the words.
+ * {@link #hold} holds the changes back before the words too, while the view comes into sight with them
+ * (AirUi.sayOnLine): nothing of its way there is told, and the same words shown again are said again.
  */
 final class SpokenOnce
 {
@@ -30,6 +35,10 @@ final class SpokenOnce
     private final View view;
     private final Gate gate = new Gate();
     private final Handler main = new Handler(Looper.getMainLooper(), this::handle);
+    /** Whether the view is described as the words now. */
+    private boolean described = false;
+    /** Whether the view was a live region of its own at the words, which it stays: its live region is not ours. */
+    private boolean ownLiveRegion = false;
 
     SpokenOnce(@NonNull final View view)
     {
@@ -51,15 +60,33 @@ final class SpokenOnce
     }
 
     /**
+     * Holds back every change of the view's content from now until the words ({@link #say}), and at most
+     * {@link #SAYING_MS}: a view that comes into sight before it says them tells nothing on its way, also when it is a
+     * live region of its own. The words said before end first.
+     */
+    void hold()
+    {
+        end();
+        gate.holding = true;
+        gate.told = true;
+        main.sendEmptyMessageDelayed(SAID, SAYING_MS);
+    }
+
+    /**
      * Says {@code words} once, from the view, which shows them in its place by now: a change of a view not in sight
      * goes nowhere. The same words said again are said again.
      */
     void say(@NonNull final CharSequence words)
     {
         end();
+        ownLiveRegion = view.getAccessibilityLiveRegion() != View.ACCESSIBILITY_LIVE_REGION_NONE;
         gate.holding = true;
         gate.told = false;
-        view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        described = true;
+        if (!ownLiveRegion)
+        {
+            view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        }
         // The one change that goes out, whenever it is sent: the view described as the words.
         view.setContentDescription(words);
         main.sendEmptyMessageDelayed(SAID, SAYING_MS);
@@ -68,7 +95,7 @@ final class SpokenOnce
     /** Whether the view is described as the words now. */
     boolean saying()
     {
-        return gate.holding;
+        return described;
     }
 
     /** Whether the end of the words waits on the main thread. */
@@ -77,12 +104,26 @@ final class SpokenOnce
         return main.hasMessages(SAID);
     }
 
-    /** The end of the words, at its time or before it: every change of the view told again. */
+    /** The end of the words, or of a hold, at its time or before it: every change of the view told again. */
     void end()
     {
         main.removeMessages(SAID);
         if (!gate.holding)
         {
+            return;
+        }
+        if (!described)
+        {
+            // A hold with no words leaves nothing to take back.
+            gate.holding = false;
+            return;
+        }
+        described = false;
+        if (ownLiveRegion)
+        {
+            // Its live region stays as it is: its description goes while its changes are still held back.
+            view.setContentDescription(null);
+            gate.holding = false;
             return;
         }
         gate.holding = false;
@@ -103,8 +144,9 @@ final class SpokenOnce
 
     /**
      * The view's delegate: while it says the words, the changes of its content are held back, but the first that tells
-     * its description. Known by what changed, not by when it comes: a framework that sends the change of a live region
-     * later than the change itself (posted, or throttled with the next one) still has the words go out.
+     * its description; while it holds the view before the words, all of them. Known by what changed, not by when it
+     * comes: a framework that sends the change of a live region later than the change itself (posted, or throttled
+     * with the next one) still has the words go out.
      */
     private static final class Gate extends View.AccessibilityDelegate
     {

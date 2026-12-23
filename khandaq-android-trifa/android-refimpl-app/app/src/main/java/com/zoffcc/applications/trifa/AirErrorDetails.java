@@ -64,7 +64,8 @@ final class AirErrorDetails
      * {@code view} (a line or a row with no click of its own) opens the code, announced as a button. With
      * no code, whatever an earlier code made of it is taken back: its accessibility delegate, which may
      * carry other properties (a row TalkBack stops on, below Android 9), and whether it was clickable. A
-     * view it never touched is left as it is.
+     * view it never touched is left as it is. As a button its events go out as its delegate before sent
+     * them: a line that holds some back while it says its words (SpokenOnce, AirUi.sayOnLine) still does.
      */
     static void attach(final View view, @Nullable final String code)
     {
@@ -81,12 +82,18 @@ final class AirErrorDetails
             }
             return;
         }
-        if (!(tag instanceof Before))
+        final Before before;
+        if (tag instanceof Before)
         {
-            view.setTag(R.id.air_error_details, new Before(view));
+            before = (Before) tag;
+        }
+        else
+        {
+            before = new Before(view);
+            view.setTag(R.id.air_error_details, before);
         }
         view.setOnClickListener(v -> show(v, code));
-        AirUi.markAsButton(view);
+        AirUi.markAsButton(view, null, before.delegate);
     }
 
     /** The code under its title with Copy, as iOS shows it; Copy puts the code alone on the clipboard. */

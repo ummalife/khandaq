@@ -7,6 +7,10 @@ sent" for a cell of an album, and not where a text is shown.
 Version 2, 22.12.2026 (accessibility, A of the same audit; WCAG 4.1.3): sections 4 to 7, what a screen reader is told
 when something changes on the screen, as a failure, a band that comes or the next step of a page.
 
+Version 3, 23.12.2026 (A, part 2): the line of a refusal or a failure (`AirUi.sayOnLine`) and the note under a field
+say their words themselves, once each time they come; why the speed of a voice note and "Call ended" stay
+announcements.
+
 ## 1. The separators
 
 A text the app says of one thing is its parts in a row, with one of three separators between two parts:
@@ -59,7 +63,11 @@ may ignore its events. The app says a change in one of three ways, by what shows
    has no description again, and reads as it shows. A screen reader reads a change of a live region a moment after it
    comes, from the element as it is then, so the words are said once the line shows them in its place, not while it
    is still coming into sight. The same words coming again are said again. A band says only what it says now (the
-   title of the band of no network, not what follows it): the line is described as those words.
+   title of the band of no network, not what follows it): the line is described as those words. A line that is a
+   polite live region of its own, as the note under a field, stays one as it is, whoever changes it meanwhile (a wait
+   of the PIN takes it off): only its description tells the words. A line that comes into sight with its words (a
+   fade from nothing with a 4 dp rise) tells nothing on its way, its text set again the same neither: it says them
+   as the fade ends, at once with reduced motion; a fade cut short by other words or by the line's end says nothing.
 2. **The step of a page** is the title of its pane (`setAccessibilityPaneTitle`): a screen reader says a new title of a
    pane as it says the title of a new screen. A title that stays the same is not said again.
 3. **What the person moved** takes the screen reader's focus, and the screen reader says it as it says any element it
@@ -75,6 +83,8 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | A photo of an album could not be edited | "Couldn't edit photo" | the plate of the counter, which shows it (1) |
 | New contact: the offer to a member of a group did not go | the words that stand under Send | the line under Send (1) |
 | New contact: the request was not sent | the error | the line over Send (1) |
+| A refusal or a failure on the line under a field or a button (`AirUi.sayOnLine` and `sayUnder`) | the words | the line, as its fade ends (1) |
+| A refusal or a failure in the note under a field (`AirStepKit.fieldNote`: the PIN, the passwords, the key of a group, the fields of a group's settings) | the words, and Details after them when they have a code for support; the same words again each time they come | the note, as its fade ends (1) |
 | The band of no network comes | its title: "No network", "Connecting" or "Back online" | the title of the band, once the band is open (1) |
 | The band of a new message, a request or an invitation comes | the sender, then the text, as its own description | the words of the band, once the band came down (1) |
 | Each step of the PIN and the recovery key | the title of the step | the pane of the PIN (2) |
@@ -96,16 +106,26 @@ its method: a new one fails the test, which points here. The helpers that announ
 - **A live region would say more than the words.** A busy step's button (`AirStepKit.setBusy`: it would add "button,
   disabled"); the card of a link drawn again whole (`LinkCardActivity`); the verdict of New contact, which changes
   with every key and says only a change of its kind, and the offer that waits (`AirNewContactActivity.refreshVerdict`
-  and `followVerdict`).
+  and `followVerdict`); a line of `AirUi.sayOnLine` that is no note under a field and opens a code for support: it
+  is a button (Details), and a live region is read with its role.
+- **A screen reader does not reach the line.** The line of the composer (`AirComposerNotice`, through
+  `AirUi.sayOnLine`): the row under the field reads it.
+- **The change goes out from another element.** The speed of a voice note (`VoicePlayerView` and `vVoicePlayerView`):
+  a tap on its pill shows the next speed, a label of another width at three steps of the four (1x, 1.25x, 1.5x, 2x),
+  and its new width moves the bar and the time beside it. The framework sends one change of a window's content in
+  100 ms at most, from an element around all that changed in that time: the change of the pill's description goes out
+  from around it, while the note waits and while it plays (`SpokenSpeedTest`, Android 11 to 14). A screen reader on
+  the pill speaks a change only of what it stands on.
 - **A title that does not change.** The end of a wait of the PIN (`PinActivity.endWait`): the step stays.
-- **Until a phone shows it.** The line of `AirUi.sayOnLine` (52 places, which come in with a fade from nothing),
-  "Call ended" on the call screen (`CallingActivity.show_call_ended`), and the speed of a voice note (`VoicePlayerView`
-  and `vVoicePlayerView`): their way of section 4 waits for a window on a phone that shows a screen reader gets it.
+- **The element goes before it is read.** "Call ended" on the call screen (`CallingActivity.show_call_ended`): the
+  screen closes 0.54 to 0.61 s after the change of the line (0.12 to 0.24 s with animations off; an emulator with
+  Android 11, 23.12.2026), and a screen reader reads a change of a live region from the element a moment after it
+  comes (`SpokenOnce` keeps the words 2 s for it). The announcement carries its words with it.
 
 ## 7. The clients
 
 | Client | What it does |
 |---|---|
-| Android | Section 5, since 22.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap`. Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight), `SpokenChangesTest` (the pane title and the focus as they go out), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). Not on a phone with TalkBack: the JVM only. |
+| Android | Section 5, since 22.12.2026; the lines of `AirUi.sayOnLine` and the notes under a field since 23.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap`. Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight; nothing of a line's way into sight; a live region of its own kept as it is, the same words on it said again each time, also from Android 13, where its text set again the same is no change; under Details, and its Details going and coming held back too), `SpokenSpeedTest` (the change of the pill of a voice note goes out from around it), `SpokenChangesTest` (the pane title and the focus as they go out), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). On an emulator with Android 11, the test's own UiAutomation as the screen reader: `SpokenLineDeviceTest` (each kind of line of `AirUi.sayOnLine` shows the same words twice, with animations on and off: what reaches the service and the line's node then), `PinKeyboardDeviceTest` (a wrong PIN twice said once each time by its note, the same words; a wait of the PIN said by its note). Not with TalkBack itself. |
 | iOS | Not checked against this document yet: VoiceOver's announcement is no deprecated way there. |
 | Desktop | Not checked against this document yet. |

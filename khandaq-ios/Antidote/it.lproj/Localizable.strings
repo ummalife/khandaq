@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Un altro video è ancora in preparazione. Attendi.";
 
-"video_send_too_long" = "Il video è troppo lungo (max 10 minuti).";
 
 "video_send_cancel" = "Annulla";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Tieni aperto Khandaq finché il file non viene inviato";
 
-"air_video_not_small_enough_format" = "Non è stato possibile ridurre il video sotto %@. Invia un video più breve.";
 
 "air_media_not_taken_format" = "Impossibile recuperare %@ dalla libreria. Se un file è su iCloud, controlla la connessione e riprova.";
 

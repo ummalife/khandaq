@@ -94,12 +94,14 @@ enum MediaMetadata {
             case .other:
                 throw Unreadable(reason: "no cleaning for other")
             case .bmff:
-                // Mapped: a video of hundreds of megabytes is walked by its boxes, and only its edits are written.
+                // KHANDAQ (MED-16): read by parts (BoxFile), never mapped whole: a video of 2 GB is walked by the
+                // headers of its top-level boxes and its movie, and only its edits are written.
                 let edits: [Edit] = try autoreleasepool {
-                    let mapped = try Data(contentsOf: url, options: .alwaysMapped)
-                    return try mapped.withUnsafeBytes { (raw: UnsafeRawBufferPointer) throws -> [Edit] in
-                        return try bmffEdits(Bytes(raw.bindMemory(to: UInt8.self)))
+                    let file = try BoxFile(url)
+                    defer {
+                        file.close()
                     }
+                    return try bmffEdits(top: try file.topBoxes(), file.part)
                 }
                 guard !edits.isEmpty else {
                     return kind
@@ -135,10 +137,19 @@ enum MediaMetadata {
         }
     }
 
-    /// `mediaName` of the file at `url`, read mapped: a video of hundreds of megabytes is walked by its boxes only.
+    /// `mediaName` of the file at `url`, read by parts (BoxFile), never mapped whole: a video of 2 GB is walked by the
+    /// headers of its top-level boxes and its movie; any other kind is named by its first bytes.
     static func mediaName(ofFileAt url: URL) throws -> (stem: String, ext: String)? {
-        return try autoreleasepool {
-            return try mediaName(try Data(contentsOf: url, options: .alwaysMapped))
+        return try autoreleasepool { () throws -> (stem: String, ext: String)? in
+            let file = try BoxFile(url)
+            defer {
+                file.close()
+            }
+            let head = try file.read(0, 16)
+            guard kind(of: head) == .bmff else {
+                return try mediaName(head)
+            }
+            return try bmffName(top: try file.topBoxes(), file.part)
         }
     }
 
@@ -155,26 +166,50 @@ enum MediaMetadata {
             case .other:
                 return nil
             case .bmff:
-                let top = try bmffBoxes(d, 0, d.count)
-                let brand = top.first { $0.is("ftyp") }.map { d.array($0.payload, $0.payload + 4) }
-                for box in top where box.is("meta") && isFullMeta(d, box) {
-                    if try handler(d, box) == heifHandler {
-                        return ("photo", brand == ascii("avif") || brand == ascii("avis") ? "avif" : "heic")
-                    }
+                return try bmffName(top: try bmffBoxes(d, 0, d.count)) { _, walk in
+                    try walk(d)
                 }
-                for movie in top where movie.is("moov") {
-                    for track in try bmffBoxes(d, movie.payload, movie.end) where track.is("trak") {
-                        guard try handler(d, track) == ascii("vide") else {
-                            continue
-                        }
-                        guard let major = brand, major != ascii("qt  ") else {
-                            return ("video", "mov")
-                        }
-                        return ("video", major.starts(with: ascii("3g")) ? "3gp" : "mp4")
-                    }
-                }
-                return nil
         }
+    }
+
+    /// The name of an ISO base media file from its top-level boxes (`top`) and the bytes of the boxes it reads (ftyp
+    /// for its major brand, a meta, a movie), which `part` hands to its walk.
+    fileprivate static func bmffName(top: [Box], _ part: BoxParts) throws -> (stem: String, ext: String)? {
+        var brand: [UInt8]?
+        if let ftyp = top.first(where: { $0.is("ftyp") }) {
+            try part(ftyp) { d in
+                brand = d.array(ftyp.payload, ftyp.payload + 4)
+            }
+        }
+        for box in top where box.is("meta") {
+            var picture = false
+            try part(box) { d in
+                if isFullMeta(d, box) {
+                    picture = try handler(d, box) == heifHandler
+                }
+            }
+            if picture {
+                return ("photo", brand == ascii("avif") || brand == ascii("avis") ? "avif" : "heic")
+            }
+        }
+        for movie in top where movie.is("moov") {
+            var video = false
+            try part(movie) { d in
+                for track in try bmffBoxes(d, movie.payload, movie.end) where track.is("trak") {
+                    if try handler(d, track) == ascii("vide") {
+                        video = true
+                        return
+                    }
+                }
+            }
+            if video {
+                guard let major = brand, major != ascii("qt  ") else {
+                    return ("video", "mov")
+                }
+                return ("video", major.starts(with: ascii("3g")) ? "3gp" : "mp4")
+            }
+        }
+        return nil
     }
 
     /// The names of the parts of a file, as the reference's `parts` gives them: a JPEG's segments (and how many bytes
@@ -693,6 +728,9 @@ enum MediaMetadata {
     static let droppedReference = ascii("free")
     /// Real files nest boxes a few levels deep; a file that nests deeper is not walked (no recursion without end).
     private static let maxDepth = 32
+    /// KHANDAQ (MED-16): the most of a file on the disk a walk reads at once, a top-level box it goes into (BoxFile): a
+    /// movie of hours names its samples in a few megabytes. A larger one is not walked.
+    static let largestBoxRead = 64 << 20
 
     /// One change to a file cleaned in place.
     enum Edit: Equatable {
@@ -744,35 +782,45 @@ enum MediaMetadata {
         }
     }
 
+    /// KHANDAQ (MED-16): a walk's way to the bytes of a top-level box: it hands them to the walk given, whole in memory
+    /// or read by parts (BoxFile).
+    fileprivate typealias BoxParts = (Box, (Bytes) throws -> Void) throws -> Void
+
     /// The boxes from `start` to `end`. `Unreadable` when a box goes past `end` or is shorter than its header.
     fileprivate static func bmffBoxes(_ d: Bytes, _ start: Int, _ end: Int) throws -> [Box] {
         var out: [Box] = []
         var i = start
         while i < end {
-            guard i + 8 <= end else {
-                throw Unreadable(reason: "cut in a box header")
-            }
-            var size = d.u32(i)
-            let kind = d.array(i + 4, i + 8)
-            var basic = 8
-            if size == 1 {
-                guard i + 16 <= end else {
-                    throw Unreadable(reason: "cut in a large size")
-                }
-                size = d.u64(i + 8)
-                basic = 16
-            }
-            else if size == 0 {
-                size = end - i
-            }
-            let header = basic + (kind == ascii("uuid") ? 16 : 0)
-            guard size >= header, size <= end - i else {
-                throw Unreadable(reason: "box goes past its parent")
-            }
-            out.append(Box(kind: kind, start: i, header: header, basic: basic, end: i + size))
-            i += size
+            let box = try bmffBox(d, i, end)
+            out.append(box)
+            i = box.end
         }
         return out
+    }
+
+    /// The box at `i` of a parent that ends at `end`, read from its header: 16 bytes at most.
+    fileprivate static func bmffBox(_ d: Bytes, _ i: Int, _ end: Int) throws -> Box {
+        guard i + 8 <= end else {
+            throw Unreadable(reason: "cut in a box header")
+        }
+        var size = d.u32(i)
+        let kind = d.array(i + 4, i + 8)
+        var basic = 8
+        if size == 1 {
+            guard i + 16 <= end else {
+                throw Unreadable(reason: "cut in a large size")
+            }
+            size = d.u64(i + 8)
+            basic = 16
+        }
+        else if size == 0 {
+            size = end - i
+        }
+        let header = basic + (kind == ascii("uuid") ? 16 : 0)
+        guard size >= header, size <= end - i else {
+            throw Unreadable(reason: "box goes past its parent")
+        }
+        return Box(kind: kind, start: i, header: header, basic: basic, end: i + size)
     }
 
     fileprivate static func child(_ d: Bytes, _ box: Box, _ name: String, skip: Int = 0) throws -> Box? {
@@ -792,7 +840,7 @@ enum MediaMetadata {
         guard at < d.count else {
             throw Unreadable(reason: "a box too short for its times")
         }
-        let span = d.base[at] == 1 ? 16 : 8
+        let span = try d.byte(at) == 1 ? 16 : 8
         guard at + 4 + span <= box.end else {
             throw Unreadable(reason: "a box too short for its times")
         }
@@ -824,7 +872,7 @@ enum MediaMetadata {
             }
         }
         else {
-            let bits = at + 7 < d.count ? Int(d.base[at + 7]) : 0
+            let bits = d.uint(at + 7, 1)
             let count = d.u32(at + 8)
             let room = sizesBox.end - (at + 12)
             switch bits {
@@ -837,12 +885,12 @@ enum MediaMetadata {
                     guard count <= room else {
                         throw Unreadable(reason: "sample sizes past their box")
                     }
-                    sizes = (0..<count).map { Int(d.base[at + 12 + $0]) }
+                    sizes = (0..<count).map { d.uint(at + 12 + $0, 1) }
                 case 4:
                     guard (count + 1) / 2 <= room else {
                         throw Unreadable(reason: "sample sizes past their box")
                     }
-                    sizes = (0..<count).map { k in (Int(d.base[at + 12 + k / 2]) >> (k % 2 == 0 ? 4 : 0)) & 15 }
+                    sizes = (0..<count).map { k in (d.uint(at + 12 + k / 2, 1) >> (k % 2 == 0 ? 4 : 0)) & 15 }
                 default:
                     throw Unreadable(reason: "stz2 field size")
             }
@@ -1311,23 +1359,34 @@ enum MediaMetadata {
     /// top, udta, uuid, prft and mpvd become free space, and a meta too unless it is a picture's, which keeps only the
     /// picture it shows (`cleanHEIF`).
     fileprivate static func bmffEdits(_ d: Bytes) throws -> [Edit] {
-        let top = try bmffBoxes(d, 0, d.count)
+        return try bmffEdits(top: try bmffBoxes(d, 0, d.count)) { _, walk in
+            try walk(d)
+        }
+    }
+
+    /// `bmffEdits` from the top-level boxes of the file (`top`) and the bytes of those it goes into (a movie, a
+    /// fragment, a meta), which `part` hands to its walk.
+    fileprivate static func bmffEdits(top: [Box], _ part: BoxParts) throws -> [Edit] {
         var edits: [Edit] = []
         var dropped: [Range<Int>] = []
         for box in top {
             if box.is("moov") || box.is("moof") {
-                try cleanMovie(d, box, &edits, &dropped, depth: 0)
+                try part(box) { d in
+                    try cleanMovie(d, box, &edits, &dropped, depth: 0)
+                }
             }
             else if blankedTop.contains(box.kind) {
                 blank(box, &edits)
             }
             else if box.is("meta") {
-                let picture = try handler(d, box) == heifHandler
-                if picture && isFullMeta(d, box) {
-                    try cleanHEIF(d, box, &edits)
-                }
-                else {
-                    blank(box, &edits)
+                try part(box) { d in
+                    let picture = try handler(d, box) == heifHandler
+                    if picture && isFullMeta(d, box) {
+                        try cleanHEIF(d, box, &edits)
+                    }
+                    else {
+                        blank(box, &edits)
+                    }
                 }
             }
         }
@@ -1385,38 +1444,45 @@ enum MediaMetadata {
 /// The bytes of a file as the walks read them: a value past the end reads as the bytes there are, as a slice in the
 /// reference does; a single byte past it is `Unreadable`. Values of 64 bits are held below 2^60, so that no sum of a
 /// few of them overflows (a file of that size cannot be).
+/// KHANDAQ (MED-16): or a part of a file read alone (BoxFile), `base` from `origin` on: every place is the file's own,
+/// `count` the file's length, and a place outside the part reads as one past the end. Bytes held whole start at 0.
 fileprivate struct Bytes {
     let base: UnsafeBufferPointer<UInt8>
+    let origin: Int
+    let count: Int
 
-    init(_ base: UnsafeBufferPointer<UInt8>) {
+    init(_ base: UnsafeBufferPointer<UInt8>, origin: Int = 0, count: Int? = nil) {
         self.base = base
+        self.origin = origin
+        self.count = count ?? origin + base.count
     }
 
-    var count: Int {
-        return base.count
+    /// Where the bytes held end.
+    private var held: Int {
+        return origin + base.count
     }
 
     func byte(_ at: Int) throws -> UInt8 {
-        guard at >= 0, at < base.count else {
+        guard at >= origin, at < held else {
             throw MediaMetadata.Unreadable(reason: "read past the end")
         }
-        return base[at]
+        return base[at - origin]
     }
 
     func uint(_ at: Int, _ size: Int, little: Bool = false) -> Int {
-        guard at >= 0, at < base.count else {
+        guard at >= origin, at < held else {
             return 0
         }
-        let end = min(at + size, base.count)
+        let end = min(at + size, held)
         var value: UInt64 = 0
         if little {
             for k in stride(from: end - 1, through: at, by: -1) {
-                value = value << 8 | UInt64(base[k])
+                value = value << 8 | UInt64(base[k - origin])
             }
         }
         else {
             for k in at..<end {
-                value = value << 8 | UInt64(base[k])
+                value = value << 8 | UInt64(base[k - origin])
             }
         }
         return Int(min(value, UInt64(1) << 60))
@@ -1436,26 +1502,99 @@ fileprivate struct Bytes {
 
     /// The bytes from `from` to `to`, of those there are.
     func array(_ from: Int, _ to: Int) -> [UInt8] {
-        let low = max(0, min(from, base.count))
-        let high = max(low, min(to, base.count))
-        return Array(base[low..<high])
+        let low = max(origin, min(from, held))
+        let high = max(low, min(to, held))
+        return Array(base[(low - origin)..<(high - origin)])
     }
 
     /// A view of the bytes from `from` to `to`, of those there are.
     func window(_ from: Int, _ to: Int) -> Bytes {
-        let low = max(0, min(from, base.count))
-        let high = max(low, min(to, base.count))
-        return Bytes(UnsafeBufferPointer(rebasing: base[low..<high]))
+        let low = max(origin, min(from, held))
+        let high = max(low, min(to, held))
+        return Bytes(UnsafeBufferPointer(rebasing: base[(low - origin)..<(high - origin)]))
     }
 
     /// True when the bytes at `at` are `literal`, all of them there.
     func equals(_ at: Int, _ literal: [UInt8]) -> Bool {
-        guard at >= 0, at + literal.count <= base.count else {
+        guard at >= origin, at + literal.count <= held else {
             return false
         }
-        for (k, byte) in literal.enumerated() where base[at + k] != byte {
+        for (k, byte) in literal.enumerated() where base[at - origin + k] != byte {
             return false
         }
         return true
+    }
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): an ISO base media file on the disk, read by parts as the walks need
+/// them: the header of each top-level box, and whole only a top-level box they go into (ftyp, a movie, a fragment, a
+/// meta), with the few bytes after it that a field of its last box may be read from. A video of 2 GB is never read or
+/// mapped whole: a mapping of all of it may not fit the address space of a phone, and Foundation then reads the file
+/// whole into memory. The walks find what they find in the file held whole, but for a box to go into of more than
+/// `MediaMetadata.largestBoxRead`, which is `Unreadable`.
+fileprivate final class BoxFile {
+    /// A field is read at most 16 bytes past the end of its box.
+    private static let pastTheEnd = 64
+
+    let length: Int
+    private let handle: FileHandle
+
+    init(_ url: URL) throws {
+        handle = try FileHandle(forReadingFrom: url)
+        do {
+            length = Int(clamping: try handle.seekToEnd())
+        }
+        catch {
+            try? handle.close()
+            throw error
+        }
+    }
+
+    func close() {
+        try? handle.close()
+    }
+
+    /// `count` bytes from `offset`, or those there are up to the end of the file.
+    func read(_ offset: Int, _ count: Int) throws -> Data {
+        try handle.seek(toOffset: UInt64(offset))
+        var data = Data()
+        while data.count < count, let piece = try handle.read(upToCount: count - data.count), !piece.isEmpty {
+            data.append(piece)
+        }
+        return data
+    }
+
+    /// The top-level boxes, as `MediaMetadata.bmffBoxes` finds them in the file held whole.
+    func topBoxes() throws -> [MediaMetadata.Box] {
+        var boxes: [MediaMetadata.Box] = []
+        var at = 0
+        while at < length {
+            let header = try read(at, 16)
+            guard header.count == min(16, length - at) else {
+                throw MediaMetadata.Unreadable(reason: "the file is shorter than it was")
+            }
+            let box = try header.withUnsafeBytes { (raw: UnsafeRawBufferPointer) throws -> MediaMetadata.Box in
+                let d = Bytes(raw.bindMemory(to: UInt8.self), origin: at, count: length)
+                return try MediaMetadata.bmffBox(d, at, length)
+            }
+            boxes.append(box)
+            at = box.end
+        }
+        return boxes
+    }
+
+    /// `walk` over the bytes of the top-level `box`, at their places in the file.
+    func part(_ box: MediaMetadata.Box, _ walk: (Bytes) throws -> Void) throws {
+        guard box.end - box.start <= MediaMetadata.largestBoxRead else {
+            throw MediaMetadata.Unreadable(reason: "a box too large to read")
+        }
+        let count = min(length, box.end + Self.pastTheEnd) - box.start
+        let data = try read(box.start, count)
+        guard data.count == count else {
+            throw MediaMetadata.Unreadable(reason: "the file is shorter than it was")
+        }
+        try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) throws in
+            try walk(Bytes(raw.bindMemory(to: UInt8.self), origin: box.start, count: length))
+        }
     }
 }

@@ -323,7 +323,6 @@
 "media_pick_loading" = "Getting the files from the library...";
 "video_send_preparation_failed" = "Could not prepare video for sending.";
 "video_send_busy" = "Another video is still being prepared. Please wait.";
-"video_send_too_long" = "Video is too long (max 10 minutes).";
 "video_send_cancel" = "Cancel";
 "file_transfer_stalled" = "File transfer stalled. You can cancel and try again.";
 "media_send_caption_hint" = "Add a caption...";
@@ -1236,7 +1235,6 @@
 "air_file_their_limit_format" = "Their Khandaq takes files up to %@.";
 "air_file_no_space_format" = "Not enough space: %1$@ needs %2$@, %3$@ free.";
 "air_file_keep_open" = "Keep Khandaq open until the file is sent";
-"air_video_not_small_enough_format" = "The video could not be made smaller than %@. Send a shorter one.";
 "air_media_not_taken_format" = "Couldn't take %@ from the library. If a file is in iCloud, check the connection and try again.";
 "air_media_no_room_format" = "Not enough space on this device for %@.";
 /* KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the question after a photo or a video that could not be cleaned, as Android asks it (AirFileSendQuestion): its title, and a file's name and size */

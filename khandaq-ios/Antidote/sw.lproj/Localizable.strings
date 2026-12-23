@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Video nyingine bado inaandaliwa. Tafadhali subiri.";
 
-"video_send_too_long" = "Video ni ndefu mno (kiwango cha juu ni dakika 10).";
 
 "video_send_cancel" = "Ghairi";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Usifunge Khandaq hadi faili litumwe";
 
-"air_video_not_small_enough_format" = "Video haikuweza kufanywa ndogo kuliko %@. Tuma iliyo fupi zaidi.";
 
 "air_media_not_taken_format" = "Imeshindwa kuchukua %@ kutoka kwenye maktaba. Ikiwa faili iko kwenye iCloud, kagua muunganisho kisha ujaribu tena.";
 

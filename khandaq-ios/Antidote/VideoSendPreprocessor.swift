@@ -10,20 +10,17 @@ import UIKit
 
 enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): a video over `VideoSendPreprocessor.maxInputBytes`, with its name and size for
-    /// the words ("clip.mov (612 MB) is too large: a file can be up to 500 MB."). It said "Video is too
+    /// the words ("clip.mov (2.2 GB) is too large: a file can be up to 2 GB."). It said "Video is too
     /// large (max 500 MB)." without naming which one or how large it was.
     case fileTooLarge(name: String?, bytes: Int64?)
-    /// KHANDAQ (task 14): every preset left the video over `VideoSendPreprocessor.maxOutputBytes`. The
-    /// last one's file was handed over to be sent anyway, and refused further on, or by the receiver.
-    case notSmallEnough
     /// KHANDAQ (task 14): the library gave no file for what was chosen (most often one still in iCloud
     /// that did not download); the names of the ones not taken. It said "Couldn't take the file", or nothing.
     case notTaken(names: [String])
-    /// KHANDAQ (task 14): no room on the device for the copy of a chosen video, of `bytes` when known.
+    /// KHANDAQ (task 14): no room on the device for the copy of a chosen video, of `bytes` when known; or (MED-16) for
+    /// what its export writes.
     case noRoom(name: String?, bytes: Int64? = nil)
     case preparationFailed
     case busy
-    case durationTooLong
     /// Cancel on the banner: nothing to say, the person asked for it.
     case cancelled
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the video could not be cleaned, nor written again and
@@ -34,9 +31,6 @@ enum VideoSendError: LocalizedError, Equatable {
         switch self {
         case .fileTooLarge(let name, let bytes):
             return AirFileLimits.tooLargeText(name: name, bytes: bytes, capBytes: VideoSendPreprocessor.maxInputBytes)
-        case .notSmallEnough:
-            return String(localized: "air_video_not_small_enough_format",
-                          AirByteSize.text(AirFileLimits.shownBytes(VideoSendPreprocessor.maxOutputBytes)))
         case .notTaken(let names):
             let shown = names.map { NameDisplay.fileName($0) }.filter { !$0.isEmpty }
             guard !shown.isEmpty else {
@@ -54,8 +48,6 @@ enum VideoSendError: LocalizedError, Equatable {
             return String(localized: "video_send_preparation_failed")
         case .busy:
             return String(localized: "video_send_busy")
-        case .durationTooLong:
-            return String(localized: "video_send_too_long")
         case .cancelled:
             return nil
         case .notMedia:
@@ -70,7 +62,7 @@ enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): a refusal that a second try would meet again: no Retry for it.
     var isFinal: Bool {
         switch self {
-        case .fileTooLarge, .notSmallEnough, .durationTooLong, .notMedia:
+        case .fileTooLarge, .notMedia:
             return true
         default:
             return false
@@ -105,14 +97,17 @@ enum VideoSendError: LocalizedError, Equatable {
 final class VideoSendPreprocessor {
     static let shared = VideoSendPreprocessor()
 
-    /// Reject originals larger than this before any processing.
-    static let maxInputBytes: Int64 = 500 * 1024 * 1024
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): a video goes up to the cap of a person's file, 2 GiB, and of
+    /// any length; a larger one is refused before anything is copied. It was 500 MiB and 10 minutes.
+    static let maxInputBytes: Int64 = AirFileLimits.personCapBytes
     /// Transcode when the file exceeds this size or resolution/duration thresholds.
     static let skipCompressBelowBytes: Int64 = 8 * 1024 * 1024
-    /// Hard cap on exported file size; retry with a lower preset when exceeded.
+    /// KHANDAQ (MED-16): the size a video is made smaller to when a preset expects it (`chosenPreset`). It was a gate:
+    /// a video no preset made that small did not go.
     static let maxOutputBytes: Int64 = 200 * 1024 * 1024
-    /// Reject clips longer than this before transcoding.
-    static let maxDurationSeconds: Double = 600
+    /// KHANDAQ (MED-16): what an export expects to write, 0 when it does not say (estimateOutputFileLength, waited for
+    /// at most 10 s). The tests set their own.
+    static var estimatedBytes: (AVAssetExportSession) -> Int64 = { VideoSendPreprocessor.estimatedLength(of: $0) }
 
     private let processingQueue = DispatchQueue(label: "khandaq.video.preprocess", qos: .userInitiated)
     // processingQueue only.
@@ -251,8 +246,7 @@ final class VideoSendPreprocessor {
     }
 
     /// KHANDAQ (task 14): a picked video over `maxInputBytes`, known before the preview and so before Send
-    /// and its sound; nil when it is not over. Its length is weighed when it is prepared, as Saved Messages
-    /// keeps a video of any length.
+    /// and its sound; nil when it is not over. Its length is never weighed (MED-16): a video of any length goes.
     /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): and one without room here for its copy, which is made smaller
     /// from that copy, to at most its size.
     func refusal(forPickedVideoAt url: URL, name: String?) -> VideoSendError? {
@@ -318,29 +312,81 @@ final class VideoSendPreprocessor {
             return
         }
 
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): a video of any length goes; its length says only whether it
+        // is made smaller. One over 10 minutes was refused.
         let asset = AVURLAsset(url: sourceURL, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
+        let original = Original(url: sourceURL, bytes: inputBytes, asset: asset)
 
-        let durationSeconds = Self.durationSeconds(for: asset)
-        if durationSeconds.isFinite, durationSeconds > Self.maxDurationSeconds {
-            completion(.failure(VideoSendError.durationTooLong))
-            return
-        }
-
-        let needsTranscode = inputBytes > Self.skipCompressBelowBytes
-            || Self.videoExceedsTargetResolution(asset)
-            || (durationSeconds.isFinite && durationSeconds > 120)
-
-        if !needsTranscode {
+        guard original.goesAsExport(0) else {
             stageFile(at: sourceURL, deleteSourceIfTemporary: true, completion: completion)
             return
         }
 
-        let presets = exportPresetCandidates()
         tryExport(asset: asset,
-                  presets: presets,
-                  sourceURL: sourceURL,
+                  presets: exportPresetCandidates(),
+                  original: original,
                   progress: progress,
                   completion: completion)
+    }
+
+    /// KHANDAQ (MED-16): what the choices of a preparation weigh of its video.
+    private struct Original {
+        let url: URL
+        let bytes: Int64
+        let exceedsTargetResolution: Bool
+        let durationSeconds: Double
+
+        init(url: URL, bytes: Int64, asset: AVURLAsset) {
+            self.url = url
+            self.bytes = bytes
+            exceedsTargetResolution = VideoSendPreprocessor.videoExceedsTargetResolution(asset)
+            durationSeconds = VideoSendPreprocessor.durationSeconds(for: asset)
+        }
+
+        /// `VideoSendPreprocessor.goesAsExport` of this video, as an export of `exportBytes`.
+        func goesAsExport(_ exportBytes: Int64) -> Bool {
+            return VideoSendPreprocessor.goesAsExport(originalBytes: bytes,
+                                                      exceedsTargetResolution: exceedsTargetResolution,
+                                                      durationSeconds: durationSeconds,
+                                                      exportBytes: exportBytes)
+        }
+    }
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): which of the presets a video is made smaller with, by what each
+    /// expects to write (`estimates`, in the order they were asked; 0 when it does not say): the first expected within
+    /// `maxOutputBytes`; else the last asked when it does not say, as before MED-16: of a lower quality than those
+    /// before it, each expected over `maxOutputBytes`, it most likely writes far less; else the one expected the
+    /// smallest, the first of a tie. Nil for none. A preset was passed over while it expected more than
+    /// `maxOutputBytes`, and the last one ran whatever it expected.
+    static func chosenPreset(estimates: [Int64]) -> Int? {
+        guard !estimates.isEmpty else {
+            return nil
+        }
+        if let within = estimates.firstIndex(where: { isWithinOutputCap($0) }) {
+            return within
+        }
+        if let last = estimates.last, last <= 0 {
+            return estimates.count - 1
+        }
+        let known = estimates.indices.filter { estimates[$0] > 0 }
+        return known.min { estimates[$0] < estimates[$1] } ?? 0
+    }
+
+    /// Whether an export is known to expect to write at most `maxOutputBytes`.
+    private static func isWithinOutputCap(_ estimate: Int64) -> Bool {
+        return estimate > 0 && estimate <= maxOutputBytes
+    }
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): whether a video goes as an export rather than as it is (the
+    /// original, cleaned in place). One over `skipCompressBelowBytes`, over 1280 px on its longer side or over 120 s is
+    /// made smaller; an export over `maxOutputBytes` and larger than the original gives way to it, as making a video
+    /// smaller is a choice about size, no longer a gate. `exportBytes`: what the preset chosen expects to write before
+    /// it runs, the size of its file after; 0 when that is not known, and the export is tried.
+    static func goesAsExport(originalBytes: Int64, exceedsTargetResolution: Bool, durationSeconds: Double,
+                             exportBytes: Int64) -> Bool {
+        let needsExport = originalBytes > skipCompressBelowBytes || exceedsTargetResolution
+            || (durationSeconds.isFinite && durationSeconds > 120)
+        return needsExport && (exportBytes <= maxOutputBytes || exportBytes <= originalBytes)
     }
 
     /// KHANDAQ (task 14): the progress of the export number `attempt` (0 for the first) as one bar for the
@@ -351,73 +397,53 @@ final class VideoSendPreprocessor {
         return (Float(attempt) + clamped) / Float(attempt + 1)
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 2): an export with the preset of `presets` chosen by what each
+    /// expects to write (`chosenPreset`), with room for what it writes; the original as it is when the export gives way
+    /// to it (`goesAsExport`). None that can run: a small video goes as it is.
     private func tryExport(asset: AVURLAsset,
                            presets: [String],
-                           sourceURL: URL,
+                           original: Original,
                            attempt: Int = 0,
                            progress: @escaping (Float) -> Void,
                            completion: @escaping (Result<URL, Error>) -> Void) {
-        guard let preset = presets.first else {
-            if let inputBytes = fileByteCount(at: sourceURL), inputBytes <= Self.skipCompressBelowBytes {
-                stageFile(at: sourceURL, deleteSourceIfTemporary: true, completion: completion)
+        let exports = Self.exports(of: asset, presets: presets)
+        let estimates = Self.estimates(of: exports)
+        guard let chosen = Self.chosenPreset(estimates: estimates) else {
+            if original.bytes <= Self.skipCompressBelowBytes {
+                stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
             } else {
                 completion(.failure(VideoSendError.preparationFailed))
             }
             return
         }
-
-        let remainingPresets = Array(presets.dropFirst())
-        let compatiblePresets = Set(AVAssetExportSession.exportPresets(compatibleWith: asset))
-
-        guard compatiblePresets.contains(preset),
-              let export = AVAssetExportSession(asset: asset, presetName: preset) else {
-            tryExport(asset: asset,
-                      presets: remainingPresets,
-                      sourceURL: sourceURL,
-                      attempt: attempt,
-                      progress: progress,
-                      completion: completion)
+        guard original.goesAsExport(estimates[chosen]) else {
+            stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
             return
         }
-        export.outputFileType = .mp4
 
-        // KHANDAQ (task 14): a preset whose output the session expects over the cap is passed over before
-        // it runs, while another is left: a long video was exported whole once or twice for nothing, each
-        // time with its bar from 0. The last one runs whatever is expected; its file is weighed after it.
-        guard !remainingPresets.isEmpty else {
-            runExport(export, asset: asset, remainingPresets: remainingPresets, sourceURL: sourceURL,
-                      attempt: attempt, progress: progress, completion: completion)
+        // The room for what the export writes, its estimate (the original's size when it says none), and the margin of
+        // the rest of the app. The copy it is made from lies on the disk already: the free bytes are counted after it.
+        let writes = estimates[chosen] > 0 ? estimates[chosen] : original.bytes
+        let name = String(localized: "media_label_video")
+        if AirFileLimits.noRoomText(name: name, sizeBytes: writes) != nil {
+            completion(.failure(VideoSendError.noRoom(name: name, bytes: writes)))
             return
         }
-        export.estimateOutputFileLength { [weak self] estimate, _ in
-            self?.processingQueue.async {
-                guard let self = self else {
-                    return
-                }
-                if self.isCancelled {
-                    completion(.failure(VideoSendError.cancelled))
-                    return
-                }
-                if estimate > Self.maxOutputBytes {
-                    self.tryExport(asset: asset,
-                                   presets: remainingPresets,
-                                   sourceURL: sourceURL,
-                                   attempt: attempt,
-                                   progress: progress,
-                                   completion: completion)
-                    return
-                }
-                self.runExport(export, asset: asset, remainingPresets: remainingPresets, sourceURL: sourceURL,
-                               attempt: attempt, progress: progress, completion: completion)
-            }
-        }
+
+        runExport(exports[chosen].session,
+                  asset: asset,
+                  remainingPresets: presets.filter { $0 != exports[chosen].preset },
+                  original: original,
+                  attempt: attempt,
+                  progress: progress,
+                  completion: completion)
     }
 
     /// One export with its preset, its progress shown as a share of the whole preparation.
     private func runExport(_ export: AVAssetExportSession,
                            asset: AVURLAsset,
                            remainingPresets: [String],
-                           sourceURL: URL,
+                           original: Original,
                            attempt: Int,
                            progress: @escaping (Float) -> Void,
                            completion: @escaping (Result<URL, Error>) -> Void) {
@@ -445,7 +471,7 @@ final class VideoSendPreprocessor {
                                      outputURL: outputURL,
                                      asset: asset,
                                      remainingPresets: remainingPresets,
-                                     sourceURL: sourceURL,
+                                     original: original,
                                      attempt: attempt,
                                      progress: progress,
                                      completion: completion)
@@ -453,13 +479,13 @@ final class VideoSendPreprocessor {
         }
     }
 
-    /// The end of one export, on processingQueue: the file, or the next preset to try. After Cancel
-    /// nothing more is tried.
+    /// The end of one export, on processingQueue: the file, the original when the file gives way to it
+    /// (`goesAsExport`), or the next preset to try. After Cancel nothing more is tried.
     private func exportFinished(_ export: AVAssetExportSession,
                                 outputURL: URL,
                                 asset: AVURLAsset,
                                 remainingPresets: [String],
-                                sourceURL: URL,
+                                original: Original,
                                 attempt: Int,
                                 progress: @escaping (Float) -> Void,
                                 completion: @escaping (Result<URL, Error>) -> Void) {
@@ -472,25 +498,16 @@ final class VideoSendPreprocessor {
         }
 
         if export.status == .completed {
-            if let outputBytes = fileByteCount(at: outputURL), outputBytes > Self.maxOutputBytes {
+            // KHANDAQ (MED-16): a file over maxOutputBytes and larger than the original gives way to it. One over
+            // maxOutputBytes went on to the next preset, and after the last one the video did not go.
+            guard original.goesAsExport(fileByteCount(at: outputURL) ?? 0) else {
                 try? FileManager.default.removeItem(at: outputURL)
-                guard !remainingPresets.isEmpty else {
-                    // KHANDAQ (task 14): the last preset over the cap too. Its file was handed over to be
-                    // sent, and refused further on, or by the receiver, without a word here.
-                    completion(.failure(VideoSendError.notSmallEnough))
-                    return
-                }
-                tryExport(asset: asset,
-                          presets: remainingPresets,
-                          sourceURL: sourceURL,
-                          attempt: attempt + 1,
-                          progress: progress,
-                          completion: completion)
+                stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
                 return
             }
 
-            if sourceURL.path.hasPrefix(NSTemporaryDirectory()) {
-                try? FileManager.default.removeItem(at: sourceURL)
+            if original.url.path.hasPrefix(NSTemporaryDirectory()) {
+                try? FileManager.default.removeItem(at: original.url)
             }
             completion(.success(outputURL))
             return
@@ -501,53 +518,69 @@ final class VideoSendPreprocessor {
         if !remainingPresets.isEmpty {
             tryExport(asset: asset,
                       presets: remainingPresets,
-                      sourceURL: sourceURL,
+                      original: original,
                       attempt: attempt + 1,
                       progress: progress,
                       completion: completion)
             return
         }
 
-        if let inputBytes = fileByteCount(at: sourceURL),
-           inputBytes <= Self.skipCompressBelowBytes {
-            stageFile(at: sourceURL, deleteSourceIfTemporary: true, completion: completion)
+        if original.bytes <= Self.skipCompressBelowBytes {
+            stageFile(at: original.url, deleteSourceIfTemporary: true, completion: completion)
         } else {
             completion(.failure(VideoSendError.preparationFailed))
         }
     }
 
     /// KHANDAQ (task 24, D2, docs/LARGE-FILES.md section 3): the bytes the video at `url` is expected to go with once
-    /// prepared, for the time a group takes to get it: its own size when it goes as it is, else the estimate of the
-    /// export that would run (the first preset expected within `maxOutputBytes`, as tryExport passes them over), at
-    /// most `maxOutputBytes`; 0 for one that is refused before (too large, too long, no size). Waits for AVFoundation:
-    /// off the main queue only.
+    /// prepared, for the time a group takes to get it: its own size when it goes as it is, else what the export chosen
+    /// expects to write (MED-16: `chosenPreset`, `goesAsExport`), its own size when that is not said; 0 for one that is
+    /// refused before (too large, no size). Waits for AVFoundation: off the main queue only.
     static func expectedBytes(ofVideoAt url: URL) -> Int64 {
         let values = try? url.resourceValues(forKeys: [.fileSizeKey])
         guard let size = values?.fileSize.map(Int64.init), size > 0, size <= maxInputBytes else {
             return 0
         }
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: false])
-        let duration = durationSeconds(for: asset)
-        if duration.isFinite, duration > maxDurationSeconds {
-            return 0
-        }
-        let needsTranscode = size > skipCompressBelowBytes || videoExceedsTargetResolution(asset)
-            || (duration.isFinite && duration > 120)
-        guard needsTranscode else {
+        let original = Original(url: url, bytes: size, asset: asset)
+        guard original.goesAsExport(0) else {
             return size
         }
+        let estimates = Self.estimates(of: exports(of: asset, presets: shared.exportPresetCandidates()))
+        guard let chosen = chosenPreset(estimates: estimates), estimates[chosen] > 0,
+              original.goesAsExport(estimates[chosen]) else {
+            return size
+        }
+        return estimates[chosen]
+    }
+
+    /// The export sessions of `presets` that can run on `asset`, in their order, each to write an MP4.
+    private static func exports(of asset: AVAsset,
+                                presets: [String]) -> [(preset: String, session: AVAssetExportSession)] {
         let compatible = Set(AVAssetExportSession.exportPresets(compatibleWith: asset))
-        for preset in shared.exportPresetCandidates() where compatible.contains(preset) {
-            guard let export = AVAssetExportSession(asset: asset, presetName: preset) else {
-                continue
+        return presets.filter { compatible.contains($0) }.compactMap {
+            preset -> (preset: String, session: AVAssetExportSession)? in
+            guard let session = AVAssetExportSession(asset: asset, presetName: preset) else {
+                return nil
             }
-            export.outputFileType = .mp4
-            let estimate = estimatedLength(of: export)
-            if estimate <= maxOutputBytes {
-                return estimate > 0 ? estimate : min(size, maxOutputBytes)
+            session.outputFileType = .mp4
+            return (preset: preset, session: session)
+        }
+    }
+
+    /// What `exports` expect to write, in their order, asked up to the first that expects to write within
+    /// `maxOutputBytes` or does not say, as each answer may wait 10 s; `chosenPreset` takes one of those asked. A first
+    /// preset that does not say is run, as before MED-16, and a video that cannot be read waits for one answer.
+    private static func estimates(of exports: [(preset: String, session: AVAssetExportSession)]) -> [Int64] {
+        var estimates: [Int64] = []
+        for export in exports {
+            let estimate = estimatedBytes(export.session)
+            estimates.append(estimate)
+            if estimate <= 0 || isWithinOutputCap(estimate) {
+                break
             }
         }
-        return min(size, maxOutputBytes)
+        return estimates
     }
 
     /// What `export` expects to write, waited for at most 10 s; 0 when it does not say.

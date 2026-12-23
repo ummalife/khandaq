@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Video lain masih sedang disediakan. Sila tunggu.";
 
-"video_send_too_long" = "Video terlalu panjang (maks. 10 minit).";
 
 "video_send_cancel" = "Batal";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Biarkan Khandaq terbuka sehingga fail dihantar";
 
-"air_video_not_small_enough_format" = "Video tidak dapat dikecilkan di bawah %@. Hantar video yang lebih pendek.";
 
 "air_media_not_taken_format" = "Tidak dapat mengambil %@ daripada pustaka. Jika fail berada dalam iCloud, semak sambungan dan cuba lagi.";
 

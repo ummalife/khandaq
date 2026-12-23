@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Vîdyoyeke din hîn tê amadekirin. Ji kerema xwe li bendê bin.";
 
-"video_send_too_long" = "Vîdyo pir dirêj e (herî zêde 10 deqîqe).";
 
 "video_send_cancel" = "Betal bikin";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Heta ku pel bê şandin Khandaq vekirî bihêlin";
 
-"air_video_not_small_enough_format" = "Vîdyo ji %@ biçûktir nehat kirin. Yeke kurttir bişînin.";
 
 "air_media_not_taken_format" = "%@ ji pirtûkxaneyê nehat girtin. Heke pel di iCloud de be, pêwendiyê kontrol bikin û dîsa biceribînin.";
 

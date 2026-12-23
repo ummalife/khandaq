@@ -12,7 +12,9 @@ import XCTest
 /// is, exported, and written again when its boxes cannot be walked; a forward of a photo, a video, a circle and an album;
 /// a share; a picture encoded anew; a circle. None carries the place, the device or the dates of the camera's photo or
 /// video it was made from; each keeps which way up it is, goes under `photo_` or `video_` and eight hex digits, and a
-/// file chosen as a file goes as it is.
+/// file chosen as a file goes as it is. MED-16: a video of up to 2 GB and of any length goes, as the export of the
+/// preset chosen by what each expects to write or as it is when that export would outgrow it; an export without room
+/// for what it writes does not run.
 final class OutgoingMediaTests: XCTestCase {
     private var kept: [AnyObject] = []
     private var directories: [URL] = []
@@ -138,7 +140,7 @@ final class OutgoingMediaTests: XCTestCase {
         presenter.dismiss(animated: false)
         wait(until: "the question went") { presenter.presentedViewController == nil }
 
-        // Over the cap of a group (and under the 500 MB a video of the preview may weigh): refused, with the cap.
+        // Over the cap of a group (and over the 2 GB a video of the preview may weigh): refused, with the cap.
         let large = try folder().appendingPathComponent("lecture.mov")
         XCTAssertTrue(FileManager.default.createFile(atPath: large.path, contents: nil))
         let handle = try FileHandle(forWritingTo: large)
@@ -173,6 +175,190 @@ final class OutgoingMediaTests: XCTestCase {
         let broken = try folder().appendingPathComponent("circle_00000000.mp4")
         try Data(repeating: 0x5A, count: 64).write(to: broken)
         XCTAssertFalse(OutgoingMedia.cleanCircle(atPath: broken.path), "a circle that cannot be cleaned would go")
+    }
+
+    // MARK: - Videos of up to 2 GB and of any length (MED-16, docs/LARGE-FILES.md section 2)
+
+    /// Which preset a video is made smaller with, by what each expects to write, in the order they were asked (0: not
+    /// said): the first expected within 200 MiB; else the last asked when it says nothing, of a lower quality than
+    /// those over 200 MiB before it; else the one expected the smallest, the first of a tie.
+    func testThePresetIsChosenByWhatEachExpectsToWrite() {
+        let mib: Int64 = 1 << 20
+        let cap = VideoSendPreprocessor.maxOutputBytes
+        XCTAssertEqual(cap, 200 * mib)
+        let vectors: [(estimates: [Int64], chosen: Int?, what: String)] = [
+            ([], nil, "no preset can run"),
+            ([0, 0, 0, 0], 3, "every estimate unknown: the last asked"),
+            ([0], 0, "one preset, its estimate unknown"),
+            ([0, 300 * mib, 150 * mib, 100 * mib], 2, "one unknown: the first known within 200 MiB"),
+            ([250 * mib, 0, 230 * mib, 260 * mib], 2, "one unknown, not the last asked, the others over: the smallest"),
+            ([300 * mib, 0], 1, "the last asked unknown after one over 200 MiB: the last, of a lower quality"),
+            ([300 * mib, 250 * mib], 1, "every one over: the smallest"),
+            ([300 * mib, 150 * mib, 100 * mib, 50 * mib], 1, "the first within 200 MiB, not the smallest"),
+            ([cap, 10 * mib], 0, "200 MiB is within"),
+            ([cap + 1, 10 * mib], 1, "200 MiB and a byte is over"),
+            ([cap + 3, cap + 1, cap + 2, cap + 1], 1, "every one over: the smallest, the first of a tie"),
+            ([-1, 0, 120 * mib], 2, "an estimate below 0 is not known"),
+        ]
+        for vector in vectors {
+            XCTAssertEqual(VideoSendPreprocessor.chosenPreset(estimates: vector.estimates), vector.chosen, vector.what)
+        }
+    }
+
+    /// A video goes as an export only when it is made smaller (over 8 MiB, over 1280 px or over 120 s) and its export
+    /// is within 200 MiB or no larger than it: before the export runs by what it expects (0: not said, it is tried),
+    /// after it by its file. Else it goes as it is.
+    func testAVideoGoesAsAnExportOnlyWhileTheExportDoesNotOutgrowIt() {
+        let mib: Int64 = 1 << 20
+        let small = VideoSendPreprocessor.skipCompressBelowBytes
+        let cap = VideoSendPreprocessor.maxOutputBytes
+        XCTAssertEqual(small, 8 * mib)
+        func goes(_ original: Int64, wide: Bool = false, seconds: Double = 30, export: Int64) -> Bool {
+            return VideoSendPreprocessor.goesAsExport(originalBytes: original, exceedsTargetResolution: wide,
+                                                      durationSeconds: seconds, exportBytes: export)
+        }
+        // Not made smaller: within 8 MiB, 1280 px and 120 s, or of a length not known.
+        XCTAssertFalse(goes(small, export: 0))
+        XCTAssertFalse(goes(small, seconds: 120, export: 1))
+        XCTAssertFalse(goes(small, seconds: .nan, export: 0))
+        XCTAssertFalse(goes(small, seconds: .infinity, export: 0))
+        // Made smaller: over 8 MiB, over 1280 px, over 120 s.
+        XCTAssertTrue(goes(small + 1, export: 0))
+        XCTAssertTrue(goes(small, wide: true, export: 0))
+        XCTAssertTrue(goes(small, seconds: 120.5, export: 0))
+        XCTAssertTrue(goes(1 * mib, seconds: 660, export: 0), "a video of 11 minutes")
+        // The export: one not known is tried; within 200 MiB it goes, larger than the video too; over 200 MiB while it
+        // is no larger than the video.
+        XCTAssertTrue(goes(2048 * mib, export: 0))
+        XCTAssertTrue(goes(2048 * mib, export: -1))
+        XCTAssertTrue(goes(5 * mib, wide: true, export: cap), "200 MiB, larger than the video")
+        XCTAssertTrue(goes(2048 * mib, export: cap + 1))
+        XCTAssertTrue(goes(cap + 1, export: cap + 1), "over 200 MiB, as large as the video")
+        XCTAssertFalse(goes(cap + 1, export: cap + 2), "over 200 MiB and larger than the video")
+        XCTAssertFalse(goes(5 * mib, wide: true, export: cap + 1), "over 200 MiB and larger than the video")
+    }
+
+    /// A picked video of 2 GiB, the cap of a person's file, is taken and weighed as it is while no export says what it
+    /// writes; one byte more is refused before the preview, with the cap. Of that length without its bytes: sparse
+    /// files, removed after.
+    func testAPickedVideoOf2GiBIsTakenAndOneByteMoreIsRefused() throws {
+        func sparse(_ name: String, _ length: Int64) throws -> URL {
+            let url = try folder().appendingPathComponent(name)
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: nil))
+            let handle = try FileHandle(forWritingTo: url)
+            try handle.truncate(atOffset: UInt64(length))
+            try handle.close()
+            return url
+        }
+        let cap = VideoSendPreprocessor.maxInputBytes
+        XCTAssertEqual(cap, 2_147_483_648)
+        let exact = try sparse("lecture.mov", cap)
+        let over = try sparse("archive.mov", cap + 1)
+        with(estimate: { _ in 0 }, free: LargeFileRules.freeSpaceNeeded(cap)) {
+            XCTAssertNil(VideoSendPreprocessor.shared.refusal(forPickedVideoAt: exact, name: "lecture.mov"))
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: exact), cap)
+            let refusal = VideoSendPreprocessor.shared.refusal(forPickedVideoAt: over, name: "archive.mov")
+            XCTAssertEqual(refusal, .fileTooLarge(name: "archive.mov", bytes: cap + 1))
+            let personCap = AirFileLimits.personCapBytes
+            let words = AirFileLimits.tooLargeText(name: "archive.mov", bytes: cap + 1, capBytes: personCap)
+            XCTAssertEqual(refusal?.errorDescription, words)
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: over), 0)
+        }
+    }
+
+    /// A video of 11 minutes goes, made smaller; one over 10 minutes was refused. Of 128 by 96 pixels at a picture a
+    /// second, exported with the preset of 640 by 480 (the only one expected within 200 MiB), so it takes seconds.
+    func testAVideoOfElevenMinutesGoes() throws {
+        let source = try phoneVideo(width: 128, height: 96, seconds: 660, framesPerSecond: 1)
+        XCTAssertGreaterThan(CMTimeGetSeconds(AVURLAsset(url: source).duration), 600)
+        let over = VideoSendPreprocessor.maxOutputBytes + 1
+        try with(estimate: { $0 == AVAssetExportPreset640x480 ? 1_000_000 : over }, free: 1 << 40) {
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: source), 1_000_000)
+            let prepared = try prepare(source, timeout: 60)
+            assertName(prepared.lastPathComponent, role: "video", ext: "mp4")
+            XCTAssertGreaterThan(CMTimeGetSeconds(AVURLAsset(url: prepared).duration), 600)
+        }
+    }
+
+    /// The estimates are asked in order up to the first within 200 MiB or the first that does not say, as each answer
+    /// may wait 10 s: a video whose first preset says nothing asks that one alone, for its weight and for its export,
+    /// and that preset is run, as before (here the export is refused for want of room before it runs).
+    func testAPresetThatDoesNotSayWhatItWritesIsTheLastOneAsked() throws {
+        let source = try phoneVideo(width: 1920, height: 1080)
+        let size = Int64(try Data(contentsOf: source).count)
+        var asked: [String] = []
+        with(estimate: { asked.append($0); return 0 }, free: 0) {
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: source), size)
+            XCTAssertEqual(asked.count, 1, "asked for the weight: \(asked)")
+            asked.removeAll()
+            let outcome = preparation(of: source)
+            guard case .failure(let error)? = outcome else {
+                return XCTFail("a video went without room for its export: \(String(describing: outcome))")
+            }
+            XCTAssertEqual(error as? VideoSendError, .noRoom(name: String(localized: "media_label_video"), bytes: size))
+            XCTAssertEqual(asked.count, 1, "asked for the export: \(asked)")
+        }
+    }
+
+    /// The export runs with the first preset expected within 200 MiB, in the order they are tried, not the last one nor
+    /// the smallest: a video of 1920 by 1080 comes out 1280 by 720.
+    func testAVideoIsExportedWithTheFirstPresetExpectedWithin200MiB() throws {
+        let mib: Int64 = 1 << 20
+        let source = try phoneVideo(width: 1920, height: 1080)
+        let expected: [String: Int64] = [AVAssetExportPresetHEVC1920x1080: 300 * mib,
+                                         AVAssetExportPreset1280x720: 150 * mib,
+                                         AVAssetExportPresetMediumQuality: 100 * mib,
+                                         AVAssetExportPreset640x480: 50 * mib]
+        try with(estimate: { expected[$0] ?? 0 }, free: 1 << 40) {
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: source), 150 * mib)
+            let prepared = try prepare(source, timeout: 120)
+            assertName(prepared.lastPathComponent, role: "video", ext: "mp4")
+            let track = try XCTUnwrap(AVURLAsset(url: prepared).tracks(withMediaType: .video).first)
+            XCTAssertEqual(track.naturalSize, CGSize(width: 1280, height: 720), "not the first preset within the cap")
+        }
+    }
+
+    /// A video every preset expects over 200 MiB and larger than it goes as it is, cleaned in place: making a video
+    /// smaller is a choice about size, no longer a gate.
+    func testAVideoEveryPresetExpectsOver200MiBGoesAsItIs() throws {
+        let source = try phoneVideo(width: 1920, height: 1080)
+        let before = try Data(contentsOf: source)
+        try with(estimate: { _ in VideoSendPreprocessor.maxOutputBytes + 1 }, free: 1 << 40) {
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: source), Int64(before.count))
+            let prepared = try prepare(source, timeout: 60)
+            let data = try Data(contentsOf: prepared)
+            assertMedia(data, named: prepared.lastPathComponent, role: "video", ext: "mov")
+            XCTAssertEqual(data.count, before.count, "the video was exported")
+            let track = try XCTUnwrap(AVURLAsset(url: prepared).tracks(withMediaType: .video).first)
+            XCTAssertEqual(track.naturalSize, CGSize(width: 1920, height: 1080))
+        }
+    }
+
+    /// An export needs room for what it expects to write and the margin of the rest of the app, max(5 %, 100 MB); the
+    /// copy it is made from lies on the device already. Without that room the video does not go and the words say the
+    /// room it needs; with it, it goes. A long send weighs the same bytes. The room is given to the test: the device is
+    /// not filled.
+    func testAnExportWithoutRoomForWhatItWritesIsRefusedWithTheRoomItNeeds() throws {
+        let source = try phoneVideo(width: 1920, height: 1080)
+        let writes: Int64 = 5_000_000
+        let needed = LargeFileRules.freeSpaceNeeded(writes)
+        let name = String(localized: "media_label_video")
+        with(estimate: { _ in writes }, free: needed - 1) {
+            XCTAssertEqual(VideoSendPreprocessor.expectedBytes(ofVideoAt: source), writes)
+            let outcome = preparation(of: source)
+            guard case .failure(let error)? = outcome, let refusal = error as? VideoSendError else {
+                return XCTFail("a video went without room for its export: \(String(describing: outcome))")
+            }
+            XCTAssertEqual(refusal, .noRoom(name: name, bytes: writes))
+            XCTAssertEqual(refusal.errorDescription, AirFileLimits.noRoomText(name: name, sizeBytes: writes,
+                                                                              freeBytes: needed - 1))
+            XCTAssertFalse(refusal.isFinal)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: source.path), "the video was let go")
+        }
+        try with(estimate: { _ in writes }, free: needed) {
+            let prepared = try prepare(source, timeout: 120)
+            assertName(prepared.lastPathComponent, role: "video", ext: "mp4")
+        }
     }
 
     // MARK: - Forward
@@ -534,6 +720,17 @@ final class OutgoingMediaTests: XCTestCase {
 
     /// Prepares `source` as a video of the send preview and returns what it hands over.
     private func prepare(_ source: URL, timeout: TimeInterval = 30) throws -> URL {
+        let outcome = preparation(of: source, timeout: timeout)
+        guard case .success(let prepared)? = outcome else {
+            throw NSError(domain: "OutgoingMediaTests", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: "not prepared: \(String(describing: outcome))"])
+        }
+        return prepared
+    }
+
+    /// What the preparation of `source` as a video of the send preview ends with; a file it hands over is removed
+    /// after.
+    private func preparation(of source: URL, timeout: TimeInterval = 30) -> Result<URL, Error>? {
         let ended = expectation(description: "the preparation ended")
         var outcome: Result<URL, Error>?
         VideoSendPreprocessor.shared.prepareVideo(at: source, progress: { _ in }) { result in
@@ -541,17 +738,29 @@ final class OutgoingMediaTests: XCTestCase {
             ended.fulfill()
         }
         wait(for: [ended], timeout: timeout)
-        guard case .success(let prepared)? = outcome else {
-            throw NSError(domain: "OutgoingMediaTests", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "not prepared: \(String(describing: outcome))"])
+        if case .success(let prepared)? = outcome {
+            directories.append(prepared)
         }
-        directories.append(prepared)
-        return prepared
+        return outcome
     }
 
-    /// A QuickTime movie as a phone writes one: a second of pictures, with the place, the make, the model, the software
-    /// and the date of the camera.
-    private func phoneVideo(width: Int, height: Int) throws -> URL {
+    /// Runs `body` with what the export of each preset expects to write (`estimate`, by the name of the preset; 0: not
+    /// said) and the free bytes of the device (`free`) as the test gives them; the app's own again after.
+    private func with(estimate: @escaping (String) -> Int64, free: Int64?, _ body: () throws -> Void) rethrows {
+        let keptEstimate = VideoSendPreprocessor.estimatedBytes
+        let keptFree = AirFileLimits.freeBytes
+        VideoSendPreprocessor.estimatedBytes = { estimate($0.presetName) }
+        AirFileLimits.freeBytes = { free }
+        defer {
+            VideoSendPreprocessor.estimatedBytes = keptEstimate
+            AirFileLimits.freeBytes = keptFree
+        }
+        try body()
+    }
+
+    /// A QuickTime movie as a phone writes one: `seconds` of pictures, `framesPerSecond` of them a second (a second of
+    /// ten by default), with the place, the make, the model, the software and the date of the camera.
+    private func phoneVideo(width: Int, height: Int, seconds: Int = 1, framesPerSecond: Int32 = 10) throws -> URL {
         let url = try folder().appendingPathComponent("IMG_0042.MOV")
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
         func item(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
@@ -578,7 +787,7 @@ final class OutgoingMediaTests: XCTestCase {
             throw NSError(domain: "OutgoingMediaTests", code: 2)
         }
         writer.startSession(atSourceTime: kCMTimeZero)
-        for frame in 0..<10 {
+        for frame in 0..<(seconds * Int(framesPerSecond)) {
             let until = Date(timeIntervalSinceNow: 5)
             while !input.isReadyForMoreMediaData && Date() < until {
                 usleep(2_000)
@@ -593,7 +802,7 @@ final class OutgoingMediaTests: XCTestCase {
                 memset(base, Int32(40 + frame * 20), CVPixelBufferGetBytesPerRow(buffer) * height)
             }
             CVPixelBufferUnlockBaseAddress(buffer, [])
-            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10))
+            adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: framesPerSecond))
         }
         input.markAsFinished()
         let done = DispatchSemaphore(value: 0)

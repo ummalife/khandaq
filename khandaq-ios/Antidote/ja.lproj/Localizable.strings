@@ -491,7 +491,6 @@
 
 "video_send_busy" = "別の動画をまだ準備中です。しばらくお待ちください。";
 
-"video_send_too_long" = "動画が長すぎます（最大10分）。";
 
 "video_send_cancel" = "キャンセル";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "ファイルの送信が終わるまでKhandaqを開いたままにしてください";
 
-"air_video_not_small_enough_format" = "動画を%@より小さくできませんでした。もっと短い動画を送ってください。";
 
 "air_media_not_taken_format" = "ライブラリから%@を取得できませんでした。ファイルがiCloudにある場合は、接続を確認してもう一度お試しください。";
 

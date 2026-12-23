@@ -559,15 +559,16 @@ class AirFileEntryTests: XCTestCase {
     }
 
     /// KHANDAQ (task 14): why a video was not sent: which one and how large, and no Retry for what a second try
-    /// meets again; a library that gave nothing names what it did not give, a full device says so.
+    /// meets again; a library that gave nothing names what it did not give, a full device says so. MED-16: a video
+    /// goes up to 2 GB and of any length, and one that is not made smaller than 200 MB still goes: neither is a
+    /// refusal any more.
     func testAVideoRefusalSaysWhichVideoAndWhy() {
-        let large = VideoSendError.fileTooLarge(name: "clip.mov", bytes: 612_000_000)
-        XCTAssertEqual(large.errorDescription, "\u{2068}clip.mov\u{2069} (612 MB) is too large: a file can be up to 500 MB.")
+        let large = VideoSendError.fileTooLarge(name: "clip.mov", bytes: 2_200_000_000)
+        let size = AirByteSize.text(2_200_000_000)
+        XCTAssertEqual(large.errorDescription,
+                       "\u{2068}clip.mov\u{2069} (\(size)) is too large: a file can be up to 2 GB.")
         XCTAssertTrue(large.isFinal)
-        XCTAssertEqual(VideoSendError.notSmallEnough.errorDescription,
-                       "The video could not be made smaller than 200 MB. Send a shorter one.")
-        XCTAssertTrue(VideoSendError.notSmallEnough.isFinal)
-        XCTAssertTrue(VideoSendError.durationTooLong.isFinal)
+        XCTAssertFalse(VideoSendError.noRoom(name: "Video", bytes: 300_000_000).isFinal)
         XCTAssertFalse(VideoSendError.preparationFailed.isFinal)
         XCTAssertFalse(VideoSendError.busy.isFinal)
         XCTAssertFalse(VideoSendError.isCancellation(large))
@@ -585,10 +586,6 @@ class AirFileEntryTests: XCTestCase {
         let other = NSError(domain: "PHPhotosErrorDomain", code: 3164)
         XCTAssertEqual(VideoSendError.picked(other, name: "clip.mov") as? VideoSendError, .notTaken(names: ["clip.mov"]))
         XCTAssertEqual(VideoSendError.picked(large, name: "other.mov") as? VideoSendError, large)
-
-        use("ru")
-        XCTAssertEqual(VideoSendError.notSmallEnough.errorDescription,
-                       "Видео не удалось сжать до \(AirByteSize.text(200_000_000)). Отправьте видео покороче.")
     }
 
     /// KHANDAQ (task 14): one bar for the whole preparation. A later preset goes on from the share the earlier

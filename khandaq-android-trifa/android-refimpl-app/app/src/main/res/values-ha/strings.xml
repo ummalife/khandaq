@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Fayil ɗin da aka zaɓa bai yi kama da ingantaccen bayanan martaba na Tox (.tox) ba.</string>
     <string name="settings_import_tox_profile_encrypted_file">Waɗannan bayanan martaba na .tox suna da kariyar kalmar sirri. Khandaq zai iya shigar da bayanan martaba da aka fitar ba tare da ɓoyewa ba kawai: ku fitar da bayanan martaba ba tare da kalmar sirri ba sannan ku sake gwadawa.</string>
     <string name="voice_recording_locked">An kulle naɗi: ku taɓa maɓallin don aikawa</string>
+    <string name="voice_recording_title">Ana naɗar saƙon murya</string>
     <string name="settings_import_tox_profile_failed">Ba a iya shigar da fayil ɗin bayanan martaba da aka zaɓa ba.</string>
     <string name="layout___first_launch_import_profile_hint">Ku dawo da bayanan martaba na Khandaq/Tox da ake da su daga fayil ɗin .tox. Tox ID ɗinku da abokan hulɗa ne kawai ake shigarwa; tarihin hira ba ya ciki.</string>
     <string-array name="pref_dark_mode_titles">

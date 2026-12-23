@@ -341,6 +341,7 @@
     <string name="settings_import_tox_profile_invalid_file">الملف المحدد لا يبدو ملف Tox شخصيا صالحا (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">ملف ‎.tox هذا محمي بكلمة مرور. لا يستطيع Khandaq استيراد سوى الملفات المصدرة غير المشفرة: صدّر الملف الشخصي بدون كلمة مرور وحاول مرة أخرى.</string>
     <string name="voice_recording_locked">تم تثبيت التسجيل: اضغط الزر للإرسال</string>
+    <string name="voice_recording_title">جارٍ تسجيل رسالة صوتية</string>
     <string name="settings_import_tox_profile_failed">تعذر استيراد الملف الشخصي المحدد.</string>
     <string name="layout___first_launch_import_profile_hint">استعد ملفا شخصيا موجودا في Khandaq/Tox من ملف .tox. يتم استيراد Tox ID وجهات الاتصال فقط، وسجل المحادثات غير مشمول.</string>
     <string name="pref_title_dark_mode">المظهر</string>

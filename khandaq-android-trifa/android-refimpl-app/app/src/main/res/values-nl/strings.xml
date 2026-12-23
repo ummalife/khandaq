@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Het gekozen bestand lijkt geen geldig Tox-profiel (.tox) te zijn.</string>
     <string name="settings_import_tox_profile_encrypted_file">Dit .tox-profiel is beveiligd met een wachtwoord. Khandaq kan alleen onversleutelde profielexports importeren: exporteer het profiel zonder wachtwoord en probeer het opnieuw.</string>
     <string name="voice_recording_locked">Opname vergrendeld: tik op de knop om te versturen</string>
+    <string name="voice_recording_title">Spraakbericht wordt opgenomen</string>
     <string name="settings_import_tox_profile_failed">Het gekozen profielbestand kon niet worden geïmporteerd.</string>
     <string name="layout___first_launch_import_profile_hint">Herstel een bestaand Khandaq/Tox-profiel uit een .tox-bestand. Alleen je Tox-ID en contacten worden geïmporteerd; de chatgeschiedenis gaat niet mee.</string>
     <string-array name="pref_dark_mode_titles">

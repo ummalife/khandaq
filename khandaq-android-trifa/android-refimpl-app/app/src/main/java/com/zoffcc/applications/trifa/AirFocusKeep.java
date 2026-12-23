@@ -236,6 +236,53 @@ public final class AirFocusKeep
     }
 
     /**
+     * KHANDAQ (accessibility A-07, 23.12.2026; docs/SPOKEN.md section 4): the focus {@code from} holds, on itself or on
+     * a control in it, TalkBack's and a keyboard's, given to {@code to}, which stands shown: as the bar of a voice note
+     * that records takes the focus of the microphone it covers, and gives it back as it goes. Where {@code from} holds
+     * none, none moves; nothing is announced.
+     */
+    static void pass(@NonNull final View from, @NonNull final View to)
+    {
+        final boolean keyboard = from.hasFocus();
+        final AccessibilityManager accessibility =
+                (AccessibilityManager) from.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+        final boolean spoken = accessibility != null && accessibility.isEnabled() && spokenIn(from);
+        if (keyboard)
+        {
+            to.requestFocus();
+        }
+        if (spoken)
+        {
+            to.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }
+    }
+
+    /** Whether TalkBack's focus stands on {@code view} or on a view in it, all of them shown. */
+    private static boolean spokenIn(@NonNull final View view)
+    {
+        if (view.getVisibility() != View.VISIBLE)
+        {
+            return false;
+        }
+        if (view.createAccessibilityNodeInfo().isAccessibilityFocused())
+        {
+            return true;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                if (spokenIn(group.getChildAt(i)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
      * TalkBack's focus on the first control with one of {@code keys}, and a keyboard's unless it is a field that opens
      * the keyboard; without TalkBack the first a keyboard's focus can go to (shown, focusable, enabled, no field). The
      * control taken, or null; a finger's taps (touch mode without TalkBack) take none.

@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Faylka la doortay uma eka profile Tox (.tox) oo sax ah.</string>
     <string name="settings_import_tox_profile_encrypted_file">Profile-kan .tox waxaa ilaaliya eray sir ah. Khandaq wuxuu soo gelin karaa oo keliya profile-yo la dhoofiyay oo aan sireysnayn: dhoofi profile-ka eray sir ah la\'aan oo mar kale isku day.</string>
     <string name="voice_recording_locked">Duubista waa la qufulay: taabo badhanka si aad u dirto</string>
+    <string name="voice_recording_title">Fariin cod ah ayaa la duubayaa</string>
     <string name="settings_import_tox_profile_failed">Faylka profile-ka la doortay lama soo gelin karin.</string>
     <string name="layout___first_launch_import_profile_hint">Ka soo celi profile Khandaq/Tox oo jira fayl .tox ah. Waxaa la soo geliyaa oo keliya ID-gaaga Tox iyo xiriirradaada; taariikhda wada-sheekaysigu kuma jirto.</string>
     <string-array name="pref_dark_mode_titles">

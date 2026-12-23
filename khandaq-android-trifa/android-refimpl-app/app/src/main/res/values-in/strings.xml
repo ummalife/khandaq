@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">File yang dipilih tampaknya bukan profil Tox (.tox) yang valid.</string>
     <string name="settings_import_tox_profile_encrypted_file">Profil .tox ini dilindungi kata sandi. Khandaq hanya dapat mengimpor ekspor profil yang tidak terenkripsi: ekspor profil tanpa kata sandi dan coba lagi.</string>
     <string name="voice_recording_locked">Rekaman terkunci: ketuk tombol untuk mengirim</string>
+    <string name="voice_recording_title">Merekam pesan suara</string>
     <string name="settings_import_tox_profile_failed">Tidak dapat mengimpor file profil yang dipilih.</string>
     <string name="layout___first_launch_import_profile_hint">Pulihkan profil Khandaq/Tox yang sudah ada dari file .tox. Hanya ID Tox dan kontak Anda yang diimpor; riwayat chat tidak disertakan.</string>
     <string-array name="pref_dark_mode_titles">

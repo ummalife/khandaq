@@ -100,6 +100,10 @@ public class PhotoMarkupActivity extends KqActivity
         undo = findViewById(R.id.photo_markup_undo);
         done = findViewById(R.id.photo_markup_done);
         text = findViewById(R.id.photo_markup_text);
+        // KHANDAQ (accessibility A-34, 23.12.2026): Undo and Text are words on the bar, not images. TalkBack says them
+        // as buttons, as it says Cancel and Done beside them, and Undo dimmed while there is nothing to take back.
+        AirUi.markAsButton(undo);
+        AirUi.markAsButton(text);
 
         findViewById(R.id.photo_markup_cancel).setOnClickListener(v -> cancel());
         undo.setOnClickListener(v -> canvas.undo());

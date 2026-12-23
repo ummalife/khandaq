@@ -360,6 +360,7 @@
     <string name="settings_import_tox_profile_invalid_file">所选文件不像是有效的Tox资料文件（.tox）。</string>
     <string name="settings_import_tox_profile_encrypted_file">这个 .tox 档案有密码保护。Khandaq 只能导入未加密的档案文件：请在导出时不要设置密码，然后重试。</string>
     <string name="voice_recording_locked">录音已锁定：点按按钮发送</string>
+    <string name="voice_recording_title">正在录制语音消息</string>
     <string name="settings_import_tox_profile_failed">无法导入所选的资料文件。</string>
     <string name="layout___first_launch_import_profile_hint">从.tox文件恢复已有的Khandaq/Tox资料。只会导入你的Tox ID和联系人，不包含聊天记录。</string>
     <string name="pref_title_dark_mode">主题</string>

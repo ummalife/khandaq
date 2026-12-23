@@ -49,6 +49,15 @@ final class ChatVoiceRecordingUiHelper
     private final VoiceRecordingWaveView wave;
     private final View hintsRow;
     private final View lockView;
+    /**
+     * KHANDAQ (accessibility A-07, 23.12.2026; docs/SPOKEN.md section 4): the microphone of the row the bar covers.
+     * The focus it held, TalkBack's or a keyboard's, goes to the bar's Send as the bar comes, and a focus in the bar
+     * or in its row of Cancel and Lock comes back to it as the bar goes. Null in a layout without it.
+     */
+    private final View micButton;
+    /** The row's own importantForAccessibility from before the bar covered it; UNCOVERED while it covers nothing. */
+    private int rowImportance = UNCOVERED;
+    private static final int UNCOVERED = -1;
     private RecordingActionListener actionListener;
     /** KHANDAQ (UX-1): the recording goes on hands-free, by a tap or the slide up: it can pause then. */
     private boolean locked = false;
@@ -69,7 +78,8 @@ final class ChatVoiceRecordingUiHelper
                                        final ImageButton pauseButton,
                                        final VoiceRecordingWaveView wave,
                                        final View hintsRow,
-                                       final View lockView)
+                                       final View lockView,
+                                       final View micButton)
     {
         this.inputBar = inputBar;
         this.recordingBar = recordingBar;
@@ -79,7 +89,15 @@ final class ChatVoiceRecordingUiHelper
         this.wave = wave;
         this.hintsRow = hintsRow;
         this.lockView = lockView;
+        this.micButton = micButton;
 
+        // KHANDAQ (accessibility A-34, 23.12.2026): Cancel and Lock are words a tap acts on: TalkBack says them as
+        // buttons, as it says Retry and Read more.
+        AirUi.markAsButton(cancelView);
+        if (lockView != null)
+        {
+            AirUi.markAsButton(lockView);
+        }
         if (wave != null)
         {
             wave.setOnRoomChanged(this::showWaveOrDot);
@@ -176,7 +194,8 @@ final class ChatVoiceRecordingUiHelper
         }
 
         final ChatVoiceRecordingUiHelper helper = new ChatVoiceRecordingUiHelper(
-                inputBar, recordingBar, timerView, cancelView, sendButton, pauseButton, wave, hintsRow, lockView);
+                inputBar, recordingBar, timerView, cancelView, sendButton, pauseButton, wave, hintsRow, lockView,
+                inputBar.findViewById(R.id.ml_button_recaudio));
         helper.actionListener = listener;
         return helper;
     }
@@ -188,6 +207,10 @@ final class ChatVoiceRecordingUiHelper
         // keeps the touch gesture it captured on ACTION_DOWN (release = send, slide = cancel).
         if (recordingBar != null)
         {
+            // KHANDAQ (accessibility A-07, 23.12.2026; docs/SPOKEN.md section 2): the bar says what goes on, as a pane
+            // of its own, each time it comes: the recording, or the recording locked, when a tap of TalkBack or Enter
+            // locked it before the bar came (lock_voice_recording of the chats).
+            ViewCompat.setAccessibilityPaneTitle(recordingBar, paneTitle());
             recordingBar.setVisibility(View.VISIBLE);
         }
         if (hintsRow != null)
@@ -202,6 +225,58 @@ final class ChatVoiceRecordingUiHelper
             wave.clear();
         }
         showWaveOrDot();
+        cover();
+    }
+
+    /** The words of the bar's pane: the recording, or the recording locked. */
+    private CharSequence paneTitle()
+    {
+        return recordingBar.getContext().getString(
+                locked ? R.string.voice_recording_locked : R.string.voice_recording_title);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-07, 23.12.2026; docs/SPOKEN.md section 4): while the bar covers the row of the field,
+     * the row leaves what TalkBack reads, as it leaves the eye; the microphone keeps the touch it holds, which is no
+     * reading. The focus the microphone held, TalkBack's or a keyboard's, goes to the bar's Send before the row leaves,
+     * as a row that leaves the reading takes TalkBack's focus with it; a focus elsewhere stays. A second show changes
+     * nothing: the row's own value stays the one kept.
+     */
+    private void cover()
+    {
+        if (micButton != null)
+        {
+            AirFocusKeep.pass(micButton, sendButton);
+        }
+        if (rowImportance == UNCOVERED)
+        {
+            rowImportance = inputBar.getImportantForAccessibility();
+            inputBar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        }
+    }
+
+    /**
+     * KHANDAQ (accessibility A-07): the row back in what TalkBack reads with its own value, not AUTO; a focus in the
+     * bar or in its row of Cancel and Lock back on the microphone, and a focus elsewhere where it is. The pane's words
+     * go, so the next show says them again. Every end of a recording comes here: Send, Cancel, the slide, the lift, a
+     * playback or a call that stops it, a failure and the chat's pause.
+     */
+    private void uncover()
+    {
+        if (rowImportance != UNCOVERED)
+        {
+            inputBar.setImportantForAccessibility(rowImportance);
+            rowImportance = UNCOVERED;
+        }
+        if (micButton != null)
+        {
+            AirFocusKeep.pass(recordingBar, micButton);
+            if (hintsRow != null)
+            {
+                AirFocusKeep.pass(hintsRow, micButton);
+            }
+        }
+        ViewCompat.setAccessibilityPaneTitle(recordingBar, null);
     }
 
     /** KHANDAQ (redesign v2, C04): a level of the recorder for the live wave; NONE (paused) adds no bar. Main thread. */
@@ -266,6 +341,20 @@ final class ChatVoiceRecordingUiHelper
 
     private void updatePauseButton()
     {
+        if ((pauseButton != null) && (lockView != null))
+        {
+            // KHANDAQ (accessibility A-07, 23.12.2026): Lock goes as the recording locks and Pause comes, and the
+            // focus Lock held goes to Pause (AirFocusKeep.handOver); the other way round as the bar goes.
+            if (locked)
+            {
+                AirFocusKeep.handOver(lockView, pauseButton);
+            }
+            else
+            {
+                AirFocusKeep.handOver(pauseButton, lockView);
+            }
+            return;
+        }
         if (pauseButton != null)
         {
             // KHANDAQ (UX-1): in a person's chat and in a group alike, once the recording is locked.
@@ -286,6 +375,12 @@ final class ChatVoiceRecordingUiHelper
     {
         this.locked = locked;
         updatePauseButton();
+        if (locked && (recordingBar != null) && (recordingBar.getVisibility() == View.VISIBLE))
+        {
+            // KHANDAQ (accessibility A-07, 23.12.2026; docs/SPOKEN.md section 2): the pane of the bar says the
+            // recording is locked, by the slide, Lock or a tap; the same words again change nothing.
+            ViewCompat.setAccessibilityPaneTitle(recordingBar, paneTitle());
+        }
         if (sendButton != null)
         {
             if (airStyle)
@@ -310,6 +405,7 @@ final class ChatVoiceRecordingUiHelper
 
     void hide()
     {
+        uncover();
         setLockedUi(false);
         if (recordingBar != null)
         {

@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Tanlangan fayl yaroqli Tox profiliga (.tox) o‘xshamaydi.</string>
     <string name="settings_import_tox_profile_encrypted_file">Bu .tox profili parol bilan himoyalangan. Khandaq faqat shifrlanmagan profil eksportlarini import qila oladi: profilni parolsiz eksport qiling va qayta urinib ko‘ring.</string>
     <string name="voice_recording_locked">Yozish qulflandi: yuborish uchun tugmani bosing</string>
+    <string name="voice_recording_title">Ovozli xabar yozilmoqda</string>
     <string name="settings_import_tox_profile_failed">Tanlangan profil faylini import qilib bo‘lmadi.</string>
     <string name="layout___first_launch_import_profile_hint">Mavjud Khandaq/Tox profilini .tox faylidan tiklash. Faqat Tox ID’ingiz va kontaktlaringiz import qilinadi; yozishmalar tarixi kirmaydi.</string>
     <string-array name="pref_dark_mode_titles">

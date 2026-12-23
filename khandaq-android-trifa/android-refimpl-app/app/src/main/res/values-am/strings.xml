@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">የተመረጠው ፋይል ትክክለኛ የTox መገለጫ (.tox) አይመስልም።</string>
     <string name="settings_import_tox_profile_encrypted_file">ይህ የ.tox መገለጫ በይለፍ ቃል የተጠበቀ ነው። Khandaq ማስመጣት የሚችለው ያልተመሰጠሩ የመገለጫ ፋይሎችን ብቻ ነው፦ መገለጫውን ያለ የይለፍ ቃል ወደ ውጭ ይላኩ እና እንደገና ይሞክሩ።</string>
     <string name="voice_recording_locked">ቀረጻው ተቆልፏል፦ ለመላክ አዝራሩን ይንኩ</string>
+    <string name="voice_recording_title">የድምፅ መልእክት በመቅረጽ ላይ</string>
     <string name="settings_import_tox_profile_failed">የተመረጠውን የመገለጫ ፋይል ማስመጣት አልተቻለም።</string>
     <string name="layout___first_launch_import_profile_hint">ያለ የKhandaq ወይም የTox መገለጫን ከ.tox ፋይል ይመልሱ። የሚገቡት የእርስዎ Tox ID እና እውቂያዎች ብቻ ናቸው፤ የውይይት ታሪክ አይካተትም።</string>
     <string-array name="pref_dark_mode_titles">

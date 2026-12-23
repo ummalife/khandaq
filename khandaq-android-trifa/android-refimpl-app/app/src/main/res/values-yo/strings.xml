@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Fáìlì tí ẹ yàn kò jọ profáìlì Tox tí ó tọ̀nà (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Ọ̀rọ̀ aṣínà ló ń dáàbò bo profáìlì .tox yìí. Khandaq lè kó àwọn profáìlì tí a kó jáde láìpàrokò wọlé nìkan: ẹ kó profáìlì náà jáde láìsí ọ̀rọ̀ aṣínà, kí ẹ sì tún gbìyànjú.</string>
     <string name="voice_recording_locked">A ti tìpa ìgbohùnsílẹ̀: ẹ tẹ bọ́tìnì láti fi í ránṣẹ́</string>
+    <string name="voice_recording_title">À ń gba ìfiránṣẹ́ ohùn sílẹ̀</string>
     <string name="settings_import_tox_profile_failed">A kò lè kó fáìlì profáìlì tí ẹ yàn wọlé.</string>
     <string name="layout___first_launch_import_profile_hint">Ẹ dá profáìlì Khandaq/Tox tí ó wà tẹ́lẹ̀ padà láti inú fáìlì .tox. Tox ID àti àwọn olùbásọ̀rọ̀ yín nìkan ni a ó kó wọlé; ìtàn ìjíròrò kò sí nínú rẹ̀.</string>
     <string-array name="pref_dark_mode_titles">

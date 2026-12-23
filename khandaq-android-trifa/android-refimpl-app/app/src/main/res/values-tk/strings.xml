@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Saýlanan faýl dogry Tox profiline (.tox) meňzemeýär.</string>
     <string name="settings_import_tox_profile_encrypted_file">Bu .tox profili parol bilen goralan. Khandaq diňe şifrlenmedik eksport edilen profilleri import edip bilýär: profili parolsyz eksport ediň we täzeden synanyşyň.</string>
     <string name="voice_recording_locked">Ýazgy gulplandy: ibermek üçin düwmä basyň</string>
+    <string name="voice_recording_title">Sesli habar ýazga alynýar</string>
     <string name="settings_import_tox_profile_failed">Saýlanan profil faýlyny import edip bolmady.</string>
     <string name="layout___first_launch_import_profile_hint">Bar bolan Khandaq/Tox profilini .tox faýlyndan dikeldiň. Diňe Tox ID-ňiz we kontaktlaryňyz import edilýär; çatlaryň taryhy goşulmaýar.</string>
     <string-array name="pref_dark_mode_titles">

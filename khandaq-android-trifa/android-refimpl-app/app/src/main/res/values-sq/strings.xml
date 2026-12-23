@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Skedari i zgjedhur nuk duket si profil i vlefshëm Tox (.tox).</string>
     <string name="settings_import_tox_profile_encrypted_file">Ky profil .tox është i mbrojtur me fjalëkalim. Khandaq mund të importojë vetëm eksporte profilesh të paenkriptuara: eksportojeni profilin pa fjalëkalim dhe provoni sërish.</string>
     <string name="voice_recording_locked">Regjistrimi u kyç: prekni butonin për ta dërguar</string>
+    <string name="voice_recording_title">Po regjistrohet një mesazh zanor</string>
     <string name="settings_import_tox_profile_failed">Skedari i zgjedhur i profilit nuk mund të importohej.</string>
     <string name="layout___first_launch_import_profile_hint">Riktheni një profil ekzistues Khandaq/Tox nga një skedar .tox. Importohen vetëm ID-ja Tox dhe kontaktet; historiku i bisedave nuk përfshihet.</string>
     <string-array name="pref_dark_mode_titles">

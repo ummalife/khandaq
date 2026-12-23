@@ -12,7 +12,11 @@ say their words themselves, once each time they come; why the speed of a voice n
 announcements.
 
 Version 4, 23.12.2026 (A-11, A-37): a control that goes from under the focus gives it to the one in its place, as
-Listen and Pause of a voice note do; the wave of a voice note says its name and its place in words.
+Listen and Pause of a voice note do; the wave of a voice note says its name and its place in words, and its name
+alone while the note has no length yet: no range and no place, not "0%".
+
+Version 5, 23.12.2026 (A-07, A-34): the bar of a voice note that records is a pane with its words; the row it covers
+leaves what a screen reader reads while it covers it; the focus of the microphone goes to the bar and comes back.
 
 ## 1. The separators
 
@@ -72,12 +76,19 @@ may ignore its events. The app says a change in one of three ways, by what shows
    fade from nothing with a 4 dp rise) tells nothing on its way, its text set again the same neither: it says them
    as the fade ends, at once with reduced motion; a fade cut short by other words or by the line's end says nothing.
 2. **The step of a page** is the title of its pane (`setAccessibilityPaneTitle`): a screen reader says a new title of a
-   pane as it says the title of a new screen. A title that stays the same is not said again.
+   pane as it says the title of a new screen. A title that stays the same is not said again. A bar that comes over a
+   part of the screen for a task of its own is a pane too, with ViewCompat on every Android the app runs on: the bar
+   of a voice note that records. Its title goes as it goes, so it is said each time it comes.
 3. **What the person moved** takes the screen reader's focus, and the screen reader says it as it says any element it
    comes to. Only after the person's own action: nothing the other side does moves the focus. A control that goes
    from under the focus, TalkBack's or a keyboard's, gives it to the control that takes its place before it goes
    (`AirFocusKeep.handOver`), as Pause takes Listen's place at a tap on a voice note and Listen takes Pause's at the
-   note's end: the person stays where they stood. A focus that stood elsewhere stays there.
+   note's end: the person stays where they stood. A focus that stood elsewhere stays there. A bar that comes over
+   the control with the focus takes it on its own control in that place, and gives it back as it goes
+   (`AirFocusKeep.pass`): the bar of a voice note that records, over the microphone, and its Send. What the bar
+   covers leaves what a screen reader reads while it covers it, as it leaves the eye, and comes back with the value
+   it had (`importantForAccessibility`, `noHideDescendants` while covered); a finger that holds a control there
+   keeps its touch.
 
 Where no element on the screen shows the words, the announcement stays (section 6). The look does not change: what
 the screen shows and when stays as it was; only what is said, and when it is said, as below.
@@ -97,6 +108,8 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | New contact: "Request on its way", then "Request accepted" | the title of the page | the pane of the page (2) |
 | The two pictures of a call swapped by a tap | the small picture: its name and what a tap on it does | the focus, on the small picture (3) |
 | Listen and Pause of a voice note take each other's place, at a tap, Enter or the note's end; its speed goes at the end | the control in its place: "Pause", "Listen" | the focus, TalkBack's or a keyboard's, from the control that held it to the one in its place (3); none moves when it stood elsewhere |
+| A voice note records: its bar comes over the row of the field | "Recording a voice message"; "Recording locked: tap the button to send" when a tap of TalkBack or Enter started it | the pane of the bar (2); the focus of the microphone, TalkBack's or a keyboard's, goes to the bar's Send, and a focus in the bar or in the row of Cancel and Lock comes back to the microphone as the bar goes (3); none moves when it stood elsewhere; the row under the bar is not read |
+| The recording locks: the slide up, Lock | "Recording locked: tap the button to send" | the new title of the pane (2); the focus Lock held goes to Pause, which takes its place (3) |
 
 ## 6. Where the announcement stays
 
@@ -133,6 +146,6 @@ its method: a new one fails the test, which points here. The helpers that announ
 
 | Client | What it does |
 |---|---|
-| Android | Section 5, since 22.12.2026; the lines of `AirUi.sayOnLine` and the notes under a field and the hand-over of a voice note's Listen and Pause since 23.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap` and of `AirFocusKeep.handOver`. Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight; nothing of a line's way into sight; a live region of its own kept as it is, the same words on it said again each time, also from Android 13, where its text set again the same is no change; under Details, and its Details going and coming held back too), `SpokenSpeedTest` (the change of the pill of a voice note goes out from around it), `SpokenChangesTest` (the pane title and the focus as they go out), `VoiceFocusTest` (the hand-over on Android 11 to 14: TalkBack's focus and a keyboard's go straight to the control in the place of the one that held them, and none moves when it stood elsewhere; both players by their sources), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). On an emulator with Android 11, the test's own UiAutomation as the screen reader: `SpokenLineDeviceTest` (each kind of line of `AirUi.sayOnLine` shows the same words twice, with animations on and off: what reaches the service and the line's node then), `PinKeyboardDeviceTest` (a wrong PIN twice said once each time by its note, the same words; a wait of the PIN said by its note), `VoiceFocusDeviceTest` (the players of a sent and a received voice note as a chat's row has them: a tap, Enter and the note's end on Listen, Pause and the speed, with the focus there or elsewhere; the wave's name and place before and after a step). Not with TalkBack itself. |
+| Android | Section 5, since 22.12.2026; the lines of `AirUi.sayOnLine` and the notes under a field and the hand-over of a voice note's Listen and Pause since 23.12.2026. `SpokenOnce` (a line said once; the state line of a call, `CallStateSpeech`, docs/CALL-SPEECH.md, says "Connected" through it), the pane titles of `PinActivity.moveTo` and `showKey` and of `AirNewContactActivity.showSent` and `watchFriend`, the focus of `AirCallStageController.swap` and of `AirFocusKeep.handOver`; the pane and the focus of the bar of a voice note that records since 23.12.2026 (`ChatVoiceRecordingUiHelper`, `AirFocusKeep.pass`). Tests: `SpokenOnceTest` (a line in a window, on Android 11 to 14: what goes out and when, with the words and with a live region; the same words again; the other changes held back; nothing out of a line not in sight; nothing of a line's way into sight; a live region of its own kept as it is, the same words on it said again each time, also from Android 13, where its text set again the same is no change; under Details, and its Details going and coming held back too), `SpokenSpeedTest` (the change of the pill of a voice note goes out from around it), `SpokenChangesTest` (the pane title and the focus as they go out), `VoiceFocusTest` (the hand-over on Android 11 to 14: TalkBack's focus and a keyboard's go straight to the control in the place of the one that held them, and none moves when it stood elsewhere; both players by their sources), `VoiceRecordingBarSpeechTest` (the bar of a voice note that records, on Android 8.1 and 11 to 14: the row out of the reading and back with its own value; the pane's words, at the lock and again at the next show; the microphone's focus to Send and back, a focus elsewhere left; Lock's to Pause; Cancel and Lock as buttons; the microphone held keeps its touch), `VoiceRecordingBarWiringTest` (each end of a recording through the bar's end, in both chats; its words in the 37 languages), `SpokenWiringTest` (each place of section 5 by its source), `SpokenAnnounceTest` (section 6). On an emulator with Android 11, the test's own UiAutomation as the screen reader: `SpokenLineDeviceTest` (each kind of line of `AirUi.sayOnLine` shows the same words twice, with animations on and off: what reaches the service and the line's node then), `PinKeyboardDeviceTest` (a wrong PIN twice said once each time by its note, the same words; a wait of the PIN said by its note), `VoiceFocusDeviceTest` (the players of a sent and a received voice note as a chat's row has them: a tap, Enter and the note's end on Listen, Pause and the speed, with the focus there or elsewhere; the wave's name and place before and after a step), `VoiceRecordingDeviceTest` (the bar of a voice note that records, from the chats' own layouts over a row of the field, shown, locked and hidden as the chats do it, with nothing recorded: TalkBack's focus and a keyboard's from the microphone to Send and back, a focus elsewhere left, Lock's to Pause; the row under the bar out of what the service reads; the pane's words as the bar comes, at the lock and at the next show; Cancel and Lock as buttons). Not with TalkBack itself. |
 | iOS | Not checked against this document yet: VoiceOver's announcement is no deprecated way there. |
 | Desktop | Not checked against this document yet. |

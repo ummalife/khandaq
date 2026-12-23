@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">ټاکل شوی فایل سم Tox پروفایل (tox فایل) نه ښکاري.</string>
     <string name="settings_import_tox_profile_encrypted_file">دا tox پروفایل په پاسورډ خوندي دی. Khandaq یوازې ناکوډ شوي صادر شوي پروفایلونه واردولی شي: پروفایل له پاسورډ پرته صادر کړئ او بیا هڅه وکړئ.</string>
     <string name="voice_recording_locked">ثبت قلف شو: د لېږلو لپاره تڼۍ کېکاږئ</string>
+    <string name="voice_recording_title">غږیز پیغام ثبتېږي</string>
     <string name="settings_import_tox_profile_failed">د پروفایل ټاکل شوی فایل وارد نشو.</string>
     <string name="layout___first_launch_import_profile_hint">شته Khandaq/Tox پروفایل له tox فایل څخه بېرته راوړئ. یوازې ستاسو Tox ID او اړیکې واردېږي؛ د چټونو تاریخچه نه شاملېږي.</string>
     <string-array name="pref_dark_mode_titles">

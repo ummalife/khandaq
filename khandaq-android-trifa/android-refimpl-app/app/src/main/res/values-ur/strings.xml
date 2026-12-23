@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">منتخب کردہ فائل درست Tox پروفائل (tox فائل) نہیں لگتی۔</string>
     <string name="settings_import_tox_profile_encrypted_file">یہ tox پروفائل فائل پاس ورڈ سے محفوظ ہے۔ Khandaq صرف غیر انکرپٹڈ پروفائل ایکسپورٹس امپورٹ کر سکتا ہے: پروفائل پاس ورڈ کے بغیر ایکسپورٹ کر کے دوبارہ کوشش کریں۔</string>
     <string name="voice_recording_locked">ریکارڈنگ لاک ہو گئی: بھیجنے کے لیے بٹن پر ٹیپ کریں</string>
+    <string name="voice_recording_title">صوتی پیغام ریکارڈ ہو رہا ہے</string>
     <string name="settings_import_tox_profile_failed">منتخب پروفائل فائل امپورٹ نہیں ہو سکی۔</string>
     <string name="layout___first_launch_import_profile_hint">کسی tox فائل سے موجودہ Khandaq/Tox پروفائل بحال کریں۔ صرف آپ کی Tox ID اور رابطے امپورٹ ہوتے ہیں؛ چیٹ کی ہسٹری شامل نہیں ہوتی۔</string>
     <string-array name="pref_dark_mode_titles">

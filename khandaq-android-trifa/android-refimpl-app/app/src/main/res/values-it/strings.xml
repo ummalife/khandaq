@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">Il file selezionato non sembra un profilo Tox (.tox) valido.</string>
     <string name="settings_import_tox_profile_encrypted_file">Questo profilo .tox è protetto da una password. Khandaq può importare solo profili esportati senza crittografia: esporta il profilo senza password e riprova.</string>
     <string name="voice_recording_locked">Registrazione bloccata: tocca il pulsante per inviare</string>
+    <string name="voice_recording_title">Registrazione del messaggio vocale</string>
     <string name="settings_import_tox_profile_failed">Impossibile importare il file del profilo selezionato.</string>
     <string name="layout___first_launch_import_profile_hint">Ripristina un profilo Khandaq/Tox esistente da un file .tox. Vengono importati solo il tuo ID Tox e i contatti; la cronologia delle chat non è inclusa.</string>
     <string-array name="pref_dark_mode_titles">

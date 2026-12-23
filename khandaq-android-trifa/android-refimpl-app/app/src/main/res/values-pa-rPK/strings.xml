@@ -152,6 +152,7 @@
     <string name="settings_import_tox_profile_invalid_file">چݨی ہوئی فائل ٹھیک Tox پروفائل (tox فائل) نہیں لگدی۔</string>
     <string name="settings_import_tox_profile_encrypted_file">ایہہ tox پروفائل پاس ورڈ نال محفوظ اے۔ Khandaq صرف بغیر انکرپشن والے پروفائل ایکسپورٹ امپورٹ کر سکدا اے: پروفائل پاس ورڈ بغیر ایکسپورٹ کرو تے فیر کوشش کرو۔</string>
     <string name="voice_recording_locked">ریکارڈنگ لاک ہو گئی: گھلݨ لئی بٹن دباؤ</string>
+    <string name="voice_recording_title">آواز سنیہا ریکارڈ ہو رہیا اے</string>
     <string name="settings_import_tox_profile_failed">چݨی ہوئی پروفائل فائل امپورٹ نہیں ہو سکی۔</string>
     <string name="layout___first_launch_import_profile_hint">tox فائل توں Khandaq/Tox دا پہلاں والا پروفائل بحال کرو۔ صرف تہاڈی Tox ID تے رابطے امپورٹ ہوندے نیں؛ چیٹ ہسٹری شامل نہیں۔</string>
     <string-array name="pref_dark_mode_titles">

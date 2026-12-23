@@ -688,7 +688,11 @@ exist only inside it.
   above for the main space: its wake shows by the main level, and answering means locking the second space and
   opening the main one.
 - The main space, when it is the live space: as today, with its level for the name. A call over the lock screen shows
-  the call screen and nothing of the chats behind it.
+  the call screen and nothing of the chats behind it. A call that rings while the app is away is no return to it.
+  Android since 23.12.2026: its screen comes without the PIN also past the interval, and the absence goes on under
+  it from the app's first leave, so the next screen of the app asks the PIN once the interval has passed since then
+  (`LockCallAwayTest`). Before, the call's screen took the absence: past the interval the PIN came over the call,
+  and the call's end started the absence again, so a call put the lock off by as long as it rang.
 - Desktop: a call that comes while the window is locked rings, and its system notification says who calls at the
   profile's level; until D4b the call itself shows only once the lock opens, so a call can end unanswered while the
   person types the PIN, where a phone answers it over its lock (the caller's app offers Wait and call, CALL-02). D4b
@@ -826,6 +830,15 @@ be made from inside the space; it replaces the old one.
 
 The `.kbk` backup of Android (PRF-02) keeps data, not access, and stays as it is; a backup per space is PRF-02's next
 step, not this task.
+
+Android since 23.12.2026: the steps after a check count the app's absence as the lock does. Back after the
+interval, a step after the check goes back to it, and what the check opened is overwritten: the new PIN after
+Forgot PIN goes back to the PIN with Forgot PIN? under it; in Settings, the new PIN of Change the PIN, of another
+format or of a second space goes back to the current PIN, as does a current PIN typed before the absence and
+answered after it. The recovery key's page goes and the key stays held: the PIN of its space, as it is now, is
+asked, and once it is right the same key shows again; on a page, Back leaves the key unseen, as Back on the key's
+page does. The page of the lock takes no absence of the app, so before, it went on at its step, and whoever held
+the phone after the interval chose the new PIN or saw the new key (`LockAwayStepsTest`, `LockAwayCountTest`).
 
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.

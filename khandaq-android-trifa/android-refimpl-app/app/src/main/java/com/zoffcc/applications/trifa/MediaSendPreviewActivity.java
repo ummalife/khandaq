@@ -80,8 +80,17 @@ public class MediaSendPreviewActivity extends KqActivity
     private EmojiEditText captionField;
     private EmojiPopup emojiPopup;
     private TextView counterView;
-    /** KHANDAQ (accessibility A, docs/SPOKEN.md): the counter's plate says a failed edit once, as it shows it. */
+    /**
+     * KHANDAQ (accessibility A, docs/SPOKEN.md): the counter's plate says a failed edit once, as it shows it, and the
+     * new place of the item on screen moved by Move earlier or Move later (sayMoved).
+     */
     private SpokenOnce counterSpoken;
+    /**
+     * Accessibility A-14 (WCAG 2.5.7): Move earlier and Move later at the sides of the strip, which move the item on
+     * screen one place, as a drag moves its thumbnail.
+     */
+    private ImageButton earlierButton;
+    private ImageButton laterButton;
     private ViewPager2 pager;
     private RecyclerView thumbs;
     private ThumbnailAdapter thumbAdapter;
@@ -157,6 +166,10 @@ public class MediaSendPreviewActivity extends KqActivity
         captionField.setFilters(new android.text.InputFilter[]{new KhandaqEmojiShown.FieldFilter()});
         counterView = findViewById(R.id.media_preview_counter);
         counterSpoken = new SpokenOnce(counterView);
+        earlierButton = findViewById(R.id.media_preview_earlier);
+        laterButton = findViewById(R.id.media_preview_later);
+        earlierButton.setOnClickListener(v -> moveShown(-1));
+        laterButton.setOnClickListener(v -> moveShown(1));
         pager = findViewById(R.id.media_preview_pager);
         thumbs = findViewById(R.id.media_preview_thumbs);
 
@@ -720,6 +733,70 @@ public class MediaSendPreviewActivity extends KqActivity
         return (position >= 0) && (position < count) && (position + step >= 0) && (position + step < count);
     }
 
+    /**
+     * Accessibility A-14 (WCAG 2.5.7, 2.1.1): the item on screen moved one place by Move earlier or Move later at the
+     * sides of the strip, by the code a drag moves it with (moveItem): for a finger that does not drag, a switch and a
+     * keyboard. It stays on screen; "n / N", the strip's ring and the buttons follow it (updateCounter), the strip
+     * shows its thumbnail, and every thumbnail says its new place. The focus on the button, TalkBack's or a
+     * keyboard's, stays there (showMoves); with TalkBack on, the counter says the new place once (sayMoved).
+     */
+    private void moveShown(final int step)
+    {
+        final int from = pager.getCurrentItem();
+        final int to = from + step;
+        if (!movable(from, step, uris.size()) || !moveItem(from, to))
+        {
+            return;
+        }
+        placesChanged();
+        pager.setCurrentItem(to, false);
+        thumbs.scrollToPosition(to);
+        sayMoved(this, counterSpoken, to, uris.size());
+    }
+
+    /**
+     * Accessibility A-14 (WCAG 2.5.7): Move earlier and Move later for the item at {@code position} of the
+     * {@code count} that go. None for one item; each off at its end, in its place, and dimmed as the system draws a
+     * disabled button, which tells the end, as the viewer's Previous and Next do. A keyboard's focus on the one that
+     * goes off goes to the other one first: a control that goes off loses a keyboard's focus, which the system gives
+     * to the first control of the screen. TalkBack's focus stays on it, and TalkBack says it is off.
+     */
+    static void showMoves(final View earlier, final View later, final int position, final int count)
+    {
+        final boolean earlierOn = movable(position, -1, count);
+        final boolean laterOn = movable(position, 1, count);
+        if (earlier.isFocused() && !earlierOn && laterOn)
+        {
+            later.requestFocus();
+        }
+        else if (later.isFocused() && !laterOn && earlierOn)
+        {
+            earlier.requestFocus();
+        }
+        showMove(earlier, count > 1, earlierOn);
+        showMove(later, count > 1, laterOn);
+    }
+
+    private static void showMove(final View button, final boolean shown, final boolean on)
+    {
+        button.setVisibility(shown ? View.VISIBLE : View.GONE);
+        button.setEnabled(on);
+        button.setAlpha(on ? 1f : AirChatPanel.DISABLED_ALPHA);
+    }
+
+    /**
+     * Accessibility A-14 (WCAG 2.5.7): with TalkBack on, the counter says the new place of the item on screen once,
+     * "3 of 5", in the words a thumbnail of the strip says its place with; it shows "3 / 5". Nothing for a finger or
+     * a switch: the counter and the strip show it (docs/SPOKEN.md section 5).
+     */
+    static void sayMoved(final Context context, final SpokenOnce counter, final int position, final int count)
+    {
+        if (AirStepKit.exploringByTouch(context))
+        {
+            counter.say(context.getString(R.string.album_strip_place, position + 1, count));
+        }
+    }
+
     /** TalkBack's focus taken off {@code thumb} and given again: a screen reader says its words as they are now. */
     private static void sayAgain(final View thumb)
     {
@@ -980,6 +1057,8 @@ public class MediaSendPreviewActivity extends KqActivity
     private void updateCounter(final int position)
     {
         counterView.setText(getString(R.string.media_send_counter_format, position + 1, uris.size()));
+        // Accessibility A-14 (WCAG 2.5.7): the buttons at the sides of the strip follow the item on screen too.
+        showMoves(earlierButton, laterButton, position, uris.size());
     }
 
     private interface ThumbClickListener

@@ -79,7 +79,8 @@ public class MediaSendPreviewLookTest
     public void the_bottom_is_the_media_shade_with_the_caption_pill_and_the_round_send() throws Exception
     {
         final Document screen = xml(RES + "layout/activity_media_send_preview.xml");
-        final Element bottom = (Element) byId(screen, "media_preview_thumbs").getParentNode();
+        // The strip stands in its row, Move earlier and Move later at its sides (accessibility A-14, WCAG 2.5.7).
+        final Element bottom = (Element) byId(screen, "media_preview_thumbs").getParentNode().getParentNode();
         assertEquals("?attr/kqMediaShade", bottom.getAttribute("android:background"));
 
         final Element caption = byId(screen, "media_preview_caption");

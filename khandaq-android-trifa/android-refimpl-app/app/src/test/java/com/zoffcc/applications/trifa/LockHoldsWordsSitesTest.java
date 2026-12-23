@@ -84,9 +84,11 @@ public class LockHoldsWordsSitesTest
                                 + "a sheet reaches them through ToastGate.later; the others: " + NEXT},
             {"CallStateSpeech.java", "1", CALL},
             {"MediaAlbumViewer.java", "1", FOCUS + ": the new place of a page the person turned (accessibility A-12)"},
-            {"MediaSendPreviewActivity.java", "2", "an edit of the person's that failed, as its editor gives the page "
-                                                   + "back; a caption too long for an album, as a key is typed on the "
-                                                   + "page in front (accessibility A-13)"},
+            {"MediaSendPreviewActivity.java", "2", "the counter: an edit of the person's that failed, as its editor "
+                                                   + "gives the page back, and the new place of the item on screen, as "
+                                                   + "Move earlier or Move later is pressed on the page in front "
+                                                   + "(accessibility A-14); a caption too long for an album, as a key "
+                                                   + "is typed on the page in front (accessibility A-13)"},
     };
 
     /** The snackbars made past AirToast.show, which waits for the lock (AirToast.make): by file, how many, and why. */

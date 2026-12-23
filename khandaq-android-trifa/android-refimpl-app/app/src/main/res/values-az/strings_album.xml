@@ -20,7 +20,9 @@
     <string name="album_save_all">Hamısını yadda saxla</string>
     <string name="album_copy_caption">Başlığı kopyala</string>
     <string name="album_remove_item">Çıxar</string>
-    <string name="album_move_item">Sıranı dəyişmək üçün sürüşdürün</string>
+    <string name="album_strip_place">%1$d, cəmi %2$d</string>
+    <string name="album_move_earlier">Əvvələ köçür</string>
+    <string name="album_move_later">Sonraya köçür</string>
     <string name="album_saved">Yadda saxlanıldı</string>
     <string name="album_chosen">Seçildi: %1$d / %2$d</string>
     <string name="album_grid_place">%1$d, cəmi %2$d</string>

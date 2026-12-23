@@ -20,7 +20,9 @@
     <string name="album_save_all">ذخیرهٔ همه</string>
     <string name="album_copy_caption">کپی توضیح</string>
     <string name="album_remove_item">حذف</string>
-    <string name="album_move_item">برای تغییر ترتیب بکشید</string>
+    <string name="album_strip_place">%1$d از %2$d</string>
+    <string name="album_move_earlier">انتقال به قبل</string>
+    <string name="album_move_later">انتقال به بعد</string>
     <string name="album_saved">ذخیره شد</string>
     <string name="album_chosen">انتخاب‌شده: %1$d از %2$d</string>
     <string name="album_grid_place">%1$d از %2$d</string>

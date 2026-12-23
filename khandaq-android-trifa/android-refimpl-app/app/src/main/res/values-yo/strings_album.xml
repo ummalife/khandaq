@@ -18,7 +18,9 @@
     <string name="album_save_all">Fi gbogbo rẹ̀ pamọ́</string>
     <string name="album_copy_caption">Ṣe ẹ̀dà àkọlé</string>
     <string name="album_remove_item">Yọ kúrò</string>
-    <string name="album_move_item">Ẹ fà á láti yí ìtòlẹ́sẹẹsẹ padà</string>
+    <string name="album_strip_place">%1$d nínú %2$d</string>
+    <string name="album_move_earlier">Gbé e síwájú</string>
+    <string name="album_move_later">Gbé e sẹ́yìn</string>
     <string name="album_saved">A ti fi pamọ́</string>
     <string name="album_chosen">A ti yàn: %1$d nínú %2$d</string>
     <string name="album_grid_place">%1$d nínú %2$d</string>

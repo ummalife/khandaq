@@ -18,7 +18,9 @@
     <string name="album_save_all">Simpan semua</string>
     <string name="album_copy_caption">Salin kapsyen</string>
     <string name="album_remove_item">Alih keluar</string>
-    <string name="album_move_item">Seret untuk menukar susunan</string>
+    <string name="album_strip_place">%1$d daripada %2$d</string>
+    <string name="album_move_earlier">Alih ke depan</string>
+    <string name="album_move_later">Alih ke belakang</string>
     <string name="album_saved">Disimpan</string>
     <string name="album_chosen">Dipilih: %1$d daripada %2$d</string>
     <string name="album_grid_place">%1$d daripada %2$d</string>

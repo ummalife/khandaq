@@ -119,6 +119,12 @@ its tag pairs, still goes without waiting.
 - The preview shows them in the order they were picked: the pager, and the strip of thumbnails under
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
+- **A screen reader on the strip** (Android, accessibility A-14, 23.12.2026): each thumbnail says its
+  kind, a video's length once read, and its place in the order they go in, "Photo, 2 of 5"; the one on
+  screen is selected. Its actions Move earlier and Move later move it one place, as a drag does, none
+  past an end; the thumbnail moved keeps the screen reader's focus and says its new place. The places
+  follow items removed and added. Buttons for a finger that does not drag (WCAG 2.5.7) are not there
+  yet.
 - **One caption** for the whole album, in the field under the preview, at most 1334 bytes of UTF-8
   (§6); past it the field says "The caption is too long: shorten it" and Send stays off. A screen
   reader hears those words once as they come, from the line that shows them, and the field reads them
@@ -223,6 +229,8 @@ through the translation memory (docs/APP-LANGUAGES.md section 6); iOS not looked
 | a cell's place in the attach sheet's row, after its kind ("Photo, 3 of 60") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
 | the action on a cell while nothing is chosen; a double tap on one not chosen once a choice has started | Select | Выбрать | تحديد | 选择 |
 | a double tap on a chosen cell | Deselect | Снять выбор | إلغاء التحديد | 取消选择 |
+| a thumbnail's place in the preview's strip, after its kind ("Photo, 2 of 5") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
+| the actions of a thumbnail of the strip | Move earlier / Move later | Переместить раньше / Переместить позже | نقل إلى موضع سابق / نقل إلى موضع لاحق | 前移 / 后移 |
 
 ## 2. The wire
 

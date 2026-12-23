@@ -20,7 +20,9 @@
     <string name="album_save_all">Баарын сактоо</string>
     <string name="album_copy_caption">Коштомо жазууну көчүрүү</string>
     <string name="album_remove_item">Алып салуу</string>
-    <string name="album_move_item">Тартибин өзгөртүү үчүн сүйрөңүз</string>
+    <string name="album_strip_place">%2$d ичинен %1$d</string>
+    <string name="album_move_earlier">Мурунку орунга жылдыруу</string>
+    <string name="album_move_later">Кийинки орунга жылдыруу</string>
     <string name="album_saved">Сакталды</string>
     <string name="album_chosen">Тандалды: %2$d ичинен %1$d</string>
     <string name="album_grid_place">%2$d ичинен %1$d</string>

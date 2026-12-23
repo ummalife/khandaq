@@ -30,8 +30,15 @@
     <string name="album_copy_caption">复制说明</string>
     <!-- The preview: the control on a photo or video that takes it out of what goes -->
     <string name="album_remove_item">移除</string>
-    <!-- The preview: what a thumbnail of the strip says to a screen reader -->
-    <string name="album_move_item">拖动以调整顺序</string>
+    <!-- The preview's strip of thumbnails, said by a screen reader after the kind of a thumbnail (accessibility A-14):
+         %1$d its place in the order the photos and videos go in, %2$d how many go, as "Photo, 2 of 5" -->
+    <string name="album_strip_place">第 %1$d 个，共 %2$d 个</string>
+    <!-- The preview's strip of thumbnails, for a screen reader (accessibility A-14): the action that moves a photo or
+         video one place earlier in the order they go in -->
+    <string name="album_move_earlier">前移</string>
+    <!-- The preview's strip of thumbnails, for a screen reader (accessibility A-14): the action that moves a photo or
+         video one place later in the order they go in -->
+    <string name="album_move_later">后移</string>
     <!-- After Save all: the items are in the gallery -->
     <string name="album_saved">已保存</string>
     <!-- The attach sheet and the preview, over what is chosen: %1$d how many photos and videos are chosen, %2$d the most an album takes (task 14) -->

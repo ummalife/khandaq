@@ -20,7 +20,9 @@
     <string name="album_save_all">সব সেভ করুন</string>
     <string name="album_copy_caption">ক্যাপশন কপি করুন</string>
     <string name="album_remove_item">সরান</string>
-    <string name="album_move_item">ক্রম বদলাতে টেনে আনুন</string>
+    <string name="album_strip_place">%2$d-এর মধ্যে %1$d</string>
+    <string name="album_move_earlier">আগে সরান</string>
+    <string name="album_move_later">পরে সরান</string>
     <string name="album_saved">সেভ হয়েছে</string>
     <string name="album_chosen">বেছে নেওয়া হয়েছে: %2$dটির মধ্যে %1$dটি</string>
     <string name="album_grid_place">%2$d-এর মধ্যে %1$d</string>

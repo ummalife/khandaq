@@ -20,7 +20,9 @@
     <string name="album_save_all">Hemûyan tomar bikin</string>
     <string name="album_copy_caption">Binnivîsê kopî bikin</string>
     <string name="album_remove_item">Rakin</string>
-    <string name="album_move_item">Ji bo guhertina rêzê bikişînin</string>
+    <string name="album_strip_place">%1$d ji %2$d</string>
+    <string name="album_move_earlier">Bibe cihê berê</string>
+    <string name="album_move_later">Bibe cihê paşê</string>
     <string name="album_saved">Hate tomarkirin</string>
     <string name="album_chosen">Hilbijartî: %1$d ji %2$d</string>
     <string name="album_grid_place">%1$d ji %2$d</string>

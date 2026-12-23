@@ -24,7 +24,9 @@
     <string name="album_save_all">Зберегти все</string>
     <string name="album_copy_caption">Копіювати підпис</string>
     <string name="album_remove_item">Прибрати</string>
-    <string name="album_move_item">Перетягніть, щоб змінити порядок</string>
+    <string name="album_strip_place">%1$d з %2$d</string>
+    <string name="album_move_earlier">Перемістити раніше</string>
+    <string name="album_move_later">Перемістити пізніше</string>
     <string name="album_saved">Збережено</string>
     <string name="album_chosen">Вибрано: %1$d з %2$d</string>
     <string name="album_grid_place">%1$d з %2$d</string>

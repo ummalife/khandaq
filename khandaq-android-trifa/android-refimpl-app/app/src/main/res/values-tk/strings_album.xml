@@ -20,7 +20,9 @@
     <string name="album_save_all">Hemmesini ýatda sakla</string>
     <string name="album_copy_caption">Düşündirişi göçür</string>
     <string name="album_remove_item">Aýyr</string>
-    <string name="album_move_item">Tertibini üýtgetmek üçin süýşüriň</string>
+    <string name="album_strip_place">%1$d, jemi %2$d</string>
+    <string name="album_move_earlier">Öňki orna süýşür</string>
+    <string name="album_move_later">Indiki orna süýşür</string>
     <string name="album_saved">Ýatda saklandy</string>
     <string name="album_chosen">Saýlanan: %1$d / %2$d</string>
     <string name="album_grid_place">%1$d, jemi %2$d</string>

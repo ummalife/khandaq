@@ -20,7 +20,9 @@
     <string name="album_save_all">Ruaj të gjitha</string>
     <string name="album_copy_caption">Kopjo përshkrimin</string>
     <string name="album_remove_item">Hiq</string>
-    <string name="album_move_item">Tërhiqeni për të ndryshuar radhën</string>
+    <string name="album_strip_place">%1$d nga %2$d</string>
+    <string name="album_move_earlier">Zhvendose më përpara</string>
+    <string name="album_move_later">Zhvendose më pas</string>
     <string name="album_saved">U ruajt</string>
     <string name="album_chosen">Zgjedhur: %1$d nga %2$d</string>
     <string name="album_grid_place">%1$d nga %2$d</string>

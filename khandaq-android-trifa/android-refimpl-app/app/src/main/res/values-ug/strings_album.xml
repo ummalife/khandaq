@@ -20,7 +20,9 @@
     <string name="album_save_all">ھەممىنى ساقلاش</string>
     <string name="album_copy_caption">ئىزاھاتنى كۆچۈرۈش</string>
     <string name="album_remove_item">چىقىرىۋېتىش</string>
-    <string name="album_move_item">تەرتىپنى ئۆزگەرتىش ئۈچۈن سۆرەڭ</string>
+    <string name="album_strip_place">%1$d، جەمئىي %2$d</string>
+    <string name="album_move_earlier">ئالدىنقى ئورۇنغا يۆتكە</string>
+    <string name="album_move_later">كېيىنكى ئورۇنغا يۆتكە</string>
     <string name="album_saved">ساقلاندى</string>
     <string name="album_chosen">تاللاندى: %1$d / %2$d</string>
     <string name="album_grid_place">%1$d، جەمئىي %2$d</string>

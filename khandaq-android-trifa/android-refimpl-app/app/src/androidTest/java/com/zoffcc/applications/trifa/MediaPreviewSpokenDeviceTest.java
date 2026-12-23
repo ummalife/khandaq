@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.UiAutomation;
 import android.content.Context;
@@ -13,15 +15,18 @@ import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
 
 import org.junit.After;
 import org.junit.Before;
@@ -34,6 +39,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -43,15 +49,19 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (accessibility A-13): on a device, the preview of what goes (MediaSendPreviewActivity), opened on three
- * photos the test writes into the app's cache, Group on as it opens. A caption too long for an album: the words under
- * the field are said once as they come, by the line that shows them (one change of its description that an
+ * KHANDAQ (accessibility A-13 and A-14): on a device, the preview of what goes (MediaSendPreviewActivity), opened on
+ * three photos the test writes into the app's cache, Group on as it opens. A caption too long for an album: the words
+ * under the field are said once as they come, by the line that shows them (one change of its description that an
  * accessibility service gets), not again at another key while they stay, and again when they come back; the field
- * reads them as its error while the caption does not fit, and Send stays off. Nothing is sent, and no profile is
- * made: UDP and the local network are off before the app's first start.
+ * reads them as its error while the caption does not fit, and Send stays off. The strip: each thumbnail says its kind
+ * and its place, the one on screen is selected, Move earlier and Move later are its actions but past an end, and one
+ * moved keeps its view and TalkBack's focus, which it takes again to say its new place; Send gives the new order; once
+ * one is removed, those left say their new places. No profile is made: UDP and the local network are off before the
+ * app's first start.
  */
 @RunWith(AndroidJUnit4.class)
 public class MediaPreviewSpokenDeviceTest
@@ -70,6 +80,8 @@ public class MediaPreviewSpokenDeviceTest
     private MediaSendPreviewActivity screen;
     /** What an accessibility service got of the line under the field: the words of each change of it, in order. */
     private final List<String> lineChanges = new ArrayList<>();
+    /** The words of each element TalkBack's focus came to, in order. */
+    private final List<String> focusWords = new ArrayList<>();
 
     @BeforeClass
     public static void threePhotos() throws IOException
@@ -116,6 +128,7 @@ public class MediaPreviewSpokenDeviceTest
     @After
     public void thePreviewClosed()
     {
+        spoken(false);
         ui.setOnAccessibilityEventListener(null);
         if (scenario != null)
         {
@@ -160,14 +173,196 @@ public class MediaPreviewSpokenDeviceTest
         assertEquals(words, errorOf(field));
     }
 
+    @Test
+    public void each_thumbnail_says_its_place_and_moves_one_place_by_its_actions()
+    {
+        final RecyclerView strip = onMain(() -> screen.findViewById(R.id.media_preview_thumbs));
+        assertTrue("the three thumbnails laid out", waitFor(() -> onMain(() -> thumb(strip, 2) != null), 10_000L));
+        final String photo = screen.getString(R.string.media_label_photo);
+        final String parts = SpokenJoin.of(screen).parts;
+        final String earlier = screen.getString(R.string.album_move_earlier);
+        final String later = screen.getString(R.string.album_move_later);
+        for (int i = 0; i < 3; i++)
+        {
+            final int at = i;
+            final View each = onMain(() -> thumb(strip, at));
+            assertEquals(photo + parts + screen.getString(R.string.album_strip_place, i + 1, 3), words(each));
+            assertEquals("the one on screen is selected", i == 0, selected(each));
+            assertEquals("thumbnail " + i + ": Move earlier but at the start", i > 0, actionId(each, earlier) != 0);
+            assertEquals("thumbnail " + i + ": Move later but at the end", i < 2, actionId(each, later) != 0);
+        }
+
+        // TalkBack's focus on the first thumbnail, the one on screen; Move later.
+        spoken(true);
+        final View first = onMain(() -> thumb(strip, 0));
+        assertTrue(onMain(() -> first.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS,
+                                                                  null)));
+        assertTrue("TalkBack's focus on the first thumbnail", waitFor(() -> focused(first), 3_000L));
+        final String moved = photo + parts + screen.getString(R.string.album_strip_place, 2, 3);
+        synchronized (focusWords)
+        {
+            focusWords.clear();
+        }
+        final int moveLater = actionId(first, later);
+        assertTrue(onMain(() -> first.performAccessibilityAction(moveLater, null)));
+        assertTrue("the strip at rest", waitFor(() -> onMain(() -> !strip.isAnimating()
+                                                                    && !strip.hasPendingAdapterUpdates()), 5_000L));
+        instr.waitForIdleSync();
+        assertSame("the thumbnail moved keeps its view", first, onMain(() -> thumb(strip, 1)));
+        assertEquals(moved, words(first));
+        assertTrue("still the one on screen", selected(first));
+        assertTrue("in the middle, both moves", (actionId(first, earlier) != 0) && (actionId(first, later) != 0));
+        assertTrue("TalkBack's focus stays on it", waitFor(() -> focused(first), 3_000L));
+        assertTrue("it says its new place", waitFor(() -> {
+            synchronized (focusWords)
+            {
+                return focusWords.contains(moved);
+            }
+        }, 3_000L));
+        assertEquals("the item on screen stays on screen", 1,
+                     (int) onMain(() -> ((ViewPager2) screen.findViewById(R.id.media_preview_pager)).getCurrentItem()));
+
+        // Send: the items go in the order the strip shows.
+        instr.runOnMainSync(() -> screen.findViewById(R.id.media_preview_send).performClick());
+        final Instrumentation.ActivityResult result = scenario.getResult();
+        assertEquals(Activity.RESULT_OK, result.getResultCode());
+        assertEquals(Arrays.asList(PHOTOS.get(1), PHOTOS.get(0), PHOTOS.get(2)), result.getResultData()
+                .getParcelableArrayListExtra(MediaSendPreviewHelper.EXTRA_URI_LIST));
+    }
+
+    @Test
+    public void the_thumbnails_left_say_their_new_places_once_one_is_removed()
+    {
+        final RecyclerView strip = onMain(() -> screen.findViewById(R.id.media_preview_thumbs));
+        assertTrue("the three thumbnails laid out", waitFor(() -> onMain(() -> thumb(strip, 2) != null), 10_000L));
+        final String photo = screen.getString(R.string.media_label_photo);
+        final String parts = SpokenJoin.of(screen).parts;
+        final String earlier = screen.getString(R.string.album_move_earlier);
+        final String later = screen.getString(R.string.album_move_later);
+        final View second = onMain(() -> thumb(strip, 1));
+
+        // The photo on screen, the first, removed: the two left say their places of two, each in the view it had.
+        instr.runOnMainSync(() -> screen.findViewById(R.id.media_preview_remove).performClick());
+        assertTrue("the strip at rest", waitFor(() -> onMain(() -> !strip.isAnimating()
+                                                                    && !strip.hasPendingAdapterUpdates()), 5_000L));
+        instr.waitForIdleSync();
+        assertSame("the thumbnail left keeps its view", second, onMain(() -> thumb(strip, 0)));
+        for (int i = 0; i < 2; i++)
+        {
+            final int at = i;
+            final View each = onMain(() -> thumb(strip, at));
+            assertEquals(photo + parts + screen.getString(R.string.album_strip_place, i + 1, 2), words(each));
+            assertEquals("thumbnail " + i + ": Move earlier but at the start", i > 0, actionId(each, earlier) != 0);
+            assertEquals("thumbnail " + i + ": Move later but at the end", i < 1, actionId(each, later) != 0);
+        }
+        assertTrue("the one on screen is selected", selected(second));
+    }
+
     // ------------------------------------------------------------------------------------------------ helpers
 
-    /** Every change of the line under the field that an accessibility service gets, by the words it tells. */
+    /** The view of the thumbnail at {@code at}, null while it has none (main thread). */
+    @Nullable
+    private static View thumb(final RecyclerView strip, final int at)
+    {
+        final RecyclerView.ViewHolder holder = strip.findViewHolderForAdapterPosition(at);
+        return (holder == null) ? null : holder.itemView;
+    }
+
+    private static String words(final View view)
+    {
+        return onMain(() -> String.valueOf(view.getContentDescription()));
+    }
+
+    private static boolean selected(final View view)
+    {
+        return onMain(() -> {
+            final AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+            try
+            {
+                return info.isSelected();
+            }
+            finally
+            {
+                info.recycle();
+            }
+        });
+    }
+
+    /** Whether TalkBack's focus stands on {@code view}, as an accessibility service reads it. */
+    private static boolean focused(final View view)
+    {
+        return onMain(() -> {
+            final AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+            try
+            {
+                return info.isAccessibilityFocused();
+            }
+            finally
+            {
+                info.recycle();
+            }
+        });
+    }
+
+    /** The id of the action of {@code view} named {@code label}, 0 for none (main thread or not). */
+    private static int actionId(final View view, final String label)
+    {
+        return onMain(() -> {
+            final AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
+            try
+            {
+                for (final AccessibilityNodeInfo.AccessibilityAction action : info.getActionList())
+                {
+                    if ((action.getLabel() != null) && label.contentEquals(action.getLabel()))
+                    {
+                        return action.getId();
+                    }
+                }
+                return 0;
+            }
+            finally
+            {
+                info.recycle();
+            }
+        });
+    }
+
+    /** TalkBack's touch exploration for the app, asked by the test's UiAutomation, or given back. */
+    private static void spoken(final boolean on)
+    {
+        final AccessibilityServiceInfo info = ui.getServiceInfo();
+        if (on)
+        {
+            info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        }
+        else
+        {
+            info.flags &= ~AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        }
+        ui.setServiceInfo(info);
+        final AccessibilityManager manager = (AccessibilityManager) app.getSystemService(Context.ACCESSIBILITY_SERVICE);
+        assertTrue("touch exploration " + (on ? "on" : "off") + " for the app",
+                   waitFor(() -> onMain(() -> manager.isEnabled() && manager.isTouchExplorationEnabled() == on),
+                           5_000L));
+    }
+
+    /**
+     * Every change of the line under the field that an accessibility service gets, by the words it tells, and the words
+     * of each element TalkBack's focus comes to.
+     */
     private void listen()
     {
         final String lineClass = TextView.class.getName();
         ui.setOnAccessibilityEventListener(event -> {
             // The event's own fields only: a node read here would wait on the app's main thread (SpokenLineDeviceTest).
+            if ((event.getEventType() == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED)
+                && (event.getContentDescription() != null))
+            {
+                synchronized (focusWords)
+                {
+                    focusWords.add(event.getContentDescription().toString());
+                }
+            }
             if ((event.getEventType() == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED)
                 && ((event.getContentChangeTypes() & AccessibilityEvent.CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION) != 0)
                 && lineClass.contentEquals(String.valueOf(event.getClassName()))

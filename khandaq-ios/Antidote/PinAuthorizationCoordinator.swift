@@ -104,6 +104,10 @@ class PinAuthorizationCoordinator: NSObject {
         return nil
     }
 
+    /// KHANDAQ (DESIGN-spaces.md 7.1): the moment of the lock a session left up as it went at a restart of the network
+    /// (goWithSession), owed to the next session, which starts without asking; nil when none is owed. A test clears it.
+    static var owedLock: PinLockMoment?
+
     fileprivate enum State {
         case unlocked
         case locked(lockTime: PinLockMoment)
@@ -346,6 +350,11 @@ class PinAuthorizationCoordinator: NSObject {
 
 extension PinAuthorizationCoordinator: CoordinatorProtocol {
     func startWithOptions(_ options: CoordinatorOptions?) {
+        // KHANDAQ (DESIGN-spaces.md 7.1): the lock the session before this one left up as it went comes up again, once.
+        if let owed = PinAuthorizationCoordinator.owedLock {
+            PinAuthorizationCoordinator.owedLock = nil
+            lockIfNeeded(owed)
+        }
         // Cold start: applicationDidBecomeActive often fires before this coordinator exists.
         presentLockChallengeIfApplicationActive()
     }
@@ -934,6 +943,28 @@ extension PinAuthorizationCoordinator {
         window.rootViewController = nil
     }
 
+    /**
+     KHANDAQ (DESIGN-spaces.md 7.1): a restart of the network tears the session this lock belongs to down while the app
+     goes on, and starts the next one without asking. The lock's window is hidden with the session, as leave() hides it,
+     so what it covered is counted again: nothing else would hide it. A lock that was up is owed to the next session,
+     which puts it up again as it was (startWithOptions): it asks for the PIN if its interval passed. A lock left before
+     (leave, a switch of spaces) owes nothing.
+     */
+    func goWithSession() {
+        if !window.isHidden {
+            switch state {
+                case .unlocked:
+                    break
+                case .locked(let lockTime):
+                    PinAuthorizationCoordinator.owedLock = lockTime
+                case .validatingPin:
+                    // A lock validates only while it asks for its PIN: its interval had passed.
+                    PinAuthorizationCoordinator.owedLock = .longAgo
+            }
+        }
+        leave()
+    }
+
     /// Whether the profile's auto-lock interval passed since lockTime, by the clocks of `clock` (the tests ask it too).
     func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
         return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,
@@ -942,21 +973,13 @@ extension PinAuthorizationCoordinator {
 }
 
 /// KHANDAQ (DESIGN-spaces.md 7.1): the window of a lock, which tells the app each time it shows or hides, on every way
-/// (the cover, the PIN, a switch of spaces, an erase).
+/// (the cover, the PIN, a switch of spaces, an erase, a restart of the network).
 private final class LockWindow: UIWindow {
     override var isHidden: Bool {
         didSet {
             if isHidden != oldValue {
                 PinAuthorizationCoordinator.lockWindowShownOrHidden()
             }
-        }
-    }
-
-    /// A lock's window can go while it is up, with the session it belonged to (a restart of the network tears it down
-    /// without the lock leaving): what it covered is counted again once it is gone.
-    deinit {
-        DispatchQueue.main.async {
-            PinAuthorizationCoordinator.lockWindowShownOrHidden()
         }
     }
 }

@@ -454,7 +454,10 @@ never said, and a screen reader reaches nothing of the app under it. A toast sti
 goes says its words then, once. iOS since 23.12.2026: what the app shows by itself goes to the app's own window, never
 to the key window, and asks whether a lock is up, never which window is key; a toast tells VoiceOver nothing while a
 lock is up; the app's window and the in-app band's are hidden from VoiceOver while a lock is up, and the lock's window
-is modal (`LockQuietTests`). As a field of the lock takes the keyboard, its password's or a recovery key's under Forgot
+is modal (`LockQuietTests`). A restart of the network, which tears the session down and starts the next one without
+asking, takes the lock's window with the session, and a lock that was up comes up again in the next session as it was
+(`LockQuietTests`; before, the restart left a lock that was up to itself, and the next session started open). As a field
+of the lock takes the keyboard, its password's or a recovery key's under Forgot
 PIN, the lock's window does not become the key window, nor after Cancel: `LockQuietTests` in the iPhone 17 Pro Max
 simulator (iOS 26.5). The other words iOS says while a lock can be up, none with a name (the network's band, the
 messages in transit gone, a send that failed, the next voice or video message, a video downloaded), still reach

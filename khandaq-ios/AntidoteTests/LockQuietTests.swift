@@ -11,10 +11,12 @@ import XCTest
  that comes by itself shows in the app's own window, never in a lock's, even when the lock's window is the key window;
  a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows;
  the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
- modal.
+ modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
+ next session.
 
- Every vault and lock is one of the test's own, with a software binding; what a toast tells a screen reader is heard
- through AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app.
+ Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
+ started as the app does at a restart of the network; what a toast tells a screen reader is heard through
+ AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app.
  */
 final class LockQuietTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -52,6 +54,14 @@ final class LockQuietTests: XCTestCase {
         func deleteKey() {
             key = nil
         }
+    }
+
+    /// A vault of the test's own (makeVault): its folder, the database of a profile beside it, and the lock of the
+    /// phone on it.
+    private struct Vault {
+        let root: URL
+        let objects: OCTSubmanagerObjectsMock
+        let session: () -> LockSession
     }
 
     private let mainPin = "246813"
@@ -121,6 +131,7 @@ final class LockQuietTests: XCTestCase {
         if let freeBytes = freeBytesBefore {
             AirFileLimits.freeBytes = freeBytes
         }
+        PinAuthorizationCoordinator.owedLock = nil
         held = []
         try? FileManager.default.removeItem(at: folder)
         super.tearDown()
@@ -240,25 +251,62 @@ final class LockQuietTests: XCTestCase {
         band.dismissBanner(animated: false)
     }
 
-    /// A lock's window that goes while it is up, with the session it belonged to, gives the app back to a screen
-    /// reader.
-    func testALockWindowThatGoesWhileUpGivesTheAppBack() throws {
+    // MARK: - A restart of the network
+
+    /**
+     A restart of the network tears the session down while its lock is up (AppCoordinator.beginToxOptionsRestart), and
+     starts the next one without asking (performToxRecreateIfReady): the lock's window goes with its session, no window
+     at a lock's level stays on screen, and with no other lock up the app is given back to a screen reader. The lock
+     comes up in the next session, the app hidden from a screen reader under it until it opens. It is owed once: the
+     restart after it opened starts the next session open.
+     */
+    func testARestartOfTheNetworkUnderALockTakesItsWindowAndLocksTheNextSession() throws {
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
-        weak var gone: UIWindow?
-        do {
-            let lock = try makeLock("gone", format: LockVault.formatSix)
-            try show(lock)
-            XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock")
-            gone = lock.window
-            windows.removeAll { $0 === lock.window }
-            held.removeAll { $0 === lock }
-        }
-        guard came(within: 5, { gone == nil }) else {
-            gone?.isHidden = true
-            throw XCTSkip("the lock's window stayed after its session went")
-        }
-        waitUntil("the app given back to a screen reader") { !app.accessibilityElementsHidden }
+        let vault = try makeVault("restart", format: LockVault.formatSix)
+        var running: RunningCoordinator? = try startSession(on: vault)
+        let lockWindow = try XCTUnwrap(running?.pinAuthorizationCoordinator.window)
+        try show(XCTUnwrap(running?.pinAuthorizationCoordinator))
+        XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock")
+
+        teardownForRestart(&running)
+        XCTAssertTrue(lockWindow.isHidden, "the lock's window stayed on screen after its session went")
+        XCTAssertEqual(shown(atTheLevelOf: lockWindow), [], "a lock's window stayed on screen with no session")
         XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown)
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app stayed hidden from a screen reader with no lock up")
+
+        let before = appeared
+        var next: RunningCoordinator? = try startSession(on: vault)
+        let nextWindow = try XCTUnwrap(next?.pinAuthorizationCoordinator.window)
+        _ = try XCTUnwrap(nextWindow.rootViewController as? EnterPinController,
+                          "the next session started without the lock that was up")
+        XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the next session's lock")
+        waitUntil("the next session's lock appeared") { self.appeared > before }
+        try type(mainPin)
+        waitUntil("the next session's lock opened") { nextWindow.isHidden }
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app stayed hidden from a screen reader after the lock")
+        XCTAssertEqual(shown(atTheLevelOf: lockWindow), [], "a lock's window stayed on screen after the lock")
+
+        teardownForRestart(&next)
+        let after = try startSession(on: vault)
+        XCTAssertTrue(after.pinAuthorizationCoordinator.window.isHidden, "the lock was owed again after it opened")
+    }
+
+    /// A restart of the network with no lock up, the lock opened by its PIN before: the next session starts open, as
+    /// it did, and the app stays open to a screen reader.
+    func testARestartOfTheNetworkWithNoLockUpStartsTheNextSessionOpen() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let vault = try makeVault("open", format: LockVault.formatSix)
+        var running: RunningCoordinator? = try startSession(on: vault)
+        let lockWindow = try XCTUnwrap(running?.pinAuthorizationCoordinator.window)
+        try show(XCTUnwrap(running?.pinAuthorizationCoordinator))
+        try type(mainPin)
+        waitUntil("the lock opened") { lockWindow.isHidden }
+
+        teardownForRestart(&running)
+        let next = try startSession(on: vault)
+        XCTAssertTrue(next.pinAuthorizationCoordinator.window.isHidden, "the next session started locked")
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown)
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app is hidden from a screen reader with no lock up")
     }
 
     // MARK: - A field of the lock and the key window
@@ -349,9 +397,60 @@ final class LockQuietTests: XCTestCase {
         dismissToasts()
     }
 
-    /// A lock of the test's own in a folder of its own, with its vault made in `format` (mainPin or password), Forgot
-    /// PIN on it and no biometrics; its window goes at the end of the test.
+    /// A lock of the test's own on a vault of its own (makeVault); its window goes at the end of the test.
     private func makeLock(_ name: String, format: UInt8) throws -> PinAuthorizationCoordinator {
+        let vault = try makeVault(name, format: format)
+        let coordinator = PinAuthorizationCoordinator(submanagerObjects: vault.objects, lockOnStartup: false)
+        prepare(coordinator, on: vault)
+        held.append(coordinator)
+        return coordinator
+    }
+
+    /// `lock` on `vault`, with Forgot PIN on it and no biometrics; its window goes at the end of the test.
+    private func prepare(_ lock: PinAuthorizationCoordinator, on vault: Vault) {
+        lock.makeSession = { _ in vault.session() }
+        lock.biometricsUsable = { false }
+        lock.spaceFolders = SpaceFolders(support: vault.root.appendingPathComponent("support", isDirectory: true),
+                                         temporary: vault.root.appendingPathComponent("tmp", isDirectory: true))
+        windows.append(lock.window)
+    }
+
+    /**
+     A session of a profile of the test's own, as AppCoordinator starts one after a restart of the network
+     (createRunningCoordinatorWithManager, without asking), its lock on `vault`. RunningCoordinator.startWithOptions
+     makes the session's screens, which the test leaves out, then starts its lock, as here. The marks of the chat list
+     let go of its database at the end of the test.
+     */
+    private func startSession(on vault: Vault) throws -> RunningCoordinator {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let running = RunningCoordinator(theme: ThemeAppearance.resolvedTheme(), window: app,
+                                         toxManager: SessionManager(objects: vault.objects),
+                                         skipAuthorizationChallenge: true)
+        prepare(running.pinAuthorizationCoordinator, on: vault)
+        addTeardownBlock {
+            ChatBadgeBook.forget()
+        }
+        running.pinAuthorizationCoordinator.startWithOptions(nil)
+        return running
+    }
+
+    /// The session goes as AppCoordinator.teardownActiveRunningCoordinator takes it down for a restart of the network:
+    /// it shuts down, and the app lets go of it.
+    private func teardownForRestart(_ running: inout RunningCoordinator?) {
+        running?.shutdownForToxRestart()
+        running = nil
+    }
+
+    /// The windows of the app's scenes at the level of `lockWindow` that show now.
+    private func shown(atTheLevelOf lockWindow: UIWindow) -> [UIWindow] {
+        return UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .filter { !$0.isHidden && $0.windowLevel == lockWindow.windowLevel }
+    }
+
+    /// A vault of the test's own in a folder of its own, made in `format` (mainPin or password) with a software
+    /// binding, and the database of a profile beside it.
+    private func makeVault(_ name: String, format: UInt8) throws -> Vault {
         let root = folder.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true, attributes: nil)
         let realmManagerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
@@ -373,15 +472,7 @@ final class LockQuietTests: XCTestCase {
         }
         let typed = format == LockVault.formatPassword ? password : mainPin
         _ = try XCTUnwrap(session().make(typed, format: format), "no vault")
-
-        let coordinator = PinAuthorizationCoordinator(submanagerObjects: objects, lockOnStartup: false)
-        coordinator.makeSession = { _ in session() }
-        coordinator.biometricsUsable = { false }
-        coordinator.spaceFolders = SpaceFolders(support: root.appendingPathComponent("support", isDirectory: true),
-                                                temporary: root.appendingPathComponent("tmp", isDirectory: true))
-        held.append(coordinator)
-        windows.append(coordinator.window)
-        return coordinator
+        return Vault(root: root, objects: objects, session: session)
     }
 
     /// Lock by hand on `lock`, and its PIN screen once it appeared (its title said).
@@ -498,4 +589,40 @@ final class LockQuietTests: XCTestCase {
         wait(for: [done], timeout: timeout)
         over = true
     }
+}
+
+/// The manager of a session of the test's own: nothing of it runs; its objects are the database beside the vault.
+private final class SessionManager: NSObject, OCTManager {
+    var bootstrap: OCTSubmanagerBootstrap = OCTSubmanagerBootstrapMock()
+    var calls: OCTSubmanagerCalls = OCTSubmanagerCallsMock()
+    var chats: OCTSubmanagerChats = OCTSubmanagerChatsMock()
+    var files: OCTSubmanagerFiles = OCTSubmanagerFilesMock()
+    var friends: OCTSubmanagerFriends = OCTSubmanagerFriendsMock()
+    var groups: OCTSubmanagerGroups = OCTSubmanagerGroupsMock()
+    var objects: OCTSubmanagerObjects
+    var user: OCTSubmanagerUser = OCTSubmanagerUserMock()
+
+    init(objects: OCTSubmanagerObjects) {
+        self.objects = objects
+        super.init()
+    }
+
+    func configuration() -> OCTManagerConfiguration {
+        return OCTManagerConfiguration()
+    }
+
+    func exportToxSaveFile() throws -> String {
+        return ""
+    }
+
+    func changeEncryptPassword(_ newPassword: String, oldPassword: String) -> Bool {
+        return false
+    }
+
+    func isManagerEncrypted(withPassword password: String) -> Bool {
+        return false
+    }
+
+    func setIdleIteration(allowed: Bool) {}
+    func holdToxcorePace() {}
 }

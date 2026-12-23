@@ -27,7 +27,8 @@ class RunningCoordinator {
     fileprivate var options: CoordinatorOptions?
 
     var activeSessionCoordinator: ActiveSessionCoordinator?
-    fileprivate var pinAuthorizationCoordinator: PinAuthorizationCoordinator
+    /// The lock of this session; a test gives it a vault of its own.
+    let pinAuthorizationCoordinator: PinAuthorizationCoordinator
 
     init(theme: Theme, window: UIWindow, toxManager: OCTManager, skipAuthorizationChallenge: Bool) {
         self.theme = theme
@@ -141,6 +142,8 @@ extension RunningCoordinator {
     }
 
     func shutdownForToxRestart() {
+        // KHANDAQ (DESIGN-spaces.md 7.1): the lock's window goes with the session; a lock up is owed to the next one.
+        pinAuthorizationCoordinator.goWithSession()
         KhandaqPushManager.shared.unbind()
         let session = activeSessionCoordinator
         activeSessionCoordinator = nil

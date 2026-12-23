@@ -660,10 +660,19 @@ signed:
 
 35. A client whose newest row in a public group is more than 130 minutes old sends the request with
     8 more bytes: `magic(6) | 01 | 01 | since(8, big-endian Unix seconds)`, `since` being the time of
-    that row less 5 minutes, at most 24 hours back. Old servers read the first 8 bytes
-    only and serve as today (iOS and Android check `length >= 8`; the desktop serves nothing). The
-    long form goes to at most 2 members at a time whose history-signing key it knows, the plain one
-    to the others; when 60 s bring no row older than 130 minutes, to the next 2.
+    that row less 5 minutes, at most 24 hours back. Its newest row is the newest text or file of the
+    group it holds, its own or another's, neither private nor a system line; a client with none
+    sends no long form. Old servers read the first 8 bytes only and serve as today: iOS and Android
+    check `length >= 8`; the desktop serves the 130 minutes to exactly 8 bytes only, does not answer
+    16, and never gets the long form, since it announces no key. A server takes exactly 16 bytes as
+    the long form and any other length from 8 on as the plain one; a `since` after its own time as
+    the plain one too, and one more than 24 hours back as 24 hours back (`since` is unsigned). The
+    long form goes to at most 2 members online at a time whose history-signing key it knows, the
+    plain one to the others; when 60 s bring no answer, to the next 2. An answer is a row older than
+    130 minutes from a member it asked: a `01 02` whose `02 02` verified, or a `02 53` that verifies,
+    stored or already here. A catch-up ends at the first answer, after 3 pairs, or when no such
+    member is left; a client starts one in a group at most once in 30 minutes, and once a run for
+    one `since`: in a group nobody wrote in, the newest row stays, and `since` with it.
 36. To the long form a server sends what it serves today and then, of its rows between `since` and
     130 minutes ago, newest first: only rows it can send signed (rule 37); only to a member it saw in
     the group before the row's time (Android `GroupPeerDB.first_join_timestamp`, iOS a first-seen
@@ -673,6 +682,19 @@ signed:
     `02 53` alone, with its tail or without it: at most 64 records and 512 KiB of tails for the 130
     minutes and the long part together, besides the 500 rows and 512 KiB
     (DESIGN-ngc-signed-history-sync.md section 12, rule 4, 22.12.2026).
+    The long part holds the rows after `since` that are 130 minutes old or older, the 130 minutes
+    holding those younger, each newer than the time the server first saw the asker; as in every
+    serve, never a row of the asker's own, a second-hand one, or one that ends by auto-delete in
+    60 s or less (docs/AUTO-DELETE.md section 8, rule 1). Its 500 rows and 512 KiB are texts and the
+    bytes of their `01 02` and `02 02`; the texts stop at the first that would pass either. A long
+    form within 20 s of the last serve to that member (Android `NgcHistoryRequestPolicy`, iOS
+    `kOCTNgcHistRequestCooldown`), as right after the serve a member gets when it comes back, gets
+    the long part alone, under its own 30 minutes; its records take the one cap with those of the
+    130 minutes, which do not go again. The cases of rules 35, 36 and 38 are frozen with the long
+    request in `ngc_histsync_vectors.py` (DESIGN-ngc-signed-history-sync.md section 9, 23.12.2026).
+    Known: Android set `first_join_timestamp` also when a member was muted, or taken from toxcore's
+    saved peers, before this device ever saw it; from 23.12.2026 such a member keeps 0 until it is
+    seen. A time set that way cannot be told from a seen one and is kept.
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |

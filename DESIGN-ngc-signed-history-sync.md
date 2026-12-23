@@ -1031,6 +1031,89 @@ holder-serve-chunks-first           none
 holder-serve-chunks-join            joins
 ```
 
+Since 23 Dec 2026 it also freezes the long request of docs/NETWORK.md C6 (rule 35), the request of 8 bytes with
+`since` after it:
+
+```
+vector                          len  sha256(packet)
+long-request-basic               16  31e1517cf39353b6997eb7d11b41f8a0ac2001ccbc938ac9e34758e7f5a0cbf4
+long-request-since-above-32-bit  16  c08cbc5e7ff66dd6f5670120ef6cafb8a6c8620b878555e60194fd77ff203f41
+```
+
+and the cases of the long catch-up (rules 35, 36 and 38), checked the same way against what the file writes by hand:
+how a server reads a request (`catchup-read`), what a serve sends (`catchup-parts`: the 130 minutes, `recent`, and
+the long part, `long`), what its long part holds (`catchup-serve`: its texts, newest first, then the files whose
+signed records it offers to the cap of section 12 rule 4), when and from when a client asks with the long form
+(`catchup-since`, `catchup-start`), whom it asks and why it stops (`catchup-ask`), and which rows a client takes by
+their age (`catchup-take`; `silent`: it never notifies). Their now is 23 Dec 2026 12:00 UTC. Unless a case says
+otherwise, a row of a long part is a first-hand text the server can send signed, 200 bytes with its `02 02`, the
+asker was first seen two days before, and `since` is a day back:
+
+```
+case                                outcome
+catchup-read-plain                  plain
+catchup-read-long                   long since now - 10800
+catchup-read-15                     plain
+catchup-read-17                     plain
+catchup-read-short                  none
+catchup-read-future                 plain
+catchup-read-now                    long since now - 0
+catchup-read-a-day                  long since now - 86400
+catchup-read-past-a-day             long since now - 86400
+catchup-read-top-bit                plain
+catchup-parts-plain                 recent
+catchup-parts-plain-within-20-s     none
+catchup-parts-plain-after-20-s      recent
+catchup-parts-long                  recent, long
+catchup-parts-long-within-20-s      long
+catchup-parts-long-again            recent
+catchup-parts-long-after-30-min     recent, long
+catchup-parts-long-within-both      none
+catchup-parts-clock-back            recent, long
+catchup-serve-newest-first          t1, t3, t2
+catchup-serve-130-minutes           t1
+catchup-serve-since                 t2
+catchup-serve-unsigned              t1
+catchup-serve-private               t1
+catchup-serve-edited                t1
+catchup-serve-second-hand           t1
+catchup-serve-ending                t1
+catchup-serve-askers-own            t1
+catchup-serve-before-seen           t1
+catchup-serve-never-seen            none
+catchup-serve-files                 t1 | f1
+catchup-serve-500-rows              500 texts, r001 to r500 | f1
+catchup-serve-512-kib               374 texts, r001 to r374
+catchup-serve-512-kib-exactly       374 texts, r001 to r374
+catchup-since-no-rows               none
+catchup-since-130-minutes           none
+catchup-since-away                  since now - 8101
+catchup-since-a-day                 since now - 86400
+catchup-since-system                since now - 18300
+catchup-since-private               since now - 18300
+catchup-start-first                 yes
+catchup-start-within-30-min         no
+catchup-start-after-30-min          yes
+catchup-start-same-since            no
+catchup-ask-first-pair              m1 m2, answered
+catchup-ask-next-pair               m1 m2 | m3 m4, answered
+catchup-ask-at-60-s                 m1 m2, answered
+catchup-ask-late-row                m1 m2 | m3 m4, answered
+catchup-ask-three-pairs             m1 m2 | m3 m4 | m5 m6, three pairs
+catchup-ask-known-online            m3 m4 | m5, no one left
+catchup-ask-nobody                  no one left
+catchup-take-fresh                  take
+catchup-take-200-minutes            take, silent
+catchup-take-201-minutes            drop
+catchup-take-proved                 take, silent
+catchup-take-proved-day             take, silent
+catchup-take-proved-past            drop
+catchup-take-record-proved          take, silent
+catchup-take-record-unproved        drop
+catchup-take-ahead                  take
+catchup-take-further-ahead          drop
+```
+
 Векторы **не случайные** — каждый изолирует конкретную ошибку:
 
 | вектор | что ловит |

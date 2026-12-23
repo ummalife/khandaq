@@ -229,8 +229,8 @@ public final class AirFocusKeep
         going.setVisibility(View.GONE);
     }
 
-    /** Whether TalkBack's focus stands on {@code view} itself. */
-    private static boolean spokenOn(@NonNull final View view)
+    /** Whether TalkBack's focus stands on {@code view} itself (A-61: on Undo of a toast as it is taken). */
+    static boolean spokenOn(@NonNull final View view)
     {
         final AccessibilityManager accessibility =
                 (AccessibilityManager) view.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
@@ -325,6 +325,38 @@ public final class AirFocusKeep
                 first.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
             }
             then.run();
+        });
+    }
+
+    /**
+     * KHANDAQ (accessibility A-61, 23.12.2026; docs/SPOKEN.md section 4): TalkBack's focus on the row at {@code place}
+     * in {@code list}, a row that comes back to the list (a card declined, by Undo), as giveRow gives it, once the list
+     * is laid out and its item animations have ended: a row that comes fades in from nothing, and TalkBack's focus is
+     * given to no row not yet shown. A list in no window, or that leaves it first, gives none; nothing is announced.
+     */
+    static void giveRowShown(@NonNull final RecyclerView list, final int place)
+    {
+        if (!list.isAttachedToWindow())
+        {
+            return;
+        }
+        OneShotPreDrawListener.add(list, () -> {
+            final RecyclerView.ItemAnimator animator = list.getItemAnimator();
+            final Runnable give = () -> {
+                final View first = list.isAttachedToWindow() ? readAt(list, place) : null;
+                if (first != null)
+                {
+                    first.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                }
+            };
+            if (animator == null)
+            {
+                give.run();
+            }
+            else
+            {
+                animator.isRunning(give::run);
+            }
         });
     }
 

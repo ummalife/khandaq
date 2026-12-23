@@ -59,7 +59,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         /** Accept (Join on an invitation) on a request's card; {@code control} is the button (A-19: its row). */
         void onAccept(View control, AirModel.Request request);
 
-        void onDecline(AirModel.Request request);
+        /** Decline on a request's or an invitation's card; {@code control} is the button (A-61: its row). */
+        void onDecline(View control, AirModel.Request request);
     }
 
     private static final int TYPE_HEADER = 0;
@@ -569,7 +570,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             decline.setOnClickListener(v -> {
                 if (request != null)
                 {
-                    listener.onDecline(request);
+                    listener.onDecline(v, request);
                 }
             });
         }

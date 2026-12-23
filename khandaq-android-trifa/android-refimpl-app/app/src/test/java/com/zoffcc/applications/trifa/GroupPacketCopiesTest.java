@@ -247,10 +247,11 @@ public class GroupPacketCopiesTest
     @Test
     public void decline_and_accept_on_a_card_keep_the_offer_answered()
     {
+        // KHANDAQ (accessibility A-61): a card's decline ends in endDecline, as its toast goes without Undo.
         final String decline = method(read("AirFragment.java"),
-                                      "public void onDecline(final AirModel.Request request)");
-        assertTrue(decline.contains("AirRequestStore.decline(publicKey);"));
-        assertFalse(decline.contains("AirRequestStore.remove(publicKey);"));
+                                      "private void endDecline(final Declined card, final boolean undo)");
+        assertTrue(decline.contains("AirRequestStore.decline(card.publicKey);"));
+        assertFalse(decline.contains("AirRequestStore.remove("));
 
         final String accept = method(read("GroupContactExchange.java"), "static boolean accept(final Context context, "
                                                                          + "final AirRequestStore.Pending pending,");

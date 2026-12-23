@@ -1617,6 +1617,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
 - **Decline asks nothing.** The card leaves and a toast offers Undo for five seconds (ten with
   VoiceOver). The request or invitation is removed only when the toast goes without Undo, also when
   another toast takes its place; if the app is closed in those seconds, the card is back next time.
+  A focus that stood in the card, a screen reader's or a keyboard's, goes to the row that takes its
+  place in the list, and the toast comes after it; Undo taken with a screen reader's focus gives it to
+  the card that comes back (Android since 23.12.2026, accessibility A-61; iOS next, I-64).
 - **Accept says so.** The card leaves and "Request accepted" comes as a toast, unless the card said
   why as it went (a member of a group already a contact). A focus that stood in the card, a screen
   reader's or a keyboard's, goes to the row that takes its place in the list, and the toast is said

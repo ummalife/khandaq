@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Ana kan shirya wani bidiyo. Don Allah ku jira.";
 
-"video_send_too_long" = "Bidiyon ya yi tsayi da yawa (iyaka minti 10).";
 
 "video_send_cancel" = "Soke";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Ku bar Khandaq a buɗe har sai an aika fayil ɗin";
 
-"air_video_not_small_enough_format" = "Ba a iya rage bidiyon ƙasa da %@ ba. Ku aika gajere.";
 
 "air_media_not_taken_format" = "Ba a iya ɗauko %@ daga ɗakin hotuna ba. Idan fayil yana cikin iCloud, ku duba haɗi sannan ku sake gwadawa.";
 

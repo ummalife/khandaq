@@ -491,7 +491,6 @@
 
 "video_send_busy" = "A ṣì ń pèsè fídíò mìíràn. Ẹ jọ̀ọ́ ẹ dúró.";
 
-"video_send_too_long" = "Fídíò náà ti gùn jù (ìṣẹ́jú 10 ní púpọ̀ jùlọ).";
 
 "video_send_cancel" = "Fagilé";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Ẹ jẹ́ kí Khandaq wà ní ṣíṣí títí fáìlì náà yóò fi lọ";
 
-"air_video_not_small_enough_format" = "A kò lè mú fídíò náà kéré ju %@ lọ. Ẹ fi èyí tí ó kúrú jù ránṣẹ́.";
 
 "air_media_not_taken_format" = "A kò lè mú %@ láti ibi àkójọ. Tí fáìlì kan bá wà nínú iCloud, ẹ ṣàyẹ̀wò ìsopọ̀, kí ẹ sì tún gbìyànjú.";
 

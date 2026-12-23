@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Fiidiyow kale ayaa weli la diyaarinayaa. Fadlan sug.";
 
-"video_send_too_long" = "Fiidiyowgu aad buu u dheer yahay (ugu badnaan 10 daqiiqo).";
 
 "video_send_cancel" = "Iska daa";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Khandaq furan u daa ilaa faylka la diro";
 
-"air_video_not_small_enough_format" = "Fiidiyowga lagama dhigi karin mid ka yar %@. Dir mid ka gaaban.";
 
 "air_media_not_taken_format" = "%@ lagama soo qaadi karin maktabadda. Haddii faylku ku jiro iCloud, hubi xiriirka oo mar kale isku day.";
 

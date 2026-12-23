@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Başga wideo entek taýýarlanýar. Garaşyň.";
 
-"video_send_too_long" = "Wideo gaty uzyn (iň köp 10 minut).";
 
 "video_send_cancel" = "Ýatyr";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Faýl iberilýänçä Khandaq-y açyk saklaň";
 
-"air_video_not_small_enough_format" = "Wideony %@ ölçeginden kiçeldip bolmady. Has gysgasyny iberiň.";
 
 "air_media_not_taken_format" = "%@ faýlyny kitaphanadan alyp bolmady. Eger faýl iCloud-da bolsa, baglanyşygy barlaň we täzeden synanyşyň.";
 

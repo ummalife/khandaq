@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Drugi video se još priprema. Pričekajte.";
 
-"video_send_too_long" = "Video je predug (najviše 10 minuta).";
 
 "video_send_cancel" = "Otkaži";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Ne zatvarajte Khandaq dok se datoteka ne pošalje";
 
-"air_video_not_small_enough_format" = "Video nije bilo moguće smanjiti ispod %@. Pošaljite kraći.";
 
 "air_media_not_taken_format" = "%@ nije bilo moguće uzeti iz biblioteke. Ako je datoteka u iCloudu, provjerite vezu i pokušajte ponovo.";
 

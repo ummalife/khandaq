@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Boshqa video hali tayyorlanmoqda. Iltimos, kuting.";
 
-"video_send_too_long" = "Video juda uzun (ko‘pi bilan 10 daqiqa).";
 
 "video_send_cancel" = "Bekor qilish";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Fayl yuborilguncha Khandaq’ni ochiq qoldiring";
 
-"air_video_not_small_enough_format" = "Video hajmini %@ chegarasigacha kamaytirib bo‘lmadi. Qisqaroq video yuboring.";
 
 "air_media_not_taken_format" = "%@ galereyadan olinmadi. Agar fayl iCloud’da bo‘lsa, ulanishni tekshiring va qayta urinib ko‘ring.";
 

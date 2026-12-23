@@ -491,7 +491,6 @@
 
 "video_send_busy" = "Një video tjetër ende po përgatitet. Ju lutemi, prisni.";
 
-"video_send_too_long" = "Videoja është shumë e gjatë (maks. 10 minuta).";
 
 "video_send_cancel" = "Anulo";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "Mbajeni Khandaq të hapur derisa skedari të dërgohet";
 
-"air_video_not_small_enough_format" = "Videoja nuk mund të zvogëlohej nën %@. Dërgoni një më të shkurtër.";
 
 "air_media_not_taken_format" = "%@ nuk mund të merrej nga biblioteka. Nëse një skedar është në iCloud, kontrolloni lidhjen dhe provoni sërish.";
 

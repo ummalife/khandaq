@@ -491,7 +491,6 @@
 
 "video_send_busy" = "ሌላ ቪዲዮ አሁንም በመዘጋጀት ላይ ነው። እባክዎ ይጠብቁ።";
 
-"video_send_too_long" = "ቪዲዮው በጣም ረጅም ነው (ከፍተኛው 10 ደቂቃ)።";
 
 "video_send_cancel" = "ይቅር";
 
@@ -2196,7 +2195,6 @@
 
 "air_file_keep_open" = "ፋይሉ እስኪላክ ድረስ Khandaqን ክፍት ያድርጉት";
 
-"air_video_not_small_enough_format" = "ቪዲዮውን ከ%@ በታች ማሳነስ አልተቻለም። አጠር ያለ ቪዲዮ ይላኩ።";
 
 "air_media_not_taken_format" = "ከቤተ-መጽሐፍቱ %@ መውሰድ አልተቻለም። ፋይሉ በiCloud ውስጥ ከሆነ ግንኙነቱን ያረጋግጡ እና እንደገና ይሞክሩ።";
 

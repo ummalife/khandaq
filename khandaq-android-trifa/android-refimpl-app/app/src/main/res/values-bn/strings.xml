@@ -669,7 +669,6 @@
     <string name="settings_language">ভাষা</string>
     <string name="settings_language_title">অ্যাপের ভাষা</string>
     <string name="group_msg_sender_unverified">অন্য সদস্যদের মাধ্যমে ইতিহাস থেকে আসা, প্রেরক যাচাই করা হয়নি</string>
-    <string name="group_msg_relayed_unattributed">অন্য সদস্যদের মাধ্যমে আসা ইতিহাস, লেখক যাচাই করা হয়নি</string>
     <string name="share_saving_to_favorites">“সংরক্ষিত মেসেজ”-এ সেভ করা হচ্ছে</string>
     <string name="share_open_app_first">Khandaq চালু হচ্ছে। খুলে গেলে আবার শেয়ার করুন</string>
     <string name="share_favorites_failed">%2$dটি ফাইলের মধ্যে %1$dটি “সংরক্ষিত মেসেজ”-এ সেভ করা যায়নি</string>

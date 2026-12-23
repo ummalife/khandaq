@@ -330,6 +330,8 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             }
 
             layout_peer_name_container.setVisibility(View.GONE);
+            // What TalkBack says of the line, set again below for a row that names nobody (GRP-29).
+            peer_name_text.setContentDescription(null);
             try
             {
                 if (message__tox_peerpubkey.compareTo("-1") == 0)
@@ -343,7 +345,11 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                     // because discarding it would lose real history when a peer loses its key — but
                     // the name is not ours to assert, so it is not shown. The "sender not verified"
                     // marker still applies, and the row still cannot raise a notification.
-                    peer_name_text.setText(R.string.group_msg_relayed_unattributed);
+                    // KHANDAQ (owner, D3 of 22.12.2026; GRP-29): the line of the redesign's bubble.
+                    final GroupRelayedRowLine relayed =
+                            GroupRelayedRowLine.ofRow(context, m, message__tox_peerpubkey);
+                    peer_name_text.setText(relayed.line);
+                    peer_name_text.setContentDescription(relayed.spoken);
                 }
                 else
                 {
@@ -568,7 +574,11 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
             int tileTone = 0;
             if (should_hide_claimed_author(false, m))
             {
-                entry.author = context.getString(R.string.air_group_author_unconfirmed);
+                // KHANDAQ (owner, D3 of 22.12.2026; GRP-29): the author it claims with a question mark and the member
+                // that relayed it, in the meta of the bubble; TalkBack hears it in words.
+                final GroupRelayedRowLine relayed = GroupRelayedRowLine.ofRow(context, m, peerPubkey);
+                entry.author = relayed.line;
+                entry.authorSpoken = relayed.spoken;
                 entry.authorColor = AirUi.color(context, R.color.kq_bubble_other_meta);
             }
             else
@@ -727,7 +737,7 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
     }
 
     /** Our own key in the group (a debug build's stand-in's too); null when the group gives none now. */
-    private static String selfKeyOf(final String group_identifier)
+    static String selfKeyOf(final String group_identifier)
     {
         if (group_identifier == null)
         {

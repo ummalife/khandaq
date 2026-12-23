@@ -273,6 +273,8 @@
   "Audio recording frame size": "Girman firam na naɗar sauti",
   "Aurora": "Hasken sama",
   "Author not confirmed": "Ba a tabbatar da marubuci ba",
+  "Author not confirmed (via {1})": "Ba a tabbatar da marubuci ba (ta hannun {1})",
+  "Author not confirmed, via {1}": "Ba a tabbatar da marubuci ba, ta hannun {1}",
   "Auto": "Da kansa",
   "Auto accept files from this friend": "Karɓi fayiloli daga wannan aboki da kansu",
   "Auto-delete messages": "Goge saƙonni da kansu",
@@ -1699,7 +1701,6 @@
   "Relaxed": "Faɗaɗɗe",
   "Relay Pubkey:": "Maɓallin fili na mai isarwa:",
   "Relayed from history, sender not verified": "Membobi sun miƙo daga tarihi, ba a tantance mai aikawa ba",
-  "Relayed history, author not verified": "Tarihin da membobi suka miƙo, ba a tantance marubuci ba",
   "Relays this computer is connected to and contacts it reaches directly.": "Masu isarwa da wannan kwamfuta ke haɗe da su, da abokan hulɗa da take kaiwa gare su kai tsaye.",
   "Release to cancel": "Saki don sokewa",
   "Remote paused": "Ɗayan ɓangare ya dakatar",
@@ -2976,6 +2977,7 @@
   },
   "{1} wrote to you privately": "{1} ya rubuto muku a sirri",
   "{1}'s app does not support auto-delete: messages stay on their device.": "Manhajar {1} ba ta goyon bayan gogewa da kanta: saƙonnin suna nan a naʼurarsa.",
+  "{1}, author not confirmed, via {2}": "{1}, ba a tabbatar da marubuci ba, ta hannun {2}",
   "{1}, from a group you are both in": "{1}, daga rukunin da ku biyu kuke ciki",
   "{1}, from the group {2}": "{1}, daga rukunin {2}",
   "{1}, from the group «{2}»": "{1}, daga rukunin “{2}”",
@@ -2990,6 +2992,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: za a share bayanan martaba, abokan hulɗarsu da tarihinsu daga wannan naʼura. Idan babu kwafin da aka fitar, ba za a iya dawo da su ba.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: za a share bayanan martaba, abokan hulɗarsu da tarihinsu daga wannan waya. Idan babu kwafin da aka fitar, ba za a iya dawo da su ba.",
   "{1}: {2} of {3}": "{1}: {2} cikin {3}",
+  "{1}? (via {2})": "{1}? (ta hannun {2})",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "An tsallake ID {n}: yana cikin abokan hulɗarku tuni.",
    "other": "An tsallake ID {n}: suna cikin abokan hulɗarku tuni."

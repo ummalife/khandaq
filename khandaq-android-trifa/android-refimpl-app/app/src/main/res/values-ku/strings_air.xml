@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Ev peyam bi rengekî ye ku ev sepan hîn nikare nîşan bide</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Nivîser nehatiye piştrastkirin</string>
+    <string name="air_group_author_claimed_via">%1$s? (bi rêya %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Nivîser nehatiye piştrastkirin (bi rêya %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, nivîser nehatiye piştrastkirin, bi rêya %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Nivîser nehatiye piştrastkirin, bi rêya %1$s</string>
     <string name="air_group_author_unknown">Endamek</string>
     <string name="air_group_mentions_you">Behsa we dike</string>
     <string name="air_group_private_to_format">Peyama taybet ji %1$s re</string>

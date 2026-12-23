@@ -663,7 +663,6 @@
     <string name="settings_language">Èdè</string>
     <string name="settings_language_title">Èdè áàpù</string>
     <string name="group_msg_sender_unverified">Láti inú ìtàn tí àwọn mìíràn gbé wá, a kò jẹ́rìí sí olùfiránṣẹ́</string>
-    <string name="group_msg_relayed_unattributed">Ìtàn tí àwọn mìíràn gbé wá, a kò jẹ́rìí sí ẹni tí ó kọ ọ́</string>
     <string name="share_saving_to_favorites">À ń fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”</string>
     <string name="share_open_app_first">Khandaq ń bẹ̀rẹ̀. Ẹ tún pín in ní kété tí ó bá ṣí</string>
     <string name="share_favorites_failed">A kò lè fi fáìlì %1$d nínú %2$d pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”</string>

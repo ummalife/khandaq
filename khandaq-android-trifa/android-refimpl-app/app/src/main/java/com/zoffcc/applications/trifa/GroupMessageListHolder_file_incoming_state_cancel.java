@@ -320,6 +320,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
             }
 
             layout_peer_name_container.setVisibility(View.VISIBLE);
+            // What TalkBack says of the line, set again below for a row that names nobody (GRP-29).
+            peer_name_text.setContentDescription(null);
             try
             {
                 if (message__tox_peerpubkey.compareTo("-1") == 0)
@@ -334,7 +336,12 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
                     // A file record can never carry a signature — the 0x03 packet has no signed form
                     // — so a stale-key author's file row is the easiest thing in the protocol to put
                     // somebody else's name on. The row is kept; the identity is not asserted.
-                    peer_name_text.setText(R.string.group_msg_relayed_unattributed);
+                    // KHANDAQ (owner, D3 of 22.12.2026; GRP-29): the line a text of the kind has, which
+                    // AirFileEntry.bindGroup puts over the bubble, and what TalkBack says of it.
+                    final GroupRelayedRowLine relayed =
+                            GroupRelayedRowLine.ofRow(context, m, message__tox_peerpubkey);
+                    peer_name_text.setText(relayed.line);
+                    peer_name_text.setContentDescription(relayed.spoken);
                 }
                 else
                 {

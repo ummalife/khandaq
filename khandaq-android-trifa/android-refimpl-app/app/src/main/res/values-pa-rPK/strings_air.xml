@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">ایہہ سنیہا اجیہی شکل وچ اے جیہڑی ایہہ ایپ اجے نہیں وکھا سکدی</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">لکھݨ والے دی تصدیق نہیں</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (%2$s راہیں)</string>
+    <string name="air_group_author_unconfirmed_via">لکھݨ والے دی تصدیق نہیں (%1$s راہیں)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، لکھݨ والے دی تصدیق نہیں، %2$s راہیں</string>
+    <string name="air_group_author_unconfirmed_via_spoken">لکھݨ والے دی تصدیق نہیں، %1$s راہیں</string>
     <string name="air_group_author_unknown">اک ممبر</string>
     <string name="air_group_mentions_you">تہاڈا ذکر کردا اے</string>
     <string name="air_group_private_to_format">%1$s لئی نجی سنیہا</string>

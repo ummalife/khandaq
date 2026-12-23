@@ -259,6 +259,8 @@
   "Audio recording frame size": "Аудио жазуунун кадр өлчөмү",
   "Aurora": "Түндүк жарыгы",
   "Author not confirmed": "Автору ырасталган эмес",
+  "Author not confirmed (via {1})": "Автору ырасталган эмес ({1} аркылуу)",
+  "Author not confirmed, via {1}": "Автору ырасталган эмес, {1} аркылуу",
   "Auto": "Автоматтык",
   "Auto accept files from this friend": "Бул достон келген файлдарды автоматтык түрдө кабыл алуу",
   "Auto-delete messages": "Билдирүүлөрдү автоматтык өчүрүү",
@@ -1692,7 +1694,6 @@
   "Relaxed": "Кенен",
   "Relay Pubkey:": "Ретранслятордун ачык ачкычы:",
   "Relayed from history, sender not verified": "Тарыхтан башка мүчөлөр аркылуу келди, жөнөтүүчү текшерилген эмес",
-  "Relayed history, author not verified": "Башка мүчөлөр аркылуу келген тарых, автору текшерилген эмес",
   "Relays this computer is connected to and contacts it reaches directly.": "Бул компьютер туташкан ретрансляторлор жана ал түз жеткен контакттар.",
   "Release to cancel": "Жокко чыгаруу үчүн коё бериңиз",
   "Remote paused": "Башка тарап тындырды",
@@ -2976,6 +2977,7 @@
   },
   "{1} wrote to you privately": "{1} сизге жеке жазды",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} колдонмосу автоматтык өчүрүүнү колдобойт: билдирүүлөр анын түзмөгүндө калат.",
+  "{1}, author not confirmed, via {2}": "{1}, автору ырасталган эмес, {2} аркылуу",
   "{1}, from a group you are both in": "{1}, экөөңүз тең бар топтон",
   "{1}, from the group {2}": "{1}, «{2}» тобунан",
   "{1}, from the group «{2}»": "{1}, «{2}» тобунан",
@@ -2991,6 +2993,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: профиль, анын контакттары жана тарыхы бул түзмөктөн өчүрүлөт. Экспорттолгон көчүрмөсү жок болсо, аларды калыбына келтирүү мүмкүн эмес.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: профиль, анын контакттары жана тарыхы бул телефондон өчүрүлөт. Экспорттолгон көчүрмөсү жок болсо, аларды калыбына келтирүү мүмкүн эмес.",
   "{1}: {2} of {3}": "{1}: {3} ичинен {2}",
+  "{1}? (via {2})": "{1}? ({2} аркылуу)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID өткөрүп жиберилди: контакттарыңызда мурунтан эле бар.",
    "other": "{n} ID өткөрүп жиберилди: контакттарыңызда мурунтан эле бар."

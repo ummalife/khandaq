@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Diese Nachricht hat ein Format, das diese App noch nicht anzeigen kann</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Autor nicht bestätigt</string>
+    <string name="air_group_author_claimed_via">%1$s? (über %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Autor nicht bestätigt (über %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, Autor nicht bestätigt, über %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Autor nicht bestätigt, über %1$s</string>
     <string name="air_group_author_unknown">Ein Mitglied</string>
     <string name="air_group_mentions_you">Erwähnt Sie</string>
     <string name="air_group_private_to_format">Private Nachricht an %1$s</string>

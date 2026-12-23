@@ -669,7 +669,6 @@
     <string name="settings_language">भाषा</string>
     <string name="settings_language_title">ऐप की भाषा</string>
     <string name="group_msg_sender_unverified">हिस्ट्री से दूसरे सदस्यों के ज़रिए मिला, भेजने वाले की पुष्टि नहीं हुई</string>
-    <string name="group_msg_relayed_unattributed">दूसरे सदस्यों के ज़रिए मिली हिस्ट्री, लेखक की पुष्टि नहीं हुई</string>
     <string name="share_saving_to_favorites">“सेव किए गए मैसेज” में सेव हो रहा है</string>
     <string name="share_open_app_first">Khandaq शुरू हो रहा है। खुलने के बाद फिर से शेयर करें</string>
     <string name="share_favorites_failed">%2$d में से %1$d फ़ाइलें “सेव किए गए मैसेज” में सेव नहीं हो सकीं</string>

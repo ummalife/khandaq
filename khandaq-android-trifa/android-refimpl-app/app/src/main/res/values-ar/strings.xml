@@ -695,10 +695,6 @@
     <string name="settings_language">اللغة</string>
     <string name="settings_language_title">لغة التطبيق</string>
     <string name="group_msg_sender_unverified">مُعاد من السجل، لم يتم التحقق من المرسل</string>
-    <!-- KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the claimed author name
-         when relayed history names an author whose signing key is stale and the relaying
-         peer is somebody else. The row is kept; the identity is not asserted. -->
-    <string name="group_msg_relayed_unattributed">سجل مُعاد إرساله، لم يتم التحقق من الكاتب</string>
     <!-- KHANDAQ (QA 02.10): call-waiting screen, share to Favorites, why a message cannot be edited -->
     <string name="share_saving_to_favorites">جارٍ الحفظ في «الرسائل المحفوظة»</string>
     <string name="share_open_app_first">يجري تشغيل Khandaq. شارك مرة أخرى بعد فتحه</string>

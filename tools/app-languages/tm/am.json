@@ -261,6 +261,8 @@
   "Audio recording frame size": "የድምፅ ቀረጻ ፍሬም መጠን",
   "Aurora": "የዋልታ ብርሃን",
   "Author not confirmed": "ጸሐፊው አልተረጋገጠም",
+  "Author not confirmed (via {1})": "ጸሐፊው አልተረጋገጠም (በ{1} በኩል)",
+  "Author not confirmed, via {1}": "ጸሐፊው አልተረጋገጠም፣ በ{1} በኩል",
   "Auto": "ራስ-ሰር",
   "Auto accept files from this friend": "ከዚህ እውቂያ ፋይሎችን በራስ-ሰር ተቀበል",
   "Auto-delete messages": "መልእክቶችን በራስ-ሰር መሰረዝ",
@@ -1689,7 +1691,6 @@
   "Relaxed": "ሰፊ",
   "Relay Pubkey:": "የአስተላላፊ ይፋዊ ቁልፍ፦",
   "Relayed from history, sender not verified": "ከታሪክ በሌሎች አባላት በኩል የደረሰ፣ ላኪው አልተረጋገጠም",
-  "Relayed history, author not verified": "በሌሎች አባላት በኩል የደረሰ ታሪክ፣ ጸሐፊው አልተረጋገጠም",
   "Relays this computer is connected to and contacts it reaches directly.": "ይህ ኮምፒውተር የተገናኘባቸው አስተላላፊዎች እና በቀጥታ የሚደርስባቸው እውቂያዎች።",
   "Release to cancel": "ለመሰረዝ ይልቀቁ",
   "Remote paused": "በሌላው ወገን ለአፍታ ቆሟል",
@@ -2970,6 +2971,7 @@
   },
   "{1} wrote to you privately": "{1} በግል ጽፈውልዎታል",
   "{1}'s app does not support auto-delete: messages stay on their device.": "የ{1} መተግበሪያ በራስ-ሰር መሰረዝን አይደግፍም፦ መልእክቶቹ በመሣሪያቸው ላይ ይቀራሉ።",
+  "{1}, author not confirmed, via {2}": "{1}፣ ጸሐፊው አልተረጋገጠም፣ በ{2} በኩል",
   "{1}, from a group you are both in": "{1}፣ ሁለታችሁም ካላችሁበት ቡድን",
   "{1}, from the group {2}": "{1}፣ ከ{2} ቡድን",
   "{1}, from the group «{2}»": "{1}፣ ከ«{2}» ቡድን",
@@ -2989,6 +2991,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}፦ መገለጫው፣ እውቂያዎቹ እና ታሪኩ ከዚህ ስልክ ይሰረዛሉ። ወደ ውጭ የተላከ ቅጂ ከሌለ መልሶ ማግኘት አይቻልም።",
   "{1}: {2}": "{1}፦ {2}",
   "{1}: {2} of {3}": "{1}፦ {2} ከ{3}",
+  "{1}? (via {2})": "{1}? (በ{2} በኩል)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID ተዘሏል፦ አስቀድሞ በእውቂያዎችዎ ውስጥ አለ።",
    "other": "{n} IDዎች ተዘለዋል፦ አስቀድመው በእውቂያዎችዎ ውስጥ አሉ።"

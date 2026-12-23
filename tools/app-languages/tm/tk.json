@@ -274,6 +274,8 @@
   "Audio recording frame size": "Ses ýazgysynyň çarçuwa ölçegi",
   "Aurora": "Şugla",
   "Author not confirmed": "Awtor tassyklanmady",
+  "Author not confirmed (via {1})": "Awtor tassyklanmady ({1} arkaly)",
+  "Author not confirmed, via {1}": "Awtor tassyklanmady, {1} arkaly",
   "Auto": "Awtomatik",
   "Auto accept files from this friend": "Bu kontaktdan faýllary awtomatik kabul et",
   "Auto-delete messages": "Habarlary awtomatik pozmak",
@@ -1701,7 +1703,6 @@
   "Relaxed": "Giň",
   "Relay Pubkey:": "Aralykçynyň açyk açary:",
   "Relayed from history, sender not verified": "Taryhdan beýleki agzalar arkaly geldi, iberiji tassyklanmady",
-  "Relayed history, author not verified": "Agzalar arkaly gelen taryh, awtory tassyklanmady",
   "Relays this computer is connected to and contacts it reaches directly.": "Bu kompýuteriň birikýän aralykçylary we göni ýetýän kontaktlary.",
   "Release to cancel": "Ýatyrmak üçin goýberiň",
   "Remote paused": "Beýleki tarapda duruzyldy",
@@ -2978,6 +2979,7 @@
   },
   "{1} wrote to you privately": "{1} size şahsy ýazdy",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} atly adamyň programmasy awtomatik pozmagy goldamaýar: habarlar onuň enjamynda galýar.",
+  "{1}, author not confirmed, via {2}": "{1}, awtor tassyklanmady, {2} arkaly",
   "{1}, from a group you are both in": "{1}, ikiňiziň hem agza bolan toparyňyzdan",
   "{1}, from the group {2}": "{1}, “{2}” toparyndan",
   "{1}, from the group «{2}»": "{1}, “{2}” toparyndan",
@@ -2993,6 +2995,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: profil, onuň kontaktlary we taryhy bu enjamdan pozulýar. Eksport edilen nusgasy bolmasa, olary yzyna getirip bolmaýar.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profil, onuň kontaktlary we taryhy bu telefondan pozulýar. Eksport edilen nusgasy bolmasa, olary yzyna getirip bolmaýar.",
   "{1}: {2} of {3}": "{1}: {2} / {3}",
+  "{1}? (via {2})": "{1}? ({2} arkaly)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID goýberildi: olar eýýäm kontaktlaryňyzda.",
    "other": "{n} ID goýberildi: olar eýýäm kontaktlaryňyzda."

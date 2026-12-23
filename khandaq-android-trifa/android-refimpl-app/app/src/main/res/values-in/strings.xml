@@ -663,7 +663,6 @@
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_title">Bahasa aplikasi</string>
     <string name="group_msg_sender_unverified">Disampaikan ulang dari riwayat, pengirim belum terverifikasi</string>
-    <string name="group_msg_relayed_unattributed">Riwayat yang disampaikan ulang, penulis belum terverifikasi</string>
     <string name="share_saving_to_favorites">Menyimpan ke Pesan Tersimpan</string>
     <string name="share_open_app_first">Khandaq sedang dibuka. Bagikan lagi setelah terbuka</string>
     <string name="share_favorites_failed">Tidak dapat menyimpan %1$d dari %2$d file ke Pesan Tersimpan</string>

@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">هي پيغام اهڙي صورت ۾ آهي جيڪا هيءَ ايپ اڃا ڏيکاري نٿي سگھي</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">ليکڪ جي تصديق ناهي</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (%2$s ذريعي)</string>
+    <string name="air_group_author_unconfirmed_via">ليکڪ جي تصديق ناهي (%1$s ذريعي)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، ليکڪ جي تصديق ناهي، %2$s ذريعي</string>
+    <string name="air_group_author_unconfirmed_via_spoken">ليکڪ جي تصديق ناهي، %1$s ذريعي</string>
     <string name="air_group_author_unknown">هڪ ميمبر</string>
     <string name="air_group_mentions_you">اوهان جو ذڪر ڪري ٿو</string>
     <string name="air_group_private_to_format">%1$s ڏانهن نجي پيغام</string>

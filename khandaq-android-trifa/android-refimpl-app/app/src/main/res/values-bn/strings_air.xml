@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">এই মেসেজটি এমন রূপে আছে যা এই অ্যাপ এখনো দেখাতে পারে না</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">লেখক নিশ্চিত নয়</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s-এর মাধ্যমে)</string>
+    <string name="air_group_author_unconfirmed_via">লেখক নিশ্চিত নয় (%1$s-এর মাধ্যমে)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, লেখক নিশ্চিত নয়, %2$s-এর মাধ্যমে</string>
+    <string name="air_group_author_unconfirmed_via_spoken">লেখক নিশ্চিত নয়, %1$s-এর মাধ্যমে</string>
     <string name="air_group_author_unknown">একজন সদস্য</string>
     <string name="air_group_mentions_you">আপনাকে উল্লেখ করেছে</string>
     <string name="air_group_private_to_format">%1$s-কে ব্যক্তিগত মেসেজ</string>

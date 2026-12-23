@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Wannan saƙo yana cikin tsarin da wannan manhaja ba za ta iya nunawa ba tukuna</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Ba a tabbatar da marubuci ba</string>
+    <string name="air_group_author_claimed_via">%1$s? (ta hannun %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Ba a tabbatar da marubuci ba (ta hannun %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, ba a tabbatar da marubuci ba, ta hannun %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Ba a tabbatar da marubuci ba, ta hannun %1$s</string>
     <string name="air_group_author_unknown">Wani memba</string>
     <string name="air_group_mentions_you">Ya ambace ku</string>
     <string name="air_group_private_to_format">Saƙon sirri zuwa ga %1$s</string>

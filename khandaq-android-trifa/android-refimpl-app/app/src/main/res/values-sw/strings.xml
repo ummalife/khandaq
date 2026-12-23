@@ -669,7 +669,6 @@
     <string name="settings_language">Lugha</string>
     <string name="settings_language_title">Lugha ya programu</string>
     <string name="group_msg_sender_unverified">Umepitishwa na wanachama kutoka kwenye historia, mtumaji hajathibitishwa</string>
-    <string name="group_msg_relayed_unattributed">Historia iliyopitishwa na wanachama, mwandishi hajathibitishwa</string>
     <string name="share_saving_to_favorites">Inahifadhi kwenye Ujumbe Uliohifadhiwa</string>
     <string name="share_open_app_first">Khandaq inaanza. Shiriki tena ikishafunguka</string>
     <string name="share_favorites_failed">Imeshindwa kuhifadhi faili %1$d kati ya %2$d kwenye Ujumbe Uliohifadhiwa</string>

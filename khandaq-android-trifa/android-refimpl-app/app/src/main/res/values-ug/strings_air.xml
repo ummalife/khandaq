@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">بۇ ئۇچۇر بۇ ئەپ تېخى كۆرسىتەلمەيدىغان شەكىلدە</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">ئاپتور دەلىللەنمىگەن</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (%2$s ئارقىلىق)</string>
+    <string name="air_group_author_unconfirmed_via">ئاپتور دەلىللەنمىگەن (%1$s ئارقىلىق)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، ئاپتور دەلىللەنمىگەن، %2$s ئارقىلىق</string>
+    <string name="air_group_author_unconfirmed_via_spoken">ئاپتور دەلىللەنمىگەن، %1$s ئارقىلىق</string>
     <string name="air_group_author_unknown">بىر ئەزا</string>
     <string name="air_group_mentions_you">سىزنى تىلغا ئالىدۇ</string>
     <string name="air_group_private_to_format">%1$s غا شەخسىي ئۇچۇر</string>

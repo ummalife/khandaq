@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Dit bericht heeft een vorm die deze app nog niet kan tonen</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Auteur niet bevestigd</string>
+    <string name="air_group_author_claimed_via">%1$s? (via %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Auteur niet bevestigd (via %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, auteur niet bevestigd, via %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Auteur niet bevestigd, via %1$s</string>
     <string name="air_group_author_unknown">Een lid</string>
     <string name="air_group_mentions_you">Vermeldt jou</string>
     <string name="air_group_private_to_format">Privébericht aan %1$s</string>

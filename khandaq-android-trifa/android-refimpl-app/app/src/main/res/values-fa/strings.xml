@@ -669,7 +669,6 @@
     <string name="settings_language">زبان</string>
     <string name="settings_language_title">زبان برنامه</string>
     <string name="group_msg_sender_unverified">منتقل‌شده از تاریخچه، فرستنده تأیید نشده است</string>
-    <string name="group_msg_relayed_unattributed">تاریخچهٔ منتقل‌شده، نویسنده تأیید نشده است</string>
     <string name="share_saving_to_favorites">در حال ذخیره در «پیام‌های ذخیره‌شده»</string>
     <string name="share_open_app_first">Khandaq در حال اجراست. وقتی باز شد، دوباره به اشتراک بگذارید</string>
     <string name="share_favorites_failed">ذخیرهٔ %1$d از %2$d فایل در «پیام‌های ذخیره‌شده» ممکن نشد</string>

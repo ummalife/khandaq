@@ -663,7 +663,6 @@
     <string name="settings_language">Забон</string>
     <string name="settings_language_title">Забони барнома</string>
     <string name="group_msg_sender_unverified">Аз таърих тавассути аъзои дигар расид, фиристанда тасдиқ нашудааст</string>
-    <string name="group_msg_relayed_unattributed">Таърих тавассути аъзои дигар расид, муаллиф тасдиқ нашудааст</string>
     <string name="share_saving_to_favorites">Ба «Паёмҳои захирашуда» захира мешавад</string>
     <string name="share_open_app_first">Khandaq оғоз мешавад. Вақте ки кушода шуд, боз мубодила кунед</string>
     <string name="share_favorites_failed">%1$d аз %2$d файлро ба «Паёмҳои захирашуда» захира кардан нашуд</string>

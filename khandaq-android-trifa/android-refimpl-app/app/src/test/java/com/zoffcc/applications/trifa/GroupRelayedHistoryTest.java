@@ -95,6 +95,8 @@ public class GroupRelayedHistoryTest
     private static final String RELAY_KEY = key("C3");
     private static final String RELAY_TWO_KEY = key("D4");
     private static final String STALE_KEY = key("E5");
+    /** Of nobody this phone knows: never a member, no contact. */
+    private static final String STRANGER_KEY = key("F6");
 
     private static final byte[] AUTHOR_HSK = filled(32, 0x7A);
     private static final byte[] STALE_HSK = filled(32, 0x6B);
@@ -107,6 +109,7 @@ public class GroupRelayedHistoryTest
     private static final int OTHER_ID = 0x0A000030;
     private static final int SECRET_ID = 0x0A000040;
     private static final int STALE_TEXT_ID = 0x0A000050;
+    private static final int STRANGER_TEXT_ID = 0x0A000060;
 
     private static final String WORDS = "Is the lesson at five?";
     private static final String LEGACY_WORDS = "Five, in sha Allah";
@@ -551,6 +554,74 @@ public class GroupRelayedHistoryTest
         // KHANDAQ (01.12.2026, #102): it is a run of one, so nothing of the author's goes on from it either.
         assertTrue(AirConversationModel.startsRun(AirTranscript.groupRunKey(
                 live(AUTHOR_KEY, "Amina", relayedAt + 60_000L)), AirTranscript.groupRunKey(relayed), noonAt(relayedAt)));
+    }
+
+    // ---- GRP-29 (owner, D3 of 22.12.2026; DESIGN-ngc-signed-history-sync.md section 13): the line of its bubble ----
+
+    @Test
+    public void the_line_over_its_bubble_names_whom_it_claims_and_who_relayed_it_and_nothing_else_does()
+    {
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, ts, "Amina", WORDS);
+        handOver(RELAY_TWO, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        // A key this phone does not know, with the name of a member it came with.
+        handOver(RELAY, STRANGER_KEY, STRANGER_TEXT_ID, ts, "Amina", "Salam from nobody known");
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final GroupMessage relayed = only(TEXT_ID);
+        final GroupMessage legacy = only(LEGACY_TEXT_ID);
+        final GroupMessage stranger = only(STRANGER_TEXT_ID);
+        for (final GroupMessage row : new GroupMessage[]{relayed, legacy, stranger})
+        {
+            assertEquals(row.text, UNATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        }
+
+        // Each name as the group has it for its key, and the member whose packet stored the row (section 11, rule 5).
+        final GroupRelayedRowLine amina = GroupRelayedRowLine.ofRow(context, relayed, AUTHOR_KEY);
+        assertEquals(GroupRelayedRowLine.Shows.CLAIMED_VIA, amina.shows);
+        assertEquals(NameRules.isolate("Amina") + "? (via " + NameRules.isolate("Relay one") + ")", amina.line);
+        assertEquals(NameRules.isolate("Amina") + ", author not confirmed, via " + NameRules.isolate("Relay one"),
+                     amina.spoken);
+        assertEquals(NameRules.isolate("Bilal") + "? (via " + NameRules.isolate("Relay two") + ")",
+                     GroupRelayedRowLine.ofRow(context, legacy, LEGACY_KEY).line);
+        // Never the name the row came with (rule 3): the key it claims is nobody's here.
+        final GroupRelayedRowLine nobody = GroupRelayedRowLine.ofRow(context, stranger, STRANGER_KEY);
+        assertEquals(GroupRelayedRowLine.Shows.NOT_CONFIRMED_VIA, nobody.shows);
+        assertEquals("Author not confirmed (via " + NameRules.isolate("Relay one") + ")", nobody.line);
+        assertEquals("Author not confirmed, via " + NameRules.isolate("Relay one"), nobody.spoken);
+
+        // A tap on the line or on the tile opens nobody, the tile is the plain one and it stands as a run of its own
+        // (rule 4); outside its bubble it names nobody, and the list of chats says "Author not confirmed" (rule 5).
+        for (final GroupMessage row : new GroupMessage[]{relayed, legacy, stranger})
+        {
+            for (final String key : new String[]{row.tox_group_peer_pubkey, row.tox_group_peer_pubkey_syncer_01})
+            {
+                assertFalse(row.text, GroupMessageListHolder_text_incoming_not_read.should_open_author_profile(
+                        false, row, key));
+            }
+            assertTrue(row.text, GroupMessageListHolder_text_incoming_not_read.should_show_plain_author_tile(row,
+                                                                                                         true));
+            assertFalse(row.text, AirTranscript.groupRunKey(row).joins);
+            assertEquals(NameRules.isolate(AppStrings.value("air_group_author_unconfirmed")) + ": " + row.text,
+                         ChatListUiHelper.air_group_preview(context, row));
+        }
+    }
+
+    @Test
+    public void a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody()
+    {
+        // Since 05.12.2026 (K-01) the author's own copy is named as it comes, so its line is the author's.
+        handOver(LEGACY, LEGACY_KEY, LEGACY_TEXT_ID, ts, "Bilal", LEGACY_WORDS);
+        final GroupMessage own = only(LEGACY_TEXT_ID);
+        assertEquals(ATTRIBUTED, own.TRIFA_SYNC_TYPE);
+        assertTrue(own.tox_group_peer_pubkey_syncer_01,
+                   LEGACY_KEY.equalsIgnoreCase(own.tox_group_peer_pubkey_syncer_01));
+        // One kept so before that, without the name, says "Author not confirmed" and no member, as it did (main,
+        // 23.12.2026).
+        own.TRIFA_SYNC_TYPE = UNATTRIBUTED;
+        final Context context = new AppStrings(RuntimeEnvironment.getApplication());
+        final GroupRelayedRowLine line = GroupRelayedRowLine.ofRow(context, own, LEGACY_KEY);
+        assertEquals(GroupRelayedRowLine.Shows.NOT_CONFIRMED, line.shows);
+        assertEquals(AppStrings.value("air_group_author_unconfirmed"), line.line);
+        assertEquals(AppStrings.value("air_group_author_unconfirmed"), line.spoken);
     }
 
     // ---- K-01, inbox #72: the delivery receipt (GroupTextReceipts) ----

@@ -669,7 +669,6 @@
     <string name="settings_language">Dil</string>
     <string name="settings_language_title">Tətbiqin dili</string>
     <string name="group_msg_sender_unverified">Tarixçədən digər üzvlər ötürüb, göndərən təsdiqlənməyib</string>
-    <string name="group_msg_relayed_unattributed">Digər üzvlərin ötürdüyü tarixçə, müəllif təsdiqlənməyib</string>
     <string name="share_saving_to_favorites">«Saxlanılmış mesajlar» bölməsinə saxlanılır</string>
     <string name="share_open_app_first">Khandaq açılır. O açılan kimi yenidən paylaşın</string>
     <string name="share_favorites_failed">%2$d fayldan %1$d faylı «Saxlanılmış mesajlar» bölməsinə saxlamaq alınmadı</string>

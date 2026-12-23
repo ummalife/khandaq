@@ -408,10 +408,13 @@ public class AirTranscriptCompactTest
             assertTrue(folder, read(RES + folder + "/strings_air.xml").contains(
                     "<string name=\"air_group_author_unconfirmed\">"));
         }
-        // KQ-03 keeps "Author not confirmed" and its plain tile.
+        // KQ-03 keeps its plain tile; since GRP-29 its line says whom it claims and who relayed it, "Author not
+        // confirmed" with neither (GroupRelayedRowLineTest).
         final String entry = bare(body(code(JAVA + "GroupMessageListHolder_text_incoming_not_read.java"),
                                        "private void bindEntry("));
-        assertTrue(entry.contains(bare("entry.author = context.getString(R.string.air_group_author_unconfirmed);")));
+        assertTrue(entry.contains(bare("entry.author = relayed.line;")));
+        assertTrue(bare(code(JAVA + "GroupRelayedRowLine.java")).contains(
+                bare("context.getString(R.string.air_group_author_unconfirmed),")));
     }
 
     // ---- helpers ----

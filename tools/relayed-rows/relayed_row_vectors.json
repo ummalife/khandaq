@@ -493,11 +493,23 @@
   }
  ],
  "tests": {
-  "android": [],
+  "android": [
+   "every_case_of_the_relayed_row_line",
+   "the_words_are_those_of_the_vectors",
+   "a_row_its_author_relayed_is_theirs_and_one_kept_before_05_12_still_names_nobody",
+   "the_holders_of_a_text_and_a_file_put_the_line_in_the_meta_and_speak_it",
+   "the_line_over_its_bubble_names_whom_it_claims_and_who_relayed_it_and_nothing_else_does",
+   "a_row_its_author_relayed_is_named_and_one_kept_unnamed_before_05_12_still_names_nobody",
+   "the_chat_list_and_the_runs_of_the_chat_do_not_name_it_either",
+   "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"
+  ],
   "ios": []
  },
  "testFiles": {
-  "android": [],
+  "android": [
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedRowLineTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedHistoryTest.java"
+  ],
   "ios": []
  }
 }

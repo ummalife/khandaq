@@ -272,6 +272,8 @@
   "Audio recording frame size": "ऑडियो रिकॉर्डिंग फ़्रेम साइज़",
   "Aurora": "ऑरोरा",
   "Author not confirmed": "लेखक की पुष्टि नहीं हुई",
+  "Author not confirmed (via {1})": "लेखक की पुष्टि नहीं हुई ({1} के ज़रिए)",
+  "Author not confirmed, via {1}": "लेखक की पुष्टि नहीं हुई, {1} के ज़रिए",
   "Auto": "ऑटो",
   "Auto accept files from this friend": "इस संपर्क की फ़ाइलें अपने-आप स्वीकार करें",
   "Auto-delete messages": "मैसेज ऑटो-डिलीट",
@@ -1702,7 +1704,6 @@
   "Relaxed": "खुला",
   "Relay Pubkey:": "रिले की सार्वजनिक कुंजी:",
   "Relayed from history, sender not verified": "हिस्ट्री से दूसरे सदस्यों के ज़रिए मिला, भेजने वाले की पुष्टि नहीं हुई",
-  "Relayed history, author not verified": "दूसरे सदस्यों के ज़रिए मिली हिस्ट्री, लेखक की पुष्टि नहीं हुई",
   "Relays this computer is connected to and contacts it reaches directly.": "वे रिले जिनसे यह कंप्यूटर जुड़ा है, और वे संपर्क जिन तक यह सीधे पहुँचता है।",
   "Release to cancel": "रद्द करने के लिए छोड़ दें",
   "Remote paused": "सामने वाले ने रोका",
@@ -2980,6 +2981,7 @@
   },
   "{1} wrote to you privately": "{1} ने आपको निजी तौर पर लिखा",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} का ऐप ऑटो-डिलीट सपोर्ट नहीं करता: मैसेज उनके डिवाइस पर बने रहेंगे।",
+  "{1}, author not confirmed, via {2}": "{1}, लेखक की पुष्टि नहीं हुई, {2} के ज़रिए",
   "{1}, from a group you are both in": "{1}, आप दोनों के साझा ग्रुप से",
   "{1}, from the group {2}": "{1}, “{2}” ग्रुप से",
   "{1}, from the group «{2}»": "{1}, “{2}” ग्रुप से",
@@ -2995,6 +2997,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: प्रोफ़ाइल, उसके संपर्क और हिस्ट्री इस डिवाइस से मिट जाएँगे। एक्सपोर्ट की गई कॉपी के बिना इन्हें वापस नहीं लाया जा सकता।",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: प्रोफ़ाइल, उसके संपर्क और हिस्ट्री इस फ़ोन से मिट जाएँगे। एक्सपोर्ट की गई कॉपी के बिना इन्हें वापस नहीं लाया जा सकता।",
   "{1}: {2} of {3}": "{1}: {3} में से {2}",
+  "{1}? (via {2})": "{1}? ({2} के ज़रिए)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID छोड़ दिया गया: पहले से आपके संपर्कों में है।",
    "other": "{n} ID छोड़ दिए गए: पहले से आपके संपर्कों में हैं।"

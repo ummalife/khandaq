@@ -151,6 +151,7 @@
   "{1}. {2}",
   "{1}/s",
   "{1}: {2}",
+  "{1}? (via {2})",
   "{1}x",
   "{n} min",
   "🎬 Video"
@@ -321,6 +322,8 @@
   "Audio recording frame size": "Framegrootte van audio-opname",
   "Aurora": "Noorderlicht",
   "Author not confirmed": "Auteur niet bevestigd",
+  "Author not confirmed (via {1})": "Auteur niet bevestigd (via {1})",
+  "Author not confirmed, via {1}": "Auteur niet bevestigd, via {1}",
   "Auto": "Automatisch",
   "Auto accept files from this friend": "Bestanden van dit contact automatisch accepteren",
   "Auto-delete messages": "Berichten automatisch verwijderen",
@@ -1734,7 +1737,6 @@
   "Relaxed": "Ruim",
   "Relay Pubkey:": "Openbare sleutel van relay:",
   "Relayed from history, sender not verified": "Doorgegeven uit de geschiedenis, afzender niet geverifieerd",
-  "Relayed history, author not verified": "Doorgegeven geschiedenis, auteur niet geverifieerd",
   "Relays this computer is connected to and contacts it reaches directly.": "Relays waarmee deze computer verbonden is en contacten die hij direct bereikt.",
   "Release to cancel": "Loslaten om te annuleren",
   "Remote paused": "Gepauzeerd door de ander",
@@ -3008,6 +3010,7 @@
   "{1} wrote to you privately": "{1} heeft je privé geschreven",
   "{1} {2}": "{1} {2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "De app van {1} ondersteunt automatisch verwijderen niet: de berichten blijven op dat apparaat staan.",
+  "{1}, author not confirmed, via {2}": "{1}, auteur niet bevestigd, via {2}",
   "{1}, from a group you are both in": "{1}, uit een groep waarin jullie allebei zitten",
   "{1}, from the group {2}": "{1}, uit de groep {2}",
   "{1}, from the group «{2}»": "{1}, uit de groep “{2}”",
@@ -3027,6 +3030,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: het profiel, de contacten en de geschiedenis worden van deze telefoon gewist. Zonder geëxporteerde kopie kunnen ze niet worden teruggehaald.",
   "{1}: {2}": "{1}: {2}",
   "{1}: {2} of {3}": "{1}: {2} van {3}",
+  "{1}? (via {2})": "{1}? (via {2})",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID overgeslagen: staat al in je contacten.",
    "other": "{n} ID’s overgeslagen: staan al in je contacten."

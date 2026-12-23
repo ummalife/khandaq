@@ -669,7 +669,6 @@
     <string name="settings_language">تىل</string>
     <string name="settings_language_title">ئەپ تىلى</string>
     <string name="group_msg_sender_unverified">باشقا ئەزالار خاتىرىدىن يەتكۈزۈپ بەرگەن، يوللىغۇچى دەلىللەنمىگەن</string>
-    <string name="group_msg_relayed_unattributed">باشقا ئەزالار يەتكۈزگەن خاتىرە، ئاپتور دەلىللەنمىگەن</string>
     <string name="share_saving_to_favorites">«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلىنىۋاتىدۇ</string>
     <string name="share_open_app_first">Khandaq قوزغىلىۋاتىدۇ. ئۇ ئېچىلغاندىن كېيىن قايتا ئورتاقلىشىڭ</string>
     <string name="share_favorites_failed">«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلانمىغان ھۆججەتلەر: %1$d / %2$d</string>

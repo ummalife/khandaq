@@ -663,7 +663,6 @@
     <string name="settings_language">Bahasa</string>
     <string name="settings_language_title">Bahasa aplikasi</string>
     <string name="group_msg_sender_unverified">Disampaikan daripada sejarah, penghantar tidak disahkan</string>
-    <string name="group_msg_relayed_unattributed">Sejarah yang disampaikan, penulis tidak disahkan</string>
     <string name="share_saving_to_favorites">Menyimpan ke Mesej Disimpan</string>
     <string name="share_open_app_first">Khandaq sedang dimulakan. Kongsi semula sebaik sahaja ia dibuka</string>
     <string name="share_favorites_failed">Tidak dapat menyimpan %1$d daripada %2$d fail ke Mesej Disimpan</string>

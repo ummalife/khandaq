@@ -267,6 +267,8 @@
   "Audio recording frame size": "د غږ د ثبت د چوکاټ اندازه",
   "Aurora": "شفق",
   "Author not confirmed": "لیکوال تایید شوی نه دی",
+  "Author not confirmed (via {1})": "لیکوال تایید شوی نه دی (د {1} له لارې)",
+  "Author not confirmed, via {1}": "لیکوال تایید شوی نه دی، د {1} له لارې",
   "Auto": "اتومات",
   "Auto accept files from this friend": "له دې اړیکې څخه فایلونه په اتومات ډول منل",
   "Auto-delete messages": "پیغامونه په اتومات ډول ړنګول",
@@ -1697,7 +1699,6 @@
   "Relaxed": "پراخ",
   "Relay Pubkey:": "د رېلې عامه کیلي:",
   "Relayed from history, sender not verified": "د نورو غړو له لارې له تاریخچې راغلی، لېږونکی تایید شوی نه دی",
-  "Relayed history, author not verified": "د نورو غړو له لارې راغلې تاریخچه، لیکوال تایید شوی نه دی",
   "Relays this computer is connected to and contacts it reaches directly.": "هغه رېلې چې دا کمپیوټر ورسره نښلول شوی او هغه اړیکې چې مستقیم ورته رسېږي.",
   "Release to cancel": "د لغوه کولو لپاره یې پرېږدئ",
   "Remote paused": "بل لوري ودراوه",
@@ -2977,6 +2978,7 @@
   },
   "{1} wrote to you privately": "{1} تاسو ته خصوصي پیغام ولېږه",
   "{1}'s app does not support auto-delete: messages stay on their device.": "د {1} اپلیکېشن اتومات ړنګول نه ملاتړ کوي: پیغامونه د هغوی په وسیله پاتې کېږي.",
+  "{1}, author not confirmed, via {2}": "{1}، لیکوال تایید شوی نه دی، د {2} له لارې",
   "{1}, from a group you are both in": "{1}، له هغه ګروپ څخه چې تاسو دواړه پکې یاست",
   "{1}, from the group {2}": "{1}، له «{2}» ګروپ څخه",
   "{1}, from the group «{2}»": "{1}، له «{2}» ګروپ څخه",
@@ -2994,6 +2996,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: پروفایل، د هغه اړیکې او تاریخچه له دې وسیلې پاکېږي. له صادر شوې کاپي پرته بېرته نشي راوړل کېدای.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: پروفایل، د هغه اړیکې او تاریخچه له دې تلیفون څخه پاکېږي. له صادر شوې کاپي پرته بېرته نشي راوړل کېدای.",
   "{1}: {2} of {3}": "{1}: {2} له {3} څخه",
+  "{1}? (via {2})": "{1}؟ (د {2} له لارې)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID پرېښودل شو: له مخکې ستاسو په اړیکو کې دی.",
    "other": "{n} ID پرېښودل شول: له مخکې ستاسو په اړیکو کې دي."

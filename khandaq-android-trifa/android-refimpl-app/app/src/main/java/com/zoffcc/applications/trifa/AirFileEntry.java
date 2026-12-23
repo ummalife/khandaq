@@ -505,7 +505,7 @@ final class AirFileEntry
         String full;
         // KHANDAQ (redesign v2, W1): what stands over the bubble, the name alone (full adds a role for TalkBack).
         String shown = null;
-        // "Author not confirmed" is in the meta of its bubble.
+        // The line of a row that names nobody ("Author not confirmed", GRP-29) is in the meta of its bubble.
         int color = AirUi.color(context, fill.meta);
         if (outgoing)
         {
@@ -517,7 +517,17 @@ final class AirFileEntry
             final String name = named == null ? "" : named.toString().trim();
             full = name;
             shown = name;
-            if (!name.isEmpty() && !name.equals(context.getString(R.string.group_msg_relayed_unattributed)))
+            if (GroupMessageListHolder_text_incoming_not_read.should_hide_claimed_author(false, m))
+            {
+                // KHANDAQ (owner, D3 of 22.12.2026; GRP-29): a row that names nobody shows the line the holder put
+                // (GroupRelayedRowLine), in the meta of the bubble and with no role; TalkBack hears it in words.
+                final CharSequence spoken = views.peerName == null ? null : views.peerName.getContentDescription();
+                if (!TextUtils.isEmpty(spoken))
+                {
+                    full = spoken.toString();
+                }
+            }
+            else if (!name.isEmpty())
             {
                 final int role = authorRole(m);
                 if (role == AirGroupModel.ROLE_FOUNDER || role == AirGroupModel.ROLE_MODERATOR)

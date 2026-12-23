@@ -620,6 +620,12 @@
     <!-- Group conversation entries (redesign, stage 3b): authors, roles, mentions and private messages, as on iOS -->
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">المرسل غير مؤكد</string>
+    <!-- KHANDAQ (owner, D3 of 22.12.2026; GRP-29): over the bubble of a row of the history nobody confirmed, the
+         author it claims (%1$s) and the member that relayed it (%2$s), each isolated; and what TalkBack says -->
+    <string name="air_group_author_claimed_via">%1$s؟ (عبر %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">المرسل غير مؤكد (عبر %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، المرسل غير مؤكد، عبر %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">المرسل غير مؤكد، عبر %1$s</string>
     <string name="air_group_author_unknown">عضو في المجموعة</string>
     <string name="air_group_mentions_you">يذكرك</string>
     <string name="air_group_private_to_format">رسالة خاصة إلى %1$s</string>

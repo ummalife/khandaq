@@ -669,7 +669,6 @@
     <string name="settings_language">ژبه</string>
     <string name="settings_language_title">د اپلیکېشن ژبه</string>
     <string name="group_msg_sender_unverified">د نورو غړو له لارې له تاریخچې راغلی، لېږونکی تایید شوی نه دی</string>
-    <string name="group_msg_relayed_unattributed">د نورو غړو له لارې راغلې تاریخچه، لیکوال تایید شوی نه دی</string>
     <string name="share_saving_to_favorites">«ساتل شوي پیغامونه» ته خوندي کېږي</string>
     <string name="share_open_app_first">Khandaq پیلېږي. کله چې پرانیستل شو، بیا یې شریک کړئ</string>
     <string name="share_favorites_failed">%1$d له %2$d فایلونو څخه «ساتل شوي پیغامونه» ته خوندي نشول</string>

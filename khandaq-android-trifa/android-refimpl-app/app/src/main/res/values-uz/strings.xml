@@ -669,7 +669,6 @@
     <string name="settings_language">Til</string>
     <string name="settings_language_title">Ilova tili</string>
     <string name="group_msg_sender_unverified">Tarixdan boshqa a’zolar orqali kelgan, yuboruvchi tasdiqlanmagan</string>
-    <string name="group_msg_relayed_unattributed">Boshqa a’zolar orqali kelgan tarix, muallif tasdiqlanmagan</string>
     <string name="share_saving_to_favorites">«Saqlangan xabarlar»ga saqlanmoqda</string>
     <string name="share_open_app_first">Khandaq ishga tushmoqda. U ochilgach, qayta ulashing</string>
     <string name="share_favorites_failed">%2$d ta fayldan %1$d tasini «Saqlangan xabarlar»ga saqlab bo‘lmadi</string>

@@ -681,10 +681,6 @@
     <string name="settings_hide_living_emoji">隐藏含生物的表情符号</string>
     <string name="settings_hide_living_emoji_hint">在表情面板、回应和消息中隐藏人脸、人物、动物和人形物品。手势、爱心和植物保留。酒类、偶像、巫术、恶魔、LGBT 符号和其他宗教的符号始终隐藏。</string>
     <string name="emoji_hidden">表情已隐藏</string>
-    <!-- KHANDAQ (re-review 2026-08-22, KQ-03): shown INSTEAD of the claimed author name
-         when relayed history names an author whose signing key is stale and the relaying
-         peer is somebody else. The row is kept; the identity is not asserted. -->
-    <string name="group_msg_relayed_unattributed">转发的历史记录，作者未验证</string>
     <!-- KHANDAQ (QA 02.10): call-waiting screen, share to Favorites, why a message cannot be edited -->
     <string name="share_saving_to_favorites">正在保存到收藏夹</string>
     <string name="share_open_app_first">Khandaq 正在启动，打开后请重新分享</string>

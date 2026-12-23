@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">دا پیغام په داسې شکل کې دی چې دا اپلیکېشن یې لا نشي ښودلی</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">لیکوال تایید شوی نه دی</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (د %2$s له لارې)</string>
+    <string name="air_group_author_unconfirmed_via">لیکوال تایید شوی نه دی (د %1$s له لارې)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، لیکوال تایید شوی نه دی، د %2$s له لارې</string>
+    <string name="air_group_author_unconfirmed_via_spoken">لیکوال تایید شوی نه دی، د %1$s له لارې</string>
     <string name="air_group_author_unknown">یو غړی</string>
     <string name="air_group_mentions_you">تاسو یادوي</string>
     <string name="air_group_private_to_format">%1$s ته خصوصي پیغام</string>

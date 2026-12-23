@@ -669,7 +669,6 @@
     <string name="settings_language">Dil</string>
     <string name="settings_language_title">Uygulama dili</string>
     <string name="group_msg_sender_unverified">Geçmişten aktarıldı, gönderen doğrulanmadı</string>
-    <string name="group_msg_relayed_unattributed">Aktarılan geçmiş, yazar doğrulanmadı</string>
     <string name="share_saving_to_favorites">Kayıtlı Mesajlar’a kaydediliyor</string>
     <string name="share_open_app_first">Khandaq başlatılıyor. Açıldıktan sonra yeniden paylaşın</string>
     <string name="share_favorites_failed">%2$d dosyadan %1$d tanesi Kayıtlı Mesajlar’a kaydedilemedi</string>

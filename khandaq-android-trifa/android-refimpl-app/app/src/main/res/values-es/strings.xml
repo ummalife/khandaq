@@ -675,7 +675,6 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_language_title">Idioma de la app</string>
     <string name="group_msg_sender_unverified">Transmitido desde el historial, remitente no verificado</string>
-    <string name="group_msg_relayed_unattributed">Historial transmitido, autor no verificado</string>
     <string name="share_saving_to_favorites">Guardando en «Mensajes guardados»</string>
     <string name="share_open_app_first">Khandaq se está iniciando. Vuelve a compartir cuando esté abierto</string>
     <string name="share_favorites_failed">No se han podido guardar %1$d de %2$d archivos en «Mensajes guardados»</string>

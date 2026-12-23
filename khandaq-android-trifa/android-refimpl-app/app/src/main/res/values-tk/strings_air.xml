@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Bu habar programmanyň entek görkezip bilmeýän görnüşinde</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Awtor tassyklanmady</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s arkaly)</string>
+    <string name="air_group_author_unconfirmed_via">Awtor tassyklanmady (%1$s arkaly)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, awtor tassyklanmady, %2$s arkaly</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Awtor tassyklanmady, %1$s arkaly</string>
     <string name="air_group_author_unknown">Bir agza</string>
     <string name="air_group_mentions_you">Sizi agzaýar</string>
     <string name="air_group_private_to_format">%1$s üçin şahsy habar</string>

@@ -592,6 +592,12 @@
     <!-- Group conversation entries (redesign, stage 3b): authors, roles, mentions and private messages, as on iOS -->
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Автор не подтверждён</string>
+    <!-- KHANDAQ (owner, D3 of 22.12.2026; GRP-29): over the bubble of a row of the history nobody confirmed, the
+         author it claims (%1$s) and the member that relayed it (%2$s), each isolated; and what TalkBack says -->
+    <string name="air_group_author_claimed_via">%1$s? (через %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Автор не подтверждён (через %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, автор не подтверждён, через %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Автор не подтверждён, через %1$s</string>
     <string name="air_group_author_unknown">Участник группы</string>
     <string name="air_group_mentions_you">Упоминает вас</string>
     <string name="air_group_private_to_format">Личное сообщение для %1$s</string>

@@ -669,7 +669,6 @@
     <string name="settings_language">زبان</string>
     <string name="settings_language_title">ایپ کی زبان</string>
     <string name="group_msg_sender_unverified">دوسرے اراکین سے ملی ہسٹری، بھیجنے والے کی تصدیق نہیں ہوئی</string>
-    <string name="group_msg_relayed_unattributed">دوسرے اراکین سے ملی ہسٹری، لکھنے والے کی تصدیق نہیں ہوئی</string>
     <string name="share_saving_to_favorites">“محفوظ پیغامات” میں محفوظ ہو رہا ہے</string>
     <string name="share_open_app_first">Khandaq شروع ہو رہا ہے۔ کھل جانے کے بعد دوبارہ شیئر کریں</string>
     <string name="share_favorites_failed">%2$d میں سے %1$d فائلیں “محفوظ پیغامات” میں محفوظ نہیں ہو سکیں</string>

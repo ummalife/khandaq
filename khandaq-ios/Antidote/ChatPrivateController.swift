@@ -1887,13 +1887,18 @@ extension ChatPrivateController: UITableViewDelegate {
         if ForwardLine.isLineTag(caption.messageText?.msgv3HashHex) {
             return false
         }
+        // KHANDAQ (23.12.2026, MSG-20): a caption is its sender's, flagged or not. Ours is flagged as it goes, also
+        // when it went without its file (an album none of whose items went), and a person's by a backup of Android,
+        // which marks the captions it pairs: the flag made such words the caption of a picture of the other side.
+        guard caption.isOutgoing() == file.isOutgoing() else {
+            return false
+        }
         if caption.isCaption {
             return true
         }
         guard caption.messageFile == nil,
               !caption.groupSystemMessage,
               let text = caption.messageText?.text, !text.isEmpty,
-              caption.isOutgoing() == file.isOutgoing(),
               LocationMessage.parse(text) == nil,
               // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture
               // stands under its own line "Forwarded from", never as the picture's caption.

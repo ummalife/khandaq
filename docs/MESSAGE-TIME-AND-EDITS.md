@@ -239,7 +239,9 @@ runs behind ours. Rules 1 and 2 make the sender's side right, rule 4 the person'
   `retrySendingFile:`, which offers a file that waited, sends them right after the offer and the reply of the file,
   before its bytes (`sendCaptionOfOfferedFile:`, with the stamps of `nextTextStampForChat:now:`). iOS offers a file at
   once when its person is there, and its caption goes after it, as before. Rule 4: `isLateCaption(_:forFile:)` and
-  `captionStorageIndex(forFileAtStorageIndex:)` of I ChatPrivateController.swift.
+  `captionStorageIndex(forFileAtStorageIndex:)` of I ChatPrivateController.swift. Words flagged as a caption
+  (`isCaption`) are of the same author too: `isCaption(_:forFile:)` asks the side before the flag, which ours carry as
+  they go, also without their file, and a person's from a backup of Android.
 - **Desktop:** rules 1 and 2 since MED-07: the words of a Send wait for the offer of its file (D
   model/air/airwordsafterfile.cpp `WordsAfterFile`; widget/form/chatform.cpp `sendWordsAfterFile`, `sendWaitedWords`)
   and are stamped as they go, right after it (D model/friendmessagedispatcher.cpp `stampParts`, `MsgV3::sentMsAfter`

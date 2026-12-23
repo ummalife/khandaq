@@ -8,6 +8,7 @@ import org.junit.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -23,7 +25,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (docs/NETWORK.md C6): the long catch-up of a public group's history, case by case as the shared vectors write
  * it (ngc_histsync_vectors.py, catchup-*). GroupRelayedHistoryTest and GroupFileRecordClientTest run its rows through
- * the receive paths of the app.
+ * the receive paths of the app; GroupLongCatchUpRequestTest runs the catchup-since cases, whose rows are those of a
+ * database, and the request as the app sends it.
  */
 public class NgcHistoryCatchUpTest
 {
@@ -67,10 +70,14 @@ public class NgcHistoryCatchUpTest
             {"catchup-take-further-ahead", true, -5L * MINUTE - 1L, "drop"},
     };
 
+    /** catchup-ask: the members in the order listed, each "online" or not and with its key "known" or not. */
+    private static final String[] SIX = {"m1", "m2", "m3", "m4", "m5", "m6"};
+
     @After
     public void tearDown()
     {
         NgcHistoryRequestPolicy.resetAllForTest();
+        NgcHistoryCatchUpClient.useForTest(null);
     }
 
     @Test
@@ -184,6 +191,127 @@ public class NgcHistoryCatchUpTest
         assertTrue(AirBandRule.LATE_DELIVERY_MS < TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK * 1000L);
         assertFalse(NgcHistoryDowngradePolicy.isRecentEnoughToNotify(NOW_MS - (130L * MINUTE + 1L) * 1000L, NOW_MS));
         assertFalse(NgcHistoryDowngradePolicy.isRecentEnoughToNotify(NOW_MS - 23L * HOUR * 1000L, NOW_MS));
+    }
+
+    @Test
+    public void the_long_request_is_the_frozen_packet()
+    {
+        assertArrayEquals(hex("6677881134350101000000006b2b8d90"), NgcHistoryCatchUp.longRequest(NOW - 3L * HOUR));
+        assertArrayEquals(hex("66778811343501010000000100000001"),
+                          NgcHistoryCatchUp.longRequest(0x0000_0001_0000_0001L));
+        assertEquals(NOW - 3L * HOUR, NgcHistoryCatchUp.readRequest(NgcHistoryCatchUp.longRequest(NOW - 3L * HOUR),
+                                                                     NgcHistoryCatchUp.LONG_REQUEST_LENGTH, NOW));
+    }
+
+    @Test
+    public void a_client_starts_a_catch_up_as_the_start_cases_say()
+    {
+        assertTrue("catchup-start-first", NgcHistoryCatchUp.mayStart(null, 100L, Collections.emptySet()));
+        assertFalse("catchup-start-within-30-min",
+                    NgcHistoryCatchUp.mayStart((30L * MINUTE - 1L) * 1000L, 200L, Collections.singleton(100L)));
+        assertTrue("catchup-start-after-30-min",
+                   NgcHistoryCatchUp.mayStart(30L * MINUTE * 1000L, 200L, Collections.singleton(100L)));
+        assertFalse("catchup-start-same-since",
+                    NgcHistoryCatchUp.mayStart(2L * HOUR * 1000L, 100L, Collections.singleton(100L)));
+        // A clock set back since the last: as none.
+        assertTrue(NgcHistoryCatchUp.mayStart(-1_000L, 200L, Collections.singleton(100L)));
+    }
+
+    @Test
+    public void a_catch_up_asks_as_the_ask_cases_say()
+    {
+        assertAsks("catchup-ask-first-pair", "m1 m2, answered", members(SIX, 4), answer("m2", 30L));
+        assertAsks("catchup-ask-next-pair", "m1 m2 | m3 m4, answered", members(SIX, 4), answer("m3", 10L));
+        assertAsks("catchup-ask-at-60-s", "m1 m2, answered", members(SIX, 4), answer("m1", 60L));
+        assertAsks("catchup-ask-late-row", "m1 m2 | m3 m4, answered", members(SIX, 4), answer("m1", 70L));
+        assertAsks("catchup-ask-three-pairs", "m1 m2 | m3 m4 | m5 m6, three pairs",
+                   members(new String[]{"m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"}, 8), answer(null, 0L));
+        assertAsks("catchup-ask-known-online", "m3 m4 | m5, no one left",
+                   new String[][]{{"m1", "online"}, {"m2", "known"}, {"m3", "online", "known"},
+                                  {"m4", "online", "known"}, {"m5", "online", "known"}}, answer(null, 0L));
+        assertAsks("catchup-ask-nobody", "no one left", new String[][]{{"m1", "online"}, {"m2", "online"}},
+                   answer(null, 0L));
+    }
+
+    @Test
+    public void a_catch_up_starts_in_a_public_group_after_130_minutes_once_in_30_minutes_and_once_for_a_since()
+    {
+        final Phone phone = phone(members(SIX, 4));
+        // The newest row 130 minutes old as the client looks, a group that is not public: no long request.
+        phone.newestMs = phone.nowMs + NgcHistoryCatchUpClient.START_DELAY_MS - 130L * MINUTE * 1000L;
+        requestAndRun(phone);
+        phone.newestMs = NOW_MS - 3L * HOUR * 1000L;
+        phone.isPublic = false;
+        requestAndRun(phone);
+        assertEquals("", phone.pairs());
+        assertTrue(phone.ended.isEmpty());
+
+        // A second older: since is the newest row less 5 minutes.
+        phone.isPublic = true;
+        phone.newestMs = phone.nowMs + NgcHistoryCatchUpClient.START_DELAY_MS - 130L * MINUTE * 1000L - 1000L;
+        final long started = requestAndRun(phone);
+        phone.runUntil(started + 5L * MINUTE * 1000L);
+        assertEquals("m1 m2 | m3 m4", phone.pairs());
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+        final long first = phone.newestMs / 1000L - 5L * MINUTE;
+        assertEquals(first, (long) phone.asked.get(0)[2]);
+        // Not again within 30 minutes, though the newest row moved on.
+        phone.newestMs += 1000L;
+        phone.runUntil(started + 30L * MINUTE * 1000L - 1L - NgcHistoryCatchUpClient.START_DELAY_MS);
+        requestAndRun(phone);
+        assertEquals(4, phone.asked.size());
+        // Past them, for that since.
+        final long second = requestAndRun(phone);
+        assertEquals(6, phone.asked.size());
+        assertEquals(first + 1L, (long) phone.asked.get(4)[2]);
+        // Not for the since of the first again, in this run.
+        phone.newestMs -= 1000L;
+        phone.runUntil(second + 31L * MINUTE * 1000L);
+        requestAndRun(phone);
+        assertEquals(8, phone.asked.size());
+        assertEquals(2, phone.ended.size());
+    }
+
+    @Test
+    public void a_catch_up_that_finds_nobody_to_ask_has_not_started_and_the_requests_meanwhile_look_once()
+    {
+        final Phone phone = phone(new String[][]{{"m1", "online"}, {"m2", "known"}});
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        // It looks 10 s after the first request, once for those that came meanwhile.
+        NgcHistoryCatchUpClient.requested(GROUP);
+        NgcHistoryCatchUpClient.requested(GROUP);
+        phone.runUntil(NOW_MS + 9_999L);
+        assertEquals(0, phone.newestReads);
+        NgcHistoryCatchUpClient.requested(GROUP);
+        phone.runUntil(NOW_MS + 10_000L);
+        assertEquals(1, phone.newestReads);
+        assertEquals(Collections.singletonList("no one left"), phone.ended);
+        // A member whose key is known comes online a minute on: the same since starts it.
+        phone.online.add("m2");
+        phone.runUntil(phone.nowMs + 60_000L);
+        requestAndRun(phone);
+        assertEquals("m2", phone.pairs());
+    }
+
+    @Test
+    public void the_answer_is_a_proved_row_older_than_130_minutes_from_a_member_it_asked()
+    {
+        final Phone phone = phone(members(SIX, 4));
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        requestAndRun(phone);
+        assertEquals("m1 m2", phone.pairs());
+        NgcHistoryCatchUpClient.rowCame(GROUP, "m2", 130L * MINUTE);
+        NgcHistoryCatchUpClient.rowCame(GROUP, "m3", 3L * HOUR);
+        NgcHistoryCatchUpClient.rowCame("5f".repeat(32), "m1", 3L * HOUR);
+        phone.runUntil(phone.nowMs + 1L);
+        assertTrue(phone.ended.isEmpty());
+        NgcHistoryCatchUpClient.rowCame(GROUP.toUpperCase(Locale.ROOT), "M2", 130L * MINUTE + 1L);
+        phone.runUntil(phone.nowMs + 1L);
+        assertEquals(Collections.singletonList("answered"), phone.ended);
+        // Ended: its look asks nobody.
+        phone.runUntil(phone.nowMs + 10L * MINUTE * 1000L);
+        assertEquals("m1 m2", phone.pairs());
+        assertEquals(1, phone.ended.size());
     }
 
     /** What a server makes of a request, as the read cases write it. */
@@ -397,6 +525,208 @@ public class NgcHistoryCatchUpTest
         private static String nameOf(final GroupMessage gm)
         {
             return (gm.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value) ? gm.file_name : gm.text;
+        }
+    }
+
+    /** Runs a case of catchup-ask: a catch-up of a group whose newest row is 5 hours old, as the client asks. */
+    private static void assertAsks(final String name, final String want, final String[][] members,
+                                   final Map<String, Long> answers)
+    {
+        final Phone phone = phone(members);
+        phone.newestMs = NOW_MS - 5L * HOUR * 1000L;
+        phone.answers.putAll(answers);
+        requestAndRun(phone);
+        phone.runUntil(phone.nowMs + 10L * MINUTE * 1000L);
+        assertEquals(name, 1, phone.ended.size());
+        final String pairs = phone.pairs();
+        assertEquals(name, want, pairs.isEmpty() ? phone.ended.get(0) : pairs + ", " + phone.ended.get(0));
+    }
+
+    /** The first {@code count} members, online and known; the others not in the group. */
+    private static String[][] members(final String[] names, final int count)
+    {
+        final String[][] out = new String[count][];
+        for (int i = 0; i < count; i++)
+        {
+            out[i] = new String[]{names[i], "online", "known"};
+        }
+        return out;
+    }
+
+    private static Map<String, Long> answer(final String member, final long afterSeconds)
+    {
+        final Map<String, Long> out = new HashMap<>();
+        if (member != null)
+        {
+            out.put(member, afterSeconds);
+        }
+        return out;
+    }
+
+    /** A phone of the group GROUP with these members, the client's device for the test. */
+    private static Phone phone(final String[][] members)
+    {
+        final Phone phone = new Phone();
+        for (final String[] m : members)
+        {
+            final List<String> flags = Arrays.asList(m).subList(1, m.length);
+            if (flags.contains("online"))
+            {
+                phone.online.add(m[0]);
+            }
+            if (flags.contains("known"))
+            {
+                phone.known.add(m[0]);
+            }
+        }
+        NgcHistoryCatchUpClient.useForTest(phone);
+        return phone;
+    }
+
+    /** A request for the history of GROUP, and the client's thread run until its look to start is done: its time. */
+    private static long requestAndRun(final Phone phone)
+    {
+        NgcHistoryCatchUpClient.requested(GROUP);
+        phone.runUntil(phone.nowMs + NgcHistoryCatchUpClient.START_DELAY_MS);
+        return phone.nowMs;
+    }
+
+    /**
+     * A phone for NgcHistoryCatchUpClient, kept in memory: its clock, the newest row of its group, the members online
+     * and whose keys it knows, the long requests it sent and the catch-ups that ended, and the client's one thread,
+     * which a test runs by hand ({@link #runUntil}). The answer a test sets for a member comes that many seconds after
+     * it was asked, before what the thread has due then. GroupLongCatchUpRequestTest and GroupRelayedHistoryTest ask
+     * with one too.
+     */
+    static class Phone implements NgcHistoryCatchUpClient.Device
+    {
+        long nowMs = NOW_MS;
+        boolean isPublic = true;
+        long newestMs;
+        int newestReads;
+        final List<String> online = new ArrayList<>();
+        final Set<String> known = new HashSet<>();
+        /** The seconds after it was asked that the answer of a member comes. */
+        final Map<String, Long> answers = new HashMap<>();
+        /** Each long request: when, to whom, from when. */
+        final List<Object[]> asked = new ArrayList<>();
+        /** How each catch-up ended. */
+        final List<String> ended = new ArrayList<>();
+        /** What is due on the client's thread: when, before others then (0) or not (1), the order it came in. */
+        private final List<Object[]> due = new ArrayList<>();
+        private long order;
+
+        @Override
+        public long nowMs()
+        {
+            return nowMs;
+        }
+
+        @Override
+        public boolean isPublic(final String groupId)
+        {
+            return isPublic;
+        }
+
+        @Override
+        public long newestMs(final String groupId)
+        {
+            newestReads++;
+            return newestMs;
+        }
+
+        @Override
+        public List<String> online(final String groupId)
+        {
+            return new ArrayList<>(online);
+        }
+
+        @Override
+        public boolean knows(final String groupId, final String member)
+        {
+            return known.contains(member);
+        }
+
+        @Override
+        public void ask(final String groupId, final String member, final long since)
+        {
+            asked.add(new Object[]{nowMs, member.toLowerCase(Locale.ROOT), since});
+            final Long after = answers.get(member.toLowerCase(Locale.ROOT));
+            if (after != null)
+            {
+                add(nowMs + after * 1000L, 0, () -> NgcHistoryCatchUpClient.rowCame(groupId, member, 3L * HOUR));
+            }
+        }
+
+        @Override
+        public void ended(final String groupId, final int end, final int pairs)
+        {
+            ended.add(end == NgcHistoryCatchUp.Asking.ANSWERED ? "answered"
+                      : end == NgcHistoryCatchUp.Asking.THREE_PAIRS ? "three pairs"
+                      : end == NgcHistoryCatchUp.Asking.NO_ONE_LEFT ? "no one left" : "going on");
+        }
+
+        @Override
+        public void schedule(final Runnable r, final long delayMs)
+        {
+            add(nowMs + delayMs, 1, r);
+        }
+
+        /** Runs what is due on the client's thread until {@code untilMs}, in its order, the clock with it. */
+        void runUntil(final long untilMs)
+        {
+            while (true)
+            {
+                Object[] next = null;
+                for (final Object[] d : due)
+                {
+                    if ((Long) d[0] <= untilMs && (next == null || before(d, next)))
+                    {
+                        next = d;
+                    }
+                }
+                if (next == null)
+                {
+                    break;
+                }
+                due.remove(next);
+                nowMs = Math.max(nowMs, (Long) next[0]);
+                ((Runnable) next[3]).run();
+            }
+            nowMs = Math.max(nowMs, untilMs);
+        }
+
+        /** The members asked, as the vectors write them: a pair asked at once, the pairs apart by "|". */
+        String pairs()
+        {
+            final StringBuilder out = new StringBuilder();
+            for (int i = 0; i < asked.size(); i++)
+            {
+                if (i > 0)
+                {
+                    out.append(asked.get(i)[0].equals(asked.get(i - 1)[0]) ? " " : " | ");
+                }
+                out.append(asked.get(i)[1]);
+            }
+            return out.toString();
+        }
+
+        private void add(final long atMs, final int first, final Runnable r)
+        {
+            due.add(new Object[]{atMs, first, order++, r});
+        }
+
+        private static boolean before(final Object[] a, final Object[] b)
+        {
+            if (!a[0].equals(b[0]))
+            {
+                return (Long) a[0] < (Long) b[0];
+            }
+            if (!a[1].equals(b[1]))
+            {
+                return (Integer) a[1] < (Integer) b[1];
+            }
+            return (Long) a[2] < (Long) b[2];
         }
     }
 

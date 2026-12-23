@@ -130,6 +130,9 @@ final class GroupFileRecordClient
 
         /** A member that holds the row's file came as a source of its bytes (HelperGroup.group_file_source_came). */
         void sourceCame(GroupMessage row);
+
+        /** A record that verifies came from a member, this old (NgcHistoryCatchUpClient.rowCame). */
+        void proved(String groupId, String senderKey, long ageSeconds);
     }
 
     static final Device APP = new Device()
@@ -342,6 +345,12 @@ final class GroupFileRecordClient
         {
             HelperGroup.group_file_source_came(row);
         }
+
+        @Override
+        public void proved(final String groupId, final String senderKey, final long ageSeconds)
+        {
+            NgcHistoryCatchUpClient.rowCame(groupId, senderKey, ageSeconds);
+        }
     };
 
     private static volatile Device device = APP;
@@ -420,6 +429,12 @@ final class GroupFileRecordClient
             return DROPPED;
         }
         final boolean proved = proof == GroupFileSignature.RECORD_PROVED;
+        if (proved)
+        {
+            // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers the
+            // catch-up that asked the member who sent it.
+            d.proved(groupId, senderKey, nowMs / 1000L - r.ts);
+        }
         if (catchUp && !proved)
         {
             return DROPPED;

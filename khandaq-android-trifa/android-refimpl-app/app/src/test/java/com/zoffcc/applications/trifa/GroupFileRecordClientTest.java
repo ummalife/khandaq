@@ -14,6 +14,7 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -352,6 +353,29 @@ public class GroupFileRecordClientTest
         device.session = NewMemberHistory.ACCEPT_SESSION;
         assertEquals(GroupFileRecordClient.STORED,
                      take(OTHER, unsigned(AUTHOR, "g.pdf", 900_000L, now - 4L * 3_600L).record));
+    }
+
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 35): a record that verifies tells the catch-up from whom it came and how old it
+     * is, stored or already here, whatever its age; one that does not verify tells nothing.
+     */
+    @Test
+    public void a_record_that_verifies_tells_the_catch_up_its_sender_and_its_age()
+    {
+        final long now = NOW_MS / 1000L;
+        final Made made = signed(AUTHOR, authorPair, "a.jpg", CHUNKED, PHOTO_TAIL, now - 3L * 3_600L);
+        assertEquals(GroupFileRecordClient.STORED, take(OTHER, made.record));
+        // The same record again, its row here.
+        assertEquals(GroupFileRecordClient.HELD, take(OTHER, made.record));
+        assertEquals(GroupFileRecordClient.STORED,
+                     take(AUTHOR, signed(AUTHOR, authorPair, "b.jpg", CHUNKED, PHOTO_TAIL, now - 60L).record));
+        assertEquals(Arrays.asList(OTHER + " " + 3L * 3_600L, OTHER + " " + 3L * 3_600L, AUTHOR + " 60"),
+                     device.proved);
+        assertEquals(GroupFileRecordClient.STORED,
+                     take(OTHER, unsigned(AUTHOR, "c.pdf", 900_000L, now - 60L).record));
+        assertEquals(GroupFileRecordClient.DROPPED,
+                     take(OTHER, signed(AUTHOR, otherPair, "d.jpg", CHUNKED, PHOTO_TAIL, now - 60L).record));
+        assertEquals(3, device.proved.size());
     }
 
     @Test
@@ -942,6 +966,8 @@ public class GroupFileRecordClientTest
         final List<GroupMessage> told = new ArrayList<>();
         final List<GroupMessage> fetched = new ArrayList<>();
         final List<GroupMessage> sourced = new ArrayList<>();
+        /** The sender and the age of each record that verified. */
+        final List<String> proved = new ArrayList<>();
 
         @Override
         public String ourKey(final long groupNumber)
@@ -1118,6 +1144,13 @@ public class GroupFileRecordClientTest
         public void sourceCame(final GroupMessage row)
         {
             sourced.add(row);
+        }
+
+        @Override
+        public void proved(final String groupId, final String senderKey, final long ageSeconds)
+        {
+            assertEquals(GROUP, groupId);
+            proved.add(senderKey + " " + ageSeconds);
         }
     }
 }

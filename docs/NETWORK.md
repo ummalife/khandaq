@@ -720,12 +720,15 @@ signed:
     group whose founder made its history visible to new members (docs/DESIGN-history-new-members.md):
     a new member there gets up to 500 rows of the last 7 days from one member online.
 
-**Files.** Android: `MainActivity.java` (the long request, `02 51` in the public packet callback),
-`HelperGroup.java` (`sync_group_message_history` and the request), `NgcHistoryRequestPolicy.java`,
-`NgcHistoryServePolicy.java`, `NgcHistoryServeLedger.java`, `NgcSignedHistory.java`,
-`NgcHistSigParser.java`, `TRIFAGlobals.java`, sorm `GroupMessage.java`; tests `NgcHistSigParserTest`,
-`NgcHistoryServePolicyTest`, `NgcHistoryRequestPolicyTest`, `NgcHistoryServeLedgerTest`,
-`NgcHistorySyncBudgetTest` and a new `NgcHistoryCatchUpTest`. iOS: `OCTNgcGroupHistSync.m`,
+**Files.** Android (23.12.2026): `NgcHistoryCatchUp.java` (the rules: the long request read and
+written, the long part, the age of a row taken, whom a catch-up asks), `NgcHistoryCatchUpClient.java`
+(a client's catch-ups), `HelperGroup.java` (`sync_group_message_history` with its long part, the
+request, the rows taken, `first_join_timestamp`), `MainActivity.java` (the long request read, `02 51`
+in the public packet callback), `NgcHistoryRequestPolicy.java` (one long part in 30 minutes),
+`NgcSignedHistory.java`, `GroupFileRecordClient.java` and `GroupFileRecordServer.java` (the records of
+files), sorm `GroupMessage.java`; tests `NgcHistoryCatchUpTest`, `GroupLongCatchUpServeTest`,
+`GroupLongCatchUpRequestTest`, `GroupRelayedHistoryTest`, `GroupFileRecordClientTest` and
+`GroupMemberDateTest`. iOS: `OCTNgcGroupHistSync.m`,
 `OCTRealmManager.m` (the older rows; schema 48), `OCTSubmanagerGroupsImpl.m` (`02 51` after a group
 text), `OCTNgcSignedHistory.m`, `OCTNgcHistSig.{h,m}`, the models `OCTMessageText` and
 `OCTGroupMember`; tests `OCTNgcSignedHistoryDualIntegrationTests.m` and a new

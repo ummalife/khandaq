@@ -519,6 +519,51 @@ public class GroupRelayedHistoryTest
         assertTrue(rows(OTHER_ID).isEmpty());
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 35): a row older than 130 minutes its author's signature proves answers the
+     * catch-up that asked the member who served it, stored or already here; one younger, one nobody proved, or one from
+     * a member it did not ask does not.
+     */
+    @Test
+    public void a_proved_row_older_than_130_minutes_answers_the_catch_up_that_asked_the_member_who_served_it()
+    {
+        final NgcHistoryCatchUpTest.Phone phone = new NgcHistoryCatchUpTest.Phone();
+        phone.nowMs = System.currentTimeMillis();
+        phone.newestMs = phone.nowMs - 5L * HOUR_MS;
+        phone.online.add(RELAY_KEY);
+        phone.known.add(RELAY_KEY);
+        NgcHistoryCatchUpClient.useForTest(phone);
+        try
+        {
+            NgcHistoryCatchUpClient.requested(group);
+            phone.runUntil(phone.nowMs + NgcHistoryCatchUpClient.START_DELAY_MS);
+            assertEquals("c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3", phone.pairs());
+
+            final long now = System.currentTimeMillis() / 1000L;
+            final long young = now - 2L * 3_600L;
+            final long old = now - 3L * 3_600L;
+            final String later = "Is the lesson at six?";
+            signedCopy(AUTHOR, TEXT_ID, young, WORDS, GOOD_SIGNATURE);
+            handOver(RELAY, AUTHOR_KEY, TEXT_ID, young, "Author", WORDS);
+            handOver(RELAY, LEGACY_KEY, LEGACY_TEXT_ID, old, "Legacy", LEGACY_WORDS);
+            signedCopy(AUTHOR, OTHER_ID, old, later, GOOD_SIGNATURE);
+            handOver(RELAY_TWO, AUTHOR_KEY, OTHER_ID, old, "Author", later);
+            phone.runUntil(phone.nowMs + 1L);
+            assertTrue(phone.ended.isEmpty());
+
+            // The member asked serves it, though it is here already.
+            assertEquals(1, rows(OTHER_ID).size());
+            handOver(RELAY, AUTHOR_KEY, OTHER_ID, old, "Author", later);
+            assertEquals(1, rows(OTHER_ID).size());
+            phone.runUntil(phone.nowMs + 1L);
+            assertEquals(Collections.singletonList("answered"), phone.ended);
+        }
+        finally
+        {
+            NgcHistoryCatchUpClient.useForTest(null);
+        }
+    }
+
     @Test
     public void the_history_budget_still_stops_rows_nobody_proved()
     {

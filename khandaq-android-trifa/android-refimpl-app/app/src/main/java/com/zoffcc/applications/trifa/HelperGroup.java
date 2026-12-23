@@ -12172,6 +12172,8 @@ public class HelperGroup
                 send_ngch_keepalive_packet(group_num, peer_id);
                 sync_group_message_history(group_num, peer_id);
             }
+            // KHANDAQ (docs/NETWORK.md C6 rule 35): after an absence, two of them get the long request as well.
+            NgcHistoryCatchUpClient.requested(group_identifier);
         }
         catch (Exception e)
         {
@@ -13685,6 +13687,9 @@ public class HelperGroup
         catch (Exception ignored)
         {
         }
+        // KHANDAQ (docs/NETWORK.md C6 rule 35): as with a request to all, after an absence two members get the long
+        // request as well.
+        NgcHistoryCatchUpClient.requested(group_identifier);
 
         final Thread t = new Thread()
         {
@@ -14815,6 +14820,13 @@ public class HelperGroup
                 final boolean author_verified = NgcSignedHistory.isVerdictPresent(
                         group_identifier, original_sender_peerpubkey, message_id_tox, timestamp,
                         text_byte_buf);
+                if (author_verified)
+                {
+                    // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers
+                    // the catch-up that asked the member who served it.
+                    NgcHistoryCatchUpClient.rowCame(group_identifier, syncer_pubkey,
+                                                    System.currentTimeMillis() / 1000L - timestamp);
+                }
                 final NgcHistoryDowngradePolicy.Decision downgrade_decision =
                         NgcHistoryDowngradePolicy.decide(author_hsk, author_verified,
                                                          System.currentTimeMillis());

@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -536,6 +537,8 @@ public class GroupHistoryPrivacyTest
         private static volatile byte[] chatId = new byte[32];
         private static final Map<Long, String> KEYS = new ConcurrentHashMap<>();
         private static final Map<Long, String> NAMES = new ConcurrentHashMap<>();
+        /** Members listed but not online: GroupLongCatchUpRequestTest has one. */
+        private static final Set<Long> OFFLINE = ConcurrentHashMap.newKeySet();
         /** The rows of history that went out: 01 02 and 01 03, by packet. */
         private static final List<byte[]> HISTORY = new CopyOnWriteArrayList<>();
         /** Every packet that went to a member alone, with that member: GroupLongCatchUpServeTest reads them. */
@@ -550,6 +553,7 @@ public class GroupHistoryPrivacyTest
             name = "Family";
             KEYS.clear();
             NAMES.clear();
+            OFFLINE.clear();
             HISTORY.clear();
             SENT.clear();
         }
@@ -558,6 +562,12 @@ public class GroupHistoryPrivacyTest
         {
             KEYS.put(peer, publicKey);
             NAMES.put(peer, name);
+        }
+
+        /** A member listed whose connection toxcore does not have. */
+        static void offline(final long peer)
+        {
+            OFFLINE.add(peer);
         }
 
         static int history()
@@ -650,6 +660,19 @@ public class GroupHistoryPrivacyTest
         }
 
         @Implementation
+        protected static long tox_group_peer_by_public_key(final long group_number, final String peer_public_key)
+        {
+            for (final Map.Entry<Long, String> member : KEYS.entrySet())
+            {
+                if (group_number == group && member.getValue().equalsIgnoreCase(peer_public_key))
+                {
+                    return member.getKey();
+                }
+            }
+            return -1L;
+        }
+
+        @Implementation
         protected static long tox_group_peer_count(final long group_number)
         {
             return group_number == group ? KEYS.size() : 0L;
@@ -675,8 +698,8 @@ public class GroupHistoryPrivacyTest
         @Implementation
         protected static int tox_group_peer_get_connection_status(final long group_number, final long peer_id)
         {
-            // Everyone online over UDP.
-            return (group_number == group && KEYS.containsKey(peer_id))
+            // Everyone online over UDP, but those set offline.
+            return (group_number == group && KEYS.containsKey(peer_id) && !OFFLINE.contains(peer_id))
                    ? ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value : 0;
         }
 

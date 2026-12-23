@@ -1,11 +1,19 @@
 package com.zoffcc.applications.trifa;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Predicate;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -27,6 +35,11 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * minutes, its long part ({@link #longPart}) goes 30 minutes after the last one to that member
  * (NgcHistoryRequestPolicy.allowLongPart), alone when the 20 s since the last serve hold the 130 minutes back
  * (HelperGroup.sync_group_message_history).
+ *
+ * <p>Asking for it (rule 35): a client whose newest row in the group is more than 130 minutes old ({@link #since}) asks
+ * two members online whose history-signing key it knows with the long request, the next two 60 s on while no row older
+ * than 130 minutes its author's signature proves came from one it asked ({@link Asking}), three pairs at most; once in
+ * 30 minutes for a group, and once a run for one since ({@link #mayStart}). NgcHistoryCatchUpClient asks.
  */
 final class NgcHistoryCatchUp
 {
@@ -59,6 +72,15 @@ final class NgcHistoryCatchUp
     static final long LONG_BYTES = 512L * 1024L;
     /** The bytes of a 01 02 before its text (HelperGroup.send_ngch_syncmsg). */
     static final int TEXT_RECORD_HEADER = 6 + 1 + 1 + 4 + 32 + 4 + 25;
+
+    /** How long before its newest row a client asks from (rule 35). */
+    static final long SINCE_BEFORE_NEWEST_SECONDS = 5L * 60L;
+    /** A client starts a catch-up of a group at most once in this time. */
+    static final long CATCH_UP_GAP_MS = 30L * 60L * 1000L;
+    /** The members asked with the long request at a time, the wait for an answer from them, and the most pairs. */
+    static final int ASKED_AT_ONCE = 2;
+    static final long ASK_WAIT_MS = 60_000L;
+    static final int ASKED_PAIRS = 3;
 
     /** What the long part reads of a row beyond its fields: the app's, or a test's own. */
     interface Rows
@@ -114,6 +136,98 @@ final class NgcHistoryCatchUp
         }
     }
 
+    /**
+     * One catch-up of a group (rule 35): the members it asked with the long request, two at a time, and its end. The
+     * client asks the pair {@link #next} gives, looks 60 s on ({@link #look}) and asks the next one while it goes on; a
+     * row from a member it asked ends it ({@link #answer}), on whatever thread it comes.
+     */
+    static final class Asking
+    {
+        /** Going on. */
+        static final int ASKING = 0;
+        /** Ended by a row older than 130 minutes, its author's signature proving it, from a member it asked. */
+        static final int ANSWERED = 1;
+        /** Ended after three pairs. */
+        static final int THREE_PAIRS = 2;
+        /** Ended with no member online whose key is known left to ask. */
+        static final int NO_ONE_LEFT = 3;
+
+        /** The since of its long request, in Unix seconds. */
+        final long since;
+        private final Set<String> asked = new HashSet<>();
+        private int pairs;
+        private int end = ASKING;
+
+        Asking(final long since)
+        {
+            this.since = since;
+        }
+
+        /**
+         * The next pair: of the members {@code online} in the order listed, the first two whose history-signing key
+         * this device {@code knows} and that it did not ask yet. None ends it.
+         */
+        synchronized List<String> next(final List<String> online, final Predicate<String> knows)
+        {
+            final List<String> pair = new ArrayList<>();
+            if (end != ASKING)
+            {
+                return pair;
+            }
+            for (final String member : online)
+            {
+                final String m = member.toUpperCase(Locale.ROOT);
+                if (!asked.contains(m) && !pair.contains(m) && knows.test(member))
+                {
+                    pair.add(m);
+                    if (pair.size() == ASKED_AT_ONCE)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (pair.isEmpty())
+            {
+                end = NO_ONE_LEFT;
+                return pair;
+            }
+            asked.addAll(pair);
+            pairs++;
+            return pair;
+        }
+
+        /** 60 s after a pair was asked: its end, or {@link #ASKING} when the next pair is to be asked. */
+        synchronized int look()
+        {
+            if (end == ASKING && pairs >= ASKED_PAIRS)
+            {
+                end = THREE_PAIRS;
+            }
+            return end;
+        }
+
+        /** A row older than 130 minutes its author's signature proves came from {@code member}: whether it ended it. */
+        synchronized boolean answer(final String member)
+        {
+            if (end != ASKING || member == null || !asked.contains(member.toUpperCase(Locale.ROOT)))
+            {
+                return false;
+            }
+            end = ANSWERED;
+            return true;
+        }
+
+        synchronized int end()
+        {
+            return end;
+        }
+
+        synchronized int pairs()
+        {
+            return pairs;
+        }
+    }
+
     private NgcHistoryCatchUp()
     {
     }
@@ -161,6 +275,53 @@ final class NgcHistoryCatchUp
             return PLAIN;
         }
         return Math.max(since, nowSeconds - DAY_SECONDS);
+    }
+
+    /** The long request (rule 35): {@code magic(6) | 01 | 01 | since(8, big-endian Unix seconds)}. */
+    static byte[] longRequest(final long since)
+    {
+        final byte[] out = Arrays.copyOf(NgcHistSigParser.MAGIC, LONG_REQUEST_LENGTH);
+        out[6] = 0x01;
+        out[7] = 0x01;
+        for (int i = 0; i < LONG_REQUEST_LENGTH - PLAIN_REQUEST_LENGTH; i++)
+        {
+            out[LONG_REQUEST_LENGTH - 1 - i] = (byte) (since >>> (8 * i));
+        }
+        return out;
+    }
+
+    /**
+     * The since of a client's long request in a group (rule 35), in Unix seconds, or {@link #PLAIN}: the time of its
+     * newest row there ({@code newestMs}, 0 or less for none) when it is more than 130 minutes old by {@code nowMs},
+     * less 5 minutes, at most a day back.
+     */
+    static long since(final long newestMs, final long nowMs)
+    {
+        if (newestMs <= 0L || nowMs - newestMs <= TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK * 1000L)
+        {
+            return PLAIN;
+        }
+        return Math.max(newestMs / 1000L - SINCE_BEFORE_NEWEST_SECONDS, nowMs / 1000L - DAY_SECONDS);
+    }
+
+    /**
+     * Whether a client starts a catch-up of a group for {@code since} (rule 35): {@code sinceLastMs} after the last it
+     * started there (null for none, below 0 for a clock set back), once in 30 minutes; and once a run for one since
+     * ({@code sincesRun}): in a group nobody wrote in, the newest row stays, and since with it.
+     */
+    static boolean mayStart(@Nullable final Long sinceLastMs, final long since, final Collection<Long> sincesRun)
+    {
+        if (sincesRun.contains(since))
+        {
+            return false;
+        }
+        return sinceLastMs == null || sinceLastMs < 0L || sinceLastMs >= CATCH_UP_GAP_MS;
+    }
+
+    /** Whether a row its author's signature proves, this old by our clock, answers a catch-up: past 130 minutes. */
+    static boolean answers(final long ageSeconds)
+    {
+        return ageSeconds > TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK;
     }
 
     /**

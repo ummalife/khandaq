@@ -632,15 +632,19 @@ static uint64_t OCTNgcHistNow(void)
             return;
         }
 
-        NSArray<NSData *> *packets = recent ? self.historySyncPacketsForGroupBlock(groupNumber, peerId) : @[];
+        NSArray<NSData *> *packets = @[];
 
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): a serve with a long part is made whole
+        // by its block, the 130 minutes first when `recent`, so that the records of the files of both take one cap.
         if (longSince >= 0 && askerPubHex.length > 0 && self.historyLongPartPacketsForGroupBlock) {
             const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-            NSArray<NSData *> *longPart = self.historyLongPartPacketsForGroupBlock(groupNumber, askerPubHex,
-                                                                                   (uint64_t)longSince, now);
-            OCTLogInfo(@"NGC hist long part group=%u peer=%u packets=%lu", groupNumber, peerId,
-                       (unsigned long)longPart.count);
-            packets = [packets arrayByAddingObjectsFromArray:longPart];
+            packets = self.historyLongPartPacketsForGroupBlock(groupNumber, recent, askerPubHex, (uint64_t)longSince,
+                                                               now);
+            OCTLogInfo(@"NGC hist serve with a long part group=%u peer=%u recent=%d packets=%lu", groupNumber, peerId,
+                       recent, (unsigned long)packets.count);
+        }
+        else if (recent) {
+            packets = self.historySyncPacketsForGroupBlock(groupNumber, peerId);
         }
 
         if (packets.count == 0) {

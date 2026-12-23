@@ -47,6 +47,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSData *end;
 /// When its row ends, in ms since 1970 (OCTMessageAbstract autoDeleteExpires); 0 for never.
 @property (nonatomic, assign) int64_t expiresMs;
+/// Of the long part of a long catch-up (docs/NETWORK.md C6 rule 36), older than the 130 minutes: its record goes signed
+/// or not at all, and no bytes of the file go with it, not even a 01 03.
+@property (nonatomic, assign) BOOL longCatchUp;
 
 /// Its record as the plan of its serve made it; nil for none.
 @property (nonatomic, copy, readonly, nullable) NSData *record;
@@ -60,15 +63,17 @@ NS_ASSUME_NONNULL_BEGIN
  * (OCTGroupFileRecord servedOfCandidates:session:). A record is signed only when the signature its row keeps verifies over
  * what the record says, its name among it, with the key of its author this device knows (ours, or the one learned live):
  * every member that knows that key drops a record it does not verify. In the 130 minutes a file of one packet, which goes
- * whole too (01 03), gets a signed record or none. A new member's session gives one to each file of its window it does
- * not send whole (docs/DESIGN-history-new-members.md rule 9), every tail withheld. One serve uses it, on one queue.
+ * whole too (01 03), gets a signed record or none, and so does every file of the long part of a long catch-up after
+ * them, under one cap with them. A new member's session gives one to each file of its window it does not send whole
+ * (docs/DESIGN-history-new-members.md rule 9), every tail withheld. One serve uses it, on one queue.
  */
 @interface OCTGroupFileRecordPlan : NSObject
 
 /**
- * The records of `files`, given in the order their rows stand: of the serve of the 130 minutes, or of a new member's
- * session (`session`). `askerKey`: the key of the member the serve is for. `signingKey`: the signing key of the author of
- * a file whose row keeps a signature, nil when this device knows none.
+ * The records of `files`, given in the order their rows stand: of the serve of the 130 minutes and of the long part
+ * that follows them (the files of its longCatchUp), or of a new member's session (`session`). `askerKey`: the key of
+ * the member the serve is for. `signingKey`: the signing key of the author of a file whose row keeps a signature, nil
+ * when this device knows none.
  */
 + (instancetype)planOfFiles:(NSArray<OCTGroupFileRecordFile *> *)files
                     groupId:(NSData *)groupId
@@ -93,6 +98,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// The files whose records are still to go, oldest first, taken.
 - (NSArray<OCTGroupFileRecordFile *> *)takeFilesLeft;
+
+/// The files of the long part of a long catch-up whose records are still to go, taken: a plan of their own, which the
+/// long part sends each from in its place. What stays is of the 130 minutes.
+- (OCTGroupFileRecordPlan *)takeLongCatchUp NS_SWIFT_NAME(takeLongCatchUp());
 
 @end
 

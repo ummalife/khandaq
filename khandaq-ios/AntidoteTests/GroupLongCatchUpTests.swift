@@ -9,8 +9,8 @@ import XCTest
  KHANDAQ (docs/NETWORK.md C6, GRP-32): the long catch-up of a public group's history, case by case as the shared vectors
  write it (ngc_histsync_vectors.py, catchup-*), against its rules apart from the packets and the profile
  (OCTNgcHistoryCatchUp, OCTNgcHistoryLongPart). GroupLiveSignatureTests and GroupFileRecordClientTests run the rows of
- the take cases through the history sync of the groups submanager, and GroupLiveSignatureTests a long part through it
- and the profile.
+ the take cases through the history sync of the groups submanager, GroupLiveSignatureTests a long part through it and
+ the profile, and GroupFileLiveSignatureTests the records of the files of a long part.
  */
 final class GroupLongCatchUpTests: XCTestCase {
     private static let minute: UInt64 = 60
@@ -89,8 +89,7 @@ final class GroupLongCatchUpTests: XCTestCase {
     }
 
     /// catchup-serve: a long part to a member first seen two days ago (nil: never), from a day back, unless it says,
-    /// and the texts it holds, newest first. A long part of iOS sends no record of a file (02 53) yet: the files of
-    /// the cases do not go, and take no place of a text.
+    /// and the texts it holds, newest first. Its files take no place of a text: serveFiles has them.
     private static let serveCases: [(name: String, rows: [Row], sinceAgo: UInt64, firstSeenAgo: UInt64?,
                                      want: [String])] = [
         ("catchup-serve-newest-first",
@@ -129,6 +128,13 @@ final class GroupLongCatchUpTests: XCTestCase {
          numbered(1 ... 373, bytes: 1_400) + [Row(name: "r374", ago: 3 * hour + 374, bytes: 512 * 1024 - 373 * 1_400),
                                               Row(name: "r375", ago: 3 * hour + 375, bytes: 1)],
          day, 2 * day, names(1 ... 374)),
+    ]
+
+    /// The files of each serve case whose signed records a long part offers to the cap of its serve (GRP-28,
+    /// DESIGN-ngc-signed-history-sync.md section 12 rule 4), newest first; none for a case not named.
+    private static let serveFiles: [String: [String]] = [
+        "catchup-serve-files": ["f1"],
+        "catchup-serve-500-rows": ["f1"],
     ]
 
     /// A row a client holds of the group in catchup-since, `ago` seconds old: a text, a file or a system line.
@@ -293,23 +299,68 @@ final class GroupLongCatchUpTests: XCTestCase {
 
     /// A long part holds the texts the serve cases say, newest first: after since and the first sight, 130 minutes old
     /// or older, only with its 02 02, never private, edited, second-hand, ending or the asker's own; at most 500 texts
-    /// and 512 KiB, ending at the first that would pass either.
-    func testALongPartHoldsTheTextsTheServeCasesSay() {
+    /// and 512 KiB, ending at the first that would pass either. Its files by the same rules, also after the texts end;
+    /// the cap of the serve sends a signed record of each alone (GroupFileRecordServeTests).
+    func testALongPartHoldsTheRowsTheServeCasesSay() {
         for c in Self.serveCases {
             let firstSeen = c.firstSeenAgo.map { Double(Self.now - $0) } ?? 0
             let part = OCTNgcHistoryLongPart(askerPubHex: Self.asker, since: Self.now - c.sinceAgo,
                                              now: Double(Self.now), firstSeen: firstSeen)
             var taken: [String] = []
-            for row in c.rows.sorted(by: { $0.ago < $1.ago }) where !row.file {
-                if part.takesText(at: Double(Self.now - row.ago), author: row.asker ? Self.asker : Self.author,
-                                  served: !row.isPrivate && row.firstHand && !row.ends, edited: row.edited,
-                                  signedCopy: row.signed, bytes: UInt(row.bytes)) {
+            var files: [String] = []
+            for row in c.rows.sorted(by: { $0.ago < $1.ago }) {
+                let author = row.asker ? Self.asker : Self.author
+                let served = !row.isPrivate && row.firstHand && !row.ends
+                if row.file {
+                    if part.takesFile(at: Double(Self.now - row.ago), author: author, served: served,
+                                      edited: row.edited), row.signed {
+                        files.append(row.name)
+                    }
+                }
+                else if part.takesText(at: Double(Self.now - row.ago), author: author, served: served,
+                                       edited: row.edited, signedCopy: row.signed, bytes: UInt(row.bytes)) {
                     taken.append(row.name)
                 }
             }
             XCTAssertEqual(taken, c.want, c.name)
+            XCTAssertEqual(files, Self.serveFiles[c.name] ?? [], c.name)
             XCTAssertEqual(part.readsRows, c.firstSeenAgo != nil, c.name)
         }
+    }
+
+    /// A long part holds a file by the rules of a text but its 02 02 and the caps of the texts: after the later of
+    /// since and the first sight, 130 minutes old or older, of an author, never edited, one the serve does not send or
+    /// the asker's own; also once the texts are full. None for a member never seen.
+    func testALongPartHoldsAFileByTheRulesOfATextButItsCaps() {
+        let now = Double(Self.now)
+        let after = now - Double(8 * Self.hour)
+        let until = now - Double(130 * Self.minute)
+        let part = OCTNgcHistoryLongPart(askerPubHex: Self.asker, since: Self.now - Self.day, now: now,
+                                         firstSeen: after)
+        XCTAssertTrue(part.takesFile(at: until, author: Self.author, served: true, edited: false))
+        XCTAssertFalse(part.takesFile(at: until + 1, author: Self.author, served: true, edited: false),
+                       "a file within the 130 minutes")
+        XCTAssertFalse(part.takesFile(at: after, author: Self.author, served: true, edited: false),
+                       "a file of the first sight")
+        XCTAssertTrue(part.takesFile(at: after + 1, author: Self.author, served: true, edited: false))
+        XCTAssertFalse(part.takesFile(at: until - 1, author: Self.asker.lowercased(), served: true, edited: false),
+                       "the asker's own file")
+        XCTAssertFalse(part.takesFile(at: until - 1, author: nil, served: true, edited: false), "a file of no author")
+        XCTAssertFalse(part.takesFile(at: until - 1, author: Self.author, served: false, edited: false),
+                       "a file the serve does not send")
+        XCTAssertFalse(part.takesFile(at: until - 1, author: Self.author, served: true, edited: true), "an edited file")
+
+        XCTAssertFalse(part.takesText(at: until - 2, author: Self.author, served: true, edited: false, signedCopy: true,
+                                      bytes: kOCTNgcHistoryCatchUpLongBytes + 1))
+        XCTAssertTrue(part.full)
+        XCTAssertTrue(part.takesFile(at: until - 3, author: Self.author, served: true, edited: false),
+                      "a file once the texts are full")
+        XCTAssertEqual(part.files, 3)
+        XCTAssertEqual(part.texts, 0)
+
+        let never = OCTNgcHistoryLongPart(askerPubHex: Self.asker, since: Self.now - Self.day, now: now, firstSeen: 0)
+        XCTAssertFalse(never.takesFile(at: until - 1, author: Self.author, served: true, edited: false),
+                       "a file for a member never seen")
     }
 
     /// A long part reads no row for a member never seen, one first seen within the 130 minutes, a since within them or
@@ -484,11 +535,11 @@ final class GroupLongCatchUpTests: XCTestCase {
         super.tearDown()
     }
 
-    /// A long part reads the texts of the group it can hold, newest first: after the later of since and the first
-    /// sight, to the 130 minutes, both to the second; never a private, system, waiting, second-hand, restored or edited
-    /// row, a file, the asker's own by the key frozen on it, one that ends in 60 s or less or has ended, nor one of
-    /// another group.
-    func testALongPartReadsOnlyTheTextsItCanHold() throws {
+    /// A long part reads the texts and the files of the group it can hold, newest first: after the later of since and
+    /// the first sight, to the 130 minutes, both to the second; never a private, system, waiting, second-hand, restored
+    /// or edited row, the asker's own by the key frozen on it or kept with its file, one that ends in 60 s or less or
+    /// has ended, nor one of another group.
+    func testALongPartReadsOnlyTheRowsItCanHold() throws {
         let (realmManager, chat) = try profile()
         let other = try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: Self.groupNumber + 1,
                                                                     chatIdHex: String(repeating: "D5", count: 32),
@@ -513,6 +564,10 @@ final class GroupLongCatchUpTests: XCTestCase {
             text("ending in 61 s", at: until - 100, in: chat) { $0.autoDeleteExpires = nowMs + 61_000 },
             text("ended", at: until - 110, in: chat) { $0.autoDeleteExpires = nowMs - 1_000 },
             file("a file", at: until - 120, in: chat),
+            file("the asker's own file", at: until - 125, in: chat) {
+                $0.messageFile?.groupSenderPubkey = Self.asker.lowercased()
+                $0.groupPrivatePeerPubkey = nil
+            },
             text("of another group", at: until - 130, in: other),
             text("a second after the first sight", at: firstSeen + 1, in: chat),
             text("at the first sight", at: firstSeen, in: chat),
@@ -522,10 +577,11 @@ final class GroupLongCatchUpTests: XCTestCase {
                                          firstSeen: firstSeen)
         var read: [String] = []
         let given = realmManager.groupHistoryLongPart(groupNumber: Self.groupNumber, part: part) { message in
-            read.append(message.messageText?.text ?? "?")
+            read.append(message.messageText?.text ?? message.messageFile?.fileName ?? "?")
             return true
         }
-        XCTAssertEqual(read, ["at the 130 minutes", "ours", "ending in 61 s", "a second after the first sight"])
+        XCTAssertEqual(read, ["at the 130 minutes", "ours", "ending in 61 s", "a file",
+                              "a second after the first sight"])
         XCTAssertEqual(given, UInt(read.count))
     }
 
@@ -663,8 +719,9 @@ final class GroupLongCatchUpTests: XCTestCase {
         return message
     }
 
-    /// A file of the member Author, all here.
-    private func file(_ name: String, at moment: TimeInterval, in chat: OCTChat) throws -> OCTMessageAbstract {
+    /// A file of the member Author, all here; `change` makes it what else it is.
+    private func file(_ name: String, at moment: TimeInterval, in chat: OCTChat,
+                      change: (OCTMessageAbstract) -> Void = { _ in }) throws -> OCTMessageAbstract {
         let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
         file.fileName = name
         file.fileSize = OCTToxFileSize(1_000)
@@ -678,6 +735,7 @@ final class GroupLongCatchUpTests: XCTestCase {
         message.dateInterval = moment
         message.sortTimestamp = moment
         message.messageFile = file
+        change(message)
         return message
     }
 

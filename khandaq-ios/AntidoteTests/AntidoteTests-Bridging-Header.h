@@ -311,9 +311,10 @@
 // builds for each member it serves.
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber, uint32_t peerId);
-// 23.12.2026 (docs/NETWORK.md C6 rule 36): the long part of a serve to a member that asked with the long request.
+// 23.12.2026 (docs/NETWORK.md C6 rule 36): the long part of a serve to a member that asked with the long request, and
+// (GRP-28) the 130 minutes before it when `recent`, the records of the files of both under one cap.
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historyLongPartPacketsForGroupBlock)
-    (uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since, NSTimeInterval now);
+    (uint32_t groupNumber, BOOL recent, NSString *_Nonnull askerPubHex, uint64_t since, NSTimeInterval now);
 // 05.12.2026 (inbox #137): a file of a serve put together by the new member's side (a preview, 02 62, or a voice note,
 // 02 63 and 02 64), stored as its storeFileBlock stores it.
 - (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber

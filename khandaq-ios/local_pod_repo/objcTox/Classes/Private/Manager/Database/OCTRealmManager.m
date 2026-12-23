@@ -2756,13 +2756,17 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
         }
 
         // The rows of the 130 minutes are chosen as above; these are older, first-hand, not edited, not the asker's.
-        // The serve checks each again.
+        // The serve checks each again. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): files
+        // too, whose author's key is kept with the file.
         NSPredicate *predicate = [NSPredicate predicateWithFormat:
                                   @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND dateInterval <= %@ AND "
                                   @"restoredFromBackup == NO AND groupPrivateMessage == NO AND "
                                   @"groupSystemMessage == NO AND groupPendingSend == NO AND groupHistorySync == NO AND "
-                                  @"edited == NO AND messageText != nil AND NOT (groupPrivatePeerPubkey ==[c] %@)",
-                                  chat.uniqueIdentifier, @(part.after), @(part.until), part.askerPubHex ?: @""];
+                                  @"edited == NO AND (messageText != nil OR messageFile != nil) AND "
+                                  @"NOT (groupPrivatePeerPubkey ==[c] %@) AND "
+                                  @"NOT (messageFile.groupSenderPubkey ==[c] %@)",
+                                  chat.uniqueIdentifier, @(part.after), @(part.until), part.askerPubHex ?: @"",
+                                  part.askerPubHex ?: @""];
         RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
         results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(part.now * 1000.0)]];
         RLMResults *newestFirst =

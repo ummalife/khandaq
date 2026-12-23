@@ -10695,7 +10695,6 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             return @[];
         }
 
-        OCTNgcGroupHistSync *histSync = self.histSync;
         OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
         // Resolve the signing key BEFORE entering Realm's queue below. The store reads and writes
@@ -10706,79 +10705,40 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 3): the authors' signatures kept in the
         // last second go with the rows they are kept with, so they are written first, outside that queue too.
         [self writeKeptLiveSignatures];
-        // Filled from inside the per-message block below, which Realm runs serially on its own queue,
-        // so no locking is needed and every twin belongs to the row built immediately before it.
-        NSMutableArray<NSData *> *signedPackets = [NSMutableArray new];
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): each row that has an end goes right after its 02 68.
-        NSMutableArray<NSData *> *withEnds = [NSMutableArray new];
         OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
         OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
         // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records (02 53) of the files of the
-        // 130 minutes, each in its file's place after its end: one the walk below does not send whole alone, one it sends
-        // whole (01 03) signed only and right before it. Read and planned before the walk, outside the queue of the realm.
+        // 130 minutes, read and planned before the walk, outside the queue of the realm.
         const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-        OCTGroupFileRecordPlan *records = [self recentRecordPlanOfGroupNumber:groupNumber
-                                                                       peerId:peerId
-                                                                          now:now
-                                                                   autoDelete:autoDelete
-                                                                   servedChat:servedChat];
-
-        NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
-                                                                                     now:now
-                                                                       packetFromMessage:^NSData *(OCTMessageAbstract *message) {
-            [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
-                             toPackets:withEnds];
-            NSData *signedTwin = nil;
-            NSData *packet = [histSync buildSyncPacketForMessage:message
-                                                     groupNumber:groupNumber
-                                                      signedTwin:&signedTwin];
-            OCTGroupFileRecordFile *recorded = [records takeFileOfRow:message.uniqueIdentifier];
-
-            // Only when the unsigned copy actually goes out: a twin for a row the caller discarded
-            // would be a signature over a message the peer never receives, which reads on the far side
-            // as a signed record for a row that does not exist.
-            if (packet && signedTwin) {
-                [signedPackets addObject:signedTwin];
-            }
-            if (packet || recorded) {
-                NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
-                if (end) {
-                    [withEnds addObject:end];
-                }
-                if (recorded.record) {
-                    [withEnds addObject:recorded.record];
-                }
-                if (packet) {
-                    [withEnds addObject:packet];
-                }
-            }
-
-            return packet;
+        __block NSString *askerKey = nil;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            askerKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
         }];
-        [self appendRecordsOfFiles:[records takeFilesLeft] toPackets:withEnds];
-        packets = withEnds;
+        OCTGroupFileRecordPlan *records = [self recordPlanOfServeOfGroupNumber:groupNumber
+                                                                   askerKeyHex:askerKey
+                                                                           now:now
+                                                                   longCatchUp:@[]
+                                                                    autoDelete:autoDelete
+                                                                    servedChat:servedChat];
 
-        if (signedPackets.count == 0) {
-            return packets;
-        }
-
-        // KHANDAQ (external audit 2026-08-21, K-01): signed copies now go FIRST.
-        //
-        // They used to go last, with the reasoning that a verdict must never arrive before the row it
-        // is about. That was right while a verdict only removed a marker — and it is exactly backwards
-        // once the receiver uses the verdict to decide whether the unsigned row is a downgrade. The
-        // 0x02 handler still inserts nothing, so the unsigned packet still creates the row; it simply
-        // has to arrive second, or the receiver would reject every legitimately signed message in the
-        // group. Clients that have not upgraded drop 0x02 unread and are unaffected by the order.
-        return [signedPackets arrayByAddingObjectsFromArray:packets];
+        return [self recentHistoryPacketsOfGroupNumber:groupNumber
+                                                   now:now
+                                               records:records
+                                            autoDelete:autoDelete
+                                            servedChat:servedChat];
     };
 
     // KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve, after the 130 minutes: the texts of the group
     // between since and the 130 minutes that this device can send with their 02 02, written after it first saw the
     // member, newest first, each with its 02 02 right before its 01 02 and its end (02 68) before both. The realm gives
     // the rows its query can choose (OCTRealmManager groupHistoryLongPartForGroupNumber:part:rowFromMessage:), and the
-    // long part checks each again, by the packets the serve makes of it.
+    // long part checks each again, by the packets the serve makes of it. KHANDAQ (GRP-28,
+    // DESIGN-ngc-signed-history-sync.md section 12 rule 4): its files go on once its texts are full, each as its signed
+    // record alone, in its place after its end. One plan gives the records of the files of both parts of the serve
+    // under one cap: the 130 minutes go from here too, when `recent`, and else their files keep their places in the cap
+    // and their records do not go again.
     self.histSync.historyLongPartPacketsForGroupBlock = ^NSArray<NSData *> *(uint32_t groupNumber,
+                                                                             BOOL recent,
                                                                              NSString *askerPubHex,
                                                                              uint64_t since,
                                                                              NSTimeInterval now) {
@@ -10791,19 +10751,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         OCTNgcGroupHistSync *histSync = self.histSync;
         OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
         OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
-
-        if (! servedChat) {
-            return @[];
-        }
-
-        NSTimeInterval firstSeen = [realmManager groupMemberFirstSeenDateIntervalForChat:servedChat
-                                                                            publicKeyHex:askerPubHex];
+        NSTimeInterval firstSeen = servedChat ? [realmManager groupMemberFirstSeenDateIntervalForChat:servedChat
+                                                                                         publicKeyHex:askerPubHex]
+                                              : 0;
         OCTNgcHistoryLongPart *part = [[OCTNgcHistoryLongPart alloc] initWithAskerPubHex:askerPubHex
                                                                                    since:since
                                                                                      now:now
                                                                                firstSeen:firstSeen];
 
-        if (! part.readsRows) {
+        if (! part.readsRows && ! recent) {
             return @[];
         }
 
@@ -10812,11 +10768,42 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         [self writeKeptLiveSignatures];
         OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
         NSPredicate *notEnding = [OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(now * 1000.0)];
-        NSMutableArray<NSData *> *packets = [NSMutableArray new];
+        __block NSString *selfKey = nil;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+        }];
+        // Each row it holds, newest first: the packets of a text, or the file of a record (OCTGroupFileRecordFile).
+        NSMutableArray *rows = [NSMutableArray new];
+        NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray new];
 
         [realmManager groupHistoryLongPartForGroupNumber:groupNumber
                                                     part:part
                                           rowFromMessage:^BOOL (OCTMessageAbstract *message) {
+            if (message.messageFile) {
+                OCTGroupFileRecordFile *file = [self recordFileOfMessage:message
+                                                             groupNumber:groupNumber
+                                                                 selfKey:selfKey
+                                                                histSync:histSync
+                                                              autoDelete:autoDelete
+                                                              servedChat:servedChat];
+
+                if (file && [part takesFileAt:message.dateInterval
+                                 authorPubHex:[OCTNgcHskStore hexFromData:file.authorKey]
+                                       served:[notEnding evaluateWithObject:message]
+                                       edited:message.edited]) {
+                    file.longCatchUp = YES;
+                    [rows addObject:file];
+                    [files addObject:file];
+                }
+
+                return YES;
+            }
+
+            // The files go on once the texts are full.
+            if (part.full) {
+                return YES;
+            }
+
             NSData *signedTwin = nil;
             NSData *packet = [histSync buildSyncPacketForMessage:message
                                                      groupNumber:groupNumber
@@ -10831,16 +10818,41 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                             bytes:packet.length + signedTwin.length]) {
                 NSData *end = [autoDelete groupEndPacketOfMessage:message inChat:servedChat];
 
-                if (end) {
-                    [packets addObject:end];
-                }
-
-                [packets addObject:signedTwin];
-                [packets addObject:packet];
+                [rows addObject:end ? @[end, signedTwin, packet] : @[signedTwin, packet]];
             }
 
-            return ! part.full;
+            return YES;
         }];
+
+        // The plan takes the files in the order their rows stand: the long part read them newest first.
+        NSArray<OCTGroupFileRecordFile *> *oldestFirst = [[files reverseObjectEnumerator] allObjects];
+        OCTGroupFileRecordPlan *records = [self recordPlanOfServeOfGroupNumber:groupNumber
+                                                                   askerKeyHex:askerPubHex
+                                                                           now:now
+                                                                   longCatchUp:oldestFirst
+                                                                    autoDelete:autoDelete
+                                                                    servedChat:servedChat];
+        OCTGroupFileRecordPlan *longRecords = [records takeLongCatchUp];
+        NSMutableArray<NSData *> *packets = [NSMutableArray new];
+
+        if (recent) {
+            [packets addObjectsFromArray:[self recentHistoryPacketsOfGroupNumber:groupNumber
+                                                                             now:now
+                                                                         records:records
+                                                                      autoDelete:autoDelete
+                                                                      servedChat:servedChat]];
+        }
+
+        for (id row in rows) {
+            if ([row isKindOfClass:[OCTGroupFileRecordFile class]]) {
+                OCTGroupFileRecordFile *recorded = [longRecords takeFileOfRow:((OCTGroupFileRecordFile *)row).rowId];
+
+                [self appendRecordsOfFiles:recorded ? @[recorded] : @[] toPackets:packets];
+            }
+            else {
+                [packets addObjectsFromArray:row];
+            }
+        }
 
         return packets;
     };
@@ -15568,20 +15580,21 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
 }
 
 /**
- * Rule 4: the records of the files of the 130 minutes before `now` to the member `peerId`, read as the serve walks its
- * rows (after the 130 minutes began, never past its end), each in its row's place. On the main thread, before the walk.
+ * Rule 4: the records of a serve to the member of `askerKeyHex` at `now`: of the files of the 130 minutes before it,
+ * read as the serve walks its rows (after the 130 minutes began, never past its end), each in its row's place; and of
+ * `longCatchUp`, the files of the long part that follows them (docs/NETWORK.md C6 rule 36), oldest first, which stand
+ * before them: one cap for both. On the main thread, before the walk.
  */
-- (OCTGroupFileRecordPlan *)recentRecordPlanOfGroupNumber:(uint32_t)groupNumber
-                                                   peerId:(uint32_t)peerId
-                                                      now:(NSTimeInterval)now
-                                               autoDelete:(nullable OCTAutoDeleteBook *)autoDelete
-                                               servedChat:(nullable OCTChat *)servedChat
+- (OCTGroupFileRecordPlan *)recordPlanOfServeOfGroupNumber:(uint32_t)groupNumber
+                                               askerKeyHex:(nullable NSString *)askerKeyHex
+                                                       now:(NSTimeInterval)now
+                                               longCatchUp:(NSArray<OCTGroupFileRecordFile *> *)longCatchUp
+                                                autoDelete:(nullable OCTAutoDeleteBook *)autoDelete
+                                                servedChat:(nullable OCTChat *)servedChat
 {
     __block NSString *selfKey = nil;
-    __block NSString *askerKey = nil;
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         selfKey = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
-        askerKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
     }];
     OCTNgcGroupHistSync *histSync = self.histSync;
     const NSTimeInterval since = now - kOCTGroupFileRecordRecentSeconds;
@@ -15598,7 +15611,83 @@ static BOOL OCTGroupFileRecordHoldsOwnFile(OCTMessageAbstract *row)
                                             : nil;
     }];
 
-    return [self recordPlanOfFiles:files groupNumber:groupNumber askerKeyHex:askerKey session:NO];
+    return [self recordPlanOfFiles:[longCatchUp arrayByAddingObjectsFromArray:files]
+                       groupNumber:groupNumber
+                       askerKeyHex:askerKeyHex
+                           session:NO];
+}
+
+/**
+ * The packets of the 130 minutes before `now` of a serve of the group (OCTRealmManager
+ * groupHistorySyncPacketsForGroupNumber:now:packetFromMessage:), the signed copies first, each row that has an end
+ * right after its 02 68. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records of
+ * `records` (02 53), each in its file's place after its end: one the walk does not send whole alone, one it sends whole
+ * (01 03) signed only and right before it. On the main thread, once the key of the group is prepared and the kept live
+ * signatures written.
+ */
+- (NSArray<NSData *> *)recentHistoryPacketsOfGroupNumber:(uint32_t)groupNumber
+                                                    now:(NSTimeInterval)now
+                                                records:(OCTGroupFileRecordPlan *)records
+                                             autoDelete:(nullable OCTAutoDeleteBook *)autoDelete
+                                             servedChat:(nullable OCTChat *)servedChat
+{
+    OCTNgcGroupHistSync *histSync = self.histSync;
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    // Filled from inside the per-message block below, which Realm runs serially on its own queue,
+    // so no locking is needed and every twin belongs to the row built immediately before it.
+    NSMutableArray<NSData *> *signedPackets = [NSMutableArray new];
+    // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): each row that has an end goes right after its 02 68.
+    NSMutableArray<NSData *> *withEnds = [NSMutableArray new];
+
+    NSArray<NSData *> *packets = [realmManager groupHistorySyncPacketsForGroupNumber:groupNumber
+                                                                                 now:now
+                                                                   packetFromMessage:^NSData *(OCTMessageAbstract *message) {
+        [self appendRecordsOfFiles:[records takeFilesBeforePlace:message.sortTimestamp after:message.dateInterval]
+                         toPackets:withEnds];
+        NSData *signedTwin = nil;
+        NSData *packet = [histSync buildSyncPacketForMessage:message
+                                                 groupNumber:groupNumber
+                                                  signedTwin:&signedTwin];
+        OCTGroupFileRecordFile *recorded = [records takeFileOfRow:message.uniqueIdentifier];
+
+        // Only when the unsigned copy actually goes out: a twin for a row the caller discarded
+        // would be a signature over a message the peer never receives, which reads on the far side
+        // as a signed record for a row that does not exist.
+        if (packet && signedTwin) {
+            [signedPackets addObject:signedTwin];
+        }
+        if (packet || recorded) {
+            NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
+            if (end) {
+                [withEnds addObject:end];
+            }
+            if (recorded.record) {
+                [withEnds addObject:recorded.record];
+            }
+            if (packet) {
+                [withEnds addObject:packet];
+            }
+        }
+
+        return packet;
+    }];
+    [self appendRecordsOfFiles:[records takeFilesLeft] toPackets:withEnds];
+    packets = withEnds;
+
+    if (signedPackets.count == 0) {
+        return packets;
+    }
+
+    // KHANDAQ (external audit 2026-08-21, K-01): signed copies now go FIRST.
+    //
+    // They used to go last, with the reasoning that a verdict must never arrive before the row it
+    // is about. That was right while a verdict only removed a marker, and it is exactly backwards
+    // once the receiver uses the verdict to decide whether the unsigned row is a downgrade. The
+    // 0x02 handler still inserts nothing, so the unsigned packet still creates the row; it simply
+    // has to arrive second, or the receiver would reject every legitimately signed message in the
+    // group. Clients that have not upgraded drop 0x02 unread and are unaffected by the order.
+    return [signedPackets arrayByAddingObjectsFromArray:packets];
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

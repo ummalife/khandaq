@@ -376,7 +376,8 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * first-hand, neither private, a system line, waiting, restored nor edited, not of part.askerPubHex by the key frozen
  * on them, and not ending by part.now; kOCTNgcHistoryCatchUpLongPartRead of them at most, and none when
  * part.readsRows is NO. Returns how many it gave. `rowBlock` reads the message only: it may not call back into the
- * realm manager.
+ * realm manager. KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): and its files among them, by
+ * the same rules, the key of their author kept with the file.
  */
 - (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
                                             part:(OCTNgcHistoryLongPart *)part

@@ -398,6 +398,8 @@ final class VoicePlaybackSpeedTests: XCTestCase {
     /// VoiceOver goes through them; it stood under the player since 8263.
     func testAnAudioFileEntryHasItsNameRowOverThePlayer() throws {
         let song = try silentNote(seconds: 4)
+        // An id of its own: the shared player keeps the place MediaSeekTests moved "song" to, and shows it.
+        let noteId = "name-row-song"
         let theme = try Theme(yamlString: String(contentsOfFile: try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml")),
                                                  encoding: .utf8))
         let model = ChatIncomingFileCellModel()
@@ -405,14 +407,14 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         model.fileName = "Song.mp3"
         model.fileSize = "64 KB"
         model.isAudioFile = true
-        model.voiceMessageId = "song"
+        model.voiceMessageId = noteId
         model.voiceDuration = 4
         var opened = 0
         model.openHandle = {
             opened += 1
         }
         model.voicePlayToggleHandle = {
-            ChatVoiceMessagePlayer.shared.togglePlayback(messageId: "song", filePath: song.path, atOwnSpeed: true)
+            ChatVoiceMessagePlayer.shared.togglePlayback(messageId: noteId, filePath: song.path, atOwnSpeed: true)
         }
         let cell = ChatIncomingFileCell()
         cell.setupWithTheme(theme, model: model)
@@ -432,7 +434,7 @@ final class VoicePlaybackSpeedTests: XCTestCase {
 
         cell.voicePlayTogglePressed()
         cell.refreshVoicePlaybackState(theme: theme)
-        XCTAssertEqual(ChatVoiceMessagePlayer.shared.activeMessageId, "song")
+        XCTAssertEqual(ChatVoiceMessagePlayer.shared.activeMessageId, noteId)
         XCTAssertEqual(cell.voiceMessageView.shownSpeedText, VoicePlaybackSpeed.text(for: 1), "a playing audio file shows no speed")
 
         cell.fileRowTapped()

@@ -20,6 +20,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d з %2$d</string>
+    <string name="album_viewer_previous">Попереднє</string>
+    <string name="album_viewer_next">Наступне</string>
     <string name="album_download_all">Завантажити все</string>
     <string name="album_save_all">Зберегти все</string>
     <string name="album_copy_caption">Копіювати підпис</string>

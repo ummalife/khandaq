@@ -46,6 +46,8 @@
   "android:air_pref_resolution_entries[0]": "Normale",
   "android:album_group": "Grouper",
   "android:album_remove_item": "Retirer",
+  "android:album_viewer_next": "Suivant",
+  "android:album_viewer_previous": "Précédent",
   "android:link_card_title": "Lien",
   "android:notification_call_title": "Appel",
   "android:notification_incoming_call_accept": "Répondre",

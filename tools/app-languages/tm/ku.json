@@ -42,6 +42,8 @@
   "android:MainActivity_available": "Amade",
   "android:air_lock_title": "Kilîta sepanê",
   "android:album_group": "Kom bikin",
+  "android:album_viewer_next": "Ya din",
+  "android:album_viewer_previous": "Ya berê",
   "android:link_card_title": "Girêdan",
   "android:notification_call_title": "Bang",
   "android:restore_verb": "Vegerînin",

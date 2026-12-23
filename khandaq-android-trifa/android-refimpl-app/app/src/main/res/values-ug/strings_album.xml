@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s، %2$s</string>
     <string name="album_and_size">%1$s، %2$s</string>
     <string name="album_viewer_count">%1$d / %2$d</string>
+    <string name="album_viewer_previous">ئالدىنقى</string>
+    <string name="album_viewer_next">كېيىنكى</string>
     <string name="album_download_all">ھەممىنى چۈشۈرۈش</string>
     <string name="album_save_all">ھەممىنى ساقلاش</string>
     <string name="album_copy_caption">ئىزاھاتنى كۆچۈرۈش</string>

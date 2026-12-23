@@ -28,6 +28,12 @@
     <string name="album_and_size">%1$s, %2$s</string>
     <!-- The viewer of an album, over the photo: %1$d which one shows, %2$d how many the album has -->
     <string name="album_viewer_count">%1$d из %2$d</string>
+    <!-- The viewer of an album or of a chat's gallery, the button before "2 of 5" (accessibility A-12): it opens the
+         photo or video before the one shown; a screen reader says it as the button's name -->
+    <string name="album_viewer_previous">Предыдущее</string>
+    <!-- The viewer of an album or of a chat's gallery, the button after "2 of 5" (accessibility A-12): it opens the
+         photo or video after the one shown; a screen reader says it as the button's name -->
+    <string name="album_viewer_next">Следующее</string>
     <!-- The menu of an album: accept every item still offered -->
     <string name="album_download_all">Скачать все</string>
     <!-- The menu of an album: copy every item that is here into the gallery -->

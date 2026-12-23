@@ -43,6 +43,8 @@
   "android:air_file_accept": "Pokea",
   "android:air_lock_title": "Kufuli ya programu",
   "android:album_group": "Weka pamoja",
+  "android:album_viewer_next": "Inayofuata",
+  "android:album_viewer_previous": "Iliyotangulia",
   "android:notification_incoming_call_accept": "Jibu",
   "android:restore_verb": "Rejesha",
   "android:voice_recording_lock": "Funga",

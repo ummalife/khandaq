@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%2$d-এর মধ্যে %1$d</string>
+    <string name="album_viewer_previous">আগেরটি</string>
+    <string name="album_viewer_next">পরেরটি</string>
     <string name="album_download_all">সব ডাউনলোড করুন</string>
     <string name="album_save_all">সব সেভ করুন</string>
     <string name="album_copy_caption">ক্যাপশন কপি করুন</string>

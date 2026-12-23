@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d nga %2$d</string>
+    <string name="album_viewer_previous">E mëparshmja</string>
+    <string name="album_viewer_next">Tjetra</string>
     <string name="album_download_all">Shkarko të gjitha</string>
     <string name="album_save_all">Ruaj të gjitha</string>
     <string name="album_copy_caption">Kopjo përshkrimin</string>

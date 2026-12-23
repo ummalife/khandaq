@@ -40,6 +40,8 @@
  "keys": {
   "android:MainActivity_available": "Diyaar",
   "android:air_lock_title": "Qufulka app-ka",
+  "android:album_viewer_next": "Kan xiga",
+  "android:album_viewer_previous": "Kii hore",
   "android:link_card_title": "Xiriiriye",
   "android:notification_call_title": "Wicitaan",
   "android:notification_incoming_call_video": "Muuqaal",

@@ -42,6 +42,8 @@
   "android:air_call_open_settings": "«Settings» پرانیزئ",
   "android:air_lock_title": "د اپلیکېشن قلف",
   "android:album_group": "یو ځای کول",
+  "android:album_viewer_next": "بل",
+  "android:album_viewer_previous": "مخکینی",
   "android:link_card_title": "لینک",
   "android:notification_incoming_call_accept": "ځوابول",
   "android:restore_verb": "بېرته راوړل",

@@ -41,6 +41,8 @@
  "keys": {
   "android:air_lock_title": "ऐप लॉक",
   "android:album_group": "एल्बम बनाएँ",
+  "android:album_viewer_next": "अगला",
+  "android:album_viewer_previous": "पिछला",
   "android:link_card_title": "लिंक",
   "android:notification_call_title": "कॉल",
   "android:notification_incoming_call_accept": "उठाएँ",

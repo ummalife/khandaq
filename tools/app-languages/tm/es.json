@@ -51,6 +51,8 @@
   "android:air_pref_call_quality_entries[1]": "Media",
   "android:air_pref_section_system": "Sistema",
   "android:album_group": "Agrupar",
+  "android:album_viewer_next": "Siguiente",
+  "android:album_viewer_previous": "Anterior",
   "android:link_card_title": "Enlace",
   "android:notification_call_title": "Llamada",
   "android:restore_verb": "Restaurar",

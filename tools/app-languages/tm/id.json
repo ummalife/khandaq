@@ -41,6 +41,8 @@
  "keys": {
   "android:air_lock_title": "Kunci aplikasi",
   "android:album_group": "Kelompokkan",
+  "android:album_viewer_next": "Berikutnya",
+  "android:album_viewer_previous": "Sebelumnya",
   "android:link_card_title": "Tautan",
   "android:restore_verb": "Pulihkan",
   "android:voice_recording_lock": "Kunci",

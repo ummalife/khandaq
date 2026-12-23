@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d kati ya %2$d</string>
+    <string name="album_viewer_previous">Iliyotangulia</string>
+    <string name="album_viewer_next">Inayofuata</string>
     <string name="album_download_all">Pakua zote</string>
     <string name="album_save_all">Hifadhi zote</string>
     <string name="album_copy_caption">Nakili maelezo mafupi</string>

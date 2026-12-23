@@ -43,6 +43,8 @@
   "android:air_pref_resolution_entries[0]": "Normal",
   "android:air_wallpaper_none": "Ohne",
   "android:album_group": "Gruppieren",
+  "android:album_viewer_next": "Nächstes",
+  "android:album_viewer_previous": "Vorheriges",
   "android:link_card_title": "Einladung",
   "android:restore_verb": "Wiederherstellen",
   "android:voice_recording_lock": "Fixieren",

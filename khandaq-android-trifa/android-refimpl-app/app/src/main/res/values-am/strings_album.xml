@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s፣ %2$s</string>
     <string name="album_and_size">%1$s፣ %2$s</string>
     <string name="album_viewer_count">%1$d ከ%2$d</string>
+    <string name="album_viewer_previous">ቀዳሚው</string>
+    <string name="album_viewer_next">ቀጣዩ</string>
     <string name="album_download_all">ሁሉንም አውርድ</string>
     <string name="album_save_all">ሁሉንም አስቀምጥ</string>
     <string name="album_copy_caption">መግለጫ ጽሑፉን ቅዳ</string>

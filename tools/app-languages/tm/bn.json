@@ -40,6 +40,8 @@
  "keys": {
   "android:air_lock_title": "অ্যাপ লক",
   "android:album_group": "একত্র করুন",
+  "android:album_viewer_next": "পরেরটি",
+  "android:album_viewer_previous": "আগেরটি",
   "android:link_card_title": "লিংক",
   "android:notification_call_title": "কল",
   "android:notification_incoming_call_accept": "কল ধরুন",

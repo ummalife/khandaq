@@ -44,6 +44,8 @@
   "android:air_size_m_spoken": "Середній",
   "android:album_group": "Групувати",
   "android:album_remove_item": "Прибрати",
+  "android:album_viewer_next": "Наступне",
+  "android:album_viewer_previous": "Попереднє",
   "android:notification_call_title": "Дзвінок",
   "android:notification_incoming_call_accept": "Відповісти",
   "android:restore_verb": "Відновити",

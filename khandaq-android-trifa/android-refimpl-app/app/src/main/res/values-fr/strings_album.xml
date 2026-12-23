@@ -18,6 +18,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d sur %2$d</string>
+    <string name="album_viewer_previous">Précédent</string>
+    <string name="album_viewer_next">Suivant</string>
     <string name="album_download_all">Tout télécharger</string>
     <string name="album_save_all">Tout enregistrer</string>
     <string name="album_copy_caption">Copier la légende</string>

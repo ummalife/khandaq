@@ -41,6 +41,8 @@
   "android:air_lock_title": "Kunci aplikasi",
   "android:air_nc_ruler_check": "semakan",
   "android:album_group": "Kumpulkan",
+  "android:album_viewer_next": "Seterusnya",
+  "android:album_viewer_previous": "Sebelumnya",
   "android:restore_verb": "Pulihkan",
   "android:voice_recording_lock": "Kunci",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kumpulkan",

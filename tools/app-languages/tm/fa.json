@@ -41,6 +41,8 @@
   "android:air_lock_title": "قفل برنامه",
   "android:air_network_internet_no": "قطع",
   "android:album_group": "گروه‌بندی",
+  "android:album_viewer_next": "بعدی",
+  "android:album_viewer_previous": "قبلی",
   "android:notification_incoming_call_accept": "پاسخ",
   "android:restore_verb": "بازیابی",
   "android:voice_recording_lock": "قفل کردن",

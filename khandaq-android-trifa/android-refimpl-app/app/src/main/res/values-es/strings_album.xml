@@ -18,6 +18,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d de %2$d</string>
+    <string name="album_viewer_previous">Anterior</string>
+    <string name="album_viewer_next">Siguiente</string>
     <string name="album_download_all">Descargar todo</string>
     <string name="album_save_all">Guardar todo</string>
     <string name="album_copy_caption">Copiar comentario</string>

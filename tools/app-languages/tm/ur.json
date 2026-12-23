@@ -41,6 +41,8 @@
  "keys": {
   "android:air_lock_title": "ایپ لاک",
   "android:album_group": "یکجا کریں",
+  "android:album_viewer_next": "اگلا",
+  "android:album_viewer_previous": "پچھلا",
   "android:link_card_title": "لنک",
   "android:notification_incoming_call_accept": "جواب دیں",
   "android:restore_verb": "بحال کریں",

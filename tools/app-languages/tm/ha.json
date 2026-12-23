@@ -39,6 +39,8 @@
   "android:MainActivity_available": "Kan layi",
   "android:air_lock_title": "Kullen manhaja",
   "android:album_group": "Haɗa wuri ɗaya",
+  "android:album_viewer_next": "Na gaba",
+  "android:album_viewer_previous": "Na baya",
   "android:link_card_title": "Mahaɗi",
   "android:restore_verb": "Maido",
   "android:voice_recording_lock": "Kulle",

@@ -43,6 +43,8 @@
   "android:album_grid_place": "{1}, toplam {2}",
   "android:album_group": "Grupla",
   "android:album_strip_place": "{1}, toplam {2}",
+  "android:album_viewer_next": "Sonraki",
+  "android:album_viewer_previous": "Önceki",
   "android:notification_call_title": "Arama",
   "android:restore_verb": "Geri yükle",
   "android:title_activity_calling": "Arama",

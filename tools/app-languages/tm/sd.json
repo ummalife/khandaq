@@ -40,6 +40,8 @@
  "keys": {
   "android:air_lock_title": "ايپ جو تالو",
   "android:album_group": "گڏ ڪريو",
+  "android:album_viewer_next": "ايندڙ",
+  "android:album_viewer_previous": "پوئين",
   "android:notification_call_title": "ڪال",
   "android:restore_verb": "بحال ڪريو",
   "android:title_activity_calling": "ڪال",

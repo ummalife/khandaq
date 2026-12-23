@@ -108,6 +108,20 @@
             android:src="@drawable/kq_ic_share"
             app:tint="?attr/kqFixedWhite" />
 
+        <!-- KHANDAQ (accessibility A-12, WCAG 2.5.1, 2.1.1): the item before and the item after, at a tap, beside the
+             page; MediaAlbumViewer shows them on a viewer that pages, each off and dimmed at its end. The chevrons
+             mirror in a language read right to left. -->
+        <ImageButton
+            android:id="@+id/media_viewer_previous"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/album_viewer_previous"
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_chevron_left"
+            android:visibility="gone"
+            app:tint="?attr/kqFixedWhite" />
+
         <TextView
             android:id="@+id/media_viewer_where"
             android:layout_width="0dp"
@@ -117,6 +131,17 @@
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Body"
             android:textColor="?attr/kqFixedWhite" />
+
+        <ImageButton
+            android:id="@+id/media_viewer_next"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/album_viewer_next"
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_chevron_right"
+            android:visibility="gone"
+            app:tint="?attr/kqFixedWhite" />
 
         <ImageButton
             android:id="@+id/media_viewer_save"

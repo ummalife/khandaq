@@ -530,8 +530,8 @@ public class MediaAlbumWiringTest
         // KHANDAQ (task 14): 19, with the counter and the three words of the progress; 20 with a file of ours gone; 23
         // with the place, Select and Deselect of a cell of the attach sheet's row, for TalkBack (accessibility A-08);
         // 25 with the place, Move earlier and Move later of a thumbnail of the preview's strip in place of the words of
-        // a drag (accessibility A-14).
-        assertEquals(25, english.size());
+        // a drag (accessibility A-14); 27 with Previous and Next of the viewer (accessibility A-12).
+        assertEquals(27, english.size());
         for (final String locale : LOCALES)
         {
             final String xml = read(RES + locale + "/strings_album.xml");

@@ -4,6 +4,7 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteCursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteStatement;
 
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
@@ -35,14 +36,16 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 48, PWR-03): the chat list's unread count of a chat, and its reads of the chat's unread albums and
- * forwarded files (ChatListUiHelper, MediaAlbumUi, ForwardLineUi), and the counts of the hidden list of chats as it is
- * read again (FriendListFragment), are read by the two indexes of schema step 10262 (MainActivity), which hold only the
- * unread rows, on a database made by every step of the app's schema. Their term (is_newUnread) gives the rows
- * is_newEq(true) gave, on rows of every kind, with the indexes and without them (a profile whose step has not run);
- * each statement of it takes the new index, without statistics and after ANALYZE (MaintenanceActivity makes them), and
- * each count of a chat by it is the one checked on rows of every kind; no other statement of GroupMessage or Message in
- * the app changes its plan with them, and no read of a chat by its id and one more term of equality takes them; the
- * step made again, or on a profile of the step before with its rows, changes nothing else.
+ * forwarded files (ChatListUiHelper, MediaAlbumUi, ForwardLineUi), the counts of the hidden list of chats as it is read
+ * again (FriendListFragment) and of Saved Messages (FavoritesChatHelper), and the read marks of a chat's log
+ * (MessageListFragment, GroupMessageListFragment), are read by the two indexes of schema step 10262 (MainActivity),
+ * which hold only the unread rows, on a database made by every step of the app's schema. Their term (is_newUnread)
+ * gives the rows is_newEq(true) gave, on rows of every kind, with the indexes and without them (a profile whose step
+ * has not run); each statement of it takes the new index, without statistics and after ANALYZE (MaintenanceActivity
+ * makes them); each count of a chat by it is the one checked on rows of every kind, and each read mark clears the
+ * flags is_newEq(true) cleared; no other statement of GroupMessage or Message in the app changes its plan with them,
+ * and no read of a chat by its id and one more term of equality takes them; the step made again, or on a profile of
+ * the step before with its rows, changes nothing else.
  *
  * <p>The SQLite of Android (NATIVE), as NewestIndexTest: Robolectric's LEGACY one, its default on Windows, makes no
  * index on an expression.
@@ -221,6 +224,25 @@ public class UnreadIndexTest
 
     // ---- sorm's query, run as the app's driver runs it ----
 
+    /**
+     * A new database of the app's schema, with or without the step's indexes, and the rows of every kind
+     * ({@link #everyKindOfRow}).
+     */
+    private SQLiteDatabase everyKindOfRowIn(final String name, final boolean indexed)
+    {
+        final SQLiteDatabase made = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), name), null);
+        AppSchemaForTest.create(made, AppSchemaForTest.version());
+        if (!indexed)
+        {
+            for (final String index : new String[]{GROUP_INDEX, PERSON_INDEX})
+            {
+                made.execSQL("DROP INDEX " + index);
+            }
+        }
+        everyKindOfRow(made);
+        return made;
+    }
+
     /** The ids of the rows the query gives, in the order of their ids. */
     private static List<Long> ids(final SQLiteDatabase on, final Object query, final String table)
     {
@@ -274,6 +296,73 @@ public class UnreadIndexTest
             }
             return new SQLiteCursor(driver, name, program);
         }, sql, null, null);
+    }
+
+    /**
+     * Runs the update sorm built, its values bound as OrmaDatabase.set_bindvars_where_and_set binds them: the terms' at
+     * 400 (BINDVAR_OFFSET_WHERE) on, the set's at 600 (BINDVAR_OFFSET_SET) on. The rows it wrote.
+     */
+    private static long update(final SQLiteDatabase on, final Object query, final String table)
+    {
+        final SQLiteStatement statement = on.compileStatement(SormQueriesForTest.sql(query, table, false));
+        try
+        {
+            bind(statement, (List<?>) SormQueriesForTest.field(query, "bind_where_vars"), 400);
+            bind(statement, (List<?>) SormQueriesForTest.field(query, "bind_set_vars"), 600);
+            return statement.executeUpdateDelete();
+        }
+        finally
+        {
+            statement.close();
+        }
+    }
+
+    private static void bind(final SQLiteStatement statement, final List<?> vars, final int from)
+    {
+        for (int i = 0; i < vars.size(); i++)
+        {
+            final Object value = SormQueriesForTest.field(vars.get(i), "value");
+            if (value instanceof String)
+            {
+                statement.bindString(from + i, (String) value);
+            }
+            else if (value instanceof Boolean)
+            {
+                statement.bindLong(from + i, ((Boolean) value) ? 1L : 0L);
+            }
+            else
+            {
+                statement.bindLong(from + i, ((Number) value).longValue());
+            }
+        }
+    }
+
+    /** Each row of the table: its id, its flag and the flag's type. */
+    private static List<String> flags(final SQLiteDatabase on, final String table)
+    {
+        final List<String> rows = new ArrayList<>();
+        try (Cursor c = on.rawQuery("SELECT id, is_new, typeof(is_new) FROM " + table + " ORDER BY id", null))
+        {
+            while (c.moveToNext())
+            {
+                rows.add(c.getLong(0) + " " + c.getString(1) + " " + c.getString(2));
+            }
+        }
+        return rows;
+    }
+
+    /** The read mark of a group's log as GroupMessageListFragment.read_log writes it, by the term or by the flag. */
+    private static GroupMessage groupMark(final String id, final boolean term)
+    {
+        final GroupMessage mark = TrifaToxService.orma.updateGroupMessage().group_identifierEq(id);
+        return (term ? mark.is_newUnread() : mark.is_newEq(true)).is_new(false);
+    }
+
+    /** The read mark of a person's chat as MessageListFragment.read_front writes it, by the term or by the flag. */
+    private static Message personMark(final String key, final boolean term)
+    {
+        final Message mark = TrifaToxService.orma.updateMessage().tox_friendpubkeyEq(key);
+        return (term ? mark.is_newUnread() : mark.is_newEq(true)).is_new(false);
     }
 
     private static GroupMessage groupSelect()
@@ -436,9 +525,9 @@ public class UnreadIndexTest
 
     /**
      * The statements of the app's sources that write the term: the two counts of the chat list, the reads of the
-     * unread albums and forwarded files, the four counts of the hidden list's read and the count of Saved Messages, 15
-     * in all; each takes the new index of its table on the term and the chat's id, and sorts nothing, without
-     * statistics and after ANALYZE.
+     * unread albums and forwarded files, the four counts of the hidden list's read, the count of Saved Messages and
+     * the two read marks of a chat's log, 17 in all; each takes the new index of its table on the term and the chat's
+     * id, and sorts nothing, without statistics and after ANALYZE.
      */
     @Test
     public void the_unread_statements_take_the_new_indexes()
@@ -476,11 +565,12 @@ public class UnreadIndexTest
             }
             // Of ChatListUiHelper a person's count and a group's; of MediaAlbumUi and of ForwardLineUi two reads of a
             // person's and two of a group's; of FriendListFragment two counts of a person's and two of a group's; of
-            // FavoritesChatHelper the count of Saved Messages.
+            // FavoritesChatHelper the count of Saved Messages; the read mark of a person's chat and of a group's.
             assertEquals(files.toString(), Map.of("ChatListUiHelper.java", 2, "FavoritesChatHelper.java", 1,
                                                   "ForwardLineUi.java", 4, "FriendListFragment.java", 4,
-                                                  "MediaAlbumUi.java", 4), files);
-            assertEquals(15, places);
+                                                  "GroupMessageListFragment.java", 1, "MediaAlbumUi.java", 4,
+                                                  "MessageListFragment.java", 1), files);
+            assertEquals(17, places);
         }
     }
 
@@ -495,23 +585,73 @@ public class UnreadIndexTest
     public void each_count_of_a_chats_unread_by_the_term_is_the_one_checked_on_rows_of_every_kind()
     {
         assertEquals(Map.of("ChatListUiHelper.java", 1, "FavoritesChatHelper.java", 1, "FriendListFragment.java", 2),
-                     countsByTheTerm("Message", SormQueriesForTest.sql(
+                     byTheTerm("Message", "SELECT count(*)", SormQueriesForTest.sql(
                              personSelect().tox_friendpubkeyEq(PERSON).is_newUnread(), "Message", true)));
         assertEquals(Map.of("ChatListUiHelper.java", 1, "FriendListFragment.java", 2),
-                     countsByTheTerm("GroupMessage", SormQueriesForTest.sql(
+                     byTheTerm("GroupMessage", "SELECT count(*)", SormQueriesForTest.sql(
                              groupSelect().group_identifierEq(GROUP).is_newUnread(), "GroupMessage", true)));
     }
 
     /**
-     * The places of {@code checked} among the statements of {@code table} in the app's sources, by file; and no other
-     * count by the term there.
+     * The read mark of a chat's log by the term is the one update of its table by the term in the app's sources
+     * (MessageListFragment.read_front, GroupMessageListFragment.read_log), and it clears the flags is_newEq(true)
+     * cleared, on rows of every kind, chat after chat, with the indexes and without them: as many rows, the same ones,
+     * and none of another chat or of a flag that is not 1.
      */
-    private static Map<String, Integer> countsByTheTerm(final String table, final String checked)
+    @Test
+    public void a_chats_read_mark_clears_the_flags_it_cleared()
+    {
+        assertEquals(Map.of("MessageListFragment.java", 1), byTheTerm("Message", "UPDATE", SormQueriesForTest.sql(
+                personMark(PERSON, true), "Message", false)));
+        assertEquals(Map.of("GroupMessageListFragment.java", 1), byTheTerm("GroupMessage", "UPDATE",
+                SormQueriesForTest.sql(groupMark(GROUP, true), "GroupMessage", false)));
+        for (final boolean indexed : new boolean[]{true, false})
+        {
+            final SQLiteDatabase byTerm = everyKindOfRowIn("term-" + indexed + ".db", indexed);
+            final SQLiteDatabase byFlag = everyKindOfRowIn("flag-" + indexed + ".db", indexed);
+            try
+            {
+                final String how = indexed ? "" : ", no index";
+                assertEquals(flags(byFlag, "GroupMessage"), flags(byTerm, "GroupMessage"));
+                for (final String id : withAbsent(GROUP_IDS))
+                {
+                    final long want = id.equals(ABSENT) ? 0 : UNREAD_OF_A_CHAT;
+                    assertEquals(id + how, want, update(byFlag, groupMark(id, false), "GroupMessage"));
+                    assertEquals(id + how, want, update(byTerm, groupMark(id, true), "GroupMessage"));
+                    assertEquals(id + how, flags(byFlag, "GroupMessage"), flags(byTerm, "GroupMessage"));
+                }
+                assertEquals(flags(byFlag, "Message"), flags(byTerm, "Message"));
+                for (final String key : withAbsent(PERSON_KEYS))
+                {
+                    final long want = key.equals(ABSENT) ? 0 : UNREAD_OF_A_CHAT;
+                    assertEquals(key + how, want, update(byFlag, personMark(key, false), "Message"));
+                    assertEquals(key + how, want, update(byTerm, personMark(key, true), "Message"));
+                    assertEquals(key + how, flags(byFlag, "Message"), flags(byTerm, "Message"));
+                }
+                // What stays is of the flags that are not 1: 0, 2 and the text no number is made of.
+                assertEquals(0L, AppSchemaForTest.number(byTerm, "SELECT count(*) FROM GroupMessage WHERE is_new=1"));
+                assertEquals(0L, AppSchemaForTest.number(byTerm, "SELECT count(*) FROM Message WHERE is_new=1"));
+                assertEquals(2L * GROUP_IDS.length * OF_EACH * 2, AppSchemaForTest.number(
+                        byTerm, "SELECT count(*) FROM GroupMessage WHERE is_new=2 OR is_new='true'"));
+            }
+            finally
+            {
+                byTerm.close();
+                byFlag.close();
+            }
+        }
+    }
+
+    /**
+     * The places of {@code checked} among the statements of {@code table} in the app's sources that start with
+     * {@code kind} and write the term, by file; and no other such statement there.
+     */
+    private static Map<String, Integer> byTheTerm(final String table, final String kind, final String checked)
     {
         final Map<String, Integer> files = new TreeMap<>();
         for (final Map.Entry<String, String> query : SormQueriesForTest.queriesOf(table).entrySet())
         {
-            if (!query.getKey().contains(UNREAD) || !query.getKey().startsWith("SELECT count(*)"))
+            if (!query.getKey().contains(UNREAD) || !query.getKey().startsWith(kind))
             {
                 continue;
             }

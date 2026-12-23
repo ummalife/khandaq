@@ -578,7 +578,9 @@ public class MessageListFragment extends Fragment
         {
             // KHANDAQ (task 48): only its unread rows are written. Every row of the chat was, at each read of its log:
             // half a second at 200,000 rows on a computer, on the database's one connection (ChatReadFlagsTest).
-            orma.updateMessage().tox_friendpubkeyEq(fpk).is_newEq(true).is_new(false).execute();
+            // KHANDAQ (task 48, PWR-03): found by index_unread_on_Message, not among the unread rows of every chat
+            // (Message.is_newUnread).
+            orma.updateMessage().tox_friendpubkeyEq(fpk).is_newUnread().is_new(false).execute();
         }
         catch (Exception e)
         {

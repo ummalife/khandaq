@@ -38,7 +38,8 @@ struct AirFileEntryText: Equatable {
     /// `progress` is the share moved so far, 0 to 1. `personName` is the other person of a conversation
     /// with one person, nil in a group; `personOnline` says whether they are online now. `ownNodeWait` is the state of
     /// our own node while our file into a group waits on this device for it (ChatGroupController.waitForOwnNode), nil
-    /// for any other file.
+    /// for any other file. `senderNamesNobody`: the file is of a group's history whose author nobody confirmed (GRP-29,
+    /// DESIGN-ngc-signed-history-sync.md section 13, rule 5), and its notes say "its sender", never a name.
     static func make(state: ChatGenericFileCellModel.State,
                      incoming: Bool,
                      bytesTotal: Int64,
@@ -50,7 +51,8 @@ struct AirFileEntryText: Equatable {
                      notSentAgain: Bool = false,
                      movingNote: String? = nil,
                      stopped: LargeFileRules.StoppedNote? = nil,
-                     sizeInNote: Bool = false) -> AirFileEntryText {
+                     sizeInNote: Bool = false,
+                     senderNamesNobody: Bool = false) -> AirFileEntryText {
         var text = AirFileEntryText()
         let wanted: [AirFileAction]
         switch state {
@@ -98,12 +100,15 @@ struct AirFileEntryText: Equatable {
                 text.note = String(localized: incoming ? "air_file_failed_incoming" : "air_file_failed_outgoing")
                 // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): asked for it again, its sender did not
                 // offer it within 30 s (OCTSubmanagerFiles.fileWasNotSentAgain).
-                if incoming, notSentAgain, let name = personName, !name.isEmpty {
+                if incoming, notSentAgain, senderNamesNobody {
+                    text.note = String(localized: "air_file_not_sent_again")
+                }
+                else if incoming, notSentAgain, let name = personName, !name.isEmpty {
                     text.note = String(localized: "air_file_not_sent_again_format", name)
                 }
                 // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why it stopped, by the first that holds.
                 else if incoming, let stopped = stopped {
-                    text.note = LargeFileRules.stoppedText(stopped, sender: personName ?? "")
+                    text.note = LargeFileRules.stoppedText(stopped, sender: senderNamesNobody ? nil : personName ?? "")
                 }
                 text.noteIsProblem = true
                 wanted = [.retry]

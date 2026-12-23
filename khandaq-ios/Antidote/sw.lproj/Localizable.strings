@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ hakuituma tena. Huenda haipo tena kwenye kifaa chake.";
+"air_file_not_sent_again" = "Mtumaji hakuituma tena. Huenda haipo tena kwenye kifaa chake.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Ulisimamisha upakuaji.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ yuko nje ya mtandao. Ipakue tena atakaporudi.";
 
 "air_file_stopped_silence_format" = "Hakuna kilichofika kutoka kwa %@ kwa dakika moja.";
+"air_file_stopped_sender_offline" = "Mtumaji yuko nje ya mtandao. Ipakue tena atakaporudi.";
+"air_file_stopped_silence" = "Hakuna kilichofika kutoka kwa mtumaji kwa dakika moja.";
 
 "air_file_failed_outgoing" = "Haikutumwa";
 

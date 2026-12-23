@@ -8,7 +8,8 @@ import XCTest
 /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13): what stands over the bubble of a row of a group
 /// nobody confirmed, by the cases the clients share (tools/relayed-rows/relayed_row_vectors.json, read where the
 /// repository keeps them), its words in every language, and the line of a row as this device keeps it, with the members
-/// it knows. The screen, the preview of a long press, the list of chats and a search: GroupRelayedRowLineScreenTests.
+/// it knows, and the notes of a file of such a row in every language. The screen, the preview of a long press, the list
+/// of chats, a search, the gallery of the chat and the notes of a file on the screen: GroupRelayedRowLineScreenTests.
 final class GroupRelayedRowLineTests: XCTestCase {
     private static let amina = String(repeating: "0A", count: 29) + "A1B2C3"
     private static let yusuf = String(repeating: "0B", count: 29) + "D4E5F6"
@@ -168,6 +169,37 @@ final class GroupRelayedRowLineTests: XCTestCase {
         let keptAlone = try row(claims: Self.amina, came: "Amina", via: nil)
         XCTAssertEqual(GroupRelayedRowLine.ofRow(keptAlone, members: members, ours: Self.ours).line,
                        "Author not confirmed")
+    }
+
+    /// The three notes of a file of such a row, which name nobody but "its sender" (section 13, rule 5;
+    /// docs/LARGE-FILES.md sections 10 and 11.2), in every language of the app: each in the language's own words, with
+    /// no place for a name, and not the note by name.
+    func testTheNotesThatNameNobodyAreInEveryLanguage() throws {
+        let keys = ["air_file_stopped_sender_offline", "air_file_stopped_silence", "air_file_not_sent_again"]
+        XCTAssertEqual(keys.map { AppStrings.string($0, language: "en") },
+                       ["Its sender is offline. Download it again when they are back.",
+                        "Nothing came from its sender for a minute.",
+                        "Its sender did not send it again. It may no longer be on their device."])
+        XCTAssertEqual(keys.map { AppStrings.string($0, language: "ru") },
+                       ["Отправитель не в сети. Скачайте снова, когда он вернётся в сеть.",
+                        "От отправителя ничего не приходило целую минуту.",
+                        "Отправитель не прислал файл снова. Возможно, его уже нет на устройстве."])
+        XCTAssertEqual(AppLanguageList.offered.count, 37)
+        for language in AppLanguageList.offered {
+            // The language's own table: AppStrings.string falls back to English for a key a language lacks.
+            let path = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil,
+                                        forLocalization: language)
+            let table = path.flatMap { NSDictionary(contentsOfFile: $0) as? [String: String] } ?? [:]
+            for key in keys {
+                let words = try XCTUnwrap(table[key], "\(language) has no \(key)")
+                XCTAssertFalse(words.isEmpty, "\(language) \(key)")
+                XCTAssertFalse(words.contains("%"), "\(language) \(key)")
+                XCTAssertNotEqual(words, table[key + "_format"], "\(language) \(key)")
+                if language != "en" {
+                    XCTAssertNotEqual(words, AppStrings.string(key, language: "en"), "\(language) \(key)")
+                }
+            }
+        }
     }
 
     // MARK: - Helpers

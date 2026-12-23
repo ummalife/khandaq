@@ -33,6 +33,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var personName: String?
     private var personOnline = true
     private var notSentAgain = false
+    private var senderNamesNobody = false
     private var ownNodeWait: AirNetworkState?
     /// KHANDAQ (task 24): the mark of a photo or a video of theirs before its bytes (model.placeholder).
     private var placeholder: LargeFileRules.TheirFileKind?
@@ -184,6 +185,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         personName = fileModel.personName
         personOnline = fileModel.personOnline
         notSentAgain = fileModel.notSentAgain
+        senderNamesNobody = fileModel.senderNamesNobody
         ownNodeWait = fileModel.ownNodeWait
         placeholder = fileModel.placeholder
         stoppedNote = fileModel.stoppedNote
@@ -719,7 +721,8 @@ private extension ChatGenericFileCell {
                                      notSentAgain: notSentAgain,
                                      movingNote: preparingNote ?? transferLine?.note,
                                      stopped: stoppedNote,
-                                     sizeInNote: placeholder != nil)
+                                     sizeInNote: placeholder != nil,
+                                     senderNamesNobody: senderNamesNobody)
     }
 
     func entryStatus() -> AirEntryStatus {

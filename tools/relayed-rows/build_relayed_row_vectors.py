@@ -88,6 +88,9 @@ TESTS = {
             "testTheLineOverABubbleNamesWhomItClaimsAndWhoRelayedIt", "testOurOwnKeyHasNoNameInTheLine",
             "testThePreviewOfALongPressShowsTheLineOfTheBubble",
             "testTheListOfChatsAndASearchSayAuthorNotConfirmed",
+            "testTheGalleryNamesNobodyForAFileNobodyConfirmedAndNamesAProvedOnesAuthor",
+            "testTheNotesOfAFileNobodyConfirmedSayItsSenderAndThoseOfAProvedOneNameItsAuthor",
+            "testTheNotesThatNameNobodyAreInEveryLanguage",
             "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"],
 }
 

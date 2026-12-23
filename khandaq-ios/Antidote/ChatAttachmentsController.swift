@@ -341,9 +341,12 @@ private extension ChatAttachmentsController {
         let nowMs = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
         lastReadAt = now
         let chat = self.chat
+        let groups = submanagerGroups
         let rows = ChatGalleryReading.rows(messages, isGroup: isGroup, tray: trayIds(),
                                            hold: { KhandaqCommunity.fileHold(of: $0, in: chat) },
-                                           previewOnly: isPreviewOnly)
+                                           previewOnly: isPreviewOnly,
+                                           namesNobody: { ChatAttachmentsController.namesNobody($0, in: chat,
+                                                                                                groups: groups) })
             .filter { $0.endMs == 0 || $0.endMs > nowMs }
         planEnd(ChatGalleryReading.nextEndMs(rows, nowMs: nowMs), nowMs: nowMs)
         generation += 1
@@ -486,8 +489,8 @@ extension ChatAttachmentsController {
                     say(String(localized: "air_file_waits_connection"))
                     return
                 }
-                say(LargeFileRules.stoppedText(.senderOffline,
-                                               sender: entry.author ?? String(localized: "air_group_author_unknown")))
+                say(ChatAttachmentsController.senderOfflineWords(of: message, author: entry.author, in: chat,
+                                                                 groups: groups))
                 return
             }
             ChatGroupController.memberFileFetch(message, groups: groups, community: KhandaqCommunity.isCommunity(chat))()
@@ -511,6 +514,28 @@ extension ChatAttachmentsController {
             }
         }
         showComing(entry.messageId)
+    }
+
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): whether `message` is a row of a
+    /// group's history whose author nobody confirmed, which names nobody outside its bubble
+    /// (AirGroupTranscript.withholdsAuthor). Without the group's manager nothing confirms a row the history brought.
+    static func namesNobody(_ message: OCTMessageAbstract, in chat: OCTChat, groups: OCTSubmanagerGroups?) -> Bool {
+        guard let groups = groups else {
+            return message.groupHistorySync
+        }
+        return AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: groups)
+    }
+
+    /// What a tap on a member's file says while its sender is offline: the note of its entry
+    /// (LargeFileRules.stoppedText), by `author`, the member as its item names them, or by "its sender" for a row
+    /// nobody confirmed (namesNobody).
+    static func senderOfflineWords(of message: OCTMessageAbstract, author: String?, in chat: OCTChat,
+                                   groups: OCTSubmanagerGroups) -> String {
+        guard !namesNobody(message, in: chat, groups: groups) else {
+            return LargeFileRules.stoppedText(.senderOffline, sender: nil)
+        }
+        return LargeFileRules.stoppedText(.senderOffline,
+                                          sender: author ?? String(localized: "air_group_author_unknown"))
     }
 
     /// KHANDAQ (PRS-02): whether the presence of the member who sent `file` shows approximately (OnlineSeenNow.member).

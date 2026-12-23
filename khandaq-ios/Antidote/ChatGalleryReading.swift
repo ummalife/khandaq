@@ -86,14 +86,17 @@ enum ChatGalleryReading {
     }
 
     /// The rows of `messages` (the chat's file messages in the log's order, the oldest first), less those of `tray`.
+    /// `namesNobody` tells a row of a group's history whose author nobody confirmed (groupAuthor).
     static func rows(_ messages: Results<OCTMessageAbstract>, isGroup: Bool, tray: Set<String>,
                      hold: (OCTMessageAbstract) -> KhandaqCommunity.FileHold,
-                     previewOnly: (OCTMessageAbstract) -> Bool = { _ in false }) -> [ChatGalleryRow] {
+                     previewOnly: (OCTMessageAbstract) -> Bool = { _ in false },
+                     namesNobody: (OCTMessageAbstract) -> Bool = { _ in false }) -> [ChatGalleryRow] {
         var read: [ChatGalleryRow] = []
         for index in 0..<messages.count {
             guard let message = messages.object(at: index), !message.isInvalidated, let id = message.uniqueIdentifier,
                   !tray.contains(id),
-                  let row = row(message, isGroup: isGroup, hold: hold(message), previewOnly: previewOnly(message)) else {
+                  let row = row(message, isGroup: isGroup, hold: hold(message), previewOnly: previewOnly(message),
+                                namesNobody: namesNobody(message)) else {
                 continue
             }
             read.append(row)
@@ -103,7 +106,7 @@ enum ChatGalleryReading {
 
     /// The row of one file message; nil for a message without a file.
     static func row(_ message: OCTMessageAbstract, isGroup: Bool, hold: KhandaqCommunity.FileHold,
-                    previewOnly: Bool = false) -> ChatGalleryRow? {
+                    previewOnly: Bool = false, namesNobody: Bool = false) -> ChatGalleryRow? {
         guard let file = message.messageFile, let id = message.uniqueIdentifier else {
             return nil
         }
@@ -122,8 +125,18 @@ enum ChatGalleryReading {
                               transfer: transfer(of: file, hold: hold), unshown: hold == .held,
                               date: message.shownDate(), endMs: message.autoDeleteExpires,
                               albumKey: tag?.album, albumIndex: tag?.index ?? 0,
-                              author: isGroup && !ours ? AirGroupTranscript.authorName(of: message) : nil,
+                              author: isGroup && !ours ? groupAuthor(of: message, namesNobody: namesNobody) : nil,
                               progress: progress.isFinite ? max(0, min(1, progress)) : 0, previewOnly: previewOnly)
+    }
+
+    /// Who an item of another member is from, as the gallery shows and speaks it: as the log names them. KHANDAQ
+    /// (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row of the history whose author nobody
+    /// confirmed names nobody outside its bubble, so it is "Author not confirmed", as the list of chats says it.
+    static func groupAuthor(of message: OCTMessageAbstract, namesNobody: Bool) -> String? {
+        guard !namesNobody else {
+            return String(localized: "air_group_author_unconfirmed")
+        }
+        return AirGroupTranscript.authorName(of: message)
     }
 
     /// Where the bytes of a file are (section 5): here, offered, under way, waiting for its connection with its

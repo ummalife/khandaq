@@ -436,16 +436,24 @@ extension LargeFileRules {
         return senderOnline ? .silence : .senderOffline
     }
 
-    /// The words of a note; `sender` is the sender as this device names them.
-    static func stoppedText(_ note: StoppedNote, sender: String) -> String {
+    /// The words of a note; `sender` is the sender as this device names them. KHANDAQ (GRP-29,
+    /// DESIGN-ngc-signed-history-sync.md section 13, rule 5): nil for a file of a group's history whose author nobody
+    /// confirmed, which names nobody outside its bubble: its notes say "its sender".
+    static func stoppedText(_ note: StoppedNote, sender: String?) -> String {
         switch note {
             case .byYou:
                 return String(localized: "air_file_stopped_by_you")
             case .appClosed:
                 return String(localized: "air_file_stopped_app_closed")
             case .senderOffline:
+                guard let sender = sender else {
+                    return String(localized: "air_file_stopped_sender_offline")
+                }
                 return String(localized: "air_file_stopped_sender_offline_format", NameDisplay.isolate(sender))
             case .silence:
+                guard let sender = sender else {
+                    return String(localized: "air_file_stopped_silence")
+                }
                 return String(localized: "air_file_stopped_silence_format", NameDisplay.isolate(sender))
         }
     }

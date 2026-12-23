@@ -275,6 +275,11 @@ itself does (both wait for them; the text goes again when they come back), and a
 dropped there. Once the receipt came the text is surely there; while it never left, nothing of it is anywhere else.
 With the person online the receipt comes within a second.
 
+A private message of a group (1) has no edit below the menu either (23.12.2026). The edit of a group (`0x41`) goes
+to every member of it, so a client asked for an edit of a private message changes nothing and sends nothing,
+whoever asks for it. An edit that names a private message (from another client, or a build before this rule)
+changes nothing, as a delete for everyone that names one (docs/AUTO-DELETE.md section 6, rule 2).
+
 ### 3.2 Save
 
 At Save the rule is asked again. When the way changed meanwhile (the text left and its receipt came: the packet in

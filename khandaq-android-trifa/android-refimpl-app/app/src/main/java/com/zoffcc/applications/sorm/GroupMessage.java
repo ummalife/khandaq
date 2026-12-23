@@ -2225,6 +2225,19 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the term of a group's unread messages as the chat list counts them (ChatListUiHelper,
+    // MediaAlbumUi, ForwardLineUi), which only index_unread_on_GroupMessage (MainActivity, schema 10262) serves. Such
+    // a count read every unread row of every group through index_is_new_on_GroupMessage, which SQLite takes, of the
+    // indexes of equal cost, as the one made last. That index holds only the unread rows, "is_new + 0 = 1", and only
+    // this term writes it, so no other query's plan changes with it. The number is written, not bound: SQLite takes a
+    // partial index only for a query whose own terms imply its WHERE as the query is prepared. The rows are those of
+    // is_newEq(true): the flag compares as the same number either way (UnreadIndexTest).
+    public GroupMessage is_newUnread()
+    {
+        this.sql_where = this.sql_where + " and is_new + 0=1 ";
+        return this;
+    }
+
     public GroupMessage is_newEq(boolean is_new)
     {
         this.sql_where = this.sql_where + " and is_new=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

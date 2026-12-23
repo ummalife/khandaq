@@ -2338,6 +2338,14 @@ public class Message
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the term of a person's unread messages as the chat list counts them, which only
+    // index_unread_on_Message (MainActivity, schema 10262) serves; as GroupMessage.is_newUnread.
+    public Message is_newUnread()
+    {
+        this.sql_where = this.sql_where + " and is_new + 0=1 ";
+        return this;
+    }
+
     public Message is_newEq(boolean is_new)
     {
         this.sql_where = this.sql_where + " and is_new=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

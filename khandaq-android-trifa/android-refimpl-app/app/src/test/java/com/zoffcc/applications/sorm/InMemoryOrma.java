@@ -508,6 +508,10 @@ public class InMemoryOrma extends OrmaDatabase
         // (Message.directionInTransitEq), compare as the column itself.
         private static final Pattern COMPARE = Pattern.compile(
                 "^\\+?\"?([A-Za-z0-9_]+)\"?(?:\\s*\\+\\s*0)?\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
+        // KHANDAQ (task 48, PWR-03): "is_new + 0=1", the term of a chat's unread messages as the chat list counts them
+        // (GroupMessage.is_newUnread, Message.is_newUnread), compares the column with a number written in the term.
+        private static final Pattern COMPARE_NUMBER = Pattern.compile(
+                "^\"?([A-Za-z0-9_]+)\"?(?:\\s*\\+\\s*0)?\\s*(<>|<=|>=|=|<|>)\\s*(-?\\d+)$");
         // KHANDAQ (task 48, PWR-03): "substr(group_identifier, 1, 8)=substr(?N, 1, 8)", the first term of the chat
         // list's newest messages of a chat (GroupMessage.group_identifierNewestEq, Message.tox_friendpubkeyNewestEq),
         // compares the first characters of the column with those of the value. Read only from the first character and
@@ -735,6 +739,12 @@ public class InMemoryOrma extends OrmaDatabase
                 if (m.matches())
                 {
                     terms.add(new Term(column(m.group(1)), m.group(2), bound(vars, m.group(3), BINDVAR_OFFSET_WHERE).value));
+                    continue;
+                }
+                m = COMPARE_NUMBER.matcher(p);
+                if (m.matches())
+                {
+                    terms.add(new Term(column(m.group(1)), m.group(2), Long.parseLong(m.group(3))));
                     continue;
                 }
                 m = NULL_TEST.matcher(p);

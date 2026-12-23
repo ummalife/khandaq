@@ -690,8 +690,9 @@ final class MediaAlbumUi
         try
         {
             final List<Object> rows = new ArrayList<>();
+            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_Message (Message.is_newUnread).
             for (final Message m : TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey)
-                    .is_newEq(true).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
+                    .is_newUnread().TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).toList())
             {
                 if (mayBeTag(m.ft_id_anchor_hex))
                 {
@@ -702,7 +703,7 @@ final class MediaAlbumUi
             {
                 return total;
             }
-            rows.addAll(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newEq(true)
+            rows.addAll(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).is_newUnread()
                                 .msg_idv3_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList());
             return MediaAlbum.countedUnread(total, true, unreadRows(rows));
         }
@@ -721,8 +722,9 @@ final class MediaAlbumUi
         }
         try
         {
+            // KHANDAQ (task 48, PWR-03): both reads by index_unread_on_GroupMessage (GroupMessage.is_newUnread).
             final List<GroupMessage> files = TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .group_identifierEq(groupIdentifierLower).is_newUnread()
                     .msg_id_hashLike(MediaAlbum.TAG_PREFIX_LIKE).toList();
             if (files.isEmpty())
             {
@@ -739,7 +741,7 @@ final class MediaAlbumUi
             }
             // The texts that may be a caption: unread, at most 5 s after an item (assemble takes the right ones).
             for (final GroupMessage g : TrifaToxService.orma.selectFromGroupMessage()
-                    .group_identifierEq(groupIdentifierLower).is_newEq(true)
+                    .group_identifierEq(groupIdentifierLower).is_newUnread()
                     .TRIFA_MESSAGE_TYPEEq(TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value)
                     .rcvd_timestampGe(first).rcvd_timestampLe(last + MediaAlbum.CAPTION_WINDOW_MS).toList())
             {

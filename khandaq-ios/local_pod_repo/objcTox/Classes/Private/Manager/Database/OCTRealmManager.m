@@ -57,6 +57,26 @@ static NSString *const kOCTCompactionMarkSuffix = @".compacting";
 /// The file as it was before a compaction, beside it until the compaction ends: a hard link, no copy.
 static NSString *const kOCTCompactionOriginalSuffix = @".precompact";
 
+/// KHANDAQ (task 48): the rows of a window of time whose words a lookup of a text's copy compares, at most, the nearest
+/// in time first (-rowOfWindowPredicate:nearDateInterval:withText:senderName:). The window of a text that comes into a
+/// group holds the group's texts of a few minutes, a few hundred at most where people write; more is a flood, in which
+/// a copy farther in time than this many texts is taken for a text of its own.
+static const NSUInteger kOCTTextLookupWindowRows = 1000;
+
+/// KHANDAQ (task 48): whether a row is a text with these exact words, of this sender's name and this author when given
+/// (the key compared ignoring case). Compared here, on the rows a query leaves, and not by the query: Realm reads a
+/// linked object's field for each row it tries, in the order the conditions come, and in an encrypted file every page
+/// read stays decrypted while it is open.
+static BOOL OCTRowHasText(OCTMessageAbstract *row, NSString *text, NSString *senderName, NSString *authorKeyHex)
+{
+    OCTMessageText *messageText = row.messageText;
+    NSString *author = messageText.groupSenderPubkey;
+
+    return [messageText.text isEqualToString:text]
+        && (! senderName || [messageText.groupPeerName isEqualToString:senderName])
+        && (! authorKeyHex || (author && [author caseInsensitiveCompare:authorKeyHex] == NSOrderedSame));
+}
+
 /// KHANDAQ (task 48): puts back the file as it was before a compaction that did not end. Realm writes a compacted file
 /// in its streaming form and makes it whole only after it took the place of the file; an app ended between the two
 /// (Realm Core before 13.17.1, realm-core#6807) left a file no open reads, which the open moves aside with the whole
@@ -2754,6 +2774,95 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return packets;
 }
 
+- (nullable OCTMessageAbstract *)firstRowOfPredicate:(nonnull NSPredicate *)predicate
+                                            withText:(nonnull NSString *)text
+                                          senderName:(nullable NSString *)senderName
+                                        authorKeyHex:(nullable NSString *)authorKeyHex
+{
+    __block OCTMessageAbstract *found = nil;
+
+    dispatch_sync(self.queue, ^{
+        @autoreleasepool {
+            for (OCTMessageAbstract *row in [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate]) {
+                if (OCTRowHasText(row, text, senderName, authorKeyHex)) {
+                    found = row;
+                    break;
+                }
+            }
+        }
+    });
+
+    return found;
+}
+
+/// KHANDAQ (task 48): -firstRowOfPredicate:withText:senderName:authorKeyHex: of the rows of a window of time around
+/// `dateInterval`; of more than kOCTTextLookupWindowRows of them, of that many nearest to it in time, the nearest first.
+- (nullable OCTMessageAbstract *)rowOfWindowPredicate:(NSPredicate *)predicate
+                                     nearDateInterval:(NSTimeInterval)dateInterval
+                                             withText:(NSString *)text
+                                           senderName:(nullable NSString *)senderName
+{
+    __block OCTMessageAbstract *found = nil;
+
+    dispatch_sync(self.queue, ^{
+        @autoreleasepool {
+            RLMResults<OCTMessageAbstract *> *rows = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+            const NSUInteger count = rows.count;
+
+            if (count <= kOCTTextLookupWindowRows) {
+                for (OCTMessageAbstract *row in rows) {
+                    if (OCTRowHasText(row, text, senderName, nil)) {
+                        found = row;
+                        break;
+                    }
+                }
+                return;
+            }
+
+            RLMResults<OCTMessageAbstract *> *sorted = [rows sortedResultsUsingKeyPath:@"dateInterval" ascending:YES];
+            // The first row at the time or after it; the rows before it are compared down from it, those at or after it
+            // up from there, whichever of the two next is nearer in time first.
+            NSUInteger after = 0;
+            NSUInteger high = count;
+
+            while (after < high) {
+                const NSUInteger middle = after + (high - after) / 2;
+
+                if (sorted[middle].dateInterval < dateInterval) {
+                    after = middle + 1;
+                }
+                else {
+                    high = middle;
+                }
+            }
+
+            NSUInteger before = after;
+
+            for (NSUInteger compared = 0; compared < kOCTTextLookupWindowRows; compared++) {
+                BOOL takeAfter = after < count;
+
+                if (takeAfter && before > 0) {
+                    const NSTimeInterval laterBy = sorted[after].dateInterval - dateInterval;
+                    const NSTimeInterval earlierBy = dateInterval - sorted[before - 1].dateInterval;
+                    takeAfter = laterBy <= earlierBy;
+                }
+
+                OCTMessageAbstract *row = takeAfter ? sorted[after++] : sorted[--before];
+
+                if (OCTRowHasText(row, text, senderName, nil)) {
+                    found = row;
+                    break;
+                }
+            }
+
+            OCTLogInfo(@"text lookup: %lu rows in the window of time, the %lu nearest compared at most",
+                       (unsigned long)count, (unsigned long)kOCTTextLookupWindowRows);
+        }
+    });
+
+    return found;
+}
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                               peerId:(uint32_t)peerId
@@ -2774,12 +2883,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // its live copy whenever its name and time differed too (QA-Live of 0.2.63: a text from Windows twice
     // on the iPhone, once under the short key Android named its author by). The retraction, reaction and
     // edit lookups in OCTSubmanagerGroupsImpl already pass the id this way.
+    // KHANDAQ (task 48): the words compared on the rows the query leaves, see
+    // -firstRowOfPredicate:withText:senderName:authorKeyHex:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d AND messageText.text == %@",
-                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (BOOL)groupPrivateTextMessageExistsInChat:(OCTChat *)chat
@@ -2794,12 +2904,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
 
     // A private message we got keeps its author, the counterparty, in groupPrivatePeerPubkey (lower case) and their
     // peer number in groupSenderPeerId; one we sent has 0 there and our own key is never an author the sync stores.
+    // KHANDAQ (task 48): the words compared on the rows of this author the query leaves, see
+    // -firstRowOfPredicate:withText:senderName:authorKeyHex:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSenderPeerId != 0 AND groupPrivatePeerPubkey == %@ AND messageText != nil AND messageText.text == %@",
-                              chat.uniqueIdentifier, authorPubkeyHex.lowercaseString, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == YES AND groupSenderPeerId != 0 AND groupPrivatePeerPubkey == %@ AND messageText != nil",
+                              chat.uniqueIdentifier, authorPubkeyHex.lowercaseString];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
@@ -2814,13 +2925,12 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     }
 
     // KHANDAQ (audit): public-timeline scope, see the peerId variant above; the id as the row keeps it (0.2.63),
-    // see there too.
+    // see there too. KHANDAQ (task 48): the words compared on the rows the query leaves.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d AND messageText.text == %@",
-                              chat.uniqueIdentifier, (OCTToxMessageId)messageId, text];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.messageId == %d",
+                              chat.uniqueIdentifier, (OCTToxMessageId)messageId];
 
-    return results.count > 0;
+    return [self firstRowOfPredicate:predicate withText:text senderName:nil authorKeyHex:nil] != nil;
 }
 
 - (RLMResults *)groupPublicTextRowsInChat:(OCTChat *)chat
@@ -2862,12 +2972,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // re-syncs (clamp moved dateInterval to "now", so only the original-timestamp branch matches) while
     // legacy rows (groupSyncDedupTimestamp == 0) still match via dateInterval as before.
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
+    // KHANDAQ (task 48): the words compared on the rows of the window, see
+    // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.text == %@ AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, text, lower, upper, lower, upper];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
+                              chat.uniqueIdentifier, lower, upper, lower, upper];
 
-    return results.count > 0;
+    return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:nil] != nil;
 }
 
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
@@ -2894,12 +3005,13 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     }
 
     // KHANDAQ (audit): public-timeline scope, see the messageId variants above.
+    // KHANDAQ (task 48): the words and the name compared on the rows of the window, see
+    // -rowOfWindowPredicate:nearDateInterval:withText:senderName:.
     NSPredicate *predicate = [NSPredicate predicateWithFormat:
-                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND messageText.text == %@ AND messageText.groupPeerName == %@ AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
-                              chat.uniqueIdentifier, text, senderName, lower, upper, lower, upper];
-    RLMResults *results = [self objectsWithClass:[OCTMessageAbstract class] predicate:predicate];
+                              @"chatUniqueIdentifier == %@ AND groupPrivateMessage == NO AND messageText != nil AND ((dateInterval >= %f AND dateInterval <= %f) OR (groupSyncDedupTimestamp > 0 AND groupSyncDedupTimestamp >= %f AND groupSyncDedupTimestamp <= %f))",
+                              chat.uniqueIdentifier, lower, upper, lower, upper];
 
-    return results.count > 0;
+    return [self rowOfWindowPredicate:predicate nearDateInterval:dateInterval withText:text senderName:senderName] != nil;
 }
 
 /**

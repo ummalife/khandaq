@@ -373,6 +373,22 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 - (NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(NSString *)uniqueIdentifier
                                                        packetsFromMessage:(NSArray<NSData *> *(^)(OCTMessageAbstract *message))packetsBlock;
 
+/**
+ * KHANDAQ (task 48): the first row the predicate finds, in its order, whose text keeps the words `text` and, when they
+ * are given, the sender name `senderName` and the author's key `authorKeyHex` (in any case); nil when none does. The
+ * words go here and not in the predicate: Realm checks the conditions of each row it tries in their order, reading a
+ * linked object's field for each, and the lookups by time named the words before their window of time, so they read
+ * the text of each row of the chat; in an encrypted file each page read stays decrypted while the profile is open
+ * (Realm Core 13.4.1 lets none go before the file closes), and the first text that came into a group after a start
+ * decrypted its whole history. Only the rows the predicate leaves (one chat and an id, or one author) have their words
+ * read here, whatever order Realm takes, and they compare as Realm compared them: exactly. The lookups by time compare
+ * 1,000 rows of their window at most, the nearest in time first.
+ */
+- (nullable OCTMessageAbstract *)firstRowOfPredicate:(nonnull NSPredicate *)predicate
+                                            withText:(nonnull NSString *)text
+                                          senderName:(nullable NSString *)senderName
+                                        authorKeyHex:(nullable NSString *)authorKeyHex;
+
 - (BOOL)groupTextMessageExistsInChat:(OCTChat *)chat
                            messageId:(uint32_t)messageId
                               peerId:(uint32_t)peerId

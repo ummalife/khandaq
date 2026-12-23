@@ -6228,7 +6228,12 @@ public class HelperGroup
 
             if (peer_name != null)
             {
-                refresh_group_messages_peer_name(group_identifier, peer_pubkey, peer_name);
+                // KHANDAQ (task 48): the name the group kept, sent again at each connection of the member, writes none
+                // of the member's texts and reads the open log no more; a new name, or a first one, as before.
+                if (!peer_name.equals(kept_raw))
+                {
+                    refresh_group_messages_peer_name(group_identifier, peer_pubkey, peer_name);
+                }
                 // KHANDAQ (inbox #138): the same name sent again is no rename.
                 if (!is_group_peer_rename(kept_raw, peer_name, peer_pubkey))
                 {

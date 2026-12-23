@@ -405,7 +405,7 @@ class AirPacketTests: XCTestCase {
     }
 
     /// A member's text as objcTox stores one that came live: the peer number its author had then, the name it froze,
-    /// and the key it froze on the row in lower case (freezeGroupTextSenderPubkeyOnMessage); nil keeps no key, as a row
+    /// and the key it froze on the row in lower case (groupTextSenderPubkeyToFreeze); nil keeps no key, as a row
     /// stored before the keys were kept.
     private func storeLiveText(messageId: UInt32, peerId: Int32, name: String, key: String?,
                                in world: ReactionWorld) throws -> OCTMessageAbstract {

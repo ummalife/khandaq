@@ -305,11 +305,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 - (nullable NSString *)groupRosterPeerNameForChat:(OCTChat *)chat pubkeyHex:(NSString *)pubkeyHex;
 // KHANDAQ (audit, round 5): stable author key frozen on an incoming group TEXT row (same reason as
 // above — the receive callback calls it before its definition further down).
-- (void)freezeGroupTextSenderPubkeyOnMessage:(OCTMessageAbstract *)message
-                            senderPublicKeyHex:(NSString *)senderPublicKeyHex
-                                   groupNumber:(OCTToxGroupNumber)groupNumber
-                                        peerId:(uint32_t)peerId
-                                          chat:(OCTChat *)chat;
+- (nullable NSString *)groupTextSenderPubkeyToFreeze:(nullable NSString *)senderPublicKeyHex
+                                         groupNumber:(OCTToxGroupNumber)groupNumber
+                                              peerId:(uint32_t)peerId
+                                                chat:(OCTChat *)chat;
 @end
 
 @implementation OCTSubmanagerGroupsImpl
@@ -5063,22 +5062,23 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     }
 
     if (! alreadyStored) {
-        OCTMessageAbstract *stored = [realmManager addGroupMessageWithText:message
-                                                                      type:type
-                                                                      chat:chat
-                                                                    peerId:peerId
-                                                                  peerName:peerName
-                                                                 messageId:messageId];
         // KHANDAQ (audit, round 5): freeze the author's STABLE key on the row, mirroring what #82 does
         // for file rows. Until now a text row recorded its author only as the frozen display name (a
         // nickname anyone can copy) plus the volatile peer id, so the 0x42/0x41 gates had nothing
         // unforgeable to authenticate against. This key comes from toxcore for the peer that actually
         // delivered the packet, so it cannot be claimed by another member.
-        [self freezeGroupTextSenderPubkeyOnMessage:stored
-                                senderPublicKeyHex:senderPubkeyHex
-                                       groupNumber:groupNumber
-                                            peerId:peerId
-                                              chat:chat];
+        // KHANDAQ (task 48): the key goes in with the row and its chat's last message and time, in one write.
+        NSString *authorKeyHex = [self groupTextSenderPubkeyToFreeze:senderPubkeyHex
+                                                         groupNumber:groupNumber
+                                                              peerId:peerId
+                                                                chat:chat];
+        OCTMessageAbstract *stored = [realmManager addGroupMessageWithText:message
+                                                                      type:type
+                                                                      chat:chat
+                                                                    peerId:peerId
+                                                                  peerName:peerName
+                                                                 messageId:messageId
+                                                              authorKeyHex:authorKeyHex];
         // KHANDAQ (task 19 B): an unread mention of us, by our key (docs/DESIGN-chatlist-badges.md §2.2).
         [self noteChatBadgeMentionInMessage:stored text:message authorHex:senderPubkeyHex chat:chat];
         // KHANDAQ (task 31): the end its author sent before it, if one waits.
@@ -5933,7 +5933,7 @@ static uint32_t kqNextGroupReactionTime(uint32_t sentBefore, uint32_t now)
 
 // KHANDAQ (inbox #73): the key a member's text kept of its author when it came, the author a reaction to it names on
 // the wire: a text of the group's history keeps the key it claims on its text, a live text the key toxcore gave at
-// delivery on the row (freezeGroupTextSenderPubkeyOnMessage), as AirGroupTranscript.authorKey(of:) reads them. Our
+// delivery on the row (groupTextSenderPubkeyToFreeze), as AirGroupTranscript.authorKey(of:) reads them. Our
 // own rows keep none (their groupPrivatePeerPubkey names whom a private message went to). nil for a row that kept no
 // whole key: one stored before the keys were kept.
 static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
@@ -12989,22 +12989,21 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 // counterpart of freezeGroupFileSenderOnMessage above. OCTMessageText has no key column of its own and
 // this batch adds no schema, so the row-level groupPrivatePeerPubkey carries it — for an INCOMING row
 // that field already means "the other peer's stable key" (see its header note), which is the author.
-// Only stamps when empty, so a later touch never re-attributes an existing message.
+// Only a new row is stamped, so a later touch never re-attributes an existing message.
 //
 // KHANDAQ (audit, round 6): takes the group/peer/chat too, so that when the key captured at delivery
 // is empty it can go through the same two-source resolver the file path uses. A text row has no
 // second event to be stamped by later (unlike a file's BEGIN/COMPLETE pair): whatever it is stamped
 // with here is final, and staying author-less is what drops it into the legacy branch of the gates.
-- (void)freezeGroupTextSenderPubkeyOnMessage:(OCTMessageAbstract *)message
-                            senderPublicKeyHex:(NSString *)senderPublicKeyHex
-                                   groupNumber:(OCTToxGroupNumber)groupNumber
-                                        peerId:(uint32_t)peerId
-                                          chat:(OCTChat *)chat
+//
+// KHANDAQ (task 48): the key, in lower case, is found before the row is stored and goes into the row's own write
+// (-[OCTRealmManager addGroupMessageWithText:...authorKeyHex:]); it was a write of its own after the row. nil when
+// neither source knows the peer: the row keeps no key.
+- (nullable NSString *)groupTextSenderPubkeyToFreeze:(nullable NSString *)senderPublicKeyHex
+                                         groupNumber:(OCTToxGroupNumber)groupNumber
+                                              peerId:(uint32_t)peerId
+                                                chat:(OCTChat *)chat
 {
-    if (! message || message.groupPrivatePeerPubkey.length > 0) {
-        return;
-    }
-
     NSString *pubkey = [senderPublicKeyHex lowercaseString];
 
     if (pubkey.length == 0) {
@@ -13013,14 +13012,10 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
 
     if (pubkey.length == 0) {
         OCTLogWarn(@"NGC group text row stored with no author key group=%u peer=%u", groupNumber, peerId);
-        return;
+        return nil;
     }
 
-    [[self.dataSource managerGetRealmManager] updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
-        if (theMessage.groupPrivatePeerPubkey.length == 0) {
-            theMessage.groupPrivatePeerPubkey = pubkey;
-        }
-    }];
+    return pubkey;
 }
 
 - (NSString *)peerDisplayNameForGroupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
@@ -14424,7 +14419,7 @@ static int64_t OCTGroupWrittenNowMs(void)
 }
 
 /// The newest text of the group that came live from authorKey with messageId: the key frozen on the row
-/// (freezeGroupTextSenderPubkeyOnMessage); never ours, a private one or a row of the history.
+/// (groupTextSenderPubkeyToFreeze); never ours, a private one or a row of the history.
 - (nullable OCTMessageAbstract *)liveGroupTextInChat:(OCTChat *)chat
                                            authorKey:(NSString *)authorKey
                                            messageId:(uint32_t)messageId

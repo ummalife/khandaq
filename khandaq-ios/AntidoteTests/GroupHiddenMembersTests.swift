@@ -205,7 +205,7 @@ final class GroupHiddenMembersTests: XCTestCase {
         row.dateInterval = date
         row.sortTimestamp = date
         if author != "K_ME" {
-            // As objcTox keeps a live text (freezeGroupTextSenderPubkeyOnMessage): the author's key, in lower case, on
+            // As objcTox keeps a live text (groupTextSenderPubkeyToFreeze): the author's key, in lower case, on
             // the row's groupPrivatePeerPubkey.
             row.groupPrivatePeerPubkey = key(author).lowercased()
             text.groupPeerName = author

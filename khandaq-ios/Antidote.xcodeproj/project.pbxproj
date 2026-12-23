@@ -597,6 +597,7 @@
 		KQMEMPRF0000000000000001 /* GroupMemberProofTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQMEMPRF0000000000000002 /* GroupMemberProofTests.swift */; };
 		KQWRTTIM0000000000000001 /* GroupWrittenTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQWRTTIM0000000000000002 /* GroupWrittenTimeTests.swift */; };
 		KQLIVSIG0000000000000001 /* GroupLiveSignatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLIVSIG0000000000000002 /* GroupLiveSignatureTests.swift */; };
+		KQGRPTXT0000000000000001 /* GroupTextOneWriteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGRPTXT0000000000000002 /* GroupTextOneWriteTests.swift */; };
 		KQFILSIG0000000000000001 /* GroupFileSignatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILSIG0000000000000002 /* GroupFileSignatureTests.swift */; };
 		KQFILREC0000000000000001 /* GroupFileRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILREC0000000000000002 /* GroupFileRecordTests.swift */; };
 		KQFRCLNT0000000000000001 /* GroupFileRecordClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFRCLNT0000000000000002 /* GroupFileRecordClientTests.swift */; };
@@ -1558,6 +1559,7 @@
 		KQMEMPRF0000000000000002 /* GroupMemberProofTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMemberProofTests.swift; sourceTree = "<group>"; };
 		KQWRTTIM0000000000000002 /* GroupWrittenTimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupWrittenTimeTests.swift; sourceTree = "<group>"; };
 		KQLIVSIG0000000000000002 /* GroupLiveSignatureTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupLiveSignatureTests.swift; sourceTree = "<group>"; };
+		KQGRPTXT0000000000000002 /* GroupTextOneWriteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupTextOneWriteTests.swift; sourceTree = "<group>"; };
 		KQFILSIG0000000000000002 /* GroupFileSignatureTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileSignatureTests.swift; sourceTree = "<group>"; };
 		KQFILREC0000000000000002 /* GroupFileRecordTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileRecordTests.swift; sourceTree = "<group>"; };
 		KQFRCLNT0000000000000002 /* GroupFileRecordClientTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileRecordClientTests.swift; sourceTree = "<group>"; };
@@ -2058,6 +2060,7 @@
 				KQMEMPRF0000000000000002 /* GroupMemberProofTests.swift */,
 				KQWRTTIM0000000000000002 /* GroupWrittenTimeTests.swift */,
 				KQLIVSIG0000000000000002 /* GroupLiveSignatureTests.swift */,
+				KQGRPTXT0000000000000002 /* GroupTextOneWriteTests.swift */,
 				KQFILSIG0000000000000002 /* GroupFileSignatureTests.swift */,
 				KQFILREC0000000000000002 /* GroupFileRecordTests.swift */,
 				KQFRCLNT0000000000000002 /* GroupFileRecordClientTests.swift */,
@@ -4128,6 +4131,7 @@
 				KQMEMPRF0000000000000001 /* GroupMemberProofTests.swift in Sources */,
 				KQWRTTIM0000000000000001 /* GroupWrittenTimeTests.swift in Sources */,
 				KQLIVSIG0000000000000001 /* GroupLiveSignatureTests.swift in Sources */,
+				KQGRPTXT0000000000000001 /* GroupTextOneWriteTests.swift in Sources */,
 				KQFILSIG0000000000000001 /* GroupFileSignatureTests.swift in Sources */,
 				KQFILREC0000000000000001 /* GroupFileRecordTests.swift in Sources */,
 				KQFRCLNT0000000000000001 /* GroupFileRecordClientTests.swift in Sources */,

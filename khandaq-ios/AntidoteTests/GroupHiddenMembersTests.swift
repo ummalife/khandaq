@@ -19,6 +19,7 @@ final class GroupHiddenMembersTests: XCTestCase {
 
     private var savedKeys: (() -> [String])?
     private var savedShownAgainAt: ((String) -> TimeInterval?)?
+    private var savedShownAgain: (() -> [String: TimeInterval])?
     private var folders: [URL] = []
     private var kept: [AnyObject] = []
 
@@ -26,6 +27,7 @@ final class GroupHiddenMembersTests: XCTestCase {
         super.setUp()
         savedKeys = AirHiddenMembers.keys
         savedShownAgainAt = AirHiddenMembers.shownAgainAt
+        savedShownAgain = AirHiddenMembers.shownAgain
     }
 
     override func tearDown() {
@@ -34,6 +36,9 @@ final class GroupHiddenMembersTests: XCTestCase {
         }
         if let shown = savedShownAgainAt {
             AirHiddenMembers.shownAgainAt = shown
+        }
+        if let shown = savedShownAgain {
+            AirHiddenMembers.shownAgain = shown
         }
         kept = []
         for folder in folders {
@@ -132,6 +137,7 @@ final class GroupHiddenMembersTests: XCTestCase {
         let store = AirLocalStore()
         AirHiddenMembers.keys = { store.hiddenMemberKeys }
         AirHiddenMembers.shownAgainAt = { store.hiddenShownAt(memberKey: $0) }
+        AirHiddenMembers.shownAgain = { store.shownAgainMembers }
         var world = World(realmManager: realmManager, objects: objects, groups: groups, chat: chat, store: store, clock: start + 100)
         for hidden in one["hidden"] as? [String] ?? [] {
             store.setHidden(true, memberKey: key(hidden), now: Date(timeIntervalSince1970: start))

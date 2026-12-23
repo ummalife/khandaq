@@ -1243,6 +1243,11 @@ enum AirHiddenMembers {
         return AirLocalStore.shared.hiddenShownAt(memberKey: key)
     }
 
+    /// KHANDAQ (task 48, C4): every key shown again and when, as shownAgainAt answers for each; tests put their own.
+    static var shownAgain: () -> [String: TimeInterval] = {
+        return AirLocalStore.shared.shownAgainMembers
+    }
+
     /// Whether `message` counts for nothing because of a hide (3.3 rule 2, 3.4): it is a hidden member's, or one they
     /// sent before they were last shown again, which the hide marked read or which came read.
     static func countsForNothing(_ message: OCTMessageAbstract, keys: [String] = keys()) -> Bool {
@@ -1291,6 +1296,26 @@ enum AirHiddenMembers {
                         key, key, key)
         }
         return NSCompoundPredicate(notPredicateWithSubpredicate: NSCompoundPredicate(orPredicateWithSubpredicates: theirs))
+    }
+
+    /// KHANDAQ (task 48, C4): of the rows that came after `lastRead`, those countsForNothing may say count for nothing:
+    /// a row that keeps the key of a member hidden now, or of one shown again after `lastRead` and dated until then, on
+    /// any of the keys authorKey reads, in any case. countsForNothing says it of none of the others. Nil when there are
+    /// none such: the unread count reads only these rows into objects (ChatListContent.unreadCount).
+    static func judgedPredicate(after lastRead: TimeInterval, keys: [String] = keys(),
+                                shownAgain: [String: TimeInterval] = shownAgain()) -> NSPredicate? {
+        func keeping(_ key: String) -> NSPredicate {
+            return NSPredicate(format: "messageText.groupSenderPubkey ==[c] %@"
+                               + " OR messageFile.groupSenderPubkey ==[c] %@ OR groupPrivatePeerPubkey ==[c] %@",
+                               key, key, key)
+        }
+        var judged = keys.filter { !$0.isEmpty }.map(keeping)
+        for (key, at) in shownAgain where !key.isEmpty && at > lastRead {
+            judged.append(NSCompoundPredicate(andPredicateWithSubpredicates: [
+                keeping(key), NSPredicate(format: "dateInterval <= %@", NSNumber(value: at)),
+            ]))
+        }
+        return judged.isEmpty ? nil : NSCompoundPredicate(orPredicateWithSubpredicates: judged)
     }
 
     /// KHANDAQ (3.3 rule 2, 3.4): the private messages of the members with `keys`, in each group where this device knows

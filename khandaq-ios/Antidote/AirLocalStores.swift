@@ -1006,6 +1006,11 @@ final class AirLocalStore {
         return secrets.hiddenShownAt[key]
     }
 
+    /// KHANDAQ (task 48, C4): when each member who is not hidden now was last shown again, by key.
+    var shownAgainMembers: [String: TimeInterval] {
+        return secrets.hiddenShownAt.filter { !secrets.hidden.contains($0.key) }
+    }
+
     static func normalizedKey(_ publicKey: String) -> String {
         return publicKey.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }

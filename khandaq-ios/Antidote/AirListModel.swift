@@ -752,6 +752,27 @@ struct AirSnapshot: Equatable {
     var itemCount: Int {
         return sections.reduce(0) { $0 + $1.items.count }
     }
+
+    /// KHANDAQ (accessibility I-56, 23.12.2026): what a screen reader comes to in the list, in its order: each
+    /// section's heading where it has one, then its rows.
+    var stops: [AirListStop] {
+        var all: [AirListStop] = []
+        for (index, section) in sections.enumerated() {
+            if section.kind.hasHeading {
+                all.append(.heading(section: index))
+            }
+            for row in section.items.indices {
+                all.append(.row(IndexPath(row: row, section: index)))
+            }
+        }
+        return all
+    }
+}
+
+/// KHANDAQ (accessibility I-56): one stop of a screen reader in the list (AirSnapshot.stops).
+enum AirListStop: Equatable {
+    case heading(section: Int)
+    case row(IndexPath)
 }
 
 enum AirListBuilder {

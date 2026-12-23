@@ -100,8 +100,10 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         }
         try
         {
+            // KHANDAQ (task 48, PWR-03): by index_unread_on_Message, the unread rows of the person, not those of every
+            // chat, as the chat list's count (Message.is_newUnread).
             for (final Message m : orma.selectFromMessage().tox_friendpubkeyEq(friendPubkey).
-                    is_newEq(true).directionEq(0).toList())
+                    is_newUnread().directionEq(0).toList())
             {
                 // KHANDAQ (task 31): a message past its end is no unread message.
                 if (m != null && !AutoDeleteFriend.hidden(m))
@@ -126,8 +128,10 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         }
         try
         {
+            // KHANDAQ (task 48, PWR-03): by index_unread_on_GroupMessage, the unread rows of the group, not those of
+            // every chat (GroupMessage.is_newUnread), as above.
             for (final GroupMessage m : orma.selectFromGroupMessage().
-                    group_identifierEq(groupIdentifier.toLowerCase()).is_newEq(true).directionEq(0).toList())
+                    group_identifierEq(groupIdentifier.toLowerCase()).is_newUnread().directionEq(0).toList())
             {
                 if (m != null)
                 {

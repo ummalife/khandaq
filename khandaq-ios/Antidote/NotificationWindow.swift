@@ -26,6 +26,16 @@ final class NotificationWindow: UIWindow {
 
     private var bannerView: NotificationBannerView?
     private var bannerDismissTimer: Timer?
+    /// KHANDAQ (APP-13, DESIGN-spaces.md 7.1): the band that came down while a lock was up, whose words wait for the
+    /// last lock to go.
+    private weak var heldBanner: NotificationBannerView?
+    private var lockWatch: NSObjectProtocol?
+
+    /// KHANDAQ (APP-13, docs/SPOKEN.md section 5): what the band tells a screen reader goes through here; the tests
+    /// listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
 
     init() {
         super.init(frame: UIScreen.main.bounds)
@@ -43,10 +53,21 @@ final class NotificationWindow: UIWindow {
         root.view = ViewPassingGestures()
         root.view.backgroundColor = .clear
         rootViewController = root
+
+        lockWatch = NotificationCenter.default.addObserver(forName: .khandaqLockCoverDidChange, object: nil,
+                                                           queue: nil) { [weak self] _ in
+            self?.sayHeldWords()
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        if let watch = lockWatch {
+            NotificationCenter.default.removeObserver(watch)
+        }
     }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
@@ -64,8 +85,9 @@ final class NotificationWindow: UIWindow {
     // MARK: - In-app band
 
     /// Shows a band in place of the one up now. `tile` nil shows the words alone; `hint` says what a tap
-    /// opens.
-    func showBanner(title: String, body: String, tile: AirTileView.Style?, photo: UIImage?, hint: String, onTap: @escaping () -> Void) {
+    /// opens. It leaves by itself after `seconds` (a test holds one up longer, as AirToast.show).
+    func showBanner(title: String, body: String, tile: AirTileView.Style?, photo: UIImage?, hint: String,
+                    seconds: TimeInterval = NotificationWindow.bandSeconds, onTap: @escaping () -> Void) {
         dismissBanner(animated: false)
         // KHANDAQ (DESIGN-spaces.md 7.1): a band that comes while a lock is up stays under it for a screen reader too,
         // until the lock goes (PinAuthorizationCoordinator.windowsUnderLock).
@@ -100,12 +122,53 @@ final class NotificationWindow: UIWindow {
         banner.transform = CGAffineTransform(translationX: 0, y: -(banner.frame.maxY + KQSpace.x20))
         UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), delay: 0, options: .curveEaseOut, animations: {
             banner.transform = .identity
-        }, completion: nil)
+        }, completion: { [weak self] _ in
+            self?.sayCame(banner)
+        })
 
         bannerDismissTimer?.invalidate()
-        bannerDismissTimer = Timer.scheduledTimer(withTimeInterval: NotificationWindow.bandSeconds, repeats: false) { [weak self] _ in
+        bannerDismissTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
             self?.dismissBanner(animated: true)
         }
+    }
+
+    /**
+     KHANDAQ (APP-13, docs/SPOKEN.md sections 4 and 5; Android AirBandView.sayCome): the band came down and stands in
+     sight, and a screen reader hears its words once: the sender and then the text, with the comma of the language, as
+     the band is read. After what it is saying, never over it, as a polite live region on Android: the band is a change
+     of the other side. A band that another took the place of on its way down, or that was put away on its way, says
+     nothing; the same words in a band of their own are said again. Under a lock the words wait for the last lock to go
+     (DESIGN-spaces.md 7.1), and are said then if the band still shows.
+     */
+    private func sayCame(_ banner: NotificationBannerView) {
+        guard bannerView === banner else {
+            return
+        }
+        if PinAuthorizationCoordinator.isUnderLock(self) {
+            heldBanner = banner
+            return
+        }
+        say(banner)
+    }
+
+    /// The band that came down under a lock says its words once the last lock goes, if it still shows.
+    private func sayHeldWords() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown, let banner = heldBanner else {
+            return
+        }
+        heldBanner = nil
+        guard bannerView === banner, !isHidden else {
+            return
+        }
+        say(banner)
+    }
+
+    /// The one place the band speaks: its words, queued after what VoiceOver is saying.
+    private func say(_ banner: NotificationBannerView) {
+        guard let words = banner.accessibilityLabel, !words.isEmpty else {
+            return
+        }
+        NotificationWindow.post(UIAccessibilityAnnouncementNotification, TheirVideosAskedFor.queued(words))
     }
 
     /// KHANDAQ (redesign v2, C12; main, 17.12.2026; Android AirBand.underTopBar): where the band's top may start in

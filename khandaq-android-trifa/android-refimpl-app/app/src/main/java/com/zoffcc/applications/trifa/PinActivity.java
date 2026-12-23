@@ -236,6 +236,28 @@ public class PinActivity extends AirScreenActivity
         }
     }
 
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): the step a page goes to when its write was refused. A new
+     * recovery key (MODE_RECOVERY) asks the current PIN again, and its right answer tries the key once more: the lock
+     * stays as it was, its recovery key, the second space's slots, key.bin and lock/bio.bin with it. Before, that page
+     * went on to Set a PIN, and a new PIN typed twice made a whole new lock in place of the one there was. Any other
+     * page asks its new PIN again.
+     */
+    static Step afterNotWritten(final String mode)
+    {
+        return MODE_RECOVERY.equals(mode) ? Step.CURRENT : Step.NEW;
+    }
+
+    /**
+     * Whether a new PIN typed twice makes a whole new lock (LockSession.make): on a new lock's page (MODE_SET) only.
+     * Change the PIN, another format and a second space write their own, after Forgot PIN the lock is made anew
+     * (remake), and any other page writes nothing there.
+     */
+    static boolean newPinMakesLock(final String mode)
+    {
+        return MODE_SET.equals(mode);
+    }
+
     private String mode;
     /** The lock vault is on in this build (AppLockHelper.vaultOn); else the PIN record is the lock. */
     private boolean vault;
@@ -1486,6 +1508,7 @@ public class PinActivity extends AirScreenActivity
         final boolean change = MODE_CHANGE.equals(mode);
         final boolean reformat = MODE_FORMAT.equals(mode);
         final boolean create = MODE_SPACE.equals(mode);
+        final boolean makes = newPinMakesLock(mode);
         final java.io.File imported = create && getIntent().getBooleanExtra(EXTRA_IMPORT, false)
                                       ? SpaceKeeper.importStaging(this) : null;
         final int into = format;
@@ -1515,7 +1538,7 @@ public class PinActivity extends AirScreenActivity
                     made.wipe();
                 }
             }
-            else
+            else if (makes)
             {
                 final LockVault.Slot made = lock.make(first, format, key);
                 written = made != null;
@@ -1523,6 +1546,11 @@ public class PinActivity extends AirScreenActivity
                 {
                     made.wipe();
                 }
+            }
+            else
+            {
+                // KHANDAQ (lock, 23.12.2026; 11): no other page makes a lock over the one there is.
+                written = false;
             }
             final boolean done = written;
             if (!done && key != null)
@@ -1557,7 +1585,15 @@ public class PinActivity extends AirScreenActivity
             return;
         }
         Log.i(TAG, "the lock was not written");
-        moveTo(Step.NEW);
+        if (afterNotWritten(mode) == Step.CURRENT)
+        {
+            // KHANDAQ (lock, 23.12.2026; 11): a new recovery key not written: the lock as it was, its PIN asked again.
+            backToCheck();
+        }
+        else
+        {
+            moveTo(Step.NEW);
+        }
         refuse(R.string.air_lock_not_written);
     }
 

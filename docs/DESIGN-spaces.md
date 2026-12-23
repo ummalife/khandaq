@@ -840,6 +840,18 @@ asked, and once it is right the same key shows again; on a page, Back leaves the
 page does. The page of the lock takes no absence of the app, so before, it went on at its step, and whoever held
 the phone after the interval chose the new PIN or saw the new key (`LockAwayStepsTest`, `LockAwayCountTest`).
 
+Android since 23.12.2026: a new recovery key that could not be written leaves the lock as it was, with the key the
+person has, the second space's slots, `key.bin` and `lock/bio.bin`. The page says "Nothing was written. Try again."
+and asks the current PIN again; once it is right, the key is tried again. Before, the page went on to Set a PIN, and
+a new PIN typed twice made a whole new lock in place of the one there was: the person's key and the second space's
+PIN and key opened nothing any more, and at level 2 `key.bin` stayed sealed under the space key that was gone, so
+after the next start the profile opened only with its password, where it had one. A whole new lock is made on a new
+lock's page only (`LockRecoveryKeyUnwrittenTest`). Known edges: after Forgot PIN with the profile's password at
+level 2, a `key.bin` that could not be written under the new space key is only logged, and the profile does not open
+until Forgot PIN with the password is taken again; biometrics open with the slot copied into `lock/bio.bin`, which is
+not checked against the vault, and every way of the lock keeps that copy right (Change the PIN, another format and a
+recovery key keep the space key; the password and turning the lock off turn biometrics off).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

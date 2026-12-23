@@ -223,10 +223,10 @@ final class ChatSearchStepper {
     /// KHANDAQ (inbox #181): the list shows in the place of the log.
     private(set) var listShown = false
     /// KHANDAQ (inbox #181): what the list shows: the storage indices of the messages a query found, the newest first,
-    /// with the words of every message they were found among (as many as the messages then), for that query. Kept
-    /// while a newer query is looked through, as Android keeps its rows; emptied at once by a query that looks for
-    /// nothing.
-    private var listed: (query: String, indices: [Int], words: [String?])?
+    /// for that query and the messages they were found among. Kept while a newer query is looked through, as Android
+    /// keeps its rows; emptied at once by a query that looks for nothing. KHANDAQ (task 48): a row takes the words of
+    /// its message as it shows (listRow); the list keeps none.
+    private var listed: Found?
     /// The query of the rows the list showed last: a new one lists anew from the row the steps stand at.
     private var listedQueryShown: String?
     private lazy var timeFormatter = DateFormatter(type: .time)
@@ -234,23 +234,63 @@ final class ChatSearchStepper {
     /// The message found the steps stand at; nil for the newest one.
     private var stepped: OCTMessageAbstract?
     /// KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 4): the storage indices of the messages the query finds in the
-    /// whole conversation, the newest first, for the query and the number of messages they were looked through for.
-    private var found: (query: String, total: Int, indices: [Int])?
+    /// whole conversation, the newest first, for the query and the messages they were looked through among.
+    private var found: Found?
     private var isRefreshPending = false
-    /// KHANDAQ (inbox #114): what each message is searched by, the newest first (nil for a line of the service), read
-    /// on the main thread once for the number of messages; the queries are matched against it off that thread.
-    /// KHANDAQ (21.12.2026): as stored (MessageSearchHighlighter.searched): the words the bubble shows are taken out of
-    /// it off the main thread, with the folding; taken on it, those of 20 000 replies held it 178 ms (a Debug build).
-    private var corpus: (total: Int, searched: [MessageSearchHighlighter.Searched?])?
+    /// KHANDAQ (task 48): the messages whose words `matcher` holds once the work given to it is done; nil while it
+    /// holds none. What a message is searched by (MessageSearchHighlighter.searched) is read on the main thread once:
+    /// the messages that come on top of the newest of them later are read alone; any other change reads them whole
+    /// again, at most once in wholeReadRest while they keep changing. They were read whole at each message that came,
+    /// and kept three times: as stored on the main thread, and their words and the same folded off it.
+    private var indexed: Marker?
+    /// When the messages were last read whole.
+    private var wholeReadAt: CFAbsoluteTime = 0
+    /// How long a whole read waits after the last one while the messages keep changing.
+    static let wholeReadRest: TimeInterval = 1
+    /// How many messages the steps read to look through them; read by the tests.
+    private(set) var messagesRead = 0
     private let matcher = DispatchQueue(label: "khandaq.chat.search", qos: .userInitiated)
-    /// The query being looked through, and the work doing it; a newer query cancels it.
-    private var pending: DispatchWorkItem?
-    private var ticket = 0
+    /// The query being looked through: waiting for its typing to rest, or for a whole read, on the main thread, then
+    /// looked for off it; a newer query cancels it.
+    private var pending: Look?
     /// How long the typing of a query rests before it is looked through.
     static let typingRest: TimeInterval = 0.25
-    /// The words of `corpus` (MessageSearchHighlighter.words), and the same folded (ChatSearchFolding), once for their
-    /// number: read and written on `matcher` only.
-    private var wordsOnMatcher: (total: Int, words: [String?], folded: [NSString?])?
+    /// The words each message is found by (MessageSearchHighlighter.words) folded (ChatSearchFolding), the newest first
+    /// as the messages are, nil for a line of the service, and the messages they stand for: the one copy of the words
+    /// the steps keep (KHANDAQ, task 48). Read and written on `matcher` only.
+    private var foldedOnMatcher: (messages: Marker, folded: [NSString?])?
+
+    /// KHANDAQ (task 48): the messages of the conversation as the steps looked through them: how many there were and
+    /// the newest of them. Those that come on top later leave that newest as many places down as came.
+    private struct Marker: Equatable {
+        let count: Int
+        let newest: String?
+    }
+
+    /// What a query found: the storage indices of the messages it finds, the newest first, among `messages`.
+    private typealias Found = (query: String, messages: Marker, indices: [Int])
+
+    /// KHANDAQ (task 48): a look of a query, cancelled by a newer one, on the main thread and off it. It was a work
+    /// item that held itself through its own block, and that block held what every message is searched by: each look
+    /// kept such a copy of the conversation for good, one more at each message that came while the search was open.
+    private final class Look {
+        private let lock = NSLock()
+        private var cancelled = false
+
+        var isCancelled: Bool {
+            lock.lock()
+            defer {
+                lock.unlock()
+            }
+            return cancelled
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            lock.unlock()
+        }
+    }
 
     init() {
         bar.onOlder = { [weak self] in
@@ -276,32 +316,29 @@ final class ChatSearchStepper {
         }
     }
 
+    /// KHANDAQ (task 48): a search that opens with its field empty reads nothing: its first query reads the messages.
     func open() {
         isOpen = true
         stepped = nil
         found = nil
-        corpus = nil
         listed = nil
         takeListAway()
         refresh()
-        // The words taken out and folded off the main thread as the search opens, so that the first query finds them
-        // ready.
-        if let host = host {
-            let searched = corpusSearched(of: host)
-            matcher.async { [weak self] in
-                _ = self?.lookThroughOnMatcher(searched, query: "", cancelled: { false })
-            }
-        }
     }
 
+    /// KHANDAQ (task 48): the words the steps keep go with the search; the next one reads the messages anew.
     func close() {
         isOpen = false
         stepped = nil
         found = nil
-        corpus = nil
         listed = nil
         cancelPending()
         takeListAway()
+        indexed = nil
+        wholeReadAt = 0
+        matcher.async { [weak self] in
+            self?.foldedOnMatcher = nil
+        }
     }
 
     /// The query changed: once the typing rests (typingRest), the messages it finds are looked through off the main
@@ -330,45 +367,105 @@ final class ChatSearchStepper {
             refresh()
             return
         }
-        let searched = corpusSearched(of: host)
-        ticket += 1
-        let mine = ticket
-        var work: DispatchWorkItem?
-        work = DispatchWorkItem { [weak self] in
-            guard let work = work else {
-                return
-            }
-            let result = self?.lookThroughOnMatcher(searched, query: query, cancelled: { work.isCancelled })
-            DispatchQueue.main.async {
-                guard let self = self, self.ticket == mine, !work.isCancelled, let result = result, self.isOpen,
-                      let host = self.host, host.searchQuery == query else {
-                    return
-                }
-                let indices = result.indices
-                self.pending = nil
-                self.found = (query, searched.count, indices)
-                // KHANDAQ (inbox #181): the list, while it shows, follows what the query finds among the messages
-                // there are now; the newest is brought up behind it.
-                if searched.count == host.searchMessages.count {
-                    self.listed = (query, indices, result.words)
-                    self.showListAgain()
-                }
-                if bringUp, self.stepped == nil, let newest = indices.first,
-                   let message = host.searchMessages.object(at: newest) {
-                    self.go(to: message, at: newest, of: host)
-                }
-                else {
-                    self.refresh()
-                }
-            }
-        }
-        pending = work
+        pending?.cancel()
+        let look = Look()
+        pending = look
         bar.show(steps)
         if listShown {
             list.markCurrent(listCurrent())
         }
-        if let work = work {
-            matcher.asyncAfter(deadline: .now() + delay, execute: work)
+        // KHANDAQ (task 48): what the matcher lacks of the messages is read once the typing rests, not at each letter.
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            self?.start(look, of: query, bringingUpTheNewest: bringUp)
+        }
+    }
+
+    /// The look of `query` once its typing rested: what `matcher` lacks of the messages is read on the main thread and
+    /// handed to it, then the query is looked for off that thread. KHANDAQ (task 48): the messages that came on top of
+    /// the newest it holds are read alone, and what the query found among the others moves down by as many places;
+    /// any other change reads the messages whole, at most once in wholeReadRest while they keep changing.
+    private func start(_ look: Look, of query: String, bringingUpTheNewest bringUp: Bool) {
+        guard pending === look, !look.isCancelled, isOpen, let host = host, host.searchQuery == query else {
+            return
+        }
+        let messages = host.searchMessages
+        let now = ChatSearchStepper.marker(of: messages)
+        // How many messages came on top of those the query was looked for among, and what it found there.
+        var moved: (came: Int, indices: [Int])?
+        if indexed != now {
+            let before = indexed
+            if let came = ChatSearchStepper.cameOnTop(of: before, now: now, in: messages) {
+                let searched = read(messages, upTo: came)
+                if let found = found, found.query == query, found.messages == before {
+                    moved = (came, found.indices)
+                }
+                matcher.async { [weak self] in
+                    self?.foldOnMatcher(searched, onTopOf: before, making: now)
+                }
+            }
+            else {
+                let rest = wholeReadAt + ChatSearchStepper.wholeReadRest - CFAbsoluteTimeGetCurrent()
+                guard rest <= 0 else {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + rest) { [weak self] in
+                        self?.start(look, of: query, bringingUpTheNewest: bringUp)
+                    }
+                    return
+                }
+                wholeReadAt = CFAbsoluteTimeGetCurrent()
+                let searched = read(messages, upTo: now.count)
+                matcher.async { [weak self] in
+                    self?.foldOnMatcher(searched, onTopOf: nil, making: now)
+                }
+            }
+            indexed = now
+        }
+        matcher.async { [weak self, moved] in
+            guard !look.isCancelled else {
+                return
+            }
+            let result = self?.lookThroughOnMatcher(query: query, among: now, moved: moved,
+                                                    cancelled: { look.isCancelled })
+            DispatchQueue.main.async {
+                self?.lookedThrough(look, of: query, result, bringingUpTheNewest: bringUp)
+            }
+        }
+    }
+
+    /// What the look of `query` found off the main thread, back on it; nil when the matcher held no words for it.
+    private func lookedThrough(_ look: Look, of query: String, _ result: (messages: Marker, indices: [Int])?,
+                               bringingUpTheNewest bringUp: Bool) {
+        guard pending === look, !look.isCancelled, isOpen, let host = host, host.searchQuery == query else {
+            return
+        }
+        pending = nil
+        guard let result = result else {
+            // The words went with an earlier search: the messages are read anew.
+            indexed = nil
+            refresh()
+            return
+        }
+        found = (query, result.messages, result.indices)
+        // KHANDAQ (inbox #181): the list, while it shows, follows what the query finds among the messages there are
+        // now; the newest is brought up behind it.
+        let isCurrent = result.messages == ChatSearchStepper.marker(of: host.searchMessages)
+        if isCurrent {
+            listed = (query, result.messages, result.indices)
+            showListAgain()
+        }
+        guard bringUp, stepped == nil else {
+            refresh()
+            return
+        }
+        guard isCurrent else {
+            // Messages came while it was looked through: the newest found among them is brought up.
+            lookThrough(after: 0, bringingUpTheNewest: true)
+            return
+        }
+        if let newest = result.indices.first, let message = host.searchMessages.object(at: newest) {
+            go(to: message, at: newest, of: host)
+        }
+        else {
+            refresh()
         }
     }
 
@@ -391,50 +488,92 @@ final class ChatSearchStepper {
     private func cancelPending() {
         pending?.cancel()
         pending = nil
-        ticket += 1
     }
 
-    /// What each message of the conversation is searched by as stored, the newest first, read once for their number.
-    private func corpusSearched(of host: ChatSearchStepperHost) -> [MessageSearchHighlighter.Searched?] {
-        let messages = host.searchMessages
-        if let corpus = corpus, corpus.total == messages.count {
-            return corpus.searched
+    /// The messages of the conversation now: how many there are and the newest of them.
+    private static func marker(of messages: Results<OCTMessageAbstract>) -> Marker {
+        return Marker(count: messages.count, newest: messages.object(at: 0)?.uniqueIdentifier)
+    }
+
+    /// How many messages came on top of those `before` stands for: as many as there are more now, when the newest of
+    /// them stands that many places down. nil when the messages changed otherwise (some went, or came under the
+    /// newest), and when there were none read.
+    private static func cameOnTop(of before: Marker?, now: Marker,
+                                  in messages: Results<OCTMessageAbstract>) -> Int? {
+        guard let before = before, now.count > before.count else {
+            return nil
         }
+        let came = now.count - before.count
+        guard before.count == 0 || messages.object(at: came)?.uniqueIdentifier == before.newest else {
+            return nil
+        }
+        return came
+    }
+
+    /// What the `count` newest messages are searched by as stored (MessageSearchHighlighter.searched), the newest
+    /// first, read on the main thread.
+    private func read(_ messages: Results<OCTMessageAbstract>,
+                      upTo count: Int) -> [MessageSearchHighlighter.Searched?] {
         var searched: [MessageSearchHighlighter.Searched?] = []
-        searched.reserveCapacity(messages.count)
-        for index in 0..<messages.count {
+        searched.reserveCapacity(count)
+        for index in 0..<count {
             searched.append(MessageSearchHighlighter.searched(of: messages[index]))
         }
-        corpus = (messages.count, searched)
+        messagesRead += count
         return searched
     }
 
-    /// On `matcher`: the words of each message taken out and folded once for their number, then the query looked for
-    /// in them: the messages it finds, with the words of every message (KHANDAQ, inbox #181: the lines of the list);
-    /// nil when cancelled.
-    private func lookThroughOnMatcher(_ searched: [MessageSearchHighlighter.Searched?], query: String,
-                                      cancelled: () -> Bool) -> (indices: [Int], words: [String?])? {
-        if wordsOnMatcher?.total != searched.count {
-            var words: [String?] = []
-            var folded: [NSString?] = []
-            words.reserveCapacity(searched.count)
-            folded.reserveCapacity(searched.count)
-            for (index, one) in searched.enumerated() {
-                if index % 256 == 0, cancelled() {
-                    return nil
-                }
-                let taken = one.map(MessageSearchHighlighter.words(of:))
-                words.append(taken)
-                // A string of Foundation's own, its UTF-16 kept, not a Swift string bridged at each look.
-                folded.append(taken.map { NSString(string: ChatSearchFolding.fold($0)) })
-            }
-            wordsOnMatcher = (searched.count, words, folded)
+    /// On `matcher`: the words of `searched`, the newest messages first, taken out and folded, go on top of those of
+    /// the messages `before` stands for, or, with no `before`, take the place of all.
+    private func foldOnMatcher(_ searched: [MessageSearchHighlighter.Searched?], onTopOf before: Marker?,
+                               making now: Marker) {
+        guard let before = before else {
+            // The words of the messages before go first: a whole read holds no second copy of them.
+            foldedOnMatcher = nil
+            foldedOnMatcher = (now, ChatSearchStepper.folded(searched))
+            return
         }
-        guard let taken = wordsOnMatcher,
-              let indices = ChatSearchStepper.found(inFolded: taken.folded, query: query, cancelled: cancelled) else {
+        guard var folded = foldedOnMatcher?.folded, foldedOnMatcher?.messages == before else {
+            // Not the messages they came on top of: the next look reads them anew (lookedThrough).
+            foldedOnMatcher = nil
+            return
+        }
+        // Let go of first, so that the words held are not copied: those that came go in at the start.
+        foldedOnMatcher = nil
+        folded.insert(contentsOf: ChatSearchStepper.folded(searched), at: 0)
+        foldedOnMatcher = (now, folded)
+    }
+
+    /// The words of each of `searched` (MessageSearchHighlighter.words) folded (ChatSearchFolding), as strings of
+    /// Foundation's own, their UTF-16 kept, not Swift strings bridged at each look; nil for a line of the service.
+    private static func folded(_ searched: [MessageSearchHighlighter.Searched?]) -> [NSString?] {
+        var folded: [NSString?] = []
+        folded.reserveCapacity(searched.count)
+        for one in searched {
+            guard let one = one else {
+                folded.append(nil)
+                continue
+            }
+            folded.append(NSString(string: ChatSearchFolding.fold(MessageSearchHighlighter.words(of: one))))
+        }
+        return folded
+    }
+
+    /// On `matcher`: the messages `query` finds among those whose folded words it holds, `now` among them, the newest
+    /// first; nil when it holds none, an empty list when cancelled on the way (no one waits for it then). With `moved`
+    /// (the messages that came on top since the query was looked for, and what it found then) only those that came
+    /// are looked through, and what it found moves down by as many places.
+    private func lookThroughOnMatcher(query: String, among now: Marker, moved: (came: Int, indices: [Int])?,
+                                      cancelled: () -> Bool) -> (messages: Marker, indices: [Int])? {
+        guard let held = foldedOnMatcher else {
             return nil
         }
-        return (indices, taken.words)
+        if let moved = moved, held.messages == now, moved.came <= held.folded.count {
+            let came = ChatSearchStepper.found(inFolded: Array(held.folded[0..<moved.came]), query: query,
+                                               cancelled: cancelled) ?? []
+            return (held.messages, came + moved.indices.map { $0 + moved.came })
+        }
+        return (held.messages, ChatSearchStepper.found(inFolded: held.folded, query: query, cancelled: cancelled) ?? [])
     }
 
     /// The messages `query` finds among words folded already, the newest first; nil when cancelled on the way. Each
@@ -472,9 +611,17 @@ final class ChatSearchStepper {
         return indices
     }
 
+    /// `found` is what the query of the search finds among the messages of the conversation now.
+    private func isCurrent(_ found: Found?, of host: ChatSearchStepperHost) -> Bool {
+        guard let found = found else {
+            return false
+        }
+        return found.query == host.searchQuery && found.messages == ChatSearchStepper.marker(of: host.searchMessages)
+    }
+
     /// The messages found for the query now, the newest first; empty while they are being looked through.
     private func foundIndices(of host: ChatSearchStepperHost) -> [Int] {
-        guard let found = found, found.query == host.searchQuery, found.total == host.searchMessages.count else {
+        guard let found = found, isCurrent(found, of: host) else {
             return []
         }
         return found.indices
@@ -486,7 +633,7 @@ final class ChatSearchStepper {
         }
         let indices = foundIndices(of: host)
         // While the query is looked through, nothing is said yet (mayFindOlder): not Nothing found.
-        let looking = found == nil || found?.query != host.searchQuery || found?.total != host.searchMessages.count
+        let looking = !isCurrent(found, of: host)
         var current: Int?
         if let message = stepped, !message.isInvalidated {
             let storageIndex = host.searchMessages.indexOfObject(message)
@@ -503,7 +650,7 @@ final class ChatSearchStepper {
         }
         // Messages came or went while the search is open: the query is looked through again, at once.
         if let host = host, MessageSearchHighlighter.query(of: host.searchQuery) != nil, pending == nil,
-           found?.query != host.searchQuery || found?.total != host.searchMessages.count {
+           !isCurrent(found, of: host) {
             lookThrough(after: 0, bringingUpTheNewest: false)
             return
         }
@@ -609,22 +756,22 @@ final class ChatSearchStepper {
     }
 
     /// The listed messages are those of the conversation now: the places of the list point at them.
-    private func listedIsCurrent(_ listed: (query: String, indices: [Int], words: [String?]),
-                                 of host: ChatSearchStepperHost) -> Bool {
-        return listed.words.count == host.searchMessages.count
+    private func listedIsCurrent(_ listed: Found, of host: ChatSearchStepperHost) -> Bool {
+        return listed.messages == ChatSearchStepper.marker(of: host.searchMessages)
     }
 
     /// The row the steps stand at among those listed; nil while the list is not what the steps count.
     private func listCurrent() -> Int? {
         guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), let found = found,
-              found.query == listed.query, found.total == listed.words.count else {
+              found.query == listed.query, found.messages == listed.messages else {
             return nil
         }
         return steps.current
     }
 
     /// The row of the list at `place`: who wrote its message, the moment its bubble shows (as the list of chats writes
-    /// the time of a row), and the words it is found by; nil while the messages changed under the list.
+    /// the time of a row), and the words it is found by; nil while the messages changed under the list. KHANDAQ (task
+    /// 48): the words of its message are taken as the row shows, as its bubble takes them.
     private func listRow(at place: Int) -> ChatSearchList.Row? {
         guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), place >= 0,
               place < listed.indices.count, let message = host.searchMessages.object(at: listed.indices[place]),
@@ -635,14 +782,14 @@ final class ChatSearchStepper {
         let time = ChatListContent.timeText(for: message.shownDate(), timeFormatter: timeFormatter,
                                             dateFormatter: dateFormatter)
         return ChatSearchList.Row(name: author.name, tile: author.tile, photo: author.photo, time: time,
-                                  words: listed.words[listed.indices[place]])
+                                  words: MessageSearchHighlighter.searchedWords(of: message))
     }
 
     /// A tap on the row at `place`: the list goes, the steps stand at its message, and the log brings it up and it
     /// glows, as a step does. A row of a query still being looked through, or of messages since changed, is no step.
     private func goTo(listPlace place: Int) {
         guard let host = host, let listed = listed, listedIsCurrent(listed, of: host), let found = found,
-              found.query == listed.query, found.total == listed.words.count, place >= 0,
+              found.query == listed.query, found.messages == listed.messages, place >= 0,
               place < listed.indices.count, let message = host.searchMessages.object(at: listed.indices[place]) else {
             return
         }

@@ -633,7 +633,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /**
  * KHANDAQ (#208): edit an OWN group TEXT message in place and broadcast the new text to the group
  * (KQ NGC packet 0x41, byte-parity with Android). Own text only; addressed by message_id + frozen
- * author name. Applied to Realm immediately.
+ * author name. Applied to Realm immediately. A private message of the group has no edit
+ * (docs/MESSAGE-TIME-AND-EDITS.md 3.1): it stays as it is and nothing goes.
  */
 - (void)editGroupMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat newText:(NSString *)newText;
 

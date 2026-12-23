@@ -481,8 +481,9 @@ release. Nothing is listed as tested without a run.
   VoiceOver was not heard: what it says of its own as a sheet is presented, whether a queued announcement waits for the
   title, whether its typing feedback says a digit typed on a keyboard, and whether its single-key Quick Nav takes a
   digit before the PIN screen. No log was read for a digit typed; none of these paths writes one.
-- MSG-03 on iOS, the edit of a private message of a group (23.12.2026, MESSAGE-TIME-AND-EDITS.md section 3.1): by
-  its unit tests on the simulator only (EditHistoryTests, GroupLiveSignatureTests), not with a second client.
+- MSG-03 and MSG-07 on iOS, the edit and a reaction of a private message of a group (23.12.2026,
+  MESSAGE-TIME-AND-EDITS.md section 3.1): by its unit tests on the simulator only (EditHistoryTests,
+  GroupLiveSignatureTests, GroupPacketCopiesTests), not with a second client.
 - CNT-12 on the Contacts tab of the phones (inbox #242, 23.12.2026): by unit tests only (Android in the JVM:
   AirContactsPageTest, AirContactsRowMenuTest, ChatRowMenuOrderTest; iOS on the simulator: ChatOwnWallpaperTests),
   not by hand: the long press on a person there, the menu, its questions and what they do were not seen on an

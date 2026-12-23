@@ -282,6 +282,46 @@ final class GroupPacketCopiesTests: XCTestCase {
         XCTAssertEqual(Set(sentTimes).count, 3, "two taps went with one second: \(sentTimes)")
     }
 
+    /// A private message of the group takes no reaction, as a reaction goes to the whole group (the menu offers none
+    /// on one): asked for one, ours to Amina and hers to us stay as they are and no 0x43 goes; her 0x43 that names
+    /// either (from another client, or a build before the rule) changes nothing and tells nobody. Her text of the
+    /// group takes both.
+    func testAPrivateMessageOfTheGroupTakesNoReaction() throws {
+        let world = try copiesWorld()
+        let ours = try storeOwnText(messageId: 0x0A1B_0606, in: world)
+        let theirs = try storeLiveText(messageId: 0x0A1B_0808, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        let counterpartyKey = aminaKey.lowercased()
+        try write(in: world) {
+            ours.groupPrivateMessage = true
+            ours.groupPrivatePeerPubkey = counterpartyKey
+            theirs.groupPrivateMessage = true
+        }
+        var told = 0
+        let observer = world.profile.center.addObserver(forName: .octMessageReaction, object: nil, queue: nil) { _ in
+            told += 1
+        }
+        defer {
+            world.profile.center.removeObserver(observer)
+        }
+
+        world.groups.toggleReaction(onGroupMessage: ours, emoji: thumbsUp, in: world.bed.chat)
+        world.groups.toggleReaction(onGroupMessage: theirs, emoji: thumbsUp, in: world.bed.chat)
+        react(reaction(on: 0x0A1B_0606, author: world.ownKey, emoji: heart, at: stamp), from: aminaPeer, in: world)
+        react(reaction(on: 0x0A1B_0808, author: aminaKey, emoji: heart, at: stamp), from: aminaPeer, in: world)
+
+        let reactions = { world.tox.sent.filter { $0.count > 77 && $0[7] == 0x43 } }
+        XCTAssertEqual(reactions().count, 0, "a reaction on a private message went to the group")
+        XCTAssertNil(ours.reactionsJSON)
+        XCTAssertNil(theirs.reactionsJSON)
+        XCTAssertEqual(told, 0)
+
+        let open = try storeLiveText(messageId: 0x0A1B_0909, peerId: Int32(aminaPeer), key: aminaKey, in: world)
+        world.groups.toggleReaction(onGroupMessage: open, emoji: thumbsUp, in: world.bed.chat)
+        react(reaction(on: 0x0A1B_0909, author: aminaKey, emoji: heart, at: stamp), from: aminaPeer, in: world)
+        XCTAssertEqual(reactions().count, 1)
+        XCTAssertEqual(shown(open)[heart], [aminaKey])
+    }
+
     // MARK: - 0x61 contact offer
 
     /// A declined offer stays declined: its copy asks nothing, after a restart too. A new offer of the member asks.

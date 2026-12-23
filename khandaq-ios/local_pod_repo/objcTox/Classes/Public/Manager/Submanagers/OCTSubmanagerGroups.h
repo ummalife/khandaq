@@ -609,7 +609,8 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /**
  * KHANDAQ (#192): toggle the OWN reaction on a group TEXT message and broadcast it to the group
  * (KQ NGC custom packet 0x43, wire-compatible with Android). Same emoji removes, a different one
- * replaces. Applied to Realm immediately; best-effort broadcast like group edits/deletes.
+ * replaces. Applied to Realm immediately; best-effort broadcast like group edits/deletes. A private message of the
+ * group takes none: it stays as it is and nothing goes.
  */
 - (void)toggleReactionOnGroupMessage:(OCTMessageAbstract *)message
                                emoji:(NSString *)emoji

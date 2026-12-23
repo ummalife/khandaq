@@ -65,6 +65,65 @@ final class ReplyCaptionTests: XCTestCase {
         try everyCase(of: try Self.cases(in: "forwards"))
     }
 
+    /// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): a person's words that came right after their picture,
+    /// which the log stands before it at the second they say, are its caption all the same.
+    func testEveryCaseOfTheLateCaptions() throws {
+        try everyCase(of: try Self.cases(in: "late"))
+    }
+
+    /// KHANDAQ (23.12.2026, MSG-20): words flagged as a caption that a phone stood over a picture of the other side
+    /// are not its caption: ours, flagged as they go (the caption of a document of ours here), and the person's,
+    /// flagged by a backup of Android (the caption of a document of theirs).
+    func testAFlaggedCaptionStoodOverAPictureOfTheOtherSideIsNotItsCaption() throws {
+        try everyCase(of: [
+            Case(says: "ours over the person's photo", group: false, log: [
+                ["row": 1, "kind": "file", "author": "me", "ms": 0],
+                ["row": 2, "kind": "text", "author": "me", "ms": 300, "words": "The tickets", "flagged": true,
+                 "stamped": true],
+                ["row": 3, "kind": "photo", "author": "A", "ms": 60_000],
+            ], shownBy: [1: 1, 2: 2, 3: 3], quotes: [], taps: []),
+            Case(says: "the person's over our photo", group: false, log: [
+                ["row": 1, "kind": "file", "author": "A", "ms": 0],
+                ["row": 2, "kind": "text", "author": "A", "ms": 300, "arrived": 300, "words": "The tickets",
+                 "flagged": true],
+                ["row": 3, "kind": "photo", "author": "me", "ms": 60_000],
+            ], shownBy: [1: 1, 2: 2, 3: 3], quotes: [], taps: []),
+        ])
+    }
+
+    /// KHANDAQ (23.12.2026, MSG-20): words of one side are never the late caption of a picture of the other, flagged as
+    /// a caption and in the second they say as they are.
+    func testALateCaptionIsNeverOfAPictureOfTheOtherSide() throws {
+        let (screen, rows) = try openTwoSides()
+        XCTAssertFalse(screen.isLateCaption(try XCTUnwrap(rows[2]), forFile: try XCTUnwrap(rows[1])),
+                       "ours, the late caption of the person's photo")
+        XCTAssertFalse(screen.isLateCaption(try XCTUnwrap(rows[4]), forFile: try XCTUnwrap(rows[3])),
+                       "the person's, the late caption of our photo")
+    }
+
+    /// KHANDAQ (23.12.2026, MSG-20): words flagged as a caption right after a picture of the other side are not its
+    /// caption: ours that went without their file, after the person's photo, and the person's a backup of Android
+    /// flagged, after ours.
+    func testAFlaggedCaptionRightAfterAPictureOfTheOtherSideIsNotItsCaption() throws {
+        try everyCase(of: [
+            Case(says: "ours after the person's photo", group: false, log: [
+                ["row": 1, "kind": "photo", "author": "A", "ms": 0],
+                ["row": 2, "kind": "text", "author": "me", "ms": 300, "words": "The tickets", "flagged": true,
+                 "stamped": true],
+            ], shownBy: [1: 1, 2: 2], quotes: [], taps: []),
+            Case(says: "the person's after our photo", group: false, log: [
+                ["row": 1, "kind": "photo", "author": "me", "ms": 0],
+                ["row": 2, "kind": "text", "author": "A", "ms": 300, "arrived": 300, "words": "The tickets",
+                 "flagged": true],
+            ], shownBy: [1: 1, 2: 2], quotes: [], taps: []),
+        ])
+        let (screen, rows) = try openTwoSides()
+        XCTAssertFalse(screen.isCaption(try XCTUnwrap(rows[2]), forFile: try XCTUnwrap(rows[1])),
+                       "ours, the caption of the person's photo")
+        XCTAssertFalse(screen.isCaption(try XCTUnwrap(rows[4]), forFile: try XCTUnwrap(rows[3])),
+                       "the person's, the caption of our photo")
+    }
+
     private func everyCase(of cases: [Case]) throws {
         XCTAssertGreaterThan(cases.count, 0)
         var differ: [String] = []
@@ -618,6 +677,23 @@ final class ReplyCaptionTests: XCTestCase {
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = Self.start + TimeInterval(Self.int64(row["ms"])) / 1000
         message.sortTimestamp = message.dateInterval
+        // KHANDAQ (23.12.2026, 2.4.4): a person's text that came after the whole second it says, as objcTox stores it:
+        // that second, the moment it came, and its place by them.
+        if !one.group, !ours, row["kind"] as? String == "text", let arrived = row["arrived"] {
+            let second = UInt32(message.dateInterval)
+            message.tssent = TimeInterval(second)
+            message.dateInterval = Self.start + TimeInterval(Self.int64(arrived)) / 1000
+            message.sortTimestamp = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+                .sortTimestamp(ofTextWrittenInSecond: second, arrivedAt: message.dateInterval, afterALiveRow: false)
+        }
+        // KHANDAQ (23.12.2026, MSG-20): a text of ours in the whole second it went in, as objcTox stores it (msgV3),
+        // and words flagged as a caption (isCaption): ours as they go, a person's as a backup of Android brings them.
+        if !one.group, ours, row["kind"] as? String == "text", row["stamped"] as? Bool == true {
+            message.tssent = TimeInterval(UInt32(message.dateInterval))
+        }
+        if row["flagged"] as? Bool == true {
+            message.isCaption = true
+        }
         if one.group {
             message.groupSenderPeerId = ours ? 0 : Self.peers[author] ?? 7
             message.groupHistorySync = row["confirmed"] as? Bool == false
@@ -665,6 +741,22 @@ final class ReplyCaptionTests: XCTestCase {
             message.messageFile = file
         }
         return message
+    }
+
+    /// KHANDAQ (23.12.2026, MSG-20): between two people, the person's photo with our words flagged as a caption right
+    /// after it, then our photo with the person's words flagged so right after it, each text in the second it says.
+    private func openTwoSides() throws -> (screen: ChatPrivateController, rows: [Int: OCTMessageAbstract]) {
+        let world = try open(Case(says: "two sides", group: false, log: [
+            ["row": 1, "kind": "photo", "author": "A", "ms": 0],
+            ["row": 2, "kind": "text", "author": "me", "ms": 300, "words": "Ours", "flagged": true, "stamped": true],
+            ["row": 3, "kind": "photo", "author": "me", "ms": 60_000],
+            ["row": 4, "kind": "text", "author": "A", "ms": 60_300, "arrived": 60_300, "words": "Theirs",
+             "flagged": true],
+        ], shownBy: [:], quotes: [], taps: []))
+        let screen = try XCTUnwrap(world.screen as? ChatPrivateController)
+        XCTAssertGreaterThan(try XCTUnwrap(world.rows[2]).tssent, 0)
+        XCTAssertGreaterThan(try XCTUnwrap(world.rows[4]).tssent, 0)
+        return (screen, world.rows)
     }
 
     private func head(id: Int64, ms: Int64, tail: String, words: String) -> MessageReplyHelper.ReplyMeta {

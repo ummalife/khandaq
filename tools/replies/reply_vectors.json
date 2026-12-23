@@ -3804,6 +3804,614 @@
    "taps": []
   }
  ],
+ "late": [
+  {
+   "says": "Between two people, a video and its caption, which came a tenth of a second after it and more than two seconds after the start of the second it says: a phone stands the caption at that second, over the video, and the video shows it as its caption; a reply to the video quotes it, and a tap on the quote leads to the video.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "🕶",
+     "arrived": 2200
+    },
+    {
+     "row": 2,
+     "kind": "video",
+     "author": "A",
+     "confirmed": true,
+     "ms": 2100
+    }
+   ],
+   "shownBy": {
+    "1": 2,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 2100,
+     "author": "A",
+     "words": "🕶",
+     "leadsTo": 2
+    },
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "🕶",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "A photo, its caption five seconds after the start of the second it says: still its caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning",
+     "arrived": 5000
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 4900
+    }
+   ],
+   "shownBy": {
+    "1": 2,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 4900,
+     "author": "A",
+     "words": "The sea this morning",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Five seconds and a millisecond after that second: the words waited, and stand on their own.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0,
+     "words": "The sea this morning",
+     "arrived": 5001
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 4901
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 4901,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Words that came a moment before the photo are no caption of it, as words written before a picture are none, even when the phone stands them at their second.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "Look",
+     "arrived": -100
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Words that came a moment before the photo from a phone whose clock runs ahead, saying a second after the photo came: no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 1000,
+     "words": "Look",
+     "arrived": -500
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "Words the person wrote an hour before the photo, which came right after it once they were back (what waited goes after the files): no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3600000,
+     "words": "Look",
+     "arrived": 100
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": [
+    {
+     "id": 0,
+     "ms": 0,
+     "author": "A",
+     "words": "Photo",
+     "leadsTo": 2
+    }
+   ]
+  },
+  {
+   "says": "A text forwarded there is no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "↪ Forwarded from Bilal\nI really like the minimal style of this app",
+     "forwarded": true,
+     "arrived": 100
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "Our words before their photo are no caption of it, nor their words before ours.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "me",
+     "confirmed": true,
+     "ms": -900,
+     "words": "The sea this morning"
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 57000,
+     "words": "Look",
+     "arrived": 60100
+    },
+    {
+     "row": 4,
+     "kind": "photo",
+     "author": "me",
+     "confirmed": true,
+     "ms": 60000
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    },
+    {
+     "row": 4,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "Before a file that is no picture: no caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "The sea this morning",
+     "arrived": 100
+    },
+    {
+     "row": 2,
+     "kind": "file",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "The caption after the photo came first: the words before it stand on their own.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "Look",
+     "arrived": 400
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "Both came at the same moment: the caption after the photo stays its caption.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "Look",
+     "arrived": 300
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "The sea this morning"
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2,
+    "3": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 3
+    },
+    {
+     "row": 1,
+     "quotes": 1
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "The words before the photo came first: they are its caption, and those after it stand on their own.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "The sea this morning",
+     "arrived": 100
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": 300,
+     "words": "Look"
+    }
+   ],
+   "shownBy": {
+    "1": 2,
+    "2": 2,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": 1
+    },
+    {
+     "row": 3,
+     "quotes": 3
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "Words that may be the caption of the photo above them are never the caption of the photo under them.",
+   "group": false,
+   "log": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -2000,
+     "words": "The sea this morning",
+     "arrived": 100
+    },
+    {
+     "row": 3,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 1,
+    "3": 3
+   },
+   "quotes": [
+    {
+     "row": 1,
+     "quotes": 2
+    },
+    {
+     "row": 3,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  },
+  {
+   "says": "In a group, a member's words before their photo stay on their own: the rows of a group stand where they came (docs/MESSAGE-TIME-AND-EDITS.md 2.5).",
+   "group": true,
+   "log": [
+    {
+     "row": 1,
+     "kind": "text",
+     "author": "A",
+     "confirmed": true,
+     "ms": -3000,
+     "words": "The sea this morning",
+     "arrived": 100
+    },
+    {
+     "row": 2,
+     "kind": "photo",
+     "author": "A",
+     "confirmed": true,
+     "ms": 0
+    }
+   ],
+   "shownBy": {
+    "1": 1,
+    "2": 2
+   },
+   "quotes": [
+    {
+     "row": 2,
+     "quotes": null
+    }
+   ],
+   "taps": []
+  }
+ ],
  "heads": {
   "unknownWords": [
    "Unknown",
@@ -11079,6 +11687,19 @@
     "android": [],
     "desktop": [],
     "ios": []
+   }
+  },
+  {
+   "letter": "late",
+   "says": "Every case of the late captions, on the rows the client keeps and folds as it stores them: a person's words stood at the second they say, before the picture they came right after, are its caption (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4). The desktop stands every row of a person where it came, so such words stand after their picture there and the cases of \"cases\" hold them.",
+   "tests": {
+    "android": [
+     "every_case_of_the_late_captions"
+    ],
+    "desktop": [],
+    "ios": [
+     "testEveryCaseOfTheLateCaptions"
+    ]
    }
   }
  ],

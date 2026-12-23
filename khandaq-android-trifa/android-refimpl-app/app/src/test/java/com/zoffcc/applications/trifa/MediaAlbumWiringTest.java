@@ -79,10 +79,12 @@ public class MediaAlbumWiringTest
         // The caption is a text whose msgV3 id is its tag, now and when it is sent again.
         assertTrue(java("HelperGeneric.java").contains("new_msgv3_id(hash_bytes,preset_msgv3_id);"));
         assertTrue(direct.contains("m.msg_idv3_hash=(captionId!=null)?captionId:\"\";"));
-        // A caption that waited goes with its tag and wakes nobody; any other waiting text goes as before.
-        assertTrue(java("TrifaToxService.java").contains(
-                "result=tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey,0,m_unsent.text,"
-                + "(m_unsent.sent_timestamp/1000),false,caption_id,m_unsent.id);"));
+        // A caption that waited goes with its tag and wakes nobody; any other waiting text goes as before. KHANDAQ
+        // (23.12.2026): by send_waiting_row, with the second of its row.
+        final String service = java("TrifaToxService.java");
+        assertTrue(service.contains("result=tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey,0,m_unsent.text,"
+                                    + "stamp_sec,false,caption_id,m_unsent.id);"));
+        assertTrue(service.contains("if(!send_waiting_row(m_unsent,m_unsent.sent_timestamp/1000))"));
         // In a group: each item is a group file under its tagged id, the caption a text after the last.
         assertTrue(java("GroupMessageListActivity.java").contains(
                 "finalStringalbum_item_id=MediaAlbumSend.writingItemId();if(album_item_id!=null){"

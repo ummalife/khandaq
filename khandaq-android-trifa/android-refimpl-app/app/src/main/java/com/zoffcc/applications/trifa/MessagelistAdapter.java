@@ -1237,8 +1237,19 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         {
             return album_index.shownAt(MediaAlbumUi.positionOf(messagelistitems, file));
         }
-        return ChatCaptionHelper.is_merged_caption(context, messagelistitems, found, album_index)
-               ? found - 1 : album_index.shownAt(found);
+        // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the picture before a caption, or after one the log
+        // stood over it.
+        final int picture = ChatCaptionHelper.caption_file_position(context, messagelistitems, found, album_index);
+        return (picture >= 0) ? picture : album_index.shownAt(found);
+    }
+
+    /**
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): whether the text at {@code at} is drawn by the photo or
+     * the video next to it as its caption, before it or after it (ChatCaptionHelper.caption_position).
+     */
+    boolean isCaptionAt(final int at)
+    {
+        return ChatCaptionHelper.is_merged_caption(context, messagelistitems, at, album_index);
     }
 
     /**

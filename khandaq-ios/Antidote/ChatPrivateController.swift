@@ -437,7 +437,8 @@ class ChatPrivateController: PortraitChatController {
         let messages = self.messages
         return ChatBadgeLogRows.messageIds(ofRowAt: entry.storageIndex, message: entry.message, albumLog: albumLog,
                                            messageAt: { $0 >= 0 && $0 < messages.count ? messages[$0] : nil },
-                                           isMergedCaption: { [weak self] in self?.isMergedCaptionRow(storageIndex: $0) ?? false })
+                                           isMergedCaption: { [weak self] in self?.isMergedCaptionRow(storageIndex: $0) ?? false },
+                                           foldingRow: { [weak self] in self?.foldingRowStorageIndex(ofRowAt: $0) })
     }
 
     // KHANDAQ design (Figma): encryption-info card pinned to the top of an empty chat.
@@ -883,6 +884,9 @@ class ChatPrivateController: PortraitChatController {
                                                             messageAt: { $0 >= 0 && $0 < messages.count ? messages[$0] : nil },
                                                             isMergedCaption: { [weak self] in
                                                                 self?.isMergedCaptionRow(storageIndex: $0) ?? false
+                                                            },
+                                                            foldingRow: { [weak self] in
+                                                                self?.foldingRowStorageIndex(ofRowAt: $0)
                                                             }) else {
             return false
         }
@@ -1883,13 +1887,18 @@ extension ChatPrivateController: UITableViewDelegate {
         if ForwardLine.isLineTag(caption.messageText?.msgv3HashHex) {
             return false
         }
+        // KHANDAQ (23.12.2026, MSG-20): a caption is its sender's, flagged or not. Ours is flagged as it goes, also
+        // when it went without its file (an album none of whose items went), and a person's by a backup of Android,
+        // which marks the captions it pairs: the flag made such words the caption of a picture of the other side.
+        guard caption.isOutgoing() == file.isOutgoing() else {
+            return false
+        }
         if caption.isCaption {
             return true
         }
         guard caption.messageFile == nil,
               !caption.groupSystemMessage,
               let text = caption.messageText?.text, !text.isEmpty,
-              caption.isOutgoing() == file.isOutgoing(),
               LocationMessage.parse(text) == nil,
               // KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md section 5): a text forwarded right after a picture
               // stands under its own line "Forwarded from", never as the picture's caption.
@@ -1898,6 +1907,20 @@ extension ChatPrivateController: UITableViewDelegate {
         }
         let delta = caption.dateInterval - file.dateInterval
         return delta >= 0 && delta <= 5.0
+    }
+
+    /// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): whether `caption`, a person's words the log stands right
+    /// before their file, is its caption all the same: it came 0 to 5 s after the file came, and no later than 5 s after
+    /// the second it says, so it did not wait, and is a caption by isCaption otherwise. objcTox stands a person's text that
+    /// came more than 2 s after the start of its second at that second (OCTRealmManager
+    /// sortTimestampOfTextWrittenInSecond), so a caption that came a moment after its photo stood over it, a message of
+    /// its own. Words that came before the file never are its caption; nor are ours, which stand where we sent them.
+    func isLateCaption(_ caption: OCTMessageAbstract, forFile file: OCTMessageAbstract) -> Bool {
+        guard !file.isOutgoing(), !caption.isOutgoing(), caption.tssent > 0, caption.dateInterval - caption.tssent <= 5.0,
+              !ForwardLine.saysALineFollows(file.messageFile?.fileIdHex) else {
+            return false
+        }
+        return isCaption(caption, forFile: file)
     }
 
     /// KHANDAQ (#122): true only if the file message is actually rendered inline (downloaded/ready,
@@ -1934,20 +1957,69 @@ extension ChatPrivateController: UITableViewDelegate {
         if let line = lineLog.line(of: file) {
             return isPictureLine(line) ? line : nil
         }
-        // KHANDAQ (task 26): a circle has no caption; the text after it is a message of its own.
-        guard file.messageFile != nil, !VideoMessage.isCircle(file, isGroup: false), isFileDisplayedInline(file) else {
+        return captionStorageIndex(forFileAtStorageIndex: storageIndex).map { messages[$0] }
+    }
+
+    /// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the storage index of the text the photo or the video at
+    /// `storageIndex` shows as its caption by where it stands: the newer message (DESC order), sent just after the file
+    /// (isCaption), or a person's words the log stood right before it (isLateCaption), never words that may be the
+    /// caption of the picture older than them; of the two, the one that came first, the newer one when they came at once.
+    /// nil for none. An album's item takes the album's caption alone (captionMessage), and a circle none (task 26).
+    func captionStorageIndex(forFileAtStorageIndex storageIndex: Int) -> Int? {
+        guard storageIndex >= 0, storageIndex < messages.count else {
             return nil
         }
-        let captionIndex = storageIndex - 1   // newer message (DESC order) = sent just after the file
-        guard captionIndex >= 0 else {
+        let file = messages[storageIndex]
+        guard file.messageFile != nil, !albumLog.takes(file), !VideoMessage.isCircle(file, isGroup: false) else {
             return nil
         }
-        let caption = messages[captionIndex]
-        guard let text = caption.messageText?.text, !text.isEmpty,
-              isCaption(caption, forFile: file) else {
+        let after = storageIndex > 0 ? messages[storageIndex - 1] : nil
+        let before = storageIndex + 1 < messages.count ? messages[storageIndex + 1] : nil
+        let forward = after.map { $0.messageText?.text?.isEmpty == false && isCaption($0, forFile: file) } ?? false
+        let late = before.map {
+            $0.messageText?.text?.isEmpty == false && !albumLog.takes($0) && !lineLog.hides($0)
+                && isLateCaption($0, forFile: file)
+        } ?? false
+        // KHANDAQ (#122): merged ONLY if the file is actually shown inline.
+        guard forward || late, isFileDisplayedInline(file) else {
             return nil
         }
-        return caption
+        if late, let before = before, !forward || before.dateInterval < (after?.dateInterval ?? 0),
+           !mayBeCaption(before, ofPictureAtStorageIndex: storageIndex + 2) {
+            return storageIndex + 1
+        }
+        return forward ? storageIndex - 1 : nil
+    }
+
+    /// KHANDAQ (23.12.2026): whether `text` may be the caption of the photo or the video at `storageIndex`, the text
+    /// standing just after it.
+    private func mayBeCaption(_ text: OCTMessageAbstract, ofPictureAtStorageIndex storageIndex: Int) -> Bool {
+        guard storageIndex >= 0, storageIndex < messages.count else {
+            return false
+        }
+        let picture = messages[storageIndex]
+        return picture.messageFile != nil && !VideoMessage.isCircle(picture, isGroup: false)
+            && isCaption(text, forFile: picture) && isFileDisplayedInline(picture)
+    }
+
+    /// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the storage index of the photo or the video that shows
+    /// the text at `storageIndex` as its caption (captionStorageIndex): the older message, or the newer one the log stood
+    /// the text over; nil for none.
+    func captionFileStorageIndex(ofTextAt storageIndex: Int) -> Int? {
+        if captionStorageIndex(forFileAtStorageIndex: storageIndex + 1) == storageIndex {
+            return storageIndex + 1
+        }
+        return captionStorageIndex(forFileAtStorageIndex: storageIndex - 1) == storageIndex ? storageIndex - 1 : nil
+    }
+
+    /// KHANDAQ (23.12.2026): the storage index of the row that draws the row at `storageIndex`, which has none of its
+    /// own (isMergedCaptionRow): the file of a caption, before it or after it, else the next older row, as before; nil
+    /// for a row of its own.
+    func foldingRowStorageIndex(ofRowAt storageIndex: Int) -> Int? {
+        if let file = captionFileStorageIndex(ofTextAt: storageIndex) {
+            return file
+        }
+        return isMergedCaptionRow(storageIndex: storageIndex) ? storageIndex + 1 : nil
     }
 
     /// True if an incremental change touches a media caption (file row whose height depends on a
@@ -1990,25 +2062,9 @@ extension ChatPrivateController: UITableViewDelegate {
         if albumLog.hides(message) || lineLog.hides(message) {
             return true
         }
-        guard message.messageText?.text?.isEmpty == false else {
-            return false
-        }
-        let fileIndex = storageIndex + 1   // older message (DESC order) = the file it captions
-        guard fileIndex < messages.count else {
-            return false
-        }
-        let file = messages[fileIndex]
-        // An album's item is captioned by the album's caption alone.
-        if albumLog.takes(file) {
-            return false
-        }
-        // KHANDAQ (task 26): a circle has no caption.
-        if VideoMessage.isCircle(file, isGroup: false) {
-            return false
-        }
-        // KHANDAQ (#122): merge the caption ONLY if its file is actually shown inline. If the photo
-        // failed to download / renders as a generic file, show the caption as a normal message instead.
-        return file.messageFile != nil && isCaption(message, forFile: file) && isFileDisplayedInline(file)
+        // The older message (DESC order) is the file it captions, or, KHANDAQ (23.12.2026, 2.4.4), the newer one the log
+        // stood it over. An album's item, a circle and a file not shown inline take none (captionStorageIndex).
+        return captionFileStorageIndex(ofTextAt: storageIndex) != nil
     }
 
     /// KHANDAQ (15.12.2026, inbox #171): whether `line` is the line of a forwarded photo or video with words, which
@@ -4495,8 +4551,8 @@ extension ChatPrivateController: UISearchResultsUpdating {
             let at = messages.indexOfObject(file)
             return at >= 0 ? displayIndex(forStorageIndex: at) : nil
         }
-        let merged = isMergedCaptionRow(storageIndex: storageIndex)
-        return displayIndex(forStorageIndex: merged ? storageIndex + 1 : storageIndex)
+        // KHANDAQ (23.12.2026, 2.4.4): the file of a caption, older or newer than it.
+        return displayIndex(forStorageIndex: foldingRowStorageIndex(ofRowAt: storageIndex) ?? storageIndex)
     }
 
     /// KHANDAQ (inbox #109, MSG-20): the caption the log shows under `message`, a picture: its album's under any item
@@ -6099,8 +6155,9 @@ extension ChatPrivateController: ChatSearchStepperHost {
             let index = messages.indexOfObject(file)
             return index >= 0 ? (file, index) : (message, storageIndex)
         }
-        if isMergedCaptionRow(storageIndex: storageIndex), storageIndex + 1 < messages.count {
-            return (messages[storageIndex + 1], storageIndex + 1)
+        // KHANDAQ (23.12.2026, 2.4.4): the file of a caption, older or newer than it.
+        if let folding = foldingRowStorageIndex(ofRowAt: storageIndex), folding < messages.count {
+            return (messages[folding], folding)
         }
         return (message, storageIndex)
     }

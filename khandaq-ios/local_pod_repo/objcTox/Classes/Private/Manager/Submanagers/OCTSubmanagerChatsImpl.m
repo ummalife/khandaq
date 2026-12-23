@@ -2282,6 +2282,14 @@ static void triggerPushWithPreview(NSString *used_pushToken,
 
 - (void)resendUndeliveredMessagesToFriend:(OCTFriend *)friend filesToEveryOnlineFriend:(BOOL)filesToEveryOnlineFriend
 {
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+
+    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
+
+    // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the caption of a file of ours still to be offered, with
+    // the parts it goes on in, waits for the offer, which sends it (sendCaptionOfOfferedFile:); read before the files go.
+    NSSet<NSString *> *waitingForTheirFiles = [self captionsWaitingForTheirFilesInChat:chat];
+
     // KHANDAQ: flush queued files/voice BEFORE queued texts. The receiver pins a file bubble's
     // position (dateInterval) at file_recv REQUEST arrival — not at accept/complete — and toxcore
     // delivers lossless packets in-order, so issuing queued file_send requests first preserves the
@@ -2296,10 +2304,6 @@ static void triggerPushWithPreview(NSString *used_pushToken,
     else {
         [files resendPendingOutgoingFilesToFriend:friend];
     }
-
-    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
-
-    OCTChat *chat = [realmManager getOrCreateChatWithFriend:friend];
 
     NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@"
                               @" AND senderUniqueIdentifier == nil"
@@ -2317,35 +2321,148 @@ static void triggerPushWithPreview(NSString *used_pushToken,
         if ([OCTAutoDeleteBook isMessage:message hiddenAtMs:autoDeleteNow]) {
             continue;
         }
+        if ([waitingForTheirFiles containsObject:message.uniqueIdentifier]) {
+            continue;
+        }
         OCTLogInfo(@"Resending message to friend %@", friend);
 
-        __weak OCTSubmanagerChatsImpl *weakSelf = self;
-        OCTSendMessageOperationSuccessBlock successBlock = ^(OCTToxMessageId messageId) {
-            __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
-
-            OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
-
-            [realmManager updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
-                theMessage.messageText.messageId = messageId;
-            }];
-        };
-
-        OCTSendMessageOperationFailureBlock failureBlock = ^(NSError *error) {
-            OCTLogWarn(@"Cannot resend message to friend %@, error %@", friend, error);
-        };
-
-        OCTSendMessageOperation *operation = [[OCTSendMessageOperation alloc] initWithTox:[self.dataSource managerGetTox]
-                                                                             friendNumber:friend.friendNumber
-                                                                              messageType:message.messageText.type
-                                                                                  message:message.messageText.text
-                                                                             msgv3HashHex:message.messageText.msgv3HashHex
-                                                                               msgv3tssec:message.tssent
-                                                                             successBlock:successBlock
-                                                                             failureBlock:failureBlock];
-        // KHANDAQ (task 31): its end again, right before it (docs/AUTO-DELETE.md 6.2).
-        operation.precedingPacket = [self.autoDeleteBook endPacketOfOurMessage:message];
-        [self.sendMessageQueue addOperation:operation];
+        [self resendMessage:message toFriend:friend msgv3tssec:message.tssent];
     }
+}
+
+/**
+ * A text of ours that waits, sent again with the msgV3 stamp `msgv3tssec`: the resend passes its row's, the caption that
+ * waited for the offer of its file the second it goes in (KHANDAQ 23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4). The
+ * row keeps its own.
+ */
+- (void)resendMessage:(OCTMessageAbstract *)message toFriend:(OCTFriend *)friend msgv3tssec:(UInt32)msgv3tssec
+{
+    __weak OCTSubmanagerChatsImpl *weakSelf = self;
+    OCTSendMessageOperationSuccessBlock successBlock = ^(OCTToxMessageId messageId) {
+        __strong OCTSubmanagerChatsImpl *strongSelf = weakSelf;
+
+        OCTRealmManager *realmManager = [strongSelf.dataSource managerGetRealmManager];
+
+        [realmManager updateObject:message withBlock:^(OCTMessageAbstract *theMessage) {
+            theMessage.messageText.messageId = messageId;
+        }];
+    };
+
+    OCTSendMessageOperationFailureBlock failureBlock = ^(NSError *error) {
+        OCTLogWarn(@"Cannot resend message to friend %@, error %@", friend, error);
+    };
+
+    OCTSendMessageOperation *operation = [[OCTSendMessageOperation alloc] initWithTox:[self.dataSource managerGetTox]
+                                                                         friendNumber:friend.friendNumber
+                                                                          messageType:message.messageText.type
+                                                                              message:message.messageText.text
+                                                                         msgv3HashHex:message.messageText.msgv3HashHex
+                                                                           msgv3tssec:msgv3tssec
+                                                                         successBlock:successBlock
+                                                                         failureBlock:failureBlock];
+    // KHANDAQ (task 31): its end again, right before it (docs/AUTO-DELETE.md 6.2).
+    operation.precedingPacket = [self.autoDeleteBook endPacketOfOurMessage:message];
+    [self.sendMessageQueue addOperation:operation];
+}
+
+#pragma mark -  The caption of a file still to be offered
+
+/// KHANDAQ (23.12.2026): part n of a text of ours stands in the chat at the moment its first was sent and n milliseconds,
+/// or at the moment it was stored when that came sooner (sendMessagePartsToChat:; OCTRealmManager sorts a text of ours at
+/// the sooner of the two).
+static const NSTimeInterval kOCTTextPartGap = 0.001;
+
+/// KHANDAQ (23.12.2026): whether `idHex` is the tag of an album (DESIGN-media-albums.md 2.1: "KQA", version 1), the
+/// id an album's caption goes with; the friend's device pairs that caption with its album by the tag alone.
+static BOOL OCTIsAlbumTag(NSString *idHex)
+{
+    return idHex.length == TOX_MSGV3_MSGID_LENGTH * 2 && [idHex.uppercaseString hasPrefix:@"4B514101"];
+}
+
+/**
+ * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the texts of ours right after `file`, a file of ours, in the
+ * chat's order, that go right after its offer: its caption (isCaption, not an album's, which its tag pairs) and the parts
+ * it goes on in (part n no later than n milliseconds after the first), as long as none of them has gone (message id -1,
+ * not delivered). Empty for any other message.
+ */
+- (NSArray<OCTMessageAbstract *> *)captionRowsAfterFile:(OCTMessageAbstract *)file
+{
+    NSMutableArray<OCTMessageAbstract *> *rows = [NSMutableArray new];
+    if (file.isInvalidated || ! file.messageFile || file.senderUniqueIdentifier != nil) {
+        return rows;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // The bounds go as NSNumbers: NSPredicate keeps a %f as a float, whose steps are 128 s at today's times, and a
+    // bound that far off makes the file itself, or nothing, the first row after the file.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == nil"
+                              @" AND (sortTimestamp > %@ OR (sortTimestamp == %@ AND dateInterval > %@))",
+                              file.chatUniqueIdentifier, @(file.sortTimestamp), @(file.sortTimestamp),
+                              @(file.dateInterval)];
+    RLMResults *after = [[realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]
+                         sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:YES]];
+
+    NSTimeInterval first = 0;
+    for (OCTMessageAbstract *row in after) {
+        OCTMessageText *text = row.messageText;
+        const BOOL waits = text != nil && ! text.isDelivered && text.messageId == -1 && ! OCTIsAlbumTag(text.msgv3HashHex);
+        const NSTimeInterval part = first + rows.count * kOCTTextPartGap;
+        const BOOL follows = waits && (rows.count == 0 ? row.isCaption : row.sortTimestamp <= part + kOCTTextPartGap / 10);
+        if (! follows) {
+            break;
+        }
+        if (rows.count == 0) {
+            first = row.sortTimestamp;
+        }
+        [rows addObject:row];
+    }
+    return rows;
+}
+
+/**
+ * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the unique ids of the texts of `chat` that wait for the offer
+ * of their file, a file of ours still to be offered (captionRowsAfterFile:).
+ */
+- (NSSet<NSString *> *)captionsWaitingForTheirFilesInChat:(OCTChat *)chat
+{
+    NSMutableSet<NSString *> *ids = [NSMutableSet new];
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    // The files still to be offered, as resendPendingOutgoingFilesToFriend: of the files submanager reads them.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == nil"
+                              @" AND messageFile.fileType == %d AND messageFile.internalFileNumber == %d",
+                              chat.uniqueIdentifier, OCTMessageFileTypeWaitingConfirmation, (int)kOCTToxFileNumberFailure];
+    for (OCTMessageAbstract *file in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:predicate]) {
+        for (OCTMessageAbstract *row in [self captionRowsAfterFile:file]) {
+            [ids addObject:row.uniqueIdentifier];
+        }
+    }
+    return ids;
+}
+
+- (void)sendCaptionOfOfferedFile:(OCTMessageAbstract *)file
+{
+    NSArray<OCTMessageAbstract *> *caption = [self captionRowsAfterFile:file];
+    if (caption.count == 0) {
+        return;
+    }
+
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager objectWithUniqueIdentifier:file.chatUniqueIdentifier class:[OCTChat class]];
+    OCTFriend *friend = [chat.friends firstObject];
+    if (! friend) {
+        return;
+    }
+
+    // In the second they go in, a second apart, as the parts of a new text (sendMessagePartsToChat:).
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    const int64_t autoDeleteNow = [self.autoDeleteBook nowMs];
+    [caption enumerateObjectsUsingBlock:^(OCTMessageAbstract *row, NSUInteger index, BOOL *stop) {
+        if ([OCTAutoDeleteBook isMessage:row hiddenAtMs:autoDeleteNow]) {
+            return;
+        }
+        OCTLogInfo(@"Sending the caption of an offered file to friend %@", friend);
+        [self resendMessage:row toFriend:friend msgv3tssec:[self nextTextStampForChat:chat now:now + index * 0.001]];
+    }];
 }
 
 #pragma mark -  OCTToxDelegate

@@ -69,6 +69,10 @@ display hint (`OCTMessageAbstract.isCaption`, never sent). When the caption goes
 - desktop: only for a pasted picture (`widget/form/genericchatform.cpp:801-863`); in a group held until the BEGIN
   of the last queued file (`model/groupmessagedispatcher.cpp:193-215`).
 
+Since 23.12.2026 the caption of a file sent alone to a person waits for the offer of that file on the phones too,
+and goes right after it in the second it goes in (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4); an album's caption, which
+its tag pairs, still goes without waiting.
+
 ### 0.3 What goes wrong today
 
 1. **The desktop shows a member's caption as a row of its own** when it comes while a group file is

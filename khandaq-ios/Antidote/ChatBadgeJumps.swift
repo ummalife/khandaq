@@ -287,13 +287,17 @@ final class ChatBadgeJumps: NSObject, UIContextMenuInteractionDelegate {
 
 /// KHANDAQ (task 19 B): which messages a row of a conversation shows, and which row shows a message: an album draws its
 /// items, copies and caption in the row of its anchor, and a caption merged into its file has no row of its own. The log
-/// of both conversations is newest first, so the caption of the file at `index` stands at `index - 1`.
+/// of both conversations is newest first, so the caption of the file at `index` stands at `index - 1`. KHANDAQ
+/// (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): with a person, a caption the log stood over its file stands at
+/// `index + 1`; `foldingRow` gives the row that draws a row of none of its own, for all of them, when the conversation
+/// knows it, and nil for a row of its own.
 enum ChatBadgeLogRows {
     static func messageIds(ofRowAt storageIndex: Int,
                            message: OCTMessageAbstract,
                            albumLog: MediaAlbumLog,
                            messageAt: (Int) -> OCTMessageAbstract?,
-                           isMergedCaption: (Int) -> Bool) -> [String] {
+                           isMergedCaption: (Int) -> Bool,
+                           foldingRow: ((Int) -> Int?)? = nil) -> [String] {
         guard !message.isInvalidated, let id = message.uniqueIdentifier else {
             return []
         }
@@ -301,9 +305,12 @@ enum ChatBadgeLogRows {
         if let album = albumLog.album(anchoredAt: message) {
             ids += album.allRows.compactMap { $0.isInvalidated ? nil : $0.uniqueIdentifier }
         }
-        if isMergedCaption(storageIndex - 1), let caption = messageAt(storageIndex - 1), !caption.isInvalidated,
-           let captionId = caption.uniqueIdentifier {
-            ids.append(captionId)
+        for neighbour in foldingRow == nil ? [storageIndex - 1] : [storageIndex - 1, storageIndex + 1] {
+            let folding = foldingRow.map { $0(neighbour) } ?? (isMergedCaption(neighbour) ? neighbour + 1 : nil)
+            if folding == storageIndex, let caption = messageAt(neighbour), !caption.isInvalidated,
+               let captionId = caption.uniqueIdentifier {
+                ids.append(captionId)
+            }
         }
         return ids
     }
@@ -312,14 +319,16 @@ enum ChatBadgeLogRows {
     static func rowMessageId(ofMessageAt storageIndex: Int,
                              albumLog: MediaAlbumLog,
                              messageAt: (Int) -> OCTMessageAbstract?,
-                             isMergedCaption: (Int) -> Bool) -> String? {
+                             isMergedCaption: (Int) -> Bool,
+                             foldingRow: ((Int) -> Int?)? = nil) -> String? {
         guard let message = messageAt(storageIndex), !message.isInvalidated else {
             return nil
         }
         if let album = albumLog.album(containing: message), !album.anchor.isInvalidated {
             return album.anchor.uniqueIdentifier
         }
-        if isMergedCaption(storageIndex), let file = messageAt(storageIndex + 1), !file.isInvalidated {
+        let folding = foldingRow.map { $0(storageIndex) } ?? (isMergedCaption(storageIndex) ? storageIndex + 1 : nil)
+        if let folding = folding, let file = messageAt(folding), !file.isInvalidated {
             return file.uniqueIdentifier
         }
         return message.uniqueIdentifier

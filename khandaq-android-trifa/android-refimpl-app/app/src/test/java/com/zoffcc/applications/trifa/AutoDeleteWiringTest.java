@@ -185,8 +185,9 @@ public class AutoDeleteWiringTest
                 bare("timestamp_unixtime_seconds, -1L);")));
         has("HelperGeneric.java", "return tox_friend_send_message_wrapper(friend_pubkey, a_TOX_MESSAGE_TYPE, message,"
                                   + " timestamp_unixtime_seconds, may_wake, preset_msgv3_id, -1L);");
-        has("TrifaToxService.java", "(m_unsent.sent_timestamp / 1000), true, null, m_unsent.id);");
-        has("TrifaToxService.java", "(m_unsent.sent_timestamp / 1000), false, caption_id, m_unsent.id);");
+        has("TrifaToxService.java", "stamp_sec, true, null, m_unsent.id);");
+        has("TrifaToxService.java", "stamp_sec, false, caption_id, m_unsent.id);");
+        has("TrifaToxService.java", "if (!send_waiting_row(m_unsent, m_unsent.sent_timestamp / 1000))");
         has("TrifaToxService.java", "(m_resend_v2.sent_timestamp / 1000), true, null, m_resend_v2.id);");
         has("MessageDeliveryWatchdog.java", "m.tox_friendpubkey, 0, m.text, (m.sent_timestamp / 1000), true, null,"
                                             + " m.id);");

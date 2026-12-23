@@ -5,6 +5,7 @@ import com.zoffcc.applications.sorm.Message;
 import org.junit.Test;
 
 import static com.zoffcc.applications.trifa.ChatCaptionHelper.is_caption_pair;
+import static com.zoffcc.applications.trifa.ChatCaptionHelper.is_late_caption_pair;
 import static com.zoffcc.applications.trifa.ChatCaptionHelper.shows_media_inline;
 import static com.zoffcc.applications.trifa.ChatCaptionHelper.within_window;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -117,6 +118,40 @@ public class ChatCaptionPairTest
         assertTrue(shows_media_inline(0, TOX_FILE_CONTROL_CANCEL.value, 42, -1));
         // QA live (F3): a photo that is here, set back to RESUME by a retry that ran late.
         assertTrue(shows_media_inline(0, TOX_FILE_CONTROL_RESUME.value, 42, -1));
+    }
+
+    /**
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): a person's words the log stood right before their
+     * photo, at the second they say, are its caption when they came 0 to 5 s after the photo came and no later than 5 s
+     * after that second.
+     */
+    @Test
+    public void words_the_log_stood_over_their_photo_are_its_caption_when_they_came_right_after_it()
+    {
+        // The photo came at T0 + 2.1 s; the words say the second T0 and came 0.1 s after the photo.
+        final Message photo = file(0, T0 + 2_100, T0 + 2_100);
+        assertTrue(is_late_caption_pair(photo, text(0, T0, T0 + 2_200, "caption")));
+        // Right at the photo, and 5 s after it.
+        assertTrue(is_late_caption_pair(file(0, T0 + 2_100, T0 + 2_100), text(0, T0, T0 + 2_100, "caption")));
+        assertTrue(is_late_caption_pair(file(0, T0 - 100, T0 - 100), text(0, T0, T0 + 4_900, "caption")));
+        // Words that came before the photo, or more than 5 s after it.
+        assertFalse(is_late_caption_pair(photo, text(0, T0, T0 + 2_099, "before the photo")));
+        // ...though a clock of the sender's that runs ahead says a second after the photo came.
+        assertFalse(is_late_caption_pair(photo, text(0, T0 + 3_000, T0 + 1_600, "before the photo, a clock ahead")));
+        assertFalse(is_late_caption_pair(file(0, T0 - 101, T0 - 101), text(0, T0, T0 + 4_900, "too late")));
+        // Words that came 5 s after the second they say came right after it; a millisecond more, they waited.
+        assertTrue(is_late_caption_pair(file(0, T0 + 4_900, T0 + 4_900), text(0, T0, T0 + 5_000, "caption")));
+        assertFalse(is_late_caption_pair(file(0, T0 + 4_901, T0 + 4_901), text(0, T0, T0 + 5_001, "waited")));
+        assertFalse(is_late_caption_pair(photo, text(0, T0 - 3_600_000, T0 + 2_200, "an hour old")));
+        // No second, ours, and what is no caption by is_caption_pair.
+        assertFalse(is_late_caption_pair(photo, text(0, 0, T0 + 2_200, "no second")));
+        assertFalse(is_late_caption_pair(file(1, T0 + 2_100, 0), text(1, T0, T0 + 2_200, "ours")));
+        assertFalse(is_late_caption_pair(photo, text(1, T0, T0 + 2_200, "ours under theirs")));
+        assertFalse(is_late_caption_pair(photo, text(0, T0, T0 + 2_200, "khandaq-location:41.0,29.0")));
+        assertFalse(is_late_caption_pair(photo, text(0, T0, T0 + 2_200, "  ")));
+        assertFalse(is_late_caption_pair(text(0, T0 + 2_100, T0 + 2_100, "a"), text(0, T0, T0 + 2_200, "b")));
+        assertFalse(is_late_caption_pair(null, text(0, T0, T0 + 2_200, "caption")));
+        assertFalse(is_late_caption_pair(photo, null));
     }
 
     @Test

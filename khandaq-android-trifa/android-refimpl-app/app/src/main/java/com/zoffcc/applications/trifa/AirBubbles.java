@@ -58,12 +58,10 @@ final class AirBubbles
 
     private static final class DirectRows extends Rows
     {
-        private final Context context;
         private final MessagelistAdapter adapter;
 
-        DirectRows(final Context context, final MessagelistAdapter adapter)
+        DirectRows(final MessagelistAdapter adapter)
         {
-            this.context = context;
             this.adapter = adapter;
         }
 
@@ -89,12 +87,13 @@ final class AirBubbles
                    && !isCaption(at, m);
         }
 
-        /** A text the row of the photo or the video before it shows as its caption (ChatCaptionHelper). */
+        /**
+         * A text the row of the photo or the video next to it shows as its caption (ChatCaptionHelper): before it, or,
+         * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4), after one the log stood over it.
+         */
         private boolean isCaption(final int at, final Message m)
         {
-            final Message file = adapter.getMessageAtPosition(at - 1);
-            return file != null && file.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-                   && ChatCaptionHelper.is_merged_caption(context, Arrays.asList(file, m), 1, adapter.album_index);
+            return m.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value && adapter.isCaptionAt(at);
         }
 
         @Override
@@ -229,7 +228,7 @@ final class AirBubbles
         final MessageListFragment fragment = MainActivity.message_list_fragment;
         final long mark = fragment == null || fragment.adapter != adapter || fragment.unread_mark == null
                           ? AirUnreadMark.NONE : fragment.unread_mark.anchorId();
-        return answer(new DirectRows(context, adapter), position, entry, ours, mark, TimeZone.getDefault(),
+        return answer(new DirectRows(adapter), position, entry, ours, mark, TimeZone.getDefault(),
                       sizes(context));
     }
 
@@ -406,7 +405,7 @@ final class AirBubbles
     static void neighboursChanged(final MessagelistAdapter adapter, final Context context, final int above,
                                   final int below)
     {
-        neighboursChanged(adapter, new DirectRows(context, adapter), above, below);
+        neighboursChanged(adapter, new DirectRows(adapter), above, below);
     }
 
     static void neighboursChanged(final GroupMessagelistAdapter adapter, final Context context, final int above,
@@ -421,7 +420,7 @@ final class AirBubbles
         final Rows rows;
         if (adapter instanceof MessagelistAdapter)
         {
-            rows = new DirectRows(context, (MessagelistAdapter) adapter);
+            rows = new DirectRows((MessagelistAdapter) adapter);
         }
         else if (adapter instanceof GroupMessagelistAdapter)
         {

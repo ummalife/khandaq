@@ -34,7 +34,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
  */
 public class ChatCaptionHelper
 {
-    private static final long CAPTION_WINDOW_MS = 5000;
+    static final long CAPTION_WINDOW_MS = 5000;
 
     // sender clocks and receive clocks must not be mixed: an incoming msgV3 TEXT can carry the
     // sender's timestamp while the FILE row carries receive time (or vice versa). Accept the pair
@@ -112,6 +112,22 @@ public class ChatCaptionHelper
     }
 
     /**
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): whether {@code text_msg}, a person's words that the log
+     * stands right BEFORE their file, are its caption all the same: they came 0 to 5 s after the file came, and no
+     * later than 5 s after the second they say (they did not wait), and are a caption by is_caption_pair otherwise. The
+     * log stands a person's text that came more than 2 s after the start of its second at that second
+     * (DirectTextPlace), so a caption that came a moment after its photo stood over it, a text of its own. Words that
+     * came before the file never are its caption; nor are ours, which stand where we sent them.
+     */
+    static boolean is_late_caption_pair(final Message file_msg, final Message text_msg)
+    {
+        return (file_msg != null) && (text_msg != null) && (file_msg.direction == 0) && (text_msg.sent_timestamp > 0)
+               && (text_msg.rcvd_timestamp - text_msg.sent_timestamp <= CAPTION_WINDOW_MS)
+               && within_window(file_msg.rcvd_timestamp, text_msg.rcvd_timestamp)
+               && is_caption_pair(file_msg, text_msg);
+    }
+
+    /**
      * KHANDAQ (14.12.2026, inbox #163): whether the chat draws {@code text}, the row right after {@code file}, under it
      * as its caption (is_merged_caption, without the album that draws its own).
      */
@@ -181,42 +197,12 @@ public class ChatCaptionHelper
     @Nullable
     static Message caption_message_for_file(final Context c, final List<Message> items, final int pos)
     {
-        try
-        {
-            final Message file_msg = items.get(pos);
-            if (!file_shows_inline_media(c, file_msg))
-            {
-                return null;
-            }
-            if ((pos + 1) >= items.size())
-            {
-                return null;
-            }
-            final Message next = items.get(pos + 1);
-            return is_caption_pair(file_msg, next) ? next : null;
-        }
-        catch (Exception e)
-        {
-            return null;
-        }
+        return row_at(items, caption_position(c, items, pos, null));
     }
 
     static boolean is_merged_caption(final Context c, final List<Message> items, final int pos)
     {
-        try
-        {
-            if (pos < 1)
-            {
-                return false;
-            }
-            final Message prev = items.get(pos - 1);
-            final Message cur = items.get(pos);
-            return is_caption_pair(prev, cur) && file_shows_inline_media(c, prev);
-        }
-        catch (Exception e)
-        {
-            return false;
-        }
+        return caption_file_position(c, items, pos, null) >= 0;
     }
 
     /**
@@ -227,7 +213,7 @@ public class ChatCaptionHelper
     static boolean is_merged_caption(final Context c, final List<Message> items, final int pos,
                                      final MediaAlbumUi.Index albums)
     {
-        return is_merged_caption(c, items, pos) && !albums.draws(items.get(pos - 1).id);
+        return caption_file_position(c, items, pos, albums) >= 0;
     }
 
     /**
@@ -238,8 +224,61 @@ public class ChatCaptionHelper
     static Message caption_row(final Context c, final List<Message> items, final int pos,
                                final MediaAlbumUi.Index albums)
     {
-        return ((pos >= 0) && ((pos + 1) < items.size()) && is_merged_caption(c, items, pos + 1, albums))
-               ? items.get(pos + 1) : null;
+        return row_at(items, caption_position(c, items, pos, albums));
+    }
+
+    /**
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): where the text stands that the photo or the video at
+     * {@code pos} shows as its caption: the row right after it (is_caption_pair), or a person's words the log stood
+     * right before it (is_late_caption_pair), never words that may be the caption of the picture above them; of the
+     * two, the one that came first, the row after it when they came at once. -1 for none. A photo that {@code albums}
+     * draws takes none, nor words it draws; without {@code albums} no album is asked.
+     */
+    static int caption_position(final Context c, final List<Message> items, final int pos,
+                                @Nullable final MediaAlbumUi.Index albums)
+    {
+        try
+        {
+            final Message file = row_at(items, pos);
+            final Message after = row_at(items, pos + 1);
+            final Message before = row_at(items, pos - 1);
+            final boolean forward = is_caption_pair(file, after);
+            final boolean late = is_late_caption_pair(file, before);
+            if ((!forward && !late) || !file_shows_inline_media(c, file) || ((albums != null) && albums.draws(file.id)))
+            {
+                return -1;
+            }
+            if (late && (!forward || (before.rcvd_timestamp < after.rcvd_timestamp))
+                && ((albums == null) || !albums.draws(before.id)) && !draws_as_caption(c, row_at(items, pos - 2), before))
+            {
+                return pos - 1;
+            }
+            return forward ? (pos + 1) : -1;
+        }
+        catch (Exception e)
+        {
+            return -1;
+        }
+    }
+
+    /**
+     * KHANDAQ (23.12.2026): where the photo or the video stands that shows the text at {@code pos} as its caption
+     * (caption_position): the row before it, or the one after it; -1 for none.
+     */
+    static int caption_file_position(final Context c, final List<Message> items, final int pos,
+                                     @Nullable final MediaAlbumUi.Index albums)
+    {
+        if (caption_position(c, items, pos - 1, albums) == pos)
+        {
+            return pos - 1;
+        }
+        return (caption_position(c, items, pos + 1, albums) == pos) ? (pos + 1) : -1;
+    }
+
+    @Nullable
+    private static Message row_at(final List<Message> items, final int pos)
+    {
+        return ((items == null) || (pos < 0) || (pos >= items.size())) ? null : items.get(pos);
     }
 
     static void apply_caption_state(final Context c, final List<Message> items, final int pos,
@@ -250,7 +289,8 @@ public class ChatCaptionHelper
             final Message m = items.get(pos);
             if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
-                final Message caption = caption_message_for_file(c, items, pos);
+                // KHANDAQ (23.12.2026): by the rule its caption's row folds by, albums too (caption_position).
+                final Message caption = caption_row(c, items, pos, albums);
                 show_caption(holder.itemView, (caption == null) ? null : caption.text,
                              (caption != null) && caption.edited);
                 // KHANDAQ (inbox #185): a tap on "edited" shows what the caption said before.

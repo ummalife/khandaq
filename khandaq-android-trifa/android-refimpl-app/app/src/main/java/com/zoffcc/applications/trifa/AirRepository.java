@@ -1224,20 +1224,22 @@ final class AirRepository
      */
     private static Message lastDirectMessage(final String publicKey)
     {
-        List<Message> bySent = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+        // KHANDAQ (task 48, PWR-03): each read by index_newest_sent_on_Message or index_newest_rcvd_on_Message, from
+        // the newest row on, not a sort of every message of the person (Message.tox_friendpubkeyNewestEq).
+        List<Message> bySent = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
                 .orderBySent_timestampDesc().limit(1).toList();
-        List<Message> byReceived = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+        List<Message> byReceived = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
                 .orderByRcvd_timestampDesc().limit(1).toList();
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 4): a message past its end is no preview, before the
         // sweep took it too: the newest one still shown is.
         if (!bySent.isEmpty() && AutoDeleteFriend.hidden(bySent.get(0)))
         {
-            bySent = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+            bySent = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
                                         .orderBySent_timestampDesc().limit(HIDDEN_LOOKAHEAD).toList());
         }
         if (!byReceived.isEmpty() && AutoDeleteFriend.hidden(byReceived.get(0)))
         {
-            byReceived = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(publicKey)
+            byReceived = firstShown(TrifaToxService.orma.selectFromMessage().tox_friendpubkeyNewestEq(publicKey)
                                             .orderByRcvd_timestampDesc().limit(HIDDEN_LOOKAHEAD).toList());
         }
         final Message first = bySent.isEmpty() ? null : bySent.get(0);

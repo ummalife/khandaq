@@ -236,7 +236,9 @@ final class ChatListUiHelper
         FriendLastMsg v = FRIEND_LAST_MSG_EMPTY;
         try
         {
-            final List<Message> m = orma.selectFromMessage().tox_friendpubkeyEq(friend_pubkey).
+            // KHANDAQ (task 48, PWR-03): by index_newest_rcvd_on_Message, from the newest row on, not a sort of every
+            // message of the person (Message.tox_friendpubkeyNewestEq).
+            final List<Message> m = orma.selectFromMessage().tox_friendpubkeyNewestEq(friend_pubkey).
                     orderByRcvd_timestampDesc().limit(1).toList();
             if (!m.isEmpty())
             {
@@ -306,9 +308,11 @@ final class ChatListUiHelper
         {
             // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.3 rule 1): the row shows the newest message
             // the log shows, never one of a member hidden here; a run of theirs longer than the first read is read on.
+            // KHANDAQ (task 48, PWR-03): both reads by index_newest_on_GroupMessage, from the newest row on, not a sort
+            // of the whole group (GroupMessage.group_identifierNewestEq).
             final java.util.Set<String> hidden = GroupHiddenMembers.keysIn(lower);
             List<GroupMessage> messages = GroupHiddenMembers.shown(orma.selectFromGroupMessage().
-                    group_identifierEq(lower).
+                    group_identifierNewestEq(lower).
                     orderByRcvd_timestampDesc().limit(20).toList(), hidden);
             // KHANDAQ (task 31): nor one past its auto-delete end, before the sweep took it too. With nobody hidden
             // the first read is whole, so its size says whether there is more to read.
@@ -317,7 +321,7 @@ final class ChatListUiHelper
             if (messages.isEmpty() && (!hidden.isEmpty() || read == 20))
             {
                 messages = AutoDeleteGroup.shown(GroupHiddenMembers.shown(orma.selectFromGroupMessage().
-                        group_identifierEq(lower).
+                        group_identifierNewestEq(lower).
                         orderByRcvd_timestampDesc().limit(HIDDEN_RUN_READ).toList(), hidden));
             }
             if (!messages.isEmpty())

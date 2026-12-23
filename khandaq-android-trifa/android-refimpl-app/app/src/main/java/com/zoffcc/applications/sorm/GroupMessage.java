@@ -1556,6 +1556,25 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48, PWR-03): the term of the chat list's newest messages of a group (ChatListUiHelper), which only
+    // index_newest_on_GroupMessage (MainActivity, schema 10261) serves: its first column is the first 8 characters of
+    // the id, which no other query writes, and it is partial on them, so no other query can take it; the "+" keeps
+    // index_group_identifier_on_GroupMessage out of the plan, which SQLite would take instead where groups' ids begin
+    // alike and ANALYZE has run, with a sort of all the group's rows. The rows are those of group_identifierEq: the
+    // first term holds wherever the second does, and NULL equals nothing; another group whose id begins alike costs a
+    // read of its rows, not a row of it (NewestIndexTest).
+    public GroupMessage group_identifierNewestEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and substr(group_identifier, 1, 8)=substr(?" + (BINDVAR_OFFSET_WHERE
+                                                                                           + bind_where_count) + ", 1, 8) ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage group_identifierEq(String group_identifier)
     {
         this.sql_where = this.sql_where + " and group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

@@ -338,7 +338,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10260; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10261; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2530,6 +2530,21 @@ public class MainActivity extends KqActivity
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_sha256 TEXT");
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_sig TEXT");
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_tail_sha256 TEXT");
+        }
+        // KHANDAQ (task 48, PWR-03): the chat list's newest messages of a chat, a group's (ChatListUiHelper) and a
+        // person's (ChatListUiHelper, AirRepository.lastDirectMessage), sorted every row of the chat, taken by
+        // index_group_identifier_on_GroupMessage or index_tox_friendpubkey_on_Message, as often as every 400 ms while
+        // the list listens. These indexes read a chat from its newest row on. Their first column is the first 8
+        // characters of the chat's id, which only those queries write (GroupMessage.group_identifierNewestEq,
+        // Message.tox_friendpubkeyNewestEq), and 8 characters keep them small. Each is partial on that column: its
+        // WHERE holds for every row with an id, and SQLite takes a partial index only for a query whose terms imply
+        // its WHERE, so no other query's plan changes with them, nor after ANALYZE (MaintenanceActivity), which would
+        // otherwise let one skip over their first column (NewestIndexTest). Built on ProfileStore's thread, as every
+        // step: 135 ms for 50k rows in each table, 690 ms for 200k on a computer, the database in memory.
+        if (new_version == 10261) {
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_on_GroupMessage` ON `GroupMessage` (substr(`group_identifier`, 1, 8), `rcvd_timestamp`) WHERE substr(`group_identifier`, 1, 8) IS NOT NULL");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_rcvd_on_Message` ON `Message` (substr(`tox_friendpubkey`, 1, 8), `rcvd_timestamp`) WHERE substr(`tox_friendpubkey`, 1, 8) IS NOT NULL");
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_newest_sent_on_Message` ON `Message` (substr(`tox_friendpubkey`, 1, 8), `sent_timestamp`) WHERE substr(`tox_friendpubkey`, 1, 8) IS NOT NULL");
         }
     }
 

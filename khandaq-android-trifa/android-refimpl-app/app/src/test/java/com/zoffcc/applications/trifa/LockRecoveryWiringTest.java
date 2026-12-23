@@ -73,6 +73,13 @@ public class LockRecoveryWiringTest
                                 + "                // A new space key: the biometric copy of the old one opens nothing (9.1).\n"
                                 + "                LockBiometric.turnOff(app);"));
         assertTrue(pin.contains("lock.writeProfileSecret(made, secret)"));
+        // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 7.2, 11): a new PIN that opens the other space, whose slots
+        // are kept, is refused with the words of a weak one, not "Nothing was written", after either space's way back.
+        assertTrue(pin.contains("final boolean refused = made == null && lock.forgotRefusal(first, 0) != null;"));
+        assertTrue(pin.contains("final boolean refused = made == null && lock.forgotRefusal(first, 1) != null;"));
+        final String words = "refuse(refused ? cannotUseWords() : R.string.air_lock_not_written);";
+        assertTrue(words, pin.contains(words));
+        assertTrue("after both ways back", pin.indexOf(words) != pin.lastIndexOf(words));
     }
 
     @Test

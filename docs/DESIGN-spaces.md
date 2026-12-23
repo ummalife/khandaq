@@ -886,8 +886,15 @@ iOS since 23.12.2026: after the profile's password a second space stays (D14): t
 and recovery key under the header in force, and the second space's slots, folder, PIN and key stay as they were.
 While they are kept, a new PIN after Forgot PIN that opens the other space is refused with the words of a weak one
 (7.2), after a recovery key too. Before, the password made the lock anew and erased the second space, and the new PIN
-after a recovery key could be the other space's (`LockRecoveryTests`). Android still makes its lock anew there and
-erases the second space: its next step. The second space is off in every client's build, so no one sees either yet.
+after a recovery key could be the other space's (`LockRecoveryTests`). The second space is off in every client's
+build, so no one sees this yet.
+
+Android since 23.12.2026: likewise. With a second space there, the main space's new PIN after Forgot PIN, after its
+recovery key or the profile's password, seals only the main space's slots, under the header and the binding's key in
+force, and makes no new binding key (5.1); the second space's slots, folders, PIN and key stay. A new PIN that opens
+the other space is refused with the words of a weak one, after either space's way back. Before, the main space's lock
+was made anew and the second space erased, and a refused new PIN of the second space said "Nothing was written. Try
+again." (`LockSecondSpaceTest`, `LockRecoveryWiringTest`).
 
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
@@ -913,13 +920,13 @@ asks nothing for it. On iOS, at the lock of the open profile, a leave in the mom
 up may leave it up after the return (by reading): its way on opens nothing, and the key stays kept for the PIN of its
 space. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap, and its
 session starts without the PIN; one with a password asks the password, which stands for the PIN. The new PIN after
-Forgot PIN, with a second space kept, stays under the header in force (iOS, the desktop): a binding key that was lost
-(iOS) or a pepper DPAPI no longer gives back (the desktop, 5.5) is not made again there, so that PIN is not written,
-while the recovery key still opens. On iOS a binding key whose Keychain item is still there but no longer opens in the
-Secure Enclave is not made again at all (by reading; assumed after a phone is erased and restored from its own
-backup): a new key cannot be added beside the item, so the new PIN after Forgot PIN is never written ("Nothing was
-written. Try again."). Android makes a new binding key beside the one in use and lets it take over only once the
-vault is written (5.1).
+Forgot PIN, with a second space kept, stays under the header in force (every client): a binding key that was lost
+(iOS, Android) or a pepper DPAPI no longer gives back (the desktop, 5.5) is not made again there, so that PIN is not
+written, while the recovery key still opens. On iOS a binding key whose Keychain item is still there but no longer
+opens in the Secure Enclave is not made again at all (by reading; assumed after a phone is erased and restored from its
+own backup): a new key cannot be added beside the item, so the new PIN after Forgot PIN is never written ("Nothing was
+written. Try again."). With no second space, Android makes a new binding key beside the one in use and lets it take
+over only once the vault is written (5.1).
 
 ## 12. Moving chats between spaces
 

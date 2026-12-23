@@ -1463,11 +1463,18 @@ public class PinActivity extends AirScreenActivity
         return pin == null || LockVault.weakReason(pin) != null;
     }
 
+    /** The words of a new PIN or password refused by 7.2, whatever the reason. */
+    @StringRes
+    private int cannotUseWords()
+    {
+        return length == 0 ? R.string.air_lock_cannot_use_password : R.string.air_lock_cannot_use_pin;
+    }
+
     private void chosen(final String typed, final boolean refusedNew)
     {
         if (refusedNew)
         {
-            refuse(length == 0 ? R.string.air_lock_cannot_use_password : R.string.air_lock_cannot_use_pin);
+            refuse(cannotUseWords());
             return;
         }
         firstEntry = typed;
@@ -1942,7 +1949,9 @@ public class PinActivity extends AirScreenActivity
      * The new PIN after Forgot PIN: the lock made anew (LockSession.remake) at the level the lock is at (key.bin says
      * level 2), with the space key the recovery key gave, or a new one after the profile's password, whose database key
      * then goes into key.bin under it at level 2; a biometric copy of an old key goes. Then the new recovery key, then
-     * the lock opens (MODE_OPEN: the profile, from key.bin).
+     * the lock opens (MODE_OPEN: the profile, from key.bin). KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 7.2, 11):
+     * with a second space there only the main space's slots are written, and a new PIN that opens the second space is
+     * refused with the words of a weak one.
      */
     private void remakeAfterForgot(final String first)
     {
@@ -1960,6 +1969,8 @@ public class PinActivity extends AirScreenActivity
             final int level = lock.levelTwo() ? 2 : 1;
             final byte[] key = lock.newRecoveryKeyBytes();
             LockVault.Slot made = lock.remake(sk, level, first, key);
+            // Not written: a PIN that opens the other space (7.2) is told apart from a write refused.
+            final boolean refused = made == null && lock.forgotRefusal(first, 0) != null;
             if (made != null && sk == null)
             {
                 // A new space key: the biometric copy of the old one opens nothing (9.1).
@@ -1996,7 +2007,7 @@ public class PinActivity extends AirScreenActivity
                     Arrays.fill(key, (byte) 0);
                     Log.i(TAG, "forgot: the lock was not made anew");
                     moveTo(Step.NEW);
-                    refuse(R.string.air_lock_not_written);
+                    refuse(refused ? cannotUseWords() : R.string.air_lock_not_written);
                     return;
                 }
                 wipeForgot();
@@ -2042,6 +2053,8 @@ public class PinActivity extends AirScreenActivity
         WORK.execute(() -> {
             final byte[] key = lock.newRecoveryKeyBytes();
             final LockVault.Slot made = lock.remakeSecond(opened, first, key);
+            // Not written: a PIN that opens the main space (7.2) is told apart from a write refused.
+            final boolean refused = made == null && lock.forgotRefusal(first, 1) != null;
             main.post(() -> {
                 if (isDestroyed())
                 {
@@ -2058,7 +2071,7 @@ public class PinActivity extends AirScreenActivity
                 {
                     Arrays.fill(key, (byte) 0);
                     moveTo(Step.NEW);
-                    refuse(R.string.air_lock_not_written);
+                    refuse(refused ? cannotUseWords() : R.string.air_lock_not_written);
                     return;
                 }
                 wipeForgot();

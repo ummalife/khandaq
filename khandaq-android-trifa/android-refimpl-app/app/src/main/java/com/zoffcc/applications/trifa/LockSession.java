@@ -429,6 +429,21 @@ final class LockSession
     }
 
     /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 7.2, 11): why next may not become the new PIN after Forgot PIN
+     * of the space whose slot is index: as changeRefusal while the other space's slots are kept (remakeSecond, or
+     * remake with a second space there), so that the PIN of one space never opens the other; null where the lock is
+     * made anew, which keeps no other slot.
+     */
+    String forgotRefusal(final String next, final int index)
+    {
+        if (index != 1 && !second().exists())
+        {
+            return null;
+        }
+        return changeRefusal(next, index);
+    }
+
+    /**
      * The main space's PIN changed to next, the main space open (13.3: its slot sealed again under the same salt).
      * Where the phone has a screen lock now and the key was made without the flag, a new key is made beside the old
      * one, the slot is sealed under it, and it takes over once the vault is written (5.1): with the main slot alone in
@@ -698,7 +713,8 @@ final class LockSession
      * recovery slot 0 under recoveryKey, the other slots drawn anew; the PIN record of the builds before goes. sk is
      * the space key the recovery slot gave, so key.bin and lock/bio.bin open as before; null after the profile's
      * password, which opens no slot: a new one is drawn. The slot that opens now, or null when the input is refused
-     * (7.2) or the key store or the file refuses; the lock in force is then left as it was.
+     * (7.2) or the key store or the file refuses; the lock in force is then left as it was. KHANDAQ (lock, 23.12.2026;
+     * docs/DESIGN-spaces.md 11, 13.3, D14): with a second space there, it stays (keepingSecond).
      */
     LockVault.Slot remake(final byte[] sk, final int level, final String typed, final byte[] recoveryKey)
     {
@@ -706,6 +722,10 @@ final class LockSession
         if (!vaultOn || format < 0 || (level != 1 && level != 2) || formatRefusal(typed, format) != null)
         {
             return null;
+        }
+        if (second().exists())
+        {
+            return keepingSecond(sk, level, typed, recoveryKey);
         }
         final byte[] input = LockVault.normalizeInput(typed, format);
         LockVault.Binder staged = binding.stageKey();
@@ -738,6 +758,44 @@ final class LockSession
         oldPin.clear();
         // A new salt and key leave no second space's slot that opens: its folders go too (A9).
         eraseSecond();
+        return made;
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 5.1, 7.2, 11, 13.3, D14): remake of the main space with a second
+     * space there. Only the main space's slots are sealed again, in one write, under the header and the binding's key
+     * in force, as remakeSecond does for the second space and the desktop's LockSetup::renew: the second space's slots,
+     * folders, PIN and key stay. A new key of the binding would leave the second space's PIN opening nothing, so none
+     * is made (5.1). A new PIN that opens the second space is refused (7.2). The slot that opens now, or null; the
+     * lock in force is then left as it was.
+     */
+    private LockVault.Slot keepingSecond(final byte[] sk, final int level, final String typed, final byte[] recoveryKey)
+    {
+        final byte[] vault = vault();
+        final LockVault.Header header = LockVault.readHeader(vault);
+        if (header == null || recoveryKey == null || forgotRefusal(typed, 0) != null)
+        {
+            return null;
+        }
+        final byte[] input = LockVault.normalizeInput(typed, header.format);
+        if (input == null)
+        {
+            return null;
+        }
+        final byte[] head = Arrays.copyOf(vault, LockVault.HEADER_SIZE);
+        final byte[] key = sk != null ? Arrays.copyOf(sk, sk.length) : primitives.random(LockVault.KEY_SIZE);
+        final LockVault.Slot made = new LockVault.Slot(0, LockVault.KIND_MAIN, level, new byte[LockVault.SPACE_ID_SIZE],
+                                                       key);
+        final byte[] slot = sealUnlock(head, input, binding.binder(), made, level);
+        Arrays.fill(input, (byte) 0);
+        final byte[] recovery = sealRecovery(head, recoveryKey, made, level);
+        if (slot == null || recovery == null
+            || !write(LockVault.buildVault(primitives, head, withSlot(vault, 0, slot, recovery))))
+        {
+            Arrays.fill(key, (byte) 0);
+            return null;
+        }
+        oldPin.clear();
         return made;
     }
 

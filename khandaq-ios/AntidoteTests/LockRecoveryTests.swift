@@ -11,9 +11,10 @@ import XCTest
  everything. A recovery key opens its space without Argon2id and without the binding, also once the binding's key is
  gone; a new one makes the one before open nothing; a change of the PIN or of the level keeps it; it counts as a right
  PIN; a lock made new comes with its key in one write, or is not made, and a new PIN after the key with its new key,
- or neither; with no second space that new PIN makes the lock anew, also once the binding's key is gone. Forgot PIN
- stands on the lock, and on the start of a profile at level 2. Erase everything takes the lock first, then every
- profile with its keys, and the marker last; a start that finds the marker finishes it.
+ or neither; with no second space that new PIN makes the lock anew, also once the binding's key is gone. With a
+ second space, the password keeps it, and a new PIN that opens the other space is refused. Forgot PIN stands on the
+ lock, and on the start of a profile at level 2. Erase everything takes the lock first, then every profile with its
+ keys, and the marker last; a start that finds the marker finishes it.
 
  Folders, a software binding and a Keychain of the tests' own: nothing here reaches the app the tests run in.
  */
@@ -414,6 +415,97 @@ final class LockRecoveryTests: XCTestCase {
         let old = lock.attempt("246813")
         XCTAssertFalse(old.noAnswer, "the binding's key gives no answer")
         XCTAssertNil(old.opened, "the PIN before still opens")
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11, 13.3, D14): after the profile's password the main space takes a new
+     key, PIN and recovery key in one write. With no second space the lock is made anew; with one, the header and the
+     second space's slots stay, so its PIN and its key still open it and its folder stays; a write refused leaves the
+     lock as it was. Before, the password made the lock anew and erased the second space.
+     */
+    func testAfterThePasswordASecondSpaceStays() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let primitives = HookedPrimitives()
+        let lock = session(primitives: primitives)
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix, level: 2))
+        let mainKey = try XCTUnwrap(lock.newRecoveryKey(main))
+        let before = try Data(contentsOf: lock.vaultURL)
+
+        // No second space: the lock made anew, under a new key.
+        let firstKey = lock.newRecoveryKeyBytes()
+        let anew = try XCTUnwrap(lock.setPinAfterPassword("864213", format: LockVault.formatSix, level: 2,
+                                                          recoveryKey: firstKey), "no lock was made anew")
+        let made = try Data(contentsOf: lock.vaultURL)
+        XCTAssertNotEqual(made.prefix(LockVault.headerSize), before.prefix(LockVault.headerSize), "the header stayed")
+        XCTAssertNotEqual(anew.sk, main.sk, "the space kept its key without a recovery key")
+        XCTAssertEqual(lock.attempt("864213").opened?.sk, anew.sk, "the new PIN opens nothing")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(firstKey))?.sk, anew.sk, "the new key opens nothing")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(mainKey)), "the key before still opens")
+
+        // A second space there: refused, nothing changes; written, only the main space's slots.
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        let vault = try Data(contentsOf: lock.vaultURL)
+        addTeardownBlock { [unowned self] in
+            _ = try? self.refuseWrites(false, of: lock)
+        }
+        primitives.beforeRecoverySeal = { [unowned self] in
+            _ = try? self.refuseWrites(true, of: lock)
+        }
+        XCTAssertNil(lock.setPinAfterPassword("975318", format: LockVault.formatSix, level: 2,
+                                              recoveryKey: lock.newRecoveryKeyBytes()), "a write refused was taken")
+        try refuseWrites(false, of: lock)
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL), vault, "the lock changed")
+
+        let secondKey = lock.newRecoveryKeyBytes()
+        let renewed = try XCTUnwrap(lock.setPinAfterPassword("975318", format: LockVault.formatSix, level: 2,
+                                                             recoveryKey: secondKey), "the new PIN was not written")
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL).prefix(LockVault.headerSize),
+                       vault.prefix(LockVault.headerSize), "the header changed under a second space")
+        XCTAssertNotEqual(renewed.sk, anew.sk, "the space kept its key without a recovery key")
+        let reopened = try XCTUnwrap(lock.attempt("975318").opened, "the new PIN opens nothing")
+        XCTAssertEqual(reopened.index, 0)
+        XCTAssertEqual(reopened.sk, renewed.sk)
+        XCTAssertEqual(reopened.level, 2)
+        let recovered = try XCTUnwrap(lock.recover(LockVault.recoveryText(secondKey)), "the new key opens nothing")
+        XCTAssertEqual(recovered.sk, renewed.sk)
+        XCTAssertEqual(recovered.level, 2)
+        XCTAssertNil(lock.recover(LockVault.recoveryText(firstKey)), "the key before still opens")
+        XCTAssertFalse(lock.attempt("864213").right, "the PIN before still opens")
+        XCTAssertEqual(lock.attempt("135792").opened?.sk, second.slot.sk, "the second space's PIN lost its space")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(second.recoveryKey))?.sk, second.slot.sk,
+                       "the second space's key lost its space")
+        XCTAssertEqual(lock.spaceFolders.ids(), [second.slot.spaceId], "the second space's folder went")
+    }
+
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 7.2, 11): while a second space is kept, the new PIN after Forgot PIN
+    /// may not open the other space, nor be weak; with no second space the lock is made anew, and nothing is refused.
+    func testAfterForgotPinANewPinMayNotOpenTheOtherSpace() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let lock = session()
+        XCTAssertNotNil(lock.make("246813", format: LockVault.formatSix), "no lock")
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        XCTAssertEqual(lock.forgotRefusal("135792", slotIndex: 0), "opens_other")
+        XCTAssertEqual(lock.forgotRefusal("246813", slotIndex: 1), "opens_other")
+        XCTAssertEqual(lock.forgotRefusal("123456", slotIndex: 0), "weak")
+        XCTAssertNil(lock.forgotRefusal("864213", slotIndex: 0))
+        XCTAssertNil(lock.forgotRefusal("864213", slotIndex: 1))
+        XCTAssertNil(lock.forgotRefusal("246813", slotIndex: 0), "the main space's own PIN was refused")
+
+        // No folder of a second space: the main space's lock is made anew, and nothing is refused; the second space's
+        // own new PIN still may not open the main space, whose slots it keeps.
+        try FileManager.default.removeItem(at: lock.spaceFolders.root)
+        XCTAssertNil(lock.forgotRefusal("135792", slotIndex: 0), "refused where the lock is made anew")
+        XCTAssertEqual(lock.forgotRefusal("246813", slotIndex: 1), "opens_other")
     }
 
     // MARK: Forgot PIN
@@ -1074,6 +1166,136 @@ final class LockRecoveryTests: XCTestCase {
         XCTAssertEqual(recovered.level, 2, "the key's slot is not at level 2")
         XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opens")
         XCTAssertFalse(lock.attempt("246813").right, "the PIN before still opens")
+    }
+
+    /// The second space's PIN typed twice as the new PIN at `start`, from the page `first`: refused with the words of
+    /// a weak one and nothing written; the page that asks the new PIN again.
+    private func refusesTheOtherSpacesPin(_ first: EnterPinController, start: LevelTwoStartCoordinator,
+                                          window: UIWindow, lock: LockSession,
+                                          before pages: [UIViewController]) throws -> EnterPinController {
+        let vault = try Data(contentsOf: lock.vaultURL)
+        start.forgotFlow.enterPinController(first, successWithPin: "135792")
+        let again = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(again === first, "the new PIN was not asked twice")
+        start.forgotFlow.enterPinController(again, successWithPin: "135792")
+        let seen: [UIViewController] = pages + [first, again]
+        waitUntil("refused") {
+            guard let page = window.rootViewController as? EnterPinController else {
+                return true
+            }
+            return !seen.contains { $0 === page }
+        }
+        let asked = try XCTUnwrap(window.rootViewController as? EnterPinController, "the new PIN is not asked again")
+        XCTAssertEqual(asked.topText, String(localized: "air_lock_set_new_title"))
+        XCTAssertEqual(asked.descriptionText, String(localized: "air_lock_cannot_use_pin"))
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL), vault, "the lock changed")
+        return asked
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 7.2, 11, D14): at the start, after the profile's password with a second
+     space there, the second space's PIN is refused as the new PIN with the words of a weak one; another is written for
+     the main space under a new key, with key.bin under it, the profile opens, and the second space's PIN, key and
+     folder stay. Before, the password made the lock anew and erased the second space.
+     */
+    func testAtTheStartThePasswordKeepsTheSecondSpace() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix, level: 2))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        var opened = 0
+        let (start, window, _) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            done()
+        }
+        // As the profile's save says (testAtTheStartThePasswordIsCheckedAgainstTheSave).
+        start.forgotFlow.passwordCheck = {
+            return { $0 == "pw-of-the-profile" }
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.useProfilePassword("pw-of-the-profile", over: pad)
+        waitUntil("the new PIN asked") { window.rootViewController !== pad }
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        let asked = try refusesTheOtherSpacesPin(first, start: start, window: window, lock: lock, before: [pad])
+        XCTAssertTrue(shown.isEmpty, "a key was shown")
+        XCTAssertEqual(opened, 0, "the profile opened")
+
+        start.forgotFlow.enterPinController(asked, successWithPin: "864213")
+        let repeated = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(repeated === asked, "the new PIN was not asked twice")
+        start.forgotFlow.enterPinController(repeated, successWithPin: "864213")
+        waitUntil("opened") { opened > 0 }
+        let newKey = try XCTUnwrap(shown.first, "no new key was shown")
+        let reopened = try XCTUnwrap(lock.attempt("864213").opened, "the new PIN opens nothing")
+        XCTAssertEqual(reopened.index, 0)
+        XCTAssertEqual(reopened.level, 2, "the new PIN left level 2")
+        XCTAssertEqual(lock.profileSecret(reopened), Data("pw-of-the-profile".utf8), "key.bin is not under the new key")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(newKey))?.sk, reopened.sk, "the key shown opens nothing")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opens")
+        XCTAssertFalse(lock.attempt("246813").right, "the PIN before still opens")
+        XCTAssertEqual(lock.attempt("135792").opened?.sk, second.slot.sk, "the second space's PIN lost its space")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(second.recoveryKey))?.sk, second.slot.sk,
+                       "the second space's key lost its space")
+        XCTAssertEqual(lock.spaceFolders.ids(), [second.slot.spaceId], "the second space's folder went")
+    }
+
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 7.2, 11): at the start, after the main space's recovery key with a
+    /// second space there, the second space's PIN is refused as the new PIN with the words of a weak one; another is
+    /// written for the same space under the header in force, and the second space's PIN and key still open it.
+    func testAtTheStartAKeyRefusesTheOtherSpacesPin() throws {
+        let spacesBefore = LockSession.spacesOn
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        let header = try Data(contentsOf: lock.vaultURL).prefix(LockVault.headerSize)
+        var opened = 0
+        let (start, window, _) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            done()
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.useRecoveryKey(LockVault.recoveryText(key), over: pad)
+        waitUntil("the new PIN asked") { window.rootViewController !== pad }
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        let asked = try refusesTheOtherSpacesPin(first, start: start, window: window, lock: lock, before: [pad])
+        XCTAssertTrue(shown.isEmpty, "a key was shown")
+        XCTAssertEqual(opened, 0, "the profile opened")
+
+        start.forgotFlow.enterPinController(asked, successWithPin: "864213")
+        let repeated = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(repeated === asked, "the new PIN was not asked twice")
+        start.forgotFlow.enterPinController(repeated, successWithPin: "864213")
+        waitUntil("opened") { opened > 0 }
+        let newKey = try XCTUnwrap(shown.first, "no new key was shown")
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL).prefix(LockVault.headerSize), header, "the header changed")
+        XCTAssertEqual(lock.attempt("864213").opened?.sk, main.sk, "the new PIN opens nothing")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(newKey))?.sk, main.sk, "the key shown opens nothing")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opens")
+        XCTAssertEqual(lock.attempt("135792").opened?.sk, second.slot.sk, "the second space's PIN lost its space")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(second.recoveryKey))?.sk, second.slot.sk,
+                       "the second space's key lost its space")
     }
 
     // MARK: A leave during Forgot PIN at the lock of the open profile (DESIGN-spaces.md 11)

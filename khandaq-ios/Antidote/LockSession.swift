@@ -569,10 +569,42 @@ final class LockSession {
 
     /**
      A new PIN for the space a recovery key opened, the PIN of before not known: the unlock slot sealed again under the
-     same salt and the space's key, its level kept. As changePin, without asking the PIN in force.
+     same salt and the space's key, its level kept. As changePin, without asking the PIN in force. KHANDAQ (lock,
+     23.12.2026; DESIGN-spaces.md 11): with `recoveryKey` (newRecoveryKeyBytes), the space's recovery slot is sealed
+     under it in the same write, as Android's remake and remakeSecond write both at once; the header and the other
+     space's slots stay as changePin keeps them. The new PIN comes with its key, or nothing is written and the PIN and
+     the key of before still open. False when the slot, the vault, the input, the key, the Secure Enclave or the file
+     refuses.
      */
-    func setPinAfterRecovery(_ opened: LockVault.Slot, to next: String) -> Bool {
-        return changePin(opened, to: next)
+    func setPinAfterRecovery(_ opened: LockVault.Slot, to next: String, recoveryKey: Data? = nil) -> Bool {
+        guard let key = recoveryKey else {
+            return changePin(opened, to: next)
+        }
+        let second = opened.index == 1
+        let ownSlot = second ? LockSession.spacesOn && opened.kind == LockVault.kindSecond
+                             : opened.index == 0 && opened.kind == LockVault.kindMain
+        guard ownSlot, key.count == LockVault.recoveryKeySize, let vault = vault(),
+              let header = LockVault.readHeader(vault),
+              let input = LockVault.normalizeInput(next, format: header.format) else {
+            return false
+        }
+        let head = Data(vault.prefix(LockVault.headerSize))
+        // The level sealed in both slots stays what it was (I7); the second space's is always 2.
+        let level: UInt8 = second || opened.level == 2 ? 2 : 1
+        let plain = LockVault.slotPlain(kind: opened.kind, level: level, spaceId: opened.spaceId, sk: opened.sk)
+        let unlock = second ? sealSecond(header: head, input: input, plain: plain)
+                            : sealMain(header: head, input: input, binder: binding.binder, sk: opened.sk, level: level)
+        guard let slot = unlock,
+              let recovery = LockVault.sealSlot(primitives, header: head, kind: LockVault.recovery,
+                                                index: opened.index,
+                                                key: LockVault.recoverySlotKey(key, index: opened.index),
+                                                nonce: primitives.random(LockVault.nonceSize), plain: plain) else {
+            return false
+        }
+        // Both slots of the space in one write; the other space's as changePin and changeSecondPin write them.
+        let slots: [Data?] = second ? [kept(vault, unlock: 0), slot, kept(vault, recovery: 0), recovery]
+                                    : [slot, other(vault, unlock: 1), recovery, other(vault, recovery: 1)]
+        return write(LockVault.buildVault(primitives, header: head, slots: slots))
     }
 
     // MARK: - The second space (task 18, I9; DESIGN-spaces.md 3.1, 5.4, 13.3)

@@ -843,6 +843,28 @@ the phone after the interval chose the new PIN or saw the new key (`LockAwayStep
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 
+iOS since 23.12.2026, at the start of a profile at level 2: nothing of the profile is open there, its interval
+neither, so from the new PIN after Forgot PIN to its key seen, any leave of the app counts as one past the interval,
+as does the app found in the background as the new PIN comes, gone while the recovery key or the password was
+answered. What the way back opened goes, with the password held and the new PIN typed so far, and the start asks the
+PIN again, Forgot PIN under it. A new key written already stays kept unseen, also one whose write was still on its
+way as the app left: the PIN of its space, as it is now, shows the same key again, and the profile opens after it;
+the PIN of the other space shows nothing of it. Before, the start went on at its step, and whoever held the phone
+after the person left chose the new PIN or saw the new key (`LockRecoveryTests`). At the lock of the open profile a
+leave puts the cover up, and back the PIN is asked again, so Forgot PIN starts over there. The cover takes the new
+key's page with it, and whatever else was open over the lock; the key stays kept unseen as at the start: the PIN of
+its space shows it again, the lock opens once it is seen, and Face ID is not offered until then. Before, the cover left
+the page's way on as it was: "I wrote it down" on a page left up, or its end coming after the leave, opened the lock
+without the PIN. This is checked by test, the page shown as the app shows it, the app leaving and back
+(`LockRecoveryTests`).
+
+Known edges, not closed: what is typed in the second or two before the app leaves and answered after it counts as
+typed by someone still there. The PIN opens the lock (Android) or the profile at the start (iOS), and the return
+asks nothing for it. On iOS, at the lock of the open profile, a leave in the moment the new key's page is still coming
+up may leave it up after the return (by reading): its way on opens nothing, and the key stays kept for the PIN of its
+space. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap, and its
+session starts without the PIN; one with a password asks the password, which stands for the PIN.
+
 ## 12. Moving chats between spaces
 
 Not possible as a move. A contact is a friend of one keypair, and the history is in that space's database. What can

@@ -195,6 +195,20 @@ final class LockForgotFlow: NSObject {
 
     private var newPin: NewPin?
 
+    /// A new recovery key and the index of its slot.
+    struct NewKey {
+        let key: Data
+        let slot: Int
+    }
+
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the new recovery key on its page; nil once it is seen.
+    private var keyShown: NewKey?
+    /// A new recovery key written before the person left, still unseen: the lock shows it again after the PIN of its
+    /// slot (showKept). Nil when there is none.
+    private(set) var keptKey: NewKey?
+    /// Counts the leaves (abandon): a write or a key's page from before one ends without a page or a way on.
+    private var round = 0
+
     init(window: UIWindow, session: @escaping () -> LockSession) {
         self.window = window
         self.session = session
@@ -365,6 +379,52 @@ final class LockForgotFlow: NSObject {
         window.rootViewController = controller
     }
 
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the person left while the new PIN was asked or its key shown, and
+     the lock's page takes the place of both. The new PIN typed so far goes; a key on its page is kept unseen. A write
+     still on its way ends without a page: the key it writes is kept the same way, and one that fails leaves the lock
+     as it was.
+     */
+    func abandon() {
+        round += 1
+        newPin = nil
+        if let shown = keyShown {
+            keptKey = shown
+            keyShown = nil
+        }
+    }
+
+    /// Whether the key kept is the one of the slot `opened`, which the PIN of that slot shows again (showKept).
+    func keepsKey(of opened: LockVault.Slot?) -> Bool {
+        guard let kept = keptKey, let opened = opened else {
+            return false
+        }
+        return kept.slot == opened.index
+    }
+
+    /// The key kept over a leave, shown again over `presenter`, then `done`; kept again should the person leave again.
+    func showKept(over presenter: UIViewController, done: @escaping () -> Void) {
+        guard let kept = keptKey else {
+            done()
+            return
+        }
+        keptKey = nil
+        show(kept, over: presenter, then: done)
+    }
+
+    /// A new key on its page (showKey); once seen, `then`. Nothing goes on from a page the person left (abandon).
+    private func show(_ key: NewKey, over presenter: UIViewController, then: @escaping () -> Void) {
+        let round = self.round
+        keyShown = key
+        showKey(key.key, presenter) { [weak self] in
+            guard let self = self, self.round == round else {
+                return
+            }
+            self.keyShown = nil
+            then()
+        }
+    }
+
     /// The new PIN typed twice, then written; the recovery key shown; then the lock opens.
     private func newPinTyped(_ pin: String, controller: EnterPinController) {
         guard var step = newPin else {
@@ -395,6 +455,7 @@ final class LockForgotFlow: NSObject {
         let session = self.session()
         let format = controller.format
         let held = LockLevelTwo.heldPassword.map { Data($0.utf8) }
+        let round = self.round
         PinAuthorizationCoordinator.work.async { [weak self] in
             var key: Data?
             if let opened = step.opened, session.setPinAfterRecovery(opened, to: pin) {
@@ -421,17 +482,28 @@ final class LockForgotFlow: NSObject {
                 guard let self = self else {
                     return
                 }
-                guard let recoveryKey = key else {
+                let written = key.map { NewKey(key: $0, slot: step.opened?.index ?? 0) }
+                // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the person left while it was written: no page; a
+                // key written is kept for the lock to show after the PIN.
+                guard self.round == round else {
+                    if let written = written {
+                        self.keptKey = written
+                    }
+                    return
+                }
+                guard let recoveryKey = written else {
                     self.setNewPin(after: step.opened)
                     (self.window.rootViewController as? EnterPinController)?
                         .refuse(String(localized: "air_lock_not_written"))
                     return
                 }
                 self.newPin = nil
+                // A key kept from before is the lock's no longer: the one written now takes its place.
+                self.keptKey = nil
                 let holder = UIViewController()
                 holder.view.backgroundColor = ThemeAppearance.placeholderBackgroundColor
                 self.window.rootViewController = holder
-                self.showKey(recoveryKey, holder) { [weak self] in
+                self.show(recoveryKey, over: holder) { [weak self] in
                     self?.finished(step.opened)
                 }
             }

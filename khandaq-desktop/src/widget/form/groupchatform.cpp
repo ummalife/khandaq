@@ -36,6 +36,7 @@
 #include "src/model/air/airautodeletepeople.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airconversation.h"
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmemberproof.h"
@@ -357,6 +358,9 @@ GroupChatForm::GroupChatForm(Core& core_, Group* chatGroup, IChatLog& chatLog_,
     // to the main window, which keeps it and tells the group (NewMemberHistoryService).
     connect(dossier, &AirGroupDossier::newMemberHistoryChosen, this,
             &GroupChatForm::newMemberHistoryChosen);
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list goes to
+    // the main window, which keeps it and tells the group (GroupHiddenListService).
+    connect(dossier, &AirGroupDossier::hiddenListChosen, this, &GroupChatForm::hiddenListChosen);
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 2): Auto-delete my messages opens its
     // choices under the row.
     connect(dossier, &AirGroupDossier::autoDeleteMenuRequested, this, &GroupChatForm::chooseAutoDelete);
@@ -1078,6 +1082,7 @@ void GroupChatForm::refreshMembers()
     refreshCounter();
     if (privateThread->isOpen()) {
         privateThread->setContact(!contactOf(privateThread->peerKey()).isNull());
+        privateThread->setContactOffered(!hidesMember(privateThread->peerKey()));
     }
     if (mentionList->isVisible()) {
         refreshMentions();
@@ -1219,6 +1224,9 @@ AirGroupInfo GroupChatForm::dossierInfo() const
         info.privacy = sharesKey ? Air::GroupPrivacy::Open : Air::GroupPrivacy::InviteOnly;
         info.systemMessages = chatLog.systemMessageCount();
         info.members = shownMembers();
+        // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): as to an ordinary
+        // member, by the state it kept.
+        info.listHidden = listHiddenFromUs();
         info.memberPhotos = memberPhotos(info.members);
         return info;
     }
@@ -1265,6 +1273,14 @@ AirGroupInfo GroupChatForm::dossierInfo() const
     info.setup.autoDeleteOwn = autoDelete ? autoDelete->ownPeriod(group->getPersistentId().toString()) : 0;
     // KHANDAQ (GRP-11): the list of the dossier and its search leave the test clients out.
     info.members = shownMembers();
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rules 17 and 25): what the list shows of
+    // them, and the switch of the founder and the moderators as the state held says.
+    info.listHidden = listHiddenFromUs();
+    if (airLocal) {
+        const Air::GroupHiddenList::State held =
+            airLocal->groupHiddenListHeld(group->getPersistentId().getByteArray());
+        info.setup.listHidden = !held.isEmpty() && held.hidden;
+    }
     const QStringList hiddenMembers = settings.getHiddenMembers();
     for (const Air::GroupMember& member : members) {
         if (member.publicKey.isEmpty()) {
@@ -1310,6 +1326,110 @@ QString GroupChatForm::joinWaitsText() const
 QVector<Air::GroupMember> GroupChatForm::shownMembers() const
 {
     return Air::withoutTestClients(members, testClients);
+}
+
+bool GroupChatForm::managesListNow() const
+{
+    return !group->isLeft()
+           && Air::GroupHiddenList::isManager(
+               airRole(core.getGroupSelfRole(static_cast<int>(group->getId()))));
+}
+
+bool GroupChatForm::listHiddenFromUs() const
+{
+    if (!airLocal) {
+        return false;
+    }
+    const QByteArray chatId = group->getPersistentId().getByteArray();
+    return Air::GroupHiddenList::hiddenFrom(Air::Community::isCommunity(chatId), managesListNow(),
+                                            airLocal->groupHiddenListHeld(chatId));
+}
+
+bool GroupChatForm::hidesMember(const QString& memberKey) const
+{
+    namespace Hidden = Air::GroupHiddenList;
+    // A key not of a member's form is nobody's and hides nobody.
+    if (!Hidden::isMemberKey(memberKey) || !listHiddenFromUs()) {
+        return false;
+    }
+    const QString key = memberKey.toUpper();
+    // Their role as toxcore lists it now: the roster of a conversation not shown may be older.
+    const int groupNumber = static_cast<int>(group->getId());
+    if (!group->isLeft()) {
+        for (const uint32_t peerId : core.getGroupPeerList(groupNumber)) {
+            const int peer = static_cast<int>(peerId);
+            if (core.getGroupPeerPk(groupNumber, peer).toString() == key) {
+                return !Hidden::offersContact(
+                    true, Hidden::isManager(airRole(core.getGroupPeerRole(groupNumber, peer))));
+            }
+        }
+    }
+    // Else the one kept with them: the roster's, then this device's.
+    for (const Air::GroupMember& member : members) {
+        if (member.publicKey.toUpper() == key) {
+            return !Hidden::offersContact(true, Hidden::isManager(member.role));
+        }
+    }
+    if (airLocal) {
+        for (const Air::KnownMember& known : airLocal->knownMembers(groupKey())) {
+            if (known.key.toUpper() == key) {
+                return !Hidden::offersContact(true, Hidden::isManager(known.role));
+            }
+        }
+    }
+    // Nobody with a role known: an ordinary member.
+    return true;
+}
+
+bool GroupChatForm::writesLinesOf(const ToxPk& member) const
+{
+    if (Air::GroupHiddenList::writesPeerLines(listHiddenFromUs())) {
+        return true;
+    }
+    // The lines about ourselves are written whatever the list.
+    return isSelfKey(member)
+           || (!group->isLeft()
+               && core.isGroupPreviousSelfKey(static_cast<int>(group->getId()), member));
+}
+
+void GroupChatForm::hiddenListChanged()
+{
+    // What shows of the roster follows at once while the conversation shows, else when it does.
+    refreshLater.start();
+}
+
+void GroupChatForm::addMemberListLine(const ToxPk& member, bool hidden)
+{
+    // Rule 26: shown or not with the other service lines of a group (SET-04).
+    if (!settings.getShowGroupJoinLeaveMessages()) {
+        return;
+    }
+    const int groupNumber = static_cast<int>(group->getId());
+    ToxPk key = member;
+    QString name;
+    if (key.isEmpty()) {
+        // Our own change, by our name in the group, as the members know it.
+        key = core.getGroupSelfPublicKey(groupNumber);
+        name = Names::sanitizeIncomingName(core.getGroupSelfName(groupNumber));
+        if (name.isEmpty()) {
+            name = Names::sanitizeIncomingName(core.getUsername());
+        }
+    } else {
+        name = group->resolveToxPk(key);
+        // Gone since: the name this device kept with them.
+        if (name.trimmed().isEmpty() && airLocal) {
+            name = airLocal->knownMemberName(groupKey(), key.toString());
+        }
+    }
+    if (name.trimmed().isEmpty() && !key.isEmpty()) {
+        name = Names::keptName(QString(), key.toString(), Names::Role::Member);
+    }
+    namespace Hidden = Air::GroupHiddenList;
+    addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::memberListChanged,
+                         Air::withMemberKey(
+                             {name, Hidden::lineKey(hidden ? Hidden::Line::Hid : Hidden::Line::Showed),
+                              QString()},
+                             key));
 }
 
 Air::LocalStore::MemberContact GroupChatForm::contactOf(const QString& memberKey) const
@@ -1619,6 +1739,8 @@ void GroupChatForm::showPrivate(const QString& name, const QString& peerKey)
     dossier->close();
     privateThread->showMember(name, peerKey);
     privateThread->setContact(!contactOf(peerKey).isNull());
+    // KHANDAQ (task 46, GRP-31, rule 22): no Add to contacts for whom the list hides from us.
+    privateThread->setContactOffered(!hidesMember(peerKey));
     privateThread->setLines(privateLinesShown(peerKey));
     refreshPrivateRight();
     privateThread->open();
@@ -2161,7 +2283,9 @@ QByteArray GroupChatForm::compressImageForGroup(const QString& path, QString* se
 // name in it opens (Air::systemRowKey).
 void GroupChatForm::onUserJoined(const ToxPk& user, const QString& name)
 {
-    if (settings.getShowGroupJoinLeaveMessages()) {
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 23): not while the list is hidden
+    // from us, but of a key of ours.
+    if (settings.getShowGroupJoinLeaveMessages() && writesLinesOf(user)) {
         addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userJoinedGroup,
                              Air::withMemberKey({name}, user));
     }
@@ -2170,7 +2294,7 @@ void GroupChatForm::onUserJoined(const ToxPk& user, const QString& name)
 
 void GroupChatForm::onUserLeft(const ToxPk& user, const QString& name)
 {
-    if (settings.getShowGroupJoinLeaveMessages()) {
+    if (settings.getShowGroupJoinLeaveMessages() && writesLinesOf(user)) {
         addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::userLeftGroup,
                              Air::withMemberKey({name}, user));
     }
@@ -2181,7 +2305,7 @@ void GroupChatForm::onPeerNameChanged(const ToxPk& peer, const QString& oldName,
 {
     // KHANDAQ (task 19A, 03.12.2026): a new name is a system message of the group, as a join or a
     // leave is: the same switch shows it or not.
-    if (settings.getShowGroupJoinLeaveMessages()) {
+    if (settings.getShowGroupJoinLeaveMessages() && writesLinesOf(peer)) {
         addSystemInfoMessage(QDateTime::currentDateTime(), SystemMessageType::peerNameChanged,
                              Air::withMemberKey({oldName, newName}, peer));
     }
@@ -2704,6 +2828,8 @@ AirGroupInfo GroupChatForm::memberInfo(const Air::GroupMember& member) const
     info.voice = voice;
     info.network = selfNetwork;
     info.members = members;
+    // KHANDAQ (task 46, GRP-31, rule 22): wherever their menu or page opens from.
+    info.listHidden = listHiddenFromUs();
     if (member.publicKey.isEmpty()) {
         return info;
     }
@@ -2820,6 +2946,8 @@ void GroupChatForm::refreshMentions()
     if (!typing) {
         mentionDismissedAt = -1;
         mentionList->setChoices({});
+        // KHANDAQ (task 46, GRP-31): the authors are read again at the next mention.
+        mentionAuthorsRead = false;
         return;
     }
     // Escape closed it over this "@": it stays closed until the caret leaves the word.
@@ -2830,7 +2958,27 @@ void GroupChatForm::refreshMentions()
     mentionDismissedAt = -1;
     // KHANDAQ (GRP-11): the list of @mentions leaves the test clients out; one typed by hand stays a mention.
     const QVector<Air::GroupMember> offered = shownMembers();
-    mentionList->setChoices(Air::mentionChoices(offered, query), memberPhotos(offered));
+    QVector<Air::MentionChoice> choices = Air::mentionChoices(offered, query);
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): while the list is hidden from
+    // us, of those the founder, the moderators and the authors of a message the log keeps, by the
+    // handles of the whole list; one typed by hand stays a mention.
+    if (listHiddenFromUs()) {
+        if (!mentionAuthorsRead) {
+            const auto* const history = qobject_cast<const ChatHistory*>(&chatLog);
+            mentionAuthors = history ? history->authorKeys() : QSet<QString>();
+            mentionAuthorsRead = true;
+        }
+        QVector<Air::MentionChoice> kept;
+        for (const Air::MentionChoice& choice : choices) {
+            if (Air::GroupHiddenList::mentionable(
+                    true, Air::GroupHiddenList::isManager(choice.member.role),
+                    mentionAuthors.contains(choice.member.publicKey.toUpper()))) {
+                kept.append(choice);
+            }
+        }
+        choices = kept;
+    }
+    mentionList->setChoices(choices, memberPhotos(offered));
     if (mentionList->isVisible()) {
         placeMentions();
         mentionList->raise();

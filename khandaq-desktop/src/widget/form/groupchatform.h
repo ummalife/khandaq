@@ -154,6 +154,25 @@ public:
     /** Test builds only: Hide their messages or Show their messages, as their menu does it. */
     void hideMemberForShots(const QString& memberKey, bool hidden);
 #endif
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md): the state of the group's member list
+     * changed (GroupHiddenListService::changed): the list, its search, the @mentions, the menus and
+     * the switch follow it.
+     */
+    void hiddenListChanged();
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 26): the service line that member (none: we) hid the list
+     * (hidden) or made it visible, written with the other service lines of the group (SET-04).
+     */
+    void addMemberListLine(const ToxPk& member, bool hidden);
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 22): whether the list hides this member, by their key in the
+     * group, from us: it is hidden from us (rule 17) and they are neither the founder nor a
+     * moderator by the role the roster knows them by (toxcore's, else the one kept); a key the
+     * roster does not know is neither. Nothing then offers to ask them to be a contact. A key not
+     * of 64 hexadecimal digits hides nobody (Air::GroupHiddenList::isMemberKey).
+     */
+    bool hidesMember(const QString& memberKey) const;
 
 signals:
     /**
@@ -176,6 +195,11 @@ signals:
     void passwordAsked(const GroupId& groupId);
     /** KHANDAQ (inbox #137, 04.12.2026): the founder chose the history for new members. */
     void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 25): the founder or a moderator turned Hide the member list on
+     * (hidden) or off in the dossier.
+     */
+    void hiddenListChosen(const QByteArray& groupChatId, bool hidden);
     /** KHANDAQ (0.2.57): Accept on a file of the group held for a tap: the main window writes it. */
     void heldFileAccepted(const GroupId& groupId, const ToxFile& file);
     /** KHANDAQ (inbox #106): Cancel on a file of ours that goes into the group: the window stops it. */
@@ -380,6 +404,20 @@ private:
      */
     /** KHANDAQ (GRP-11): the members but the test clients: the dossier's list, its numbers, @mentions. */
     QVector<Air::GroupMember> shownMembers() const;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): whether the list is hidden from
+     * us now: the state this device holds says hidden, and our role, read from toxcore at each look,
+     * is neither founder nor moderator (a group we left counts as neither); never in Khandaq
+     * Community.
+     */
+    bool listHiddenFromUs() const;
+    /** KHANDAQ (task 46, GRP-31, rule 25): in the group, and its founder or a moderator now. */
+    bool managesListNow() const;
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 23): whether the lines of this member's join, exit and new
+     * name are written: not while the list is hidden from us, but of a key of ours.
+     */
+    bool writesLinesOf(const ToxPk& member) const;
     Air::LocalStore::MemberContact contactOf(const QString& memberKey) const;
     /**
      * KHANDAQ (inbox #161): whether the member's link to a contact, kept before the proof, waits
@@ -540,6 +578,12 @@ private:
     QSet<QString> testClients;
     /** KHANDAQ (inbox #81): the contacts behind the members, looked up once each (memberPhotos). */
     mutable Air::MemberContactCache memberContactCache;
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 21): the keys of the authors the log keeps, upper case, which
+     * a list of @mentions hidden from us offers: read once a mention starts, kept while it is typed.
+     */
+    QSet<QString> mentionAuthors;
+    bool mentionAuthorsRead = false;
     Air::GroupReach reach;
     /** The state of our own node when the roster was read last. */
     Air::NetworkState selfNetwork = Air::NetworkState::Direct;

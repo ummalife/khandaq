@@ -164,6 +164,7 @@ private slots:
     void aRelayedGroupTextIsKnownByItsAuthorAndWords();
     void entriesKeptWithoutANameTakeTheNameTheGroupGivesTheirAuthor();
     void whereAnAuthorLastWroteIsKnownByTheirKey();
+    void theAuthorsOfAChatAreThoseItKeepsATextOrAFileOf();
     void aDeletionInAGroupIsKeptAfterARestart();
     void anOldDeletionIsDroppedAtTheNextStart();
     void aDeletedMessageIsKeptForItsRepliesAfterARestart();
@@ -966,6 +967,39 @@ void TestHistory::whereAnAuthorLastWroteIsKnownByTheirKey()
     restart();
     QCOMPARE(history->lastPlaceOf(author).chatUuid, family.getByteArray());
     QCOMPARE(history->lastPlaceOf(maryam).chatUuid, family.getByteArray());
+}
+
+/**
+ * @brief KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): the authors of a chat are
+ * the keys of everyone the history keeps a text or a file of in it, in upper hex and once each, of
+ * that chat alone, after a restart too: whom a member of a group whose list is hidden from them may
+ * mention.
+ */
+void TestHistory::theAuthorsOfAChatAreThoseItKeepsATextOrAFileOf()
+{
+    const ToxPk author{QByteArray(ToxPk::size, 'r')};
+    const ToxPk sender{QByteArray(ToxPk::size, 'b')};
+    const GroupId elsewhere{QByteArray(GroupId::size, 'e')};
+    const QDateTime start = QDateTime::fromMSecsSinceEpoch(1700000000000);
+    QVERIFY(history->authorsOf(family).isEmpty());
+
+    history->addNewMessage(family, QStringLiteral("Salam"), author, start, true, ExtensionSet(),
+                           QStringLiteral("Maryam B"));
+    history->addNewMessage(family, QStringLiteral("again"), author, start.addSecs(1), true,
+                           ExtensionSet(), QStringLiteral("Maryam C"));
+    history->addNewFileMessage(family, fileId, QStringLiteral("photo.jpg"), filePath, 1234, sender,
+                               start.addSecs(2), QStringLiteral("Bilal"), ToxFile::RECEIVING);
+    history->addNewMessage(elsewhere, QStringLiteral("there"), maryam, start.addSecs(3), true,
+                           ExtensionSet(), QStringLiteral("Maryam"));
+    letRowsIn();
+    const QSet<QString> authors{author.toString(), sender.toString()};
+    QCOMPARE(history->authorsOf(family), authors);
+    for (const QString& key : history->authorsOf(family)) {
+        QCOMPARE(key, key.toUpper());
+    }
+    QCOMPARE(history->authorsOf(elsewhere), QSet<QString>{maryam.toString()});
+    restart();
+    QCOMPARE(history->authorsOf(family), authors);
 }
 
 /**

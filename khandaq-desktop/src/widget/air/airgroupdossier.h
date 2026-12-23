@@ -91,6 +91,13 @@ struct AirGroupInfo
     Air::NetworkState network = Air::NetworkState::Direct;
     /** Everyone in the group, you included, in the order of the roster. */
     QVector<Air::GroupMember> members;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 17): the founder or a moderator hid
+     * the list from us: it shows the founder, the moderators and you, "The other members are
+     * hidden" under them, and Add to contacts for the founder and the moderators alone (rules 18,
+     * 20 and 22). The numbers stay those of members, every one of them (rule 19).
+     */
+    bool listHidden = false;
     /** The keys of the members whose messages come without a notification. */
     QSet<QString> mutedMembers;
     /** The keys of the members whose messages and voice this device does not show. */
@@ -232,6 +239,8 @@ signals:
     void peerLimitChangeRequested(int limit);
     /** KHANDAQ (inbox #137, 04.12.2026): AirGroupSetup::newMemberHistoryChosen. */
     void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
+    /** KHANDAQ (task 46, GRP-31): AirGroupSetup::hiddenListChosen. */
+    void hiddenListChosen(const QByteArray& groupChatId, bool hidden);
     /** KHANDAQ (task 31): AirGroupSetup::autoDeleteMenuRequested. */
     void autoDeleteMenuRequested(const QPoint& globalPos);
     /** KHANDAQ (parity GRP-05): "Enter password" on a group that refused ours. */
@@ -332,6 +341,8 @@ private:
     QVBoxLayout* membersList = nullptr;
     /** KHANDAQ (inbox #105): over the old ones among the rows and made with them; null without. */
     QLabel* oldTitle = nullptr;
+    /** KHANDAQ (task 46, GRP-31, rule 18): under the rows, while a hidden list leaves some out. */
+    QLabel* membersHidden = nullptr;
     /** The roster the rows show now, so a refresh that changes nothing keeps them. */
     QVector<Air::GroupMember> shownMembers;
     /** KHANDAQ (UX-1, 03.12.2026): whether the rows shown say presence (AirGroupInfo::network). */
@@ -401,6 +412,12 @@ public:
      * confirmed link (docs/DESIGN-group-member-proof.md section 6).
      */
     void setContact(bool contact);
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): whether Add to contacts is
+     * offered for the member: not while the group's list is hidden from us and they are neither its
+     * founder nor a moderator. Their key stays, its sentence without "Use Add to contacts.".
+     */
+    void setContactOffered(bool offered);
     QString peerKey() const;
     QString peerName() const;
     /** The messages kept so far, oldest first. */
@@ -457,6 +474,7 @@ private:
     AirButton* copyKeyButton = nullptr;
     AirButton* contactButton = nullptr;
     bool contact = false;
+    bool contactOffered = true;
     /** KHANDAQ (GRP-02): the key, its sentence and Copy key while the member is not a contact. */
     void showKeyBox();
 };

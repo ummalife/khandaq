@@ -85,6 +85,13 @@ struct AirGroupSetupInfo
      */
     bool offersAutoDelete = false;
     qint64 autoDeleteOwn = 0;
+    /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list, offered
+     * to the founder and the moderators (manager, by toxcore's role of us now), never in Khandaq
+     * Community; on while the state this device holds says hidden (listHidden).
+     */
+    bool manager = false;
+    bool listHidden = false;
 };
 
 /**
@@ -154,6 +161,12 @@ signals:
     void newMemberHistoryChosen(const QByteArray& groupChatId, bool visible);
     /** KHANDAQ (task 31): Auto-delete my messages was clicked: the choices open at globalPos. */
     void autoDeleteMenuRequested(const QPoint& globalPos);
+    /**
+     * KHANDAQ (task 46, GRP-31, rule 25): the founder or a moderator turned Hide the member list on
+     * (hidden) or off while the group is connected; the switch shows the change once setInfo brings
+     * it (GroupHiddenListService::change).
+     */
+    void hiddenListChosen(const QByteArray& groupChatId, bool hidden);
 
 private:
     QVBoxLayout* section(QWidget** box, QLabel** title);
@@ -168,6 +181,8 @@ private:
     void refreshNewMemberHistory();
     /** KHANDAQ (task 31): the row of our own timer, as info holds it. */
     void refreshAutoDelete();
+    /** KHANDAQ (task 46, GRP-31): Hide the member list, offered or hidden whole. */
+    void refreshHiddenList();
     void choose(Air::GroupVoice voice);
     void chooseNewMemberHistory(bool visible);
     void savePassword();
@@ -215,6 +230,16 @@ private:
     AirRadioRow* historyVisibleRow = nullptr;
     AirRadioRow* historyHiddenRow = nullptr;
     QLabel* historyNote = nullptr;
+
+    /**
+     * KHANDAQ (task 46, GRP-31): Hide the member list, its note, and why it waits while the group
+     * is not connected, to a moderator: the founder's note under the settings says it.
+     */
+    QWidget* hiddenListBox = nullptr;
+    QLabel* hiddenListLabel = nullptr;
+    AirSwitch* hiddenListSwitch = nullptr;
+    QLabel* hiddenListNote = nullptr;
+    QLabel* hiddenListOffline = nullptr;
 
     /** KHANDAQ (task 31): Auto-delete my messages, after History for new members. */
     QWidget* autoDeleteBox = nullptr;

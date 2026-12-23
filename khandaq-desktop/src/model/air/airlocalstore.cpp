@@ -193,6 +193,12 @@ const QString attemptOverField = QStringLiteral("attemptOver");
 const QString servedField = QStringLiteral("served");
 const QString previewsField = QStringLiteral("previews");
 const QString servesField = QStringLiteral("serves");
+// KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 27): the state of each group's member
+// list, by the hash of the group. Optional: a store without it reads as before, and an older
+// desktop skips it.
+const QString hiddenListsField = QStringLiteral("hiddenLists");
+const QString setAtField = QStringLiteral("setAt");
+const QString hiddenField = QStringLiteral("hidden");
 constexpr qint64 newMemberHourMs = 3600000;
 constexpr qint64 newMemberDayMs = 24 * newMemberHourMs;
 /** The bytes of a chat id, and of the id of a group file (msgId), which a preview keeps. */
@@ -588,6 +594,7 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
     pins.clear();
     newMemberGroups.clear();
     newMemberServes.clear();
+    hiddenLists.clear();
     resumePlaces.clear();
     communityJoined = false;
     communityGone = false;
@@ -962,6 +969,21 @@ void LocalStore::load(const QByteArray& data, const QDateTime& now)
         }
     }
     pruneNewMemberServes(now.toMSecsSinceEpoch());
+    // KHANDAQ (task 46, GRP-31): a state of whole seconds from 1 on, under the hash of a group;
+    // anything else stays out, and the list shows whole until a founder or a moderator tells it.
+    const QJsonObject keptHiddenLists = root.value(hiddenListsField).toObject();
+    for (auto it = keptHiddenLists.constBegin(); it != keptHiddenLists.constEnd(); ++it) {
+        const QJsonObject fields = it.value().toObject();
+        const double setAt = fields.value(setAtField).toDouble();
+        if (!isKeyHash(it.key()) || !(setAt >= 1) || setAt > 9007199254740992.0
+            || setAt != static_cast<double>(static_cast<quint64>(setAt))) {
+            continue;
+        }
+        GroupHiddenList::State kept;
+        kept.setAt = static_cast<quint64>(setAt);
+        kept.hidden = fields.value(hiddenField).toBool();
+        hiddenLists.insert(it.key(), kept);
+    }
     const QJsonObject keptPlaces = root.value(resumeField).toObject();
     for (auto it = keptPlaces.constBegin(); it != keptPlaces.constEnd(); ++it) {
         if (!isKeyHash(it.key())) {
@@ -1400,6 +1422,16 @@ QByteArray LocalStore::save() const
             newMemberHistory.insert(servesField, times);
         }
         root.insert(newMemberHistoryField, newMemberHistory);
+    }
+    if (!hiddenLists.isEmpty()) {
+        QJsonObject states;
+        for (auto it = hiddenLists.constBegin(); it != hiddenLists.constEnd(); ++it) {
+            QJsonObject fields;
+            fields.insert(setAtField, static_cast<double>(it->setAt));
+            fields.insert(hiddenField, it->hidden);
+            states.insert(it.key(), fields);
+        }
+        root.insert(hiddenListsField, states);
     }
     if (!resumePlaces.isEmpty()) {
         QJsonObject places;
@@ -3531,6 +3563,31 @@ bool LocalStore::forgetNewMemberHistory(const QByteArray& chatId)
 {
     const QString key = newMemberGroupKey(chatId);
     return !key.isEmpty() && newMemberGroups.remove(key) > 0;
+}
+
+GroupHiddenList::State LocalStore::groupHiddenListHeld(const QByteArray& chatId) const
+{
+    if (Community::isCommunity(chatId)) {
+        return GroupHiddenList::State();
+    }
+    return hiddenLists.value(newMemberGroupKey(chatId));
+}
+
+bool LocalStore::holdGroupHiddenList(const QByteArray& chatId, const GroupHiddenList::State& state)
+{
+    const QString key = newMemberGroupKey(chatId);
+    if (key.isEmpty() || Community::isCommunity(chatId) || state.isEmpty()
+        || hiddenLists.value(key) == state) {
+        return false;
+    }
+    hiddenLists.insert(key, state);
+    return true;
+}
+
+bool LocalStore::forgetGroupHiddenList(const QByteArray& chatId)
+{
+    const QString key = newMemberGroupKey(chatId);
+    return !key.isEmpty() && hiddenLists.remove(key) > 0;
 }
 
 bool LocalStore::isCirclePlayed(const QByteArray& fileId) const

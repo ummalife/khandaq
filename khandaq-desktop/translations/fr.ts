@@ -2292,6 +2292,11 @@
         <translation>Cette clé n’est la sienne que dans ce groupe : elle ne l’ajoute pas comme contact. Utilisez « Ajouter aux contacts ».</translation>
     </message>
     <message>
+        <source>This key is theirs only in this group: it does not add them as a contact.</source>
+        <comment>a member&apos;s page and private messages, under the member&apos;s key in the group, while the member list is hidden from you and Add to contacts is not offered</comment>
+        <translation>Cette clé n’est la sienne que dans ce groupe : elle ne l’ajoute pas comme contact.</translation>
+    </message>
+    <message>
         <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
         <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
         <translation>Ce membre était lié à l’un de vos contacts. Le lien reviendra quand ce contact le confirmera dans une version à jour de Khandaq.</translation>
@@ -6476,6 +6481,31 @@ L’ouvrir peut lancer un programme sur votre ordinateur. Les liens des messages
         <source>New members get no earlier messages.</source>
         <comment>History for new members, under Hidden, in a group by invitation only</comment>
         <translation>Les nouveaux membres ne reçoivent aucun message antérieur.</translation>
+    </message>
+    <message>
+        <source>Hide the member list</source>
+        <comment>group dossier, the switch of the founder and the moderators: ordinary members see only the founder and the moderators in the list</comment>
+        <translation>Masquer la liste des membres</translation>
+    </message>
+    <message>
+        <source>Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.</source>
+        <comment>group dossier: under the switch Hide the member list</comment>
+        <translation>Les membres ne verront dans la liste que le fondateur et les modérateurs. Les membres qui utilisent une ancienne version ou une autre application verront toujours tout le monde. Les nouveaux membres peuvent voir la liste tant qu’aucun fondateur ni modérateur n’est en ligne.</translation>
+    </message>
+    <message>
+        <source>The other members are hidden</source>
+        <comment>group dossier: under the list of members, while the founder or a moderator hid it and some members are left out</comment>
+        <translation>Les autres membres sont masqués</translation>
+    </message>
+    <message>
+        <source>%1 hid the member list</source>
+        <comment>service line of a group: the founder or a moderator %1 hid the member list from ordinary members</comment>
+        <translation>%1 a masqué la liste des membres</translation>
+    </message>
+    <message>
+        <source>%1 made the member list visible</source>
+        <comment>service line of a group: the founder or a moderator %1 showed the member list to everyone again</comment>
+        <translation>%1 a rendu visible la liste des membres</translation>
     </message>
     <message>
         <source>Preview only: the picture was sent before you joined.</source>

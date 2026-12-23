@@ -2733,6 +2733,35 @@ History::AuthorPlace History::lastPlaceOf(const ToxPk& author)
     return place;
 }
 
+QSet<QString> History::authorsOf(const ChatId& chatId)
+{
+    QSet<QString> authors;
+    if (historyAccessBlocked()) {
+        return authors;
+    }
+
+    const QStringList kinds{QStringLiteral("text_messages"), QStringLiteral("file_transfers")};
+    for (const QString& kind : kinds) {
+        QVector<QByteArray> boundParams;
+        QString queryString =
+            QStringLiteral("SELECT DISTINCT authors.public_key FROM %1 "
+                           "JOIN history ON history.id = %1.id "
+                           "JOIN aliases ON aliases.id = %1.sender_alias "
+                           "JOIN authors ON authors.id = aliases.owner "
+                           "WHERE history.chat_id = ")
+                .arg(kind);
+        addChatIdSubQuery(queryString, boundParams, chatId);
+        queryString += QStringLiteral(";");
+        db->execNow({queryString, boundParams, [&](const QVector<QVariant>& row) {
+                         const QByteArray key = row[0].toByteArray();
+                         if (key.size() == ToxPk::size) {
+                             authors.insert(ToxPk(key).toString());
+                         }
+                     }});
+    }
+    return authors;
+}
+
 void History::nameUnnamedEntries(const ChatId& chatId, const ToxPk& author, const QString& name)
 {
     // KHANDAQ (names, 30.11.2026): a label for none names nobody (Air::authorUnnamed).

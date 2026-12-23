@@ -304,6 +304,16 @@ public:
     void unmarkNewMemberHistoryPreview(const QByteArray& chatId, const QByteArray& fileId);
 
     /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 27): a group's member list hidden
+     * from its ordinary members. GroupHiddenListService keeps its part of the store itself, and
+     * groupHiddenListChanged writes it a moment later; the screens read the state held for a group
+     * (Air::LocalStore::groupHiddenListHeld).
+     */
+    Air::LocalStore& groupHiddenListStore();
+    void groupHiddenListChanged();
+    Air::GroupHiddenList::State groupHiddenListHeld(const QByteArray& chatId) const;
+
+    /**
      * KHANDAQ (task 26): a circle of theirs played with sound to its end on this device
      * (Air::LocalStore::isCirclePlayed); its unread dot goes.
      */

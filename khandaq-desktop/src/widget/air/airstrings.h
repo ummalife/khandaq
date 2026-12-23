@@ -541,6 +541,13 @@ enum class Text
     GroupNewMemberHistoryVisibleNote,
     GroupNewMemberHistoryPublicNote,
     GroupNewMemberHistoryPrivateNote,
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rules 18, 25 and 26): a member list hidden
+    // from the ordinary members: the switch and its note, the line under the rows, the lines of the log.
+    GroupHiddenListSwitch,
+    GroupHiddenListNote,
+    GroupHiddenListOthers,
+    GroupHiddenListHid,
+    GroupHiddenListShowed,
     HistoryPreviewOnly,
     GroupBadPassword,
     GroupIsFull,
@@ -567,6 +574,8 @@ enum class Text
     GroupContactWords,
     GroupMemberKeyTitle,
     GroupMemberKeyNote,
+    /** KHANDAQ (task 46, GRP-31, rule 22): the same without "Use Add to contacts.", not offered then. */
+    GroupMemberKeyNoteAlone,
     GroupMemberKeptLink,
     CmdMemberTitle,
     CmdMemberNote,
@@ -1779,6 +1788,12 @@ QString autoDeleteRemaining(qint64 expiresMs, qint64 nowMs);
  * with %1 and %2 where the person's name and the period go; empty for a key it does not know.
  */
 QString autoDeleteLinePattern(const QString& lineKey);
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): the words of the service line of a
+ * member list hidden or shown, by its key (Air::GroupHiddenList::lineKey), with %1 where the name
+ * goes; empty for a key it does not know.
+ */
+QString memberListLinePattern(const QString& lineKey);
 /** The length of a voice note, a video or a call ("1:05") in the digits of the app's language. */
 QString durationText(qint64 seconds);
 

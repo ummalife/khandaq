@@ -2276,6 +2276,11 @@
         <translation>Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀. Ẹ lo “Fi kún olùbásọ̀rọ̀”.</translation>
     </message>
     <message>
+        <source>This key is theirs only in this group: it does not add them as a contact.</source>
+        <comment>a member&apos;s page and private messages, under the member&apos;s key in the group, while the member list is hidden from you and Add to contacts is not offered</comment>
+        <translation>Kọ́kọ́rọ́ yìí jẹ́ tiwọn nínú ẹgbẹ́ yìí nìkan: kò fi wọ́n kún olùbásọ̀rọ̀.</translation>
+    </message>
+    <message>
         <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
         <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
         <translation>Ọmọ ẹgbẹ́ yìí ti so mọ́ ọ̀kan nínú àwọn olùbásọ̀rọ̀ yín. Ìsopọ̀ náà yóò padà nígbà tí olùbásọ̀rọ̀ yẹn bá fìdí rẹ̀ múlẹ̀ nínú Khandaq tí a ṣe ìmúdójúìwọ̀n rẹ̀.</translation>
@@ -6444,6 +6449,31 @@ Opening it can run a program on your computer. Links in messages come from other
         <source>New members get no earlier messages.</source>
         <comment>History for new members, under Hidden, in a group by invitation only</comment>
         <translation>Àwọn ọmọ ẹgbẹ́ tuntun kò ní gba ìfiránṣẹ́ ti tẹ́lẹ̀.</translation>
+    </message>
+    <message>
+        <source>Hide the member list</source>
+        <comment>group dossier, the switch of the founder and the moderators: ordinary members see only the founder and the moderators in the list</comment>
+        <translation>Fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́</translation>
+    </message>
+    <message>
+        <source>Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.</source>
+        <comment>group dossier: under the switch Hide the member list</comment>
+        <translation>Olùdásílẹ̀ àti àwọn olùṣàkóso nìkan ni àwọn ọmọ ẹgbẹ́ yóò rí nínú àkójọ náà. Àwọn ọmọ ẹgbẹ́ tó ní ẹ̀yà àtijọ́ tàbí áàpù mìíràn yóò ṣì máa rí gbogbo ènìyàn. Àwọn ọmọ ẹgbẹ́ tuntun lè rí àkójọ náà nígbà tí kò sí olùdásílẹ̀ tàbí olùṣàkóso kankan lórí ayélujára.</translation>
+    </message>
+    <message>
+        <source>The other members are hidden</source>
+        <comment>group dossier: under the list of members, while the founder or a moderator hid it and some members are left out</comment>
+        <translation>A ti fi àwọn ọmọ ẹgbẹ́ yòókù pamọ́</translation>
+    </message>
+    <message>
+        <source>%1 hid the member list</source>
+        <comment>service line of a group: the founder or a moderator %1 hid the member list from ordinary members</comment>
+        <translation>%1 fi àkójọ àwọn ọmọ ẹgbẹ́ pamọ́</translation>
+    </message>
+    <message>
+        <source>%1 made the member list visible</source>
+        <comment>service line of a group: the founder or a moderator %1 showed the member list to everyone again</comment>
+        <translation>%1 jẹ́ kí àkójọ àwọn ọmọ ẹgbẹ́ hàn</translation>
     </message>
     <message>
         <source>Preview only: the picture was sent before you joined.</source>

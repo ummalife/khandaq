@@ -229,6 +229,7 @@ ChatMessage::SystemMessageType getChatMessageType(const SystemMessage& systemMes
     case SystemMessageType::selfJoinedGroup:
     case SystemMessageType::selfLeftGroup:
     case SystemMessageType::autoDeleteChanged:
+    case SystemMessageType::memberListChanged:
         return ChatMessage::INFO;
     }
 

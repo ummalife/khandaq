@@ -103,6 +103,7 @@
 #include "src/model/autolock.h"
 #include "src/model/chatbadgebook.h"
 #include "src/model/chathistory.h"
+#include "src/model/grouphiddenlistservice.h"
 #include "src/model/newmemberhistoryservice.h"
 #include "src/model/chatroom/friendchatroom.h"
 #include "src/model/chatroom/groupchatroom.h"
@@ -1681,6 +1682,36 @@ void Widget::onCoreChanged(Core& core_)
                 });
         connect(core, &Core::historySessionRowTaken, newMemberHistory,
                 &NewMemberHistoryService::onSessionRowTaken);
+    }
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md): the member list a founder or a
+    // moderator hides from the ordinary members: the state of each group, taken from its founder
+    // and moderators and sent to whoever joins; its conversation shows what it says.
+    if (!groupHiddenList && airLocal) {
+        groupHiddenList = new GroupHiddenListService(
+            *core, airLocal->groupHiddenListStore(), [this] { airLocal->groupHiddenListChanged(); },
+            this);
+        connect(groupHiddenList, &GroupHiddenListService::changed, this,
+                [this](const QByteArray& chatId) {
+                    const QSharedPointer<GroupChatForm> form = groupChatForms.value(GroupId(chatId));
+                    if (form) {
+                        form->hiddenListChanged();
+                    }
+                });
+        // Rule 26: the line of a change, in the log of the group it changed.
+        connect(groupHiddenList, &GroupHiddenListService::lineTaken, this,
+                [this](const QByteArray& chatId, const ToxPk& member, bool hidden) {
+                    const QSharedPointer<GroupChatForm> form = groupChatForms.value(GroupId(chatId));
+                    if (form) {
+                        form->addMemberListLine(member, hidden);
+                    }
+                });
+    }
+    if (groupHiddenList) {
+        connect(core, &Core::groupHiddenListPacket, groupHiddenList,
+                &GroupHiddenListService::onPacket);
+        // Rule 14: the founder and the moderators tell a member who joins.
+        connect(core, &Core::groupPeerCameOnline, groupHiddenList,
+                &GroupHiddenListService::onPeerCameOnline);
     }
     connect(core, &Core::groupDeliveryReceiptReceived, this,
             &Widget::onGroupDeliveryReceiptReceived);
@@ -5759,6 +5790,11 @@ bool Widget::offerGroupContact(const GroupId& groupId, const ToxPk& member, QWid
         openAirEntry(AirSource::friendEntryId(ToxPk(known.contactKey)));
         return true;
     }
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 22): nobody the group's list hides
+    // from us is asked through it, wherever the question came from.
+    if (groupHidesMember(*group, member)) {
+        return false;
+    }
     Air::LocalStore::ContactOffer offer;
     offer.groupKey = groupId.toString();
     offer.memberKey = memberKey;
@@ -6055,8 +6091,9 @@ AirMemberMatch Widget::groupMemberWithKey(const QString& key) const
     for (Group* const group : groupList->getAllGroups()) {
         const QMap<ToxPk, QString>& peers = group->getPeerList();
         const auto peer = peers.constFind(memberPk);
-        // The key the group knows us by is nobody to ask.
-        if (peer == peers.constEnd() || isGroupSelfKey(*group, memberPk)) {
+        // The key the group knows us by is nobody to ask; nor is a member its list hides from us.
+        if (peer == peers.constEnd() || isGroupSelfKey(*group, memberPk)
+            || groupHidesMember(*group, memberPk)) {
             continue;
         }
         match.groupKey = group->getPersistentId().toString();
@@ -6129,8 +6166,8 @@ AirMemberMatch Widget::keptGroupMember(const ToxPk& memberPk) const
     for (const Kept& place : kept) {
         const Group* const group =
             groupList->findGroup(GroupId(QByteArray::fromHex(place.groupKey.toLatin1())));
-        // The key the group knows us by is nobody to ask.
-        if (!group || isGroupSelfKey(*group, memberPk)) {
+        // The key the group knows us by is nobody to ask; nor is a member its list hides from us.
+        if (!group || isGroupSelfKey(*group, memberPk) || groupHidesMember(*group, memberPk)) {
             continue;
         }
         // The name kept with their newest message, else the one kept with them here.
@@ -6149,6 +6186,12 @@ AirMemberMatch Widget::keptGroupMember(const ToxPk& memberPk) const
         return match;
     }
     return AirMemberMatch();
+}
+
+bool Widget::groupHidesMember(const Group& group, const ToxPk& member) const
+{
+    const QSharedPointer<GroupChatForm> form = groupChatForms.value(group.getPersistentId());
+    return form && form->hidesMember(member.toString());
 }
 
 bool Widget::isGroupSelfKey(const Group& group, const ToxPk& key) const
@@ -7333,6 +7376,11 @@ void Widget::discardGroup(Group* g, bool fake, bool historyRemoved)
         if (newMemberHistory) {
             newMemberHistory->onLeft(groupId.getByteArray());
         }
+        // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 28): and the state of its list,
+        // which Leave and keep the history keeps.
+        if (groupHiddenList) {
+            groupHiddenList->onDeleted(groupId.getByteArray());
+        }
         unpinGoneChat(AirSource::groupEntryId(groupId));
         // KHANDAQ (task 16, stage 3, part 2): a group left or deleted takes its wallpaper along; a
         // contact's goes with its settings (Settings::removeFriendSettings).
@@ -7604,6 +7652,28 @@ Group* Widget::createGroup(uint32_t groupnumber, const GroupId& groupId, const Q
     if (newMemberHistory) {
         connect(form, &GroupChatForm::newMemberHistoryChosen, newMemberHistory,
                 &NewMemberHistoryService::onSettingChosen);
+    }
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list. The
+    // switch shows the change once the service holds it; a change refused says why, over the
+    // conversation while it shows, as the group's other settings refused do.
+    if (groupHiddenList) {
+        const QPointer<GroupChatForm> hidingForm(form);
+        connect(form, &GroupChatForm::hiddenListChosen, this,
+                [this, hidingForm](const QByteArray& chatId, bool hidden) {
+                    using Change = GroupHiddenListService::Change;
+                    using AirStrings::Text;
+                    const Change done = groupHiddenList->change(chatId, hidden);
+                    if (done == Change::Done || done == Change::Same || !hidingForm) {
+                        return;
+                    }
+                    hidingForm->hiddenListChanged();
+                    QWidget* const anchor =
+                        hidingForm->isVisible() ? static_cast<QWidget*>(hidingForm.data()) : this;
+                    AirDialog::notice(anchor, AirStrings::text(Text::ErrorGroupSettingTitle),
+                                      AirStrings::text(done == Change::NotConnected
+                                                           ? Text::GroupSettingsOffline
+                                                           : Text::GroupChangeFailed));
+                });
     }
     // KHANDAQ (inbox #13, 27.11): the list's menu offers Rename as the dossier does.
     const QPointer<GroupChatForm> renamesForm(form);

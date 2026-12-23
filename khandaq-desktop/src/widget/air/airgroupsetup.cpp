@@ -19,6 +19,7 @@
 
 #include "airgroupsetup.h"
 
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airgroupsettings.h"
 #include "src/widget/air/airchatparts.h"
 #include "src/widget/air/airgroupviews.h"
@@ -235,6 +236,28 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
     body->addWidget(historyHiddenRow);
     body->addWidget(historyNote);
 
+    // KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 25): Hide the member list, to the
+    // founder and the moderators, with its note under it.
+    hiddenListBox = new QWidget(this);
+    auto* const hiddenListColumn = new QVBoxLayout(hiddenListBox);
+    hiddenListColumn->setContentsMargins(0, 0, 0, 0);
+    hiddenListColumn->setSpacing(Space::s6);
+    auto* const hiddenListRow = new QHBoxLayout();
+    hiddenListRow->setContentsMargins(0, 0, 0, 0);
+    hiddenListLabel = makeLabel(TextRole::Body, Color::Ink, hiddenListBox);
+    hiddenListSwitch = new AirSwitch(hiddenListBox);
+    hiddenListSwitch->setObjectName(QStringLiteral("groupHiddenList"));
+    hiddenListRow->addWidget(hiddenListLabel, 1);
+    hiddenListRow->addWidget(hiddenListSwitch);
+    hiddenListColumn->addLayout(hiddenListRow);
+    hiddenListNote = makeLabel(TextRole::Caption, Color::Ink2, hiddenListBox);
+    hiddenListNote->setObjectName(QStringLiteral("groupHiddenListNote"));
+    hiddenListColumn->addWidget(hiddenListNote);
+    hiddenListOffline = makeLabel(TextRole::Caption, Color::Ink2, hiddenListBox);
+    hiddenListOffline->setObjectName(QStringLiteral("groupHiddenListOffline"));
+    hiddenListColumn->addWidget(hiddenListOffline);
+    sections->addWidget(hiddenListBox);
+
     // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9, rule 1): Auto-delete my messages, after
     // History for new members: its button says our own timer here and opens the choices.
     body = section(&autoDeleteBox, &autoDeleteTitle);
@@ -261,6 +284,13 @@ AirGroupSetup::AirGroupSetup(QWidget* parent)
         // The switch shows what toxcore holds: it goes back until the group has taken the change.
         lockSwitch->setChecked(info.topicLocked);
         emit topicLockChangeRequested(locked);
+    });
+    connect(hiddenListSwitch, &AirSwitch::clicked, this, [this](bool hidden) {
+        // As the lock: it shows the state held until setInfo brings the change.
+        hiddenListSwitch->setChecked(info.listHidden);
+        if (info.manager && !info.community && info.connected && hidden != info.listHidden) {
+            emit hiddenListChosen(info.groupChatId, hidden);
+        }
     });
     connect(passwordField, &AirSecretField::changed, this, [this] {
         passwordTyped = true;
@@ -348,6 +378,7 @@ void AirGroupSetup::refresh()
     refreshPassword();
     refreshLimit();
     refreshNewMemberHistory();
+    refreshHiddenList();
     refreshAutoDelete();
 
     const bool waits = info.founder && !info.connected;
@@ -457,6 +488,17 @@ void AirGroupSetup::refreshNewMemberHistory()
         Setting::noteText(Setting::noteOf(visible, info.privacy == Air::GroupPrivacy::Open)));
 }
 
+void AirGroupSetup::refreshHiddenList()
+{
+    const bool offered = Air::GroupHiddenList::switchOffered(info.community, info.manager)
+                         && !info.groupChatId.isEmpty();
+    hiddenListBox->setVisible(offered);
+    hiddenListSwitch->setChecked(offered && info.listHidden);
+    hiddenListSwitch->setEnabled(info.connected);
+    // The founder's note under the settings says why they wait; a moderator's says whose they are.
+    hiddenListOffline->setVisible(offered && !info.connected && !info.founder);
+}
+
 void AirGroupSetup::chooseNewMemberHistory(bool visible)
 {
     const int value =
@@ -528,6 +570,11 @@ void AirGroupSetup::retranslate()
     // A screen reader hears whose choice a row is, as its title says it.
     historyVisibleRow->setAccessibleDescription(historyTitle->text());
     historyHiddenRow->setAccessibleDescription(historyTitle->text());
+    hiddenListLabel->setText(AirStrings::text(Text::GroupHiddenListSwitch));
+    hiddenListSwitch->setAccessibleName(hiddenListLabel->text());
+    hiddenListNote->setText(AirStrings::text(Text::GroupHiddenListNote));
+    hiddenListSwitch->setAccessibleDescription(hiddenListNote->text());
+    hiddenListOffline->setText(AirStrings::text(Text::GroupSettingsOffline));
     const Qt::Alignment start =
         QStyle::visualAlignment(layoutDirection(), Qt::AlignLeft | Qt::AlignVCenter);
     for (QLabel* const label : findChildren<QLabel*>()) {
@@ -559,6 +606,9 @@ void AirGroupSetup::restyle()
         {limitNote, TextRole::Caption, Color::Ink2},
         {historyTitle, TextRole::Label, Color::Ink3},
         {historyNote, TextRole::Caption, Color::Ink2},
+        {hiddenListLabel, TextRole::Body, Color::Ink},
+        {hiddenListNote, TextRole::Caption, Color::Ink2},
+        {hiddenListOffline, TextRole::Caption, Color::Ink2},
         {autoDeleteTitle, TextRole::Label, Color::Ink3},
         {footNote, TextRole::Caption, Color::Ink2},
     };

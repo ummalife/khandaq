@@ -21,6 +21,7 @@
 
 #include "src/model/air/airchatpins.h"
 #include "src/model/air/airgroup.h"
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airresume.h"
 
@@ -886,6 +887,29 @@ public:
     bool forgetNewMemberHistory(const QByteArray& chatId);
 
     /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 27): a group's member list hidden
+     * from its ordinary members, kept as History for new members is: per group, by its chat id (32
+     * bytes) and filed under its hash, the state this device holds (when it was set, in seconds
+     * since 1970, and whether it says hidden), nothing else. Khandaq Community holds none (rule 3),
+     * nor does a chat id not of 32 bytes. Not in a backup (rule 29): a backup reads its own parts
+     * of the store (ProfileBackupExport), and this is none of them.
+     *
+     * The state held; empty (setAt 0) for none.
+     */
+    GroupHiddenList::State groupHiddenListHeld(const QByteArray& chatId) const;
+    /**
+     * Keeps state as the one held (the caller took it by the rules, GroupHiddenList::take). False,
+     * and nothing kept, for Khandaq Community, a chat id not of 32 bytes, an empty state or the one
+     * held already.
+     */
+    bool holdGroupHiddenList(const QByteArray& chatId, const GroupHiddenList::State& state);
+    /**
+     * Rule 28: the group was deleted, or left with its history deleted: its state goes. Leave and
+     * keep the history keeps it (rule 4). False for none kept.
+     */
+    bool forgetGroupHiddenList(const QByteArray& chatId);
+
+    /**
      * KHANDAQ (wave 1, 30.11.2026): the messages pinned in the chat of the list row chatId
      * ("f:<key>", "c:<group id>", "saved"), filed under a hash of chatId. KHANDAQ (inbox #110,
      * 04.12.2026): several, in the order they were made (Air::ChatPins), at most
@@ -1076,6 +1100,11 @@ private:
     };
     /** By the hash of the group (hashedKey). */
     QHash<QString, NewMemberGroup> newMemberGroups;
+    /**
+     * KHANDAQ (task 46, GRP-31): the state of each group's member list, by the hash of the group
+     * (hashedKey); none empty.
+     */
+    QHash<QString, GroupHiddenList::State> hiddenLists;
     /** When the serves of the device began, oldest first. */
     QVector<qint64> newMemberServes;
     QHash<QString, Resume::Place> resumePlaces;

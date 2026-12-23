@@ -2526,6 +2526,11 @@ bool ChatHistory::waitsUnsent(ChatLogIdx idx) const
     return waitingDispatchId(idx, &id) && dispatcher.isWaiting(id);
 }
 
+QSet<QString> ChatHistory::authorKeys() const
+{
+    return canUseHistory() ? history->authorsOf(chat.getPersistentId()) : QSet<QString>();
+}
+
 bool ChatHistory::changeQueued(ChatLogIdx idx, const QString& raw)
 {
     DispatchedMessageId id{0};

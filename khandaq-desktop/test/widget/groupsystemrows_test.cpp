@@ -183,6 +183,7 @@ private slots:
     void aMemberWhoLeavesWhileTheConversationIsHiddenIsGone();
     void anItemOfAMemberWhoIsGoneSaysSoAndDoesNothing();
     void aGroupWeLeftSaysSoInPlaceOfTheFieldAndTakesNothing();
+    void aChangeOfTheMemberListIsALineWithTheOtherServiceLines();
 
 private:
     /** The line of the row whose words are words, once the transcript shows it. */
@@ -1017,6 +1018,70 @@ void TestGroupSystemRows::aMemberWhoLeavesWhileTheConversationIsHiddenIsGone()
     QTest::qWait(100);
     QVERIFY(!form->isInGroup(ToxPk(QByteArray::fromHex(contact.toLatin1()))));
     form->setAir(nullptr, nullptr);
+}
+
+/**
+ * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 26): a change of the member list is a
+ * line of the conversation, shown or not with the other service lines of the group (SET-04): a
+ * member's name opens their menu by their key, and our own change stands under the key the group
+ * knows us by, which opens nothing.
+ */
+void TestGroupSystemRows::aChangeOfTheMemberListIsALineWithTheOtherServiceLines()
+{
+    struct SwitchBack
+    {
+        Settings& settings;
+        ~SwitchBack()
+        {
+            settings.setShowGroupJoinLeaveMessages(true);
+        }
+    } switchBack{*settings};
+    const QString hid = bilalName + QStringLiteral(" hid the member list");
+    const QString showed = bilalName + QStringLiteral(" made the member list visible");
+    const auto rowsSaying = [this](const QString& words) {
+        int rows = 0;
+        for (const ChatLine::Ptr& line : view->spokenLines()) {
+            const AirSystemLine* const row = systemLineOf(line);
+            if (row && row->getText() == words) {
+                ++rows;
+            }
+        }
+        return rows;
+    };
+    // The name the group knows them by.
+    group->updateUsername(bilal, bilalName);
+    QCOMPARE(group->resolveToxPk(bilal), bilalName);
+
+    settings->setShowGroupJoinLeaveMessages(false);
+    form->addMemberListLine(bilal, true);
+    // A row after it, once the switch is on again: when it shows, the transcript has caught up.
+    settings->setShowGroupJoinLeaveMessages(true);
+    form->addMemberListLine(bilal, false);
+    const ChatLine::Ptr shown = rowSaying(showed);
+    QVERIFY(shown);
+    QCOMPARE(rowsSaying(hid), 0);
+    AirSystemLine* const row = systemLineOf(shown);
+    QCOMPARE(row->names().size(), 1);
+    QCOMPARE(row->names().at(0).name, bilalName);
+    QCOMPARE(row->names().at(0).key, bilal.toString());
+    QVERIFY(row->opens(0));
+
+    // Ours: our name in the group, under the key it knows us by.
+    const QString selfKey = core->getGroupSelfPublicKey(groupNumber).toString();
+    form->addMemberListLine(ToxPk(), true);
+    ChatLine::Ptr ours;
+    QTRY_VERIFY([&] {
+        for (const ChatLine::Ptr& line : view->spokenLines()) {
+            const AirSystemLine* const one = systemLineOf(line);
+            if (one && one->getText().endsWith(QStringLiteral(" hid the member list"))
+                && one->names().size() == 1 && one->names().at(0).key == selfKey) {
+                ours = line;
+            }
+        }
+        return ours != nullptr;
+    }());
+    QVERIFY(!systemLineOf(ours)->names().at(0).name.trimmed().isEmpty());
+    QVERIFY(!systemLineOf(ours)->opens(0));
 }
 
 int main(int argc, char* argv[])

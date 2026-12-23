@@ -309,6 +309,8 @@ set(${PROJECT_NAME}_SOURCES
   src/core/icorefriendmessagesender.h
   src/core/icoregroupmessagesender.cpp
   src/core/icoregroupmessagesender.h
+  src/core/icoregrouphiddenlist.cpp
+  src/core/icoregrouphiddenlist.h
   src/core/icoregroupquery.cpp
   src/core/icoregroupquery.h
   src/core/icorenewmemberhistory.cpp
@@ -452,6 +454,9 @@ set(${PROJECT_NAME}_SOURCES
   # KHANDAQ (inbox #137, 04.12.2026): the rules of the history for new members.
   src/model/air/airnewmemberhistory.cpp
   src/model/air/airnewmemberhistory.h
+  # KHANDAQ (task 46, GRP-31): the rules of a member list hidden from ordinary members.
+  src/model/air/airgrouphiddenlist.cpp
+  src/model/air/airgrouphiddenlist.h
   src/model/air/airownsent.cpp
   src/model/air/airownsent.h
   src/model/air/airplaybackspeed.cpp
@@ -580,6 +585,8 @@ set(${PROJECT_NAME}_SOURCES
   src/model/notes.h
   src/model/newmemberhistoryservice.cpp
   src/model/newmemberhistoryservice.h
+  src/model/grouphiddenlistservice.cpp
+  src/model/grouphiddenlistservice.h
   src/model/notificationgenerator.cpp
   src/model/notificationgenerator.h
   src/model/owngroupledger.cpp

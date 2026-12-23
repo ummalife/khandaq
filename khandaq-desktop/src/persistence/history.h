@@ -749,6 +749,12 @@ public:
      */
     AuthorPlace lastPlaceOf(const ToxPk& author);
     /**
+     * KHANDAQ (task 46, GRP-31, docs/GROUP-HIDDEN-LIST.md rule 21): the keys, in upper hex, of
+     * everyone whose text or file the history keeps in the chat of chatId: in a group, whom its
+     * members see in its log already, and so may mention while its list is hidden from them.
+     */
+    QSet<QString> authorsOf(const ChatId& chatId);
+    /**
      * KHANDAQ (0.2.63): author's texts and files in the chat that were kept without a name
      * (Air::authorUnnamed) take name: those a member relayed from the history of a group before the
      * group knew their author. The others keep the name they were kept with.

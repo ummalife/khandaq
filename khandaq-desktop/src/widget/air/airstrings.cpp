@@ -22,6 +22,7 @@
 #include "src/model/names/namerules.h"
 #include "src/persistence/emojishown.h"
 #include "src/model/air/airautodelete.h"
+#include "src/model/air/airgrouphiddenlist.h"
 #include "src/model/air/airlargefiles.h"
 #include "src/model/air/airmedia.h"
 #include "src/model/air/airmessagemenu.h"
@@ -576,6 +577,12 @@ const Source sources[] = {
     {Text::GroupNewMemberHistoryVisibleNote, QT_TRANSLATE_NOOP3("Air", "New members get up to %1 messages of the last %2 days from a member who is online.", "History for new members, under Visible: %1 is 500 messages, %2 is 7 days; the words are written for those numbers")},
     {Text::GroupNewMemberHistoryPublicNote, QT_TRANSLATE_NOOP3("Air", "New members get only the messages of about the last 2 hours.", "History for new members, under Hidden, in a group anyone with its key joins")},
     {Text::GroupNewMemberHistoryPrivateNote, QT_TRANSLATE_NOOP3("Air", "New members get no earlier messages.", "History for new members, under Hidden, in a group by invitation only")},
+    // KHANDAQ (task 46, GRP-31): the words of docs/GROUP-HIDDEN-LIST.md, rules 18, 25 and 26.
+    {Text::GroupHiddenListSwitch, QT_TRANSLATE_NOOP3("Air", "Hide the member list", "group dossier, the switch of the founder and the moderators: ordinary members see only the founder and the moderators in the list")},
+    {Text::GroupHiddenListNote, QT_TRANSLATE_NOOP3("Air", "Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.", "group dossier: under the switch Hide the member list")},
+    {Text::GroupHiddenListOthers, QT_TRANSLATE_NOOP3("Air", "The other members are hidden", "group dossier: under the list of members, while the founder or a moderator hid it and some members are left out")},
+    {Text::GroupHiddenListHid, QT_TRANSLATE_NOOP3("Air", "%1 hid the member list", "service line of a group: the founder or a moderator %1 hid the member list from ordinary members")},
+    {Text::GroupHiddenListShowed, QT_TRANSLATE_NOOP3("Air", "%1 made the member list visible", "service line of a group: the founder or a moderator %1 showed the member list to everyone again")},
     {Text::HistoryPreviewOnly, QT_TRANSLATE_NOOP3("Air", "Preview only: the picture was sent before you joined.", "a picture of a group that a new member got small, as a preview: said by its entry to a screen reader and shown in its viewer")},
     {Text::GroupBadPassword, QT_TRANSLATE_NOOP3("Air", "Invalid group password.", "why the members of a group do not let us in")},
     {Text::GroupIsFull, QT_TRANSLATE_NOOP3("Air", "This group is full. The peer limit has been reached.", "why the members of a group do not let us in")},
@@ -601,6 +608,7 @@ const Source sources[] = {
     {Text::GroupContactWords, QT_TRANSLATE_NOOP3("Air", "I accepted your request from the group «%1»", "the words of the contact request that accepts the offer of a member: %1 is the group")},
     {Text::GroupMemberKeyTitle, QT_TRANSLATE_NOOP3("Air", "Key in this group", "a member's private messages: the title over the member's key in the group")},
     {Text::GroupMemberKeyNote, QT_TRANSLATE_NOOP3("Air", "This key is theirs only in this group: it does not add them as a contact. Use Add to contacts.", "a member's private messages: under the member's key in the group")},
+    {Text::GroupMemberKeyNoteAlone, QT_TRANSLATE_NOOP3("Air", "This key is theirs only in this group: it does not add them as a contact.", "a member's page and private messages, under the member's key in the group, while the member list is hidden from you and Add to contacts is not offered")},
     {Text::GroupMemberKeptLink, QT_TRANSLATE_NOOP3("Air", "This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.", "a member's own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact")},
     {Text::CmdMemberTitle, QT_TRANSLATE_NOOP3("Air", "«%1» in the group «%2»", "row over the list and New contact: the key typed is the key of a member in one of your groups; %1 is the member, %2 the group")},
     {Text::CmdMemberNote, QT_TRANSLATE_NOOP3("Air", "Send a contact request", "row over the list and New contact: sends the member the offer to become contacts")},
@@ -2074,6 +2082,19 @@ QString autoDeleteRemaining(qint64 expiresMs, qint64 nowMs)
 {
     return text(Text::AutoDeleteRemaining)
         .arg(autoDeleteName(Air::AutoDelete::remaining(expiresMs, nowMs)));
+}
+
+QString memberListLinePattern(const QString& lineKey)
+{
+    switch (Air::GroupHiddenList::lineNamed(lineKey)) {
+    case Air::GroupHiddenList::Line::Hid:
+        return text(Text::GroupHiddenListHid);
+    case Air::GroupHiddenList::Line::Showed:
+        return text(Text::GroupHiddenListShowed);
+    case Air::GroupHiddenList::Line::None:
+        break;
+    }
+    return QString();
 }
 
 QString autoDeleteLinePattern(const QString& lineKey)

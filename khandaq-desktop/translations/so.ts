@@ -2292,6 +2292,11 @@
         <translation>Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro. Isticmaal “Ku dar xiriirrada”.</translation>
     </message>
     <message>
+        <source>This key is theirs only in this group: it does not add them as a contact.</source>
+        <comment>a member&apos;s page and private messages, under the member&apos;s key in the group, while the member list is hidden from you and Add to contacts is not offered</comment>
+        <translation>Furahan kooxdan oo keliya ayuu ku leeyahay: xiriir ahaan kuma daro.</translation>
+    </message>
+    <message>
         <source>This member was linked to one of your contacts. The link comes back when that contact confirms it in an updated Khandaq.</source>
         <comment>a member&apos;s own page: a link of the member to one of your contacts, kept before the proof, waits for that contact (docs/DESIGN-group-member-proof.md section 8); names no contact</comment>
         <translation>Xubintan waxay ku xirnayd mid ka mid ah xiriirradaada. Xiriirku wuu soo laabanayaa marka xiriirkaasi ku xaqiijiyo Khandaq cusub.</translation>
@@ -6476,6 +6481,31 @@ Furiddiisu waxay kombiyuutarkaaga ka shaqaysiin kartaa barnaamij. Xiriiriyeyaash
         <source>New members get no earlier messages.</source>
         <comment>History for new members, under Hidden, in a group by invitation only</comment>
         <translation>Xubnaha cusub ma helaan fariimihii hore.</translation>
+    </message>
+    <message>
+        <source>Hide the member list</source>
+        <comment>group dossier, the switch of the founder and the moderators: ordinary members see only the founder and the moderators in the list</comment>
+        <translation>Qari liiska xubnaha</translation>
+    </message>
+    <message>
+        <source>Members will see only the founder and moderators in the list. Members with an older version or another app will still see everyone. New members may see the list while no founder or moderator is online.</source>
+        <comment>group dossier: under the switch Hide the member list</comment>
+        <translation>Xubnuhu liiska waxay ku arki doonaan aasaasaha iyo maamulayaasha oo keliya. Xubnaha haysta nooc hore ama app kale weli way arki doonaan qof kasta. Xubnaha cusub waxay arki karaan liiska inta aasaase ama maamule midna khadka ku jirin.</translation>
+    </message>
+    <message>
+        <source>The other members are hidden</source>
+        <comment>group dossier: under the list of members, while the founder or a moderator hid it and some members are left out</comment>
+        <translation>Xubnaha kale waa la qariyay</translation>
+    </message>
+    <message>
+        <source>%1 hid the member list</source>
+        <comment>service line of a group: the founder or a moderator %1 hid the member list from ordinary members</comment>
+        <translation>%1 ayaa qariyay liiska xubnaha</translation>
+    </message>
+    <message>
+        <source>%1 made the member list visible</source>
+        <comment>service line of a group: the founder or a moderator %1 showed the member list to everyone again</comment>
+        <translation>%1 ayaa muujiyay liiska xubnaha</translation>
     </message>
     <message>
         <source>Preview only: the picture was sent before you joined.</source>

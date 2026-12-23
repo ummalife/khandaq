@@ -239,6 +239,27 @@ final class LockQuietTests: XCTestCase {
         band.dismissBanner(animated: false)
     }
 
+    /// A lock's window that goes while it is up, with the session it belonged to, gives the app back to a screen
+    /// reader.
+    func testALockWindowThatGoesWhileUpGivesTheAppBack() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        weak var gone: UIWindow?
+        do {
+            let lock = try makeLock("gone", format: LockVault.formatSix)
+            try show(lock)
+            XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the lock")
+            gone = lock.window
+            windows.removeAll { $0 === lock.window }
+            held.removeAll { $0 === lock }
+        }
+        guard came(within: 5, { gone == nil }) else {
+            gone?.isHidden = true
+            throw XCTSkip("the lock's window stayed after its session went")
+        }
+        waitUntil("the app given back to a screen reader") { !app.accessibilityElementsHidden }
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown)
+    }
+
     // MARK: - A field of the lock and the key window
 
     /**

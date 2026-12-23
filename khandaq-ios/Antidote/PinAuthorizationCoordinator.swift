@@ -951,6 +951,14 @@ private final class LockWindow: UIWindow {
             }
         }
     }
+
+    /// A lock's window can go while it is up, with the session it belonged to (a restart of the network tears it down
+    /// without the lock leaving): what it covered is counted again once it is gone.
+    deinit {
+        DispatchQueue.main.async {
+            PinAuthorizationCoordinator.lockWindowShownOrHidden()
+        }
+    }
 }
 
 /**

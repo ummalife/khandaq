@@ -662,11 +662,12 @@ This section takes the second way.
      the same author, and with the same hash when the bytes are here) names it.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
      Rule 6 says from whom.
-     On iOS, until it has rule 6, a row of a file in chunks asks the group for its bytes by itself, as a tap does, only
-     while fewer than 4 rows of the history of its chat are coming; past them, in Khandaq Community and in a new
-     member's session, it waits for a tap. Its transfer is bound to the author's key: bytes that come whole from it name
-     a row that is nobody's, as the author's own BEGIN does, and bytes with another hash than the signed one drop the
-     signature (rule 3).
+     On iOS a row of a file in chunks asks for its bytes by itself, as a tap does, only while fewer than 4 rows of the
+     history of its chat are coming; past them, in Khandaq Community and in a new member's session, it waits for a tap.
+     A row that keeps its author's signature has the author as its one source (rule 6): iOS asks no holder yet, and
+     when nothing comes for a minute, the author away or silent, the file stops until a tap. Its transfer is bound to
+     the author's key: bytes that come whole from it name a row that is nobody's, as the author's own BEGIN does, and
+     bytes with another hash than the signed one drop the signature (rule 3).
    - **A `01 03` after its record** fills the record's row, and its bytes are checked against the signed hash. Bytes with
      another hash are dropped, and the row waits for them as rule 6 says.
    - **A preview `02 62` after its record**, in a new member's session, gives the record's row its picture as a preview

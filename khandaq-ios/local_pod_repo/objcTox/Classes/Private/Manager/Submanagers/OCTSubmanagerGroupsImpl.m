@@ -9295,6 +9295,17 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         }
         return sent;
     };
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the peer of the author that a row of the
+    // history keeping the author's signature asks alone for its file, 0 while the author is not in the group. On the tox
+    // queue, as the packets above.
+    self.fileTransfer.peerIdForPublicKeyBlock = ^uint32_t (uint32_t groupNumber, NSString *publicKeyHex) {
+        __strong typeof(weakSelf) self = weakSelf;
+        __block uint32_t peerId = 0;
+        [self performSyncOnToxQueue:^(OCTTox *tox) {
+            peerId = [tox groupPeerIdForPublicKeyHex:publicKeyHex groupNumber:groupNumber error:nil];
+        }];
+        return peerId;
+    };
     self.fileTransfer.incomingFileNamesInUseBlock = ^NSSet<NSString *> *(uint32_t groupNumber) {
         __strong typeof(weakSelf) self = weakSelf;
 
@@ -10855,6 +10866,11 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (peerId != UINT32_MAX) {
             [self nameGroupFileRow:existing byBeginFromKey:senderPublicKeyHex fileName:fileName fileSize:fileSize inChat:chat];
         }
+        // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row that keeps its author's signature
+        // asks the author alone for the chunks it misses, when the author's BEGIN opened its transfer too.
+        if (existing.messageFile.fileSig.length == kOCTNgcHistSigSignatureSize) {
+            [self.fileTransfer askSenderAloneForIncomingFileWithGroupNumber:groupNumber msgIdHex:msgIdHex];
+        }
         // KHANDAQ (15.12.2026, MED-18): a fetch (a tap, fetchGroupFileForMessage:) opens the assembly with no peer
         // number, UINT32_MAX, and the row keeps the one of its BEGIN: stored, UINT32_MAX reads -1, and a row of -1 is
         // one of ours (OCTMessageAbstract isOutgoing), so the file of the member stood as ours.
@@ -11082,11 +11098,14 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         f.pausedBy = OCTMessageFilePausedByNone;
         f.groupTransferProgress = 0.0f;
     }];
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a row of the history that keeps its author's
+    // signature asks the author alone for its bytes, never the whole group; any other row asks the group, as before.
     [self.fileTransfer fetchIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber
                                      senderPublicKeyHex:file.groupSenderPubkey
                                                fileName:file.fileName ?: @""
                                                fileSize:(uint64_t)file.fileSize
-                                               msgIdHex:file.groupMsgIdHashHex];
+                                               msgIdHex:file.groupMsgIdHashHex
+                                        fromSenderAlone:(file.fileSig.length == kOCTNgcHistSigSignatureSize)];
     return YES;
 }
 

@@ -147,7 +147,8 @@ final class FriendSelectControllerTests: XCTestCase {
         cell.show(contact("Musa", "03", .ownNode(.offline)), photo: nil, animated: false)
         XCTAssertFalse(cell.onlineDot.isShown)
         XCTAssertTrue(cell.reachLabel.isHidden)
-        XCTAssertEqual(cell.accessibilityValue, "")
+        // VoiceOver says nothing for nil and for "" alike, and UIKit may give back either: the row is silent.
+        XCTAssertEqual(cell.accessibilityValue ?? "", "")
     }
 
     /// A name of two lines leaves no room for the words that come with our own node: the row grows, and shrinks again.

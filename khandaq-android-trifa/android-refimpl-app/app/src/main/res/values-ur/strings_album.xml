@@ -23,6 +23,9 @@
     <string name="album_move_item">ترتیب بدلنے کے لیے گھسیٹیں</string>
     <string name="album_saved">محفوظ ہو گیا</string>
     <string name="album_chosen">منتخب: %2$d میں سے %1$d</string>
+    <string name="album_grid_place">%2$d میں سے %1$d</string>
+    <string name="album_select">منتخب کریں</string>
+    <string name="album_deselect">انتخاب ختم کریں</string>
     <string name="album_sending">بھیجا جا رہا ہے: %2$d میں سے %1$d، %3$d%%</string>
     <string name="album_received">موصول: %2$d میں سے %1$d</string>
     <string name="album_not_sent">نہیں بھیجے گئے: %1$d</string>

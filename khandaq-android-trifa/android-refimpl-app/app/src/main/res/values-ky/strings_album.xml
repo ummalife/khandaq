@@ -23,6 +23,9 @@
     <string name="album_move_item">Тартибин өзгөртүү үчүн сүйрөңүз</string>
     <string name="album_saved">Сакталды</string>
     <string name="album_chosen">Тандалды: %2$d ичинен %1$d</string>
+    <string name="album_grid_place">%2$d ичинен %1$d</string>
+    <string name="album_select">Тандоо</string>
+    <string name="album_deselect">Тандоону алып салуу</string>
     <string name="album_sending">Жөнөтүлүүдө: %2$d ичинен %1$d, %3$d%%</string>
     <string name="album_received">Алынды: %2$d ичинен %1$d</string>
     <string name="album_not_sent">Жөнөтүлгөн жок: %1$d</string>

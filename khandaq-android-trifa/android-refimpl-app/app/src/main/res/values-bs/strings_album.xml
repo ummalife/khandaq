@@ -25,6 +25,9 @@
     <string name="album_move_item">Prevucite da promijenite redoslijed</string>
     <string name="album_saved">Sačuvano</string>
     <string name="album_chosen">Izabrano: %1$d od %2$d</string>
+    <string name="album_grid_place">%1$d od %2$d</string>
+    <string name="album_select">Označi</string>
+    <string name="album_deselect">Poništi oznaku</string>
     <string name="album_sending">Slanje: %1$d od %2$d, %3$d%%</string>
     <string name="album_received">Primljeno: %1$d od %2$d</string>
     <string name="album_not_sent">Nije poslano: %1$d</string>

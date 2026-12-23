@@ -9,6 +9,8 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -24,10 +26,18 @@ import java.util.List;
 /**
  * KHANDAQ (Figma attachments 2031:13703): grid of recent device media in the attach bottom sheet.
  * Tap a thumbnail body = quick single send (onPick). Tap the corner circle (or any thumbnail once a
- * selection exists) = toggle multi-select; the sheet shows a "Отправить (N)" button to send them all.
+ * selection exists) = toggle multi-select; the sheet shows a "Send (N)" button to send them all.
+ * <p>
+ * KHANDAQ (accessibility A-08, 23.12.2026): TalkBack hears each cell by its kind and its place in the row ("Photo, 3 of
+ * 60"), whether it is chosen, and what a double tap does: Send while nothing is chosen, then Select or Deselect. The
+ * action Select starts a choice without sending; the corner circle is for a finger alone. A cell chosen or no longer
+ * chosen keeps its view, and so TalkBack's focus.
  */
 class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
 {
+    /** The bind that shows only what is chosen: the cells keep their views (accessibility A-08). */
+    private static final Object PAYLOAD_CHOICE = new Object();
+
     interface OnPick
     {
         void onPick(Uri uri);
@@ -156,10 +166,76 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         {
             h.videoBadge.setVisibility(View.GONE);
         }
+        final Context context = h.itemView.getContext();
+        h.itemView.setContentDescription(cellWords(
+                context.getString(isVideo ? R.string.media_label_video : R.string.media_label_photo),
+                context.getString(R.string.album_grid_place, position + 1, getItemCount()), SpokenJoin.of(context)));
+        showChoice(h, uri);
+    }
 
+    @Override
+    public void onBindViewHolder(@NonNull final VH h, final int position, @NonNull final List<Object> payloads)
+    {
+        if (payloads.contains(PAYLOAD_CHOICE) && (position < getItemCount()))
+        {
+            showChoice(h, items.get(position));
+            return;
+        }
+        super.onBindViewHolder(h, position, payloads);
+    }
+
+    /** What TalkBack hears of a cell: its kind, then its place in the row ("Photo, 3 of 60"; accessibility A-08). */
+    static String cellWords(final String kind, final String place, final SpokenJoin join)
+    {
+        return kind + join.parts + place;
+    }
+
+    /**
+     * The words of a double tap on a cell: Send while nothing is chosen, as a tap sends the cell at once, then Select
+     * for a cell not chosen and Deselect for one chosen (accessibility A-08).
+     */
+    static int clickWords(final boolean choosing, final boolean isSelected)
+    {
+        if (!choosing)
+        {
+            return R.string.air_compose_send;
+        }
+        return isSelected ? R.string.album_deselect : R.string.album_select;
+    }
+
+    /**
+     * Whether the cell is chosen, by its mark, its picture and its state, and what a double tap does on it: Send while
+     * nothing is chosen (a tap sends at once), then Select or Deselect, with the action Select while nothing is.
+     */
+    private void showChoice(final VH h, final Uri uri)
+    {
         final boolean isSelected = selected.contains(uri);
         h.select.setImageDrawable(isSelected ? selectCheckedIcon : selectUncheckedIcon);
         h.thumb.setAlpha(isSelected ? 0.6f : 1f);
+        h.itemView.setSelected(isSelected);
+        final Context context = h.itemView.getContext();
+        final boolean choosing = !selected.isEmpty();
+        ViewCompat.replaceAccessibilityAction(h.itemView, AccessibilityActionCompat.ACTION_CLICK,
+                                              context.getString(clickWords(choosing, isSelected)), null);
+        final Object was = h.itemView.getTag(R.id.media_grid_select);
+        if (was instanceof Integer)
+        {
+            ViewCompat.removeAccessibilityAction(h.itemView, (Integer) was);
+            h.itemView.setTag(R.id.media_grid_select, null);
+        }
+        if (!choosing)
+        {
+            h.itemView.setTag(R.id.media_grid_select, ViewCompat.addAccessibilityAction(
+                    h.itemView, context.getString(R.string.album_select), (view, arguments) -> {
+                        final int pos = h.getBindingAdapterPosition();
+                        if (pos == RecyclerView.NO_POSITION)
+                        {
+                            return false;
+                        }
+                        toggle(view.getContext(), items.get(pos));
+                        return true;
+                    }));
+        }
     }
 
     private void toggle(final Context context, final Uri uri)
@@ -182,7 +258,8 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
         {
             selected.add(uri);
         }
-        notifyDataSetChanged();
+        // Accessibility A-08: every cell shows the choice, and what a double tap does now, in the view it has.
+        notifyItemRangeChanged(0, getItemCount(), PAYLOAD_CHOICE);
         if (selectionCallback != null)
         {
             selectionCallback.onSelectionChanged(new ArrayList<>(selected));

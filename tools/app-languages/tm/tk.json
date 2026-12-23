@@ -37,6 +37,7 @@
  "generated": true,
  "keys": {
   "android:air_lock_title": "Programma gulpy",
+  "android:album_grid_place": "{1}, jemi {2}",
   "android:album_group": "Albom",
   "android:chat_filter_audio_only": "Ses faýllary",
   "android:link_card_title": "Salgy",
@@ -644,6 +645,7 @@
   "Deleted contact": "Pozulan kontakt",
   "Deleted message": "Pozulan habar",
   "Deletes in {1}": "Pozulmagyna galdy: {1}",
+  "Deselect": "Saýlawy aýyr",
   "Desktop": "Iş stoly",
   "Details": "Jikme-jiklikler",
   "Diagnostics copied": "Diagnostika göçürildi",

@@ -39,6 +39,7 @@
  "keys": {
   "android:MainActivity_available": "توردا",
   "android:air_lock_title": "ئەپ قۇلۇپى",
+  "android:album_grid_place": "{1}، جەمئىي {2}",
   "android:album_group": "ئالبوم قىلىش",
   "android:link_card_title": "ئۇلانما",
   "android:link_reset_action": "ئالماشتۇرۇش",
@@ -616,6 +617,7 @@
   "Deleted contact": "ئۆچۈرۈلگەن ئالاقىداش",
   "Deleted message": "ئۆچۈرۈلگەن ئۇچۇر",
   "Deletes in {1}": "ئۆچۈرۈلۈشكە قالدى: {1}",
+  "Deselect": "تاللاشنى بىكار قىلىش",
   "Desktop": "ئۈستەل يۈزى",
   "Details": "تەپسىلات",
   "Diagnostics copied": "دىئاگنوز ئۇچۇرى كۆچۈرۈلدى",

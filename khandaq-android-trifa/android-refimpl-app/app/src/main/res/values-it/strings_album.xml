@@ -25,6 +25,9 @@
     <string name="album_move_item">Trascina per cambiare l’ordine</string>
     <string name="album_saved">Salvati</string>
     <string name="album_chosen">Selezionati: %1$d di %2$d</string>
+    <string name="album_grid_place">%1$d di %2$d</string>
+    <string name="album_select">Seleziona</string>
+    <string name="album_deselect">Deseleziona</string>
     <string name="album_sending">Invio: %1$d di %2$d, %3$d%%</string>
     <string name="album_received">Ricevuti: %1$d di %2$d</string>
     <string name="album_not_sent">Non inviati: %1$d</string>

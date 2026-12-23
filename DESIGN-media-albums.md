@@ -111,6 +111,11 @@ its tag pairs, still goes without waiting.
   20 too).
 - **A counter** says how many are chosen, "Chosen: 7 of 20": on the attach sheet while it has a
   choice, and over the preview's strip. The system picker shows its own where the system has one.
+- **A screen reader on the attach sheet** (Android, accessibility A-08, 23.12.2026): each recent
+  photo or video says its kind and its place in the row, "Photo, 3 of 60", and whether it is chosen.
+  A double tap on it says what it does: Send while nothing is chosen, as a tap sends it at once, then
+  Select or Deselect once a choice has started; the action Select starts a choice without sending.
+  The corner circle is for a finger alone. A cell chosen or taken out keeps the screen reader's focus.
 - The preview shows them in the order they were picked: the pager, and the strip of thumbnails under
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
@@ -207,6 +212,15 @@ singular noun, so the 21st item says "صورة" where the 11th said "صور".
 | the progress of an album that comes | Received: %1 of %2 | Получено: %1 из %2 | تم الاستلام: %1 من %2 | 已接收：%1 / %2 |
 | items of the album that failed | Not sent: %1 | Не отправлено: %1 | لم يُرسل: %1 | 未发送：%1 |
 | Send again (menu, viewer) | Send again | Отправить снова | الإرسال مجددًا | 重新发送 |
+
+The words a screen reader hears on Android (accessibility, 23.12.2026), in the app's 37 languages
+through the translation memory (docs/APP-LANGUAGES.md section 6); iOS not looked at yet.
+
+| what | en | ru | ar | zh-Hans |
+|---|---|---|---|---|
+| a cell's place in the attach sheet's row, after its kind ("Photo, 3 of 60") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
+| the action on a cell while nothing is chosen; a double tap on one not chosen once a choice has started | Select | Выбрать | تحديد | 选择 |
+| a double tap on a chosen cell | Deselect | Снять выбор | إلغاء التحديد | 取消选择 |
 
 ## 2. The wire
 

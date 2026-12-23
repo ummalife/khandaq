@@ -23,6 +23,9 @@
     <string name="album_move_item">Ретін өзгерту үшін сүйреңіз</string>
     <string name="album_saved">Сақталды</string>
     <string name="album_chosen">Таңдалды: %1$d / %2$d</string>
+    <string name="album_grid_place">%1$d, барлығы %2$d</string>
+    <string name="album_select">Таңдау</string>
+    <string name="album_deselect">Таңдауды алып тастау</string>
     <string name="album_sending">Жіберілуде: %1$d / %2$d, %3$d%%</string>
     <string name="album_received">Алынды: %1$d / %2$d</string>
     <string name="album_not_sent">Жіберілмеді: %1$d</string>

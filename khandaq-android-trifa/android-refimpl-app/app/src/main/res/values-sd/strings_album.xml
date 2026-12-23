@@ -23,6 +23,9 @@
     <string name="album_move_item">ترتيب بدلائڻ لاءِ ڇڪيو</string>
     <string name="album_saved">محفوظ ٿي ويو</string>
     <string name="album_chosen">چونڊيل: %2$d مان %1$d</string>
+    <string name="album_grid_place">%2$d مان %1$d</string>
+    <string name="album_select">چونڊيو</string>
+    <string name="album_deselect">چونڊ هٽايو</string>
     <string name="album_sending">موڪلجي رهيو آهي: %2$d مان %1$d، %3$d%%</string>
     <string name="album_received">مليا: %2$d مان %1$d</string>
     <string name="album_not_sent">نه موڪليل: %1$d</string>

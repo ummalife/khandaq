@@ -23,6 +23,9 @@
     <string name="album_move_item">ترتیب بدلݨ لئی کھچو</string>
     <string name="album_saved">سانبھیا گیا</string>
     <string name="album_chosen">چݨے: %2$d وچوں %1$d</string>
+    <string name="album_grid_place">%2$d وچوں %1$d</string>
+    <string name="album_select">چݨو</string>
+    <string name="album_deselect">چوݨ ہٹاؤ</string>
     <string name="album_sending">جا رہیا اے: %2$d وچوں %1$d، %3$d%%</string>
     <string name="album_received">آ گئے: %2$d وچوں %1$d</string>
     <string name="album_not_sent">نہیں گئے: %1$d</string>

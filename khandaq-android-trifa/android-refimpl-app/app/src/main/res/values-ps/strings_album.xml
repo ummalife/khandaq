@@ -23,6 +23,9 @@
     <string name="album_move_item">د ترتیب بدلولو لپاره یې کش کړئ</string>
     <string name="album_saved">خوندي شو</string>
     <string name="album_chosen">ټاکل شوي: %1$d له %2$d څخه</string>
+    <string name="album_grid_place">%1$d له %2$d څخه</string>
+    <string name="album_select">ټاکل</string>
+    <string name="album_deselect">ټاکنه لرې کول</string>
     <string name="album_sending">لېږل کېږي: %1$d له %2$d څخه، %3$d%%</string>
     <string name="album_received">ترلاسه شوي: %1$d له %2$d څخه</string>
     <string name="album_not_sent">نه دي لېږل شوي: %1$d</string>

@@ -23,6 +23,9 @@
     <string name="album_move_item">क्रम बदलने के लिए खींचें</string>
     <string name="album_saved">सेव हो गया</string>
     <string name="album_chosen">चुने गए: %2$d में से %1$d</string>
+    <string name="album_grid_place">%2$d में से %1$d</string>
+    <string name="album_select">चुनें</string>
+    <string name="album_deselect">चयन हटाएं</string>
     <string name="album_sending">भेजा जा रहा है: %2$d में से %1$d, %3$d%%</string>
     <string name="album_received">मिल गए: %2$d में से %1$d</string>
     <string name="album_not_sent">नहीं भेजे गए: %1$d</string>

@@ -38,6 +38,7 @@
  "keys": {
   "android:air_file_accept": "受信",
   "android:air_lock_title": "アプリのロック",
+  "android:album_grid_place": "全{2}件中{1}件目",
   "android:album_group": "まとめる",
   "android:notification_incoming_call_accept": "応答",
   "android:notification_incoming_call_video": "ビデオ",
@@ -630,6 +631,7 @@
   "Deleted contact": "削除された連絡先",
   "Deleted message": "削除されたメッセージ",
   "Deletes in {1}": "{1}後に削除",
+  "Deselect": "選択を解除",
   "Desktop": "デスクトップ",
   "Details": "詳細",
   "Diagnostics copied": "診断情報をコピーしました",

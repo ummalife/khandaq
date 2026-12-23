@@ -21,6 +21,9 @@
     <string name="album_move_item">Seret untuk menukar susunan</string>
     <string name="album_saved">Disimpan</string>
     <string name="album_chosen">Dipilih: %1$d daripada %2$d</string>
+    <string name="album_grid_place">%1$d daripada %2$d</string>
+    <string name="album_select">Pilih</string>
+    <string name="album_deselect">Nyahpilih</string>
     <string name="album_sending">Menghantar: %1$d daripada %2$d, %3$d%%</string>
     <string name="album_received">Diterima: %1$d daripada %2$d</string>
     <string name="album_not_sent">Tidak dihantar: %1$d</string>

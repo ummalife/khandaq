@@ -21,6 +21,9 @@
     <string name="album_move_item">Барои иваз кардани тартиб кашед</string>
     <string name="album_saved">Захира шуд</string>
     <string name="album_chosen">Интихоб шуд: %1$d аз %2$d</string>
+    <string name="album_grid_place">%1$d аз %2$d</string>
+    <string name="album_select">Интихоб кардан</string>
+    <string name="album_deselect">Бекор кардани интихоб</string>
     <string name="album_sending">Фиристода мешавад: %1$d аз %2$d, %3$d%%</string>
     <string name="album_received">Гирифта шуд: %1$d аз %2$d</string>
     <string name="album_not_sent">Фиристода нашуд: %1$d</string>

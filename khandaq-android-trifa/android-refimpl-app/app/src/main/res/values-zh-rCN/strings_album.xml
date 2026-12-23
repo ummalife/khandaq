@@ -36,6 +36,15 @@
     <string name="album_saved">已保存</string>
     <!-- The attach sheet and the preview, over what is chosen: %1$d how many photos and videos are chosen, %2$d the most an album takes (task 14) -->
     <string name="album_chosen">已选：%1$d / %2$d</string>
+    <!-- The attach sheet's row of recent photos and videos, said by a screen reader after the kind of a cell
+         (accessibility A-08): %1$d its place in the row, %2$d how many the row has, as "Photo, 3 of 60" -->
+    <string name="album_grid_place">第 %1$d 个，共 %2$d 个</string>
+    <!-- The attach sheet's row of recent photos and videos, for a screen reader (accessibility A-08): what a double tap
+         or an action does to a photo or video not chosen: choose it, to send it with others -->
+    <string name="album_select">选择</string>
+    <!-- The attach sheet's row of recent photos and videos, for a screen reader (accessibility A-08): what a double tap
+         does to a chosen photo or video: take it out of what is chosen -->
+    <string name="album_deselect">取消选择</string>
     <!-- Over the bottom of an album of ours while it goes: %1$d the items that went whole, %2$d how many it has, %3$d the share of its bytes that went, in percent -->
     <string name="album_sending">正在发送：%1$d / %2$d，%3$d%%</string>
     <!-- Over the bottom of an album that comes: %1$d the items here whole, %2$d how many it has -->

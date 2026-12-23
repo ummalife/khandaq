@@ -27,6 +27,9 @@
     <string name="album_move_item">Перетягніть, щоб змінити порядок</string>
     <string name="album_saved">Збережено</string>
     <string name="album_chosen">Вибрано: %1$d з %2$d</string>
+    <string name="album_grid_place">%1$d з %2$d</string>
+    <string name="album_select">Вибрати</string>
+    <string name="album_deselect">Скасувати вибір</string>
     <string name="album_sending">Надсилання: %1$d з %2$d, %3$d%%</string>
     <string name="album_received">Отримано: %1$d з %2$d</string>
     <string name="album_not_sent">Не надіслано: %1$d</string>

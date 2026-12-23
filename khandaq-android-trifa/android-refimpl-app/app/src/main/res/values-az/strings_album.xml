@@ -23,6 +23,9 @@
     <string name="album_move_item">Sıranı dəyişmək üçün sürüşdürün</string>
     <string name="album_saved">Yadda saxlanıldı</string>
     <string name="album_chosen">Seçildi: %1$d / %2$d</string>
+    <string name="album_grid_place">%1$d, cəmi %2$d</string>
+    <string name="album_select">Seç</string>
+    <string name="album_deselect">Seçimi ləğv et</string>
     <string name="album_sending">Göndərilir: %1$d / %2$d, %3$d%%</string>
     <string name="album_received">Alındı: %1$d / %2$d</string>
     <string name="album_not_sent">Göndərilmədi: %1$d</string>

@@ -40,6 +40,7 @@
  "keys": {
   "android:MainActivity_available": "Müsait",
   "android:air_lock_title": "Uygulama kilidi",
+  "android:album_grid_place": "{1}, toplam {2}",
   "android:album_group": "Grupla",
   "android:notification_call_title": "Arama",
   "android:restore_verb": "Geri yükle",
@@ -629,6 +630,7 @@
   "Deleted contact": "Silinmiş kişi",
   "Deleted message": "Silinmiş mesaj",
   "Deletes in {1}": "{1} sonra silinecek",
+  "Deselect": "Seçimi kaldır",
   "Desktop": "Masaüstü",
   "Details": "Ayrıntılar",
   "Diagnostics copied": "Tanılama bilgileri kopyalandı",

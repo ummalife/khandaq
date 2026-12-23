@@ -527,8 +527,9 @@ public class MediaAlbumWiringTest
     public void every_language_has_every_string_of_the_album()
     {
         final TreeSet<String> english = names(read(RES + "values/strings_album.xml"));
-        // KHANDAQ (task 14): 19, with the counter and the three words of the progress; 20 with a file of ours gone.
-        assertEquals(20, english.size());
+        // KHANDAQ (task 14): 19, with the counter and the three words of the progress; 20 with a file of ours gone; 23
+        // with the place, Select and Deselect of a cell of the attach sheet's row, for TalkBack (accessibility A-08).
+        assertEquals(23, english.size());
         for (final String locale : LOCALES)
         {
             final String xml = read(RES + locale + "/strings_album.xml");

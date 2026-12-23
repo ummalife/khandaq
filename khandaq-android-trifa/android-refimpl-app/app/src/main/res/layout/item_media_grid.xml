@@ -21,12 +21,14 @@
         android:contentDescription="@null"
         android:visibility="gone" />
 
-    <!-- Tap this corner circle to (de)select for multi-send; tap the thumbnail body = quick single send. -->
+    <!-- Tap this corner circle to (de)select for multi-send; tap the thumbnail body = quick single send.
+         Accessibility A-08: for a finger alone; TalkBack has the cell's own Select and Deselect (MediaGridAdapter). -->
     <ImageView
         android:id="@+id/media_grid_select"
         android:layout_width="34dp"
         android:layout_height="34dp"
         android:layout_gravity="top|end"
         android:padding="5dp"
-        android:contentDescription="@null" />
+        android:contentDescription="@null"
+        android:importantForAccessibility="no" />
 </FrameLayout>

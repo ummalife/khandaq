@@ -35,6 +35,7 @@
  "keys": {
   "android:MainActivity_available": "Onlayn",
   "android:air_lock_title": "Tətbiq kilidi",
+  "android:album_grid_place": "{1}, cəmi {2}",
   "android:album_group": "Qruplaşdırma",
   "android:album_remove_item": "Çıxar",
   "android:link_card_title": "Dəvət linki",
@@ -650,6 +651,7 @@
   "Deleted contact": "Silinmiş kontakt",
   "Deleted message": "Silinmiş mesaj",
   "Deletes in {1}": "Silinməyə qalıb: {1}",
+  "Deselect": "Seçimi ləğv et",
   "Desktop": "İş masası",
   "Details": "Ətraflı",
   "Diagnostics copied": "Diaqnostika kopyalandı",

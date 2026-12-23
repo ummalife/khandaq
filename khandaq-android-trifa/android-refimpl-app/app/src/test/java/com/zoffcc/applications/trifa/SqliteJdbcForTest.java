@@ -26,7 +26,8 @@ final class SqliteJdbcForTest
 
     /**
      * The statements OrmaDatabase prepares, run on {@code target}: the values bound as the app's driver binds them, the
-     * rows read back as its getObject gives them (Long, String, null).
+     * rows read back as its getObject gives them (Long, String, null). KHANDAQ (task 48): an update sorm builds too,
+     * its parameters cleared first (clearParameters), numbered (?400, ?600), and its booleans bound as 1 and 0.
      */
     static Connection connection(final SQLiteDatabase target, final Runnable onStatement)
     {
@@ -135,8 +136,14 @@ final class SqliteJdbcForTest
                 case "setString":
                     bound.put((Integer) args[0], args[1]);
                     return null;
+                case "setBoolean":
+                    bound.put((Integer) args[0], ((Boolean) args[1]) ? 1L : 0L);
+                    return null;
                 case "setNull":
                     bound.put((Integer) args[0], null);
+                    return null;
+                case "clearParameters":
+                    bound.clear();
                     return null;
                 case "executeUpdate":
                 {
@@ -171,9 +178,15 @@ final class SqliteJdbcForTest
         }
     }
 
+    /** The values by their parameter's number; a number no value is bound to is null (sorm's start at 400 and 600). */
     private static Object[] values(final Map<Integer, Object> bound)
     {
-        final Object[] values = new Object[bound.size()];
+        int last = 0;
+        for (final int number : bound.keySet())
+        {
+            last = Math.max(last, number);
+        }
+        final Object[] values = new Object[last];
         for (int i = 0; i < values.length; i++)
         {
             values[i] = bound.get(i + 1);

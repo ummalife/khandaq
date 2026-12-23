@@ -4330,43 +4330,62 @@ public class HelperGeneric
     }
 
     /** Reload open DM chat after incoming message (covers push→open race and missed add_single_message). */
-    static void schedule_dm_chat_refresh_for_friend(final String friend_pubkey)
+    static void schedule_dm_chat_refresh_for_friend(final String friend_pubkey, final long row_id)
     {
         if ((friend_pubkey == null) || (friend_pubkey.length() < 2))
         {
             return;
         }
-
-        final Runnable refresh = () -> {
-            try
-            {
-                if (MainActivity.message_list_activity == null)
-                {
-                    return;
-                }
-                final String open_pk = MainActivity.message_list_activity.get_friend_pubkey();
-                if ((open_pk == null) || !friend_pubkey.equalsIgnoreCase(open_pk))
-                {
-                    return;
-                }
-                if (MainActivity.message_list_fragment != null)
-                {
-                    // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
-                    MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
-                }
-            }
-            catch (Exception e)
-            {
-                Log.i(TAG, "schedule_dm_chat_refresh_for_friend:EE:" + e.getMessage());
-            }
-        };
-
-        if (main_handler_s != null)
-        {
-            main_handler_s.post(refresh);
-            main_handler_s.postDelayed(refresh, 800);
-        }
+        // KHANDAQ (task 48): only when its log lacks the text, once for the texts of 800 ms (DirectLogCheck).
+        direct_log_check.came(friend_pubkey, row_id);
     }
+
+    /** KHANDAQ (task 48): the texts of the person whose chat is open, looked for in its log (DirectLogCheck). */
+    private static final DirectLogCheck direct_log_check = new DirectLogCheck(
+            android.os.SystemClock::uptimeMillis,
+            (run, delay_ms) -> (main_handler_s != null) && main_handler_s.postDelayed(run, delay_ms),
+            new DirectLogCheck.Chat()
+            {
+                @Override
+                public String open()
+                {
+                    try
+                    {
+                        final MessageListActivity chat = MainActivity.message_list_activity;
+                        return ((chat == null) || (MainActivity.message_list_fragment == null))
+                               ? null : chat.get_friend_pubkey();
+                    }
+                    catch (Exception e)
+                    {
+                        Log.i(TAG, "direct_log_check:open:EE:" + e.getMessage());
+                        return null;
+                    }
+                }
+
+                @Override
+                public boolean holdsAll(final Set<Long> rows)
+                {
+                    final MessageListFragment list = MainActivity.message_list_fragment;
+                    return (list == null) || list.log_holds_all(rows);
+                }
+
+                @Override
+                public void reload()
+                {
+                    try
+                    {
+                        if (MainActivity.message_list_fragment != null)
+                        {
+                            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+                            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Log.i(TAG, "direct_log_check:reload:EE:" + e.getMessage());
+                    }
+                }
+            });
 
     static void receive_incoming_message(int msg_type, int tox_message_type, long friend_number, String friend_message_text_utf8, byte[] raw_message, long raw_message_length, String original_sender_pubkey, byte[] msgV3hash_bin, long message_timestamp)
     {
@@ -4599,7 +4618,7 @@ public class HelperGeneric
                 HelperMessage.send_msgv3_high_level_ack(friend_number, msgV3hash_hex_string);
             }
 
-            schedule_dm_chat_refresh_for_friend(m.tox_friendpubkey);
+            schedule_dm_chat_refresh_for_friend(m.tox_friendpubkey, db_result);
         }
         else if (msg_type == 1)
         {

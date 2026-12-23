@@ -576,13 +576,22 @@ public class MessageListFragment extends Fragment
         final Set<Long> unread = show_only_files ? null : AirUnreadMark.unreadOfFriend(fpk);
         try
         {
-            orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(false).execute();
+            // KHANDAQ (task 48): only its unread rows are written. Every row of the chat was, at each read of its log:
+            // half a second at 200,000 rows on a computer, on the database's one connection (ChatReadFlagsTest).
+            orma.updateMessage().tox_friendpubkeyEq(fpk).is_newEq(true).is_new(false).execute();
         }
         catch (Exception e)
         {
             e.printStackTrace();
         }
         return unread;
+    }
+
+    /** KHANDAQ (task 48): the log holds each of {@code rows}; a list not made yet reads them all (DirectLogCheck). */
+    boolean log_holds_all(final Set<Long> rows)
+    {
+        final MessagelistAdapter shown = adapter;
+        return (shown == null) || shown.holds_all(rows);
     }
 
     /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */

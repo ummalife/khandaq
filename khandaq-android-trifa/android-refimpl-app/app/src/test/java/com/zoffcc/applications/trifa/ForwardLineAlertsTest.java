@@ -184,11 +184,13 @@ public class ForwardLineAlertsTest
                       "count=ForwardLineUi.countedFriendUnread(friendPubkey,count);");
         assertInOrder(list, "count=MediaAlbumUi.countedGroupUnread(lower,count);",
                       "count=ForwardLineUi.countedGroupUnread(lower,count);");
+        // KHANDAQ (task 48): every unread row of the chat, of any kind.
         assertTrue(bare(read(JAVA + "MessageListFragment.java"))
-                           .contains("orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(false).execute();"));
+                           .contains("orma.updateMessage().tox_friendpubkeyEq(fpk).is_newEq(true).is_new(false)"
+                                     + ".execute();"));
         assertTrue(bare(read(JAVA + "GroupMessageListFragment.java"))
                            .contains("orma.updateGroupMessage().group_identifierEq(current_group_id.toLowerCase())"
-                                     + ".is_new(false).execute();"));
+                                     + ".is_newEq(true).is_new(false).execute();"));
     }
 
     /** The words of the notification of a file of {@code kind}, as the app puts a label on a file. */

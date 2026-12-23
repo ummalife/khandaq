@@ -543,6 +543,21 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         return adds.get();
     }
 
+    /** KHANDAQ (task 48): the log holds a row of each id of {@code ids}, looked for from its end (DirectLogCheck). */
+    boolean holds_all(final java.util.Set<Long> ids)
+    {
+        final java.util.Set<Long> left = new java.util.HashSet<>(ids);
+        for (int i = messagelistitems.size() - 1; (i >= 0) && !left.isEmpty(); i--)
+        {
+            final com.zoffcc.applications.sorm.Message m = messagelistitems.get(i);
+            if (m != null)
+            {
+                left.remove(m.id);
+            }
+        }
+        return left.isEmpty();
+    }
+
     /**
      * KHANDAQ (inbox #67, 04.12.2026): add_list_clear of a log read after adds_so_far() gave readAfter. A row the list
      * was given since, and still shows, stays where the log does not hold it: it may have been written after the read

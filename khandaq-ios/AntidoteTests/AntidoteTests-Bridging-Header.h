@@ -46,6 +46,8 @@
 #import <objcTox/OCTProfileDefaults.h>
 // KHANDAQ (task 18, I8): a download landing in the second space, as objcTox writes it.
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Files/OCTFilePathOutput.h"
+// KHANDAQ (task 48): the governor of Realm's page reclaimer while a test of ProfileMemoryTests runs.
+#import "T48ReclaimProbe.h"
 
 // The order of a 1:1 chat (QA-Live 14.11): objcTox's realm manager, declared here so the tests can keep
 // a chat in a Realm of their own, store a file message as sending a file does, and read the chat in the

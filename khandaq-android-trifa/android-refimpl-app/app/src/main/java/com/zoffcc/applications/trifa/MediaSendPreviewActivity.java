@@ -949,6 +949,9 @@ public class MediaSendPreviewActivity extends KqActivity
         }
         counterView.removeCallbacks(restoreCounter);
         final String words = getString(R.string.media_send_edit_failed);
+        // APP-13 a1: the plate's change to the words is held back until it says them (as AirUi.sayOnLine), else its
+        // text goes out to a screen reader too, a moment before the words: two changes, the words said twice.
+        counterSpoken.hold();
         counterView.setText(words);
         counterView.setVisibility(View.VISIBLE);
         // Said by the plate that shows the words, once: the counter that comes back after them is not said.

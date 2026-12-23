@@ -1,7 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
-import android.widget.FrameLayout;
+import android.text.Editable;
+import android.text.TextWatcher;
 
 import com.vanniktech.emoji.EmojiEditText;
 import com.vanniktech.emoji.EmojiManager;
@@ -17,6 +18,8 @@ import org.robolectric.Robolectric;
 import org.robolectric.annotation.Config;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,7 +35,8 @@ import static org.junit.Assert.assertEquals;
  * now and kept while its query is typed, also while no member matches it; a new "@", or the same one after its screen
  * went (dismiss, as onPause calls it), reads them again, and a member who came in between is offered. Through the
  * controller of a group's field (GroupMentionInputController) on a field typed letter by letter, with toxcore the
- * stand-in of GroupJoinExitCostTest, which counts the reads of its list of the group.
+ * stand-in of GroupJoinExitCostTest, which counts the reads of its list of the group. The controller has its field,
+ * group and list as bind gives them, without the list's layout, which the unit tests cannot inflate.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupJoinExitCostTest.Tox.class})
@@ -70,9 +74,72 @@ public class MentionAtMembersTest
         field = new EmojiEditText(screen);
         field.setSelection(0);
         mentions = new GroupMentionInputController();
-        // An anchor in no window: the list is never put on the screen; what it offers is read from its adapter.
-        mentions.bind(screen, field, new FrameLayout(screen), () -> group);
+        // The unit tests run without the app's resources (AirOwnNodeHintTest), and bind inflates the list's layout:
+        // the controller is given here what bind gives it, the field, its group and the list's adapter, and the
+        // field calls its query at each change, as bind's watcher does. With no popup the list is never put on the
+        // screen (showPopup); what it offers is read from its adapter.
+        give("inputField", field);
+        give("groupIdProvider", (GroupMentionInputController.GroupIdProvider) () -> group);
+        give("adapter", new GroupMentionInputController.MentionAdapter(member -> { }));
+        final Method query;
+        try
+        {
+            query = GroupMentionInputController.class.getDeclaredMethod("updateMentionQuery", Editable.class);
+        }
+        catch (NoSuchMethodException e)
+        {
+            throw new AssertionError(e);
+        }
+        query.setAccessible(true);
+        field.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                try
+                {
+                    query.invoke(mentions, s);
+                }
+                catch (InvocationTargetException e)
+                {
+                    if (e.getCause() instanceof RuntimeException)
+                    {
+                        throw (RuntimeException) e.getCause();
+                    }
+                    throw new AssertionError(e.getCause());
+                }
+                catch (IllegalAccessException e)
+                {
+                    throw new AssertionError(e);
+                }
+            }
+        });
         GroupJoinExitCostTest.Tox.COUNTED = Thread.currentThread();
+    }
+
+    /** A field of the controller, as bind sets it. */
+    private void give(final String name, final Object value)
+    {
+        try
+        {
+            final Field declared = GroupMentionInputController.class.getDeclaredField(name);
+            declared.setAccessible(true);
+            declared.set(mentions, value);
+        }
+        catch (ReflectiveOperationException e)
+        {
+            throw new AssertionError(name, e);
+        }
     }
 
     @After

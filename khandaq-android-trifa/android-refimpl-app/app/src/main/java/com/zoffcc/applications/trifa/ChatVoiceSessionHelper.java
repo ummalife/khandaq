@@ -48,6 +48,8 @@ public final class ChatVoiceSessionHelper
         CirclePlayback.pauseSound();
         // KHANDAQ (task 29, docs/PLAY-NEXT.md): a recording ends the chain: nothing waited for starts after it.
         PlayNextChain.cancel();
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the ear goes now, before the recording sets up its audio.
+        EarPlayback.recordingStarts();
     }
 
     /** Call before starting voice message playback. */

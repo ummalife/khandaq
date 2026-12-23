@@ -61,6 +61,8 @@ final class PlaybackFocus
     static void take()
     {
         MAIN.removeCallbacks(SETTLE);
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): while it plays, at the ear it goes to the earpiece.
+        EarPlayback.soundStarts();
         final Context context = app;
         if (context == null || held != null)
         {
@@ -153,6 +155,8 @@ final class PlaybackFocus
     static void release()
     {
         MAIN.removeCallbacks(SETTLE);
+        // KHANDAQ (task 49): nothing plays and no chain goes on: the ear goes, the screen waits for the far.
+        EarPlayback.soundStops();
         final Context context = app;
         final AudioFocusRequest request = held;
         held = null;

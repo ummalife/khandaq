@@ -90,9 +90,10 @@ public class VoiceKnobWiringTest
             assertTrue(player[0], ui.contains("txtProcess.setText(playing && shownPos > 0 ? "
                                               + "MediaSeek.time(shownPos) : MediaSeek.length(dur));"));
         }
-        // and the ticks go on after a seek of a note that plays, the first as soon as the player is there
+        // and the ticks go on after a seek of a note that plays, the first as soon as the player is there (task 49:
+        // every player of a note is wired in one place, the one made again for the earpiece too)
         final String manager = flat(TRIFA + "ChatVoicePlaybackManager.java");
-        final String sought = between(manager, "mp.setOnSeekCompleteListener(", "mp.prepare();");
+        final String sought = between(manager, "target.setOnSeekCompleteListener(", "private static void setSource(");
         assertTrue(sought.contains("if ((player == mp) && isPlaying()) { startTicker(); }"));
         assertTrue(sought.contains("notifyTickOnUi();"));
     }

@@ -1260,6 +1260,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         // KHANDAQ (task 26): a circle that records or waits in its preview goes with the conversation.
         CircleRecorder.leave();
         CirclePlayback.stopAll();
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
+        EarPlayback.chatHidden(this);
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
         ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_PLATE);
@@ -1339,6 +1341,8 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
     {
         HelperGeneric.logI(TAG, "onResume");
         super.onResume();
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a voice note or a circle with sound may go to the earpiece.
+        EarPlayback.chatShown(this);
 
         // HelperGeneric.logI(TAG, "onResume:001:friendnum=" + friendnum);
 

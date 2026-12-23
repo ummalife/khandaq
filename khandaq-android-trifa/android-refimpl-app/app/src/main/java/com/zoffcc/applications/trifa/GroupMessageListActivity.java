@@ -1269,6 +1269,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
         // KHANDAQ (task 26): a circle that records or waits in its preview goes with the conversation.
         CircleRecorder.leave();
         CirclePlayback.stopAll();
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): what plays at the ear pauses as the chat goes.
+        EarPlayback.chatHidden(this);
         if (groupMentionInputController != null)
         {
             groupMentionInputController.dismiss();
@@ -1394,6 +1396,8 @@ public class GroupMessageListActivity extends KqActivity implements AirSelectBar
     {
         HelperGeneric.logI(TAG, "onResume");
         super.onResume();
+        // KHANDAQ (task 49, docs/DESIGN-ear-playback.md): a voice note or a circle with sound may go to the earpiece.
+        EarPlayback.chatShown(this);
         apply_chat_header();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }

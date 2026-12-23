@@ -207,6 +207,9 @@ final class AirGroupPanel
         notice = new AirComposerNotice(hint, hintDot, this::redrawHint);
         readOnly = activity.findViewById(R.id.air_group_read_only);
         readOnlyText = activity.findViewById(R.id.air_group_read_only_text);
+        // A live region of its layout, which a role given or taken changes: it tells nothing under a lock (SEC-01,
+        // docs/DESIGN-spaces.md 7.1).
+        SpokenOnce.quietUnderLock(readOnlyText);
         readOnlyWhy = activity.findViewById(R.id.air_group_read_only_why);
         ask = activity.findViewById(R.id.air_group_ask);
         replyBar = activity.findViewById(R.id.chat_reply_preview_bar);

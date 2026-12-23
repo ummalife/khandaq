@@ -156,9 +156,9 @@ final class ToastGate
 
     /**
      * What a screen of ours tells TalkBack by itself from {@code source} (View.announceForAccessibility), not as the
-     * answer to a touch of the person's: at once while no lock holds words; else once a screen of ours is back with
-     * none ({@link #release}), within {@link #UNTIL_UNLOCK_MS}, and only if the source is on the screen then. Main
-     * thread.
+     * answer to a touch of the person's: at once while no lock holds words, and on a lock's own page
+     * ({@link #onLockPage}); else once a screen of ours is back with none ({@link #release}), within
+     * {@link #UNTIL_UNLOCK_MS}, and only if the source is on the screen then. Main thread.
      */
     @SuppressWarnings("deprecation")
     static void say(@Nullable final View source, @Nullable final CharSequence words)
@@ -167,8 +167,13 @@ final class ToastGate
         {
             return;
         }
-        later(source.getContext(), words, Keep.untilUnlock(UNTIL_UNLOCK_MS, () -> onScreen(source)),
-              () -> source.announceForAccessibility(words));
+        final Runnable said = () -> source.announceForAccessibility(words);
+        if (onLockPage(source))
+        {
+            said.run();
+            return;
+        }
+        later(source.getContext(), words, Keep.untilUnlock(UNTIL_UNLOCK_MS, () -> onScreen(source)), said);
     }
 
     /**
@@ -192,6 +197,15 @@ final class ToastGate
             return;
         }
         said.run();
+    }
+
+    /**
+     * {@code view} is on a lock's own page (PinActivity, CheckPasswordActivity): its words are the lock's, said with
+     * the lock up (SpokenOnce, AirUi.sayOnLine).
+     */
+    static boolean onLockPage(@NonNull final View view)
+    {
+        return isLockScreen(AirSheet.activityOf(view.getContext()));
     }
 
     /** {@code view} is on the screen: in its window, which shows, and shown itself, as every view around it. */

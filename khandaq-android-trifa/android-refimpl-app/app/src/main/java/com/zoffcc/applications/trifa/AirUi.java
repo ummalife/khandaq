@@ -162,8 +162,9 @@ final class AirUi
         if (spoken == null)
         {
             // Kept (section 6): a line a screen reader does not reach, which its row reads (the composer's), and a
-            // plain line that opens a code for support, a button, which a live region would read with its role.
-            line.announceForAccessibility(text);
+            // plain line that opens a code for support, a button, which a live region would read with its role. It
+            // waits for a lock to go, as what a screen says by itself (SEC-01), but on a lock's own page.
+            ToastGate.say(line, text);
         }
     }
 

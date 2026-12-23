@@ -19,7 +19,8 @@ import androidx.annotation.NonNull;
  * within a second: the next tick would have been "Connected" once more. Nothing of it outlives the line in its window:
  * its end comes with the line's leaving the window, and with the screen's end. All of it runs on the main thread, as
  * the line's text does. The saying is {@link SpokenOnce}'s, the way every line of the app says a change once
- * (docs/SPOKEN.md section 4); this class knows when.
+ * (docs/SPOKEN.md section 4); this class knows when. It speaks with a lock up too, as the call screen comes over the
+ * lock (docs/DESIGN-spaces.md 9.4), where every other line keeps quiet (7.1).
  */
 final class CallStateSpeech
 {
@@ -37,7 +38,7 @@ final class CallStateSpeech
      */
     CallStateSpeech(@NonNull final TextView line, @NonNull final CharSequence connected)
     {
-        this.spoken = new SpokenOnce(line);
+        this.spoken = new SpokenOnce(line, true);
         this.connected = connected;
     }
 

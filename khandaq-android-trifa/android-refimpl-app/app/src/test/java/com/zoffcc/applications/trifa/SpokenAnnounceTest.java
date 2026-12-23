@@ -63,8 +63,6 @@ public class SpokenAnnounceTest
         KEPT.put("LinkCardActivity.onAction", 1);
         KEPT.put("AirNewContactActivity.refreshVerdict", 1);
         KEPT.put("AirNewContactActivity.followVerdict", 1);
-        // ... a line that opens a code for support, a button; and the composer's, which a screen reader does not reach.
-        KEPT.put("AirUi.sayOnLine", 1);
         // The change of the pill goes out from an element around it (SpokenSpeedTest).
         KEPT.put("me/jagar/chatvoiceplayerlibrary/VoicePlayerView.onClick", 1);
         KEPT.put("me/jagar/chatvoiceplayerlibrary/vVoicePlayerView.onClick", 1);

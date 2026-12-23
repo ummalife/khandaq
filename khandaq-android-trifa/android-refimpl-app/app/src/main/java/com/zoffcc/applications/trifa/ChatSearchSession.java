@@ -195,7 +195,10 @@ final class ChatSearchSession<M>
                 return null;
             }
             final Context context = bar.getContext();
-            return new Bar(bar, bar.findViewById(R.id.chat_search_counter), bar.findViewById(R.id.chat_search_older),
+            final TextView counter = bar.findViewById(R.id.chat_search_counter);
+            // A live region of the bar: it tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1).
+            SpokenOnce.quietUnderLock(counter);
+            return new Bar(bar, counter, bar.findViewById(R.id.chat_search_older),
                            bar.findViewById(R.id.chat_search_newer),
                            context.getString(R.string.chat_search_counter_format),
                            context.getString(R.string.global_search_no_results),

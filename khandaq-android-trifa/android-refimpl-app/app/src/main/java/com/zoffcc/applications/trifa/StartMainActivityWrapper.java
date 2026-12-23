@@ -224,6 +224,8 @@ public class StartMainActivityWrapper extends KqActivity
             return;
         }
         setContentView(R.layout.activity_rekey_progress);
+        // The title, a live region of its layout, tells nothing under a lock (SEC-01, docs/DESIGN-spaces.md 7.1).
+        SpokenOnce.quietUnderLock(findViewById(R.id.rekey_title));
         final int page = AirUi.color(this, R.color.kq_bg);
         final boolean night = HelperGeneric.is_nightmode_active(this);
         getWindow().setStatusBarColor(page);

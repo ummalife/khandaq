@@ -15,6 +15,8 @@
     <string name="air_voice_listen">再生</string>
     <string name="air_voice_pause">一時停止</string>
     <string name="air_voice_spoken">ボイスメッセージ</string>
+    <string name="air_voice_position">再生位置</string>
+    <string name="air_voice_position_format">%1$s/%2$s</string>
     <string name="air_file_saved_format">%sに保存しました</string>
     <string name="air_file_saved_app_folder_format">アプリのフォルダに保存しました：%s</string>
     <string name="air_file_save_failed">ファイルを保存できませんでした。もう一度お試しください</string>

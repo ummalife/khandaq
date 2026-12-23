@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Sikiliza</string>
     <string name="air_voice_pause">Sitisha</string>
     <string name="air_voice_spoken">Ujumbe wa sauti</string>
+    <string name="air_voice_position">Mahali pa kucheza</string>
+    <string name="air_voice_position_format">%1$s kati ya %2$s</string>
     <string name="air_file_saved_format">Imehifadhiwa kwenye %s</string>
     <string name="air_file_saved_app_folder_format">Imehifadhiwa kwenye folda ya programu: %s</string>
     <string name="air_file_save_failed">Faili haikuhifadhiwa. Jaribu tena</string>

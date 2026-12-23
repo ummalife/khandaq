@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Dinle</string>
     <string name="air_voice_pause">Duraklat</string>
     <string name="air_voice_spoken">Sesli mesaj</string>
+    <string name="air_voice_position">Oynatma konumu</string>
+    <string name="air_voice_position_format">%1$s / %2$s</string>
     <string name="air_file_saved_format">Kaydedildi: %s</string>
     <string name="air_file_saved_app_folder_format">Uygulamanın klasörüne kaydedildi: %s</string>
     <string name="air_file_save_failed">Dosya kaydedilemedi. Yeniden deneyin</string>

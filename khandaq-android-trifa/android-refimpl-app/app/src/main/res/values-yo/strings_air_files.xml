@@ -15,6 +15,8 @@
     <string name="air_voice_listen">Gbọ́</string>
     <string name="air_voice_pause">Dá dúró</string>
     <string name="air_voice_spoken">Ìfiránṣẹ́ ohùn</string>
+    <string name="air_voice_position">Ibi tí ó dé</string>
+    <string name="air_voice_position_format">%1$s nínú %2$s</string>
     <string name="air_file_saved_format">A ti fi pamọ́ sí %s</string>
     <string name="air_file_saved_app_folder_format">A ti fi pamọ́ sínú fódà áàpù: %s</string>
     <string name="air_file_save_failed">A kò fi fáìlì náà pamọ́. Ẹ tún gbìyànjú</string>

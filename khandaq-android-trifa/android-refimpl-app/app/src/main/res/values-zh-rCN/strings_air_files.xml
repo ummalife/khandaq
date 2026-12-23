@@ -15,6 +15,8 @@
     <string name="air_voice_listen">收听</string>
     <string name="air_voice_pause">暂停</string>
     <string name="air_voice_spoken">语音消息</string>
+    <string name="air_voice_position">播放位置</string>
+    <string name="air_voice_position_format">%1$s（共%2$s）</string>
     <string name="air_file_saved_format">已保存到 %s</string>
     <string name="air_file_saved_app_folder_format">已保存到应用文件夹：%s</string>
     <string name="air_file_save_failed">文件未保存，请重试</string>

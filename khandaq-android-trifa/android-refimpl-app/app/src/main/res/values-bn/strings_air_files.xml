@@ -15,6 +15,8 @@
     <string name="air_voice_listen">শুনুন</string>
     <string name="air_voice_pause">পজ করুন</string>
     <string name="air_voice_spoken">ভয়েস মেসেজ</string>
+    <string name="air_voice_position">প্লেব্যাকের অবস্থান</string>
+    <string name="air_voice_position_format">%2$s-এর মধ্যে %1$s</string>
     <string name="air_file_saved_format">%s-এ সেভ হয়েছে</string>
     <string name="air_file_saved_app_folder_format">অ্যাপের ফোল্ডারে সেভ হয়েছে: %s</string>
     <string name="air_file_save_failed">ফাইল সেভ হয়নি। আবার চেষ্টা করুন</string>

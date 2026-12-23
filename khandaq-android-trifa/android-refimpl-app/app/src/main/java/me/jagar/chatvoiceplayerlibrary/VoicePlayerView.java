@@ -296,8 +296,13 @@ public class VoicePlayerView extends LinearLayout
         if (dur > 0) {
             seekBar.setMax(dur);
         }
-        imgPause.setVisibility(playing ? View.VISIBLE : View.GONE);
-        imgPlay.setVisibility(playing ? View.GONE : View.VISIBLE);
+        // KHANDAQ (accessibility A-11, 23.12.2026): Listen and Pause take each other's place, and the focus the one
+        // that goes held, TalkBack's or a keyboard's, goes to the other: the person stays on the note's button.
+        if (playing) {
+            com.zoffcc.applications.trifa.AirFocusKeep.handOver(imgPlay, imgPause);
+        } else {
+            com.zoffcc.applications.trifa.AirFocusKeep.handOver(imgPause, imgPlay);
+        }
 
         // at (or within MediaSeek.AT_END_MS of) the end: shown as reset, and Play starts it from there too
         // (MediaSeek.startAt). KHANDAQ (29.11, the knob): at rest only; while the note plays its knob runs on to the end
@@ -338,7 +343,12 @@ public class VoicePlayerView extends LinearLayout
         }
         final int visibility = shown ? VISIBLE : GONE;
         if (txtSpeed.getVisibility() != visibility) {
-            txtSpeed.setVisibility(visibility);
+            if (shown) {
+                txtSpeed.setVisibility(VISIBLE);
+            } else {
+                // KHANDAQ (accessibility A-11): the pill goes as the note ends, and the focus it held goes to Listen.
+                com.zoffcc.applications.trifa.AirFocusKeep.handOver(txtSpeed, imgPlay);
+            }
         }
     }
 

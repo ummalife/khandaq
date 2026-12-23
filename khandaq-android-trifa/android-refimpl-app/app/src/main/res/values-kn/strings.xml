@@ -174,7 +174,6 @@
     <string name="layout___capabilities">ಸಾಮರ್ಥ್ಯಗಳು:</string>
     <string name="layout___own_pushurl">ಪುಶ್ URL:</string>
     <string name="title_activity_grouppeerinfo">ಗುಂಪು ಪೀರಿನ್ಫೋ</string>
-    <string name="pref_title_custom_bootstrap_nodes">ಕಸ್ಟಮ್ ಬೂಟ್ ಸ್ಟ್ರಾಪ್ ನೋಡ್ ಗಳನ್ನು ಬಳಸಿ</string>
     <string name="pref_description_speakerphone_tweak">ಕರೆಯಲ್ಲಿ ಅಪ್ಲಿಕೇಶನ್ ಸ್ಪೀಕರ್ ಗೆ ಬದಲಾಗದಿದ್ದರೆ, ಈ ಫಿಕ್ಸ್ ಅನ್ನು ಸಕ್ರಿಯಗೊಳಿಸಲು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="join_public_group_joined">ನೀವು ಸಾರ್ವಜನಿಕ ಗುಂಪಿಗೆ ಸೇರಿದ್ದೀರಿ</string>
     <string name="add_public_group_failed">ಸಾರ್ವಜನಿಕ ಗುಂಪನ್ನು ರಚಿಸುವುದು ವಿಫಲವಾಗಿದೆ</string>

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
@@ -118,6 +119,17 @@ final class TcpRelayStalls
      */
     synchronized Dropped drop(final boolean online, final List<BootstrapPlanner.Node> nodes, final long nowMs)
     {
+        return drop(online, nodes, Collections.<String>emptySet(), nowMs);
+    }
+
+    /**
+     * {@link #drop(boolean, List, long)}, a relay of the person's own nodes said as "custom" and never by its key
+     * (KHANDAQ task 45, docs/NETWORK.md rule 59): one of {@code nodes} of the tier custom, or of {@code ownKeys}, which
+     * holds those a pass could not take (a name not found yet).
+     */
+    synchronized Dropped drop(final boolean online, final List<BootstrapPlanner.Node> nodes, final Set<String> ownKeys,
+                              final long nowMs)
+    {
         // A start over on another thread came before this, and then its forget is made first, or comes after this read,
         // and then nothing dropped here rests: that start over lifts every rest (BootstrapPlanner#dropped).
         final long startOvers = planner.startOvers();
@@ -152,9 +164,18 @@ final class TcpRelayStalls
         mostDropped = Math.max(mostDropped, Math.min(count, MAX_ROOM));
 
         final Set<String> listed = new HashSet<>();
+        final Set<String> own = new HashSet<>();
         for (final BootstrapPlanner.Node n : nodes)
         {
             listed.add(n.key);
+            if (BootstrapPlanner.TIER_CUSTOM.equals(n.tier))
+            {
+                own.add(n.key.toUpperCase(Locale.ROOT));
+            }
+        }
+        for (final String k : ownKeys)
+        {
+            own.add(k.toUpperCase(Locale.ROOT));
         }
         final List<String> said = new ArrayList<>();
         final List<String> resting = new ArrayList<>();
@@ -168,7 +189,7 @@ final class TcpRelayStalls
                 key[b] = buffer.get(i * KEY_BYTES + b);
             }
             final String hex = BaseEncoding.base16().encode(key);
-            said.add(hex.substring(0, KEY_DIGITS_SAID));
+            said.add(own.contains(hex) ? BootstrapPlanner.TIER_CUSTOM : hex.substring(0, KEY_DIGITS_SAID));
             // A relay toxcore took from a friend or from the save is none of the passes', which never add it: it does
             // not rest.
             if (listed.contains(hex))

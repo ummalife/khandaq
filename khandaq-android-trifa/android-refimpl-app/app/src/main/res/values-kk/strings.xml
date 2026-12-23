@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Контактілеріңіз көп болса, контактілер тізімін ықшамырақ етеді</string>
     <string name="pref_title_notification_show_content">Хабарландыру мазмұнын көрсету</string>
     <string name="pref_description_notification_show_content">Хабарландыруларда хабар мәтіні мен жіберушіні көрсету</string>
-    <string name="pref_title_custom_bootstrap_nodes">Өз бастапқы қосылу түйіндерін пайдалану</string>
     <string name="pref_title_U_keep_nospam">NoSpam мәнін сақтау</string>
     <string name="pref_description_U_keep_nospam">NoSpam мәнін сақтау. Бұл қауіпсіз емес, не істеп жатқаныңызды білсеңіз ғана қосыңыз!</string>
     <string name="pref_title_speakerphone_tweak">Қоңыраулардағы динамикті түзету</string>

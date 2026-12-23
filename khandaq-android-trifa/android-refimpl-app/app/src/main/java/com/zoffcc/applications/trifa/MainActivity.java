@@ -2965,6 +2965,25 @@ public class MainActivity extends KqActivity
     //  * If the live profile is gone but a parked ".broken" exists, restore it once (guarded by a
     //    pref so a truly unloadable file can't loop) so a fresh ID isn't minted over a
     //    recoverable identity.
+    /**
+     * KHANDAQ (task 45, docs/NETWORK.md rule 55): Only my nodes as this run starts, for create_tox; off when the
+     * preferences cannot be read. A library without the setter (older than this batch) leaves the save as it is; no
+     * release takes such a library (scripts/check-jni-symbols.py).
+     */
+    private static void own_nodes_only_to_native(@Nullable final android.content.SharedPreferences prefs)
+    {
+        final boolean only_mine = prefs != null && OwnBootstrapNodesStore.onlyMine(prefs);
+        try
+        {
+            khandaq_set_own_nodes_only(only_mine ? 1 : 0);
+        }
+        catch (UnsatisfiedLinkError e)
+        {
+            HelperGeneric.logI(TAG, "own_nodes_only_to_native: the library has no setter");
+        }
+        HelperGeneric.logI(TAG, "own_nodes_only_to_native: only_mine=" + only_mine);
+    }
+
     private static boolean init_tox_with_heal(int udp, int localdisc, int orbot, String orbot_host,
                                        long orbot_port, int ipv6, int force_udp, int ngc_video_bitrate,
                                        int ngc_video_max_quantizer, int ngc_audio_bitrate,
@@ -2980,6 +2999,7 @@ public class MainActivity extends KqActivity
         final java.io.File broken = new java.io.File(app_files_directory, "savedata.tox.broken");
         android.content.SharedPreferences prefs = null;
         try { prefs = PreferenceManager.getDefaultSharedPreferences(context); } catch (Exception ignored) {}
+        own_nodes_only_to_native(prefs);
 
         // KHANDAQ (#244): the identity anchor — the own public key of the profile that last loaded
         // successfully. Its ONLY job is to make "we already had an identity" a hard, checkable fact,
@@ -4616,6 +4636,13 @@ public class MainActivity extends KqActivity
     public static native void set_av_call_status(int status);
 
     public static native void set_audio_play_volume_percent(int volume_percent);
+
+    /**
+     * KHANDAQ (task 45, docs/NETWORK.md rule 55): 1 while Only my nodes is on, read by create_tox: toxcore then gets
+     * the save without the nodes of the last run (sections 2, 10 and 11). Set before init, every start. Named
+     * khandaq_* so that scripts/check-jni-symbols.py keeps a library without it from a release.
+     */
+    public static native void khandaq_set_own_nodes_only(int on);
 
     // ----------- TRIfA internal -----------
     // buffer is for incoming video (call)

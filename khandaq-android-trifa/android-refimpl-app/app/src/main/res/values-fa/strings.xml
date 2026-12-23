@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">اگر فهرست دوستانتان بزرگ است، آن را فشرده‌تر کنید</string>
     <string name="pref_title_notification_show_content">نمایش محتوای اعلان</string>
     <string name="pref_description_notification_show_content">نمایش متن پیام و فرستنده در اعلان‌ها</string>
-    <string name="pref_title_custom_bootstrap_nodes">استفاده از گره‌های bootstrap سفارشی</string>
     <string name="pref_title_U_keep_nospam">حفظ NoSpam</string>
     <string name="pref_description_U_keep_nospam">مقدار NoSpam را حفظ می‌کند. این کار امن نیست؛ فقط اگر می‌دانید چه می‌کنید آن را روشن کنید!</string>
     <string name="pref_title_speakerphone_tweak">اصلاح بلندگو برای تماس‌ها</string>

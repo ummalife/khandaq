@@ -53,10 +53,11 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -89,8 +90,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.get_combined_connectio
 import static com.zoffcc.applications.trifa.HelperGeneric.get_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_toxconnection_wrapper;
 import static com.zoffcc.applications.trifa.HelperGeneric.hex_to_bytes;
-import static com.zoffcc.applications.trifa.HelperGeneric.isIPPortValid;
-import static com.zoffcc.applications.trifa.HelperGeneric.is_valid_tox_public_key;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.tox_friend_resend_msgv3_wrapper;
@@ -173,12 +172,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.LOG_FRIEND_INIT_NAME;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOG_FRIEND_INIT_STATUSMSG;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOG_FRIEND_TOXID;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MAX_TEXTMSG_RESEND_COUNT_OLDMSG_VERSION;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_AGAIN_AFTER_OFFLINE_MILLIS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_BOOTSTRAP_MIN_INTERVAL_SECS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
@@ -2150,6 +2143,7 @@ public class TrifaToxService extends Service
             if (reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE)
             {
                 bootstrap_hosts.forget();
+                own_nodes_watch.forget();
             }
             // C5: and restricted-network passes go at full speed; another network gets its own 3 minutes.
             RestrictedNetworkMode.MODE.resume(reason == ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE
@@ -2175,6 +2169,9 @@ public class TrifaToxService extends Service
                 t.setDaemon(true);
                 return t;
             }));
+    // KHANDAQ (task 45, docs/NETWORK.md rule 58): what the passes and toxcore's relay report saw of the person's own
+    // nodes, for the states under them.
+    static final OwnBootstrapPass.Watch own_nodes_watch = new OwnBootstrapPass.Watch();
 
     /**
      * KHANDAQ (RU 2026-11, rule 9): the fast set alone, for a caller that wants the network now without a pass of
@@ -2221,7 +2218,7 @@ public class TrifaToxService extends Service
         // KHANDAQ (wave 2, C2, docs/NETWORK.md rules 16 and 17): offline, every pass, a slow one of the restricted mode
         // too, first has toxcore drop the relays that keep stalling, and only then reads the report: what toxcore
         // dropped is gone from it, and the pass is planned with those of the list resting.
-        final TcpRelayStalls.Dropped dropped = tcp_relay_stalls.drop(online, nodes, started_ms);
+        final TcpRelayStalls.Dropped dropped = tcp_relay_stalls.drop(online, nodes, own_node_keys(), started_ms);
         String report = null;
         try
         {
@@ -2233,6 +2230,7 @@ public class TrifaToxService extends Service
         }
         final BootstrapPlanner.Pass pass = bootstrap_planner.plan(nodes, report, started_ms, fast_only,
                                                                   !direct_connections_only(), online);
+        own_nodes_saw(report, pass.relays, started_ms);
         int udp_ok = 0;
         for (final BootstrapPlanner.Endpoint e : pass.udp)
         {
@@ -2273,30 +2271,37 @@ public class TrifaToxService extends Service
         NetworkDiagnosticsReport.recordPass(record);
     }
 
-    /** The nodes of a pass: the user's own, then the two tables; a name stands for its addresses once looked up. */
+    /**
+     * The nodes of a pass: the person's own, then the two tables; a name stands for its addresses once looked up.
+     * KHANDAQ (task 45, docs/NETWORK.md rules 54 and 56): the person's nodes are read anew for every pass; under Only
+     * my nodes no row of the tables is even read, and the built-in list, its fast set and rule 9's fallback stay out.
+     */
     private static List<BootstrapPlanner.Node> bootstrap_nodes(final long now_ms)
     {
         final BootstrapHostResolver.Lookup lookup = bootstrap_lookup();
-        final List<BootstrapPlanner.Row> udp = bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(true), lookup, now_ms);
-        final List<BootstrapPlanner.Row> tcp = bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(false), lookup, now_ms);
-        final List<BootstrapPlanner.Row> custom_udp = new ArrayList<>();
-        final List<BootstrapPlanner.Row> custom_tcp = new ArrayList<>();
+        final List<OwnBootstrapNodes.Node> own;
+        final boolean only_mine;
         try
         {
             final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context_s);
-            custom_bootstrap_row(custom_udp, settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP, ""),
-                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT, ""),
-                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX, ""), lookup, now_ms);
-            custom_bootstrap_row(custom_tcp, settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP, ""),
-                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT, ""),
-                                 settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX, ""), lookup, now_ms);
+            own = OwnBootstrapNodesStore.nodes(settings);
+            only_mine = OwnBootstrapNodesStore.onlyMine(settings);
         }
         catch (Exception e)
         {
-            HelperGeneric.logI(TAG, "bootstrap_nodes:custom:EE:" + e.getMessage());
+            // Whether Only my nodes is on cannot be told: this pass takes no node rather than the built-in ones.
+            NetworkDiagnosticsLog.log("bootstrap_pass", "own nodes unreadable: " + e.getClass().getSimpleName());
+            return Collections.emptyList();
         }
-        return BootstrapPlanner.nodes(BootstrapNodeEntryDB.DEFAULT_NODE_INFO, BootstrapNodeEntryDB.FAST_NODES, udp, tcp,
-                                      custom_udp, custom_tcp, bootstrap_ip());
+        final List<BootstrapPlanner.Row> udp = only_mine ? Collections.<BootstrapPlanner.Row>emptyList()
+                                                         : bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(true),
+                                                                          lookup, now_ms);
+        final List<BootstrapPlanner.Row> tcp = only_mine ? Collections.<BootstrapPlanner.Row>emptyList()
+                                                         : bootstrap_rows(BootstrapNodeEntryDB.rows_from_db(false),
+                                                                          lookup, now_ms);
+        return OwnBootstrapPass.nodes(BootstrapNodeEntryDB.DEFAULT_NODE_INFO, BootstrapNodeEntryDB.FAST_NODES, udp, tcp,
+                                      own, only_mine, own_nodes_network(),
+                                      name -> bootstrap_hosts.addresses(name, lookup, now_ms), bootstrap_ip());
     }
 
     private static List<BootstrapPlanner.Row> bootstrap_rows(
@@ -2317,19 +2322,123 @@ public class TrifaToxService extends Service
         return out;
     }
 
-    /** The user's own node (PREF_KEY_CUSTOM_BOOTSTRAP_*): an address or a name, a port and a key. */
-    private static void custom_bootstrap_row(final List<BootstrapPlanner.Row> out, final String host, final String port,
-                                             final String key_hex, final BootstrapHostResolver.Lookup lookup,
-                                             final long now_ms)
+    /** KHANDAQ (task 45, rule 56): the network this run of Tox has, as a pass treats the person's own nodes. */
+    static OwnBootstrapPass.Network own_nodes_network()
     {
-        if (host == null || port == null || !isIPPortValid(port.trim()) || !is_valid_tox_public_key(key_hex))
+        final OwnBootstrapNodes.Proxy proxy;
+        if (MainActivity.PREF__own_proxy != null || NetworkHold.held())
         {
-            return;
+            proxy = OwnBootstrapNodes.Proxy.OWN;
         }
-        for (final String ip : bootstrap_hosts.addresses(host, lookup, now_ms))
+        else if (PREF__orbot_enabled)
         {
-            out.add(new BootstrapPlanner.Row(ip, Long.parseLong(port.trim()), key_hex.toUpperCase(Locale.ROOT)));
+            proxy = OwnBootstrapNodes.Proxy.TOR;
         }
+        else
+        {
+            proxy = OwnBootstrapNodes.Proxy.NONE;
+        }
+        return new OwnBootstrapPass.Network(MainActivity.PREF__udp_enabled == 1, PREF__ipv6_enabled, proxy,
+                                            direct_connections_only());
+    }
+
+    /** The person's own nodes; empty when the preferences cannot be read. */
+    private static List<OwnBootstrapNodes.Node> own_nodes()
+    {
+        try
+        {
+            return OwnBootstrapNodesStore.nodes(PreferenceManager.getDefaultSharedPreferences(context_s));
+        }
+        catch (Exception e)
+        {
+            return Collections.emptyList();
+        }
+    }
+
+    /** Rule 59: the keys of the person's own nodes, for what a pass says of the relays toxcore dropped. */
+    private static Set<String> own_node_keys()
+    {
+        final Set<String> out = new HashSet<>();
+        for (final OwnBootstrapNodes.Node n : own_nodes())
+        {
+            out.add(n.key);
+        }
+        return out;
+    }
+
+    /** Each own node's relay endpoints, its name as found so far; no name is looked up for this. */
+    private static Map<String, List<String>> own_relay_endpoints(final List<OwnBootstrapNodes.Node> own)
+    {
+        return OwnBootstrapPass.relayEndpoints(own, bootstrap_hosts::known);
+    }
+
+    /** Rule 58: the relay report a pass read, and the relays it took, for the states of the person's own nodes. */
+    private static void own_nodes_saw(final String report, final List<BootstrapPlanner.Endpoint> relays,
+                                      final long now_ms)
+    {
+        final List<OwnBootstrapNodes.Node> own = own_nodes();
+        final Map<String, List<String>> endpoints = own_relay_endpoints(own);
+        own_nodes_watch.report(endpoints, BootstrapPlanner.parseConnected(report), now_ms);
+        own_nodes_watch.took(endpoints, relays, now_ms);
+    }
+
+    /**
+     * KHANDAQ (task 45, rule 58): for a screen that shows the states of the person's own nodes, toxcore's relay report
+     * read again, on the tox thread as a pass reads it (rule 20); from any thread, and nothing waits for it.
+     */
+    static void own_nodes_look()
+    {
+        tox_thread_tasks.run("own_nodes_look", () -> {
+            String report = null;
+            try
+            {
+                report = MainActivity.tox_get_all_tcp_relays();
+            }
+            catch (Throwable t)
+            {
+                return;
+            }
+            own_nodes_watch.report(own_relay_endpoints(own_nodes()), BootstrapPlanner.parseConnected(report),
+                                   SystemClock.elapsedRealtime());
+        });
+    }
+
+    /** KHANDAQ (task 45, rule 58): the state of each of {@code nodes}, in their order, as the passes saw them. */
+    static List<OwnBootstrapNodes.State> own_node_states(final List<OwnBootstrapNodes.Node> nodes)
+    {
+        final OwnBootstrapPass.Network network = own_nodes_network();
+        final List<OwnBootstrapNodes.State> out = new ArrayList<>();
+        for (final OwnBootstrapNodes.Node n : nodes)
+        {
+            final OwnBootstrapNodes.Lookup lookup = n.kind == OwnBootstrapNodes.Kind.NAME
+                                                    ? bootstrap_hosts.lookupOf(n.address)
+                                                    : OwnBootstrapNodes.Lookup.FOUND;
+            out.add(OwnBootstrapNodes.stateOf(network.useOf(n), n.kind, lookup, own_nodes_watch.connected(n),
+                                              own_nodes_watch.unanswered(n)));
+        }
+        return out;
+    }
+
+    /** KHANDAQ (task 45, rule 58): the line of none answering is due: Only my nodes, offline, and every node silent. */
+    static boolean own_nodes_none_answer(final boolean only_mine, final List<OwnBootstrapNodes.State> states)
+    {
+        return OwnBootstrapNodes.noneAnswers(only_mine, global_self_connection_status != TOX_CONNECTION_NONE.value,
+                                             states);
+    }
+
+    /**
+     * KHANDAQ (task 45, rule 59): every address of the person's own nodes the network log could print: each address,
+     * each name and what it was found to stand for.
+     */
+    static List<String> own_node_addresses()
+    {
+        final List<String> out = new ArrayList<>();
+        for (final OwnBootstrapNodes.Node n : own_nodes())
+        {
+            out.add(n.address);
+            out.addAll(OwnBootstrapPass.addresses(n, true, bootstrap_hosts::known));
+        }
+        return out;
     }
 
     /**

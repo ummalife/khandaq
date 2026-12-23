@@ -49,6 +49,9 @@ python3 -I -W error "$ROOT/tools/presence/build_presence_vectors.py" --check
 # A person's own bootstrap nodes (NET-08): the fields, the list, what a pass takes, the states, the save
 # (docs/NETWORK.md rules 53 to 61).
 python3 -I -W error "$ROOT/tools/own-nodes/build_own_nodes_vectors.py" --check
+# The save without the nodes of the last run (rule 55): Android's native code on the same vectors. Without a C
+# compiler it passes with a SKIPPED line on stderr.
+bash "$ROOT/khandaq-android-trifa/jni-c-toxcore/test/run_own_nodes_save_test.sh"
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

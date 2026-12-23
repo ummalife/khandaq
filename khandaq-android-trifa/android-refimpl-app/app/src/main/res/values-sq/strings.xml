@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">E bën listën e kontakteve më kompakte, nëse keni shumë kontakte</string>
     <string name="pref_title_notification_show_content">Shfaq përmbajtjen e njoftimeve</string>
     <string name="pref_description_notification_show_content">Shfaq tekstin e mesazhit dhe dërguesin në njoftime</string>
-    <string name="pref_title_custom_bootstrap_nodes">Përdor nyje bootstrap të personalizuara</string>
     <string name="pref_title_U_keep_nospam">Ruaj antispamin</string>
     <string name="pref_description_U_keep_nospam">Ruan vlerën e antispamit. Kjo nuk është e sigurt, aktivizojeni vetëm nëse e dini çfarë po bëni!</string>
     <string name="pref_title_speakerphone_tweak">Rregullim i altoparlantit për thirrjet</string>

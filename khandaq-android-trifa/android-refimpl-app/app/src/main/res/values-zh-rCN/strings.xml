@@ -203,7 +203,6 @@
     <string name="add_friend_success">你已添加新好友</string>
     <string name="add_public_group_success">你已创建了一个公开群</string>
     <string name="title_activity_grouppeerinfo">群成员</string>
-    <string name="pref_title_custom_bootstrap_nodes">使用自定义引导节点</string>
     <string name="FriendListHolder_toggle_notification_silent_title">切换通知</string>
     <string name="FriendListHolder_toggle_notification_silent_message">你要为此好友切换“通知静音”吗？</string>
     <string name="layout___load_network_connections">加载网络连接</string>

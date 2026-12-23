@@ -1,12 +1,14 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Process;
 import android.os.SystemClock;
+import android.preference.PreferenceManager;
 
 import androidx.annotation.WorkerThread;
 
@@ -61,9 +63,15 @@ final class NetworkDiagnosticsCollector
 
         try
         {
-            sb.append("\n--- TCP relays ---\n").append(tox_get_all_tcp_relays()).append('\n');
-            sb.append("\n--- UDP ---\n").append(MainActivity.tox_get_all_udp_connections()).append('\n');
-            sb.append("\n--- legacy ---\n").append(get_network_connections()).append('\n');
+            // KHANDAQ (task 45, docs/NETWORK.md rule 59): toxcore's lists name every node by its address; the person's
+            // own are said as "custom" in the log, on the screen and in the file it shares.
+            final List<String> own = TrifaToxService.own_node_addresses();
+            sb.append("\n--- TCP relays ---\n").append(OwnBootstrapPass.redact(tox_get_all_tcp_relays(), own))
+              .append('\n');
+            sb.append("\n--- UDP ---\n")
+              .append(OwnBootstrapPass.redact(MainActivity.tox_get_all_udp_connections(), own)).append('\n');
+            sb.append("\n--- legacy ---\n").append(OwnBootstrapPass.redact(get_network_connections(), own))
+              .append('\n');
         }
         catch (Exception e)
         {
@@ -105,6 +113,17 @@ final class NetworkDiagnosticsCollector
                                : NetworkDiagnosticsReport.proxy(proxy, proxy == null ? null
                                                                       : proxy.probe(SocksProxy.PROBE_TIMEOUT_MS));
         s.restricted = RestrictedNetworkMode.MODE.summary(SystemClock.elapsedRealtime());
+        try
+        {
+            final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(context);
+            s.ownNodes = OwnBootstrapNodesStore.nodes(settings).size();
+            s.onlyMine = OwnBootstrapNodesStore.onlyMine(settings);
+        }
+        catch (RuntimeException e)
+        {
+            s.ownNodes = 0;
+            s.onlyMine = false;
+        }
         s.reconnectAttempt = ReconnectBackoffCoordinator.get().getAttempt();
 
         s.relays = NetworkDiagnosticsReport.relays(nativeText(MainActivity::tox_get_all_tcp_relays),

@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Kontaktlaryňyz köp bolsa, kontakt sanawyny has ykjam etmek</string>
     <string name="pref_title_notification_show_content">Bildirişiň mazmunyny görkezmek</string>
     <string name="pref_description_notification_show_content">Bildirişlerde habaryň tekstini we iberijini görkezmek</string>
-    <string name="pref_title_custom_bootstrap_nodes">Öz başlangyç düwünleriňizi ulanmak</string>
     <string name="pref_title_U_keep_nospam">NoSpam saklamak</string>
     <string name="pref_description_U_keep_nospam">NoSpam bahasyny saklamak. Bu howpsuz däl, diňe näme edýändigiňizi bilýän bolsaňyz açyň!</string>
     <string name="pref_title_speakerphone_tweak">Jaňlar üçin dinamik düzedişi</string>

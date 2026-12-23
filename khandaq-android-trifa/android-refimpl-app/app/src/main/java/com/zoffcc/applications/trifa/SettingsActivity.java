@@ -24,7 +24,6 @@ import org.khandaq.messenger.R;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -74,7 +73,6 @@ import java.util.List;
 import java.util.Map;
 
 import androidx.annotation.DrawableRes;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
@@ -83,15 +81,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.TextViewCompat;
 
-import static com.zoffcc.applications.trifa.HelperGeneric.IPisValid;
-import static com.zoffcc.applications.trifa.HelperGeneric.isIPPortValid;
-import static com.zoffcc.applications.trifa.HelperGeneric.is_valid_tox_public_key;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT;
 
 public class SettingsActivity extends AppCompatPreferenceActivity
 {
@@ -289,6 +278,8 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private static final String BACKGROUND_WORK_KEY = "background_work";
         /** Start after a restart, drawn only where the system lets the app open itself (BootReceiver). */
         private static final String START_ON_BOOT_KEY = "start_on_boot";
+        /** KHANDAQ (task 45, NET-08): Bootstrap nodes, row 6 of Network, which opens AirOwnNodesActivity. */
+        static final String OWN_NODES_KEY = "own_bootstrap_nodes_row";
         /**
          * The rows by task, as Settings sorts its own (DESIGN.md, "Settings on the phone"). A key not listed
          * keeps its category of pref_general.xml, so a preference added there later still shows.
@@ -318,9 +309,10 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 // KHANDAQ (parity X-2, docs/PARITY-settings.md, Network): the own proxy's switch, its type, address
                 // and port, the three shown while it is on (PROXY_ROWS). NET-03, NET-04: Use UDP, Use IPv6 and Find
                 // contacts on the local network first, in the desktop's order, then Direct connections only and Tor.
+                // KHANDAQ (task 45, NET-08): Bootstrap nodes on a card of its own between Proxy and the log.
                 {NetworkDefaults.UDP, NetworkDefaults.IPV6, NetworkDefaults.LAN, "force_udp_only", "orbot_enabled",
                  SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_TYPE, SocksProxy.PREF_OWN_HOST,
-                 SocksProxy.PREF_OWN_PORT, "network_diagnostics"},
+                 SocksProxy.PREF_OWN_PORT, OWN_NODES_KEY, "network_diagnostics"},
                 {"start_on_boot", BACKGROUND_WORK_KEY}};
         /**
          * KHANDAQ (task 19C, G-28): the section of Settings each plate above stands in, plate by plate. Advanced is
@@ -666,141 +658,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 }
             });
 
-            Preference pref_custom_bootstrap_nodes = (Preference) findPreference("custom_bootstrap_nodes");
-
-            final SharedPreferences settings = change_custombootstrapnode_summary_text(pref_custom_bootstrap_nodes);
-
-            pref_custom_bootstrap_nodes.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener()
-            {
-                @Override
-                public boolean onPreferenceClick(Preference preference)
-                {
-                    LayoutInflater li = LayoutInflater.from(preference.getContext());
-                    View promptsView = li.inflate(R.layout.custom_bootstrap_prompt, null);
-
-                    AlertDialog.Builder alertDialogBuilder = new ScreenshotGuard.DialogBuilder(preference.getContext());
-
-                    alertDialogBuilder.setView(promptsView);
-                    final EditText edit_bootstrap_udp_ip = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_udp_ip);
-                    final EditText edit_bootstrap_udp_port = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_udp_port);
-                    final EditText edit_bootstrap_udp_keyhex = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_udp_keyhex);
-                    final EditText edit_bootstrap_tcp_ip = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_tcp_ip);
-                    final EditText edit_bootstrap_tcp_port = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_tcp_port);
-                    final EditText edit_bootstrap_tcp_keyhex = (EditText) promptsView.findViewById(
-                            R.id.edit_bootstrap_tcp_keyhex);
-
-                    alertDialogBuilder.setCancelable(false).setPositiveButton("OK",
-                                                                              new DialogInterface.OnClickListener()
-                                                                              {
-                                                                                  public void onClick(DialogInterface dialog, int id)
-                                                                                  {
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP,
-                                                                                                  edit_bootstrap_udp_ip.getText().toString()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT,
-                                                                                                  edit_bootstrap_udp_port.getText().toString()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX,
-                                                                                                  edit_bootstrap_udp_keyhex.getText().toString().toUpperCase()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP,
-                                                                                                  edit_bootstrap_tcp_ip.getText().toString()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT,
-                                                                                                  edit_bootstrap_tcp_port.getText().toString()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX,
-                                                                                                  edit_bootstrap_tcp_keyhex.getText().toString().toUpperCase()).apply();
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                          settings.edit().putString(
-                                                                                                  PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX,
-                                                                                                  "").apply();
-                                                                                      }
-
-                                                                                      try
-                                                                                      {
-                                                                                          change_custombootstrapnode_summary_text(
-                                                                                                  pref_custom_bootstrap_nodes);
-                                                                                      }
-                                                                                      catch (Exception e)
-                                                                                      {
-                                                                                      }
-                                                                                  }
-                                                                              }).setNegativeButton("Cancel",
-                                                                                                   new DialogInterface.OnClickListener()
-                                                                                                   {
-                                                                                                       public void onClick(DialogInterface dialog, int id)
-                                                                                                       {
-                                                                                                           dialog.cancel();
-                                                                                                       }
-                                                                                                   });
-
-                    AlertDialog alertDialog = alertDialogBuilder.create();
-                    alertDialog.show();
-                    return true;
-                }
-            });
-
             final ListPreference pref_dark_mode_pref = (ListPreference) findPreference("dark_mode_pref");
 
             pref_dark_mode_pref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener()
@@ -828,16 +685,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 }
             });
 
-            // KHANDAQ: developer-only categories (network / ! unsafe ! / ! eXperimental !) expose raw
-            // bootstrap & experimental toggles not meant for end users. Hidden in release builds (kept
+            // KHANDAQ: developer-only categories (! unsafe ! / ! eXperimental !) expose raw
+            // experimental toggles not meant for end users. Hidden in release builds (kept
             // in debug). Done at the END of onCreate so the findPreference setup above still runs.
             if (!org.khandaq.messenger.BuildConfig.DEBUG)
             {
                 final android.preference.PreferenceScreen prefScreen = getPreferenceScreen();
                 if (prefScreen != null)
                 {
-                    for (final String catKey : new String[]{"cat_dev_network", "cat_dev_unsafe",
-                                                            "cat_dev_experimental"})
+                    for (final String catKey : new String[]{"cat_dev_unsafe", "cat_dev_experimental"})
                     {
                         final Preference devCat = findPreference(catKey);
                         if (devCat != null)
@@ -1036,11 +892,12 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         /**
          * KHANDAQ (redesign v2, C11 Network; DIFFS.md W1, main's decisions 17.12.2026): a row that opens a card of its own
          * in its section: Tor and the own proxy together under the heading Proxy, the expert switches staying on the
-         * card before them, and the log for support alone, as the kit's.
+         * card before them, and the log for support alone, as the kit's. KHANDAQ (task 45, NET-08): Bootstrap nodes
+         * alone too, between them.
          */
         static boolean opensCard(final String key)
         {
-            return "orbot_enabled".equals(key) || "network_diagnostics".equals(key);
+            return "orbot_enabled".equals(key) || OWN_NODES_KEY.equals(key) || "network_diagnostics".equals(key);
         }
 
         /**
@@ -1298,7 +1155,28 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             {
                 return gainRow(context, preference, unsafe);
             }
+            if (OWN_NODES_KEY.equals(preference.getKey()))
+            {
+                return ownNodesRow(context, preference);
+            }
             return actionRow(context, preference, unsafe);
+        }
+
+        /**
+         * KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 58): Bootstrap nodes, which opens its screen: Built-in,
+         * "Yours, then built-in" or "Yours only" as its value, and under its title the line of none answering while it
+         * is due.
+         */
+        private View ownNodesRow(final Context context, final Preference preference)
+        {
+            final AirSettingRow row = newRow(context, preference, true, false);
+            row.setOnClickListener(v -> AirOwnNodesActivity.open(context));
+            airRows.add(() -> {
+                final CharSequence[] now = AirOwnNodesActivity.rowNow(context);
+                row.setValue(now[0]);
+                row.detail(now[1]);
+            });
+            return row;
         }
 
         private static AirSettingRow newRow(final Context context, final Preference preference, final boolean opens,
@@ -1856,60 +1734,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 column.post(airRefresh);
             }
         }
-    }
-
-    @NonNull
-    private static SharedPreferences change_custombootstrapnode_summary_text(Preference pref_custom_bootstrap_nodes)
-    {
-        pref_custom_bootstrap_nodes.setSummary("using default bootstrap nodes.");
-
-        final SharedPreferences settings = PreferenceManager.getDefaultSharedPreferences(
-                pref_custom_bootstrap_nodes.getContext());
-        final String bs_udp_ip = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_IP, "");
-        final String bs_udp_port = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_PORT, "");
-        final String bs_udp_keyhex = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_UDP_KEYHEX, "");
-        final String bs_tcp_ip = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_IP, "");
-        final String bs_tcp_port = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_PORT, "");
-        final String bs_tcp_keyhex = settings.getString(PREF_KEY_CUSTOM_BOOTSTRAP_TCP_KEYHEX, "");
-
-        boolean udp_valid = false;
-        boolean tcp_valid = false;
-
-        if ((bs_udp_ip.length() > 0) && (bs_udp_port.length() > 0) && (IPisValid(bs_udp_ip)) &&
-            (isIPPortValid(bs_udp_port)) && (is_valid_tox_public_key(bs_udp_keyhex)))
-        {
-            udp_valid = true;
-        }
-
-        if ((bs_tcp_ip.length() > 0) && (bs_tcp_port.length() > 0) && (IPisValid(bs_tcp_ip)) &&
-            (isIPPortValid(bs_tcp_port)) && (is_valid_tox_public_key(bs_tcp_keyhex)))
-        {
-            tcp_valid = true;
-        }
-
-        if (udp_valid)
-        {
-            pref_custom_bootstrap_nodes.setSummary(
-                    "using custom bootstrapnode:\nfor UDP: " + bs_udp_ip + ":" + bs_udp_port + "\nKEY: " +
-                    bs_udp_keyhex);
-        }
-
-        if (tcp_valid)
-        {
-            if (!udp_valid)
-            {
-                pref_custom_bootstrap_nodes.setSummary(
-                        "using custom bootstrapnode:\nfor TCP: " + bs_tcp_ip + ":" + bs_tcp_port + "\nKEY: " +
-                        bs_tcp_keyhex);
-            }
-            else
-            {
-                pref_custom_bootstrap_nodes.setSummary(
-                        "using custom bootstrapnode:\nfor TCP: " + bs_tcp_ip + ":" + bs_tcp_port + "\nKEY: " +
-                        bs_tcp_keyhex);
-            }
-        }
-        return settings;
     }
 
     @TargetApi(Build.VERSION_CODES.HONEYCOMB)

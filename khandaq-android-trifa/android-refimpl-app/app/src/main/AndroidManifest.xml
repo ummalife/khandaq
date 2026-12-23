@@ -343,6 +343,17 @@
             android:exported="false"
             android:theme="@style/AppTheme" />
         <activity
+            android:name="com.zoffcc.applications.trifa.AirOwnNodesActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirOwnNodeActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name="com.zoffcc.applications.trifa.AirGroupDossierActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"

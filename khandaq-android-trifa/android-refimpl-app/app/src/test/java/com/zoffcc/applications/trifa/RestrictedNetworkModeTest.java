@@ -237,7 +237,7 @@ public class RestrictedNetworkModeTest
                                              + "bootstrap_planner.startOver(now_ms,reason=="
                                              + "ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE);"
                                              + "if(reason==ReconnectBackoffCoordinator.Reason.NETWORK_CHANGE)"
-                                             + "{bootstrap_hosts.forget();}"
+                                             + "{bootstrap_hosts.forget();own_nodes_watch.forget();}"
                                              + "RestrictedNetworkMode.MODE.resume("));
         // The foreground and a push wake, whenever the node is offline and whatever the pace was, a pass at once
         // with the backoff from its first step; they start over through wake(), at most once per 5 minutes.

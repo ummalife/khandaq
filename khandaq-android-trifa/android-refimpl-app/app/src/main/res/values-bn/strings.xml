@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">কন্টাক্টের তালিকা বড় হলে তালিকাটি আরও কমপ্যাক্ট করুন</string>
     <string name="pref_title_notification_show_content">নোটিফিকেশনের বিষয়বস্তু দেখান</string>
     <string name="pref_description_notification_show_content">নোটিফিকেশনে মেসেজের লেখা ও প্রেরক দেখান</string>
-    <string name="pref_title_custom_bootstrap_nodes">নিজের বেছে নেওয়া বুটস্ট্র্যাপ নোড ব্যবহার করুন</string>
     <string name="pref_title_U_keep_nospam">NoSpam রেখে দিন</string>
     <string name="pref_description_U_keep_nospam">NoSpam-এর মান রেখে দিন। এটি নিরাপদ নয়, কী করছেন তা জানলে তবেই চালু করুন!</string>
     <string name="pref_title_speakerphone_tweak">কলের জন্য স্পিকার ফিক্স</string>

@@ -251,13 +251,6 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory android:key="cat_dev_network" android:title="network">
-        <Preference
-            android:key="custom_bootstrap_nodes"
-            android:summary="__"
-            android:title="@string/pref_title_custom_bootstrap_nodes" />
-    </PreferenceCategory>
-
     <PreferenceCategory android:key="cat_dev_unsafe" android:title="! unsafe !">
 
         <SwitchPreference
@@ -337,6 +330,11 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_header_general">
+        <!-- KHANDAQ (task 45, NET-08): Bootstrap nodes, which opens its screen (AirOwnNodesActivity); the list and
+             Only my nodes are kept by OwnBootstrapNodesStore, not under this key. -->
+        <Preference
+            android:key="own_bootstrap_nodes_row"
+            android:title="@string/air_own_nodes_title" />
         <Preference
             android:key="network_diagnostics"
             android:summary="@string/air_network_log_note"

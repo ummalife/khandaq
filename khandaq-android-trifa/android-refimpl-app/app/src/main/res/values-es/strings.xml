@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Hace la lista de contactos más compacta, si tienes muchos contactos</string>
     <string name="pref_title_notification_show_content">Mostrar el contenido de las notificaciones</string>
     <string name="pref_description_notification_show_content">Mostrar el texto del mensaje y el remitente en las notificaciones</string>
-    <string name="pref_title_custom_bootstrap_nodes">Usar nodos de arranque personalizados</string>
     <string name="pref_title_U_keep_nospam">mantener NoSpam</string>
     <string name="pref_description_U_keep_nospam">mantener el valor de NoSpam. No es seguro, ¡actívalo solo si sabes lo que haces!</string>
     <string name="pref_title_speakerphone_tweak">Corrección del altavoz en llamadas</string>

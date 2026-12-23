@@ -45,6 +45,7 @@ public final class AirNetworkActivity extends AirScreenActivity
         public void run()
         {
             refresh(true);
+            showOwnNodes();
             handler.postDelayed(this, POLL_MS);
         }
     };
@@ -65,6 +66,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     private AirSettingRow internetRow;
     private AirSettingRow linkRow;
     private AirSettingRow proxyRow;
+    /** KHANDAQ (task 45, rule 58): Bootstrap nodes, shown while the person's list holds a node. */
+    private AirSettingRow ownNodesRow;
     private View reconnectSection;
     @Nullable
     private AirModel.NetworkState shown;
@@ -105,7 +108,11 @@ public final class AirNetworkActivity extends AirScreenActivity
         internetRow.setClickable(false);
         linkRow.setClickable(false);
         proxyRow.setClickable(false);
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, internetRow, linkRow, proxyRow));
+        ownNodesRow = new AirSettingRow(this, getString(R.string.air_own_nodes_title), true);
+        ownNodesRow.setOnClickListener(v -> AirOwnNodesActivity.open(this));
+        AirScreenKit.addSection(column, null, null,
+                                AirScreenKit.plateOf(this, internetRow, linkRow, proxyRow, ownNodesRow));
+        showOwnNodes();
         if (NetworkHold.held())
         {
             showHeldProxy();
@@ -159,6 +166,8 @@ public final class AirNetworkActivity extends AirScreenActivity
     protected void onResume()
     {
         super.onResume();
+        // Back from Bootstrap nodes: the row as the list is now.
+        showOwnNodes();
         handler.removeCallbacks(poll);
         handler.postDelayed(poll, POLL_MS);
         handler.removeCallbacks(probe);
@@ -203,6 +212,23 @@ public final class AirNetworkActivity extends AirScreenActivity
                 }
             });
         }, "network-proxy-probe").start();
+    }
+
+    /**
+     * KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 58): Bootstrap nodes while the person's list holds a node, with
+     * the value of its row in Settings and, while it is due, the line of none answering under it.
+     */
+    private void showOwnNodes()
+    {
+        final boolean any = !OwnBootstrapNodesStore.nodes(PreferenceManager.getDefaultSharedPreferences(this))
+                                                   .isEmpty();
+        ownNodesRow.setVisibility(any ? View.VISIBLE : View.GONE);
+        if (any)
+        {
+            final CharSequence[] now = AirOwnNodesActivity.rowNow(this);
+            ownNodesRow.setValue(now[0]);
+            ownNodesRow.detail(now[1]);
+        }
     }
 
     /** C7: the proxy row: none hides it; the answer is null until the first probe is back. */

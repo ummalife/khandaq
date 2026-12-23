@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Fanya orodha ya waasiliani iwe finyu zaidi, ikiwa una waasiliani wengi</string>
     <string name="pref_title_notification_show_content">Onyesha maudhui ya arifa</string>
     <string name="pref_description_notification_show_content">Onyesha maandishi ya ujumbe na mtumaji kwenye arifa</string>
-    <string name="pref_title_custom_bootstrap_nodes">Tumia vituo vyako vya kuanzishia</string>
     <string name="pref_title_U_keep_nospam">bakiza NoSpam</string>
     <string name="pref_description_U_keep_nospam">bakiza thamani ya NoSpam. Hii si salama, iwashe tu ikiwa unajua unachofanya!</string>
     <string name="pref_title_speakerphone_tweak">Marekebisho ya spika kwa simu</string>

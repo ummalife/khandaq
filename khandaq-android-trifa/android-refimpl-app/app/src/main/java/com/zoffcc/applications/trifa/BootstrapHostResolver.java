@@ -94,6 +94,41 @@ final class BootstrapHostResolver
         return e.addresses;
     }
 
+    /**
+     * KHANDAQ (task 45, docs/NETWORK.md rules 57 and 58): where the lookup of {@code host} stands, for the state of a
+     * node of the person's own; asks nothing. An IP literal is found. A name whose last lookup found nothing is not
+     * found, a new lookup of it out or not; one with addresses found is found; one never looked up, or forgotten with
+     * another network, is being looked up.
+     */
+    synchronized OwnBootstrapNodes.Lookup lookupOf(final String host)
+    {
+        if (host != null && BootstrapPlanner.isIpLiteral(host))
+        {
+            return OwnBootstrapNodes.Lookup.FOUND;
+        }
+        final Entry e = host == null ? null : entries.get(host.trim().toLowerCase(Locale.ROOT));
+        if (e == null)
+        {
+            return OwnBootstrapNodes.Lookup.PENDING;
+        }
+        if (e.failed)
+        {
+            return OwnBootstrapNodes.Lookup.NOT_FOUND;
+        }
+        return e.addresses.isEmpty() ? OwnBootstrapNodes.Lookup.PENDING : OwnBootstrapNodes.Lookup.FOUND;
+    }
+
+    /** KHANDAQ (task 45, rule 59): what was found for {@code host} so far, asking nothing; empty for none. */
+    synchronized List<String> known(final String host)
+    {
+        if (host == null)
+        {
+            return Collections.emptyList();
+        }
+        final Entry e = entries.get(host.trim().toLowerCase(Locale.ROOT));
+        return e == null ? Collections.<String>emptyList() : e.addresses;
+    }
+
     private void finish(final Entry entry, final Lookup lookup, final String name, final long asked)
     {
         final List<String> found = new ArrayList<>();

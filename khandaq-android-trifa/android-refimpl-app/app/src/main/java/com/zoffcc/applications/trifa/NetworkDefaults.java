@@ -34,17 +34,20 @@ final class NetworkDefaults
     {
     }
 
-    /** Writes the values of a new profile into {@code editor}; the caller applies it. */
+    /**
+     * Writes the values of a new profile into {@code editor}; the caller applies it. KHANDAQ (task 45, docs/NETWORK.md
+     * rule 54): Only my nodes goes off too, and the person's own nodes stay.
+     */
     static SharedPreferences.Editor restore(final SharedPreferences.Editor editor)
     {
-        return editor.putBoolean(UDP, true)
-                     .putBoolean(IPV6, true)
-                     .putBoolean(LAN, true)
-                     .putBoolean(TOR, false)
-                     .putBoolean(DIRECT_ONLY, false)
-                     .putBoolean(SocksProxy.PREF_OWN_ENABLED, false)
-                     .putString(SocksProxy.PREF_OWN_HOST, "")
-                     .putString(SocksProxy.PREF_OWN_PORT, OWN_PROXY_PORT);
+        return OwnBootstrapNodesStore.restore(editor.putBoolean(UDP, true)
+                                                    .putBoolean(IPV6, true)
+                                                    .putBoolean(LAN, true)
+                                                    .putBoolean(TOR, false)
+                                                    .putBoolean(DIRECT_ONLY, false)
+                                                    .putBoolean(SocksProxy.PREF_OWN_ENABLED, false)
+                                                    .putString(SocksProxy.PREF_OWN_HOST, "")
+                                                    .putString(SocksProxy.PREF_OWN_PORT, OWN_PROXY_PORT));
     }
 
     /**

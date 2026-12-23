@@ -165,7 +165,6 @@
     <string name="pref_description_compact_friendlist">Buat daftar teman lebih ringkas, jika Anda punya banyak teman</string>
     <string name="pref_title_notification_show_content">Tampilkan isi notifikasi</string>
     <string name="pref_description_notification_show_content">Tampilkan teks pesan dan pengirim di notifikasi</string>
-    <string name="pref_title_custom_bootstrap_nodes">Gunakan node bootstrap kustom</string>
     <string name="pref_title_U_keep_nospam">pertahankan NoSpam</string>
     <string name="pref_description_U_keep_nospam">pertahankan nilai NoSpam. Ini tidak aman, aktifkan hanya jika Anda tahu apa yang Anda lakukan!</string>
     <string name="pref_title_speakerphone_tweak">Perbaikan speaker untuk panggilan</string>

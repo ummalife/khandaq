@@ -1197,6 +1197,85 @@ final class ChatOwnWallpaperTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): Info of a person, from the Contacts page as from the chat list
+    /// (ChatsTabCoordinator.showPersonInfo), opens their conversation on Chats with its dossier, once: from the list,
+    /// with the conversation on top already, and twice in a row while another conversation is still being pushed (the
+    /// stack takes one change at a time, KhandaqNavigationController). One conversation is pushed, one dossier opens.
+    /// The conversations are checked gone before their managers go, as every conversation of these tests.
+    func testInfoOfAPersonOpensTheirConversationWithItsDossierOnce() throws {
+        try open(["mode": "light"])
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let bilal = try friendChat(profile, key: ChatOwnWallpaperTests.bilal, name: "Bilal")
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = profile.realm
+        var held: [AnyObject] = [chats, objects, groups, files, user, friends]
+        weak var first: ChatPrivateController?
+        weak var other: ChatPrivateController?
+        weak var last: ChatPrivateController?
+        try autoreleasepool {
+            let stack = KhandaqNavigationController(rootViewController: UIViewController())
+            let coordinator = ChatsTabCoordinator(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: objects,
+                                                  submanagerChats: chats, submanagerGroups: groups,
+                                                  submanagerFiles: files, submanagerUser: user,
+                                                  submanagerFriends: friends, navigationController: stack)
+            // The push of another conversation runs its course for real: the stack takes what comes meanwhile after it.
+            UIView.setAnimationsEnabled(true)
+            let window = try keyWindow(root: stack)
+            defer {
+                window.rootViewController = nil
+                window.isHidden = true
+            }
+            /// The turns of the main loop until the stack has taken its changes and the screen on top has come.
+            func settle() {
+                let deadline = Date().addingTimeInterval(5)
+                repeat {
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+                } while (stack.isChangingStack || stack.transitionCoordinator != nil) && Date() < deadline
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+            }
+            /// The conversations of the stack, each with the dossiers open in it.
+            func conversations() -> [String] {
+                return stack.viewControllers.compactMap { $0 as? ChatPrivateController }.map { conversation in
+                    let name = conversation.chat.uniqueIdentifier == amina.chat.uniqueIdentifier ? "Amina" : "Bilal"
+                    let dossiers = conversation.viewIfLoaded.map { allViews(AirDossierView.self, in: $0).count } ?? 0
+                    return "\(name), dossiers \(dossiers)"
+                }
+            }
+
+            coordinator.showPersonInfo(amina.chat, animated: false)
+            settle()
+            XCTAssertEqual(conversations(), ["Amina, dossiers 1"], "from the list")
+            first = stack.topViewController as? ChatPrivateController
+
+            coordinator.showPersonInfo(amina.chat, animated: false)
+            settle()
+            XCTAssertEqual(conversations(), ["Amina, dossiers 1"], "on top already")
+            XCTAssertTrue(first != nil && stack.topViewController === first, "the conversation was pushed again")
+
+            _ = stack.popToRootViewController(animated: false)
+            settle()
+            XCTAssertEqual(conversations(), [])
+            coordinator.showChat(bilal.chat, animated: true)
+            XCTAssertTrue(stack.isChangingStack, "Bilal's conversation is not on its way")
+            other = stack.comingTopViewController as? ChatPrivateController
+            coordinator.showPersonInfo(amina.chat, animated: false)
+            coordinator.showPersonInfo(amina.chat, animated: false)
+            settle()
+            XCTAssertEqual(conversations(), ["Amina, dossiers 1"], "while another conversation was being pushed")
+            last = stack.topViewController as? ChatPrivateController
+        }
+        waitGone { first ?? other ?? last }
+        XCTAssertNil(first ?? other ?? last, "a conversation outlived its test")
+        held.removeAll()
+    }
+
     /// The question a page asks is the one the chat list asks: its title, words and answers, the verb in danger.
     private func assertSameQuestion(_ question: UIAlertController, as listed: UIViewController?,
                                     file: StaticString = #filePath, line: UInt = #line) throws {

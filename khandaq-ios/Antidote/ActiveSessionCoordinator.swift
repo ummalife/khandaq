@@ -1504,13 +1504,14 @@ private extension ActiveSessionCoordinator {
                     self?.openChatWithSenderPublicKey(publicKey)
                 }
                 // KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): the menu of a person, the chat list's: Info opens the
-                // conversation with its dossier on Chats and To new group New group there, as from the chat list.
+                // conversation with its dossier on Chats, once (ChatsTabCoordinator.showPersonInfo, the chat list's
+                // Info), and To new group New group there, as from the chat list.
                 page.onPersonInfo = { [weak self] chat in
                     guard let self = self, !chat.isInvalidated else {
                         return
                     }
-                    self.showChat(chat)
-                    self.activeChatController()?.opensDossierOnAppear()
+                    self.iPhone.chatsInFront()
+                    self.iPhone.chatsCoordinator.showPersonInfo(chat, animated: false)
                 }
                 page.onNewGroup = { [weak self] friend in
                     guard let self = self, !friend.isInvalidated else {

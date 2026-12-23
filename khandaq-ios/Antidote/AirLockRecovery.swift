@@ -157,7 +157,8 @@ final class AirEraseController: AirScrollController {
  gets a new one, in a lock made anew or with a second space in the main space's slots alone, and at level 2 key.bin is
  written under the new key from the secret held in memory (LockLevelTwo). A second space is never erased here, and
  while its slots are kept a new PIN that opens the other space is refused (7.2). The lock of the open profile and the
- start of a profile at level 2 both use it, each with its own check of the password and its own way on.
+ start of a profile at level 2 both use it, each with its own check of the password and its own way on. The password
+ turns Face ID off (9.1), as on Android; a recovery key keeps it, with the space's key.
  */
 final class LockForgotFlow: NSObject {
     /// No answer to a password comes before this long after it was sent (DESIGN-spaces.md 7.3).
@@ -484,8 +485,13 @@ final class LockForgotFlow: NSObject {
                 let level: UInt8 = levelTwo && held != nil ? 2 : 1
                 // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 13.3, D14): a second space stays, with its folder, its
                 // PIN and its key: only the main space's slots are sealed again then (setPinAfterPassword). Before,
-                // the lock was made anew and the second space erased.
+                // the lock was made anew and the second space erased. The main space's key is a new one, so the Face
+                // ID copy goes with the write (9.1).
                 if let main = session.setPinAfterPassword(pin, format: format, level: level, recoveryKey: fresh) {
+                    // Biometrics, off now, are the main space's again once turned on, as Android's turnOff (9.1).
+                    if LockSession.spacesOn {
+                        SpaceBiometrics.targetIsSecond = false
+                    }
                     // The PIN record of the builds before, if the lock was still that one, goes with the new vault.
                     session.oldPin.clear()
                     if levelTwo, let secret = held {

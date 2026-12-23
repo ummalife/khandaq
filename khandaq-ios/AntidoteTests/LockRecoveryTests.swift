@@ -12,11 +12,13 @@ import XCTest
  gone; a new one makes the one before open nothing; a change of the PIN or of the level keeps it; it counts as a right
  PIN; a lock made new comes with its key in one write, or is not made, and a new PIN after the key with its new key,
  or neither; with no second space that new PIN makes the lock anew, also once the binding's key is gone. With a
- second space, the password keeps it, and a new PIN that opens the other space is refused. Forgot PIN stands on the
- lock, and on the start of a profile at level 2. Erase everything takes the lock first, then every profile with its
- keys, and the marker last; a start that finds the marker finishes it.
+ second space, the password keeps it, and a new PIN that opens the other space is refused. The password turns Face ID
+ off, which a recovery key keeps. Forgot PIN stands on the lock, and on the start of a profile at level 2. Erase
+ everything takes the lock first, then every profile with its keys, and the marker last; a start that finds the marker
+ finishes it.
 
- Folders, a software binding and a Keychain of the tests' own: nothing here reaches the app the tests run in.
+ Folders, a software binding and a Keychain of the tests' own: nothing here reaches the app the tests run in, but the
+ device's biometric target, which a test puts back as it was.
  */
 final class LockRecoveryTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -1473,6 +1475,61 @@ final class LockRecoveryTests: XCTestCase {
         coordinator.lockNow()
         let next = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController, "no lock")
         XCTAssertNotNil(next.biometric, "Face ID not offered once the key was seen")
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 9.1, 11): at the lock, the profile's password gives the main space a
+     new key, and Face ID goes off with the write, as on Android, even when it opened a second space that stays: its
+     copy goes, biometrics are the main space's again, the lock opens once the new key is seen, and the next lock does
+     not offer Face ID. A recovery key keeps it (testAtTheLockFaceIDWaitsForTheKeyKept). Before, the copy stayed, and
+     Face ID still opened the lock.
+     */
+    func testAtTheLockThePasswordTurnsFaceIDOff() throws {
+        let spacesBefore = LockSession.spacesOn
+        let targetBefore = UserDefaults.standard.object(forKey: SpaceBiometrics.targetKey)
+        LockSession.spacesOn = true
+        defer {
+            LockSession.spacesOn = spacesBefore
+            UserDefaults.standard.set(targetBefore, forKey: SpaceBiometrics.targetKey)
+        }
+        let faceID = MemoryBiometric()
+        let lock = session(biometric: faceID)
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        XCTAssertTrue(lock.keepForBiometrics(second.slot))
+        SpaceBiometrics.targetIsSecond = true
+        let coordinator = try sessionLock(faceID: faceID)
+        let pad = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController, "no lock")
+        XCTAssertNotNil(pad.biometric, "Face ID not offered at the lock")
+        var shown: [Data] = []
+        coordinator.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            done()
+        }
+        coordinator.forgotFlow.passwordCheck = {
+            return { $0 == "pw-of-the-profile" }
+        }
+        coordinator.forgotFlow.useProfilePassword("pw-of-the-profile", over: pad)
+        waitUntil("the new PIN asked") { coordinator.window.rootViewController !== pad }
+        let first = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController)
+        coordinator.forgotFlow.enterPinController(first, successWithPin: "864213")
+        let again = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController)
+        XCTAssertFalse(again === first, "the new PIN was not asked twice")
+        coordinator.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("the lock opened") { coordinator.window.isHidden }
+        XCTAssertEqual(shown.count, 1, "no new key was shown")
+        let renewed = try XCTUnwrap(lock.attempt("864213").opened, "the new PIN opens nothing")
+        XCTAssertNotEqual(renewed.sk, main.sk, "the password gave the key of before")
+        XCTAssertNil(faceID.record, "the Face ID copy outlived the password")
+        XCTAssertFalse(SpaceBiometrics.targetIsSecond, "biometrics are still the second space's")
+        XCTAssertEqual(lock.attempt("135792").opened?.sk, second.slot.sk, "the second space's PIN lost its space")
+
+        coordinator.lockNow()
+        let next = try XCTUnwrap(coordinator.window.rootViewController as? EnterPinController, "no lock")
+        XCTAssertNil(next.biometric, "Face ID offered after the password")
+        runMainQueue(for: 1)
+        XCTAssertEqual(faceID.prompts, 0, "Face ID asked by itself")
     }
 
     // MARK: Erase everything

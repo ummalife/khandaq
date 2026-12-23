@@ -788,7 +788,7 @@ private final class RowMenuHost: ChatRowMenuHost {
     let rowMenuTheme: Theme
     let rowMenuGroups: OCTSubmanagerGroups?
     let rowMenuObjects: OCTSubmanagerObjects? = nil
-    let rowMenuTable = UITableView()
+    let rowMenuView: UIView = UITableView()
     let rowMenuSelects = true
     let rowMenuRemovesContacts = true
     private(set) var presented: UIViewController?

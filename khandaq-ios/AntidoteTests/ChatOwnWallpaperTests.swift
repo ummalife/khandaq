@@ -11,8 +11,9 @@ import XCTest
 /// conversation, the corners of its pictures and the dossier's row follow at once; a swatch writes both sides and Other
 /// colour the side in force, a solid colour that blends has a warning row per side with Fix; a removed contact and a
 /// left or deleted group take their entry, a cleared history and a deleted chat of a contact who stays keep it; the
-/// dossiers' rows and the chat list's menu; and nothing is written once the chat or its managers went. Every
-/// conversation is taken out of its window and checked gone before its managers go (#893).
+/// dossiers' rows, the chat list's menu and a person's on the Contacts page (inbox #242); and nothing is written once
+/// the chat or its managers went. Every conversation is taken out of its window and checked gone before its managers go
+/// (#893).
 ///
 /// With TEST_RUNNER_WALLPAPER_SHOTS set to a folder, pictures for the eyes are written there: two conversations side by
 /// side (one on its own wallpaper, one on that of every chat), the dossiers with their row, and the chat list's menu
@@ -20,6 +21,7 @@ import XCTest
 final class ChatOwnWallpaperTests: XCTestCase {
     private static let amina = String(repeating: "2B6B", count: 16)
     private static let bilal = String(repeating: "7C1D", count: 16)
+    private static let omar = String(repeating: "5E9A", count: 16)
     private static let group = "7F3A91C05D2E8B4416A9C3E07D5F2B8164E0A3C9D7B25F1E8A4C6D0B3F9E2A71"
 
     private var windows: [UIWindow] = []
@@ -1026,6 +1028,288 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertFalse(group.isInvalidated, "the group went before the question was answered")
     }
 
+    // MARK: - The Contacts page
+
+    /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a long press on a person of the Contacts page opens the menu of
+    /// their row in the chat list without Select: for a person with a conversation and for a contact with none yet, the
+    /// items in the same order and words, what cannot be undone last, after a line, in the danger colour. Each row has
+    /// the system's menu interaction, which gives that menu (VoiceOver offers it as the row's; heard on a device only).
+    func testAPersonOnTheContactsPageHasTheMenuOfTheirRowWithoutSelect() throws {
+        try withoutPins {
+            try open(["mode": "light"])
+            let world = try contactsWorld()
+            let select = String(localized: "air_menu_select")
+            // A person's row in the chat list is their chat's, a contact's with no conversation their key.
+            let listRows: [(key: String, id: String)] = [(ChatOwnWallpaperTests.amina, world.amina.chat.uniqueIdentifier),
+                                                         (ChatOwnWallpaperTests.bilal, ChatOwnWallpaperTests.bilal)]
+            for (key, id) in listRows {
+                let listed = try menu(of: id, in: world.list, table: world.table)
+                let paged = try XCTUnwrap(world.page.personMenu(for: key)?.children, "no menu for \(key)")
+                XCTAssertEqual(paged.dropLast().map { $0.title },
+                               listed.dropLast().map { $0.title }.filter { $0 != select })
+                let danger = try XCTUnwrap(paged.last as? UIMenu, "no part after a line: \(paged.map { $0.title })")
+                XCTAssertTrue(danger.options.contains(.displayInline))
+                XCTAssertEqual(danger.children.map { $0.title }, (listed.last as? UIMenu)?.children.map { $0.title })
+                for item in danger.children {
+                    XCTAssertTrue((item as? UIAction)?.attributes.contains(.destructive) ?? false,
+                                  "\(item.title) not in danger")
+                }
+            }
+            func words(_ keys: [String]) -> [String] {
+                return keys.map { String(localized: $0) }
+            }
+            let amina = try XCTUnwrap(world.page.personMenu(for: ChatOwnWallpaperTests.amina)?.children)
+            XCTAssertEqual(amina.dropLast().map { $0.title },
+                           words(["chat_pin_action", "chat_notify_mute", "chat_filter_add_favorite", "chat_wallpaper_item",
+                                  "group_info_button", "air_menu_invite_to_group", "air_dossier_rename"]))
+            XCTAssertEqual((amina.last as? UIMenu)?.children.map { $0.title },
+                           words(["alert_delete", "air_menu_remove_contact"]))
+            let bilal = try XCTUnwrap(world.page.personMenu(for: ChatOwnWallpaperTests.bilal)?.children)
+            XCTAssertEqual(bilal.dropLast().map { $0.title }, words(["air_menu_invite_to_group", "air_dossier_rename"]))
+            XCTAssertEqual((bilal.last as? UIMenu)?.children.map { $0.title }, words(["air_menu_remove_contact"]))
+
+            // Each row gives it by the system's menu interaction, the long press.
+            let rows = allViews(AirContactRow.self, in: world.page.view)
+            XCTAssertEqual(Set(rows.map { $0.person.publicKey }),
+                           [ChatOwnWallpaperTests.amina, ChatOwnWallpaperTests.bilal, ChatOwnWallpaperTests.omar])
+            for row in rows {
+                XCTAssertTrue(row.isAccessibilityElement)
+                let interaction = try XCTUnwrap(row.interactions.compactMap { $0 as? UIContextMenuInteraction }.first,
+                                                "no menu on the row of \(row.person.name)")
+                let configuration = try XCTUnwrap(interaction.delegate?.contextMenuInteraction(
+                    interaction, configurationForMenuAtLocation: CGPoint(x: row.bounds.midX, y: row.bounds.midY)))
+                XCTAssertEqual(try items(of: configuration).map { $0.title },
+                               world.page.personMenu(for: row.person.publicKey)?.children.map { $0.title })
+            }
+        }
+    }
+
+    /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): the menu of a person on the Contacts page does what the chat list's
+    /// does. Pin and Add to favorites show on the chat list's row; Info and To new group go where the page's owner sends
+    /// them; Wallpaper opens over the page and Rename edits the nickname; Delete asks the chat list's question, and the
+    /// person stays, a contact with no conversation now; Remove contact asks the chat list's question, and the person
+    /// leaves the page. While a menu is open the page is not drawn again under it.
+    func testThePersonsMenuOnTheContactsPageAsksAndDoesAsTheChatLists() throws {
+        try withoutPins {
+            try open(["mode": "light"])
+            UIView.setAnimationsEnabled(false)
+            let world = try contactsWorld()
+            let page = world.page
+            func item(_ word: String, of key: String) throws -> UIAction {
+                let items = try XCTUnwrap(page.personMenu(for: key)?.children, "no menu for \(key)")
+                let danger = (items.last as? UIMenu)?.children ?? []
+                let all: [UIMenuElement] = Array(items.dropLast()) + danger
+                return try XCTUnwrap(all.first { $0.title == String(localized: word) } as? UIAction, "no \(word)")
+            }
+            // The question the chat list asks for the same item of the same row.
+            let questions = PresentedQuestions()
+            world.list.delegate = questions
+            kept.append(questions)
+            func listQuestion(_ word: String, of id: String) throws -> UIViewController? {
+                let danger = try XCTUnwrap(try menu(of: id, in: world.list, table: world.table).last as? UIMenu)
+                try perform(try XCTUnwrap(danger.children.first { $0.title == String(localized: word) } as? UIAction))
+                return questions.controllers.last
+            }
+
+            // Pin and Add to favorites, on the chat list's row.
+            try perform(try item("chat_pin_action", of: ChatOwnWallpaperTests.amina))
+            try perform(try item("chat_filter_add_favorite", of: ChatOwnWallpaperTests.amina))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            let listed = try XCTUnwrap(entry(of: world.amina.chat.uniqueIdentifier, in: world.list))
+            XCTAssertNotNil(listed.pinOrder, "the chat list's row is not pinned")
+            XCTAssertTrue(listed.isFavorite, "the chat list's row is not in favorites")
+            XCTAssertNotNil(try item("air_pin_remove", of: ChatOwnWallpaperTests.amina))
+            XCTAssertNotNil(try item("chat_filter_remove_favorite", of: ChatOwnWallpaperTests.amina))
+
+            // Info: the conversation; To new group: the contact.
+            var info: OCTChat?
+            var newGroup: OCTFriend?
+            page.onPersonInfo = { info = $0 }
+            page.onNewGroup = { newGroup = $0 }
+            try perform(try item("group_info_button", of: ChatOwnWallpaperTests.amina))
+            XCTAssertEqual(info?.uniqueIdentifier, world.amina.chat.uniqueIdentifier)
+            let invite = try XCTUnwrap(page.personMenu(for: ChatOwnWallpaperTests.bilal)?.children
+                                        .first { $0.title == String(localized: "air_menu_invite_to_group") } as? UIMenu)
+            let toNewGroup = try XCTUnwrap(invite.children.first as? UIAction)
+            XCTAssertEqual(toNewGroup.title, String(localized: "air_menu_invite_new_group"))
+            try perform(toNewGroup)
+            XCTAssertEqual(newGroup?.publicKey, ChatOwnWallpaperTests.bilal)
+
+            // Wallpaper: the chat's screen over the page, Back to the page; Rename: the editor of the nickname.
+            try perform(try item("chat_wallpaper_item", of: ChatOwnWallpaperTests.amina))
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            let wallpaper = try XCTUnwrap(world.navigation.topViewController as? AirChatWallpaperController,
+                                          "\(world.navigation.viewControllers)")
+            XCTAssertEqual(wallpaper.chat?.key, ChatWallpaperTarget.key(of: world.amina.chat))
+            pop(world.navigation, to: page)
+            XCTAssertTrue(world.navigation.topViewController === page, "Back returns to the page")
+            try perform(try item("air_dossier_rename", of: ChatOwnWallpaperTests.bilal))
+            let rename = try presented(UINavigationController.self, over: world.navigation, by: "Rename")
+            XCTAssertTrue(rename.viewControllers.first is TextEditController, "\(rename.viewControllers)")
+            closePresented(over: world.navigation)
+
+            // Delete: the chat list's question; the person stays, with no conversation.
+            let listDelete = try listQuestion("alert_delete", of: world.amina.chat.uniqueIdentifier)
+            try perform(try item("alert_delete", of: ChatOwnWallpaperTests.amina))
+            let delete = try presented(UIAlertController.self, over: world.navigation, by: "Delete")
+            try assertSameQuestion(delete, as: listDelete)
+            XCTAssertFalse(world.amina.chat.isInvalidated, "the chat went before the question was answered")
+            try tap(String(localized: "alert_delete"), on: delete)
+            closePresented(over: world.navigation)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            XCTAssertTrue(world.amina.chat.isInvalidated, "the conversation is still there")
+            XCTAssertFalse(world.amina.friend.isInvalidated, "the contact went with the conversation")
+            XCTAssertTrue(page.shown.contains { $0.publicKey == ChatOwnWallpaperTests.amina })
+            let contact = try XCTUnwrap(page.personMenu(for: ChatOwnWallpaperTests.amina)?.children)
+            XCTAssertEqual(contact.dropLast().map { $0.title },
+                           [String(localized: "air_menu_invite_to_group"), String(localized: "air_dossier_rename")])
+
+            // Remove contact: the chat list's question; the person leaves the page.
+            let listRemove = try listQuestion("air_menu_remove_contact", of: world.omar.chat.uniqueIdentifier)
+            try perform(try item("air_menu_remove_contact", of: ChatOwnWallpaperTests.omar))
+            let remove = try presented(UIAlertController.self, over: world.navigation, by: "Remove contact")
+            try assertSameQuestion(remove, as: listRemove)
+            XCTAssertFalse(world.omar.friend.isInvalidated, "the contact went before the question was answered")
+            try tap(String(localized: "alert_delete"), on: remove)
+            closePresented(over: world.navigation)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            XCTAssertTrue(world.omar.friend.isInvalidated, "the contact is still there")
+            XCTAssertFalse(page.shown.contains { $0.publicKey == ChatOwnWallpaperTests.omar },
+                           "the person stays on the page")
+            XCTAssertNil(page.personMenu(for: ChatOwnWallpaperTests.omar))
+
+            // A menu open: a new name waits until it went.
+            let row = try XCTUnwrap(allViews(AirContactRow.self, in: page.view)
+                                        .first { $0.person.publicKey == ChatOwnWallpaperTests.bilal })
+            let interaction = try XCTUnwrap(row.interactions.compactMap { $0 as? UIContextMenuInteraction }.first)
+            let configuration = try XCTUnwrap(page.contextMenuInteraction(interaction,
+                                                                          configurationForMenuAtLocation: .zero))
+            page.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: nil)
+            world.profile.realm.beginWriteTransaction()
+            world.bilal.nickname = "Bilal Ahmed"
+            try world.profile.realm.commitWriteTransaction()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+            // As the page hears the change (its contacts' notification), however late that comes.
+            page.showPeople()
+            XCTAssertTrue(page.shown.contains { $0.name == "Bilal" }, "drawn again under the open menu")
+            page.contextMenuInteraction(interaction, willEndFor: configuration, animator: nil)
+            XCTAssertTrue(page.shown.contains { $0.name == "Bilal Ahmed" }, "not drawn once the menu went")
+        }
+    }
+
+    /// The question a page asks is the one the chat list asks: its title, words and answers, the verb in danger.
+    private func assertSameQuestion(_ question: UIAlertController, as listed: UIViewController?,
+                                    file: StaticString = #filePath, line: UInt = #line) throws {
+        let expected = try XCTUnwrap(listed as? UIAlertController, "the chat list asked nothing", file: file, line: line)
+        XCTAssertEqual(question.title, expected.title, file: file, line: line)
+        XCTAssertEqual(question.message, expected.message, file: file, line: line)
+        XCTAssertEqual(question.preferredStyle, expected.preferredStyle, file: file, line: line)
+        XCTAssertEqual(question.actions.map { $0.title }, expected.actions.map { $0.title }, file: file, line: line)
+        XCTAssertEqual(question.actions.map { $0.style }, expected.actions.map { $0.style }, file: file, line: line)
+    }
+
+    /// What `screen` presents, once UIKit shows it (five seconds at most), its presentation over before it is answered
+    /// and taken away.
+    private func presented<T: UIViewController>(_ type: T.Type, over screen: UIViewController,
+                                                by asker: String) throws -> T {
+        let deadline = Date().addingTimeInterval(5)
+        while !(screen.presentedViewController is T), Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        let shown = try XCTUnwrap(screen.presentedViewController as? T, "\(asker) presented nothing")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        return shown
+    }
+
+    /// What `screen` presents taken away, and gone, before the next is asked for (an answer by its handler leaves a
+    /// question up).
+    private func closePresented(over screen: UIViewController) {
+        screen.dismiss(animated: false, completion: nil)
+        let deadline = Date().addingTimeInterval(5)
+        while screen.presentedViewController != nil, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+    }
+
+    /// Answers a question as a tap on `title` does.
+    private func tap(_ title: String, on sheet: UIAlertController) throws {
+        let action = try XCTUnwrap(sheet.actions.first { $0.title == title }, "no \(title)")
+        let block = try XCTUnwrap(action.value(forKey: "handler") as AnyObject?, "\(title) does nothing")
+        typealias Handler = @convention(block) (UIAlertAction) -> Void
+        unsafeBitCast(block, to: Handler.self)(action)
+    }
+
+    /// The row of `id` in the chat list as it shows it.
+    private func entry(of id: String, in list: AirListDataSource) -> AirEntry? {
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices {
+                if let entry = list.snapshot.entry(at: IndexPath(row: row, section: section)), entry.id == id {
+                    return entry
+                }
+            }
+        }
+        return nil
+    }
+
+    /// `body` with no chat pinned nor in favorites in the app's defaults; the device's are put back after it.
+    private func withoutPins(_ body: () throws -> Void) throws {
+        let keys = ["user-info/pinned-chat-keys", "user-info/saved-unpinned", "user-info/favorite-chat-keys"]
+        let stored = keys.map { UserDefaults.standard.object(forKey: $0) }
+        keys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, stored) {
+                UserDefaults.standard.set(value, forKey: key)
+            }
+        }
+        try body()
+    }
+
+    /// The chat list and the Contacts page of one profile, each in a window: Amina and Omar with a conversation, Bilal a
+    /// contact with none yet, and the group Book club.
+    private struct ContactsWorld {
+        let profile: Profile
+        let amina: (friend: OCTFriend, chat: OCTChat)
+        let bilal: OCTFriend
+        let omar: (friend: OCTFriend, chat: OCTChat)
+        let table: UITableView
+        let list: AirListDataSource
+        let page: AirContactsPage
+        /// The root of the page's window, where its questions are presented.
+        let navigation: UINavigationController
+    }
+
+    private func contactsWorld() throws -> ContactsWorld {
+        let profile = try makeProfile()
+        let amina = try friendChat(profile, key: ChatOwnWallpaperTests.amina, name: "Amina")
+        let omar = try friendChat(profile, key: ChatOwnWallpaperTests.omar, name: "Omar")
+        let bilal = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        bilal.nickname = "Bilal"
+        bilal.publicKey = ChatOwnWallpaperTests.bilal
+        bilal.capabilities2 = ""
+        profile.manager.add(bilal)
+        _ = try groupChat(profile)
+        let table = UITableView()
+        let chats = OCTSubmanagerChatsMock(realm: profile.realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = profile.realm
+        let objects = OCTSubmanagerObjectsMock(realm: profile.realm)
+        let friends = OCTSubmanagerFriendsMock()
+        friends.realm = profile.realm
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(), tableView: table, submanagerChats: chats,
+                                     submanagerGroups: groups, submanagerObjects: objects, submanagerFriends: friends)
+        let page = AirContactsPage(objects: objects, chats: chats, friends: friends, groups: groups,
+                                   theme: ThemeAppearance.resolvedTheme())
+        kept += [table, chats, groups, objects, friends, list, page]
+        let holder = UIViewController()
+        holder.view.addSubview(table)
+        table.frame = CGRect(x: 0, y: 0, width: 390, height: 600)
+        windows.append(try keyWindow(root: UINavigationController(rootViewController: holder)))
+        let navigation = UINavigationController(rootViewController: page)
+        windows.append(try keyWindow(root: navigation))
+        return ContactsWorld(profile: profile, amina: amina, bilal: bilal, omar: omar, table: table, list: list,
+                             page: page, navigation: navigation)
+    }
+
     /// With a folder only: the menu of a person's row open in the list, in English and Arabic, as the system draws it.
     /// The menu is drawn by the system out of the app's layers, so the test asks the run's script for a screenshot of
     /// the simulator (a file "menu-<language>.ready" in the folder, answered by "menu-<language>.taken").
@@ -1198,7 +1482,11 @@ final class ChatOwnWallpaperTests: XCTestCase {
             }
         }
         let indexPath = try XCTUnwrap(path, "the list has no row \(id)")
-        let configuration = try XCTUnwrap(list.tableView(table, contextMenuConfigurationForRowAt: indexPath, point: .zero))
+        return try items(of: try XCTUnwrap(list.tableView(table, contextMenuConfigurationForRowAt: indexPath, point: .zero)))
+    }
+
+    /// The items of the menu a configuration makes (its action provider, which UIKit keeps to itself).
+    private func items(of configuration: UIContextMenuConfiguration) throws -> [UIMenuElement] {
         let key = "actionProvider"
         guard configuration.responds(to: NSSelectorFromString(key)), let provider = configuration.value(forKey: key) else {
             XCTFail("the menu's configuration keeps no action provider here")

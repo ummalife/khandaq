@@ -182,6 +182,27 @@ public class AirContactsPageTest
         assertTrue(java.contains("outState.putString(STATE_QUERY, words);"));
     }
 
+    /**
+     * KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a long press on a person opens the menu of their row in the chat
+     * list, asked as the chat list asks it (a contact's for one with no conversation), without Select, and with no
+     * menu, question or removal of the page's own. AirContactsRowMenuTest presses a row.
+     */
+    @Test
+    public void a_long_press_opens_the_person_s_menu_of_the_chat_list_without_select() throws IOException
+    {
+        final String page = ChatPinsTest.bare(read(JAVA + "AirContactsPage.java"));
+        assertTrue(page.contains("view.setOnLongClickListener(v->id!=null&&FriendListHolder.show_row_menu("
+                                 + "v,people.friendOf(id),conversation,null));"));
+        assertTrue(page.contains("conversation=entry.kind!=AirModel.EntryKind.CONTACT;"));
+        assertTrue(ChatPinsTest.bare(read(JAVA + "AirFragment.java")).contains(
+                "FriendListHolder.show_row_menu(anchor,source.friend,entry.kind!=AirModel.EntryKind.CONTACT,select);"));
+        for (final String own : new String[]{"PopupMenu", "R.menu.", "AirQuestion", "AirRowActions", "delete_friend",
+                                             "ChatPins", "ChatFavoritesHelper"})
+        {
+            assertFalse(own, page.contains(own));
+        }
+    }
+
     @Test
     public void requests_carry_the_kit_s_counter() throws IOException
     {

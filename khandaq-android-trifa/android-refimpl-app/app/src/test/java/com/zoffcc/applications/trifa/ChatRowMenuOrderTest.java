@@ -86,34 +86,70 @@ public class ChatRowMenuOrderTest
         for (final JsonElement e : AirRowMenuTest.rowCases())
         {
             final JsonObject c = e.getAsJsonObject();
-            final String name = c.get("name").getAsString();
-            final List<String> expected = AirRowMenuTest.names(c.getAsJsonArray("expect"));
-            final Map<String, String> back = new HashMap<>();
-            final Set<String> visible = new HashSet<>();
-            for (final String item : expected)
-            {
-                back.put(XML_ITEM.get(item), item);
-                visible.add(XML_ITEM.get(item));
-            }
-            final List<String[]> shown = shown(fileOf(c.getAsJsonObject("facts").get("kind").getAsString()), visible,
-                                               expected.contains("mute"));
-            final List<String> read = new ArrayList<>();
-            int separators = 0;
-            for (int i = 0; i < shown.size(); i++)
-            {
-                read.add(back.get(shown.get(i)[0]));
-                if (i > 0 && !shown.get(i)[1].equals(shown.get(i - 1)[1]))
-                {
-                    separators++;
-                    assertTrue(name, Arrays.asList("leaveGroup", "delete", "removeContact")
-                                           .contains(back.get(shown.get(i)[0])));
-                }
-            }
-            assertEquals(name, expected, read);
-            assertEquals(name, 1, separators);
+            assertReadsInOrder(c.get("name").getAsString(), c.getAsJsonObject("facts").get("kind").getAsString(),
+                               AirRowMenuTest.names(c.getAsJsonArray("expect")));
             cases++;
         }
         assertEquals(11, cases);
+    }
+
+    /**
+     * KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a person of the Contacts tab has the menu of their row in the chat
+     * list without Select (FriendListHolder.show_row_menu with no select): the row cases of a person and of a contact
+     * with no conversation yet, Select taken out, in their order, with the one separator.
+     */
+    @Test
+    public void the_contacts_tab_shows_a_person_s_row_menu_without_select()
+    {
+        int cases = 0;
+        for (final JsonElement e : AirRowMenuTest.rowCases())
+        {
+            final JsonObject c = e.getAsJsonObject();
+            final JsonObject facts = c.getAsJsonObject("facts");
+            final String kind = facts.get("kind").getAsString();
+            if (!"person".equals(kind) && !"contact".equals(kind))
+            {
+                continue;
+            }
+            final String name = c.get("name").getAsString();
+            final List<String> expected = new ArrayList<>(AirRowMenuTest.names(c.getAsJsonArray("expect")));
+            expected.remove("select");
+            assertEquals(name, expected,
+                         AirRowMenuTest.vectorNames(AirRowActions.items(AirRowMenuTest.facts(facts), false)));
+            assertReadsInOrder(name, kind, expected);
+            cases++;
+        }
+        assertEquals(3, cases);
+    }
+
+    /**
+     * {@code expected} shown in the XML menu of a row of {@code kind} reads in its order, with one separator, only
+     * before what cannot be taken back.
+     */
+    private static void assertReadsInOrder(final String name, final String kind, final List<String> expected)
+    {
+        final Map<String, String> back = new HashMap<>();
+        final Set<String> visible = new HashSet<>();
+        for (final String item : expected)
+        {
+            back.put(XML_ITEM.get(item), item);
+            visible.add(XML_ITEM.get(item));
+        }
+        final List<String[]> shown = shown(fileOf(kind), visible, expected.contains("mute"));
+        final List<String> read = new ArrayList<>();
+        int separators = 0;
+        for (int i = 0; i < shown.size(); i++)
+        {
+            read.add(back.get(shown.get(i)[0]));
+            if (i > 0 && !shown.get(i)[1].equals(shown.get(i - 1)[1]))
+            {
+                separators++;
+                assertTrue(name, Arrays.asList("leaveGroup", "delete", "removeContact")
+                                       .contains(back.get(shown.get(i)[0])));
+            }
+        }
+        assertEquals(name, expected, read);
+        assertEquals(name, 1, separators);
     }
 
     @Test

@@ -363,6 +363,14 @@ private extension AirListDataSource {
             }
             self.setNeedsRebuild()
         })
+        // KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a chat pinned or in favorites from the menu of a person on the
+        // Contacts page: the rows show it, as after the list's own menu.
+        observers.append(center.addObserver(forName: .chatPinsDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        })
         // KHANDAQ (UX-1, NET-01): our own node went off: presence goes from the rows at once. KHANDAQ (PRS-03, the
         // owner's task 36): it came back: the list shows it once the first reports of the contacts settle, their dots
         // together.
@@ -1256,47 +1264,21 @@ private extension AirListDataSource {
 
     /// `source`: the row, which the question points at on an iPad (task 23).
     func confirmDeleteChat(_ chat: OCTChat, from source: UIView? = nil) {
-        guard !chat.isInvalidated else {
+        guard let question = ChatRowMenu.deleteQuestion(for: chat, submanagerChats: submanagerChats,
+                                                        submanagerGroups: submanagerGroups, source: source) else {
             return
         }
-        if chat.isGroup {
-            delegate?.airList(self, present: ChatListContent.groupDeleteQuestion(for: chat, submanagerGroups: submanagerGroups,
-                                                                                source: source))
-            return
-        }
-        // E21: a sheet from below, what happens in one sentence, the verb on the button.
-        let sheet = AirConfirm.sheet(title: String(localized: "air_delete_chat_title"),
-                                     message: String(localized: "air_delete_chat_message"),
-                                     verb: String(localized: "alert_delete"),
-                                     source: source) { [weak self] in
-            guard !chat.isInvalidated else {
-                return
-            }
-            // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
-            ChatNotifications.chatWillBeDeleted(chat)
-            self?.submanagerChats.removeAllMessages(in: chat, removeChat: true)
-        }
-        delegate?.airList(self, present: sheet)
+        delegate?.airList(self, present: question)
     }
 
     /// The contact goes, and with them the conversation (as on the old contacts screen).
     /// `source`: the row, which the question points at on an iPad (task 23).
     func confirmRemoveContact(_ friend: OCTFriend, from source: UIView? = nil) {
-        guard !friend.isInvalidated else {
+        guard let question = ChatRowMenu.removeContactQuestion(for: friend, submanagerChats: submanagerChats,
+                                                               submanagerFriends: submanagerFriends, source: source) else {
             return
         }
-        // The same words as "Remove" in the dossier (E21).
-        let name = friend.displayName
-        let sheet = AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(name)),
-                                     message: String(localized: "air_dossier_remove_message"),
-                                     verb: String(localized: "alert_delete"),
-                                     source: source) { [weak self] in
-            guard let self = self else {
-                return
-            }
-            AirContactRemoval.remove(friend, submanagerChats: self.submanagerChats, submanagerFriends: self.submanagerFriends)
-        }
-        delegate?.airList(self, present: sheet)
+        delegate?.airList(self, present: question)
     }
 }
 
@@ -1397,13 +1379,14 @@ enum ChatRowMenu {
 }
 
 /// KHANDAQ (X-1): what a list of chats gives the menu of its rows (ChatRowMenu.menu): the list of the iPhone
-/// (AirListDataSource) and the one of the iPad (ChatListTableManager).
+/// (AirListDataSource) and the one of the iPad (ChatListTableManager). KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4):
+/// and the Contacts page (AirContactsPage), whose people have the menu of their rows in the chat list.
 protocol ChatRowMenuHost: AnyObject {
     var rowMenuTheme: Theme { get }
     var rowMenuGroups: OCTSubmanagerGroups? { get }
     var rowMenuObjects: OCTSubmanagerObjects? { get }
-    /// The list: where the screen of a wallpaper, a question and a toast stand.
-    var rowMenuTable: UITableView { get }
+    /// The list: the screen of a wallpaper is pushed over its screen, a toast stands in the view that holds it.
+    var rowMenuView: UIView { get }
     /// Whether the list can start choosing several chats (Select, CNT-07).
     var rowMenuSelects: Bool { get }
     /// Whether the list can remove a contact.
@@ -1504,7 +1487,7 @@ extension ChatRowMenu {
                 }
             case .wallpaper:
                 // KHANDAQ (task 16, stage 3, part 2): a person's or a group's own wallpaper.
-                return chat.flatMap { ChatWallpaperMenu.action(for: $0, from: host.rowMenuTable) }
+                return chat.flatMap { ChatWallpaperMenu.action(for: $0, from: host.rowMenuView) }
             case .info:
                 guard let chat = chat else {
                     return nil
@@ -1533,7 +1516,7 @@ extension ChatRowMenu {
                         return
                     }
                     AppPasteboard.current.string = key
-                    AirToast.show(String(localized: "air_group_key_copied"), in: host.rowMenuTable.superview ?? host.rowMenuTable)
+                    AirToast.show(String(localized: "air_group_key_copied"), in: host.rowMenuView.superview ?? host.rowMenuView)
                 }
             case .rename:
                 let image = UIImage(systemName: "pencil")
@@ -1630,7 +1613,7 @@ extension ChatRowMenu {
         }
         let tally = AirOutgoingInvites.invite([friend], to: group, submanagerGroups: groups)
         if let text = tally.toastText {
-            AirToast.show(text, in: host.rowMenuTable.superview ?? host.rowMenuTable)
+            AirToast.show(text, in: host.rowMenuView.superview ?? host.rowMenuView)
         }
     }
 
@@ -1671,7 +1654,7 @@ extension ChatRowMenu {
                 guard let host = host else {
                     return
                 }
-                AirToast.show(text, in: host.rowMenuTable.superview ?? host.rowMenuTable)
+                AirToast.show(text, in: host.rowMenuView.superview ?? host.rowMenuView)
             }
         }
         host.rowMenuPresent(sheet)
@@ -1688,6 +1671,75 @@ extension ChatRowMenu {
         }
         host.rowMenuPresent(sheet)
     }
+
+    /// Delete of a row: the question, then the conversation goes from this device and the contact stays; a group's is
+    /// ChatListContent.groupDeleteQuestion. nil for a chat that went, or whose managers did. KHANDAQ (inbox #242): the
+    /// chat list's and the Contacts page's (AirContactsPage), one question.
+    /// `source`: the row, which the question points at on an iPad (task 23).
+    static func deleteQuestion(for chat: OCTChat, submanagerChats: OCTSubmanagerChats?,
+                               submanagerGroups: OCTSubmanagerGroups?, source: UIView?) -> UIViewController? {
+        guard !chat.isInvalidated else {
+            return nil
+        }
+        if chat.isGroup {
+            guard let groups = submanagerGroups else {
+                return nil
+            }
+            return ChatListContent.groupDeleteQuestion(for: chat, submanagerGroups: groups, source: source)
+        }
+        // E21: a sheet from below, what happens in one sentence, the verb on the button.
+        return AirConfirm.sheet(title: String(localized: "air_delete_chat_title"),
+                                message: String(localized: "air_delete_chat_message"),
+                                verb: String(localized: "alert_delete"),
+                                source: source) { [weak submanagerChats] in
+            guard !chat.isInvalidated else {
+                return
+            }
+            // KHANDAQ (a chat's own sound, 30.11.2026): its sound goes with it.
+            ChatNotifications.chatWillBeDeleted(chat)
+            submanagerChats?.removeAllMessages(in: chat, removeChat: true)
+        }
+    }
+
+    /// Remove contact of a row: the question, then the contact goes, and with them the conversation (AirContactRemoval).
+    /// nil for a contact who went. KHANDAQ (inbox #242): the chat list's and the Contacts page's, one question.
+    /// `source`: the row, which the question points at on an iPad (task 23).
+    static func removeContactQuestion(for friend: OCTFriend, submanagerChats: OCTSubmanagerChats?,
+                                      submanagerFriends: OCTSubmanagerFriends?, source: UIView?) -> UIViewController? {
+        guard !friend.isInvalidated else {
+            return nil
+        }
+        // The same words as "Remove" in the dossier (E21).
+        let name = friend.displayName
+        return AirConfirm.sheet(title: String(localized: "air_dossier_remove_title_format", NameDisplay.isolate(name)),
+                                message: String(localized: "air_dossier_remove_message"),
+                                verb: String(localized: "alert_delete"),
+                                source: source) { [weak submanagerChats, weak submanagerFriends] in
+            guard let chats = submanagerChats, let friends = submanagerFriends else {
+                return
+            }
+            AirContactRemoval.remove(friend, submanagerChats: chats, submanagerFriends: friends)
+        }
+    }
+
+    /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): the conversation with `friend` that is their row in the chat list
+    /// (AirListDataSource.makeEntries): their chat, neither a group nor Saved Messages; nil for a contact with no
+    /// conversation yet, whose row is a contact's.
+    static func personChat(of friend: OCTFriend, in objects: OCTSubmanagerObjects) -> OCTChat? {
+        guard !friend.isInvalidated else {
+            return nil
+        }
+        let key = friend.publicKey
+        let chats = objects.chats()
+        for index in 0..<chats.count {
+            let chat = chats[index]
+            if !chat.isInvalidated, !chat.isGroup, !chat.isSavedMessages,
+               (chat.friends.lastObject() as? OCTFriend)?.publicKey == key {
+                return chat
+            }
+        }
+        return nil
+    }
 }
 
 extension AirListDataSource: ChatRowMenuHost {
@@ -1703,7 +1755,7 @@ extension AirListDataSource: ChatRowMenuHost {
         return submanagerObjects
     }
 
-    var rowMenuTable: UITableView {
+    var rowMenuView: UIView {
         return tableView
     }
 

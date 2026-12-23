@@ -24,6 +24,12 @@ struct ChatListFilterUnreadCounts {
     var favorites: Int = 0
 }
 
+extension Notification.Name {
+    /// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a chat was pinned or unpinned, or added to favorites or removed from
+    /// them (ChatPinsStore, ChatFavoritesStore), from whichever menu: the Contacts page's too, so the chat list shows it.
+    static let chatPinsDidChange = Notification.Name("KhandaqChatPinsDidChange")
+}
+
 struct ChatFavoritesStore {
     private static let userDefaults = UserDefaultsManager()
 
@@ -59,6 +65,7 @@ struct ChatFavoritesStore {
             nowFavorite = true
         }
         userDefaults.favoriteChatKeys = keys
+        NotificationCenter.default.post(name: .chatPinsDidChange, object: nil)
         return nowFavorite
     }
 }
@@ -125,6 +132,7 @@ struct ChatPinsStore {
         if chat.isSavedMessages {
             let pinning = userDefaults.savedUnpinned
             userDefaults.savedUnpinned = !pinning
+            NotificationCenter.default.post(name: .chatPinsDidChange, object: nil)
             return pinning ? .pinned : .unpinned
         }
         guard canToggle(chat: chat) else {
@@ -135,6 +143,7 @@ struct ChatPinsStore {
         if let index = keys.firstIndex(of: key) {
             keys.remove(at: index)
             userDefaults.pinnedChatKeys = keys
+            NotificationCenter.default.post(name: .chatPinsDidChange, object: nil)
             return .unpinned
         }
         guard keys.filter({ liveChatKeys.contains($0) }).count < limit else {
@@ -142,6 +151,7 @@ struct ChatPinsStore {
         }
         keys.insert(key, at: 0)
         userDefaults.pinnedChatKeys = keys
+        NotificationCenter.default.post(name: .chatPinsDidChange, object: nil)
         return .pinned
     }
 

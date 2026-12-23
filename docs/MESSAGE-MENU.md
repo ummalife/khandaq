@@ -1,5 +1,7 @@
 # The menu of a message, the line under it, the attach menu and the menu of a chat's row
 
+Version 4, 23.12.2026: the Contacts list of the phones (inbox #242): a long press on a person opens the menu of their
+row in the chat list, without Select (5.4).
 Version 3, 17.12.2026: Save to phone, item 10 of the menu of a message on the phones, for a photo or a video that is
 here (main, W1 of the redesign v2: the photo's bubble no longer carries its own Save pill), with its cases. Version 2,
 16.12.2026: Save to Saved Messages, item 9 of the menu of a message (the owner, 16.12.2026), with its cases. Version 1, 10.12.2026, written against master `ed6dea667` from what the three clients do (the parity audit of
@@ -272,7 +274,8 @@ window shows the camera of calls (the one of Settings, Switch camera turning to 
 
 ## 5. The menu of a chat's row
 
-A long press on a phone, a right click on a computer, on a row of the chat list.
+A long press on a phone, a right click on a computer, on a row of the chat list; on a phone also on a person of the
+Contacts list (5.4).
 
 ### 5.1 The items, in this order
 
@@ -317,6 +320,19 @@ contact) becomes Remove contact and its "Leave" Leave the group; the desktop's "
 A computer keeps, between Rename and Leave the group, what only it has: Auto accept files from this friend (a person,
 PARITY-settings.md CNT-13), an exception written down here until the owner decides (section 8), and Open chat in new
 window and Remove chat from this window (windows, which a phone has not).
+
+### 5.4 The Contacts list
+
+The Contacts tab of the phones (design/DESIGN.md, Contacts) lists the persons of the chat list, with a conversation or
+without one. A long press on a person there opens the menu of their row in the chat list: the items of 5.1 for a
+Person, or for a contact with no conversation yet, in their order and words, with the same questions and the same
+separator, and each does what it does from the chat list (inbox #242, main 23.12.2026). Select is left out: it starts
+choosing chats of the chat list, and the Contacts list chooses none. So a person with a conversation has Pin (or
+Unpin), Mute notifications, Add to favorites (or Remove from favorites), Wallpaper, Info, Invite to group, Rename,
+then Delete and Remove contact; a contact with no conversation yet has Invite to group, Rename, then Remove contact.
+After Delete the person stays on the Contacts list, as a contact with no conversation; after Remove contact they leave
+both lists. The cases are the `row` cases of a person and of a contact without `select`, none of their own. The
+desktop has no Contacts list: every contact is a row of its one list, whose right click is the menu of 5.1 already.
 
 ## 6. Cases
 

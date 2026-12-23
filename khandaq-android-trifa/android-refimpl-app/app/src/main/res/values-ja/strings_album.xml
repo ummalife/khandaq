@@ -18,9 +18,14 @@
     <string name="album_save_all">すべて保存</string>
     <string name="album_copy_caption">キャプションをコピー</string>
     <string name="album_remove_item">削除</string>
-    <string name="album_move_item">ドラッグして並べ替え</string>
+    <string name="album_strip_place">全%2$d件中%1$d件目</string>
+    <string name="album_move_earlier">前に移動</string>
+    <string name="album_move_later">後ろに移動</string>
     <string name="album_saved">保存しました</string>
     <string name="album_chosen">%2$d件中%1$d件を選択</string>
+    <string name="album_grid_place">全%2$d件中%1$d件目</string>
+    <string name="album_select">選択</string>
+    <string name="album_deselect">選択を解除</string>
     <string name="album_sending">送信中：%1$d/%2$d、%3$d%%</string>
     <string name="album_received">受信済み：%1$d/%2$d</string>
     <string name="album_not_sent">未送信：%1$d</string>

@@ -22,9 +22,14 @@
     <string name="album_save_all">Sačuvaj sve</string>
     <string name="album_copy_caption">Kopiraj opis</string>
     <string name="album_remove_item">Ukloni</string>
-    <string name="album_move_item">Prevucite da promijenite redoslijed</string>
+    <string name="album_strip_place">%1$d od %2$d</string>
+    <string name="album_move_earlier">Pomjeri ranije</string>
+    <string name="album_move_later">Pomjeri kasnije</string>
     <string name="album_saved">Sačuvano</string>
     <string name="album_chosen">Izabrano: %1$d od %2$d</string>
+    <string name="album_grid_place">%1$d od %2$d</string>
+    <string name="album_select">Označi</string>
+    <string name="album_deselect">Poništi oznaku</string>
     <string name="album_sending">Slanje: %1$d od %2$d, %3$d%%</string>
     <string name="album_received">Primljeno: %1$d od %2$d</string>
     <string name="album_not_sent">Nije poslano: %1$d</string>

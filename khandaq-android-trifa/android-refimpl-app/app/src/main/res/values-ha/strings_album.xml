@@ -20,9 +20,14 @@
     <string name="album_save_all">Ajiye duka</string>
     <string name="album_copy_caption">Kwafi rubutun bayani</string>
     <string name="album_remove_item">Cire</string>
-    <string name="album_move_item">Ja don canza tsari</string>
+    <string name="album_strip_place">%1$d cikin %2$d</string>
+    <string name="album_move_earlier">Matsar zuwa gaba</string>
+    <string name="album_move_later">Matsar zuwa baya</string>
     <string name="album_saved">An ajiye</string>
     <string name="album_chosen">An zaɓa: %1$d cikin %2$d</string>
+    <string name="album_grid_place">%1$d cikin %2$d</string>
+    <string name="album_select">Zaɓa</string>
+    <string name="album_deselect">Cire zaɓi</string>
     <string name="album_sending">Ana aikawa: %1$d cikin %2$d, %3$d%%</string>
     <string name="album_received">An karɓa: %1$d cikin %2$d</string>
     <string name="album_not_sent">Ba a aika ba: %1$d</string>

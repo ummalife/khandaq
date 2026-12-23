@@ -22,9 +22,14 @@
     <string name="album_save_all">Tout enregistrer</string>
     <string name="album_copy_caption">Copier la légende</string>
     <string name="album_remove_item">Retirer</string>
-    <string name="album_move_item">Faites glisser pour changer l’ordre</string>
+    <string name="album_strip_place">%1$d sur %2$d</string>
+    <string name="album_move_earlier">Déplacer avant</string>
+    <string name="album_move_later">Déplacer après</string>
     <string name="album_saved">Enregistré</string>
     <string name="album_chosen">Sélection : %1$d sur %2$d</string>
+    <string name="album_grid_place">%1$d sur %2$d</string>
+    <string name="album_select">Sélectionner</string>
+    <string name="album_deselect">Désélectionner</string>
     <string name="album_sending">Envoi : %1$d sur %2$d, %3$d %%</string>
     <string name="album_received">Reçus : %1$d sur %2$d</string>
     <string name="album_not_sent">Non envoyés : %1$d</string>

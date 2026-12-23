@@ -111,11 +111,24 @@ its tag pairs, still goes without waiting.
   20 too).
 - **A counter** says how many are chosen, "Chosen: 7 of 20": on the attach sheet while it has a
   choice, and over the preview's strip. The system picker shows its own where the system has one.
+- **A screen reader on the attach sheet** (Android, accessibility A-08, 23.12.2026): each recent
+  photo or video says its kind and its place in the row, "Photo, 3 of 60", and whether it is chosen.
+  A double tap on it says what it does: Send while nothing is chosen, as a tap sends it at once, then
+  Select or Deselect once a choice has started; the action Select starts a choice without sending.
+  The corner circle is for a finger alone. A cell chosen or taken out keeps the screen reader's focus.
 - The preview shows them in the order they were picked: the pager, and the strip of thumbnails under
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
+- **A screen reader on the strip** (Android, accessibility A-14, 23.12.2026): each thumbnail says its
+  kind, a video's length once read, and its place in the order they go in, "Photo, 2 of 5"; the one on
+  screen is selected. Its actions Move earlier and Move later move it one place, as a drag does, none
+  past an end; the thumbnail moved keeps the screen reader's focus and says its new place. The places
+  follow items removed and added. Buttons for a finger that does not drag (WCAG 2.5.7) are not there
+  yet.
 - **One caption** for the whole album, in the field under the preview, at most 1334 bytes of UTF-8
-  (§6); past it the field says "The caption is too long: shorten it" and Send stays off.
+  (§6); past it the field says "The caption is too long: shorten it" and Send stays off. A screen
+  reader hears those words once as they come, from the line that shows them, and the field reads them
+  as its error while they stand (Android, accessibility A-13, 23.12.2026).
 - With two items or more, a switch **"Group"**, on by default each time. On: the items go as one
   album. Off: they go as today, each a file of its own, the caption after the last.
 - The line over Send says what goes: "Album: 5 photos, 12.4 MB" (the size in the clients' size
@@ -207,6 +220,17 @@ singular noun, so the 21st item says "صورة" where the 11th said "صور".
 | the progress of an album that comes | Received: %1 of %2 | Получено: %1 из %2 | تم الاستلام: %1 من %2 | 已接收：%1 / %2 |
 | items of the album that failed | Not sent: %1 | Не отправлено: %1 | لم يُرسل: %1 | 未发送：%1 |
 | Send again (menu, viewer) | Send again | Отправить снова | الإرسال مجددًا | 重新发送 |
+
+The words a screen reader hears on Android (accessibility, 23.12.2026), in the app's 37 languages
+through the translation memory (docs/APP-LANGUAGES.md section 6); iOS not looked at yet.
+
+| what | en | ru | ar | zh-Hans |
+|---|---|---|---|---|
+| a cell's place in the attach sheet's row, after its kind ("Photo, 3 of 60") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
+| the action on a cell while nothing is chosen; a double tap on one not chosen once a choice has started | Select | Выбрать | تحديد | 选择 |
+| a double tap on a chosen cell | Deselect | Снять выбор | إلغاء التحديد | 取消选择 |
+| a thumbnail's place in the preview's strip, after its kind ("Photo, 2 of 5") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
+| the actions of a thumbnail of the strip | Move earlier / Move later | Переместить раньше / Переместить позже | نقل إلى موضع سابق / نقل إلى موضع لاحق | 前移 / 后移 |
 
 ## 2. The wire
 

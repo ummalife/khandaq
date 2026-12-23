@@ -9,4 +9,8 @@
     <!-- MED-29: Show in chat, the one choice of the menu of an item of the gallery of a chat, and the tag of its
          action for the screen reader (ChatMediaGalleryActivity). -->
     <item name="chat_gallery_show_in_chat" type="id" />
+    <!-- Accessibility A-14: the tags of the actions Move earlier and Move later of a thumbnail of the preview's strip,
+         each the id of its action for the screen reader (MediaSendPreviewActivity). -->
+    <item name="media_preview_move_earlier" type="id" />
+    <item name="media_preview_move_later" type="id" />
 </resources>

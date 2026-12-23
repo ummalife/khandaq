@@ -20,9 +20,14 @@
     <string name="album_save_all">Tümünü kaydet</string>
     <string name="album_copy_caption">Açıklamayı kopyala</string>
     <string name="album_remove_item">Kaldır</string>
-    <string name="album_move_item">Sırayı değiştirmek için sürükleyin</string>
+    <string name="album_strip_place">%1$d, toplam %2$d</string>
+    <string name="album_move_earlier">Öne taşı</string>
+    <string name="album_move_later">Arkaya taşı</string>
     <string name="album_saved">Kaydedildi</string>
     <string name="album_chosen">Seçilen: %1$d / %2$d</string>
+    <string name="album_grid_place">%1$d, toplam %2$d</string>
+    <string name="album_select">Seç</string>
+    <string name="album_deselect">Seçimi kaldır</string>
     <string name="album_sending">Gönderiliyor: %1$d / %2$d, %%%3$d</string>
     <string name="album_received">Alındı: %1$d / %2$d</string>
     <string name="album_not_sent">Gönderilmedi: %1$d</string>

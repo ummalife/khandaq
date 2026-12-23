@@ -22,6 +22,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -48,8 +49,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -95,6 +98,8 @@ public class MediaSendPreviewActivity extends KqActivity
     /** KHANDAQ (task 14): "Chosen: 7 of 20", over the strip. */
     private TextView chosenCount;
     private TextView captionError;
+    /** Accessibility A-13: the words under the caption, said once as they come (docs/SPOKEN.md section 5). */
+    private SpokenOnce captionErrorSpoken;
     /** Counts the album lines asked for: a size read late for an older line is not shown. */
     private int albumLineAsked = 0;
     /** KHANDAQ (task 35a): no player is open over this screen (softInputStateBeforePlayer). */
@@ -179,7 +184,7 @@ public class MediaSendPreviewActivity extends KqActivity
         thumbs.setVisibility(View.VISIBLE);
         thumbs.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         thumbAdapter = new ThumbnailAdapter(this, uris, position -> pager.setCurrentItem(position, true),
-                                            this::openAddMore);
+                                            this::openAddMore, this::moveByAction);
         thumbAdapter.setAddShown(addMoreRoom() > 0);
         thumbs.setAdapter(thumbAdapter);
 
@@ -237,6 +242,18 @@ public class MediaSendPreviewActivity extends KqActivity
         albumLine = findViewById(R.id.media_preview_album_line);
         chosenCount = findViewById(R.id.media_preview_chosen);
         captionError = findViewById(R.id.media_preview_caption_error);
+        captionErrorSpoken = new SpokenOnce(captionError);
+        // Accessibility A-13: while the caption does not fit, the field reads the words under it as its error.
+        ViewCompat.setAccessibilityDelegate(captionField, new AccessibilityDelegateCompat()
+        {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(@NonNull final View host,
+                                                          @NonNull final AccessibilityNodeInfoCompat info)
+            {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                captionErrorOf(info, (captionError.getVisibility() == View.VISIBLE) ? captionError.getText() : null);
+            }
+        });
         findViewById(R.id.media_preview_remove).setOnClickListener(v -> removeAt(pager.getCurrentItem()));
         groupSwitch.setOnCheckedChangeListener((button, on) -> refreshAlbumBar());
         new ItemTouchHelper(new ThumbMover()).attachToRecyclerView(thumbs);
@@ -441,6 +458,7 @@ public class MediaSendPreviewActivity extends KqActivity
         uris.addAll(added);
         previewAdapter.notifyItemRangeInserted(first, added.size());
         thumbAdapter.notifyItemRangeInserted(first, added.size());
+        placesChanged();
         thumbAdapter.setAddShown(addMoreRoom() > 0);
         counterView.setVisibility(View.VISIBLE);
         pager.setCurrentItem(first, true);
@@ -474,9 +492,29 @@ public class MediaSendPreviewActivity extends KqActivity
             return;
         }
         final boolean allowed = captionAllowed();
+        // Accessibility A-13: the words are said once as they come, not again at each key while they stay.
+        final boolean comes = !allowed && (captionError.getVisibility() != View.VISIBLE);
         captionError.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        if (comes)
+        {
+            captionErrorSpoken.say(captionError.getText());
+        }
+        else if (allowed)
+        {
+            captionErrorSpoken.end();
+        }
         sendButton.setEnabled(allowed);
         sendButton.setAlpha(allowed ? 1f : 0.4f);
+    }
+
+    /**
+     * The caption's error for a screen reader (accessibility A-13): the words under the field while the caption does
+     * not fit an album, none while it does. TalkBack says them as the field's error each time it comes to the field.
+     */
+    static void captionErrorOf(@NonNull final AccessibilityNodeInfoCompat info, @Nullable final CharSequence error)
+    {
+        info.setContentInvalid(error != null);
+        info.setError(error);
     }
 
     /** The line over Send: "Album: 5 photos, 12.4 MB" (the size once read), or why more than 20 go one by one. */
@@ -547,6 +585,7 @@ public class MediaSendPreviewActivity extends KqActivity
         }
         previewAdapter.notifyItemRemoved(position);
         thumbAdapter.notifyItemRemoved(position);
+        placesChanged();
         thumbAdapter.setAddShown(addMoreRoom() > 0);
         final int shown = Math.min(position, uris.size() - 1);
         thumbAdapter.setSelected(shown);
@@ -608,13 +647,10 @@ public class MediaSendPreviewActivity extends KqActivity
         {
             final int a = from.getBindingAdapterPosition();
             final int b = to.getBindingAdapterPosition();
-            if ((a < 0) || (b < 0) || (a >= uris.size()) || (b >= uris.size()) || (a == b))
+            if (!moveItem(a, b))
             {
                 return false;
             }
-            uris.add(b, uris.remove(a));
-            thumbAdapter.notifyItemMoved(a, b);
-            previewAdapter.notifyItemMoved(a, b);
             if (dragShown >= 0)
             {
                 dragShown = movedIndex(dragShown, a, b);
@@ -626,6 +662,73 @@ public class MediaSendPreviewActivity extends KqActivity
         public void onSwiped(@NonNull final RecyclerView.ViewHolder holder, final int direction)
         {
         }
+    }
+
+    /**
+     * The item at {@code from} put at {@code to}, in what goes, the strip and the pager: a step of a drag
+     * (ThumbMover.onMove) and a move of a thumbnail's action alike. False for a place out of the items, or the same.
+     */
+    private boolean moveItem(final int from, final int to)
+    {
+        if ((from < 0) || (to < 0) || (from >= uris.size()) || (to >= uris.size()) || (from == to))
+        {
+            return false;
+        }
+        uris.add(to, uris.remove(from));
+        thumbAdapter.notifyItemMoved(from, to);
+        previewAdapter.notifyItemMoved(from, to);
+        return true;
+    }
+
+    /**
+     * Accessibility A-14 (WCAG 2.5.7, 2.1.1): a thumbnail moved one place by its action, Move earlier or Move later, as
+     * a drag moves it. The item on screen stays on screen, every thumbnail says its new place, each in the view it
+     * has, and the thumbnail moved takes TalkBack's focus again where it held it, to say its words at its new place
+     * (docs/SPOKEN.md section 4, the third way).
+     */
+    private boolean moveByAction(final int from, final int to, final View thumb)
+    {
+        final int shown = movedIndex(pager.getCurrentItem(), from, to);
+        // TalkBack's focus on the thumbnail, as a screen reader reads it (AirFocusKeep reads it so too).
+        final boolean spoken = thumb.createAccessibilityNodeInfo().isAccessibilityFocused();
+        if (!moveItem(from, to))
+        {
+            return false;
+        }
+        placesChanged();
+        pager.setCurrentItem(shown, false);
+        if (spoken)
+        {
+            // Once its words are bound at its new place: the layout of the strip comes first.
+            thumbs.post(() -> sayAgain(thumb));
+        }
+        return true;
+    }
+
+    /**
+     * Accessibility A-14: every thumbnail tells its place and its moves again, in the view it has, once items moved,
+     * came or went; no picture is loaded again.
+     */
+    private void placesChanged()
+    {
+        thumbAdapter.notifyItemRangeChanged(0, uris.size(), ThumbnailAdapter.PAYLOAD_PLACE);
+    }
+
+    /** Whether the item at {@code position} moves {@code step} places and stays among the {@code count} that go. */
+    static boolean movable(final int position, final int step, final int count)
+    {
+        return (position >= 0) && (position < count) && (position + step >= 0) && (position + step < count);
+    }
+
+    /** TalkBack's focus taken off {@code thumb} and given again: a screen reader says its words as they are now. */
+    private static void sayAgain(final View thumb)
+    {
+        if (!thumb.isAttachedToWindow())
+        {
+            return;
+        }
+        thumb.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS, null);
+        thumb.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
     }
 
     /** Where the item at {@code index} stands once the item at {@code from} moved to {@code to}. */
@@ -884,6 +987,12 @@ public class MediaSendPreviewActivity extends KqActivity
         void onThumbClick(int position);
     }
 
+    /** Accessibility A-14: the item at {@code from} moved to {@code to} by the action of its thumbnail. */
+    private interface ThumbMoveListener
+    {
+        boolean onThumbMove(int from, int to, View thumb);
+    }
+
     private static final class ThumbnailAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     {
         private static final int TYPE_THUMB = 0;
@@ -891,6 +1000,8 @@ public class MediaSendPreviewActivity extends KqActivity
         private static final int TYPE_ADD = 1;
         /** The bind that only shows a length read late, without loading the picture again. */
         private static final Object PAYLOAD_LENGTH = new Object();
+        /** Accessibility A-14: the bind of a place changed, the one on screen too: the views and focus stay. */
+        static final Object PAYLOAD_PLACE = new Object();
         /** KHANDAQ (redesign v2, C05 preview): reads the lengths of the strip's videos, one at a time. */
         private static final ExecutorService LENGTHS = Executors.newSingleThreadExecutor(work -> {
             final Thread thread = new Thread(work, "media-send-length");
@@ -906,16 +1017,18 @@ public class MediaSendPreviewActivity extends KqActivity
         private final List<Uri> items;
         private final ThumbClickListener listener;
         private final Runnable onAdd;
+        private final ThumbMoveListener mover;
         private int selected;
         private boolean addShown;
 
         ThumbnailAdapter(final Context context, final List<Uri> items, final ThumbClickListener listener,
-                         final Runnable onAdd)
+                         final Runnable onAdd, final ThumbMoveListener mover)
         {
             this.context = context;
             this.items = items;
             this.listener = listener;
             this.onAdd = onAdd;
+            this.mover = mover;
         }
 
         /** The tile that adds more, after the items; gone once the send takes no more. */
@@ -946,8 +1059,9 @@ public class MediaSendPreviewActivity extends KqActivity
         {
             final int prev = selected;
             selected = position;
-            notifyItemChanged(prev);
-            notifyItemChanged(selected);
+            // Accessibility A-14: the ring and the state of the two, in the views they have.
+            notifyItemChanged(prev, PAYLOAD_PLACE);
+            notifyItemChanged(selected, PAYLOAD_PLACE);
         }
 
         @NonNull
@@ -983,13 +1097,7 @@ public class MediaSendPreviewActivity extends KqActivity
             final Uri uri = items.get(position);
             final boolean isVideo = MediaSendPreviewHelper.isVideoUri(context, uri);
             holder.length.setVisibility(isVideo ? View.VISIBLE : View.GONE);
-            holder.selectedOverlay.setVisibility(position == selected ? View.VISIBLE : View.GONE);
-            // KHANDAQ (owner task 4): held down, a thumbnail is dragged to change the order.
-            holder.itemView.setContentDescription(context.getString(R.string.album_move_item));
-            if (isVideo)
-            {
-                showLength(holder, uri);
-            }
+            showPlace(holder, position, isVideo);
 
             GlideApp.with(context).
                     load(uri).
@@ -1012,21 +1120,85 @@ public class MediaSendPreviewActivity extends KqActivity
         public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder viewHolder, final int position,
                                      @NonNull final List<Object> payloads)
         {
-            if (payloads.contains(PAYLOAD_LENGTH) && (viewHolder instanceof Holder) && (position < items.size()))
+            if ((payloads.contains(PAYLOAD_LENGTH) || payloads.contains(PAYLOAD_PLACE))
+                && (viewHolder instanceof Holder) && (position < items.size()))
             {
-                showLength((Holder) viewHolder, items.get(position));
+                showPlace((Holder) viewHolder, position,
+                          MediaSendPreviewHelper.isVideoUri(context, items.get(position)));
                 return;
             }
             super.onBindViewHolder(viewHolder, position, payloads);
         }
 
         /**
+         * The ring of the one on screen, a video's length, and the words of the thumbnail at {@code position}: the
+         * bind but the picture, which a length read late and a place changed take too.
+         */
+        private void showPlace(final Holder holder, final int position, final boolean isVideo)
+        {
+            holder.selectedOverlay.setVisibility(position == selected ? View.VISIBLE : View.GONE);
+            if (isVideo)
+            {
+                showLength(holder, position);
+            }
+            else
+            {
+                describe(holder, position, context.getString(R.string.media_label_photo));
+            }
+        }
+
+        /**
+         * Accessibility A-14: what TalkBack hears of a thumbnail, its kind, a video's length once read, then its
+         * place in the strip ("Photo, 2 of 5", "Video, 0:12, 2 of 5"); the one on screen is selected. Move earlier
+         * and Move later move it, but past an end of the strip; a drag is for a finger.
+         */
+        private void describe(final Holder holder, final int position, final String kind)
+        {
+            final View view = holder.itemView;
+            view.setContentDescription(MediaGridAdapter.cellWords(
+                    kind, context.getString(R.string.album_strip_place, position + 1, items.size()),
+                    SpokenJoin.of(context)));
+            view.setSelected(position == selected);
+            for (final int key : new int[]{R.id.media_preview_move_earlier, R.id.media_preview_move_later})
+            {
+                final Object was = view.getTag(key);
+                if (was instanceof Integer)
+                {
+                    ViewCompat.removeAccessibilityAction(view, (Integer) was);
+                    view.setTag(key, null);
+                }
+            }
+            if (mover == null)
+            {
+                return;
+            }
+            if (movable(position, -1, items.size()))
+            {
+                view.setTag(R.id.media_preview_move_earlier, ViewCompat.addAccessibilityAction(
+                        view, context.getString(R.string.album_move_earlier), (moved, arguments) -> move(holder, -1)));
+            }
+            if (movable(position, 1, items.size()))
+            {
+                view.setTag(R.id.media_preview_move_later, ViewCompat.addAccessibilityAction(
+                        view, context.getString(R.string.album_move_later), (moved, arguments) -> move(holder, 1)));
+            }
+        }
+
+        private boolean move(final Holder holder, final int step)
+        {
+            final int from = holder.getBindingAdapterPosition();
+            return (from != RecyclerView.NO_POSITION) && movable(from, step, items.size())
+                   && mover.onThumbMove(from, from + step, holder.itemView);
+        }
+
+        /**
          * KHANDAQ (redesign v2, C05 preview): a video's length on its plate, as an album's cell shows it; the play
          * glyph alone until it is read, off the main thread, once per item, and where the length does not fit the
-         * tile (large text). TalkBack hears "Video", its length once known, then how to move it.
+         * tile (large text). TalkBack hears "Video", its length once known, then its place.
          */
-        private void showLength(final Holder holder, final Uri uri)
+        private void showLength(final Holder holder, final int position)
         {
+            final Uri uri = items.get(position);
             final String key = uri.toString();
             final Long known = lengths.get(key);
             final String label = (known == null) ? null : MediaAlbum.videoLength(known);
@@ -1036,10 +1208,8 @@ public class MediaSendPreviewActivity extends KqActivity
             plate.setText(shown ? label : null);
             // The glyph alone sits in the middle of its plate: no gap after it.
             plate.setCompoundDrawablePadding(shown ? gap : 0);
-            final SpokenJoin join = SpokenJoin.of(context);
-            holder.itemView.setContentDescription(MediaAlbumPlates.spoken(
-                    context.getString(R.string.media_label_video), label, join) + join.parts
-                                                  + context.getString(R.string.album_move_item));
+            describe(holder, position, MediaAlbumPlates.spoken(context.getString(R.string.media_label_video), label,
+                                                               SpokenJoin.of(context)));
             if ((known != null) || !reading.add(key))
             {
                 return;

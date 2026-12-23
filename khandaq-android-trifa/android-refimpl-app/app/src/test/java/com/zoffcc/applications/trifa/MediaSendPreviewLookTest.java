@@ -159,26 +159,28 @@ public class MediaSendPreviewLookTest
         assertEquals("bottom|start", length.getAttribute("android:layout_gravity"));
 
         final String activity = read(JAVA + "MediaSendPreviewActivity.java");
-        final String show = bare(body(activity, "private void showLength(final Holder holder, final Uri uri)"));
-        assertInOrder(show, "finalStringlabel=(known==null)?null:MediaAlbum.videoLength(known);",
+        final String show = bare(body(activity, "private void showLength(final Holder holder, final int position)"));
+        assertInOrder(show, "finalUriuri=items.get(position);",
+                      "finalStringlabel=(known==null)?null:MediaAlbum.videoLength(known);",
                       "finalbooleanshown=(label!=null)&&lengthFits(plate,label,gap,holder.itemView);",
                       "plate.setText(shown?label:null);", "plate.setCompoundDrawablePadding(shown?gap:0);",
-                      "finalSpokenJoinjoin=SpokenJoin.of(context);",
-                      "holder.itemView.setContentDescription(MediaAlbumPlates.spoken(context.getString("
-                      + "R.string.media_label_video),label,join)+join.parts"
-                      + "+context.getString(R.string.album_move_item));",
+                      "describe(holder,position,MediaAlbumPlates.spoken(context.getString("
+                      + "R.string.media_label_video),label,SpokenJoin.of(context)));",
                       "if((known!=null)||!reading.add(key)){return;}", "LENGTHS.execute(()->{",
                       "lengths.put(key,lengthOf(app,uri));", "activity.runOnUiThread(()->{",
                       "notifyItemChanged(at,PAYLOAD_LENGTH);");
-        // A length read late changes the plate only: the picture is not loaded again.
+        // A length read late changes the plate and the words only: the picture is not loaded again (and so a place
+        // changed, accessibility A-14).
         final String payload = bare(body(activity, "@NonNull final List<Object> payloads)"));
-        assertInOrder(payload, "if(payloads.contains(PAYLOAD_LENGTH)", "showLength((Holder)viewHolder,items.get(position));",
-                      "return;}", "super.onBindViewHolder(viewHolder,position,payloads);");
+        assertInOrder(payload, "if((payloads.contains(PAYLOAD_LENGTH)||payloads.contains(PAYLOAD_PLACE))",
+                      "showPlace((Holder)viewHolder,position,", "return;}",
+                      "super.onBindViewHolder(viewHolder,position,payloads);");
         assertTrue(bare(activity).contains("itemView.setClipToOutline(true);"));
-        // A video's thumbnail says its length after the words of moving it are set, in the full bind too.
+        // A video's thumbnail says its length and then its place, in the full bind too (accessibility A-14).
         assertInOrder(bare(body(activity, "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder viewHolder,")),
-                      "holder.itemView.setContentDescription(context.getString(R.string.album_move_item));",
-                      "if(isVideo){showLength(holder,uri);}");
+                      "showPlace(holder,position,isVideo);");
+        assertInOrder(bare(body(activity, "private void showPlace(final Holder holder, final int position,")),
+                      "if(isVideo){showLength(holder,position);}");
         assertNotNull(MediaAlbum.videoLength(38_000L));
         assertEquals("0:38", MediaAlbum.videoLength(38_000L));
     }

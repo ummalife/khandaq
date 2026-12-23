@@ -98,6 +98,8 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | Where | What is said | How (section 4) |
 |---|---|---|
 | A photo of an album could not be edited | "Couldn't edit photo" | the plate of the counter, which shows it (1) |
+| A thumbnail of the preview's strip moved by its action, Move earlier or Move later (accessibility A-14) | its words at its new place: "Photo, 3 of 5" | the focus, which the thumbnail moved takes again where TalkBack's focus stood on it (3); none moves when it stood elsewhere |
+| A caption too long for an album, on the preview of what goes (accessibility A-13) | "The caption is too long: shorten it", once as it comes, not again at a key while it stays | the line under the field, which shows it (1); the field reads it as its error while it stays |
 | New contact: the offer to a member of a group did not go | the words that stand under Send | the line under Send (1) |
 | New contact: the request was not sent | the error | the line over Send (1) |
 | A refusal or a failure on the line under a field or a button (`AirUi.sayOnLine` and `sayUnder`) | the words | the line, as its fade ends (1) |

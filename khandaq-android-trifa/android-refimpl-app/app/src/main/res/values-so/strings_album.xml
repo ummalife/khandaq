@@ -20,9 +20,14 @@
     <string name="album_save_all">Keydi dhammaan</string>
     <string name="album_copy_caption">Koobiyee sharraxaadda</string>
     <string name="album_remove_item">Ka saar</string>
-    <string name="album_move_item">Jiid si aad u beddesho kala horreynta</string>
+    <string name="album_strip_place">%1$d ka mid ah %2$d</string>
+    <string name="album_move_earlier">U wareeji meel hore</string>
+    <string name="album_move_later">U wareeji meel dambe</string>
     <string name="album_saved">Waa la keydiyay</string>
     <string name="album_chosen">La doortay: %1$d ka mid ah %2$d</string>
+    <string name="album_grid_place">%1$d ka mid ah %2$d</string>
+    <string name="album_select">Dooro</string>
+    <string name="album_deselect">Ka saar doorashada</string>
     <string name="album_sending">Dirista: %1$d ka mid ah %2$d, %3$d%%</string>
     <string name="album_received">La helay: %1$d ka mid ah %2$d</string>
     <string name="album_not_sent">Lama dirin: %1$d</string>

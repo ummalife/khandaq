@@ -20,9 +20,14 @@
     <string name="album_save_all">Alle speichern</string>
     <string name="album_copy_caption">Beschriftung kopieren</string>
     <string name="album_remove_item">Entfernen</string>
-    <string name="album_move_item">Ziehen, um die Reihenfolge zu ändern</string>
+    <string name="album_strip_place">%1$d von %2$d</string>
+    <string name="album_move_earlier">Nach vorne verschieben</string>
+    <string name="album_move_later">Nach hinten verschieben</string>
     <string name="album_saved">Gespeichert</string>
     <string name="album_chosen">Ausgewählt: %1$d von %2$d</string>
+    <string name="album_grid_place">%1$d von %2$d</string>
+    <string name="album_select">Auswählen</string>
+    <string name="album_deselect">Auswahl aufheben</string>
     <string name="album_sending">Wird gesendet: %1$d von %2$d, %3$d %%</string>
     <string name="album_received">Empfangen: %1$d von %2$d</string>
     <string name="album_not_sent">Nicht gesendet: %1$d</string>

@@ -20,9 +20,14 @@
     <string name="album_save_all">ሁሉንም አስቀምጥ</string>
     <string name="album_copy_caption">መግለጫ ጽሑፉን ቅዳ</string>
     <string name="album_remove_item">አስወግድ</string>
-    <string name="album_move_item">ቅደም ተከተሉን ለመቀየር ይጎትቱ</string>
+    <string name="album_strip_place">%1$d ከ%2$d</string>
+    <string name="album_move_earlier">ወደ ቀድሞ ቦታ አንቀሳቅስ</string>
+    <string name="album_move_later">ወደ ቀጣይ ቦታ አንቀሳቅስ</string>
     <string name="album_saved">ተቀምጧል</string>
     <string name="album_chosen">የተመረጡ፦ %1$d ከ%2$d</string>
+    <string name="album_grid_place">%1$d ከ%2$d</string>
+    <string name="album_select">ምረጥ</string>
+    <string name="album_deselect">ምርጫ ሰርዝ</string>
     <string name="album_sending">በመላክ ላይ፦ %1$d ከ%2$d፣ %3$d%%</string>
     <string name="album_received">የደረሱ፦ %1$d ከ%2$d</string>
     <string name="album_not_sent">ያልተላኩ፦ %1$d</string>

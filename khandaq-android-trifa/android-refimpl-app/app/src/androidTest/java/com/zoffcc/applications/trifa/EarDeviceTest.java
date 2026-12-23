@@ -347,6 +347,9 @@ public class EarDeviceTest
         assertTrue("near: the screen off", waitFor(() -> displayState() == Display.STATE_OFF, SCREEN_MS));
         assertTrue("the note comes to its end at the ear",
                    waitFor(() -> !ChatVoicePlaybackManager.isPlaying(), SHORT_NOTE_MS + 2_000L));
+        // Its own end keeps the note the player's (at its start, for the next one to follow); an error of the
+        // player's lets it go. The ear goes the same way after both: said, not checked.
+        log("P7 the note ended " + (ChatVoicePlaybackManager.isActivePath(note) ? "by its own end" : "by an error"));
         assertTrue("the end: the ear goes", waitFor(() -> mode() == EarState.Mode.OFF, 2_000L));
         assertEquals("the end: the screen lock let go to wait for the far",
                      PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY, (int) onMain(() -> EarPlayback.lockLetGoWith));
@@ -1005,12 +1008,17 @@ public class EarDeviceTest
         return onMain(EarPlayback::mode);
     }
 
-    /** A WAV of {@code ms} of silence, 8 kHz mono 16-bit, in the app's cache, as a sent note lies. */
+    /**
+     * A WAV of {@code ms} of silence, 48 kHz mono 16-bit, in the app's cache, as a sent note lies. 48 kHz as a voice
+     * note's AAC plays: a buffer the system reads from a WAV is 32 KB, a third of a second at 48 kHz, where at 8 kHz it
+     * held two seconds, and on Android 9 such a note ended with an error of its decoder's (a stall to its watchdog, it
+     * seems) instead of its end.
+     */
     @NonNull
     private static File silence(@NonNull final String name, final int ms)
     {
-        final int rate = 8000;
-        final int data = rate * ms / 1000 * 2;
+        final int rate = 48_000;
+        final int data = (int) ((long) rate * ms / 1000L) * 2;
         final ByteBuffer wav = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN);
         wav.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data)
            .put("WAVE".getBytes(StandardCharsets.US_ASCII));

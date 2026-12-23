@@ -130,6 +130,9 @@ final class GroupFileRecordClient
 
         /** A member that holds the row's file came as a source of its bytes (HelperGroup.group_file_source_came). */
         void sourceCame(GroupMessage row);
+
+        /** A record that verifies came from a member, this old (NgcHistoryCatchUpClient.rowCame). */
+        void proved(String groupId, String senderKey, long ageSeconds);
     }
 
     static final Device APP = new Device()
@@ -342,6 +345,12 @@ final class GroupFileRecordClient
         {
             HelperGroup.group_file_source_came(row);
         }
+
+        @Override
+        public void proved(final String groupId, final String senderKey, final long ageSeconds)
+        {
+            NgcHistoryCatchUpClient.rowCame(groupId, senderKey, ageSeconds);
+        }
     };
 
     private static volatile Device device = APP;
@@ -404,7 +413,11 @@ final class GroupFileRecordClient
         }
         final int session = d.session(groupId, senderKey, r.ts);
         final boolean sessionRow = session == NewMemberHistory.ACCEPT_SESSION;
-        if (!inWindow(session, r.ts, nowMs / 1000L) || !d.takesRecent(groupNumber, sessionRow)
+        // KHANDAQ (docs/NETWORK.md C6 rule 38): a record of the long catch-up, older than 200 minutes, is taken back to
+        // 24 hours and 5 minutes when it is signed and verifies, which is known below.
+        final boolean catchUp = session == NewMemberHistory.ACCEPT_TODAY
+                                && NgcHistoryCatchUp.byAge(nowMs / 1000L - r.ts) == NgcHistoryCatchUp.AGE_PROVED;
+        if ((!catchUp && !inWindow(session, r.ts, nowMs / 1000L)) || !d.takesRecent(groupNumber, sessionRow)
             || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex))
         {
             return DROPPED;
@@ -416,6 +429,16 @@ final class GroupFileRecordClient
             return DROPPED;
         }
         final boolean proved = proof == GroupFileSignature.RECORD_PROVED;
+        if (proved)
+        {
+            // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers the
+            // catch-up that asked the member who sent it.
+            d.proved(groupId, senderKey, nowMs / 1000L - r.ts);
+        }
+        if (catchUp && !proved)
+        {
+            return DROPPED;
+        }
         final String display = displayNameOf(r);
         final List<GroupMessage> here = d.rowsOf(groupId, r.fileIdHex);
         if (!here.isEmpty())

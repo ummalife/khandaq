@@ -22,6 +22,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -357,11 +358,12 @@ public class GroupHistoryPrivacyTest
                              || name.equals("HelperFiletransfer.java"));
             senders += calls;
         }
-        // HelperGroup: the two calls of the serve and the two definitions; the server's two; a comment of
-        // HelperFiletransfer.
-        assertEquals(7, senders);
+        // HelperGroup: the two calls of the 130 minutes, the one of the long part (docs/NETWORK.md C6 rule 36) and the
+        // two definitions; the server's two; a comment of HelperFiletransfer.
+        assertEquals(8, senders);
         final String helper = read("HelperGroup.java");
-        final int serve = helper.indexOf("static void sync_group_message_history(final long group_number, final long peer_id)");
+        final int serve = helper.indexOf(
+                "static void sync_group_message_history(final long group_number, final long peer_id,");
         assertTrue(serve > 0);
         final int gate = helper.indexOf("if (!NgcHistoryPrivacy.servesRecent(group_number))", serve);
         final int first = helper.indexOf("NgcHistoryRequestPolicy.allowRequest(", serve);
@@ -535,8 +537,12 @@ public class GroupHistoryPrivacyTest
         private static volatile byte[] chatId = new byte[32];
         private static final Map<Long, String> KEYS = new ConcurrentHashMap<>();
         private static final Map<Long, String> NAMES = new ConcurrentHashMap<>();
+        /** Members listed but not online: GroupLongCatchUpRequestTest has one. */
+        private static final Set<Long> OFFLINE = ConcurrentHashMap.newKeySet();
         /** The rows of history that went out: 01 02 and 01 03, by packet. */
         private static final List<byte[]> HISTORY = new CopyOnWriteArrayList<>();
+        /** Every packet that went to a member alone, with that member: GroupLongCatchUpServeTest reads them. */
+        private static final List<Object[]> SENT = new CopyOnWriteArrayList<>();
 
         static void reset(final long groupNumber, final byte[] id)
         {
@@ -547,7 +553,9 @@ public class GroupHistoryPrivacyTest
             name = "Family";
             KEYS.clear();
             NAMES.clear();
+            OFFLINE.clear();
             HISTORY.clear();
+            SENT.clear();
         }
 
         static void member(final long peer, final String publicKey, final String name)
@@ -556,9 +564,29 @@ public class GroupHistoryPrivacyTest
             NAMES.put(peer, name);
         }
 
+        /** A member listed whose connection toxcore does not have. */
+        static void offline(final long peer)
+        {
+            OFFLINE.add(peer);
+        }
+
         static int history()
         {
             return HISTORY.size();
+        }
+
+        /** The packets that went to {@code peer} alone, in order. */
+        static List<byte[]> packetsTo(final long peer)
+        {
+            final List<byte[]> out = new ArrayList<>();
+            for (final Object[] sent : SENT)
+            {
+                if ((Long) sent[0] == peer)
+                {
+                    out.add((byte[]) sent[1]);
+                }
+            }
+            return out;
         }
 
         static boolean awaitHistory(final long ms)
@@ -632,6 +660,19 @@ public class GroupHistoryPrivacyTest
         }
 
         @Implementation
+        protected static long tox_group_peer_by_public_key(final long group_number, final String peer_public_key)
+        {
+            for (final Map.Entry<Long, String> member : KEYS.entrySet())
+            {
+                if (group_number == group && member.getValue().equalsIgnoreCase(peer_public_key))
+                {
+                    return member.getKey();
+                }
+            }
+            return -1L;
+        }
+
+        @Implementation
         protected static long tox_group_peer_count(final long group_number)
         {
             return group_number == group ? KEYS.size() : 0L;
@@ -657,8 +698,8 @@ public class GroupHistoryPrivacyTest
         @Implementation
         protected static int tox_group_peer_get_connection_status(final long group_number, final long peer_id)
         {
-            // Everyone online over UDP.
-            return (group_number == group && KEYS.containsKey(peer_id))
+            // Everyone online over UDP, but those set offline.
+            return (group_number == group && KEYS.containsKey(peer_id) && !OFFLINE.contains(peer_id))
                    ? ToxVars.TOX_CONNECTION.TOX_CONNECTION_UDP.value : 0;
         }
 
@@ -683,6 +724,10 @@ public class GroupHistoryPrivacyTest
             if (group_number == group && data_length >= 8 && data[6] == 0x01 && (data[7] == 0x02 || data[7] == 0x03))
             {
                 HISTORY.add(Arrays.copyOf(data, data_length));
+            }
+            if (group_number == group)
+            {
+                SENT.add(new Object[]{peer_id, Arrays.copyOf(data, data_length)});
             }
             return 1;
         }

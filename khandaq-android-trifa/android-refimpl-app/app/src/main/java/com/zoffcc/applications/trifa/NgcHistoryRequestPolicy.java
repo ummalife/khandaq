@@ -41,10 +41,17 @@ final class NgcHistoryRequestPolicy
      */
     static final long REQUEST_COOLDOWN_MS = 20_000L;
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 36): minimum gap between two long parts of a serve for the same peer in the
+     * same group, whatever the 20 s allow: a long part reads up to a day of the group's rows.
+     */
+    static final long LONG_PART_GAP_MS = 30L * 60L * 1000L;
+
     /** Bound on the tracking map itself, so it cannot become the leak the policy was added to close. */
     static final int MAX_TRACKED_REQUESTERS = 2_000;
 
     private static final Map<String, Long> LAST_SERVED_MS = new ConcurrentHashMap<>();
+    private static final Map<String, Long> LAST_LONG_PART_MS = new ConcurrentHashMap<>();
 
     private NgcHistoryRequestPolicy()
     {
@@ -68,6 +75,23 @@ final class NgcHistoryRequestPolicy
      */
     static boolean allowRequest(final String groupIdentifier, final String peerPubkey, final long nowMs)
     {
+        return claim(LAST_SERVED_MS, REQUEST_COOLDOWN_MS, groupIdentifier, peerPubkey, nowMs, true);
+    }
+
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 36): claims the right to send one long part of a serve, as
+     * {@link #allowRequest} claims a serve; a long request within the 20 s gets its long part alone.
+     * A full map is not cleared here, which would give every member tracked another long part at once:
+     * those whose 30 minutes are over make room, and while none are, a member not tracked gets none.
+     */
+    static boolean allowLongPart(final String groupIdentifier, final String peerPubkey, final long nowMs)
+    {
+        return claim(LAST_LONG_PART_MS, LONG_PART_GAP_MS, groupIdentifier, peerPubkey, nowMs, false);
+    }
+
+    private static boolean claim(final Map<String, Long> lastMs, final long gapMs, final String groupIdentifier,
+                                 final String peerPubkey, final long nowMs, final boolean clearWhenFull)
+    {
         final String k = key(groupIdentifier, peerPubkey);
         if (k == null)
         {
@@ -77,22 +101,33 @@ final class NgcHistoryRequestPolicy
             return false;
         }
 
-        final Long last = LAST_SERVED_MS.get(k);
+        final Long last = lastMs.get(k);
         if (last != null)
         {
             final long since = nowMs - last;
             // A clock corrected backwards must not lock a peer out until it catches up.
-            if (since >= 0L && since < REQUEST_COOLDOWN_MS)
+            if (since >= 0L && since < gapMs)
             {
                 return false;
             }
         }
 
-        if (LAST_SERVED_MS.size() >= MAX_TRACKED_REQUESTERS && !LAST_SERVED_MS.containsKey(k))
+        if (lastMs.size() >= MAX_TRACKED_REQUESTERS && !lastMs.containsKey(k))
         {
-            LAST_SERVED_MS.clear();
+            if (clearWhenFull)
+            {
+                lastMs.clear();
+            }
+            else
+            {
+                lastMs.values().removeIf(v -> v == null || nowMs - v < 0L || nowMs - v >= gapMs);
+                if (lastMs.size() >= MAX_TRACKED_REQUESTERS)
+                {
+                    return false;
+                }
+            }
         }
-        LAST_SERVED_MS.put(k, nowMs);
+        lastMs.put(k, nowMs);
         return true;
     }
 
@@ -114,5 +149,6 @@ final class NgcHistoryRequestPolicy
     static void resetAllForTest()
     {
         LAST_SERVED_MS.clear();
+        LAST_LONG_PART_MS.clear();
     }
 }

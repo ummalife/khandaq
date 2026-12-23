@@ -90,8 +90,9 @@ public class NewMemberHistoryWiringTest
     public void a_text_of_a_session_steers_no_gap_sends_no_receipt_and_is_stored_quiet_and_counted()
     {
         final String b = bare(body(java("HelperGroup.java"), "static void handle_incoming_sync_group_message("));
-        assertTrue(b.contains("elseif(!new_member_row){check_group_message_sequence_gap(group_number,"
-                              + "message_seq_number);}"));
+        // KHANDAQ (docs/NETWORK.md C6 rule 38): nor a row of the long catch-up.
+        assertTrue(b.contains("elseif(!new_member_row&&!catch_up_row){check_group_message_sequence_gap("
+                              + "group_number,message_seq_number);}"));
         assertTrue(b.contains("message_id_tox,sync_type_for_row,peer_name,new_member_row);"));
         assertTrue(b.contains("if(stored&&new_member_row){NewMemberHistoryClient.rowStored(group_identifier,"
                               + "syncer_pubkey,timestamp,text_byte_buf.length);}"));

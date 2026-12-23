@@ -10002,7 +10002,10 @@ public class MainActivity extends KqActivity
                     NgcHistoryServeLedger.onHistoryRequested(
                             tox_group_by_groupnum__wrapper(group_number),
                             tox_group_peer_get_public_key__wrapper(group_number, peer_id), System.currentTimeMillis());
-                    sync_group_message_history(group_number, peer_id);
+                    // KHANDAQ (docs/NETWORK.md C6 rule 35): exactly 16 bytes are the long request, from its since.
+                    sync_group_message_history(group_number, peer_id,
+                                               NgcHistoryCatchUp.readRequest(data, length,
+                                                                             System.currentTimeMillis() / 1000L));
                 }
                 else
                 {

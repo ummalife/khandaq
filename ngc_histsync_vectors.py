@@ -22,7 +22,11 @@ The cap of the records of one serve (section 12, rule 4) is no byte string: its 
 record, with or without the tail of their BEGIN, and each is checked against what is written here by hand. So
 are the cases of where a file's bytes come from (section 12, rules 6 and 7): what a request to a member that
 holds another member's file (02 54) asks for ("holder-read"), the members a file's bytes are asked of and the
-packet that asks each ("source"), and what a member that holds the file answers ("holder-serve").
+packet that asks each ("source"), and what a member that holds the file answers ("holder-serve"). And so
+are the cases of the long catch-up of docs/NETWORK.md C6 (rules 35, 36 and 38): how a server reads a request
+("catchup-read"), what a serve sends ("catchup-parts") and what its long part holds ("catchup-serve"), when and
+from when a client asks for it ("catchup-since", "catchup-start"), whom ("catchup-ask"), and which rows it takes
+by their age ("catchup-take").
 
 The vectors are deliberately NOT random: each one isolates something a careless implementation gets
 wrong.
@@ -61,6 +65,33 @@ WHOLE_SERVES_A_DAY = 2
 # Nor a file whose row has ended by auto-delete or has this many seconds or fewer left, as no member serves such a
 # row of the history (docs/AUTO-DELETE.md section 8, rule 1).
 SERVE_MARGIN_SECONDS = 60
+# docs/NETWORK.md C6, the long catch-up of a public group's history. The request for the history, 01 01, with
+# since(8) after it in its long form (rule 35).
+PKT_HISTORY_REQUEST = 0x01
+PLAIN_REQUEST_LENGTH = 8
+LONG_REQUEST_LENGTH = 16
+# Every serve sends the last 130 minutes; a row of version 1 is taken up to 200 minutes old, a row signed
+# and proved up to 24 hours and 5 minutes; any row up to 5 minutes ahead of the clock (rule 38).
+RECENT_SECONDS = 130 * 60
+TAKEN_SECONDS = 200 * 60
+PROVED_TAKEN_SECONDS = DAY_SECONDS + 5 * 60
+AHEAD_SECONDS = 5 * 60
+# Rule 35: since is the newest row less 5 minutes, at most a day back.
+SINCE_BEFORE_NEWEST = 5 * 60
+# Rule 36: the texts of a long part, and the bytes of their 01 02 and 02 02; one long part to a member in 30
+# minutes; one serve to a member in 20 s (Android NgcHistoryRequestPolicy, iOS kOCTNgcHistRequestCooldown).
+LONG_ROWS = 500
+LONG_BYTES = 512 * 1024
+LONG_PART_GAP_SECONDS = 30 * 60
+SERVE_GAP_SECONDS = 20
+# Rule 35: the long form goes to 2 members at a time, the next 2 after 60 s without an answer, 3 pairs at
+# most; a client starts one catch-up of a group in 30 minutes.
+ASKED_AT_ONCE = 2
+ASK_WAIT_SECONDS = 60
+ASKED_PAIRS = 3
+CATCH_UP_GAP_SECONDS = 30 * 60
+# The now of the cases of the catch-up and of its packets: 23 Dec 2026 12:00 UTC.
+CATCH_UP_NOW = 1_798_027_200
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -277,6 +308,132 @@ def holder_answer(case: dict):
     return "chunks" if case["whole_sent"] > 0 else None
 
 
+def long_request_packet(since: int) -> bytes:
+    """magic(6) | 01 | 01 | since(8, big-endian Unix seconds): the request for the history in its long form."""
+    return MAGIC + bytes([0x01, PKT_HISTORY_REQUEST]) + since.to_bytes(8, "big")
+
+
+def read_history_request(packet: bytes, now: int):
+    """
+    What a server makes of a request for the history (docs/NETWORK.md C6, rule 35): None (no request), "plain"
+    (the 130 minutes) or ("long", since). Exactly 16 bytes are the long form, any other length from 8 on the
+    plain one, as old servers read it. since is unsigned: one after `now` asks for nothing older, the plain form;
+    one more than a day back counts as a day back.
+    """
+    if len(packet) < PLAIN_REQUEST_LENGTH or packet[:6] != MAGIC or packet[6] != 0x01 \
+            or packet[7] != PKT_HISTORY_REQUEST:
+        return None
+    if len(packet) != LONG_REQUEST_LENGTH:
+        return "plain"
+    since = int.from_bytes(packet[8:16], "big")
+    if since > now:
+        return "plain"
+    return ("long", max(since, now - DAY_SECONDS))
+
+
+def serve_parts(form: str, last_serve, last_long_part):
+    """
+    What a serve of the history sends to a member (rule 36), in its order: "recent" (the 130 minutes) and "long"
+    (the long part). `form` is "plain" or "long"; `last_serve` and `last_long_part` are the seconds since the last
+    serve and the last long part to that member, None for none. A serve goes 20 s after the last one, a long part
+    30 minutes after the last; a long form within the 20 s gets its long part alone.
+    """
+    def within(age, gap):
+        return age is not None and 0 <= age < gap
+
+    parts = [] if within(last_serve, SERVE_GAP_SECONDS) else ["recent"]
+    if form == "long" and not within(last_long_part, LONG_PART_GAP_SECONDS):
+        parts.append("long")
+    return parts
+
+
+def long_part(rows: list, since: int, now: int, first_seen):
+    """
+    The long part of a serve (rule 36): the texts it sends, newest first, and the files whose signed records it
+    offers to the cap of the serve (section 12, rule 4), newest first. Each row has its "ts", its "kind" ("text" or
+    "file"), whether it is "signed" (a text it can send with its 02 02, a file whose record's signature verifies),
+    "private", "edited", "first_hand" (its own, or come from its author's peer), whether it "ends" by auto-delete
+    (60 s or less left, or past) and whether it is the "asker's" own; a text has the "bytes" of its 01 02 and 02 02.
+    A row goes when its time is after since and 130 minutes or more before now, and after `first_seen`, when the
+    server first saw the asker in the group (None: never, and nothing goes). The texts stop at the first that would
+    pass 500 rows or 512 KiB; the files have their own cap.
+    """
+    if first_seen is None:
+        return [], []
+    texts, files, count, size, full = [], [], 0, 0, False
+    for i in sorted(range(len(rows)), key=lambda n: (rows[n]["ts"], n), reverse=True):
+        r = rows[i]
+        if not since < r["ts"] <= now - RECENT_SECONDS or not first_seen < r["ts"]:
+            continue
+        if not r["signed"] or r["private"] or r["edited"] or not r["first_hand"] or r["ends"] or r["asker"]:
+            continue
+        if r["kind"] == "file":
+            files.append(r["name"])
+        elif not full and count < LONG_ROWS and size + r["bytes"] <= LONG_BYTES:
+            texts.append(r["name"])
+            count, size = count + 1, size + r["bytes"]
+        else:
+            full = True
+    return texts, files
+
+
+def catch_up_since(rows: list, now: int):
+    """
+    Whether a client asks with the long form (rule 35), and from when: None or since. Its newest row is the newest
+    text or file it holds of the group, of either direction, neither private nor a system line; when it is more
+    than 130 minutes old, since is its time less 5 minutes, at most a day back.
+    """
+    times = [r["ts"] for r in rows if r["kind"] in ("text", "file") and not r["private"]]
+    if not times or now - max(times) <= RECENT_SECONDS:
+        return None
+    return max(max(times) - SINCE_BEFORE_NEWEST, now - DAY_SECONDS)
+
+
+def may_catch_up(last_catch_up, since: int, sinces_run: list) -> bool:
+    """
+    Whether a client starts a catch-up of a group (rule 35): once in 30 minutes (`last_catch_up`, seconds since
+    the last in that group, None for none), and once a run for one value of since (`sinces_run`): in a group
+    where nobody wrote for 130 minutes the newest row, and with it since, stays.
+    """
+    if since in sinces_run:
+        return False
+    return last_catch_up is None or not 0 <= last_catch_up < CATCH_UP_GAP_SECONDS
+
+
+def catch_up_asks(members: list, answers: dict):
+    """
+    Whom a catch-up asks with the long form (rule 35), two at a time, and why it ends. `members`: in the order
+    the client lists them, each "online" or not and with its history-signing key "known" or not; `answers`: for a
+    member that answers, the seconds after it was asked that its first row older than 130 minutes comes (a 01 02
+    whose 02 02 verified, or a 02 53 that verifies, stored or already here). It ends when such a row came from any
+    member it asked, after 3 pairs, or when no member online with a known key is left.
+    """
+    left = [m["name"] for m in members if m["online"] and m["known"]]
+    pairs, asked_at, now = [], {}, 0
+    while True:
+        pair = left[ASKED_AT_ONCE * len(pairs):ASKED_AT_ONCE * (len(pairs) + 1)]
+        if not pair:
+            return pairs, "no one left"
+        pairs.append(pair)
+        asked_at.update({name: now for name in pair})
+        now += ASK_WAIT_SECONDS
+        if any(name in answers and at + answers[name] <= now for name, at in asked_at.items()):
+            return pairs, "answered"
+        if len(pairs) == ASKED_PAIRS:
+            return pairs, "three pairs"
+
+
+def takes_row(proved: bool, age: int) -> str:
+    """
+    Whether a client takes a row of the history by its age (rule 38): "drop", "take" or "take, silent", since a
+    row older than 130 minutes never notifies. `proved`: a 01 02 whose 02 02 verified before it, or a 02 53 whose
+    signature verifies; `age`: now less its time, in seconds, below 0 ahead of the clock.
+    """
+    if age < -AHEAD_SECONDS or age > (PROVED_TAKEN_SECONDS if proved else TAKEN_SECONDS):
+        return "drop"
+    return "take, silent" if age > RECENT_SECONDS else "take"
+
+
 def poster_tail(kind: int, width: int, height: int, length_ms: int, poster: bytes) -> bytes:
     """The tail of a BEGIN, as docs/LARGE-FILES.md section 11.3 lays it out."""
     return (b"KQM" + bytes([0x01, kind]) + width.to_bytes(2, "big") + height.to_bytes(2, "big")
@@ -455,6 +612,16 @@ PACKET_VECTORS = [
         "why": "the most chunks one request lists, 1,068 bytes",
         "packet": holder_request_packet(FILE_ID, list(range(LISTED_MAX))),
     },
+    {
+        "name": "long-request-basic",
+        "why": "16 bytes: the request of 8, then since, the newest row less 5 minutes (docs/NETWORK.md C6, rule 35)",
+        "packet": long_request_packet(CATCH_UP_NOW - 3 * 3600),
+    },
+    {
+        "name": "long-request-since-above-32-bit",
+        "why": "since is 8 bytes: one written as 4 leaves the long form 4 bytes short, which servers read as plain",
+        "packet": long_request_packet(0x0000_0001_0000_0001),
+    },
 ]
 
 
@@ -616,6 +783,218 @@ HOLDER_SERVE_VECTORS = [
                "joins", asks="chunks", serving="this", whole_sent=1),
 ]
 
+# The long catch-up of docs/NETWORK.md C6, each case with what must come of it, written by hand.
+HOUR, MINUTE = 3600, 60
+
+
+def read_case(name, why, want, packet):
+    return {"name": name, "why": why, "now": CATCH_UP_NOW, "packet": packet, "want": want}
+
+
+def parts_case(name, why, want, form, last_serve=None, last_long_part=None):
+    return {"name": name, "why": why, "form": form, "last_serve": last_serve, "last_long_part": last_long_part,
+            "want": want}
+
+
+def row(name, ago, kind="text", **flags):
+    """A row of the server `ago` seconds before CATCH_UP_NOW: a first-hand text it can send signed, unless it says."""
+    out = {"name": name, "ts": CATCH_UP_NOW - ago, "kind": kind, "signed": True, "private": False, "edited": False,
+           "first_hand": True, "ends": False, "asker": False, "bytes": 200 if kind == "text" else 0}
+    out.update(flags)
+    return out
+
+
+def long_case(name, why, want, rows, since_ago=DAY_SECONDS, first_seen_ago=2 * DAY_SECONDS):
+    """A long part of a member first seen two days ago, from a day back, unless it says."""
+    return {"name": name, "why": why, "now": CATCH_UP_NOW, "since": CATCH_UP_NOW - since_ago,
+            "first_seen": None if first_seen_ago is None else CATCH_UP_NOW - first_seen_ago, "rows": rows,
+            "want": want}
+
+
+def since_case(name, why, want, rows):
+    return {"name": name, "why": why, "now": CATCH_UP_NOW, "rows": rows, "want": want}
+
+
+def start_case(name, why, want, last_catch_up, since, sinces_run):
+    return {"name": name, "why": why, "last_catch_up": last_catch_up, "since": since, "sinces_run": sinces_run,
+            "want": want}
+
+
+def member(name, online=True, known=True):
+    return {"name": name, "online": online, "known": known}
+
+
+def ask_case(name, why, want, members, answers):
+    return {"name": name, "why": why, "members": members, "answers": answers, "want": want}
+
+
+def take_case(name, why, want, kind, proved, age):
+    return {"name": name, "why": why, "kind": kind, "proved": proved, "age": age, "want": want}
+
+
+SIX = [member(f"m{i}") for i in range(1, 7)]
+CATCH_UP_READ_VECTORS = [
+    read_case("catchup-read-plain", "the request every client sends: the 130 minutes", "plain",
+              MAGIC + bytes([0x01, 0x01])),
+    read_case("catchup-read-long", "16 bytes: the long form, from since", "long since now - 10800",
+              long_request_packet(CATCH_UP_NOW - 3 * HOUR)),
+    read_case("catchup-read-15", "a byte short of the long form: the plain one, as old servers read it", "plain",
+              long_request_packet(CATCH_UP_NOW - 3 * HOUR)[:15]),
+    read_case("catchup-read-17", "a byte more: the plain one too", "plain",
+              long_request_packet(CATCH_UP_NOW - 3 * HOUR) + b"\x00"),
+    read_case("catchup-read-short", "under 8 bytes is no request", "none", MAGIC + bytes([0x01])),
+    read_case("catchup-read-future", "a since after the server's time asks for nothing older: the plain form",
+              "plain", long_request_packet(CATCH_UP_NOW + 1)),
+    read_case("catchup-read-now", "a since of now is the long form, with nothing in its long part",
+              "long since now - 0", long_request_packet(CATCH_UP_NOW)),
+    read_case("catchup-read-a-day", "a day back stands", "long since now - 86400",
+              long_request_packet(CATCH_UP_NOW - DAY_SECONDS)),
+    read_case("catchup-read-past-a-day", "more than a day back counts as a day back", "long since now - 86400",
+              long_request_packet(CATCH_UP_NOW - 30 * HOUR)),
+    read_case("catchup-read-top-bit", "since is unsigned: a top bit set is far ahead, not before 1970", "plain",
+              long_request_packet(2 ** 63 + 5)),
+]
+CATCH_UP_PARTS_VECTORS = [
+    parts_case("catchup-parts-plain", "a plain request: the 130 minutes, as today", "recent", "plain"),
+    parts_case("catchup-parts-plain-within-20-s", "within 20 s of the last serve to that member: nothing, as today",
+               "none", "plain", last_serve=19),
+    parts_case("catchup-parts-plain-after-20-s", "20 s after the last serve the next one goes", "recent", "plain",
+               last_serve=20),
+    parts_case("catchup-parts-long", "the long form: the 130 minutes, then the long part", "recent, long", "long"),
+    parts_case("catchup-parts-long-within-20-s",
+               "right after the serve a member gets when it comes back: the long part alone", "long", "long",
+               last_serve=5),
+    parts_case("catchup-parts-long-again", "a second long part to a member within 30 minutes does not go",
+               "recent", "long", last_long_part=30 * MINUTE - 1),
+    parts_case("catchup-parts-long-after-30-min", "30 minutes after the last long part the next one goes",
+               "recent, long", "long", last_long_part=30 * MINUTE),
+    parts_case("catchup-parts-long-within-both", "within both: nothing", "none", "long", last_serve=3,
+               last_long_part=10 * MINUTE),
+    parts_case("catchup-parts-clock-back", "a last serve ahead of the clock, as after the clock was put back, "
+               "holds nothing back", "recent, long", "long", last_serve=-30, last_long_part=-30),
+]
+CATCH_UP_SERVE_VECTORS = [
+    long_case("catchup-serve-newest-first", "newest first, whatever order they were stored in", "t1, t3, t2",
+              [row("t1", 3 * HOUR), row("t2", 5 * HOUR), row("t3", 4 * HOUR)]),
+    long_case("catchup-serve-130-minutes", "a row 130 minutes old is of the long part, a second younger of the "
+              "130 minutes, which the serve sent before it", "t1",
+              [row("t1", 130 * MINUTE), row("t2", 130 * MINUTE - 1)]),
+    long_case("catchup-serve-since", "after since only: a row at since does not go", "t2",
+              [row("t1", 10 * HOUR), row("t2", 10 * HOUR - 1)], since_ago=10 * HOUR),
+    long_case("catchup-serve-unsigned", "only a text it can send with its 02 02", "t1",
+              [row("t1", 3 * HOUR), row("t2", 4 * HOUR, signed=False)]),
+    long_case("catchup-serve-private", "never a private row", "t1",
+              [row("t1", 3 * HOUR), row("t2", 4 * HOUR, private=True)]),
+    long_case("catchup-serve-edited", "never an edited one", "t1",
+              [row("t1", 3 * HOUR), row("t2", 4 * HOUR, edited=True)]),
+    long_case("catchup-serve-second-hand", "nor a second-hand one, as in every serve: a member serves what it got "
+              "first-hand", "t1", [row("t1", 3 * HOUR), row("t2", 4 * HOUR, first_hand=False)]),
+    long_case("catchup-serve-ending", "nor one that ends by auto-delete in 60 s or less, as in every serve", "t1",
+              [row("t1", 3 * HOUR), row("t2", 4 * HOUR, ends=True)]),
+    long_case("catchup-serve-askers-own", "nor the asker's own, as in every serve: a client drops a row that names "
+              "it as the author", "t1", [row("t1", 3 * HOUR), row("t2", 4 * HOUR, asker=True)]),
+    long_case("catchup-serve-before-seen", "only rows written after the server first saw the asker", "t1",
+              [row("t1", 5 * HOUR), row("t2", 6 * HOUR), row("t3", 7 * HOUR)], first_seen_ago=6 * HOUR),
+    long_case("catchup-serve-never-seen", "a member it never saw gets the 130 minutes alone", "none",
+              [row("t1", 3 * HOUR)], first_seen_ago=None),
+    long_case("catchup-serve-files", "a file goes as its signed record, offered to the cap of the serve", "t1 | f1",
+              [row("f1", 3 * HOUR, kind="file"), row("f2", 4 * HOUR, kind="file", signed=False), row("t1", 5 * HOUR)]),
+    long_case("catchup-serve-500-rows", "at most 500 texts; the files after them keep their own cap",
+              "500 texts, r001 to r500 | f1",
+              [row(f"r{i:03}", 3 * HOUR + i) for i in range(1, 502)] + [row("f1", 4 * HOUR, kind="file")]),
+    long_case("catchup-serve-512-kib", "at most 512 KiB of 01 02 and 02 02: a text that would pass it ends the "
+              "texts, though an older one that would fit comes after it", "374 texts, r001 to r374",
+              [row(f"r{i:03}", 3 * HOUR + i, bytes=1_400) for i in range(1, 375)]
+              + [row("r375", 3 * HOUR + 375, bytes=1_000), row("r376", 3 * HOUR + 376, bytes=100)]),
+    long_case("catchup-serve-512-kib-exactly", "512 KiB exactly fit", "374 texts, r001 to r374",
+              [row(f"r{i:03}", 3 * HOUR + i, bytes=1_400) for i in range(1, 374)]
+              + [row("r374", 3 * HOUR + 374, bytes=LONG_BYTES - 373 * 1_400), row("r375", 3 * HOUR + 375, bytes=1)]),
+]
+CATCH_UP_SINCE_VECTORS = [
+    since_case("catchup-since-no-rows", "nothing here: no long form", "none", []),
+    since_case("catchup-since-130-minutes", "a newest row 130 minutes old is no absence", "none",
+               [row("t1", 130 * MINUTE)]),
+    since_case("catchup-since-away", "a second older: since is that row less 5 minutes", "since now - 8101",
+               [row("t1", 130 * MINUTE + 1), row("t2", 5 * HOUR)]),
+    since_case("catchup-since-a-day", "never more than a day back", "since now - 86400", [row("t1", 30 * HOUR)]),
+    since_case("catchup-since-system", "a system line is no newest row", "since now - 18300",
+               [row("s1", 10 * MINUTE, kind="system"), row("t1", 5 * HOUR)]),
+    since_case("catchup-since-private", "nor a private text; a file is one", "since now - 18300",
+               [row("t1", 10 * MINUTE, private=True), row("f1", 5 * HOUR, kind="file")]),
+]
+CATCH_UP_START_VECTORS = [
+    start_case("catchup-start-first", "the first of a run", "yes", None, 100, []),
+    start_case("catchup-start-within-30-min", "once in 30 minutes for a group", "no", 30 * MINUTE - 1, 200, [100]),
+    start_case("catchup-start-after-30-min", "30 minutes on, for a new since", "yes", 30 * MINUTE, 200, [100]),
+    start_case("catchup-start-same-since", "a group nobody wrote in keeps its since: once a run", "no", 2 * HOUR, 100,
+               [100]),
+]
+CATCH_UP_ASK_VECTORS = [
+    ask_case("catchup-ask-first-pair", "two at a time; a row older than 130 minutes from one of them ends it",
+             "m1 m2, answered", SIX[:4], {"m2": 30}),
+    ask_case("catchup-ask-next-pair", "60 s with no such row: the next two", "m1 m2 | m3 m4, answered", SIX[:4],
+             {"m3": 10}),
+    ask_case("catchup-ask-at-60-s", "a row in the 60th second still counts", "m1 m2, answered", SIX[:4],
+             {"m1": 60}),
+    ask_case("catchup-ask-late-row", "a row from one asked before, after its 60 s, ends it at the next look",
+             "m1 m2 | m3 m4, answered", SIX[:4], {"m1": 70}),
+    ask_case("catchup-ask-three-pairs", "at most three pairs", "m1 m2 | m3 m4 | m5 m6, three pairs",
+             SIX + [member("m7"), member("m8")], {}),
+    ask_case("catchup-ask-known-online", "only members online whose key it knows; when they run out, it ends",
+             "m3 m4 | m5, no one left",
+             [member("m1", known=False), member("m2", online=False), member("m3"), member("m4"), member("m5")], {}),
+    ask_case("catchup-ask-nobody", "no member online with a known key: no long form", "no one left",
+             [member("m1", known=False), member("m2", known=False)], {}),
+]
+CATCH_UP_TAKE_VECTORS = [
+    take_case("catchup-take-fresh", "130 minutes old or younger: taken, and it notifies as each client does",
+              "take", "text", False, 130 * MINUTE),
+    take_case("catchup-take-200-minutes", "a row of version 1 up to 200 minutes, never notifying past 130",
+              "take, silent", "text", False, 200 * MINUTE),
+    take_case("catchup-take-201-minutes", "and no older", "drop", "text", False, 200 * MINUTE + 1),
+    take_case("catchup-take-proved", "a 01 02 whose 02 02 verified: back to a day and 5 minutes", "take, silent",
+              "text", True, 200 * MINUTE + 1),
+    take_case("catchup-take-proved-day", "a day and 5 minutes stands", "take, silent", "text", True,
+              DAY_SECONDS + 5 * MINUTE),
+    take_case("catchup-take-proved-past", "a second more does not", "drop", "text", True, DAY_SECONDS + 5 * MINUTE + 1),
+    take_case("catchup-take-record-proved", "a record that verifies: the same", "take, silent", "record", True,
+              23 * HOUR),
+    take_case("catchup-take-record-unproved", "a record unsigned, or that does not verify: 200 minutes", "drop",
+              "record", False, 200 * MINUTE + 1),
+    take_case("catchup-take-ahead", "5 minutes ahead of the clock stands", "take", "record", True, -5 * MINUTE),
+    take_case("catchup-take-further-ahead", "a second further does not, signed or not", "drop", "text", True,
+              -5 * MINUTE - 1),
+]
+
+
+def compact(names):
+    """The names of a long part as section 9 writes them: all of them, or how many from the first to the last."""
+    return ", ".join(names) if len(names) <= 6 else f"{len(names)} texts, {names[0]} to {names[-1]}"
+
+
+def catch_up_cases():
+    """The cases of the long catch-up, each with what the reference makes of it, as section 9 writes it."""
+    out = []
+    for v in CATCH_UP_READ_VECTORS:
+        got = read_history_request(v["packet"], v["now"])
+        out.append((v, f"long since now - {v['now'] - got[1]}" if isinstance(got, tuple) else said(got)))
+    out += [(v, said(serve_parts(v["form"], v["last_serve"], v["last_long_part"])))
+            for v in CATCH_UP_PARTS_VECTORS]
+    for v in CATCH_UP_SERVE_VECTORS:
+        texts, files = long_part(v["rows"], v["since"], v["now"], v["first_seen"])
+        out.append((v, " | ".join(part for part in (compact(texts), ", ".join(files)) if part) or "none"))
+    for v in CATCH_UP_SINCE_VECTORS:
+        since = catch_up_since(v["rows"], v["now"])
+        out.append((v, "none" if since is None else f"since now - {v['now'] - since}"))
+    out += [(v, "yes" if may_catch_up(v["last_catch_up"], v["since"], v["sinces_run"]) else "no")
+            for v in CATCH_UP_START_VECTORS]
+    for v in CATCH_UP_ASK_VECTORS:
+        pairs, end = catch_up_asks(v["members"], v["answers"])
+        out.append((v, ", ".join(part for part in (" | ".join(" ".join(p) for p in pairs), end) if part)))
+    out += [(v, takes_row(v["proved"], v["age"])) for v in CATCH_UP_TAKE_VECTORS]
+    return out
+
+
 # Frozen expected digests. If a change to the pre-image is ever intended, these MUST be regenerated
 # in the same commit that changes the format, and the design document's version bumped with them.
 EXPECTED = {
@@ -643,6 +1022,8 @@ EXPECTED = {
     "holder-request-whole": "24e90545ebde9cc803d240fa56a60b737f551ce93721ecfd57f5172d2df279c7",
     "holder-request-chunks": "da30b83a99907c0b34baa95bfdbc68f3139eb9e08117f0f05acb68090d408310",
     "holder-request-256": "559eedaacd861cc0c5d60fc7b55489a0cee1ff5b1913493a331cd09081147722",
+    "long-request-basic": "31e1517cf39353b6997eb7d11b41f8a0ac2001ccbc938ac9e34758e7f5a0cbf4",
+    "long-request-since-above-32-bit": "c08cbc5e7ff66dd6f5670120ef6cafb8a6c8620b878555e60194fd77ff203f41",
 }
 
 
@@ -695,6 +1076,7 @@ def main():
     got = compute_all()
     caps = {v["name"]: records_of_serve(v["files"], v["session"]) for v in SERVE_CAP_VECTORS}
     rules = rule_cases()
+    catch_up = catch_up_cases()
     if "--check" in sys.argv:
         bad = [n for n, (_, d) in got.items() if EXPECTED.get(n) != d]
         for n in bad:
@@ -705,10 +1087,14 @@ def main():
         astray = [(v["name"], came) for v, came in rules if came != v["want"]]
         for n, came in astray:
             print(f"MISMATCH {n}\n  the reference says {said(came)}")
+        behind = [(v["name"], came) for v, came in catch_up if came != v["want"]]
+        for n, came in behind:
+            print(f"MISMATCH {n}\n  the reference says {came}")
         print(f"\n{len(got) - len(bad)}/{len(got)} vectors match, "
               f"{len(caps) - len(wrong)}/{len(caps)} cases of the cap, "
-              f"{len(rules) - len(astray)}/{len(rules)} cases of the sources and the holders")
-        return 1 if bad or wrong or astray else 0
+              f"{len(rules) - len(astray)}/{len(rules)} cases of the sources and the holders, "
+              f"{len(catch_up) - len(behind)}/{len(catch_up)} cases of the catch-up")
+        return 1 if bad or wrong or astray or behind else 0
     if "--json" in sys.argv:
         out = {n: {("packet_hex" if n in PACKET_NAMES else "preimage_hex"): p.hex(), "sha256": d}
                for n, (p, d) in got.items()}
@@ -723,6 +1109,16 @@ def main():
         out["holder-serve"] = {"day_seconds": DAY_SECONDS, "whole_serves_a_day": WHOLE_SERVES_A_DAY,
                                "cases": [{k: v[k] for k in v if k not in ("why", "want")} | {"answer": came}
                                          for v, came in rules if v in HOLDER_SERVE_VECTORS]}
+        out["catch-up"] = {
+            "recent_seconds": RECENT_SECONDS, "taken_seconds": TAKEN_SECONDS,
+            "proved_taken_seconds": PROVED_TAKEN_SECONDS, "ahead_seconds": AHEAD_SECONDS,
+            "since_before_newest": SINCE_BEFORE_NEWEST, "day_seconds": DAY_SECONDS, "long_rows": LONG_ROWS,
+            "long_bytes": LONG_BYTES, "long_part_gap_seconds": LONG_PART_GAP_SECONDS,
+            "serve_gap_seconds": SERVE_GAP_SECONDS, "asked_at_once": ASKED_AT_ONCE,
+            "ask_wait_seconds": ASK_WAIT_SECONDS, "asked_pairs": ASKED_PAIRS,
+            "catch_up_gap_seconds": CATCH_UP_GAP_SECONDS,
+            "cases": [{k: (v[k].hex() if k == "packet" else v[k]) for k in v if k not in ("why", "want")}
+                      | {"outcome": came} for v, came in catch_up]}
         print(json.dumps(out, indent=2))
         return 0
     print(f"{'vector':<30} {'len':>5}  sha256(pre-image or packet)")
@@ -734,6 +1130,9 @@ def main():
     print(f"\n{'case of the sources and the holders':<36}  outcome")
     for v, came in rules:
         print(f"{v['name']:<36}  {said(came)}")
+    print(f"\n{'case of the catch-up':<36}  outcome")
+    for v, came in catch_up:
+        print(f"{v['name']:<36}  {came}")
     return 0
 
 

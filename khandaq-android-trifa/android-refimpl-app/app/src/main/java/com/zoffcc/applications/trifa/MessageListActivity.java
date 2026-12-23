@@ -2580,6 +2580,24 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         // KHANDAQ (owner task 4): an album's caption goes with its tag when it goes as one message, and wakes nobody.
         final String partCaptionId = (parts.size() == 1) ? captionId : null;
         DirectTextParts.SENDER.execute(() -> {
+            // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the caption of a file of ours still to be offered
+            // waits for the offer, as words for a person who is away wait, and goes right after it (DirectCaptionHold).
+            final int held = (partCaptionId == null)
+                             ? DirectCaptionHold.writeIfFileWaits(friend_pubkey, fullText, parts, first_sent_timestamp,
+                                                                  showInList)
+                             : DirectCaptionHold.GOES_NOW;
+            if (held != DirectCaptionHold.GOES_NOW)
+            {
+                if (held >= 0)
+                {
+                    AirComposerNotice.say(app.getString(R.string.dm_send_failed_not_ready), true);
+                    if (fromField)
+                    {
+                        give_back_unsent_text(friend_pubkey, DirectTextParts.unsentRest(fullText, body, parts, held));
+                    }
+                }
+                return;
+            }
             // Other refusals than waiting speak up once for all the parts of a text.
             final boolean[] refusal_said = {false};
             final int failed = DirectTextParts.writeAll(fullText, parts, first_sent_timestamp,

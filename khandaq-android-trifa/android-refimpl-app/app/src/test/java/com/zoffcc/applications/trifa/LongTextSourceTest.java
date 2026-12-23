@@ -68,7 +68,7 @@ public class LongTextSourceTest
         // A waiting text that cannot go whole is split before the queue is sent.
         final String resend = method(read("TrifaToxService.java"), "static void resend_unsent_text_messages()");
         final int split = resend.indexOf("split_waiting_texts_that_cannot_go_whole(unsent)");
-        assertTrue(split > 0 && resend.indexOf("tox_friend_send_message_wrapper(") > split);
+        assertTrue(split > 0 && resend.indexOf("send_waiting_row(") > split);
         // A text over what chunks carry goes in parts when it is new too.
         assertTrue(read("MessageListActivity.java").contains("&& MessageChunker.canCarry(fullText))"));
     }
@@ -133,11 +133,14 @@ public class LongTextSourceTest
         assertTrue(split.contains(bare("DirectTextStamps.OUTGOING.sentAt(m.tox_friendpubkey,"
                                        + " MessageSplitter.partSentTimestamp(m.sent_timestamp, parts.size() - 1));")));
 
-        // A text that waits or goes again carries the stamp of its row, as when it was new, never the clock.
+        // A text that waits or goes again carries the stamp of its row, as when it was new, never the clock (but the
+        // caption that waited for the offer of its file, DirectCaptionHoldTest).
         final String service = read("TrifaToxService.java");
         assertTrue(bare(method(service, "static void resend_unsent_text_messages()")).contains(
-                bare("tox_friend_send_message_wrapper( m_unsent.tox_friendpubkey, 0, m_unsent.text,"
-                     + " (m_unsent.sent_timestamp / 1000), true, null, m_unsent.id);")));
+                bare("send_waiting_row(m_unsent, m_unsent.sent_timestamp / 1000)")));
+        assertTrue(bare(method(service, "static boolean send_waiting_row(final Message m_unsent, final long stamp_sec)"))
+                           .contains(bare("tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text,"
+                                          + " stamp_sec, true, null, m_unsent.id);")));
         assertTrue(bare(method(service, "static void resend_v2_messages(boolean at_relay)")).contains(
                 bare("tox_friend_send_message_wrapper( m_resend_v2.tox_friendpubkey, 0, m_resend_v2.text,"
                      + " (m_resend_v2.sent_timestamp / 1000), true, null, m_resend_v2.id);")));

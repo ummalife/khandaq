@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -35,8 +36,10 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -110,6 +113,65 @@ public class ReplyCaptionTest
     public void every_case_of_the_forwards() throws Exception
     {
         everyCase("forwards");
+    }
+
+    /**
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): a person's words that came right after their picture,
+     * which the log stands before it at the second they say, are its caption all the same.
+     */
+    @Test
+    public void every_case_of_the_late_captions() throws Exception
+    {
+        everyCase("late");
+    }
+
+    /**
+     * KHANDAQ (23.12.2026, the report of a tester): a video with its caption, sent to a second account, came as two
+     * messages, the caption alone over the video. The caption says the second it was sent in; it came 0.1 s after the
+     * video, but more than 2 s after the start of that second (the cut of the second, the way, a clock of the sender's
+     * that runs behind ours): it came late, and the log stands it at its second, over the video (DirectTextPlace). The
+     * rows are stored as the phone stores them and read as MessageListFragment.get_messages reads them: the rows a phone
+     * stored so before this rule show one message at their next draw too.
+     */
+    @Test
+    public void a_caption_that_came_late_right_after_its_video_is_its_caption()
+    {
+        // As the case was first told: the video came at 0, its caption says a second that began 0.9 s before and came
+        // 0.1 s after the video. It came live, stands under the video and is its caption, as before this rule.
+        oneMessage(T0 + 900L, T0 + 1_000L, false);
+        // The second began 2.1 s before the video came: the caption came late and stands over the video.
+        oneMessage(T0 + 2_100L, T0 + 2_200L, true);
+    }
+
+    /** The video of the person and the caption "🕶" after it, saying the second T0, as the chat shows them. */
+    private void oneMessage(final long videoCameMs, final long captionCameMs, final boolean over)
+    {
+        final String sunglasses = "\uD83D\uDD76";
+        final Message video = directFile(1, "A", videoCameMs - T0, "clip1.mp4");
+        final Message caption = directText(2, "A", 0, sunglasses);
+        caption.rcvd_timestamp = captionCameMs;
+        new DirectTextPlace().place(caption, T0 / 1000L);
+        final List<Message> read = new ArrayList<>(Arrays.asList(video, caption));
+        read.sort(Comparator.comparingLong((Message m) -> m.sent_timestamp).thenComparingLong(m -> m.sent_timestamp_ms)
+                            .thenComparingLong(m -> m.id));
+        final List<Message> log = DirectTextPlace.inLogOrder(read);
+        assertEquals(over ? Arrays.asList(caption, video) : Arrays.asList(video, caption), log);
+
+        final MessagelistAdapter chat = showDirect(log.toArray(new Message[0]));
+        final int at = log.indexOf(video);
+        // One message: the video shows the caption under it, and the row of the caption is folded into it.
+        assertSame(caption, chat.captionOf(video));
+        assertTrue(ChatCaptionHelper.is_merged_caption(context, log, log.indexOf(caption), chat.album_index));
+        // No bubble of its own in a run of the person's (AirBubbles), and the video is no caption.
+        assertTrue(chat.isCaptionAt(log.indexOf(caption)));
+        assertFalse(chat.isCaptionAt(at));
+        // A reply to the video quotes the caption, and a tap on its quote leads to the video.
+        ChatReplyPreviewController.startReplyToMessage(context, video);
+        final MessageReplyHelper.ReplyMeta toIt = ChatReplyPreviewController.peekPending();
+        assertEquals(sunglasses, toIt.previewText);
+        assertEquals(at, chat.findPositionForReply(toIt));
+        // So does a quote of the caption a client gave it before this rule.
+        assertEquals(at, chat.findPositionForReply(head(2, 0, "A", sunglasses)));
     }
 
     private void everyCase(final String list) throws Exception
@@ -468,6 +530,11 @@ public class ReplyCaptionTest
         final long ms = number(row, "ms");
         final Message m = text ? directText(number(row, "row"), author, ms, row.get("words").getAsString())
                                : directFile(number(row, "row"), author, ms, fileName(row));
+        // KHANDAQ (23.12.2026): a person's text that came after the second it says, as their phone stores it.
+        if (row.has("arrived"))
+        {
+            m.rcvd_timestamp = T0 + number(row, "arrived");
+        }
         if (row.has("album"))
         {
             if (text)

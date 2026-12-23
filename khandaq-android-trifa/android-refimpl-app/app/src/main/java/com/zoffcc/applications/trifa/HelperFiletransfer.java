@@ -1498,6 +1498,8 @@ public class HelperFiletransfer
                 outgoing_offered_at.put(m.id, System.currentTimeMillis());
                 // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after its offer, each time.
                 HelperFileReply.sendForOfferedFile(friendNum, m, file_id_buffer_hex);
+                // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): and its caption, which waited for this offer.
+                DirectCaptionHold.sendAfterOffer(m);
             }
         }
         catch (Exception e)

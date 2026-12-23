@@ -19,6 +19,11 @@ import java.util.Map;
  * are also at least MIN_GAP_MS apart, so a wake push still finds its own row by sent time. A last text more than
  * MAX_LEAD_SEC ahead of the clock (a clock set back) is let go, as on iOS. In memory, as on iOS: after a restart
  * the first text goes at the clock. Pure Java.
+ *
+ * <p>KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): one text goes otherwise. A caption that waited for the
+ * offer of its file (DirectCaptionHold) goes with the second it goes in, after the last text sent to the person, as a
+ * text written then; its row keeps its own sent time, which the chat stands it by. A resend of it after that carries
+ * its row's second again; the person's device keeps one copy, by its msgV3 hash.
  */
 final class DirectTextStamps
 {

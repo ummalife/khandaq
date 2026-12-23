@@ -3010,11 +3010,20 @@ public class TrifaToxService extends Service
             // KHANDAQ (UX-1, NET-01): while our own node is not online every friend counts as offline here: nothing
             // goes (head-and-field, "Our own node is off or connecting"), and a friend is woken as then.
             final boolean own_node_online = HelperGroup.own_node_online_now();
+            // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the caption of a file of ours still to be
+            // offered waits for the offer, with the parts it goes on in, and goes right after it
+            // (DirectCaptionHold.sendAfterOffer).
+            final java.util.Set<Long> waiting_for_file = DirectCaptionHold.waitingRows(unsent);
             Iterator<com.zoffcc.applications.sorm.Message> ii = unsent.iterator();
 
             while (ii.hasNext())
             {
                 Message m_unsent = (Message) ii.next();
+
+                if (waiting_for_file.contains(m_unsent.id))
+                {
+                    continue;
+                }
 
                 if (!own_node_online
                     || is_friend_online_real(tox_friend_by_public_key__wrapper(m_unsent.tox_friendpubkey)) == 0)
@@ -3041,75 +3050,9 @@ public class TrifaToxService extends Service
                     }
                     m_unsent = fresh.get(0);
 
-                    // KHANDAQ (owner task 4): an album's caption goes with the tag its row keeps, and wakes nobody.
-                    // KHANDAQ (15.12.2026, inbox #171): so does the line of a forwarded file.
-                    final String caption_id = ForwardLine.isChosenTextId(m_unsent.msg_idv3_hash)
-                                              ? m_unsent.msg_idv3_hash : null;
-                    MainActivity.send_message_result result;
-                    // KHANDAQ (task 31): with its row, whose end goes before it, never the timer held now: a text that
-                    // waited while the timer changed keeps the end it was written with (the audit of MSG-34, 2f).
-                    if (caption_id == null)
-                    {
-                        result = tox_friend_send_message_wrapper(
-                                m_unsent.tox_friendpubkey, 0, m_unsent.text, (m_unsent.sent_timestamp / 1000), true,
-                                null, m_unsent.id);
-                    }
-                    else
-                    {
-                        result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text,
-                                                                 (m_unsent.sent_timestamp / 1000), false, caption_id,
-                                                                 m_unsent.id);
-                    }
-
-                    if (result == null)
+                    if (!send_waiting_row(m_unsent, m_unsent.sent_timestamp / 1000))
                     {
                         continue;
-                    }
-
-                    long res = result.msg_num;
-                    if (HelperFriend.is_dm_message_send_success(res))
-                    {
-                        m_unsent.resend_count = 1;
-                        m_unsent.message_id = res;
-                    }
-                    else
-                    {
-                        m_unsent.resend_count = 0;
-                        m_unsent.message_id = -1;
-                    }
-
-                    if (result.msg_v2)
-                    {
-                        m_unsent.msg_version = 1;
-                    }
-
-                    if ((result.msg_hash_hex != null) && (!result.msg_hash_hex.isEmpty()))
-                    {
-                        m_unsent.msg_id_hash = result.msg_hash_hex;
-                    }
-
-                    if ((result.msg_hash_v3_hex != null) && (!result.msg_hash_v3_hex.isEmpty()))
-                    {
-                        m_unsent.msg_idv3_hash = result.msg_hash_v3_hex;
-                    }
-
-                    if ((result.raw_message_buf_hex != null) && (!result.raw_message_buf_hex.isEmpty()))
-                    {
-                        m_unsent.raw_msgv2_bytes = result.raw_message_buf_hex;
-                    }
-
-                    update_message_in_db_messageid(m_unsent);
-                    // KHANDAQ (#193): PERSIST the msgv3 hash the resend just minted. It was only kept
-                    // in memory, so a later delete-for-both / edit / reaction re-read the row from the
-                    // DB, found an empty anchor and silently skipped sending the wire packet: the
-                    // peer never saw the delete. (The recipient stored THIS hash, so it must match.)
-                    update_message_in_db_msg_idv3_hash(m_unsent);
-                    update_message_in_db_resend_count(m_unsent);
-                    HelperMessage.update_message_in_db_no_read_recvedts_now(m_unsent);
-                    if (HelperFriend.is_dm_message_send_success(res))
-                    {
-                        // KHANDAQ (redesign, stage 2): the open chat turns its clock into the "sent" check.
-                        HelperMessage.update_single_message(m_unsent, true);
                     }
                 }
 
@@ -3124,6 +3067,85 @@ public class TrifaToxService extends Service
         {
             HelperGeneric.logI(TAG, "resend_unsent_text_messages:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * A waiting text of ours, {@code m_unsent} as read again under AirChatPanel.UNSENT_LOCK, sent to toxcore with the
+     * msgV3 stamp {@code stamp_sec}, and what came of it written to its row. False when its person is not known.
+     * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): resend_unsent_text_messages passes the whole seconds of
+     * its row's sent time; the caption that waited for the offer of its file goes with the second it goes in
+     * (DirectCaptionHold.sendAfterOffer), its row keeping its own.
+     */
+    static boolean send_waiting_row(final Message m_unsent, final long stamp_sec)
+    {
+        // KHANDAQ (owner task 4): an album's caption goes with the tag its row keeps, and wakes nobody.
+        // KHANDAQ (15.12.2026, inbox #171): so does the line of a forwarded file.
+        final String caption_id = ForwardLine.isChosenTextId(m_unsent.msg_idv3_hash) ? m_unsent.msg_idv3_hash : null;
+        MainActivity.send_message_result result;
+        // KHANDAQ (task 31): with its row, whose end goes before it, never the timer held now: a text that
+        // waited while the timer changed keeps the end it was written with (the audit of MSG-34, 2f).
+        if (caption_id == null)
+        {
+            result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text, stamp_sec, true, null,
+                                                     m_unsent.id);
+        }
+        else
+        {
+            result = tox_friend_send_message_wrapper(m_unsent.tox_friendpubkey, 0, m_unsent.text, stamp_sec, false,
+                                                     caption_id, m_unsent.id);
+        }
+
+        if (result == null)
+        {
+            return false;
+        }
+
+        long res = result.msg_num;
+        if (HelperFriend.is_dm_message_send_success(res))
+        {
+            m_unsent.resend_count = 1;
+            m_unsent.message_id = res;
+        }
+        else
+        {
+            m_unsent.resend_count = 0;
+            m_unsent.message_id = -1;
+        }
+
+        if (result.msg_v2)
+        {
+            m_unsent.msg_version = 1;
+        }
+
+        if ((result.msg_hash_hex != null) && (!result.msg_hash_hex.isEmpty()))
+        {
+            m_unsent.msg_id_hash = result.msg_hash_hex;
+        }
+
+        if ((result.msg_hash_v3_hex != null) && (!result.msg_hash_v3_hex.isEmpty()))
+        {
+            m_unsent.msg_idv3_hash = result.msg_hash_v3_hex;
+        }
+
+        if ((result.raw_message_buf_hex != null) && (!result.raw_message_buf_hex.isEmpty()))
+        {
+            m_unsent.raw_msgv2_bytes = result.raw_message_buf_hex;
+        }
+
+        update_message_in_db_messageid(m_unsent);
+        // KHANDAQ (#193): PERSIST the msgv3 hash the resend just minted. It was only kept
+        // in memory, so a later delete-for-both / edit / reaction re-read the row from the
+        // DB, found an empty anchor and silently skipped sending the wire packet: the
+        // peer never saw the delete. (The recipient stored THIS hash, so it must match.)
+        update_message_in_db_msg_idv3_hash(m_unsent);
+        update_message_in_db_resend_count(m_unsent);
+        HelperMessage.update_message_in_db_no_read_recvedts_now(m_unsent);
+        if (HelperFriend.is_dm_message_send_success(res))
+        {
+            // KHANDAQ (redesign, stage 2): the open chat turns its clock into the "sent" check.
+            HelperMessage.update_single_message(m_unsent, true);
+        }
+        return true;
     }
 
     /**

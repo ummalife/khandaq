@@ -56,6 +56,12 @@ the line of a forward, is one (docs/DESIGN-forward-multi.md section 5).
 ("via"; 22.12.2026): a picture and its words that nobody confirmed are one when they claim one author through one
 member, and never with a row whose author is proved (DESIGN-ngc-signed-history-sync.md section 13).
 
+"late" are cases as those of "cases", between two people, of a person's words that came right after their picture and
+that a phone stands before it, at the second they say (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, 23.12.2026). A picture of a
+person says no time of its author: its "ms" is when it came. Words that came 0 to 5 s after it, and themselves no later
+than 5 s after the second they say, are its caption; of them and the words right after the picture, those that came
+first. Words that came before the picture, or that waited, are none.
+
 "edits" are the words a quote shows once the message it quotes was edited (docs/MESSAGE-TIME-AND-EDITS.md section 6,
 B1 of 12.12.2026): a "log" as above, an edited message marked "edited" and with its "words" now, a message deleted here
 (by its author, or a caption saved empty) marked "deleted", and "quotes", heads as they came: the "id", "ms", "author"
@@ -133,13 +139,29 @@ def is_picture(row):
     return row["kind"] in ("photo", "video")
 
 
-def fits(file, text):
-    """Whether a text to all is within the while of a caption after a file of the same author, both confirmed or both
-    claiming that author through the same member (same_proof); a forwarded text never is (inbox #153)."""
+def may_caption(file, text):
+    """Whether a text to all may be the caption of a file of the same author, both confirmed or both claiming that
+    author through the same member (same_proof); a forwarded text never is (inbox #153)."""
     return (text["kind"] == "text" and text["words"].strip() != "" and not text.get("private")
             and not text.get("forwarded")
-            and text["author"] == file["author"] and same_proof(file, text)
-            and 0 <= text["ms"] - file["ms"] <= CAPTION_MS)
+            and text["author"] == file["author"] and same_proof(file, text))
+
+
+def fits(file, text):
+    """Whether a text to all is within the while of a caption after a file of the same author (may_caption)."""
+    return may_caption(file, text) and 0 <= text["ms"] - file["ms"] <= CAPTION_MS
+
+
+def arrived(row):
+    return row.get("arrived", row["ms"])
+
+
+def fits_late(file, text):
+    """Whether a person's words that stand right before their file are its caption all the same: they came 0 to
+    CAPTION_MS after the file came, and no later than CAPTION_MS after the second they say, so they did not wait
+    (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4)."""
+    return (file["author"] != "me" and may_caption(file, text)
+            and 0 <= arrived(text) - arrived(file) <= CAPTION_MS and arrived(text) - text["ms"] <= CAPTION_MS)
 
 
 def same_proof(file, text):
@@ -192,6 +214,22 @@ def shown_by(one):
     for file, text in zip(one["log"], one["log"][1:]):
         if is_picture(file) and not in_album & {file["row"], text["row"]} and fits(file, text):
             by[text["row"]] = file["row"]
+    if one["group"]:
+        return by
+    # Words a phone stands right before a person's picture they came right after (fits_late): never words that may be
+    # the caption of the picture above them; of them and the caption after the picture, those that came first.
+    log = one["log"]
+    for at in range(1, len(log)):
+        text, file, above = log[at - 1], log[at], log[at - 2] if at > 1 else None
+        if (not is_picture(file) or in_album & {file["row"], text["row"]} or not fits_late(file, text)
+                or (above and is_picture(above) and fits(above, text))):
+            continue
+        after = [row for row in log[at + 1:at + 2] if by[row["row"]] == file["row"]]
+        if after and arrived(after[0]) <= arrived(text):
+            continue
+        for row in after:
+            by[row["row"]] = row["row"]
+        by[text["row"]] = file["row"]
     return by
 
 
@@ -482,7 +520,8 @@ def text(row, author, ms, words, confirmed=True):
 
 
 def came(row, arrived):
-    """A row that came here at arrived, after its date: by the history of a group."""
+    """A row that came here at arrived, after its date: by the history of a group, or a person's text that came after
+    the second it says."""
     return dict(row, arrived=arrived)
 
 
@@ -552,6 +591,7 @@ def draft(says_, author, name, sent_author, sent_name, over, ours=False):
 
 SEA = "The sea this morning"
 LOOK = "Look"
+SUNGLASSES = "\U0001F576"
 # The mark a line of a forward opens with (tools/forwards "mark").
 FORWARD_MARK = "↪ "
 WINTER = "How is your winter going?"
@@ -760,6 +800,68 @@ def relayed_cases():
     yield case("Words more than five seconds after the photo, both through one member: no caption, as for any author.",
                [via(photo(2, "A", 0, confirmed=False), "Z"),
                 via(text(3, "A", CAPTION_MS + 1, SEA, confirmed=False), "Z")], {}, [quote(2, None), quote(3, 3)])
+
+
+def late_cases():
+    """A person's words that came right after their picture, stood before it at the second they say
+    (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4, 23.12.2026). The picture's "ms" is when it came; the words say a whole second
+    ("ms", as the msgV3 trailer carries it) and came at "arrived"."""
+    yield case("Between two people, a video and its caption, which came a tenth of a second after it and more than two "
+               "seconds after the start of the second it says: a phone stands the caption at that second, over the "
+               "video, and the video shows it as its caption; a reply to the video quotes it, and a tap on the quote "
+               "leads to the video.",
+               [came(text(1, "A", 0, SUNGLASSES), 2200), photo(2, "A", 2100, kind="video")], {1: 2}, [quote(2, 1)],
+               [tap(2100, "A", SUNGLASSES, 2), tap(0, "A", SUNGLASSES, 2)], group=False)
+    yield case("A photo, its caption five seconds after the start of the second it says: still its caption.",
+               [came(text(1, "A", 0, SEA), 5000), photo(2, "A", 4900)], {1: 2}, [quote(2, 1)],
+               [tap(4900, "A", SEA, 2)], group=False)
+    yield case("Five seconds and a millisecond after that second: the words waited, and stand on their own.",
+               [came(text(1, "A", 0, SEA), 5001), photo(2, "A", 4901)], {}, [quote(2, None), quote(1, 1)],
+               [tap(4901, "A", "Photo", 2)], group=False)
+    yield case("Words that came a moment before the photo are no caption of it, as words written before a picture are "
+               "none, even when the phone stands them at their second.",
+               [came(text(1, "A", -3000, LOOK), -100), photo(2, "A", 0)], {}, [quote(2, None), quote(1, 1)],
+               [tap(0, "A", "Photo", 2)], group=False)
+    yield case("Words that came a moment before the photo from a phone whose clock runs ahead, saying a second after "
+               "the photo came: no caption.",
+               [came(text(1, "A", 1000, LOOK), -500), photo(2, "A", 0)], {}, [quote(2, None), quote(1, 1)],
+               [tap(0, "A", "Photo", 2)], group=False)
+    yield case("Words the person wrote an hour before the photo, which came right after it once they were back (what "
+               "waited goes after the files): no caption.",
+               [came(text(1, "A", -HOUR, LOOK), 100), photo(2, "A", 0)], {}, [quote(2, None), quote(1, 1)],
+               [tap(0, "A", "Photo", 2)], group=False)
+    yield case("A text forwarded there is no caption.",
+               [came(forwarded(1, "A", -3000, "Bilal", MINIMAL), 100), photo(2, "A", 0)], {}, [quote(2, None)],
+               group=False)
+    yield case("Our words before their photo are no caption of it, nor their words before ours.",
+               [text(1, "me", -900, SEA), photo(2, "A", 0), came(text(3, "A", MINUTE - 3000, LOOK), MINUTE + 100),
+                photo(4, "me", MINUTE)], {}, [quote(2, None), quote(4, None)], group=False)
+    yield case("Before a file that is no picture: no caption.",
+               [came(text(1, "A", -3000, SEA), 100), photo(2, "A", 0, kind="file")], {}, [quote(2, None)],
+               group=False)
+    yield case("The caption after the photo came first: the words before it stand on their own.",
+               [came(text(1, "A", -3000, LOOK), 400), photo(2, "A", 0), text(3, "A", 300, SEA)], {3: 2},
+               [quote(2, 3), quote(1, 1)], group=False)
+    yield case("Both came at the same moment: the caption after the photo stays its caption.",
+               [came(text(1, "A", -3000, LOOK), 300), photo(2, "A", 0), text(3, "A", 300, SEA)], {3: 2},
+               [quote(2, 3), quote(1, 1)], group=False)
+    yield case("The words before the photo came first: they are its caption, and those after it stand on their own.",
+               [came(text(1, "A", -3000, SEA), 100), photo(2, "A", 0), text(3, "A", 300, LOOK)], {1: 2},
+               [quote(2, 1), quote(3, 3)], group=False)
+    yield case("Words that may be the caption of the photo above them are never the caption of the photo under them.",
+               [photo(1, "A", -3000), came(text(2, "A", -2000, SEA), 100), photo(3, "A", 0)], {2: 1},
+               [quote(1, 2), quote(3, None)], group=False)
+    yield case("In a group, a member's words before their photo stay on their own: the rows of a group stand where "
+               "they came (docs/MESSAGE-TIME-AND-EDITS.md 2.5).",
+               [came(text(1, "A", -3000, SEA), 100), photo(2, "A", 0)], {}, [quote(2, None)])
+
+
+def wrong_late(all_late):
+    """A person's words that came after the second they say say a whole second, as the msgV3 trailer carries it."""
+    for one in all_late:
+        for row in one["log"]:
+            if row["kind"] == "text" and "arrived" in row and row["ms"] % 1000:
+                yield "%s\n  row %s: the second %s is not whole" % (one["says"], row["row"], row["ms"])
 
 
 def day():
@@ -1226,6 +1328,12 @@ def glues():
                "Every case of the rows that came by the history with the member that relayed each, on the rows the "
                "client keeps and folds: a picture and its words that nobody confirmed are one when they claim one "
                "author through one member (DESIGN-ngc-signed-history-sync.md section 13).")
+    yield glue("late",
+               "Every case of the late captions, on the rows the client keeps and folds as it stores them: a person's "
+               "words stood at the second they say, before the picture they came right after, are its caption "
+               "(docs/MESSAGE-TIME-AND-EDITS.md 2.4.4). The desktop stands every row of a person where it came, so "
+               "such words stand after their picture there and the cases of \"cases\" hold them.",
+               android=["every_case_of_the_late_captions"], ios=["testEveryCaseOfTheLateCaptions"])
 
 
 def wrong_cases(all_cases):
@@ -1388,9 +1496,10 @@ def main(argv):
     check = "--check" in argv
     files = [a for a in argv[1:] if not a.startswith("--")] or [str(Path(__file__).with_name("reply_vectors.json"))]
     all_cases, all_heads, all_drafts, all_glue = list(cases()), list(head_cases()), list(drafts()), list(glues())
-    all_forwards, all_relayed = list(forward_cases()), list(relayed_cases())
+    all_forwards, all_relayed, all_late = list(forward_cases()), list(relayed_cases()), list(late_cases())
     all_labels, all_edits = list(labels_on_the_wire()), list(edit_cases())
-    wrong = (list(wrong_cases(all_cases + all_forwards + all_relayed)) + list(wrong_heads(all_heads, all_drafts))
+    wrong = (list(wrong_cases(all_cases + all_forwards + all_relayed + all_late))
+             + list(wrong_late(all_late)) + list(wrong_heads(all_heads, all_drafts))
              + list(wrong_edits(all_edits))
              + list(wrong_labels()) + list(wrong_labels_on_the_wire(all_labels)) + list(wrong_self_words())
              + list(missing_tests(all_glue)))
@@ -1403,7 +1512,7 @@ def main(argv):
               "words": NO_LABELS}
     body = json.dumps({"rule": "design/DESIGN.md, \"Replies, forwards, reactions\"", "captionMs": CAPTION_MS,
                        "sameTimeMs": SAME_TIME_MS, "sameWordsMs": SAME_WORDS_MS, "cases": all_cases,
-                       "forwards": all_forwards, "relayed": all_relayed,
+                       "forwards": all_forwards, "relayed": all_relayed, "late": all_late,
                        "heads": {"unknownWords": UNKNOWN_WORDS, "selfWords": SELF_WORDS, "fileLabels": labels,
                                  "cases": all_heads, "drafts": all_drafts, "wires": list(wires()),
                                  "wireLanguages": WIRE_LANGUAGES, "labelsOnTheWire": all_labels},

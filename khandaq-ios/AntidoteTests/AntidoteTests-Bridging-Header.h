@@ -930,6 +930,9 @@ void friendMessageCallback(void *cTox, uint32_t friendNumber, uint32_t cType, co
 - (void)tox:(nullable OCTTox *)tox friendMessage:(nonnull NSString *)message type:(OCTToxMessageType)type friendNumber:(OCTToxFriendNumber)friendNumber msgv3HashHex:(nullable NSString *)msgv3HashHex sendTimestamp:(uint32_t)sendTimestamp;
 - (void)friendConnectionStatusChangeNotification:(nonnull NSNotification *)notification;
 - (void)resendUndeliveredMessagesToFriend:(nonnull OCTFriend *)friend;
+// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): the caption of a file of ours that waited for its offer, sent
+// right after it (OwnCaptionOrderTests).
+- (void)sendCaptionOfOfferedFile:(nonnull OCTMessageAbstract *)file NS_SWIFT_NAME(sendCaption(ofOfferedFile:));
 // KHANDAQ (inbox #185): a text of a friend edited and taken back by them, as toxcore's wrapper hands them on
 // (EditHistoryTests).
 - (void)tox:(nullable OCTTox *)tox friendMessageEditWithMsgv3Hash:(nonnull NSString *)msgv3HashHex newText:(nonnull NSString *)newText editTs:(uint32_t)editTs friendNumber:(OCTToxFriendNumber)friendNumber;

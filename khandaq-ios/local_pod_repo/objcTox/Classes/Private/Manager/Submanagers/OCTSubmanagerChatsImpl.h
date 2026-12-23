@@ -46,6 +46,13 @@ FOUNDATION_EXPORT void KQRecordFileDelivery(NSString *chatId, NSString *messageI
 - (void)triggerWakePushForChat:(OCTChat *)chat fileMessage:(nullable OCTMessageAbstract *)message;
 
 /**
+ * KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): right after toxcore took the offer of `file`, a file of ours
+ * that waited for the friend: its caption, which waited for this offer with the parts it goes on in, goes now, in the
+ * second it goes in and a second apart; each row keeps its own time. Nothing when no caption waits. Main thread.
+ */
+- (void)sendCaptionOfOfferedFile:(OCTMessageAbstract *)file;
+
+/**
  * Our group presence (packet 190/02) to every connected friend, when we may have joined a group.
  */
 - (void)broadcastGroupPresenceToConnectedFriends;

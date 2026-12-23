@@ -21,6 +21,12 @@ import XCTest
  the desktop came, then its caption, a text whose msgV3 trailer says the whole second it was written in; sorted by
  that second, the caption stood over the photo, a text of its own. Their texts are stored as OCTSubmanagerChatsImpl
  stores one that came, at the moment the test stores it.
+
+ Our caption whose file waits for the person (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): written while the
+ person was away, it went from the texts that wait with the second it was written in, after the offer of its file, came
+ to them late and stood at that second, over the file. It waits for the offer now, and goes right after it in the second
+ it goes in. The resends go through objcTox's own chats submanager; a stand-in for its files submanager offers the files
+ that wait as OCTSubmanagerFilesImpl.retrySendingFile does, the caption after each offer that Tox took.
  */
 final class OwnCaptionOrderTests: XCTestCase {
     private var directory: URL?
@@ -28,6 +34,7 @@ final class OwnCaptionOrderTests: XCTestCase {
     private var messageClass: AnyClass?
     private var dataSource: SendingDataSource?
     private var chats: OCTSubmanagerChats?
+    private var impl: OCTSubmanagerChatsImpl?
     private var chat: OCTChat?
     private var friend: OCTFriend?
 
@@ -43,6 +50,7 @@ final class OwnCaptionOrderTests: XCTestCase {
 
     override func tearDown() {
         chats = nil
+        impl = nil
         dataSource = nil
         chat = nil
         friend = nil
@@ -192,6 +200,118 @@ final class OwnCaptionOrderTests: XCTestCase {
         }
     }
 
+    // MARK: - Our caption whose file waits for the person (docs/MESSAGE-TIME-AND-EDITS.md 2.4.4)
+
+    /// The report of 23.12.2026, from our side: a video and its caption "\u{1F576}" sent while the person was away. The
+    /// caption waits with the part it goes on in while the video waits, goes right after the video's offer in the second
+    /// it goes in, the part a second later, and its rows keep their own time. A text written after it goes as before; a
+    /// later resend of the caption carries its row's second.
+    func testACaptionWaitsForTheOfferOfItsFileAndGoesInTheSecondItGoesIn() throws {
+        let dataSource = try XCTUnwrap(self.dataSource)
+        dataSource.connected = false
+        try storeWaitingFile("clip.mp4")
+        let caption = try sendParts(["\u{1F576} at noon", "and the rest of it"], asCaption: true)
+        // A part stands at the moment it was stored when that came within its millisecond after the first
+        // (OCTRealmManager sorts a text of ours at the sooner of the two): still a part of the caption.
+        let soon = caption[0].sortTimestamp + 0.0004
+        try XCTUnwrap(realmManager).update(caption[1], with: { ($0 as AnyObject).setValue(soon, forKey: "sortTimestamp") })
+        usleep(20_000)
+        let later = try XCTUnwrap(try sendParts(["See you at six"], asCaption: false).first)
+        XCTAssertEqual(caption.map { $0.messageText?.messageId }, [-1, -1], "the caption went while the person was away")
+        let stamps = caption.map(stamp)
+        let places = caption.map { $0.sortTimestamp }
+        dataSource.connected = true
+
+        // The person is back and the video still waits: so does its caption; the text written later goes.
+        try resend()
+        XCTAssertEqual(dataSource.tox.sent, ["See you at six @\(stamp(later))"])
+
+        // The video is offered: the caption right after it, in the second it goes in, and its part a second later.
+        try markDelivered(later)
+        let offered = wholeSecondNow()
+        dataSource.files.offers = true
+        try resend()
+        let released = Array(dataSource.tox.sent.dropFirst())
+        let first = try XCTUnwrap(released.first.flatMap { UInt32($0.components(separatedBy: " @").last ?? "") },
+                                  "nothing went after the offer: \(released)")
+        XCTAssertEqual(released, ["\u{1F576} at noon @\(first)", "and the rest of it @\(first + 1)"])
+        XCTAssertGreaterThanOrEqual(first, offered, "the caption went with the second it was written in")
+        XCTAssertNotEqual(first, stamps[0])
+        XCTAssertEqual(caption.map(stamp), stamps, "a row of the caption took the second it went in")
+        XCTAssertEqual(caption.map { $0.sortTimestamp }, places, "the caption moved in our chat")
+        XCTAssertEqual(caption.map { $0.messageText?.messageId }, [1, 1])
+
+        // Not delivered yet, it goes again with its row's second; the person keeps one copy, by its id.
+        try resend()
+        XCTAssertEqual(Array(dataSource.tox.sent.dropFirst(3)),
+                       ["\u{1F576} at noon @\(stamps[0])", "and the rest of it @\(stamps[1])"])
+    }
+
+    /// A file called off before its offer lets its caption go as a text, with the second it was written in.
+    func testTheCaptionOfAFileCalledOffGoesAsATextInItsOwnSecond() throws {
+        let dataSource = try XCTUnwrap(self.dataSource)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        dataSource.connected = false
+        let video = try storeWaitingFile("clip.mp4")
+        let caption = try XCTUnwrap(try sendParts(["\u{1F576}"], asCaption: true).first)
+        dataSource.connected = true
+
+        try resend()
+        XCTAssertEqual(dataSource.tox.sent, [], "the caption went before its file")
+
+        realmManager.update(video, with: {
+            ($0 as AnyObject).setValue(OCTMessageFileType.canceled.rawValue, forKeyPath: "messageFile.fileType")
+        })
+        try resend()
+        XCTAssertEqual(dataSource.tox.sent, ["\u{1F576} @\(stamp(caption))"])
+    }
+
+    /// An album's caption goes with its tag, by which the person pairs it with the album: it never waits for an item.
+    func testAnAlbumsCaptionNeverWaitsForItsItems() throws {
+        let dataSource = try XCTUnwrap(self.dataSource)
+        dataSource.connected = false
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        try storeWaitingFile("one.jpg")
+        try storeWaitingFile("two.jpg")
+        let caption = try sendAlbumCaption("Two from the trip", tag: try XCTUnwrap(plan.captionId))
+        dataSource.connected = true
+
+        try resend()
+        XCTAssertEqual(dataSource.tox.sent, ["Two from the trip @\(stamp(caption))"])
+    }
+
+    /// The person's side of a caption that goes twice, right after its file in the second it went in and again by a
+    /// resend with its row's second: a text of theirs that comes again with another second is kept once, by its msgV3 id,
+    /// with the second of the copy that came first.
+    func testTheirTextThatComesAgainWithAnotherSecondIsKeptOnce() throws {
+        let impl = try XCTUnwrap(self.impl)
+        let friend = try XCTUnwrap(self.friend)
+        let second = wholeSecondNow()
+        let hash = String(repeating: "5E", count: 32)
+        for again in [second, second + 7, second - 60] {
+            impl.tox(nil, friendMessage: "\u{1F576}", type: .normal, friendNumber: friend.friendNumber, msgv3HashHex: hash,
+                     sendTimestamp: again)
+        }
+
+        let theirs = try rows().filter { $0.senderUniqueIdentifier != nil }
+        XCTAssertEqual(theirs.map { $0.messageText?.text }, ["\u{1F576}"])
+        XCTAssertEqual(theirs.first.map(stamp), second)
+    }
+
+    /// objcTox's files submanager sends the caption that waited right after Tox took the offer of its file: after the
+    /// reply of the file, before its bytes (Android's start_outgoing_ft does the same).
+    func testATakenOfferOfAFileThatWaitedSendsItsCaptionRightAfterIt() throws {
+        let files = try Self.source("local_pod_repo/objcTox/Classes/Private/Manager/Submanagers/OCTSubmanagerFilesImpl.m")
+        let start = try XCTUnwrap(files.range(of: "- (void)retrySendingFile:(nonnull OCTMessageAbstract *)message"))
+        let end = try XCTUnwrap(files.range(of: "\n}\n", range: start.upperBound..<files.endIndex))
+        let retry = files[start.upperBound..<end.lowerBound]
+        let reply = try XCTUnwrap(retry.range(of: "[self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];"))
+        let caption = try XCTUnwrap(retry.range(of: "sendCaptionOfOfferedFile:message];"), "no caption after the offer")
+        let bytes = try XCTUnwrap(retry.range(of: "[self queueUploadOperation:operation ofMessage:message];"))
+        XCTAssertLessThan(reply.lowerBound, caption.lowerBound)
+        XCTAssertLessThan(caption.lowerBound, bytes.lowerBound)
+    }
+
     // MARK: - Helpers
 
     private func makeChat() throws {
@@ -208,16 +328,23 @@ final class OwnCaptionOrderTests: XCTestCase {
         friend.publicKey = String(repeating: "A", count: 64)
         friend.capabilities2 = ""
         realmManager.add(friend)
-        chat = realmManager.getOrCreateChat(with: friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        self.chat = chat
         self.friend = friend
-        messageClass = try appClass("OCTMessageAbstract", as: AnyClass.self)
+        let messageClass = try appClass("OCTMessageAbstract", as: AnyClass.self)
+        self.messageClass = messageClass
         self.realmManager = realmManager
 
-        let dataSource = SendingDataSource(realmManager: realmManager)
+        let files = WaitingFiles(realmManager: realmManager, chatId: chat.uniqueIdentifier, messageClass: messageClass)
+        let dataSource = SendingDataSource(realmManager: realmManager, friend: friend, files: files)
         let chats = try appClass("OCTSubmanagerChatsImpl", as: NSObject.Type.self).init()
         chats.setValue(dataSource, forKey: "dataSource")
         self.dataSource = dataSource
         self.chats = try XCTUnwrap(chats as? OCTSubmanagerChats, "OCTSubmanagerChatsImpl sends no chats")
+        // The app's copy of the class, which this bundle's Swift does not take for its own.
+        let impl = unsafeBitCast(chats, to: OCTSubmanagerChatsImpl.self)
+        files.chats = impl
+        self.impl = impl
     }
 
     /// objcTox and Realm are linked into this test bundle as well as into the app, and the two copies do
@@ -297,6 +424,107 @@ final class OwnCaptionOrderTests: XCTestCase {
         wait(for: [try send(text)], timeout: 5)
     }
 
+    /// A file of ours that waits for the person, as OCTSubmanagerFilesImpl.sendFileAtPath stores one Tox did not take.
+    @discardableResult
+    private func storeWaitingFile(_ name: String) throws -> OCTMessageAbstract {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let path = try XCTUnwrap(directory).appendingPathComponent(name).path
+        return try XCTUnwrap(realmManager.addMessage(withFileNumber: kOCTToxFileNumberFailure, fileType: .waitingConfirmation,
+                                                     fileSize: 6_266, fileName: name, filePath: path, fileUTI: nil,
+                                                     chat: chat, sender: nil))
+    }
+
+    /// Sends `parts` as ChatInputViewManager sends a text, the first marked as a caption when `asCaption`, as
+    /// sendCaptionMessage marks it once it is stored; returned in their order once all of them are stored.
+    private func sendParts(_ parts: [String], asCaption: Bool) throws -> [OCTMessageAbstract] {
+        let chats = try XCTUnwrap(self.chats)
+        let chat = try XCTUnwrap(self.chat)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        var stored = [OCTMessageAbstract?](repeating: nil, count: parts.count)
+        let done = expectation(description: "\(parts.count) parts are stored")
+        done.expectedFulfillmentCount = parts.count
+        chats.sendMessageParts(to: chat, parts: parts, type: .normal, successBlock: { message, index in
+            if asCaption, index == 0, let message = message {
+                realmManager.update(message, with: { ($0 as AnyObject).setValue(true, forKey: "isCaption") })
+            }
+            stored[index] = message
+            done.fulfill()
+        }, failureBlock: { error, index in
+            XCTFail("part \(index) was not stored: \(String(describing: error))")
+            done.fulfill()
+        })
+        wait(for: [done], timeout: 5)
+        return try stored.map { try XCTUnwrap($0) }
+    }
+
+    /// Sends the caption of an album with its tag, as ChatInputViewManager does after the items, and marks it.
+    private func sendAlbumCaption(_ text: String, tag: String) throws -> OCTMessageAbstract {
+        let chats = try XCTUnwrap(self.chats)
+        let chat = try XCTUnwrap(self.chat)
+        let realmManager = try XCTUnwrap(self.realmManager)
+        var stored: OCTMessageAbstract?
+        let done = expectation(description: "\(text) is stored")
+        chats.sendAlbumCaption(to: chat, text: text, messageIdHex: tag, successBlock: { message in
+            if let message = message {
+                realmManager.update(message, with: { ($0 as AnyObject).setValue(true, forKey: "isCaption") })
+            }
+            stored = message
+            done.fulfill()
+        }, failureBlock: { error in
+            XCTFail("\(text) was not stored: \(String(describing: error))")
+            done.fulfill()
+        })
+        wait(for: [done], timeout: 5)
+        return try XCTUnwrap(stored)
+    }
+
+    /// A resend to the person, as their coming online or the delivery watchdog makes one; returns once what it sent has
+    /// gone and is written to its rows (on the main queue, after each send).
+    private func resend() throws {
+        let impl = try XCTUnwrap(self.impl)
+        impl.resendUndeliveredMessages(to: try XCTUnwrap(friend))
+        impl.sendMessageQueue.waitUntilAllOperationsAreFinished()
+        let written = expectation(description: "what went is written to its rows")
+        DispatchQueue.main.async {
+            written.fulfill()
+        }
+        wait(for: [written], timeout: 5)
+    }
+
+    /// The person's receipt for a text of ours.
+    private func markDelivered(_ message: OCTMessageAbstract) throws {
+        try XCTUnwrap(realmManager).update(message, with: {
+            ($0 as AnyObject).setValue(true, forKeyPath: "messageText.isDelivered")
+        })
+    }
+
+    /// The msgV3 second a row of a text keeps.
+    private func stamp(_ message: OCTMessageAbstract) -> UInt32 {
+        return UInt32(message.tssent)
+    }
+
+    /// The rows of the chat, of the app's copy of the class (appClass), in the chat's order.
+    private func rows() throws -> [OCTMessageAbstract] {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let messageClass: AnyClass = try XCTUnwrap(self.messageClass)
+        let chatOrder = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).chatOrderSortDescriptors(ascending: true)
+        let results = realmManager.objects(with: messageClass,
+                                           predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chat.uniqueIdentifier))
+            .sortedResults(using: chatOrder)
+        return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+    }
+
+    /// A file of khandaq-ios in the checkout the tests were built from.
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent(path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
     /// The chat as ChatPrivateController lists it: in the chat's order (sortTimestamp, then dateInterval), the
     /// newest first.
     private func shownOrder() throws -> [String] {
@@ -353,23 +581,43 @@ private final class LiveRowLookups {
     }
 }
 
-/// Stands in for OCTTox: every message goes out at once.
+/// Stands in for OCTTox: every message goes out at once. What went, in order, as "text @msgV3 stamp".
 private final class ImmediateTox: NSObject {
+    private let lock = NSLock()
+    private var went: [String] = []
+
+    var sent: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return went
+    }
+
     @objc(sendMessageWithFriendNumber:type:message:msgv3HashHex:msgv3tssec:error:)
     func sendMessage(friendNumber: OCTToxFriendNumber, type: OCTToxMessageType, message: String, msgv3HashHex: String?,
                      msgv3tssec: UInt32, error: NSErrorPointer) -> OCTToxMessageId {
+        lock.lock()
+        went.append("\(message) @\(msgv3tssec)")
+        lock.unlock()
         return 1
     }
 }
 
-/// What OCTSubmanagerChatsImpl asks of OCTManager while it sends a text and stores it.
+/// What OCTSubmanagerChatsImpl asks of OCTManager while it sends a text and stores it, resends what waits and stores
+/// a text that came.
 private final class SendingDataSource: NSObject {
-    private let tox = ImmediateTox()
+    let tox = ImmediateTox()
+    let files: WaitingFiles
+    private let friends: OneFriend
     private let realmManager: OCTRealmManager
     private let notificationCenter = NotificationCenter()
+    /// Whether our own node is online: a text goes to toxcore; while it is not, it waits on this device, as one to a
+    /// person who is away does (UX-1, NET-01).
+    var connected = true
 
-    init(realmManager: OCTRealmManager) {
+    init(realmManager: OCTRealmManager, friend: OCTFriend, files: WaitingFiles) {
         self.realmManager = realmManager
+        friends = OneFriend(friend: friend)
+        self.files = files
         super.init()
     }
 
@@ -377,9 +625,16 @@ private final class SendingDataSource: NSObject {
         return tox
     }
 
-    /// Our own node is online: the text goes to toxcore (UX-1, NET-01: it waits while it is not).
     @objc func managerIsToxConnected() -> Bool {
-        return true
+        return connected
+    }
+
+    @objc func managerGetFriends() -> NSObject {
+        return friends
+    }
+
+    @objc func managerGetFiles() -> NSObject {
+        return files
     }
 
     @objc func managerGetRealmManager() -> OCTRealmManager {
@@ -392,5 +647,66 @@ private final class SendingDataSource: NSObject {
 
     @objc func managerUseFauxOfflineMessaging() -> Bool {
         return false
+    }
+}
+
+/// Stands in for objcTox's friends submanager: a text that comes is from the person of the chat.
+private final class OneFriend: NSObject {
+    private let friend: OCTFriend
+
+    init(friend: OCTFriend) {
+        self.friend = friend
+        super.init()
+    }
+
+    @objc(ensureFriendForFriendNumber:)
+    func ensureFriend(forFriendNumber number: OCTToxFriendNumber) -> OCTFriend? {
+        return friend
+    }
+}
+
+/// Stands in for objcTox's files submanager in a resend, which offers the files that wait before the texts: with
+/// `offers`, Tox takes the offer of every file of ours that waits for the person, and the caption that waited for it
+/// goes right after, as OCTSubmanagerFilesImpl.retrySendingFile sends it.
+private final class WaitingFiles: NSObject {
+    var offers = false
+    weak var chats: OCTSubmanagerChatsImpl?
+    private let realmManager: OCTRealmManager
+    private let chatId: String
+    private let messageClass: AnyClass
+
+    init(realmManager: OCTRealmManager, chatId: String, messageClass: AnyClass) {
+        self.realmManager = realmManager
+        self.chatId = chatId
+        self.messageClass = messageClass
+        super.init()
+    }
+
+    @objc func resendPendingOutgoingFilesToAllOnlineFriends() {
+        offerWaitingFiles()
+    }
+
+    @objc(resendPendingOutgoingFilesToFriend:)
+    func resendPendingOutgoingFiles(to friend: OCTFriend) {
+        offerWaitingFiles()
+    }
+
+    private func offerWaitingFiles() {
+        guard offers else {
+            return
+        }
+        // objects(with:predicate:) comes to Swift as an implicitly unwrapped optional.
+        guard let ours = realmManager.objects(with: messageClass, predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND senderUniqueIdentifier == nil AND messageFile != nil", chatId)) else {
+            return
+        }
+        let waiting = (0..<ours.count)
+            .map { unsafeBitCast(ours.object(at: $0) as AnyObject, to: OCTMessageAbstract.self) }
+            .filter { $0.messageFile?.fileType == .waitingConfirmation
+                && $0.messageFile?.internalFileNumber == Int32(bitPattern: kOCTToxFileNumberFailure) }
+        for file in waiting {
+            realmManager.update(file, with: { ($0 as AnyObject).setValue(3, forKeyPath: "messageFile.internalFileNumber") })
+            chats?.sendCaption(ofOfferedFile: file)
+        }
     }
 }

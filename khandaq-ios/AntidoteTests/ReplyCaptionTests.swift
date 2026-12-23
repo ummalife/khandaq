@@ -65,6 +65,12 @@ final class ReplyCaptionTests: XCTestCase {
         try everyCase(of: try Self.cases(in: "forwards"))
     }
 
+    /// KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): a person's words that came right after their picture,
+    /// which the log stands before it at the second they say, are its caption all the same.
+    func testEveryCaseOfTheLateCaptions() throws {
+        try everyCase(of: try Self.cases(in: "late"))
+    }
+
     private func everyCase(of cases: [Case]) throws {
         XCTAssertGreaterThan(cases.count, 0)
         var differ: [String] = []
@@ -618,6 +624,15 @@ final class ReplyCaptionTests: XCTestCase {
         message.chatUniqueIdentifier = chat.uniqueIdentifier
         message.dateInterval = Self.start + TimeInterval(Self.int64(row["ms"])) / 1000
         message.sortTimestamp = message.dateInterval
+        // KHANDAQ (23.12.2026, 2.4.4): a person's text that came after the whole second it says, as objcTox stores it:
+        // that second, the moment it came, and its place by them.
+        if !one.group, !ours, row["kind"] as? String == "text", let arrived = row["arrived"] {
+            let second = UInt32(message.dateInterval)
+            message.tssent = TimeInterval(second)
+            message.dateInterval = Self.start + TimeInterval(Self.int64(arrived)) / 1000
+            message.sortTimestamp = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+                .sortTimestamp(ofTextWrittenInSecond: second, arrivedAt: message.dateInterval, afterALiveRow: false)
+        }
         if one.group {
             message.groupSenderPeerId = ours ? 0 : Self.peers[author] ?? 7
             message.groupHistorySync = row["confirmed"] as? Bool == false

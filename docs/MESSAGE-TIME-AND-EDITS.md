@@ -15,7 +15,9 @@ This is the one change on the wire of this document: the 4 bytes of a group's fi
 waited on its author's device and went later says when it was written, in a packet of its own, `02 69`, that every
 shipped client drops (section 2.5, the `written` cases, its own `shown` among them); the words of the text are
 never touched. Version 7, 16.12.2026 (inbox #146, main): where a person's text stands in the log: one that came live
-where it came, one that came late at the second it says (section 2.4.3).
+where it came, one that came late at the second it says (section 2.4.3). Version 8, 23.12.2026 (a tester's report,
+main): a caption of ours goes right after the offer of its file, in the second it goes in, and a person's caption a
+phone stands over their picture is its caption all the same (section 2.4.4).
 
 | File | What |
 |---|---|
@@ -25,6 +27,7 @@ where it came, one that came late at the second it says (section 2.4.3).
 | `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "edits" | section 6: the reference (`words_now`, by the rules of replies the file holds) and its cases; `python3 -I tools/replies/build_reply_vectors.py --check` checks them |
 | `tools/large-files/build_large_file_vectors.py`, `tools/large-files/large_file_vectors.json` `createdWrite`, `createdRead`, `singleCreated`, `beginCreated` | version 5: the time of a group's file in its packets (docs/LARGE-FILES.md section 12); `python3 -I tools/large-files/build_large_file_vectors.py --check` checks them |
 | `tools/message-time-edit/time_edit_vectors.json` `written` | version 6: the packet `02 69`, when it goes, which text it names and what it dates (section 2.5) |
+| `tools/replies/build_reply_vectors.py`, `tools/replies/reply_vectors.json` "late" | version 8: a person's caption a phone stands over their picture (section 2.4.4, rule 4) |
 
 The words MUST / SHOULD are used as usual. Where this document and the vectors disagree, the vectors win and the
 document gets fixed. Paths:
@@ -171,6 +174,76 @@ earlier (as 2.4 dates it, accepted there). A clock that runs ahead makes it live
 - **iOS:** 1 to 4 since version 7 (objcTox OCTRealmManager.m `sortTimestampOfTextWrittenInSecond:arrivedAt:`
   `afterALiveRow:`); a row stored before stays where it stood.
 - **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too.
+
+#### 2.4.4 A picture and its caption between two people
+
+Version 8 (23.12.2026, a tester's report on Android 0.2.119, main): a video of 4 s with one emoji as its caption, sent
+from Android to a person on Android. The sender saw one message, the person two: the caption alone, over the video. A
+phone stands a person's text that came late (2.4.3, 2), more than 2 s after the second it says, at that second: a late
+caption stands before its picture, which came first. Android made such captions. It sent a caption once the copy of
+its file was queued, and offers a file only once no other transfer to the person goes, toxcore counts their link up
+and the gate of transfers lets it: the caption went before the offer, or waited for the person with the second it was
+written in. And a caption that goes right after the offer comes late too on a slow way, or from an author whose clock
+runs behind ours. Rules 1 and 2 make the sender's side right, rule 4 the person's.
+
+1. **A caption of ours goes right after the offer of its file, never before it.** The words a chat of ours draws as
+   the caption of a file of ours still to be offered (0 to 5 s after it, by the rule of words after a picture; a
+   document's too) wait as words for a person who is away wait, with the parts they go on in, and go right after
+   toxcore took the offer, before the bytes of the file. In transit they are one message with their file. A file called
+   off lets its words go as a text of their own. An album's caption, which its tag pairs with the album
+   (DESIGN-media-albums.md 2.3), and the line of a forwarded file (docs/DESIGN-forward-multi.md section 5) never wait.
+2. **A caption held until the offer of its file says the second it went in; its row on the sender keeps its own.** Its
+   parts go a second apart after it, as the parts of a new text, after the last text that went to the person.
+   **Why:** saying the second it was written, a caption that waited as long as its file came late, and a phone stood it
+   at that second, over the file; saying the second it went in, right after the offer, it comes live and stands where
+   it came, under the file (2.4.3, 1). Its row keeps its own time so that it never moves in our chat, where it stood
+   under its file from the moment it was written, and our bubble says when it was written (2.4, 1).
+3. **A caption that goes twice.** One whose receipt does not come goes again as every text of ours does (Android's
+   resend of a msgV3 text and its watchdog, iOS's resend of what was not delivered, a reconnect), then with its row's
+   second. A person's device keeps one text by its msgV3 id, whatever second a copy says: the copy that came first
+   (Android A HelperGeneric.java:4387-4405, `receive_incoming_message`; iOS objcTox OCTSubmanagerChatsImpl.m:2513-2527,
+   `tox:friendMessage:`; the desktop D widget/widget.cpp:3830-3837, `takeFriendMessage`).
+4. **A person's caption that a phone stood over their picture is its caption all the same.** A caption that came a
+   moment after its picture is still late on a slow way, from an author whose clock runs behind ours, or from a sender
+   without rule 1 (an older version), and a phone stands it right before its picture. A person's words right before
+   their photo or video are its
+   caption when they came 0 to 5 s after it came and no later than 5 s after the second they say (they did not wait),
+   and are its caption by the rule of words after a picture otherwise (the same author, not forwarded, not a place, not
+   empty); never words that may be the caption of the picture above them, nor words an album draws. Of them and the
+   words right after the picture, those that came first; those after it when both came at once. The chat draws the
+   caption under its picture, a reply to the picture quotes it and a tap on the quote leads to the picture; rows stored
+   before are drawn so too, nothing is stored again. The cases: "late" of `tools/replies/reply_vectors.json`, between
+   two people.
+5. **A group has no such turn.** A text of a group stands where it came, on every client: Android stores one that came
+   live with `sent_timestamp` and `rcvd_timestamp` both when it came (A HelperGroup.java:7077-7078) and stands it by the
+   later of the two (A GroupMessageLayoutHelper.java:48-86); objcTox gives it `sortTimestamp` when it came
+   (OCTRealmManager.m:1920); the desktop stands everything in the order it came; the `02 69` of a text that waited dates
+   it and never moves it (2.5, 4: A GroupWrittenTime.java:105 writes `written_timestamp` alone). So a caption that came
+   after its picture stands under it. And the phones send a group's caption right after the offer of the last file of
+   its batch already (#44, #47: A OutgoingAttachmentQueue.java:289-310 with GroupCaptionHold.java,
+   I GroupMediaBatch.swift:12-14).
+
+- **Android:** rules 1 to 3 by A DirectCaptionHold.java. `writeIfFileWaits`, called by `send_composed_text_message`
+  (MessageListActivity.java) on DirectTextParts.SENDER, writes the words as texts that wait when our row before them is
+  a file still to be offered and they are its caption (`ChatCaptionHelper.is_caption_pair`);
+  `resend_unsent_text_messages` (TrifaToxService.java) passes them by (`waitingRows`); `start_outgoing_ft`
+  (HelperFiletransfer.java) sends them right after the offer and the reply of the file (`sendAfterOffer`, by
+  `send_waiting_row` with the stamps of `DirectTextStamps.OUTGOING`), each under `AirChatPanel.UNSENT_LOCK`. Read from
+  the database, so a restart keeps the wait. Rule 4: `ChatCaptionHelper.is_late_caption_pair` and `caption_position`,
+  which the bubble, the quote of a reply, the menu and the fold of the adapter read (`caption_row`,
+  `MessagelistAdapter.isCaptionAt`).
+- **iOS:** rules 1 to 3 in objcTox. `OCTSubmanagerChatsImpl` `resendUndeliveredMessagesToFriend:` passes by the texts
+  that wait for their file (`captionsWaitingForTheirFilesInChat:`: right after a file of ours waiting to be offered, our
+  text marked a caption that has not gone, and the parts it was sent in); `OCTSubmanagerFilesImpl`
+  `retrySendingFile:`, which offers a file that waited, sends them right after the offer and the reply of the file,
+  before its bytes (`sendCaptionOfOfferedFile:`, with the stamps of `nextTextStampForChat:now:`). iOS offers a file at
+  once when its person is there, and its caption goes after it, as before. Rule 4: `isLateCaption(_:forFile:)` and
+  `captionStorageIndex(forFileAtStorageIndex:)` of I ChatPrivateController.swift.
+- **Desktop:** rules 1 and 2 since MED-07: the words of a Send wait for the offer of its file (D
+  model/air/airwordsafterfile.cpp `WordsAfterFile`; widget/form/chatform.cpp `sendWordsAfterFile`, `sendWaitedWords`)
+  and are stamped as they go, right after it (D model/friendmessagedispatcher.cpp `stampParts`, `MsgV3::sentMsAfter`
+  of that moment): the second of the offer, which a resend keeps (`resendMessage`). Words whose file the core refused
+  go at once. Rule 4 is not needed there: the desktop stands a person's text where it came (2.4.3).
 
 ### 2.5 A text of a group that waited (version 6)
 

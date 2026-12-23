@@ -882,6 +882,11 @@ static int64_t OCTFilesNowMs(void)
     // KHANDAQ (28.11.2026): every offer of a file sent as a reply tells the reply again (packet 191): the friend's
     // device may have the file's row only from now on.
     [self sendFileReplyOfMessage:message friendNumber:friend.friendNumber];
+    // KHANDAQ (23.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.4): and its caption, which waited for this offer.
+    id<OCTSubmanagerChats> chats = [self chatsOfDataSource];
+    if ([(id)chats respondsToSelector:@selector(sendCaptionOfOfferedFile:)]) {
+        [(OCTSubmanagerChatsImpl *)chats sendCaptionOfOfferedFile:message];
+    }
 
     NSDictionary *userInfo = [self fileOperationUserInfoWithMessage:message];
     OCTFilePathInput *input = [[OCTFilePathInput alloc] initWithFilePath:filePath];

@@ -190,6 +190,13 @@ typedef NS_ENUM(NSInteger, OCTBeginTailKind) {
  * an .mp4, when it says the circle's length and side; nil otherwise, the whole tail ignored. */
 + (nullable OCTBeginTail *)tailOfBegin:(NSData *)begin NS_SWIFT_NAME(tail(begin:));
 
+/** KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the tail a receiver uses from the record of a
+ * file (02 53), which carries the file's id, its name field up to its first zero byte and the tail of its BEGIN: what
+ * tail(begin:) says of that BEGIN. nil for an id that is not 32 bytes, a name over 255 bytes or no tail. */
++ (nullable OCTBeginTail *)tailOfRecordWithFileId:(NSData *)fileId
+                                             name:(NSData *)name
+                                             tail:(NSData *)tail NS_SWIFT_NAME(tail(recordFileId:name:tail:));
+
 /** Width and height of the first SOF0, SOF1 or SOF2 of a JPEG; CGSizeZero without one. */
 + (CGSize)jpegSides:(NSData *)data NS_SWIFT_NAME(jpegSides(_:));
 

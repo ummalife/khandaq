@@ -12,6 +12,7 @@
 @class OCTChat;
 @class OCTCall;
 @class OCTMessageAbstract;
+@class OCTMessageFile;
 @class OCTGroupPeer;
 @class OCTSettingsStorageObject;
 @class RLMResults;
@@ -503,6 +504,22 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                        groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
                                              dateInterval:(NSTimeInterval)dateInterval
                                          relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex;
+
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 11): the same; `fileBlock` sets more of the row's
+/// file before the row is written (the signature its record proved), in the same write. Nil: as the selector above.
+- (OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(NSString *)fileName
+                                                 fileSize:(uint64_t)fileSize
+                                                 filePath:(NSString *)filePath
+                                                 fileType:(OCTMessageFileType)fileType
+                                                     chat:(OCTChat *)chat
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(nullable NSString *)peerName
+                                          senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                                  fileUTI:(nullable NSString *)fileUTI
+                                       groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+                                         relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex
+                                                fileBlock:(nullable void (^)(OCTMessageFile *file))fileBlock;
 
 /**
  * KHANDAQ (inbox #74, spec B2): a text of ours that the group's history brought back under a key we had in the group

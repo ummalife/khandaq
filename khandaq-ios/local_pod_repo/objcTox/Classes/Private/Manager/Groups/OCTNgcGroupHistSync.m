@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNgcGroupHistSync.h"
+#import "OCTGroupFileRecord.h"
 #import "OCTSpaceFiles.h"
 #import "OCTNgcSignedHistory.h"
 #import "OCTNgcHistSig.h"
@@ -50,6 +51,17 @@ static const NSTimeInterval kOCTNgcHistRequestCooldown = 20.0;
 // than glossed over — it still bounds the attack, which is a burst, not a slow accumulation.
 static const NSUInteger kOCTNgcHistBudgetMaxRowsPerGroupPerSession = 5000;
 static const NSUInteger kOCTNgcHistBudgetMaxBytesPerGroupPerSession = 8 * 1024 * 1024;
+
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): what a file of the history does to the row the
+/// record of that file made.
+typedef NS_ENUM(NSInteger, OCTNgcHistRecordFill) {
+    /// Nothing: a voice note of a new member's session makes no row where its file has one, as on Android.
+    OCTNgcHistRecordFillNone = 0,
+    /// The bytes of a 01 03.
+    OCTNgcHistRecordFillBytes = 1,
+    /// The picture of a preview 02 62 of a new member's session (docs/DESIGN-history-new-members.md rule 31).
+    OCTNgcHistRecordFillPreview = 2,
+};
 
 @interface OCTNgcGroupHistSync ()
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *budgetRows;
@@ -243,6 +255,13 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     // packet is consumed rather than falling through into length arithmetic written for another
     // format. With signedHistory unset this is a message to nil and the old path is untouched.
     if ([self.signedHistory handleIncomingPacketWithGroupNumber:groupNumber peerId:peerId data:data]) {
+        return;
+    }
+
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the record of a file (02 53), which a member
+    // serves us alone; one of any length goes no further.
+    if ([OCTGroupFileRecord isFileRecordPacket:data]) {
+        [self handleIncomingFileRecordWithGroupNumber:groupNumber peerId:peerId data:data];
         return;
     }
 
@@ -1080,7 +1099,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                 fileName:fileName
                             msgIdHashHex:msgIdHashHex
                                 fileData:fileData
-                              sessionRow:sessionRow];
+                              sessionRow:sessionRow
+                              recordFill:OCTNgcHistRecordFillBytes];
 }
 
 - (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
@@ -1091,6 +1111,27 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                                           fileName:(NSString *)fileName
                                                       msgIdHashHex:(NSString *)msgIdHashHex
                                                           fileData:(NSData *)fileData
+{
+    return [self storeNewMemberFileWithGroupNumber:groupNumber
+                                            peerId:peerId
+                                   senderPubkeyHex:senderPubkeyHex
+                                         timestamp:timestamp
+                                          peerName:peerName
+                                          fileName:fileName
+                                      msgIdHashHex:msgIdHashHex
+                                          fileData:fileData
+                                           preview:NO];
+}
+
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData
+                                                           preview:(BOOL)preview
 {
     if (senderPubkeyHex.length != 64 || msgIdHashHex.length != 64 || fileName.length == 0 || fileData.length == 0) {
         return nil;
@@ -1111,12 +1152,14 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                        fileName:fileName
                                    msgIdHashHex:msgIdHashHex.uppercaseString
                                        fileData:fileData
-                                     sessionRow:YES];
+                                     sessionRow:YES
+                                     recordFill:preview ? OCTNgcHistRecordFillPreview : OCTNgcHistRecordFillNone];
 }
 
 /**
  * A file record of the history, whole: stored as relayed under its author, once. `sessionRow` (inbox #137): a row of a
  * new member's open session, bounded by its session, not by the budget of the run, and read once it is stored.
+ * `recordFill` (GRP-28): what it does to the row a record of its file made, which it fills in place of a row of its own.
  */
 - (nullable OCTMessageAbstract *)storeSyncedFileWithGroupNumber:(uint32_t)groupNumber
                                                          peerId:(uint32_t)peerId
@@ -1127,6 +1170,7 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                                    msgIdHashHex:(NSString *)msgIdHashHex
                                                        fileData:(NSData *)fileData
                                                      sessionRow:(BOOL)sessionRow
+                                                     recordFill:(OCTNgcHistRecordFill)recordFill
 {
     if ([self isSelfPubkeyHex:senderPubkeyHex groupNumber:groupNumber]) {
         return nil;
@@ -1167,6 +1211,21 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
 
     if (! chat) {
         return nil;
+    }
+
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the row the record of this file made, when
+    // it waits for these bytes, takes them; either way no second row of the file is made (below).
+    OCTMessageAbstract *recordRow = [self fillRecordRowInChat:chat
+                                                  groupNumber:groupNumber
+                                                       peerId:peerId
+                                              senderPubkeyHex:senderPubkeyHex
+                                                    timestamp:timestamp
+                                                 msgIdHashHex:msgIdHashHex
+                                                     fileData:fileData
+                                                   sessionRow:sessionRow
+                                                   recordFill:recordFill];
+    if (recordRow) {
+        return recordRow;
     }
 
     if (self.fileExistsBlock(chat, msgIdHashHex)) {
@@ -1250,6 +1309,158 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     }
 
     return stored;
+}
+
+#pragma mark - KHANDAQ (GRP-28) the record of a file (DESIGN-ngc-signed-history-sync.md section 12)
+
+/// Whether a record is within the time a row of the history is taken in (rule 5): at most 200 minutes old and 5 minutes
+/// ahead, in the 8 bytes it says its time in.
+static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
+{
+    return timestamp <= now + 60 * 5 && timestamp + 60 * 200 >= now;
+}
+
+/// A record of a file (02 53) from `peerId` (rule 5): read and checked here as a row of the history is, then taken by
+/// takeFileRecordBlock; its tail is charged to the budget of the run when it stored a row.
+- (void)handleIncomingFileRecordWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data
+{
+    OCTNgcGroupHistSyncTakeFileRecordBlock take = self.takeFileRecordBlock;
+    OCTGroupFileRecordPacket *record = take ? [OCTGroupFileRecord readPacket:data] : nil;
+
+    if (! record) {
+        return;
+    }
+
+    uint32_t selfPeerId = self.selfPeerIdBlock(groupNumber);
+
+    if (selfPeerId > 0 && peerId == selfPeerId) {
+        return;
+    }
+
+    // Our own files are here, and no file of v1 has such a size.
+    if ([self isSelfPubkeyHex:record.authorKeyHex groupNumber:groupNumber] || ! [OCTGroupFileRecord takesSize:record.size]) {
+        return;
+    }
+
+    // An author blocked here brings nothing through the history, as a 01 03 of theirs does not.
+    uint32_t authorPeerId = self.peerIdForPublicKeyBlock(groupNumber, record.authorKeyHex);
+
+    if (authorPeerId > 0 && self.isBlockedPeerBlock(groupNumber, authorPeerId)) {
+        return;
+    }
+
+    // As a row of the history (rules 27 and 38 of docs/DESIGN-history-new-members.md): the window of a new member's
+    // open session from its server, at most 64 records a session; else the 200 minutes of a public group.
+    const OCTNewMemberHistoryAccept window = [self sessionWindowForGroupNumber:groupNumber
+                                                                        peerId:peerId
+                                                                     timestamp:record.timestamp];
+    const BOOL sessionRow = window == OCTNewMemberHistoryAcceptSession;
+    const uint64_t now = (uint64_t)MAX(0.0, [[NSDate date] timeIntervalSince1970]);
+
+    if (window == OCTNewMemberHistoryAcceptDrop || (! sessionRow && ! OCTNgcHistRecordInWindow(record.timestamp, now))) {
+        return;
+    }
+
+    if (! sessionRow && ! self.isPublicGroupBlock(groupNumber)) {
+        return;
+    }
+
+    if (sessionRow && ! [self sessionTakesRecordInGroupNumber:groupNumber peerId:peerId]) {
+        return;
+    }
+
+    const BOOL fits = sessionRow || [self budgetFitsGroupNumber:groupNumber addingBytes:record.tail.length];
+    NSString *peerName = record.authorName.length > 0
+        ? [self peerNameFromBytes:record.authorName.bytes length:record.authorName.length]
+        : @"peer";
+    const OCTNgcGroupHistSyncRecord came = take(groupNumber, peerId, record, peerName, sessionRow, fits);
+
+    if (came == OCTNgcGroupHistSyncRecordStored && ! sessionRow) {
+        [self budgetRecordGroupNumber:groupNumber bytes:record.tail.length];
+    }
+
+    OCTLogInfo(@"histSync: record %@ signed=%d withheld=%d tail=%lu: %ld", [record.fileIdHex substringToIndex:8],
+               record.isSigned, record.withheld, (unsigned long)record.tail.length, (long)came);
+}
+
+/// Whether the open session of the group takes one more record from `peerId` (rule 4): at most 64 a session.
+- (BOOL)sessionTakesRecordInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+{
+    id<OCTNgcGroupHistSyncSessionWindow> window = self.sessionWindow;
+
+    return ! [window respondsToSelector:@selector(sessionWindowTakesRecordInGroupNumber:peerId:)]
+        || [window sessionWindowTakesRecordInGroupNumber:groupNumber peerId:peerId];
+}
+
+/**
+ * The row the record of the file `msgIdHashHex` made, filled with `fileData` when it waits for them (rule 5): the bytes
+ * of a 01 03, under the budget of the run or of the new member's session, or the picture of a session's preview. Written
+ * under the name the row has, in the group's folder, as the file of a 01 03 is. Nil when no such row takes them.
+ */
+- (nullable OCTMessageAbstract *)fillRecordRowInChat:(OCTChat *)chat
+                                         groupNumber:(uint32_t)groupNumber
+                                              peerId:(uint32_t)peerId
+                                     senderPubkeyHex:(NSString *)senderPubkeyHex
+                                           timestamp:(uint64_t)timestamp
+                                        msgIdHashHex:(NSString *)msgIdHashHex
+                                            fileData:(NSData *)fileData
+                                          sessionRow:(BOOL)sessionRow
+                                          recordFill:(OCTNgcHistRecordFill)recordFill
+{
+    const BOOL preview = recordFill == OCTNgcHistRecordFillPreview;
+
+    if (recordFill == OCTNgcHistRecordFillNone || ! self.recordRowBlock || ! self.fillRecordRowBlock) {
+        return nil;
+    }
+
+    // An author blocked here brings no bytes into it, as a 01 03 of theirs makes no row.
+    uint32_t authorPeerId = self.peerIdForPublicKeyBlock(groupNumber, senderPubkeyHex);
+
+    if (authorPeerId > 0 && self.isBlockedPeerBlock(groupNumber, authorPeerId)) {
+        return nil;
+    }
+
+    OCTMessageAbstract *row = self.recordRowBlock(chat, groupNumber, peerId, senderPubkeyHex, msgIdHashHex, fileData,
+                                                  preview);
+    NSString *fileName = row.messageFile.fileName;
+    NSString *directory = row ? self.incomingFilesDirectoryBlock(groupNumber) : nil;
+
+    if (fileName.length == 0 || directory.length == 0) {
+        return nil;
+    }
+
+    // Before the write, as for a row of its own: a row of the session or of the run.
+    if (sessionRow ? ! [self.sessionWindow sessionWindowFitsInGroupNumber:groupNumber bytes:fileData.length]
+                   : ! [self budgetFitsGroupNumber:groupNumber addingBytes:fileData.length]) {
+        return nil;
+    }
+
+    NSSet<NSString *> *namesInUse = self.incomingFileNamesInUseBlock ? self.incomingFileNamesInUseBlock(groupNumber) : nil;
+    NSString *filePath = [OCTFileTools createNewGroupFilePathInDirectory:directory fileName:fileName namesInUse:namesInUse];
+
+    if (! [fileData writeToFile:filePath atomically:YES]) {
+        return nil;
+    }
+
+    if (([OCTSpaceFiles isInSpace:filePath] && ! [OCTSpaceFiles sealInPlace:filePath])
+        || ! self.fillRecordRowBlock(row, groupNumber, peerId, filePath, fileData, preview)) {
+        [[NSFileManager defaultManager] removeItemAtPath:filePath error:nil];
+        return nil;
+    }
+
+    if (sessionRow) {
+        [self.sessionWindow sessionWindowStored:row
+                                         inChat:chat
+                                    groupNumber:groupNumber
+                                         peerId:peerId
+                                      timestamp:timestamp
+                                          bytes:fileData.length];
+    }
+    else {
+        [self budgetRecordGroupNumber:groupNumber bytes:fileData.length];
+    }
+
+    return row;
 }
 
 /// KHANDAQ (rule 38): whether a row of the history sync from `peerId` is taken in the group at all: in a public group,

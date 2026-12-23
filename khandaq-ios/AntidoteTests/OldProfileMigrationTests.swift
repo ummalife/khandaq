@@ -82,12 +82,13 @@ final class OldProfileMigrationTests: XCTestCase {
         53: ["OCTMessageAbstract": ["earlierVersionsJSON"]],
         54: ["OCTFriend": ["hidesOnline"], "OCTGroupMember": ["hidesOnline"]],
         55: ["OCTMessageAbstract": ["groupRelayerPubkey"], "OCTMessageText": ["authorSigTs", "authorSig"]],
+        56: ["OCTMessageFile": ["fileSigTs", "fileSha256", "fileSig", "fileTailSha256", "fileTail"]],
     ]
 
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
-    private static let today: UInt64 = 55
+    private static let today: UInt64 = 56
 
     /// When the messages of the profiles were written and sent.
     private static let written: TimeInterval = 1_700_000_000

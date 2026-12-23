@@ -709,7 +709,8 @@ final class GroupLiveSignatureTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 55)
+        // 56 since a member's file keeps its author's signature its record proved (GroupFileRecordClientTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 56)
         let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
         let found = try XCTUnwrap(manager.objects(with: messageClass,
                                                   predicate: NSPredicate(format: "uniqueIdentifier == %@", "row-54")))
@@ -1009,7 +1010,7 @@ final class GroupLiveSignatureTests: XCTestCase {
     }
 
     /// A profile as the app before wrote it (schema 54): today's classes without the author's signature on a text and
-    /// without the relayer on a row.
+    /// without the relayer on a row, nor what a file keeps of its author's signature (56).
     private func writeSchema54Profile(at url: URL, rows: (RLMRealm) throws -> Void) throws {
         let todayURL = url.deletingLastPathComponent().appendingPathComponent("today.realm")
         let today = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
@@ -1017,7 +1018,9 @@ final class GroupLiveSignatureTests: XCTestCase {
         let schema = today.realm.schema.copy() as AnyObject
         let objectSchemas = try XCTUnwrap(schema.value(forKey: "objectSchema") as? [AnyObject])
         let added: [(String, [String])] = [("OCTMessageText", ["authorSigTs", "authorSig"]),
-                                           ("OCTMessageAbstract", ["groupRelayerPubkey"])]
+                                           ("OCTMessageAbstract", ["groupRelayerPubkey"]),
+                                           ("OCTMessageFile", ["fileSigTs", "fileSha256", "fileSig", "fileTailSha256",
+                                                               "fileTail"])]
         for (className, names) in added {
             let objectSchema = try XCTUnwrap(objectSchemas.first {
                 ($0.value(forKey: "className") as? String) == className

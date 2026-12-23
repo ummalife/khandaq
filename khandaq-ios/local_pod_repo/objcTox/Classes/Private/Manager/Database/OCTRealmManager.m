@@ -32,7 +32,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 55; // 55: +OCTMessageText.authorSigTs/authorSig and +OCTMessageAbstract.groupRelayerPubkey (GRP-27, 23.12.2026 another member's text with its author's signature and the member who relayed a row of the history, DESIGN-ngc-signed-history-sync.md section 11 rules 5 and 9; additive, 0 and nil on existing rows: no row kept a signature or its relayer, nothing to rewrite); 54: +OCTFriend.hidesOnline/OCTGroupMember.hidesOnline (PRS-02, 22.12.2026 who asks not to be shown online, docs/DESIGN-online-badge.md 12.5; additive, NO on existing rows: nobody asked before, nothing to rewrite); 53: +OCTMessageAbstract.earlierVersionsJSON (inbox #185, 21.12.2026 the words the edits of a message replaced, design/DESIGN.md "The history of an edit"; additive, nil on existing rows: nobody kept the words of an edit made before, nothing to rewrite); 52: +OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData (GRP-25, 17.12.2026 the photo of a group, docs/GROUP-PHOTO.md rule 29; additive, 0 and nil on existing chats: no group held a photo, nothing to rewrite); 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 56; // 56: +OCTMessageFile.fileSigTs/fileSha256/fileSig/fileTailSha256/fileTail (GRP-28, 23.12.2026 a member's file whose record its author's signature proved, DESIGN-ngc-signed-history-sync.md section 12 rule 11; additive, 0 and nil on existing rows: no row kept a file's signature, nothing to rewrite); 55: +OCTMessageText.authorSigTs/authorSig and +OCTMessageAbstract.groupRelayerPubkey (GRP-27, 23.12.2026 another member's text with its author's signature and the member who relayed a row of the history, DESIGN-ngc-signed-history-sync.md section 11 rules 5 and 9; additive, 0 and nil on existing rows: no row kept a signature or its relayer, nothing to rewrite); 54: +OCTFriend.hidesOnline/OCTGroupMember.hidesOnline (PRS-02, 22.12.2026 who asks not to be shown online, docs/DESIGN-online-badge.md 12.5; additive, NO on existing rows: nobody asked before, nothing to rewrite); 53: +OCTMessageAbstract.earlierVersionsJSON (inbox #185, 21.12.2026 the words the edits of a message replaced, design/DESIGN.md "The history of an edit"; additive, nil on existing rows: nobody kept the words of an edit made before, nothing to rewrite); 52: +OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData (GRP-25, 17.12.2026 the photo of a group, docs/GROUP-PHOTO.md rule 29; additive, 0 and nil on existing chats: no group held a photo, nothing to rewrite); 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -3277,6 +3277,35 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
                                              dateInterval:(NSTimeInterval)dateInterval
                                          relayerPubkeyHex:(NSString *)relayerPubkeyHex
 {
+    return [self addGroupSyncedMessageWithFileName:fileName
+                                          fileSize:fileSize
+                                          filePath:filePath
+                                          fileType:fileType
+                                              chat:chat
+                                            peerId:peerId
+                                          peerName:peerName
+                                   senderPubkeyHex:senderPubkeyHex
+                                           fileUTI:fileUTI
+                                 groupMsgIdHashHex:groupMsgIdHashHex
+                                      dateInterval:dateInterval
+                                  relayerPubkeyHex:relayerPubkeyHex
+                                         fileBlock:nil];
+}
+
+- (OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(NSString *)fileName
+                                                 fileSize:(uint64_t)fileSize
+                                                 filePath:(NSString *)filePath
+                                                 fileType:(OCTMessageFileType)fileType
+                                                     chat:(OCTChat *)chat
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(NSString *)peerName
+                                          senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                  fileUTI:(NSString *)fileUTI
+                                       groupMsgIdHashHex:(NSString *)groupMsgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+                                         relayerPubkeyHex:(NSString *)relayerPubkeyHex
+                                                fileBlock:(void (^)(OCTMessageFile *file))fileBlock
+{
     NSParameterAssert(fileName);
     NSParameterAssert(filePath);
     NSParameterAssert(chat);
@@ -3302,6 +3331,9 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     // Without it the #170 re-serve had nothing to attribute this row to and fell back to the volatile
     // peerId — or, at peerId 0, to our own key. Lowercased to match the live path's stamp.
     messageFile.groupSenderPubkey = senderPubkeyHex.length > 0 ? senderPubkeyHex.lowercaseString : nil;
+    if (fileBlock) {
+        fileBlock(messageFile);
+    }
 
     OCTMessageAbstract *messageAbstract = [OCTMessageAbstract new];
     // KHANDAQ (#60): same non-future clamp as the synced-text path (see addGroupSyncedMessageWithText).

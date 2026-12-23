@@ -155,8 +155,9 @@ final class GroupSystemPayloadTests: XCTestCase {
         // (EditHistoryTests), a new property nil on these rows; 54 since a contact and a member keep whether they ask not to
         // be shown online (OnlineSeenVectorsTests), new properties of a contact and a member; 55 since a member's text keeps
         // its author's signature and a row of the history who relayed it (GroupLiveSignatureTests), new properties nil and 0
-        // on these rows.
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 55)
+        // on these rows; 56 since a member's file keeps its author's signature its record proved
+        // (GroupFileRecordClientTests), new properties nil and 0 on these rows.
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 56)
         let row = try XCTUnwrap(Self.systemRows(of: "chat-47", in: manager).first, "the system row of the profile of schema 47 is gone")
         XCTAssertEqual(row.messageText?.text, words)
         XCTAssertNil(row.messageText?.groupSystemPayload)

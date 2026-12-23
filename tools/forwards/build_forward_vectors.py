@@ -57,6 +57,13 @@ follows), and what each file
 "shows": the "side", the "line" as "reads" has it, and the "caption" under a photo, a video or an album (null for
 the others).
 
+"relayed" are chats of a group, as "files" has them, whose rows came by its history (GRP-29,
+DESIGN-ngc-signed-history-sync.md section 13, rule 6, 23.12.2026): a row says whether its author is "confirmed"
+and "via" the member that relayed it (null: kept without that member, as rows stored before it was kept are). The
+line of a file is a text of its author only as an album groups them: both of that author for certain, whoever
+relayed them, or both naming nobody and claiming that author through one member, or both kept without that member,
+as before; a row that names its author and one that names nobody never are one.
+
 The notifications of a forwarded file (docs/DESIGN-forward-multi.md 5.1, Notifications): a file that says a line follows
 (the forward tag of a file, a circle forwarded; an album folds its line as its caption) and its line, joined by the
 rule of "files", alert once: the first of the two to come alerts and the other alerts nobody, for "forgetMs" after the
@@ -340,6 +347,14 @@ def write_line(case):
     return {"header": head["header"], "words": words}
 
 
+def whose(row):
+    """The author of a row of a group as the line of a file is looked for: the author, whether they are confirmed,
+    and the member that relayed a row that names nobody (None for one whose author is certain, and for one kept
+    without that member), as an album groups its items (tools/replies, "relayed")."""
+    confirmed = row.get("confirmed", True)
+    return row["author"], confirmed, None if confirmed else row.get("via")
+
+
 def line_of(rows, at, where):
     """The row of the text that is the line of the file rows[at], or None."""
     file = rows[at]
@@ -354,7 +369,7 @@ def line_of(rows, at, where):
                     return row["row"]
         return None
     for row in rows[at + 1:]:
-        if row["kind"] != "text" or row["author"] != file["author"] or row.get("private") or row.get("place"):
+        if row["kind"] != "text" or whose(row) != whose(file) or row.get("private") or row.get("place"):
             continue
         if not 0 <= row["ms"] - file["ms"] <= CAPTION_MS:
             return None
@@ -772,6 +787,55 @@ def file_cases():
     ]
 
 
+def relayed(row, member, confirmed=False):
+    """A row of a group that came by its history through a member (None: kept without that member)."""
+    return dict(row, confirmed=confirmed, via=member)
+
+
+def relayed_cases():
+    """Files of a group and their lines that came by its history (GRP-29, rule 6). "Z" and "W" relayed them."""
+    file_tag = forward_tag(FORWARD_ID, FILE_INDEX, RANDOM18)
+    header = MARK + "Forwarded from Amina\n"
+    return [
+        file_case("A forwarded photo and its line that nobody confirmed, claiming one author through one member: "
+                  "the text is its line, and its words its caption.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z"),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), "Z")], {"1": 2}),
+        file_case("The same through two members: no line, and the text stands on its own.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z"),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), "W")], {"1": None}),
+        file_case("Through two members, then through the photo's within 5 s: the first text through its member is "
+                  "its line.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z"),
+            relayed(file_row(2, "text", "A", 300, None, header + "The sea"), "W"),
+            relayed(file_row(3, "text", "A", 600, None, header + "The sea"), "Z")], {"1": 3}),
+        file_case("A photo that nobody confirmed and a line whose author is proved, through the same member: no "
+                  "line.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z"),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), "Z", confirmed=True)],
+                  {"1": None}),
+        file_case("Nor a proved photo with a line that nobody confirmed, through the same member.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z", confirmed=True),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), "Z")], {"1": None}),
+        file_case("Both proved, each through another member: the text is its line, whoever relayed them.",
+                  "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z", confirmed=True),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), "W", confirmed=True)],
+                  {"1": 2}),
+        file_case("A voice note and its line that nobody confirmed, kept without the member that relayed them "
+                  "(stored before it was kept): the text is its line, as before.", "group", [
+            relayed(file_row(1, "voice", "A", 0, file_tag), None),
+            relayed(file_row(2, "text", "A", 200, None, header.rstrip("\n")), None)], {"1": 2}),
+        file_case("One kept with the member that relayed it and one without: no line.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), "Z"),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), None)], {"1": None}),
+        file_case("A photo whose author is proved and a line that nobody confirmed, kept without the member that "
+                  "relayed it: no line.", "group", [
+            relayed(file_row(1, "photo", "A", 0, file_tag), None, confirmed=True),
+            relayed(file_row(2, "text", "A", 400, None, header + "The sea"), None)], {"1": None}),
+    ]
+
+
 FORGET_MS = 30 * 60 * 1000
 
 
@@ -1040,6 +1104,13 @@ def wrong_file_cases(all_tags, all_lines, all_files):
             yield "file: %s: %s, the reference %s" % (case["what"], expected, case["lineOf"])
 
 
+def wrong_relayed_cases(all_relayed):
+    for case in all_relayed:
+        expected = case.pop("expected")
+        if case["lineOf"] != expected:
+            yield "relayed: %s: %s, the reference %s" % (case["what"], expected, case["lineOf"])
+
+
 def glues():
     return [
         replies.glue("cases", "Every case of the reads and of the writes, through the client's own reader and writer.",
@@ -1153,6 +1224,10 @@ def glues():
                           "testAForwardedAlbumDrawsItsLineOverItsGrid",
                           "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
                           "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
+        replies.glue("relayed", "Every case of the files of a group that came by its history: the line of a file "
+                     "is a text of its author as an album groups them, through the member that relayed both when "
+                     "they name nobody (GRP-29, rule 6), read off the rows as the chat keeps them.",
+                     android=["every_case_of_the_relayed_files"]),
         replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
                      "ours under our name and into Saved Messages without one; a forward that came under the one it "
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",
@@ -1191,8 +1266,10 @@ def main(argv):
     all_reads, all_writes, all_glue = list(reads()), list(writes()), glues()
     all_tags, all_lines, all_files = tag_cases(), line_cases(), file_cases()
     all_alerts, all_unread = alert_cases(), unread_cases()
+    all_relayed = relayed_cases()
     wrong = list(wrong_cases(all_reads, all_writes)) + list(wrong_words()) + list(missing_tests(all_glue))
     wrong += list(wrong_file_cases(all_tags, all_lines, all_files))
+    wrong += list(wrong_relayed_cases(all_relayed))
     wrong += list(wrong_alert_cases(all_alerts))
     wrong += list(wrong_unread_cases(all_unread))
     if wrong:
@@ -1203,7 +1280,8 @@ def main(argv):
                        "nobody": NOBODY, "wireLanguages": WIRE_LANGUAGES, "unknownWords": replies.UNKNOWN_WORDS,
                        "selfWords": replies.SELF_WORDS,
                        "keys": KEYS, "reads": all_reads, "writes": all_writes, "tags": all_tags,
-                       "lines": all_lines, "files": all_files, "forgetMs": FORGET_MS, "alerts": all_alerts,
+                       "lines": all_lines, "files": all_files, "relayed": all_relayed, "forgetMs": FORGET_MS,
+                       "alerts": all_alerts,
                        "unread": all_unread,
                        "glue": all_glue, "testFiles": TEST_FILES}, ensure_ascii=False, indent=1) + "\n"
     for path in files:

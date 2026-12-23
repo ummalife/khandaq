@@ -560,12 +560,23 @@ final class MediaAlbumUi
             final boolean plain = !file && (confirmed || (via != null)) && (g.private_message == 0) && (g.text != null)
                                   && !TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(g.tox_group_peer_pubkey)
                                   && (HelperLocationMessage.parse(g.text) == null);
-            final String author = (confirmed ? "" : UNCONFIRMED) + upper(g.tox_group_peer_pubkey)
-                                  + ((via == null) ? "" : THROUGH + via);
-            return new MediaAlbum.Row(g.id, file, author, file ? g.msg_id_hash : null, t, plain,
+            return new MediaAlbum.Row(g.id, file, groupAuthorOf(g), file ? g.msg_id_hash : null, t, plain,
                                       (!own && file) ? t : -1L);
         }
         return null;
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): the author of a row of a group as an
+     * album groups its items, and the line of a forwarded file its file (ForwardLineUi): the key in capitals, after
+     * {@link #UNCONFIRMED} for a row whose author is not confirmed, and then {@link #THROUGH} and the member that
+     * relayed such a row when it was kept with it (ChatCaptionHelper.relayer_of).
+     */
+    static String groupAuthorOf(final GroupMessage g)
+    {
+        final String via = ChatCaptionHelper.relayer_of(g);
+        return (ChatCaptionHelper.author_confirmed(g) ? "" : UNCONFIRMED) + upper(g.tox_group_peer_pubkey)
+               + ((via == null) ? "" : THROUGH + via);
     }
 
     // ---- the album of a message on screen ----

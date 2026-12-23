@@ -2,6 +2,8 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
@@ -16,6 +18,7 @@ import org.robolectric.annotation.Config;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
@@ -38,6 +41,9 @@ public class ForwardLineUiTest
 {
     private static final long T0 = 1_795_000_000_000L; // 2026-11-18, milliseconds
     private static final String A = "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1";
+    /** Members who relayed rows of the history ("via" of the cases of "relayed" in tools/forwards). */
+    private static final String Z = "D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4D4";
+    private static final String W = "E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5E5";
     private static final String MARK = "↪ ";
     private static final byte[] SEA = {1, 2, 3, 4, 5, 6, 7, 8};
     private static final byte[] WAVES = {8, 7, 6, 5, 4, 3, 2, 1};
@@ -178,6 +184,92 @@ public class ForwardLineUiTest
         assertEquals(Arrays.asList(30L, 32L), deletedGroup(30L));
         assertEquals(Arrays.asList(38L, 39L), deletedGroup(38L));
         assertEquals("Hi", MediaAlbumUi.shownText(context, group.pictureCaptionOf(ours)));
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): every case of "relayed" in
+     * tools/forwards, files of a group and their lines that came by its history, the rows as the phone keeps them with
+     * the member that relayed each: the line of a file is a text of its author as an album groups them, through the
+     * member that relayed both when they name nobody, and whoever relayed them when both name their author. The search
+     * of one file, the search of the chat and the chat on screen find the same.
+     */
+    @Test
+    public void every_case_of_the_relayed_files()
+    {
+        int cases = 0;
+        for (final JsonElement one : ForwardLineVectorsTest.vectors().getAsJsonArray("relayed"))
+        {
+            final JsonObject c = one.getAsJsonObject();
+            final String what = c.get("what").getAsString();
+            assertEquals(what, "group", c.get("where").getAsString());
+            final List<GroupMessage> rows = new ArrayList<>();
+            final List<ForwardLine.Row> read = new ArrayList<>();
+            for (final JsonElement r : c.getAsJsonArray("rows"))
+            {
+                final GroupMessage m = relayedRow(r.getAsJsonObject());
+                rows.add(m);
+                read.add(ForwardLineUi.rowOf(m));
+            }
+            final int[] all = ForwardLineUi.lineIndexes(rows, true);
+            final GroupMessagelistAdapter group = showGroup(rows.toArray(new GroupMessage[0]));
+            for (final Map.Entry<String, JsonElement> expected : c.getAsJsonObject("lineOf").entrySet())
+            {
+                final long file = Long.parseLong(expected.getKey());
+                final Long line = expected.getValue().isJsonNull() ? null : expected.getValue().getAsLong();
+                int at = 0;
+                while (rows.get(at).id != file)
+                {
+                    at++;
+                }
+                final int found = ForwardLine.lineOf(read, at, true);
+                assertEquals(what, line, (found < 0) ? null : rows.get(found).id);
+                assertEquals(what + ", the search of the chat", found, all[at]);
+                final Object shown = group.line_index.lineOf(file);
+                final Long shownId = (shown == null) ? null : ((GroupMessage) shown).id;
+                assertEquals(what + ", the chat on screen", line, shownId);
+                if (line != null)
+                {
+                    assertTrue(what, group.line_index.hides(line));
+                }
+            }
+            cases++;
+        }
+        assertEquals(9, cases);
+    }
+
+    /** A row of a case of "relayed" as the phone keeps it: its author confirmed or not, and who relayed it. */
+    private GroupMessage relayedRow(final JsonObject row)
+    {
+        final long id = row.get("row").getAsLong();
+        final String author = relayedKey(row.get("author").getAsString());
+        final long ms = row.get("ms").getAsLong();
+        final String kind = row.get("kind").getAsString();
+        final GroupMessage m = "text".equals(kind)
+                               ? groupText(id, author, ms, row.get("text").getAsString())
+                               : groupFile(id, author, ms, "voice".equals(kind) ? "voice_1.file.m4a" : "sea.jpg",
+                                           row.get("id").getAsString());
+        m.TRIFA_SYNC_TYPE = row.get("confirmed").getAsBoolean()
+                            ? TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value
+                            : TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        if (!row.get("via").isJsonNull())
+        {
+            m.tox_group_peer_pubkey_syncer_01 = relayedKey(row.get("via").getAsString());
+        }
+        return m;
+    }
+
+    private static String relayedKey(final String who)
+    {
+        switch (who)
+        {
+            case "A":
+                return A;
+            case "Z":
+                return Z;
+            default:
+                assertEquals("W", who);
+                return W;
+        }
     }
 
     @Test

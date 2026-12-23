@@ -858,6 +858,12 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    The items of an album that name nobody are one album only when they claim one key through one member. A picture and
    a text of which one names its author and the other names nobody never join. Two rows that both name their author
    join whoever relayed them. Cases: tools/replies/reply_vectors.json, "relayed".
+
+   The line of a forwarded file ("Forwarded from", docs/DESIGN-forward-multi.md 5.1; in a group the first text of
+   its author within 5 s that opens with header lines) goes by its author as an album does (23 Dec 2026): a file and
+   a text that name nobody are one only when they claim one key through one member, or were both kept without that
+   member, as before. Else a member could put a header of its own over a file another member relayed. Cases:
+   tools/forwards/forward_vectors.json, "relayed".
 7. **Words.** The English and Russian, and the names of the strings in both phones, are in
    `tools/relayed-rows/relayed_row_vectors.json`. The other languages come through the translation memory
    (docs/APP-LANGUAGES.md section 6) with the clients' strings. A language writes its own question mark, Arabic `؟`.
@@ -865,12 +871,13 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    - `tools/relayed-rows/relayed_row_vectors.json` gives, for each case, what the line says and how it is spoken, in
      English and in Russian. A case holds what this device knows of the member it claims and of the relayer.
    - `tools/replies/reply_vectors.json`, "relayed", gives the caption rule.
+   - `tools/forwards/forward_vectors.json`, "relayed", gives the line of a forwarded file.
    - On each phone:
-     - every case of both;
+     - every case of each;
      - the tap opens nothing;
      - the list of chats keeps "Author not confirmed".
 
-   Each port names its tests in both files.
+   Each port names its tests in each of these files.
 
 ---
 

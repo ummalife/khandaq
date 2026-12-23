@@ -2615,6 +2615,345 @@
    }
   }
  ],
+ "relayed": [
+  {
+   "what": "A forwarded photo and its line that nobody confirmed, claiming one author through one member: the text is its line, and its words its caption.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": "Z"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "The same through two members: no line, and the text stands on its own.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": "W"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "Through two members, then through the photo's within 5 s: the first text through its member is its line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 300,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": "W"
+    },
+    {
+     "row": 3,
+     "kind": "text",
+     "author": "A",
+     "ms": 600,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": "Z"
+    }
+   ],
+   "lineOf": {
+    "1": 3
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "A photo that nobody confirmed and a line whose author is proved, through the same member: no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": true,
+     "via": "Z"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "Nor a proved photo with a line that nobody confirmed, through the same member.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": true,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": "Z"
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "Both proved, each through another member: the text is its line, whoever relayed them.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": true,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": true,
+     "via": "W"
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": "The sea"
+    }
+   }
+  },
+  {
+   "what": "A voice note and its line that nobody confirmed, kept without the member that relayed them (stored before it was kept): the text is its line, as before.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "voice",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": null
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 200,
+     "id": null,
+     "text": "↪ Forwarded from Amina",
+     "confirmed": false,
+     "via": null
+    }
+   ],
+   "lineOf": {
+    "1": 2
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": {
+      "shows": "said",
+      "name": "Amina"
+     },
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "One kept with the member that relayed it and one without: no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": false,
+     "via": "Z"
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": null
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  },
+  {
+   "what": "A photo whose author is proved and a line that nobody confirmed, kept without the member that relayed it: no line.",
+   "where": "group",
+   "rows": [
+    {
+     "row": 1,
+     "kind": "photo",
+     "author": "A",
+     "ms": 0,
+     "id": "4B51460101020304050607080000404142434445464748494A4B4C4D4E4F5051",
+     "confirmed": true,
+     "via": null
+    },
+    {
+     "row": 2,
+     "kind": "text",
+     "author": "A",
+     "ms": 400,
+     "id": null,
+     "text": "↪ Forwarded from Amina\nThe sea",
+     "confirmed": false,
+     "via": null
+    }
+   ],
+   "lineOf": {
+    "1": null
+   },
+   "shows": {
+    "1": {
+     "side": "start",
+     "line": null,
+     "caption": null
+    }
+   }
+  }
+ ],
  "forgetMs": 1800000,
  "alerts": [
   {
@@ -3751,6 +4090,17 @@
      "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
      "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
     ]
+   }
+  },
+  {
+   "letter": "relayed",
+   "says": "Every case of the files of a group that came by its history: the line of a file is a text of its author as an album groups them, through the member that relayed both when they name nobody (GRP-29, rule 6), read off the rows as the chat keeps them.",
+   "tests": {
+    "android": [
+     "every_case_of_the_relayed_files"
+    ],
+    "desktop": [],
+    "ios": []
    }
   },
   {

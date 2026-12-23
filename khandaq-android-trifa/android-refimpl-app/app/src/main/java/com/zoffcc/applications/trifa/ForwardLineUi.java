@@ -73,9 +73,10 @@ final class ForwardLineUi
             final boolean own = g.direction == 1;
             // A member's row is dated when it came (its offer, for a file), as an album's caption is looked for.
             final long ms = (!own && (g.rcvd_timestamp > 0)) ? g.rcvd_timestamp : g.sent_timestamp;
-            // An author nobody confirmed (KQ-03) has a line only with a file like that, as with an album.
-            final String author = (ChatCaptionHelper.author_confirmed(g) ? "" : MediaAlbumUi.UNCONFIRMED)
-                                  + upper(g.tox_group_peer_pubkey);
+            // An author nobody confirmed (KQ-03) has a line only with a file like that, as with an album: one that
+            // claims that key through the member that relayed the file (GRP-29, DESIGN-ngc-signed-history-sync.md
+            // section 13, rule 6), or that was kept without such a member as the file was, as before.
+            final String author = MediaAlbumUi.groupAuthorOf(g);
             if (g.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
                 return new ForwardLine.Row(true, author, ms, g.msg_id_hash, null, ms <= 0L);

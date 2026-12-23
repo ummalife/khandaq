@@ -609,7 +609,7 @@ final class GroupLiveSignatureTests: XCTestCase {
 
         world.groups.setupHistSyncIfNeeded()
         let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
-        let packets = historyServe(world.bed.group)
+        let packets = historyServe(world.bed.group, Self.otherPeer)
         XCTAssertEqual(keptCount(world), 0, "the serve did not write the signature kept before it")
         XCTAssertEqual(row.messageText?.authorSigTs, Int64(ts))
         XCTAssertEqual(packets.filter { Self.signedCopy($0) != nil }.count, 1)

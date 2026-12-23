@@ -8,15 +8,16 @@ import XCTest
 @testable import Antidote
 
 /**
- KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 2 and 3): the signature of a file of the group
+ KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 2 to 4): the signature of a file of the group
  right after its offer (02 52), as the groups submanager of objcTox sends it and takes it, with a profile of the test's
  own (GroupTestBed) and a stand-in for Tox that keeps every packet it is handed. A file of ours goes with its 02 52 right
  after its 01 11 or each BEGIN, to the group or to the member alone that asked for the whole file: our signature over
  what that offer says, its time and the hash of the whole file. Our row keeps what it signed. A member's 02 52 is kept
  with the row of its file only from the peer its offer came from, with the key this device learned live for it, when it
  verifies over what that offer said and the bytes of a 01 11 have its hash: before the row of the file or after it, by
- either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of it. The members'
- signing keys are CryptoKit's, made for one run.
+ either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of it. What the rows
+ keep goes on in the records (02 53) of the serves of the history: the 130 minutes and a new member's session. The
+ members' signing keys are CryptoKit's, made for one run.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -334,6 +335,99 @@ final class GroupFileLiveSignatureTests: XCTestCase {
                        on: try XCTUnwrap(rowOf(shared, in: world)), what: "the member's row")
     }
 
+    // MARK: - The records of the serves (rule 4)
+
+    /// The serve of the 130 minutes sends the record (02 53) of each file in its place among the rows it sends: the
+    /// author's film of many packets between our texts around it, signed as its row keeps the author's signature, with
+    /// its tail; the author's note of one packet signed, right before its 01 03; a writer's note nobody signed with its
+    /// 01 03 alone; our photo, the newest, last, signed with our key and saying this device holds it. The member the
+    /// serve is for gets no record of its own file, and no member's file says this device holds it.
+    func testThe130MinutesSendEachFilesRecordInItsPlace() throws {
+        let served = try servedRows()
+        let world = served.world
+        world.groups.setupHistSyncIfNeeded()
+        let historyServe = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historySyncPacketsForGroupBlock)
+
+        let packets = historyServe(world.bed.group, Self.otherPeer)
+
+        let names = try served.names()
+        XCTAssertEqual(packets.compactMap { Self.said($0, texts: ["Before the film", "After the film"], names: names) },
+                       ["01 02 Before the film", "02 53 film.mp4", "01 02 After the film", "02 53 note.txt",
+                        "01 03 note.txt", "01 03 plain.txt", "02 53 photo.jpg"])
+        let records = packets.compactMap { OCTGroupFileRecord.read($0) }
+        let film = try XCTUnwrap(records.first { $0.name == Data("film.mp4".utf8) }, "the film has no record")
+        XCTAssertEqual(film.flags, kOCTGroupFileRecordFlagSigned)
+        XCTAssertEqual(film.authorKey, Data(Self.hexBytes(Self.authorKey)))
+        XCTAssertEqual(film.authorName, Data("Author".utf8))
+        XCTAssertEqual(film.size, 900_000)
+        XCTAssertEqual(film.tail, GroupFileVectors.videoTail)
+        XCTAssertTrue(try verifies(film, with: authorSigner.publicKey, in: world.bed))
+        let note = try XCTUnwrap(records.first { $0.name == Data("note.txt".utf8) }, "the note has no record")
+        XCTAssertEqual(note.flags, kOCTGroupFileRecordFlagSigned, "a member's file says this device holds it")
+        XCTAssertEqual(note.tailSha256, GroupFileVectors.sha256(Data()))
+        XCTAssertTrue(try verifies(note, with: authorSigner.publicKey, in: world.bed))
+        let photo = try XCTUnwrap(records.first { $0.name == Data("photo.jpg".utf8) }, "our photo has no record")
+        XCTAssertEqual(photo.flags, kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagHolds)
+        XCTAssertEqual(photo.tail, served.ours.messageFile?.fileTail)
+        XCTAssertTrue(try verifies(photo, with: try ownSigningKey(in: world.bed), in: world.bed))
+    }
+
+    /// A new member's session (docs/DESIGN-history-new-members.md rule 9): the row of each file of its window carries
+    /// what a record says of the file, and the records of the session withhold every tail: the author's film signed as
+    /// its row keeps it, our photo signed and held. None for the notes, which the session sends whole, or the new
+    /// member's own file.
+    func testANewMembersSessionGivesItsFilesRecordsThatWithholdTheirTails() throws {
+        let served = try servedRows()
+        let world = served.world
+        world.groups.setupHistSyncIfNeeded()
+        world.groups.setupNewMemberHistoryIfNeeded()
+        let server = try XCTUnwrap(world.groups.memberHistoryServer)
+        try XCTUnwrap(server.prepareBlock)(world.bed.group)
+
+        // The rows as the server takes them, each of the app's copy of its class (OwnCaptionOrderTests says why): read
+        // through the runtime, never as an array of this bundle's class.
+        typealias Rows = @convention(block) (UInt32, UInt64) -> NSArray
+        let rowsBlock = unsafeBitCast(try XCTUnwrap(server.value(forKey: "rowsBlock") as AnyObject?), to: Rows.self)
+        let rows = rowsBlock(world.bed.group, served.since)
+        var files: [OCTGroupFileRecordFile] = []
+        for index in 0 ..< rows.count {
+            let row = unsafeBitCast(rows.object(at: index) as AnyObject, to: OCTNewMemberHistoryRow.self)
+            let item = unsafeBitCast(try XCTUnwrap(row.tag as AnyObject?), to: OCTNewMemberHistoryServeItem.self)
+            if let file = item.recordFile {
+                files.append(file)
+            }
+        }
+        let rowsOfFiles = [served.ours, served.film, served.note, served.plain, served.mine]
+        XCTAssertEqual(Set(files.map { $0.rowId }), Set(rowsOfFiles.map { $0.uniqueIdentifier }),
+                       "a row of a file carries nothing a record says of it")
+        let film = try XCTUnwrap(files.first { $0.rowId == served.film.uniqueIdentifier })
+        XCTAssertEqual(film.fileId, try Self.fileId(of: served.film))
+        XCTAssertEqual(film.authorKey, Data(Self.hexBytes(Self.authorKey)))
+        XCTAssertFalse(film.ours)
+        XCTAssertFalse(film.holds)
+        XCTAssertEqual(film.names, [Data("film.mp4".utf8)])
+        XCTAssertEqual(film.size, 900_000)
+        let ours = try XCTUnwrap(files.first { $0.rowId == served.ours.uniqueIdentifier })
+        XCTAssertTrue(ours.ours)
+        XCTAssertTrue(ours.holds)
+
+        let plan = try XCTUnwrap(try XCTUnwrap(server.recordsBlock)(world.bed.group, Self.otherKey, files))
+        XCTAssertNil(plan.takeFile(ofRow: served.note.uniqueIdentifier), "the session sends the note whole")
+        XCTAssertNil(plan.takeFile(ofRow: served.plain.uniqueIdentifier), "the session sends the writer's note whole")
+        XCTAssertNil(plan.takeFile(ofRow: served.mine.uniqueIdentifier), "the new member has a record of its own file")
+        let filmRecord = try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(plan.takeFile(ofRow: film.rowId)?.record)))
+        XCTAssertEqual(filmRecord.flags, kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagWithheld)
+        XCTAssertTrue(filmRecord.tail.isEmpty)
+        XCTAssertEqual(filmRecord.tailSha256, GroupFileVectors.sha256(GroupFileVectors.videoTail))
+        XCTAssertTrue(try verifies(filmRecord, with: authorSigner.publicKey, in: world.bed))
+        let photo = try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(plan.takeFile(ofRow: ours.rowId)?.record)))
+        XCTAssertEqual(photo.flags,
+                       kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagHolds | kOCTGroupFileRecordFlagWithheld)
+        XCTAssertTrue(photo.tail.isEmpty)
+        XCTAssertTrue(try verifies(photo, with: try ownSigningKey(in: world.bed), in: world.bed))
+        XCTAssertEqual(plan.left, 0)
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another member
@@ -464,6 +558,129 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         let row = try XCTUnwrap(try fileRows(in: world.bed).first)
         XCTAssertTrue(Self.within(seconds: 30) { row.messageFile?.fileType == .ready }, "the file did not go")
         return row
+    }
+
+    /// The rows of a group the serves send (rule 4): our photo, which went first and is the newest, and ten minutes
+    /// before it, a second apart, two texts of ours around the author's film, the author's note, a writer's note nobody
+    /// signed, and a file of the member the serves are for.
+    private struct ServedRows {
+        let world: World
+        /// Where the window of a new member's session over them starts.
+        let since: UInt64
+        let ours: OCTMessageAbstract
+        let film: OCTMessageAbstract
+        let note: OCTMessageAbstract
+        let plain: OCTMessageAbstract
+        let mine: OCTMessageAbstract
+
+        /// The name of the file of each row by its id.
+        func names() throws -> [Data: String] {
+            var names: [Data: String] = [:]
+            for row in [ours, film, note, plain, mine] {
+                names[try GroupFileLiveSignatureTests.fileId(of: row)] = row.messageFile?.fileName
+            }
+            return names
+        }
+    }
+
+    private func servedRows() throws -> ServedRows {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        world.api.sendFile(atPath: try Self.ourFile("photo.jpg", bytes: Self.photo(count: 100_000, seed: 0x71),
+                                                    in: world.bed),
+                           to: world.bed.chat, moveToUploads: false, successBlock: nil, failureBlock: nil)
+        let ours = try ourRowOnceSent(in: world)
+        XCTAssertTrue(Self.within(seconds: 10) { ours.messageFile?.fileSig != nil }, "our photo keeps no signature")
+
+        let base = (Date().timeIntervalSince1970 - 600).rounded(.down)
+        try ourText("Before the film", id: 0x0A1B_2801, at: base + 1, in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0x71, size: 900_000, tail: GroupFileVectors.videoTail, at: base + 2,
+                                 signer: authorSigner, in: world.bed)
+        try ourText("After the film", id: 0x0A1B_2802, at: base + 3, in: world.bed)
+        let note = try memberRow("note.txt", tag: 0x72, size: 3_000, onDevice: true, at: base + 4, signer: authorSigner,
+                                 in: world.bed)
+        let plain = try memberRow("plain.txt", tag: 0x73, size: 2_000, onDevice: true, at: base + 5,
+                                  author: Self.writerKey, peer: Self.writerPeer, peerName: "Writer", in: world.bed)
+        let mine = try memberRow("mine.pdf", tag: 0x74, size: Self.chunked, at: base + 6, author: Self.otherKey,
+                                 peer: Self.otherPeer, peerName: "Other", in: world.bed)
+        return ServedRows(world: world, since: UInt64(base) - 60, ours: ours, film: film, note: note, plain: plain,
+                          mine: mine)
+    }
+
+    /// The row of a member's file that came whole at `date`, which its offer said was sent five seconds before: of
+    /// `size` bytes, on the device since its row came when `onDevice`; with what the 02 52 `signer` made over what its
+    /// offer said keeps on it (rule 3), when it is given.
+    private func memberRow(_ name: String, tag: UInt8, size: Int, onDevice: Bool = false, tail: Data = Data(),
+                           at date: TimeInterval, author: String = GroupFileLiveSignatureTests.authorKey,
+                           peer: UInt32 = GroupFileLiveSignatureTests.authorPeer, peerName: String = "Author",
+                           signer: Curve25519.Signing.PrivateKey? = nil,
+                           in bed: GroupTestBed) throws -> OCTMessageAbstract {
+        let shared = Self.file(tag, name: name, count: size, tail: tail)
+        let created = UInt64(date) - 5
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileType = .ready
+        file.fileName = name
+        file.fileSize = Int64(size)
+        file.groupMsgIdHashHex = shared.idHex
+        file.groupSenderPubkey = author
+        file.groupPeerName = peerName
+        if onDevice {
+            let path = try Self.ourFile(name, bytes: shared.bytes, in: bed)
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: date)],
+                                                  ofItemAtPath: path)
+            file.internalSetFilePath(path)
+        }
+        if let signer = signer {
+            let groupId = Data(Self.hexBytes(try bed.tox.groupChatIdHex(forGroupNumber: bed.group)))
+            let authorKey = Data(Self.hexBytes(author))
+            let sha = GroupFileVectors.sha256(shared.bytes)
+            let preimage = try XCTUnwrap(OCTGroupFileSignature.preimage(groupId: groupId, authorKey: authorKey,
+                                                                        fileId: shared.fileId, timestamp: created,
+                                                                        size: UInt64(size), fileSha256: sha,
+                                                                        name: Data(name.utf8), tail: tail))
+            file.fileSigTs = Int64(created)
+            file.fileSha256 = sha
+            file.fileSig = try signer.signature(for: preimage)
+            file.fileTailSha256 = GroupFileVectors.sha256(tail)
+            file.fileTail = tail.isEmpty ? nil : tail
+        }
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+        message.groupSenderPeerId = Int32(peer)
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.tssent = TimeInterval(created)
+        message.messageFile = file
+        bed.realmManager.add(message)
+        return message
+    }
+
+    /// A text of ours in the bed's group, sent at `date`.
+    private func ourText(_ words: String, id: Int32, at date: TimeInterval, in bed: GroupTestBed) throws {
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = words
+        text.messageId = id
+        text.isDelivered = true
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = bed.chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.messageText = text
+        bed.realmManager.add(message)
+    }
+
+    /// Whether a member that knows `key` takes the signature of `record` in the bed's group (rule 5).
+    private func verifies(_ record: OCTGroupFileRecordPacket, with key: Curve25519.Signing.PublicKey,
+                          in bed: GroupTestBed) throws -> Bool {
+        let groupId = Data(Self.hexBytes(try bed.tox.groupChatIdHex(forGroupNumber: bed.group)))
+        guard let sha = record.fileSha256, let signature = record.signature,
+              let preimage = OCTGroupFileSignature.preimage(groupId: groupId, authorKey: record.authorKey,
+                                                            fileId: record.fileId, timestamp: record.timestamp,
+                                                            size: record.size, fileSha256: sha, name: record.name,
+                                                            tailSha256: record.tailSha256) else {
+            return false
+        }
+        return key.isValidSignature(signature, for: preimage)
     }
 
     /// Waits until the checks of the bytes of the files that kept a signature so far have run: they run one at a time,
@@ -617,6 +834,24 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         return packets.map { packet in
             let bytes = [UInt8](packet)
             return bytes.count >= 8 ? String(format: "%02X %02X", bytes[6], bytes[7]) : "?"
+        }
+    }
+
+    /// What a packet of a serve is, as "01 02" and which of `texts` it carries, or "01 03" or "02 53" and the name of
+    /// its file by the ids of `names`; nil for any other packet.
+    private static func said(_ packet: Data, texts: [String], names: [Data: String]) -> String? {
+        let bytes = [UInt8](packet)
+        guard bytes.count >= 40, Array(bytes[0 ..< 6]) == [0x66, 0x77, 0x88, 0x11, 0x34, 0x35] else {
+            return nil
+        }
+        let kind = String(format: "%02X %02X", bytes[6], bytes[7])
+        switch kind {
+        case "01 02":
+            return "01 02 " + (texts.first { packet.range(of: Data($0.utf8)) != nil } ?? "of another text")
+        case "01 03", "02 53":
+            return kind + " " + (names[Data(bytes[8 ..< 40])] ?? "of another file")
+        default:
+            return nil
         }
     }
 

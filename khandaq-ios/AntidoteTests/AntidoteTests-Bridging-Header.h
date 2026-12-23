@@ -247,6 +247,9 @@
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistory.h"
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryStore.h"
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNewMemberHistoryServer.h"
+// 23.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records of the files of a serve, which the
+// server above and the 130 minutes send, from their own header (Foundation only), which GroupFileRecordServeTests runs.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupFileRecordServer.h"
 
 @protocol OCTNgcGroupHistSyncSessionWindow <NSObject>
 - (OCTNewMemberHistoryAccept)sessionWindowAcceptInGroupNumber:(uint32_t)groupNumber
@@ -307,7 +310,7 @@
 // 05.12.2026 (task 19A, PWR-02): a member's join as the groups submanager hands it on, and the list of history the sync
 // builds for each member it serves.
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
-@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
+@property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historySyncPacketsForGroupBlock)(uint32_t groupNumber, uint32_t peerId);
 // 23.12.2026 (docs/NETWORK.md C6 rule 36): the long part of a serve to a member that asked with the long request.
 @property (nonatomic, copy, nullable) NSArray<NSData *> *_Nonnull (^historyLongPartPacketsForGroupBlock)
     (uint32_t groupNumber, NSString *_Nonnull askerPubHex, uint64_t since, NSTimeInterval now);

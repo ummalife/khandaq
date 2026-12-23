@@ -3,6 +3,8 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNewMemberHistoryServer.h"
+#import "OCTAutoDelete.h"
+#import "OCTGroupFileRecordServer.h"
 #import "OCTLogging.h"
 
 #import <CommonCrypto/CommonDigest.h>
@@ -12,6 +14,15 @@ static const uint64_t kOCTNewMemberHistoryPreviewSourceMax = 64ull * 1024ull * 1
 static const double kOCTNewMemberHistoryDirectBytesPerSecond = 512.0 * 1024.0;
 static const double kOCTNewMemberHistoryRelayedBytesPerSecond = 64.0 * 1024.0;
 static const NSInteger kOCTNewMemberHistorySendTries = 10;
+
+/// KHANDAQ (GRP-28): how the records before a row of a session went.
+typedef NS_ENUM(NSInteger, OCTNewMemberHistoryRecords) {
+    OCTNewMemberHistoryRecordsSent,
+    /// The new member left: nobody to tell.
+    OCTNewMemberHistoryRecordsLeft,
+    /// toxcore refused one ten times over (rule 23): the serve stops.
+    OCTNewMemberHistoryRecordsRefused,
+};
 
 /// KHANDAQ (05.12.2026, #713): the profile's Realm lives on the main thread (OCTRealmManager opens it there), and a read of
 /// it from the queues of the server threw "Realm accessed from incorrect thread" and ended the app at the first `02 60` a
@@ -144,6 +155,8 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
                                                most:request.most
                                                 now:now];
     }
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the files of its window, whatever their form.
+    NSArray<OCTGroupFileRecordFile *> *recordFiles = [self recordFilesOfRows:rows request:request now:now];
 
     OCTNewMemberHistoryServerState *state = [OCTNewMemberHistoryServerState new];
     state.setting = setting;
@@ -194,7 +207,12 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
     });
     dispatch_async(self.serveQueue, ^{
         @try {
-            [self serve:selection session:request.session groupNumber:groupNumber chatIdHex:chatIdHex asker:asker];
+            [self serve:selection
+                records:recordFiles
+                session:request.session
+            groupNumber:groupNumber
+              chatIdHex:chatIdHex
+                  asker:asker];
         }
         @finally {
             self.serving = NO;
@@ -219,7 +237,36 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
     return oldest > 0 ? oldest : now;
 }
 
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4; rule 9): the files of the rows of the window of a
+ * session that a record may name, whatever their form, as Android's NewMemberHistory.mayGo takes them: first hand, not
+ * private, not pending, within its time. Each in its row's place: its time, then where it stands among the rows given.
+ */
+- (NSArray<OCTGroupFileRecordFile *> *)recordFilesOfRows:(nullable NSArray<OCTNewMemberHistoryRow *> *)rows
+                                                 request:(OCTNewMemberHistoryRequest *)request
+                                                     now:(uint64_t)now
+{
+    const uint64_t low = MAX(request.since, now > kOCTNewMemberHistoryWindowSeconds ? now - kOCTNewMemberHistoryWindowSeconds : 0);
+    const uint64_t high = request.until != 0 ? request.until : now + kOCTNewMemberHistoryClockSlackSeconds;
+    NSMutableArray<OCTGroupFileRecordFile *> *files = [NSMutableArray array];
+
+    for (NSUInteger i = 0; i < rows.count; i++) {
+        OCTNewMemberHistoryRow *row = rows[i];
+        OCTNewMemberHistoryServeItem *item = row.tag;
+        item.order = i;
+        OCTGroupFileRecordFile *file = item.recordFile;
+        if (! file || ! row.firstHand || row.privateRow || row.deleted || row.pending || row.ts < low || row.ts >= high) {
+            continue;
+        }
+        file.place = (double)row.ts;
+        file.placeAfter = (double)i;
+        [files addObject:file];
+    }
+    return files;
+}
+
 - (void)serve:(OCTNewMemberHistorySelection *)selection
+      records:(NSArray<OCTGroupFileRecordFile *> *)recordFiles
       session:(uint32_t)session
   groupNumber:(uint32_t)groupNumber
     chatIdHex:(NSString *)chatIdHex
@@ -230,7 +277,16 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             self.prepareBlock(groupNumber);
         });
     }
+    // KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4; rule 9): the records of the files of its window
+    // it does not send whole, every tail withheld; no rows of the session, counted nowhere.
+    __block OCTGroupFileRecordPlan *records = nil;
+    if (self.recordsBlock && recordFiles.count > 0) {
+        OCTNewMemberHistoryOnProfileThread(^{
+            records = self.recordsBlock(groupNumber, asker, recordFiles);
+        });
+    }
     NSInteger sent = 0;
+    NSInteger recordsSent = 0;
     uint64_t newest = 0;
     OCTNewMemberHistoryStatus status = OCTNewMemberHistoryStatusComplete;
 
@@ -241,6 +297,23 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             return;
         }
         OCTNewMemberHistoryServeItem *item = pick.row.tag;
+        // KHANDAQ (GRP-28): first the records of the files before this row that go no other way, and a picture's own
+        // right before its preview.
+        NSMutableArray<OCTGroupFileRecordFile *> *due =
+            [[records takeFilesBeforePlace:(double)pick.row.ts after:(double)item.order] mutableCopy];
+        OCTGroupFileRecordFile *own = pick.form == OCTNewMemberHistoryFormPreview ? [records takeFileOfRow:item.messageId] : nil;
+        if (own) {
+            [due addObject:own];
+        }
+        const OCTNewMemberHistoryRecords before = [self sendRecords:due chatIdHex:chatIdHex asker:asker sent:&recordsSent];
+        if (before == OCTNewMemberHistoryRecordsLeft) {
+            OCTLogInfo(@"new member history: %@ left %@ during its serve", [asker substringToIndex:8], [chatIdHex substringToIndex:8]);
+            return;
+        }
+        if (before == OCTNewMemberHistoryRecordsRefused) {
+            status = OCTNewMemberHistoryStatusStopped;
+            break;
+        }
         BOOL ok = NO;
         switch (pick.form) {
             case OCTNewMemberHistoryFormText:
@@ -282,11 +355,52 @@ static void OCTNewMemberHistoryOnProfileThread(dispatch_block_t block)
             break;
         }
     }
+    // KHANDAQ (GRP-28): the records of the files newer than the last row that went.
+    if (status == OCTNewMemberHistoryStatusComplete) {
+        const OCTNewMemberHistoryRecords after = [self sendRecords:[records takeFilesLeft]
+                                                         chatIdHex:chatIdHex
+                                                             asker:asker
+                                                              sent:&recordsSent];
+        if (after == OCTNewMemberHistoryRecordsLeft) {
+            return;
+        }
+        if (after == OCTNewMemberHistoryRecordsRefused) {
+            status = OCTNewMemberHistoryStatusStopped;
+        }
+    }
     [self send:[OCTNewMemberHistory endPacketWithSession:session status:status rows:sent newest:newest]
      chatIdHex:chatIdHex
        peerKey:asker];
-    OCTLogInfo(@"new member history: served %@ in %@, rows %ld, status %ld", [asker substringToIndex:8],
-               [chatIdHex substringToIndex:8], (long)sent, (long)status);
+    OCTLogInfo(@"new member history: served %@ in %@, rows %ld, records %ld, status %ld", [asker substringToIndex:8],
+               [chatIdHex substringToIndex:8], (long)sent, (long)recordsSent, (long)status);
+}
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records of `files`, each after its end (task
+ * 31) as a row and 50 to 100 ms after it; a file that ended since the answer, or has 60 s or less left, gets none.
+ */
+- (OCTNewMemberHistoryRecords)sendRecords:(NSArray<OCTGroupFileRecordFile *> *)files
+                                chatIdHex:(NSString *)chatIdHex
+                                    asker:(NSString *)asker
+                                     sent:(NSInteger *)sent
+{
+    for (OCTGroupFileRecordFile *file in files) {
+        if (! [self present:chatIdHex peerKey:asker]) {
+            return OCTNewMemberHistoryRecordsLeft;
+        }
+        if (! file.record || ! [OCTAutoDelete servesExpires:file.expiresMs nowMs:(int64_t)([self now] * 1000.0)]) {
+            continue;
+        }
+        if (file.end) {
+            [self send:file.end chatIdHex:chatIdHex peerKey:asker];
+        }
+        [NSThread sleepForTimeInterval:(50 + arc4random_uniform(51)) / 1000.0];
+        if (! [self send:file.record chatIdHex:chatIdHex peerKey:asker]) {
+            return OCTNewMemberHistoryRecordsRefused;
+        }
+        *sent += 1;
+    }
+    return OCTNewMemberHistoryRecordsSent;
 }
 
 /// A voice note whole, as `02 63` and its parts, at the pace of group files (rule 23).

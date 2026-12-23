@@ -1214,7 +1214,7 @@ final class GroupPresenceCostTests: XCTestCase {
             isBlockedPeerBlock: { _, _ in false },
             deliveryReceiptBlock: { _, _, _ in },
             fileSyncConfirmationBlock: { _, _, _ in }))
-        sync.historySyncPacketsForGroupBlock = { group in
+        sync.historySyncPacketsForGroupBlock = { group, _ in
             lock.lock()
             built[group, default: 0] += 1
             lock.unlock()

@@ -387,7 +387,7 @@ final class GroupHistoryPrivacyTests: XCTestCase {
         let sync = try XCTUnwrap(impl.histSync, "the submanager made no history sync")
         let served = ServedHistory()
         // What a serve would send, built on the main queue for each member it serves; nothing goes.
-        sync.historySyncPacketsForGroupBlock = { group in
+        sync.historySyncPacketsForGroupBlock = { group, _ in
             served.note(group)
             return []
         }

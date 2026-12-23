@@ -28,6 +28,8 @@ NSString *const kOCTNgcSignedHistoryVerdictStoredNotification = @"kOCTNgcSignedH
 
 /** groupId(lowercase) -> secret key, resolved outside the database queue by -prepareKeyForGroupNumber:. */
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *secByGroup;
+/** KHANDAQ (GRP-28): groupId(lowercase) -> the public key of that secret key, resolved with it. */
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSData *> *pubByGroup;
 
 /**
  * groupId(lowercase) -> NEW verdict rows written for that group this run.
@@ -79,6 +81,7 @@ static const NSTimeInterval kOCTNgcVerdictRefreshDebounce = 0.9;
         _getValueBlock = [getValueBlock copy];
         _setValueBlock = [setValueBlock copy];
         _secByGroup = [NSMutableDictionary dictionary];
+        _pubByGroup = [NSMutableDictionary dictionary];
         _verdictCountByGroup = [NSMutableDictionary dictionary];
         _pendingVerdictRefresh = [NSMutableSet set];
     }
@@ -134,6 +137,7 @@ static NSData *peerNameField(NSString *peerName)
 
     @synchronized(self) {
         self.secByGroup[groupId.lowercaseString] = sec;
+        self.pubByGroup[groupId.lowercaseString] = pub;
     }
     return YES;
 }
@@ -264,6 +268,16 @@ static NSData *_Nullable livePreimage(NSString *_Nullable groupId,
         sec = self.secByGroup[groupIdHex.lowercaseString];
     }
     return sec ? OCTNgcHistSigSign(preimage, sec) : nil;
+}
+
+- (nullable NSData *)ownSigningKeyForGroupIdHex:(nullable NSString *)groupIdHex
+{
+    if (groupIdHex.length == 0) {
+        return nil;
+    }
+    @synchronized(self) {
+        return self.pubByGroup[groupIdHex.lowercaseString];
+    }
 }
 
 - (nullable NSData *)learnedSigningKeyForGroupNumber:(uint32_t)groupNumber authorPubHex:(nullable NSString *)authorPubHex

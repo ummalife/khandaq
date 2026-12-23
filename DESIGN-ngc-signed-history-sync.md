@@ -629,6 +629,15 @@ This section takes the second way.
      alone in the file's place when nothing else of it goes. Records are no rows of its rule 11: they take no place
      among its 500 rows and count nothing toward its 8 MiB.
 
+   On iOS (23 Dec 2026) the records go in the serve of 130 minutes and in a new member's session, through one point
+   under the one cap (`OCTGroupFileRecordPlan`, as Android's `GroupFileRecordServer.ofServe`). The long part of the
+   long catch-up of iOS (NETWORK.md C6) sends none yet: it holds texts alone. Each record goes right after the end of
+   its row (docs/AUTO-DELETE.md section 8), as a row does, and a row with 60 s or less left gets none. Bit 1 is set
+   only on a file of the member's own that is on the device whole, as its `01 14` sends it, and never on another
+   member's file: iOS serves no `02 54` yet. A record that is not signed carries the hash of the tail its row keeps,
+   and that tail, as Android's does. In a new member's session a record that toxcore refuses 10 times stops the serve
+   (docs/DESIGN-history-new-members.md rule 23), as a row does.
+
    **The cap.** One serve carries at most **64 records**: the 130 minutes and the long catch-up that follows them are
    one serve, and a new member's session is one. The records go for the newest 64 such files by `ts`, then by the
    order the member stored them; older files get none and keep what the history sends of them today. Tails go with

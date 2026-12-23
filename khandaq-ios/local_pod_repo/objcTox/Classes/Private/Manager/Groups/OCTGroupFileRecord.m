@@ -14,6 +14,7 @@ const uint8_t kOCTGroupFileRecordFlagSigned = 0x01;
 const uint8_t kOCTGroupFileRecordFlagHolds = 0x02;
 const uint8_t kOCTGroupFileRecordFlagWithheld = 0x04;
 const NSUInteger kOCTGroupFileRecordsAServe = 64;
+const NSUInteger kOCTGroupFileRecordTailsAServe = 512 * 1024;
 
 static const uint8_t kOCTGroupFileRecordMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTGroupFileRecordVersion = 0x02;
@@ -110,6 +111,25 @@ static NSString *OCTGroupFileRecordUpperHex(NSData *data)
     NSString *name = self.name.length > 0 ? [[NSString alloc] initWithData:self.name encoding:NSUTF8StringEncoding]
                                           : nil;
     return name.length > 0 ? name : @"file";
+}
+
+@end
+
+@implementation OCTGroupFileRecordCandidate
+
+- (instancetype)initWithTimestamp:(uint64_t)timestamp
+                       tailLength:(NSUInteger)tailLength
+                         isSigned:(BOOL)isSigned
+                      longCatchUp:(BOOL)longCatchUp
+{
+    self = [super init];
+    if (self) {
+        _timestamp = timestamp;
+        _tailLength = tailLength;
+        _isSigned = isSigned;
+        _longCatchUp = longCatchUp;
+    }
+    return self;
 }
 
 @end
@@ -214,6 +234,42 @@ static NSString *OCTGroupFileRecordUpperHex(NSData *data)
 + (BOOL)takesSize:(uint64_t)size
 {
     return size >= 1 && size <= kOCTLargeFileV1GroupCapBytes;
+}
+
++ (NSArray<NSNumber *> *)servedOfCandidates:(NSArray<OCTGroupFileRecordCandidate *> *)candidates session:(BOOL)session
+{
+    NSMutableArray<NSNumber *> *served = [NSMutableArray arrayWithCapacity:candidates.count];
+    NSMutableArray<NSNumber *> *allowed = [NSMutableArray array];
+    for (NSUInteger i = 0; i < candidates.count; i++) {
+        [served addObject:@(OCTGroupFileRecordServedNone)];
+        if (candidates[i].isSigned || ! candidates[i].longCatchUp) {
+            [allowed addObject:@(i)];
+        }
+    }
+    // Stable: those of the same ts keep the order given.
+    [allowed sortWithOptions:NSSortStable usingComparator:^NSComparisonResult(NSNumber *a, NSNumber *b) {
+        const uint64_t ta = candidates[a.unsignedIntegerValue].timestamp;
+        const uint64_t tb = candidates[b.unsignedIntegerValue].timestamp;
+        return ta == tb ? NSOrderedSame : (ta > tb ? NSOrderedAscending : NSOrderedDescending);
+    }];
+    NSUInteger spent = 0;
+    BOOL withholding = session;
+    for (NSUInteger k = 0; k < MIN(kOCTGroupFileRecordsAServe, allowed.count); k++) {
+        const NSUInteger i = allowed[k].unsignedIntegerValue;
+        const NSUInteger tail = candidates[i].tailLength;
+        if (tail == 0) {
+            served[i] = @(OCTGroupFileRecordServedBare);
+        }
+        else if (withholding || spent + tail > kOCTGroupFileRecordTailsAServe) {
+            served[i] = @(OCTGroupFileRecordServedWithheld);
+            withholding = YES;
+        }
+        else {
+            served[i] = @(OCTGroupFileRecordServedTail);
+            spent += tail;
+        }
+    }
+    return served;
 }
 
 @end

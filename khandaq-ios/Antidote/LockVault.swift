@@ -133,6 +133,12 @@ enum LockVault {
         return nil
     }
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): every character `digitOf` reads, 0 to 9 of each kind of digits, ASCII
+    /// first: the keys of a hardware keyboard a PIN takes.
+    static let digitCharacters: [Character] = ([UInt32(0x30)] + digitBlocks).flatMap { zero in
+        (zero...(zero + 9)).compactMap { Unicode.Scalar($0).map { Character($0) } }
+    }
+
     /// A PIN as the vault reads it: exactly `length` ASCII digits; nil for anything else. `length` is 4 or 6.
     static func normalizePin(_ typed: String, length: Int) -> String? {
         precondition(length == 4 || length == 6, "a PIN has 4 or 6 digits")

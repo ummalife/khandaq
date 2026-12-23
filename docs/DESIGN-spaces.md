@@ -510,12 +510,17 @@ again during it, `LockSession::remaining`), and iOS (I1) kept it.
   itself never holds the focus, so the first focus out of touch mode is on a key, where it shows. A try and a wait
   turn the keys off; when they come on, the focus goes back to the key it was on, unless it was moved meanwhile.
   Android since 22.12.2026 (before, a lock opened out of touch mode lost the first digit, a wrong try, and the focus
-  stayed on Forgot PIN? after each try); iOS not yet.
+  stayed on Forgot PIN? after each try). iOS since 23.12.2026: key commands for every digit 5.2 reads, from the number
+  row (with Shift too) and the numeric keypad, and Delete, before the system's own use of a key and in no list of
+  shortcuts; the lock's window is never made the key window for them (an alert or a toast of the app would show over
+  the lock), and the lock's PIN screen takes them through the app. The focus going back to its key after a try or a
+  wait (Full Keyboard Access) is iOS's next step.
 - Screen readers hear the title, "n of 4 entered" (or of 6) as today (`PinActivity.java:523`), the refusal and the
   wait; never a space. The title is said again at each step (the new PIN after the current one, Repeat, the new PIN
   after a mismatch, the fields of Forgot PIN) and when a wait ends and the keys work again. Android since 22.12.2026
-  (before, only Repeat said it, and the end of a wait was silent); iOS says neither the mismatch nor the end of a
-  wait yet.
+  (before, only Repeat said it, and the end of a wait was silent). iOS since 23.12.2026: a step that appears takes the
+  reader to its title, said once, then says what came meanwhile (the mismatch, a wait); a wait is said once, after
+  the refusal, and never counted (before, the mismatch took the title's place and the end of a wait was silent).
 - All four languages (en, ru, ar, zh); right to left in Arabic with the keypad kept in its order (as now on Android and
   iOS); the digits shown in the app's numerals (CNT-10), the value in ASCII.
 - The password field: no suggestions and no learning (Android `IME_FLAG_NO_PERSONALIZED_LEARNING`, iOS secure entry).

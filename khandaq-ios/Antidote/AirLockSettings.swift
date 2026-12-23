@@ -869,10 +869,14 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
         guard let presentedNavigation = controller.navigationController else {
             return
         }
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the new PIN is asked again under its own title, and the mismatch is
+        // its refusal, said after the title, as after Forgot PIN and on Android; it took the title's place.
         let setPin = makeNewPinController(format: controller.format)
-        setPin.topText = EnterPinController.mismatchWords(format: controller.format)
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
+        if creatingSpace {
+            setPin.topText = String(localized: "air_space_new_pin")
+        }
         presentedNavigation.viewControllers = [setPin]
+        setPin.refuse(EnterPinController.mismatchWords(format: controller.format))
     }
 
     /// The current PIN of a change, tried at the lock off the main thread; its answer not before 600 ms after the last

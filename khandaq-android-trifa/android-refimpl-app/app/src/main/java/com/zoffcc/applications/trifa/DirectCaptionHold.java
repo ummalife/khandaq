@@ -1,5 +1,6 @@
 package com.zoffcc.applications.trifa;
 
+import android.os.Looper;
 import android.util.Log;
 
 import com.zoffcc.applications.sorm.Message;
@@ -193,7 +194,13 @@ final class DirectCaptionHold
     /**
      * Right after toxcore took the offer of {@code file} (HelperFiletransfer.start_outgoing_ft): the words that waited
      * for it as its caption, and their parts, go now, in the second they go in and a second apart
-     * (DirectTextStamps.OUTGOING), each row keeping its own sent time.
+     * (DirectTextStamps.OUTGOING), each row keeping its own sent time. Never on the main thread, where the offer is
+     * often made: a caption of many parts, each sent and written under the lock the texts that wait go by, would hold
+     * it (a wait for the database there was the ANR of 16.12.2026). From there they go on DirectTextParts.SENDER, where
+     * the words of a chat are written (writeIfFileWaits), after the words written while their file was offered. On any
+     * other thread they go before this returns: when the person comes back, Tox's thread offers the file
+     * (on_friend_connection_available) and then sends the texts that wait (resend_unsent_text_messages), which would
+     * send them with their rows' seconds.
      */
     static void sendAfterOffer(@Nullable final Message file)
     {
@@ -201,30 +208,41 @@ final class DirectCaptionHold
         {
             return;
         }
-        try
-        {
-            synchronized (AirChatPanel.UNSENT_LOCK)
+        final Runnable send = () -> {
+            try
             {
-                final List<Message> caption = captionRowsOf(file);
-                if (caption.isEmpty())
+                synchronized (AirChatPanel.UNSENT_LOCK)
                 {
-                    return;
-                }
-                final long first = DirectTextStamps.OUTGOING.firstSentTimestamp(file.tox_friendpubkey, caption.size(),
-                                                                                System.currentTimeMillis());
-                for (int i = 0; i < caption.size(); i++)
-                {
-                    if (!TrifaToxService.send_waiting_row(caption.get(i),
-                                                          MessageSplitter.partSentTimestamp(first, i) / 1000L))
+                    final List<Message> caption = captionRowsOf(file);
+                    if (caption.isEmpty())
                     {
-                        break;
+                        return;
+                    }
+                    final long first = DirectTextStamps.OUTGOING.firstSentTimestamp(file.tox_friendpubkey,
+                                                                                    caption.size(),
+                                                                                    System.currentTimeMillis());
+                    for (int i = 0; i < caption.size(); i++)
+                    {
+                        if (!TrifaToxService.send_waiting_row(caption.get(i),
+                                                              MessageSplitter.partSentTimestamp(first, i) / 1000L))
+                        {
+                            break;
+                        }
                     }
                 }
             }
-        }
-        catch (Exception e)
+            catch (Exception e)
+            {
+                Log.i(TAG, "sendAfterOffer:EE:" + e.getMessage());
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper())
         {
-            Log.i(TAG, "sendAfterOffer:EE:" + e.getMessage());
+            DirectTextParts.SENDER.execute(send);
+        }
+        else
+        {
+            send.run();
         }
     }
 

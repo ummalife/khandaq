@@ -227,11 +227,12 @@ runs behind ours. Rules 1 and 2 make the sender's side right, rule 4 the person'
   (MessageListActivity.java) on DirectTextParts.SENDER, writes the words as texts that wait when our row before them is
   a file still to be offered and they are its caption (`ChatCaptionHelper.is_caption_pair`);
   `resend_unsent_text_messages` (TrifaToxService.java) passes them by (`waitingRows`); `start_outgoing_ft`
-  (HelperFiletransfer.java) sends them right after the offer and the reply of the file (`sendAfterOffer`, by
-  `send_waiting_row` with the stamps of `DirectTextStamps.OUTGOING`), each under `AirChatPanel.UNSENT_LOCK`. Read from
-  the database, so a restart keeps the wait. Rule 4: `ChatCaptionHelper.is_late_caption_pair` and `caption_position`,
-  which the bubble, the quote of a reply, the menu and the fold of the adapter read (`caption_row`,
-  `MessagelistAdapter.isCaptionAt`).
+  (HelperFiletransfer.java) has them sent right after the offer and the reply of the file (`sendAfterOffer`, by
+  `send_waiting_row` with the stamps of `DirectTextStamps.OUTGOING`), each under `AirChatPanel.UNSENT_LOCK`: before it
+  goes on, so the resend that follows a return of the person on Tox's thread finds them gone, and on
+  DirectTextParts.SENDER when the offer is made on the main thread. Read from the database, so a restart keeps the wait.
+  Rule 4: `ChatCaptionHelper.is_late_caption_pair` and `caption_position`, which the bubble, the quote of a reply, the
+  menu and the fold of the adapter read (`caption_row`, `MessagelistAdapter.isCaptionAt`).
 - **iOS:** rules 1 to 3 in objcTox. `OCTSubmanagerChatsImpl` `resendUndeliveredMessagesToFriend:` passes by the texts
   that wait for their file (`captionsWaitingForTheirFilesInChat:`: right after a file of ours waiting to be offered, our
   text marked a caption that has not gone, and the parts it was sent in); `OCTSubmanagerFilesImpl`

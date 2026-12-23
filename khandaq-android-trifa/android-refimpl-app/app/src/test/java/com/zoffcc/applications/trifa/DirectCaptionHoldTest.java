@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -98,6 +100,7 @@ public class DirectCaptionHoldTest
 
     @Test
     public void a_caption_waits_while_its_file_waits_and_goes_right_after_its_offer_in_the_second_it_goes()
+            throws Exception
     {
         // The video waits behind another transfer to Yusuf; its caption, a long one, and a text written later wait too.
         final long video = file("clip1.mp4", now - 60_000L);
@@ -113,7 +116,14 @@ public class DirectCaptionHoldTest
 
         offered(video);
         final long before = System.currentTimeMillis() / 1000L;
+        // An offer is often made on the main thread: from there they go on the thread the words of a chat are written
+        // on, never on the main one.
+        final CountDownLatch busy = new CountDownLatch(1);
+        DirectTextParts.SENDER.execute(() -> waitFor(busy));
         DirectCaptionHold.sendAfterOffer(row(video));
+        assertEquals(Collections.singletonList("See you at six"), sentTexts());
+        busy.countDown();
+        drainSender();
 
         assertEquals(Arrays.asList("See you at six", SUNGLASSES, "and the rest of it"), sentTexts());
         final long stamp = ReturnResendTest.Tox.stamps().get(1);
@@ -129,7 +139,35 @@ public class DirectCaptionHoldTest
 
         // Another offer of the video (a restart, Retry) sends nothing again.
         DirectCaptionHold.sendAfterOffer(row(video));
+        drainSender();
         assertEquals(3, sentTexts().size());
+    }
+
+    @Test
+    public void off_the_main_thread_a_caption_goes_before_the_offer_returns_and_the_resend_after_it_finds_it_gone()
+            throws Exception
+    {
+        // Yusuf comes back: Tox's thread offers the video that waited (on_friend_connection_available), then sends the
+        // texts that wait (resend_unsent_text_messages). The thread the words of a chat are written on is busy.
+        final long video = file("clip1.mp4", now - 60_000L);
+        final long caption = waiting(SUNGLASSES, now - 59_600L);
+        offered(video);
+        final Message offer = row(video);
+        final long before = System.currentTimeMillis() / 1000L;
+        final CountDownLatch busy = new CountDownLatch(1);
+        DirectTextParts.SENDER.execute(() -> waitFor(busy));
+        final Thread tox = new Thread(() -> {
+            DirectCaptionHold.sendAfterOffer(offer);
+            TrifaToxService.resend_unsent_text_messages();
+        });
+        tox.start();
+        tox.join(5_000L);
+        busy.countDown();
+        drainSender();
+
+        assertEquals(Collections.singletonList(SUNGLASSES), sentTexts());
+        assertTrue("it went with the second it went in, not its row's", ReturnResendTest.Tox.stamps().get(0) >= before);
+        assertTrue(row(caption).message_id >= 100L);
     }
 
     @Test
@@ -344,6 +382,25 @@ public class DirectCaptionHoldTest
     private void offered(final long id)
     {
         db.updateMessage().idEq(id).ft_outgoing_started(true).ft_outgoing_queued(false).execute();
+    }
+
+    /** Waits until DirectTextParts.SENDER did what it was given before: one thread, in order. */
+    private static void drainSender() throws Exception
+    {
+        DirectTextParts.SENDER.submit(() -> {
+        }).get(5, TimeUnit.SECONDS);
+    }
+
+    private static void waitFor(final CountDownLatch latch)
+    {
+        try
+        {
+            latch.await(5, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException e)
+        {
+            Thread.currentThread().interrupt();
+        }
     }
 
     /** A text that goes as one message: one part, all of it. */

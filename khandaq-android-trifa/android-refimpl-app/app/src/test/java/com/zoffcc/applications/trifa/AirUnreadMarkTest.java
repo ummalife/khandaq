@@ -435,8 +435,8 @@ public class AirUnreadMarkTest
     public void unread_means_what_the_list_counts_and_came_from_others()
     {
         final String mark = read(JAVA + "AirUnreadMark.java");
-        assertTrue(mark.contains("tox_friendpubkeyEq(friendPubkey).\n                    is_newEq(true).directionEq(0).toList()"));
-        assertTrue(mark.contains("group_identifierEq(groupIdentifier.toLowerCase()).is_newEq(true).directionEq(0).toList()"));
+        assertTrue(mark.contains("tox_friendpubkeyEq(friendPubkey).\n                    is_newUnread().directionEq(0).toList()"));
+        assertTrue(mark.contains("group_identifierEq(groupIdentifier.toLowerCase()).is_newUnread().directionEq(0).toList()"));
         // The list's unread count is the same flag (is_newUnread, UnreadIndexTest).
         assertTrue(read(JAVA + "ChatListUiHelper.java").contains("tox_friendpubkeyEq(friendPubkey).is_newUnread().count()"));
         // TalkBack hears the mark once, as the chat opens there; under a lock, once it goes (LockHoldsWordsTest).

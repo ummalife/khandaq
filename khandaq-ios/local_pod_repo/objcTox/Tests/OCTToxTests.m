@@ -773,31 +773,44 @@ void mocked_tox_self_get_public_key(const Tox *tox, uint8_t *public_key);
 
 - (void)testGroupNewGetChatIdLeaveAndDuplicateJoin
 {
-    NSError *error = nil;
+    // KHANDAQ (pod tests, 23.12.2026): toxcore deletes a group it was asked to leave only on its next tox_iterate
+    // (gc_group_exit sets flag_exit, do_gc deletes the group), so the count is read after one -iterateOnce. The tox is
+    // the test's own, with UDP and the local network off: no socket, no node to reach, not a packet sent.
+    OCTToxOptions *options = [OCTToxOptions new];
+    options.udpEnabled = NO;
+    options.localDiscoveryEnabled = NO;
+    options.holePunchingEnabled = NO;
 
-    OCTToxGroupNumber groupNumber = [self.tox groupNewWithPrivacyState:OCTToxGroupPrivacyStatePublic
-                                                             groupName:@"TestGroup"
-                                                              peerName:@"Peer"
-                                                                 error:&error];
+    NSError *error = nil;
+    OCTTox *tox = [[OCTTox alloc] initWithOptions:options savedData:nil error:&error];
+    XCTAssertNotNil(tox);
+    XCTAssertNil(error);
+
+    OCTToxGroupNumber groupNumber = [tox groupNewWithPrivacyState:OCTToxGroupPrivacyStatePublic
+                                                        groupName:@"TestGroup"
+                                                         peerName:@"Peer"
+                                                            error:&error];
     XCTAssertNotEqual(groupNumber, kOCTToxGroupNumberFailure);
     XCTAssertNil(error);
-    XCTAssertEqual([self.tox groupCount], 1u);
+    XCTAssertEqual([tox groupCount], 1u);
 
-    NSString *chatId = [self.tox groupChatIdHexForGroupNumber:groupNumber error:&error];
+    NSString *chatId = [tox groupChatIdHexForGroupNumber:groupNumber error:&error];
     XCTAssertNil(error);
     XCTAssertEqual(chatId.length, kOCTToxGroupChatIdHexLength);
 
-    OCTToxGroupNumber duplicateGroupNumber = [self.tox groupJoinWithChatIdHex:chatId
-                                                                       peerName:@"Peer2"
-                                                                       password:nil
-                                                                          error:&error];
+    OCTToxGroupNumber duplicateGroupNumber = [tox groupJoinWithChatIdHex:chatId
+                                                                  peerName:@"Peer2"
+                                                                  password:nil
+                                                                     error:&error];
     XCTAssertEqual(duplicateGroupNumber, kOCTToxGroupNumberFailure);
     XCTAssertEqual(error.code, OCTToxErrorGroupJoinBadChatId);
 
     error = nil;
-    XCTAssertTrue([self.tox groupLeaveWithGroupNumber:groupNumber partMessage:nil error:&error]);
+    XCTAssertTrue([tox groupLeaveWithGroupNumber:groupNumber partMessage:nil error:&error]);
     XCTAssertNil(error);
-    XCTAssertEqual([self.tox groupCount], 0u);
+
+    [tox iterateOnce];
+    XCTAssertEqual([tox groupCount], 0u);
 }
 
 - (void)testGroupMessageCallback

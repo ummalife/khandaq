@@ -12,6 +12,7 @@
 #import "OCTTox.h"
 #import "OCTMessageAbstract.h"
 #import "OCTMessageText.h"
+#import "OCTSubmanagerFriends.h"
 
 @interface OCTSubmanagerChatsImplTests : OCTRealmTests
 
@@ -36,6 +37,8 @@
 
     self.tox = OCMClassMock([OCTTox class]);
     OCMStub([self.dataSource managerGetTox]).andReturn(self.tox);
+    // KHANDAQ (UX-1, NET-01): a text goes only while our own node is online, and waits on this device otherwise.
+    OCMStub([self.dataSource managerIsToxConnected]).andReturn(YES);
 
     self.submanager = [OCTSubmanagerChatsImpl new];
     self.submanager.dataSource = self.dataSource;
@@ -110,23 +113,51 @@
     id chat = OCMClassMock([OCTChat class]);
     OCMStub([chat friends]).andReturn(friends);
 
-    OCMStub([self.tox sendMessageWithFriendNumber:5
-                                             type:OCTToxMessageTypeAction
-                                          message:@"text"
-                                            msgv3HashHex:nil
-                                            msgv3tssec:0
-                                            error:[OCMArg anyObjectRef]]).andReturn(7);
-    OCMExpect([self.realmManager addMessageWithText:@"text"
-                                               type:OCTToxMessageTypeAction
-                                               chat:chat
-                                             sender:nil
-                                          messageId:7]).andReturn(message);
+    // KHANDAQ (msgV3): the text goes with a new id and the second it was sent, and is stored with both and the id
+    // toxcore gave it. The arguments that are no objects are read by the blocks.
+    __block NSString *sentHash = nil;
+    __block UInt32 sentStamp = 0;
+    [OCMStub([self.tox sendMessageWithFriendNumber:5
+                                              type:OCTToxMessageTypeAction
+                                           message:@"text"
+                                      msgv3HashHex:[OCMArg any]
+                                        msgv3tssec:0
+                                             error:[OCMArg anyObjectRef]]).andDo(^(NSInvocation *invocation) {
+        __unsafe_unretained NSString *hash = nil;
+        [invocation getArgument:&hash atIndex:5];
+        sentHash = hash;
+        [invocation getArgument:&sentStamp atIndex:6];
+    }).andReturn(7) ignoringNonObjectArgs];
+    __block OCTToxMessageId storedId = 0;
+    __block NSString *storedHash = nil;
+    __block UInt32 storedStamp = 0;
+    [OCMExpect([self.realmManager addMessageWithText:@"text"
+                                                type:OCTToxMessageTypeAction
+                                                chat:chat
+                                              sender:nil
+                                           messageId:0
+                                        msgv3HashHex:[OCMArg any]
+                                            sentPush:NO
+                                              tssent:0
+                                              tsrcvd:0
+                                    sentDateInterval:0]).andDo(^(NSInvocation *invocation) {
+        __unsafe_unretained NSString *hash = nil;
+        [invocation getArgument:&storedId atIndex:6];
+        [invocation getArgument:&hash atIndex:7];
+        storedHash = hash;
+        [invocation getArgument:&storedStamp atIndex:9];
+    }).andReturn(message) ignoringNonObjectArgs];
 
     XCTestExpectation *expectation = [self expectationWithDescription:@""];
 
     [self.submanager sendMessageToChat:chat text:@"text" type:OCTToxMessageTypeAction successBlock:^(OCTMessageAbstract *theMessage) {
         OCMVerifyAll((id)self.realmManager);
         XCTAssertEqualObjects(message, theMessage);
+        XCTAssertEqual(storedId, 7);
+        XCTAssertEqual(sentHash.length, (NSUInteger)64);
+        XCTAssertEqualObjects(storedHash, sentHash);
+        XCTAssertGreaterThan(sentStamp, (UInt32)0);
+        XCTAssertEqual(storedStamp, sentStamp);
         [expectation fulfill];
 
     } failureBlock:^(NSError *error) {
@@ -147,12 +178,12 @@
 
     NSError *error2 = OCMClassMock([NSError class]);
 
-    OCMStub([self.tox sendMessageWithFriendNumber:5
-                                             type:OCTToxMessageTypeAction
-                                          message:@"text"
-                                            msgv3HashHex:nil
-                                            msgv3tssec:0
-                                            error:[OCMArg setTo:error2]]).andReturn(0);
+    [OCMStub([self.tox sendMessageWithFriendNumber:5
+                                              type:OCTToxMessageTypeAction
+                                           message:@"text"
+                                      msgv3HashHex:[OCMArg any]
+                                        msgv3tssec:0
+                                             error:[OCMArg setTo:error2]]).andReturn(0) ignoringNonObjectArgs];
 
 
     XCTestExpectation *expectation = [self expectationWithDescription:@""];
@@ -185,23 +216,33 @@
     NSError *error2 = OCMClassMock([NSError class]);
     OCMStub(error2.code).andReturn(OCTToxErrorFriendSendMessageFriendNotConnected);
 
-    OCMStub([self.tox sendMessageWithFriendNumber:5
-                                             type:OCTToxMessageTypeAction
-                                          message:@"text"
-                                            msgv3HashHex:nil
-                                            msgv3tssec:0
-                                            error:[OCMArg setTo:error2]]).andReturn(0);
-    OCMExpect([self.realmManager addMessageWithText:@"text"
-                                               type:OCTToxMessageTypeAction
-                                               chat:chat
-                                             sender:nil
-                                          messageId:-1]).andReturn(message);
+    [OCMStub([self.tox sendMessageWithFriendNumber:5
+                                              type:OCTToxMessageTypeAction
+                                           message:@"text"
+                                      msgv3HashHex:[OCMArg any]
+                                        msgv3tssec:0
+                                             error:[OCMArg setTo:error2]]).andReturn(0) ignoringNonObjectArgs];
+    // KHANDAQ: kept with no id of toxcore's, to go when the friend is back.
+    __block OCTToxMessageId storedId = 0;
+    [OCMExpect([self.realmManager addMessageWithText:@"text"
+                                                type:OCTToxMessageTypeAction
+                                                chat:chat
+                                              sender:nil
+                                           messageId:0
+                                        msgv3HashHex:[OCMArg any]
+                                            sentPush:NO
+                                              tssent:0
+                                              tsrcvd:0
+                                    sentDateInterval:0]).andDo(^(NSInvocation *invocation) {
+        [invocation getArgument:&storedId atIndex:6];
+    }).andReturn(message) ignoringNonObjectArgs];
 
     XCTestExpectation *expectation = [self expectationWithDescription:@""];
 
     [self.submanager sendMessageToChat:chat text:@"text" type:OCTToxMessageTypeAction successBlock:^(OCTMessageAbstract *theMessage) {
         OCMVerifyAll((id)self.realmManager);
         XCTAssertEqualObjects(message, theMessage);
+        XCTAssertEqual(storedId, -1);
         [expectation fulfill];
 
     } failureBlock:^(NSError *error) {
@@ -225,12 +266,12 @@
     NSError *error2 = OCMClassMock([NSError class]);
     OCMStub(error2.code).andReturn(OCTToxErrorFriendSendMessageFriendNotConnected);
 
-    OCMStub([self.tox sendMessageWithFriendNumber:5
-                                             type:OCTToxMessageTypeAction
-                                          message:@"text"
-                                            msgv3HashHex:nil
-                                            msgv3tssec:0
-                                            error:[OCMArg setTo:error2]]).andReturn(0);
+    [OCMStub([self.tox sendMessageWithFriendNumber:5
+                                              type:OCTToxMessageTypeAction
+                                           message:@"text"
+                                      msgv3HashHex:[OCMArg any]
+                                        msgv3tssec:0
+                                             error:[OCMArg setTo:error2]]).andReturn(0) ignoringNonObjectArgs];
 
     XCTestExpectation *expectation = [self expectationWithDescription:@""];
 
@@ -409,6 +450,11 @@
     [self.realmManager.realm beginWriteTransaction];
     [self.realmManager.realm addObject:chat];
     [self.realmManager.realm commitWriteTransaction];
+
+    // KHANDAQ: the friend a text came from is the one the friends' submanager gives for its number.
+    id friends = OCMProtocolMock(@protocol(OCTSubmanagerFriends));
+    OCMStub([friends ensureFriendForFriendNumber:5]).andReturn(friend);
+    OCMStub([self.dataSource managerGetFriends]).andReturn(friends);
 
     [self.submanager tox:nil friendMessage:@"message" type:OCTToxMessageTypeAction friendNumber:5 msgv3HashHex:nil sendTimestamp:0];
 

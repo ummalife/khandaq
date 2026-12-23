@@ -49,12 +49,15 @@
 
 - (void)testFetchRequestByType
 {
-    id predicate = OCMClassMock([NSPredicate class]);
+    // KHANDAQ (pod tests, 23.12.2026): a real predicate and plain objects for the results, which only have to be told
+    // apart. Class mocks of NSPredicate and RLMResults replace the class methods of both in the whole process while
+    // they live, and a forwarded +predicateWithFormat: loses its variadic arguments.
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"uniqueIdentifier == %@", @"identifier"];
 
-    id results1 = OCMClassMock([RLMResults class]);
-    id results2 = OCMClassMock([RLMResults class]);
-    id results3 = OCMClassMock([RLMResults class]);
-    id results4 = OCMClassMock([RLMResults class]);
+    id results1 = [NSObject new];
+    id results2 = [NSObject new];
+    id results3 = [NSObject new];
+    id results4 = [NSObject new];
 
     OCMStub([self.realmManager objectsWithClass:[OCTFriend class]
                                       predicate:predicate]).andReturn(results1);
@@ -77,18 +80,28 @@
 
 - (void)testGenericSettingsData
 {
+    NSData *stored = [@"stored string" dataUsingEncoding:NSUTF8StringEncoding];
     NSData *data = [@"some string" dataUsingEncoding:NSUTF8StringEncoding];
 
-    id settingsStorage = OCMClassMock([OCTSettingsStorageObject class]);
-    OCMStub([settingsStorage genericSettingsData]).andReturn(data);
-    OCMExpect([settingsStorage setGenericSettingsData:data]);
+    // KHANDAQ (pod tests, 23.12.2026): an unmanaged settings object stands for the stored one, and the realm manager's
+    // update runs its block on it, as the real one does inside a write. A class mock of a Realm model would mock the
+    // class methods Realm calls on the model for as long as it lived.
+    OCTSettingsStorageObject *settingsStorage = [OCTSettingsStorageObject new];
+    settingsStorage.genericSettingsData = stored;
 
     OCMStub([self.realmManager settingsStorage]).andReturn(settingsStorage);
+    OCMStub([self.realmManager updateObject:settingsStorage withBlock:[OCMArg checkWithBlock:^BOOL (id obj) {
+        void (^block)(id) = obj;
+        block(settingsStorage);
+        return YES;
+    }]]);
 
-    XCTAssertEqual(self.submanager.genericSettingsData, data);
+    XCTAssertEqualObjects(self.submanager.genericSettingsData, stored);
+
     self.submanager.genericSettingsData = data;
 
-    OCMVerify(settingsStorage);
+    OCMVerify([self.realmManager updateObject:settingsStorage withBlock:[OCMArg any]]);
+    XCTAssertEqualObjects(settingsStorage.genericSettingsData, data);
 }
 
 - (void)testObjectWithUniqueIdentifier

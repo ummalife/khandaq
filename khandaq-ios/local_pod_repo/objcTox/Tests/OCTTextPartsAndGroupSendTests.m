@@ -5,6 +5,7 @@
 #import <XCTest/XCTest.h>
 #import <OCMock/OCMock.h>
 #import <Security/Security.h>
+#import <time.h>
 
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTSubmanagerGroupsImpl.h"
@@ -19,6 +20,7 @@
 #import "OCTMessageFile.h"
 #import "OCTMessageText.h"
 #import "OCTNgcGroupFileTransfer.h"
+#import "OCTLargeFileRules.h"
 #import "OCTFileTools.h"
 #import "OCTToxOptions.h"
 
@@ -172,6 +174,9 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     OCMStub([dataSource managerGetRealmManager]).andReturn(realmManager);
     OCMStub([dataSource managerGetNotificationCenter]).andReturn([NSNotificationCenter new]);
     OCMStub([dataSource managerUseFauxOfflineMessaging]).andReturn(YES);
+    // KHANDAQ (pod tests, 23.12.2026): our own node is online, so each part reaches toxcore (UX-1: while it is not, a
+    // text waits on this device and toxcore is never asked).
+    OCMStub([dataSource managerIsToxConnected]).andReturn(YES);
 
     // Objects no Realm keeps, not class mocks: a class mock of a Realm object class forwards its class
     // methods, and Realm then recurses until the stack overflows once it builds the schema of that class.
@@ -346,6 +351,8 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     id realmManager = OCMClassMock([OCTRealmManager class]);
     OCMStub([dataSource managerGetTox]).andReturn(tox);
     OCMStub([dataSource managerGetRealmManager]).andReturn(realmManager);
+    // KHANDAQ (pod tests, 23.12.2026): our own node is online (UX-1): otherwise no text reaches toxcore.
+    OCMStub([dataSource managerIsToxConnected]).andReturn(YES);
 
     NSMutableArray<NSArray<NSNumber *> *> *sends = [NSMutableArray new];
     [[[[tox stub] ignoringNonObjectArgs] andDo:^(NSInvocation *invocation) {
@@ -455,6 +462,9 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     id realmManager = OCMClassMock([OCTRealmManager class]);
     OCMStub([dataSource managerGetTox]).andReturn(tox);
     OCMStub([dataSource managerGetRealmManager]).andReturn(realmManager);
+    // KHANDAQ (pod tests, 23.12.2026): our own node is online (UX-1): while it is not, every text waits before the
+    // group's status and peers are asked, and these tests would check nothing of them.
+    OCMStub([dataSource managerIsToxConnected]).andReturn(YES);
     OCMStub([tox performSyncBlockOnToxQueue:[OCMArg any]]).andDo(^(NSInvocation *invocation) {
         void (^__unsafe_unretained block)(void) = nil;
         [invocation getArgument:&block atIndex:2];
@@ -1011,6 +1021,9 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
 // The count never went back to zero when a chunk came, so a file paced for a big group (a chunk every few
 // seconds) was dropped half way. Its requests for missing chunks go to the whole group, so one file still
 // sends 24 at most.
+// KHANDAQ (pod tests, 23.12.2026): 24 at most in a window of 10 minutes that each chunk stored starts again (task 14
+// part 2, OCTLargeFileNackWindow), no longer 24 in the life of the file: a file that keeps coming asks at every silent
+// round, one that is silent asks 24 times before it is dropped.
 
 - (void)testAGroupFileThatKeepsComingSlowlyIsNotDropped
 {
@@ -1029,7 +1042,9 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     }
 
     XCTAssertEqual(transfer.assemblies[@"slow"], assembly);
-    XCTAssertEqual(packets.count, 24u);
+    // KHANDAQ (pod tests, 23.12.2026): a request at each of the eighty silent rounds, as each chunk starts the window
+    // again; it ran out after 24 while the window was the life of the file.
+    XCTAssertEqual(packets.count, 80u);
 
     for (NSData *packet in packets) {
         XCTAssertGreaterThan(packet.length, 7u);
@@ -1608,6 +1623,11 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     XCTAssertEqual(packets.count, 1u);
     NSData *request = packets.firstObject;
     XCTAssertEqual(request.length, 44u + 3u * 4u);
+    // KHANDAQ (pod tests, 23.12.2026): no request, or a short one, fails above; reading its bytes would take the test
+    // host down (nil gives NULL bytes).
+    if (request.length < 44u + 3u * 4u) {
+        return;
+    }
     XCTAssertEqual(((const uint8_t *)request.bytes)[7], 0x14);
     XCTAssertEqual([self groupTestU32In:request at:40], 3u);
     XCTAssertEqual([self groupTestU32In:request at:44], 1u);
@@ -2578,6 +2598,9 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     [assembly setValue:@(-1) forKey:@"lastReceivedCount"];
     [assembly setValue:[NSMutableData dataWithLength:32] forKey:@"msgId"];
     [assembly setValue:@5 forKey:@"groupNumber"];
+    // KHANDAQ (pod tests, 23.12.2026): as its BEGIN leaves it (task 14 part 2): a request goes only while this window
+    // lets it, and none without one.
+    [assembly setValue:[OCTLargeFileNackWindow new] forKey:@"nackWindow"];
     return assembly;
 }
 
@@ -2586,6 +2609,10 @@ static const uint64_t kRelayTestsBurst = 64 * 1024 / 4;
     NSMutableArray<NSNumber *> *received = [assembly valueForKey:@"received"];
     received[chunk] = @YES;
     [assembly setValue:@([[assembly valueForKey:@"receivedCount"] intValue] + 1) forKey:@"receivedCount"];
+    // KHANDAQ (pod tests, 23.12.2026): as a chunk stored (-applyIncomingChunkWithGroupNumber:...): the window of the
+    // file's requests starts again, at the clock a transfer reads by default.
+    OCTLargeFileNackWindow *window = [assembly valueForKey:@"nackWindow"];
+    [window progressAtMs:clock_gettime_nsec_np(CLOCK_UPTIME_RAW) / NSEC_PER_MSEC];
 }
 
 @end

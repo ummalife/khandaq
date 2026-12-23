@@ -12,7 +12,12 @@
 #import "OCTFriendRequest.h"
 
 static const OCTToxFriendNumber kFriendNumber = 5;
-static NSString *const kPublicKey = @"kPublicKey";
+// KHANDAQ (pod tests, 23.12.2026): a key and a whole ID as tox gives them (hex, upper case), since a request to anything
+// else is refused before tox is asked: the ID is the key, a nospam (DEADBEEF) and the checksum of both (6042). Until its
+// name comes, a contact's nickname is the label of its key: its last 6 digits.
+static NSString *const kPublicKey = @"0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+static NSString *const kAddress = @"0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF" @"DEADBEEF" @"6042";
+static NSString *const kPublicKeyLabel = @"ABCDEF";
 static NSString *const kName = @"kName";
 static NSString *const kStatusMessage = @"kStatusMessage";
 static const OCTToxUserStatus kStatus = OCTToxUserStatusAway;
@@ -50,9 +55,14 @@ static NSString *const kMessage = @"kMessage";
 
 - (void)tearDown
 {
+    // KHANDAQ (pod tests, 23.12.2026): the submanager goes first, then the tox mock stops. A test that runs the blocks
+    // given to the tox queue leaves the mock holding them (it keeps the arguments of the calls it saw), and they hold
+    // the mock and the submanager: unstopped, the mock would outlive the test with OCTTox's class methods still mocked.
+    self.submanager = nil;
+    [self.tox stopMocking];
+
     self.dataSource = nil;
     self.tox = nil;
-    self.submanager = nil;
 
     [super tearDown];
 }
@@ -106,8 +116,9 @@ static NSString *const kMessage = @"kMessage";
     RLMResults *objects = [OCTFriend allObjectsInRealm:self.realmManager.realm];
     XCTAssertEqual(objects.count, 2);
 
-    OCTFriend *first = objects[0];
-    OCTFriend *second = objects[1];
+    // KHANDAQ (pod tests, 23.12.2026): each found by its number; the order Realm lists them in is no part of the rule.
+    OCTFriend *first = [[objects objectsWhere:@"friendNumber == %@", @(99)] firstObject];
+    OCTFriend *second = [[objects objectsWhere:@"friendNumber == %@", @(kFriendNumber)] firstObject];
 
     XCTAssertEqualObjects(friend, first);
     [self verifyFriend:second];
@@ -119,9 +130,9 @@ static NSString *const kMessage = @"kMessage";
 {
     [self stubFriendMethodsInTox];
 
-    OCMExpect([self.tox addFriendWithAddress:kPublicKey message:@"message" error:nil]).andReturn(kFriendNumber);
+    OCMExpect([self.tox addFriendWithAddress:kAddress message:@"message" error:nil]).andReturn(kFriendNumber);
 
-    BOOL result = [self.submanager sendFriendRequestToAddress:kPublicKey message:@"message" error:nil];
+    BOOL result = [self.submanager sendFriendRequestToAddress:kAddress message:@"message" error:nil];
 
     XCTAssertTrue(result);
     OCMVerify([self.dataSource managerSaveTox]);
@@ -133,20 +144,25 @@ static NSString *const kMessage = @"kMessage";
     OCTFriend *friend = [objects firstObject];
 
     [self verifyFriend:friend];
+    // KHANDAQ (pod tests, 23.12.2026): a contact added by its whole ID keeps it.
+    XCTAssertEqualObjects(friend.address, kAddress);
 }
 
 - (void)testSendFriendRequestFailure
 {
     NSError *error;
-    NSError *error2 = [NSError new];
+    // KHANDAQ (pod tests, 23.12.2026): an error tox can give, with its domain: describing an NSError without one, as a
+    // failed comparison below does, is not safe. Not one of the two codes on which the request is sent again.
+    NSError *error2 = [NSError errorWithDomain:kOCTToxErrorDomain code:OCTToxErrorFriendAddOwnKey userInfo:nil];
 
     [[self.dataSource reject] managerSaveTox];
-    OCMExpect([self.tox addFriendWithAddress:kPublicKey message:@"message" error:[OCMArg setTo:error2]]).andReturn(kOCTToxFriendNumberFailure);
+    OCMExpect([self.tox addFriendWithAddress:kAddress message:@"message" error:[OCMArg setTo:error2]]).andReturn(kOCTToxFriendNumberFailure);
 
-    BOOL result = [self.submanager sendFriendRequestToAddress:kPublicKey message:@"message" error:&error];
+    BOOL result = [self.submanager sendFriendRequestToAddress:kAddress message:@"message" error:&error];
 
     XCTAssertFalse(result);
     XCTAssertEqualObjects(error, error2);
+    OCMVerifyAll(self.tox);
 }
 
 - (void)testApproveFriendRequestSuccess
@@ -327,7 +343,9 @@ static NSString *const kMessage = @"kMessage";
 {
     OCTFriend *friend = [self createFriendWithFriendNumber:kFriendNumber];
     friend.publicKey = kPublicKey;
-    friend.nickname = kPublicKey;
+    // KHANDAQ (pod tests, 23.12.2026): the nickname given before a name comes (the key's label, not the whole key)
+    // follows the name: an empty name leaves it, a name replaces it.
+    friend.nickname = kPublicKeyLabel;
 
     NSString *publicKey = friend.publicKey;
     OCMStub([self.tox publicKeyFromFriendNumber:kFriendNumber error:[OCMArg anyObjectRef]]).andReturn(publicKey);
@@ -338,7 +356,7 @@ static NSString *const kMessage = @"kMessage";
 
     [self.submanager tox:self.tox friendNameUpdate:@"" friendNumber:kFriendNumber];
     XCTAssertEqualObjects(friend.name, @"");
-    XCTAssertEqualObjects(friend.nickname, kPublicKey);
+    XCTAssertEqualObjects(friend.nickname, kPublicKeyLabel);
 
     [self.submanager tox:self.tox friendNameUpdate:kName friendNumber:kFriendNumber];
     XCTAssertEqualObjects(friend.name, kName);
@@ -455,6 +473,9 @@ static NSString *const kMessage = @"kMessage";
 
 - (void)stubFriendMethodsInTox
 {
+    // KHANDAQ (pod tests, 23.12.2026): a new friend's data is read from tox inside -performSyncBlockOnToxQueue:, whose
+    // block the class mock does not run unless told to.
+    OCMStub([self.tox performSyncBlockOnToxQueue:[OCMArg invokeBlock]]);
     OCMStub([self.tox publicKeyFromFriendNumber:kFriendNumber error:[OCMArg anyObjectRef]]).andReturn(kPublicKey);
     OCMStub([self.tox friendNameWithFriendNumber:kFriendNumber error:[OCMArg anyObjectRef]]).andReturn(kName);
     OCMStub([self.tox friendStatusMessageWithFriendNumber:kFriendNumber error:[OCMArg anyObjectRef]]).andReturn(kStatusMessage);

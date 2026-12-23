@@ -383,9 +383,11 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     OCTSubmanagerGroupsImpl *after = [self startedSubmanagerWithDataSource:mocks.firstObject];
     [self deliverPackets:packets toSubmanager:after];
 
+    // KHANDAQ (inbox #106, task 14): the BEGIN of a file whose message is here whole opens no assembly, so the file is
+    // not put together again (-[OCTSubmanagerGroupsImpl takesIncomingGroupFileWithGroupNumber:...]).
     OCTNgcGroupFileTransfer *transfer = [after valueForKey:@"fileTransfer"];
     @synchronized (transfer.assemblies) {
-        XCTAssertEqual(transfer.completedAssemblyKeys.count, 1u, @"the file was not put together again");
+        XCTAssertEqual(transfer.completedAssemblyKeys.count, 0u, @"a file here whole was put together again");
     }
     XCTAssertEqualObjects([self filesInDirectory:folder], @[@"clip.mp4"], @"a second copy of the file stayed");
     XCTAssertEqual([self rowsOfChat:chat].count, 1u, @"a second message of the file appeared");
@@ -399,9 +401,10 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     XCTAssertEqual(mocks.count, 3u);
 }
 
-// KHANDAQ (0.2.57): when the file of the message went (to make room), the copy that comes again is the only one on
-// disk, and it stays.
-- (void)testAGroupFileThatComesAgainKeepsItsCopyWhenTheFileOfItsMessageWent
+// KHANDAQ (0.2.57; inbox #106, task 14): the file of the message went (to make room), and the message stays here whole:
+// the BEGIN of a file whose message is here whole opens no assembly, so the copy that comes again is not taken, and
+// the message stays as it was. Whether such a message should take the copy is open (docs/PARITY.md, Not tested).
+- (void)testAGroupFileThatComesAgainIsNotTakenWhileItsMessageStaysHereWhole
 {
     OCTChat *chat = [self groupChat];
     NSArray *mocks = [self groupFileMocksWithDownloads:[self.root stringByAppendingPathComponent:@"Downloads"]];
@@ -411,17 +414,24 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
 
     OCTSubmanagerGroupsImpl *before = [self startedSubmanagerWithDataSource:mocks.firstObject];
     [self deliverPackets:packets toSubmanager:before];
-    NSString *keptPath = [self fileRowWithMsgId:msgId inChat:chat].messageFile.filePath;
+    OCTMessageAbstract *row = [self fileRowWithMsgId:msgId inChat:chat];
+    XCTAssertEqual(row.messageFile.fileType, OCTMessageFileTypeReady, @"the file did not come");
+    NSString *keptPath = row.messageFile.filePath;
     NSString *folder = [keptPath stringByDeletingLastPathComponent];
     XCTAssertTrue([[NSFileManager defaultManager] removeItemAtPath:keptPath error:nil]);
 
     OCTSubmanagerGroupsImpl *after = [self startedSubmanagerWithDataSource:mocks.firstObject];
     [self deliverPackets:packets toSubmanager:after];
 
+    OCTNgcGroupFileTransfer *transfer = [after valueForKey:@"fileTransfer"];
+    @synchronized (transfer.assemblies) {
+        XCTAssertEqual(transfer.completedAssemblyKeys.count, 0u, @"the file of a message here whole was put together again");
+    }
     NSArray<NSString *> *files = [self filesInDirectory:folder];
-    XCTAssertEqual(files.count, 1u, @"%@", files);
-    XCTAssertEqualObjects([NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:files.firstObject]], payload,
-                          @"the bytes that came again were removed");
+    XCTAssertEqual(files.count, 0u, @"%@", files);
+    XCTAssertEqual([self rowsOfChat:chat].count, 1u, @"a second message of the file appeared");
+    XCTAssertEqual(row.messageFile.fileType, OCTMessageFileTypeReady);
+    XCTAssertEqualObjects(row.messageFile.filePath, keptPath);
 
     XCTAssertNotNil(before);
     XCTAssertNotNil(after);
@@ -675,6 +685,12 @@ static NSString *const kGroupRealmTestsSelfKeyHex = @"1A2B3C4D5E6F708192A3B4C5D6
     [submanager setupHistSyncIfNeeded];
     OCTNgcGroupHistSync *histSync = [submanager valueForKey:@"histSync"];
     XCTAssertNotNil(histSync);
+    // KHANDAQ (12.12.2026, docs/DESIGN-history-new-members.md rule 38): the history is taken only in a public group
+    // whose shared state this device has, which toxcore shows by the group's name.
+    id tox = mocks[1];
+    OCMStub([tox groupNameForGroupNumber:kGroupRealmTestsGroupNumber error:[OCMArg anyObjectRef]]).andReturn(@"QA61");
+    OCMStub([tox groupPrivacyStateForGroupNumber:kGroupRealmTestsGroupNumber error:[OCMArg anyObjectRef]])
+        .andReturn(OCTToxGroupPrivacyStatePublic);
 
     OCTChat *chat = [self groupChat];
     NSString *text = @"QA61 group Android: Windows by invitation";

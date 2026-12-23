@@ -421,6 +421,12 @@ final class GroupMentionHelper
         {
             return false;
         }
+        // KHANDAQ (task 48): a text with no "@" and no block of mentions names nobody (parse, mentionsSelfByText). It
+        // read every member of the group all the same, for each message that came, on toxcore's thread.
+        if ((rawText.indexOf('@') < 0) && !rawText.contains(MENTION_BLOCK_PREFIX))
+        {
+            return false;
+        }
 
         try
         {

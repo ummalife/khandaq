@@ -61,6 +61,11 @@ final class GroupMentionInputController
      * header's read, while the group's member list is hidden from us; empty otherwise.
      */
     private Set<String> managers = Collections.emptySet();
+    /**
+     * KHANDAQ (task 48): the members of the "@" being typed, read when it was typed and kept while its query is. Each
+     * letter after it read them all again, on the main thread: toxcore's list and a query of the database for each.
+     */
+    private AtMembers atMembers;
 
     void bind(final Activity activity,
               final EmojiEditText inputField,
@@ -149,6 +154,14 @@ final class GroupMentionInputController
 
     void dismiss()
     {
+        hide();
+        // KHANDAQ (task 48): and its "@" is over: the next one reads the members again.
+        atMembers = null;
+    }
+
+    /** KHANDAQ (task 48): the list hidden while its "@" goes on: no member matches the query yet. */
+    private void hide()
+    {
         if (popupWindow != null && popupWindow.isShowing())
         {
             popupWindow.dismiss();
@@ -212,9 +225,9 @@ final class GroupMentionInputController
 
         // The handles are made from every member of the group, so a twin's handle does not depend on who the
         // query leaves in the list; the list, the row and the inserted text all take theirs from this map.
-        final List<HelperGroup.GroupMemberDisplay> all =
-                dedupe_group_members_for_display(collect_group_members_for_display(groupId));
-        final Map<String, String> handles = GroupMentionHelper.mentionHandles(all);
+        final AtMembers read = membersOf(groupId, atIndex);
+        final List<HelperGroup.GroupMemberDisplay> all = read.all;
+        final Map<String, String> handles = read.handles;
         // KHANDAQ (PRS-01): online first by the same word as the dot on their tiles.
         final Set<String> now = online;
         List<HelperGroup.GroupMemberDisplay> filtered = matchingMembers(all, handles, query,
@@ -227,12 +240,41 @@ final class GroupMentionInputController
         }
         if (filtered.isEmpty())
         {
-            dismiss();
+            // KHANDAQ (task 48): its "@" goes on; a letter taken back may match again.
+            hide();
             return;
         }
 
         adapter.setMembers(filtered, handles, now);
         showPopup();
+    }
+
+    /** KHANDAQ (task 48): the members of the "@" at {@code at} in the group's field, read once for it. */
+    private AtMembers membersOf(final String groupId, final int at)
+    {
+        if (atMembers == null || atMembers.at != at || !atMembers.groupId.equals(groupId))
+        {
+            atMembers = new AtMembers(groupId, at,
+                                      dedupe_group_members_for_display(collect_group_members_for_display(groupId)));
+        }
+        return atMembers;
+    }
+
+    /** KHANDAQ (task 48): the members of one "@", and their handles, as they were when it was typed. */
+    static final class AtMembers
+    {
+        final String groupId;
+        final int at;
+        final List<HelperGroup.GroupMemberDisplay> all;
+        final Map<String, String> handles;
+
+        AtMembers(final String groupId, final int at, final List<HelperGroup.GroupMemberDisplay> all)
+        {
+            this.groupId = groupId;
+            this.at = at;
+            this.all = all;
+            this.handles = GroupMentionHelper.mentionHandles(all);
+        }
     }
 
     /**

@@ -104,9 +104,46 @@ class PinAuthorizationCoordinator: NSObject {
         return nil
     }
 
-    /// KHANDAQ (DESIGN-spaces.md 7.1): the moment of the lock a session left up as it went at a restart of the network
-    /// (goWithSession), owed to the next session, which starts without asking; nil when none is owed. A test clears it.
+    /// KHANDAQ (DESIGN-spaces.md 7.1, 13.1): the moment of a lock owed to the next session, which starts without
+    /// asking: the lock a session left up as it went at a restart of the network (goWithSession), or the app leaving
+    /// the screen while no session's lock watched it (appLeftBetweenSessions); the first moment stays. Nil when none is
+    /// owed. A test clears it.
     static var owedLock: PinLockMoment?
+
+    /// KHANDAQ (DESIGN-spaces.md 13.1): the lock of the session that runs, which sees the app leave the screen itself;
+    /// nil between sessions, from the moment a lock leaves (leave) to the start of the next one. A test lets go of it.
+    static weak var watching: PinAuthorizationCoordinator?
+
+    /// KHANDAQ (DESIGN-spaces.md 13.1): the app leaving the screen, for the moments no session's lock watches it.
+    private static let leavingWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: NSNotification.Name.UIApplicationWillResignActive, object: nil, queue: nil) { _ in
+        PinAuthorizationCoordinator.appLeftBetweenSessions(at: PinLockMoment.now())
+    }
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 13.1): the app left the screen. Between two sessions no lock sees it: a restart of the
+     network, the second space opening, a profile opening after its PIN or its password start the next session without
+     asking, once the app is back or its profile opened. The moment is owed to that session, which asks for the PIN as
+     its interval says, as a lock that saw it would (startWithOptions). Before, it started open however long the app was
+     away.
+     */
+    private static func appLeftBetweenSessions(at moment: PinLockMoment) {
+        guard watching == nil else {
+            return
+        }
+        owedLock = owedLock ?? moment
+    }
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 13.1): the PIN or the password answered before a session starts (the start at level 2,
+     the sign-in): the app leaving the screen while it asked is answered by it, and the session it opens starts open.
+     Leaving after it, while the profile opens, is owed to that session. The watch is on from here at a start with no
+     lock before it.
+     */
+    static func answeredBeforeSession() {
+        _ = leavingWatch
+        owedLock = nil
+    }
 
     fileprivate enum State {
         case unlocked
@@ -195,6 +232,8 @@ class PinAuthorizationCoordinator: NSObject {
         window.windowLevel = CGFloat(2000 + 1000)
         PinAuthorizationCoordinator.lockWindows.add(window)
         PinAuthorizationCoordinator.followSystem(window)
+        // KHANDAQ (DESIGN-spaces.md 13.1): from the first lock on, the app leaving the screen between sessions is owed.
+        _ = PinAuthorizationCoordinator.leavingWatch
 
         if lockOnStartup {
             lockIfNeeded(.longAgo)
@@ -350,7 +389,9 @@ class PinAuthorizationCoordinator: NSObject {
 
 extension PinAuthorizationCoordinator: CoordinatorProtocol {
     func startWithOptions(_ options: CoordinatorOptions?) {
-        // KHANDAQ (DESIGN-spaces.md 7.1): the lock the session before this one left up as it went comes up again, once.
+        // KHANDAQ (DESIGN-spaces.md 7.1, 13.1): this lock sees the app leave the screen from now on. What is owed comes
+        // up again, once: the lock the session before this one left up as it went, the app leaving between the two.
+        PinAuthorizationCoordinator.watching = self
         if let owed = PinAuthorizationCoordinator.owedLock {
             PinAuthorizationCoordinator.owedLock = nil
             lockIfNeeded(owed)
@@ -931,9 +972,15 @@ extension PinAuthorizationCoordinator {
     /**
      KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the space this lock belongs to is torn down for a switch, the app's
      window holding the placeholder: the lock's own window goes with it. A window that is shown stays on screen until it
-     is hidden, so the cover of the switch stayed over every space opened after it.
+     is hidden, so the cover of the switch stayed over every space opened after it. A lock that left watches nothing
+     more, even while something still holds it: the app leaving the screen from here on is the next session's
+     (appLeftBetweenSessions), and no Lock or return of the app puts its window up again.
      */
     func leave() {
+        NotificationCenter.default.removeObserver(self)
+        if PinAuthorizationCoordinator.watching === self {
+            PinAuthorizationCoordinator.watching = nil
+        }
         stopWaitTimer()
         clockTimer?.invalidate()
         clockTimer = nil

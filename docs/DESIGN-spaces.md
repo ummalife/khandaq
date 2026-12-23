@@ -843,6 +843,15 @@ whichever is first: early, never late. A manual Lock in every space: Android in 
 A4), iOS in the chat list
 header, desktop in the menu, the tray and a shortcut.
 
+The app leaving the screen between two sessions counts as any leaving (iOS since 23.12.2026). A restart of the
+network, the second space opening, and a profile opening after its PIN at a start at level 2 or after its password
+start the next session without asking, once the app is back or the profile opened; no session's lock sees the app
+leave meanwhile. The moment is owed to the next session, which asks for the PIN as the interval says, as a lock that
+saw it would, and a lock that asked at a restart still asks there; the PIN or the password answered before the session
+answers a leaving before it. A lock that left with its session watches nothing more (`LockQuietTests`). Before, that
+session started open however long the app was away. Android keeps the moment the app left for its whole process, and
+its network settings apply at the next start, which asks for the PIN: it has no such gap.
+
 The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
 system has them (9.1). The profile password stays what it is: it encrypts the profile's file and is asked at sign-in,
 unless Log in automatically keeps it in the system's key store. The PIN is the lock over an open profile; with both on,

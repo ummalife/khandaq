@@ -12,11 +12,13 @@ import XCTest
  a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows;
  the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
  modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
- next session.
+ next session. The app leaving the screen between two sessions, which no session's lock sees, is owed to the next
+ session, which asks for the PIN as its interval says; a PIN answered before the session answers a leaving before it.
 
  Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
  started as the app does at a restart of the network; what a toast tells a screen reader is heard through
- AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app.
+ AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app. The app leaves the screen as
+ iOS tells it (UIApplicationWillResignActive); the clock of a session started after it is the test's.
  */
 final class LockQuietTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -62,9 +64,39 @@ final class LockQuietTests: XCTestCase {
         let root: URL
         let objects: OCTSubmanagerObjectsMock
         let session: () -> LockSession
+        /// The main space's slot, made with mainPin or the password.
+        let main: LockVault.Slot
+    }
+
+    /// What a session asks of AppCoordinator: here, the switches of spaces its lock asked for.
+    private final class Spaces: RunningCoordinatorDelegate {
+        var opened: (slot: LockVault.Slot, secret: Data)?
+        var closed = 0
+
+        func runningCoordinatorDidLogout(_ coordinator: RunningCoordinator, importToxProfileFromURL: URL?) {
+        }
+
+        func runningCoordinatorDeleteProfile(_ coordinator: RunningCoordinator) {
+        }
+
+        func runningCoordinatorRecreateCoordinatorsStack(_ coordinator: RunningCoordinator,
+                                                         options: CoordinatorOptions) {
+        }
+
+        func runningCoordinatorEraseEverything(_ coordinator: RunningCoordinator) {
+        }
+
+        func runningCoordinator(_ coordinator: RunningCoordinator, openSecond slot: LockVault.Slot, secret: Data) {
+            opened = (slot, secret)
+        }
+
+        func runningCoordinatorCloseSecond(_ coordinator: RunningCoordinator, deleted: Bool) {
+            closed += 1
+        }
     }
 
     private let mainPin = "246813"
+    private let secondPin = "135792"
     private let password = "lock password 7"
     private var folder: URL!
     /// What toasts told a screen reader, in order.
@@ -103,6 +135,9 @@ final class LockQuietTests: XCTestCase {
                                   "the app has no scene")
         previousKey = scene.windows.first { $0.isKeyWindow }
         XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
+        // The app leaving the screen in another test, with no session of this one, owes this one nothing.
+        PinAuthorizationCoordinator.owedLock = nil
+        PinAuthorizationCoordinator.watching = nil
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
         XCTAssertFalse(app.accessibilityElementsHidden, "the app is hidden from a screen reader with no lock up")
         dismissToasts()
@@ -132,6 +167,7 @@ final class LockQuietTests: XCTestCase {
             AirFileLimits.freeBytes = freeBytes
         }
         PinAuthorizationCoordinator.owedLock = nil
+        PinAuthorizationCoordinator.watching = nil
         held = []
         try? FileManager.default.removeItem(at: folder)
         super.tearDown()
@@ -309,6 +345,171 @@ final class LockQuietTests: XCTestCase {
         XCTAssertFalse(app.accessibilityElementsHidden, "the app is hidden from a screen reader with no lock up")
     }
 
+    // MARK: - Between two sessions
+
+    /**
+     The app leaves the screen after a restart of the network took the session down and before the next one started:
+     the recreate waits for the app to come back (AppCoordinator.performToxRecreateIfReady), or the profile opens
+     meanwhile (ToxFactory). No session's lock sees it, and the lock that went with its session neither comes back nor
+     keeps the leaving from the next session, though something still holds it. Back past the lock's interval, the next
+     session, started without asking, asks for the PIN; back within it, the next session starts open.
+     */
+    func testTheAppLeavingAtARestartOfTheNetworkIsOwedToTheNextSession() throws {
+        let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
+        let vault = try makeVault("left at a restart", format: LockVault.formatSix)
+        setInterval(.Minute1, on: vault)
+        var running: RunningCoordinator? = try startSession(on: vault)
+        let gone = try XCTUnwrap(running?.pinAuthorizationCoordinator)
+        teardownForRestart(&running)
+
+        let left = leaveTheScreen()
+        XCTAssertTrue(gone.window.isHidden, "the lock that went with its session came back as the app left")
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown)
+        let before = appeared
+        var next: RunningCoordinator? = try startSession(on: vault, clock: clock(61, after: left))
+        let nextWindow = try XCTUnwrap(next?.pinAuthorizationCoordinator.window)
+        _ = try XCTUnwrap(nextWindow.rootViewController as? EnterPinController,
+                          "the next session started open after the app was away past the lock's interval")
+        XCTAssertTrue(app.accessibilityElementsHidden, "a screen reader reaches the app under the next session's lock")
+        waitUntil("the next session's lock appeared") { self.appeared > before }
+        try type(mainPin)
+        waitUntil("the next session's lock opened") { nextWindow.isHidden }
+
+        teardownForRestart(&next)
+        let back = leaveTheScreen()
+        let after = try startSession(on: vault, clock: clock(30, after: back))
+        XCTAssertTrue(after.pinAuthorizationCoordinator.window.isHidden,
+                      "the next session asked for the PIN though the app was away within the lock's interval")
+        XCTAssertFalse(app.accessibilityElementsHidden, "the app is hidden from a screen reader with no lock up")
+        withExtendedLifetime(gone) {}
+    }
+
+    /**
+     A profile at level 2 starts at its PIN with no session (LevelTwoStartCoordinator), as when the second space closed:
+     its session and lock went first (AppCoordinator.closeSecondSpace). AppCoordinator opens the profile without asking
+     once the PIN opened its secret (ToxFactory). The app leaving the screen while the PIN asked is answered by the PIN,
+     and the session starts open; leaving after the PIN, while the profile opens, is owed to the session, which asks for
+     the PIN past the lock's interval.
+     */
+    func testTheAppLeavingWhileAProfileOpensAfterItsPinIsOwedToItsSession() throws {
+        let vault = try makeVault("left while opening", format: LockVault.formatSix)
+        setInterval(.Minute1, on: vault)
+        XCTAssertTrue(vault.session().writeProfileSecret(vault.main, secret: Data("pw-of-the-profile".utf8)))
+        defer {
+            LockLevelTwo.drop()
+        }
+        var closed: RunningCoordinator? = try startSession(on: vault)
+        closed?.leaveLock()
+        teardownForRestart(&closed)
+
+        let asked = try startAtLevelTwo(vault) { () -> PinLockMoment in
+            let left = self.leaveTheScreen()
+            XCTAssertNotNil(PinAuthorizationCoordinator.owedLock, "the app leaving with no session's lock was not kept")
+            return left
+        }
+        var opened: RunningCoordinator? = try startSession(on: vault, clock: clock(600, after: asked))
+        XCTAssertTrue(try XCTUnwrap(opened?.pinAuthorizationCoordinator.window).isHidden,
+                      "the PIN answered at the start was asked again")
+        opened?.leaveLock()
+        teardownForRestart(&opened)
+        LockLevelTwo.drop()
+
+        try startAtLevelTwo(vault) {}
+        let left = leaveTheScreen()
+        let before = appeared
+        let session = try startSession(on: vault, clock: clock(61, after: left))
+        let window = session.pinAuthorizationCoordinator.window
+        _ = try XCTUnwrap(window.rootViewController as? EnterPinController,
+                          "the session started open after the app was away past the lock's interval as it opened")
+        waitUntil("the session's lock appeared") { self.appeared > before }
+        try type(mainPin)
+        waitUntil("the session's lock opened") { window.isHidden }
+    }
+
+    /**
+     The second space's PIN at the lock opens the second space (AppCoordinator.openSecondSpace): the main space's lock
+     goes, then its session, and the second space's session starts without asking once its profile opened. The app
+     leaving the screen meanwhile is owed to the second space's session, and the main space's lock that went does not
+     come back, though something still holds it. Back past the interval, the second space's lock closes it, as it does
+     in the second space, and nothing of it shows.
+     */
+    func testTheAppLeavingAsTheSecondSpaceOpensIsOwedToItsSession() throws {
+        let spacesBefore = LockSession.spacesOn
+        let targetBefore = UserDefaults.standard.object(forKey: SpaceBiometrics.targetKey)
+        LockSession.spacesOn = true
+        defer {
+            OpenSpace.current?.close()
+            LockSession.spacesOn = spacesBefore
+            if let target = targetBefore {
+                UserDefaults.standard.set(target, forKey: SpaceBiometrics.targetKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: SpaceBiometrics.targetKey)
+            }
+        }
+        let vault = try makeVault("left at a switch", format: LockVault.formatSix)
+        setInterval(.Minute1, on: vault)
+        _ = try XCTUnwrap(SpaceCreation.make(secondPin, session: vault.session(), folders: spaceFolders(of: vault)),
+                          "no second space")
+        let spaces = Spaces()
+        var running: RunningCoordinator? = try startSession(on: vault, spaces: spaces)
+        let mainLock = try XCTUnwrap(running?.pinAuthorizationCoordinator)
+        try show(mainLock)
+        try type(secondPin)
+        waitUntil("the switch asked for") { spaces.opened != nil }
+
+        // As AppCoordinator.openSecondSpace: the main space's lock goes, then its session; the second space opens.
+        running?.leaveLock()
+        teardownForRestart(&running)
+        let slot = try XCTUnwrap(spaces.opened?.slot)
+        _ = try XCTUnwrap(OpenSpace.open(id: slot.spaceId, sk: slot.sk, folders: spaceFolders(of: vault)),
+                          "the second space did not open")
+        let left = leaveTheScreen()
+        XCTAssertTrue(mainLock.window.isHidden, "the main space's lock that went came back as the app left")
+        let second = try startSession(on: vault, clock: clock(61, after: left), spaces: spaces)
+        XCTAssertEqual(spaces.closed, 1, "the second space stayed open after the app was away past its interval")
+        XCTAssertFalse(second.pinAuthorizationCoordinator.window.isHidden, "the second space showed, its lock gone")
+        XCTAssertFalse(second.pinAuthorizationCoordinator.window.rootViewController is EnterPinController,
+                       "a lock screen over the second space")
+    }
+
+    /// The app leaving the screen while a session runs is its lock's own (lockIfNeeded): back within the interval the
+    /// session opens, and a restart of the network after it owes the next session nothing.
+    func testTheAppLeavingWhileASessionRunsIsItsLocksOwn() throws {
+        let vault = try makeVault("left in a session", format: LockVault.formatSix)
+        setInterval(.Minute1, on: vault)
+        var running: RunningCoordinator? = try startSession(on: vault)
+        let lock = try XCTUnwrap(running?.pinAuthorizationCoordinator)
+        let left = leaveTheScreen()
+        XCTAssertFalse(lock.window.isHidden, "the app switcher saw the app")
+        lock.appDidBecomeActiveNotification()
+        XCTAssertTrue(lock.window.isHidden, "the PIN was asked within the interval")
+
+        teardownForRestart(&running)
+        let next = try startSession(on: vault, clock: clock(600, after: left))
+        XCTAssertTrue(next.pinAuthorizationCoordinator.window.isHidden,
+                      "the app leaving while a session ran was owed to the next session")
+    }
+
+    /// A restart of the network while the lock asks for the PIN, and the app leaves again before the next session: the
+    /// lock owed keeps its moment, and the next session asks though the app was back within the interval.
+    func testALockAskingAtARestartStillAsksThoughTheAppLeavesAgain() throws {
+        let vault = try makeVault("asking at a restart", format: LockVault.formatSix)
+        setInterval(.Minute1, on: vault)
+        var running: RunningCoordinator? = try startSession(on: vault)
+        try show(XCTUnwrap(running?.pinAuthorizationCoordinator))
+        teardownForRestart(&running)
+
+        let left = leaveTheScreen()
+        let before = appeared
+        let next = try startSession(on: vault, clock: clock(30, after: left))
+        let window = next.pinAuthorizationCoordinator.window
+        _ = try XCTUnwrap(window.rootViewController as? EnterPinController,
+                          "the lock that asked at the restart did not ask in the next session")
+        waitUntil("the next session's lock appeared") { self.appeared > before }
+        try type(mainPin)
+        waitUntil("the next session's lock opened") { window.isHidden }
+    }
+
     // MARK: - A field of the lock and the key window
 
     /**
@@ -410,23 +611,34 @@ final class LockQuietTests: XCTestCase {
     private func prepare(_ lock: PinAuthorizationCoordinator, on vault: Vault) {
         lock.makeSession = { _ in vault.session() }
         lock.biometricsUsable = { false }
-        lock.spaceFolders = SpaceFolders(support: vault.root.appendingPathComponent("support", isDirectory: true),
-                                         temporary: vault.root.appendingPathComponent("tmp", isDirectory: true))
+        lock.spaceFolders = spaceFolders(of: vault)
         windows.append(lock.window)
+    }
+
+    /// The folders of the second space beside `vault`.
+    private func spaceFolders(of vault: Vault) -> SpaceFolders {
+        return SpaceFolders(support: vault.root.appendingPathComponent("support", isDirectory: true),
+                            temporary: vault.root.appendingPathComponent("tmp", isDirectory: true))
     }
 
     /**
      A session of a profile of the test's own, as AppCoordinator starts one after a restart of the network
-     (createRunningCoordinatorWithManager, without asking), its lock on `vault`. RunningCoordinator.startWithOptions
-     makes the session's screens, which the test leaves out, then starts its lock, as here. The marks of the chat list
-     let go of its database at the end of the test.
+     (createRunningCoordinatorWithManager, without asking), its lock on `vault`, with the clocks of `clock` when given
+     and `spaces` hearing the switches of spaces. RunningCoordinator.startWithOptions makes the session's screens, which
+     the test leaves out, then starts its lock, as here. The marks of the chat list let go of its database at the end
+     of the test.
      */
-    private func startSession(on vault: Vault) throws -> RunningCoordinator {
+    private func startSession(on vault: Vault, clock: (() -> PinLockMoment)? = nil,
+                              spaces: RunningCoordinatorDelegate? = nil) throws -> RunningCoordinator {
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
         let running = RunningCoordinator(theme: ThemeAppearance.resolvedTheme(), window: app,
                                          toxManager: SessionManager(objects: vault.objects),
                                          skipAuthorizationChallenge: true)
         prepare(running.pinAuthorizationCoordinator, on: vault)
+        if let clock = clock {
+            running.pinAuthorizationCoordinator.clock = clock
+        }
+        running.delegate = spaces
         addTeardownBlock {
             ChatBadgeBook.forget()
         }
@@ -439,6 +651,46 @@ final class LockQuietTests: XCTestCase {
     private func teardownForRestart(_ running: inout RunningCoordinator?) {
         running?.shutdownForToxRestart()
         running = nil
+    }
+
+    /**
+     The start of a profile at level 2 on `vault`, as AppCoordinator makes it (LevelTwoStartCoordinator), in a window of
+     the test's own: `meanwhile` runs while its PIN asks, then mainPin opens it. What `meanwhile` gave.
+     */
+    @discardableResult
+    private func startAtLevelTwo<T>(_ vault: Vault, meanwhile: () -> T) throws -> T {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        windows.append(window)
+        var opened = false
+        let start = LevelTwoStartCoordinator(window: window, session: vault.session()) { _ in
+            opened = true
+        }
+        start.startWithOptions(nil)
+        let controller = try XCTUnwrap(window.rootViewController as? EnterPinController, "no PIN at the start")
+        let given = meanwhile()
+        start.enterPinController(controller, entered: mainPin)
+        waitUntil("the PIN opened the profile") { opened }
+        XCTAssertNotNil(LockLevelTwo.heldPassword, "the start held no secret")
+        return given
+    }
+
+    /// The app leaves the screen, as iOS tells it; the moment just after.
+    private func leaveTheScreen() -> PinLockMoment {
+        NotificationCenter.default.post(name: .UIApplicationWillResignActive, object: nil)
+        return PinLockMoment.now()
+    }
+
+    /// A clock that says `seconds` after `moment`, by both of its clocks.
+    private func clock(_ seconds: TimeInterval, after moment: PinLockMoment) -> () -> PinLockMoment {
+        let later = PinLockMoment(continuous: moment.continuous + seconds, wall: moment.wall + seconds)
+        return { later }
+    }
+
+    /// The lock of `vault`'s profile comes after `timeout` away.
+    private func setInterval(_ timeout: ProfileSettings.LockTimeout, on vault: Vault) {
+        let settings = vault.objects.getProfileSettings()
+        settings.lockTimeout = timeout
+        vault.objects.saveProfileSettings(settings)
     }
 
     /// The windows of the app's scenes at the level of `lockWindow` that show now.
@@ -471,8 +723,8 @@ final class LockQuietTests: XCTestCase {
                                oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64)
         }
         let typed = format == LockVault.formatPassword ? password : mainPin
-        _ = try XCTUnwrap(session().make(typed, format: format), "no vault")
-        return Vault(root: root, objects: objects, session: session)
+        let main = try XCTUnwrap(session().make(typed, format: format), "no vault")
+        return Vault(root: root, objects: objects, session: session, main: main)
     }
 
     /// Lock by hand on `lock`, and its PIN screen once it appeared (its title said).

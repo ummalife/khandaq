@@ -502,6 +502,8 @@ extension AppCoordinator: LoginCoordinatorDelegate {
         keychainManager.pinLockedUntil = nil
         // The password was typed: from now on the profile opens by itself again.
         SessionAutoLogin.isLoggedOutByUser = false
+        // KHANDAQ (DESIGN-spaces.md 13.1): and it answered the app leaving the screen while the sign-in asked.
+        PinAuthorizationCoordinator.answeredBeforeSession()
 
         let leaving = window.snapshotView(afterScreenUpdates: false)
         recreateActiveCoordinator(options: options, manager: manager, skipAuthorizationChallenge: true)

@@ -10297,8 +10297,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                          anchorHex:[OCTAutoDelete hexOfData:[OCTAutoDelete textAnchorOfGroupMessageId:messageId]]]) {
                 return nil;
             }
+            // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5): the row keeps the member who
+            // relayed it (relayerPubkeyHex below); its name stays the members list's (finding X-4).
             NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
-            // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5): with the member who relayed it.
             OCTMessageAbstract *stored = [realmManager addGroupSyncedMessageWithText:text
                                                                                 type:type
                                                                                 chat:chat

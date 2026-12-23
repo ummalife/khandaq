@@ -25,8 +25,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (task 18, A9; docs/DESIGN-spaces.md 3.3, 5.4, 6, 7.2, 11, 13.3): the second space in the lock vault. Its
  * PIN opens slot 1 and its recovery key recovery slot 1; the main space's PIN may not be its PIN; a change of one
  * space's slots keeps the other's; the settings of a space count the other space's PIN as wrong; deleting it, another
- * format, the lock made anew and the lock taken away leave nothing of it, its folders included. Without the switch,
- * the vault behaves as before it.
+ * format and the lock taken away leave nothing of it, its folders included. Forgot PIN keeps it, and refuses as the
+ * new PIN of one space a PIN that opens the other. Without the switch, the vault behaves as before it.
  */
 public class LockSecondSpaceTest
 {
@@ -357,20 +357,101 @@ public class LockSecondSpaceTest
     }
 
     @Test
-    public void another_format_the_lock_made_anew_and_the_lock_taken_away_erase_the_second_space()
+    public void another_format_and_the_lock_taken_away_erase_the_second_space()
     {
         twoSpaces();
         assertTrue(session.changeFormat(opens(MAIN), "4815", LockVault.FORMAT_FOUR, session.newRecoveryKeyBytes()));
         assertEquals(1, folders.erased);
         assertNull(opens(SECOND));
 
-        folders.there = true;
+        // KHANDAQ (lock, 23.12.2026): with no second space there, Forgot PIN makes the lock anew, as before, and
+        // erases whatever folder of one may be left.
         assertNotNull(session.remake(null, 1, "4826", session.newRecoveryKeyBytes()));
         assertEquals(2, folders.erased);
 
         folders.there = true;
         session.remove();
         assertEquals(3, folders.erased);
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 5.1, 7.2, 11, 13.3, D14): Forgot PIN of the main space with a
+     * second space there, after the profile's password (a new space key) and after the main space's recovery key (its
+     * key kept): only the main space's slots are sealed again, under the header and the binding's key in force; the
+     * second space's PIN, key and folders stay, and its PIN is refused as the main space's new PIN, nothing written.
+     * Before, the lock was made anew and the second space erased.
+     */
+    @Test
+    public void forgot_pin_of_the_main_space_keeps_the_second_space()
+    {
+        final byte[][] keys = twoSpaces();
+        final LockVault.Slot main = opens(MAIN);
+        final byte[] header = Arrays.copyOf(read(), LockVault.HEADER_SIZE);
+        final int staged = binding.staged;
+
+        // After the profile's password: the second space's PIN refused, nothing written; another, under a new key.
+        final byte[] before = read();
+        assertEquals("opens_other", session.forgotRefusal(SECOND, 0));
+        assertNull("the second space's PIN is refused", session.remake(null, 2, SECOND,
+                                                                       session.newRecoveryKeyBytes()));
+        assertArrayEquals("the vault is left as it was", before, read());
+        final byte[] passwordKey = session.newRecoveryKeyBytes();
+        final LockVault.Slot made = session.remake(null, 2, "604917", passwordKey);
+        assertNotNull(made);
+        assertFalse("a new space key", Arrays.equals(main.sk, made.sk));
+        assertArrayEquals("the header in force", header, Arrays.copyOf(read(), LockVault.HEADER_SIZE));
+        final LockVault.Slot reopened = opens("604917");
+        assertEquals(0, reopened.index);
+        assertEquals(2, reopened.level);
+        assertArrayEquals(made.sk, reopened.sk);
+        assertNull("the PIN before", opens(MAIN));
+        monotonic += 10;
+        assertNull("the key before", session.attemptRecovery(LockVault.recoveryText(keys[0])).opened);
+        monotonic += 10;
+        final LockVault.Slot recovered = session.attemptRecovery(LockVault.recoveryText(passwordKey)).opened;
+        assertArrayEquals(made.sk, recovered.sk);
+
+        // After the main space's recovery key: its key kept, its new PIN and key written.
+        final byte[] newKey = session.newRecoveryKeyBytes();
+        final LockVault.Slot again = session.remake(recovered.sk, 2, "250913", newKey);
+        assertNotNull(again);
+        assertArrayEquals(made.sk, again.sk);
+        assertArrayEquals("the header in force", header, Arrays.copyOf(read(), LockVault.HEADER_SIZE));
+        assertEquals(0, opens("250913").index);
+        monotonic += 10;
+        assertEquals(0, session.attemptRecovery(LockVault.recoveryText(newKey)).opened.index);
+        monotonic += 10;
+        assertNull("the key before", session.attemptRecovery(LockVault.recoveryText(passwordKey)).opened);
+
+        // The second space as it was: its PIN, its key, its folders; no key of the binding made in their place.
+        final LockVault.Slot second = opens(SECOND);
+        assertEquals(1, second.index);
+        assertArrayEquals(sk(9), second.sk);
+        monotonic += 10;
+        assertEquals(1, session.attemptRecovery(LockVault.recoveryText(keys[1])).opened.index);
+        assertEquals("not a folder erased", 0, folders.erased);
+        assertTrue(folders.there);
+        assertEquals("no key of the binding staged", staged, binding.staged);
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 7.2, 11): the new PIN after Forgot PIN may not open the other
+     * space while its slots are kept: the second space's own new PIN always, the main space's with a second space
+     * there; where the lock is made anew, nothing is refused.
+     */
+    @Test
+    public void after_forgot_pin_a_new_pin_may_not_open_the_other_space()
+    {
+        twoSpaces();
+        assertEquals("opens_other", session.forgotRefusal(SECOND, 0));
+        assertEquals("opens_other", session.forgotRefusal(MAIN, 1));
+        assertEquals("weak", session.forgotRefusal("123456", 0));
+        assertNull(session.forgotRefusal("604917", 0));
+        assertNull(session.forgotRefusal("604917", 1));
+        assertNull("the main space's own PIN", session.forgotRefusal(MAIN, 0));
+        folders.there = false;
+        assertNull("refused where the lock is made anew", session.forgotRefusal(SECOND, 0));
+        assertEquals("opens_other", session.forgotRefusal(MAIN, 1));
     }
 
     @Test

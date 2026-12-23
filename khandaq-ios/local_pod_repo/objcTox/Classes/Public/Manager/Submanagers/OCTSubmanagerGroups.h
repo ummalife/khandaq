@@ -262,10 +262,14 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /**
  * KHANDAQ (audit#2 finding 1): does a signature prove who wrote this relayed row?
  *
- * Only history-synced rows can answer anything but NO, and only text ones: a live row is
- * authenticated by the transport itself, and files carry no signed twin yet. The verdict is
+ * Only history-synced rows can answer anything but NO: a live row is authenticated by the
+ * transport itself. A file answers as said below. The verdict of a text is
  * re-derived from the row being asked about — its timestamp and its exact text — so a verdict
  * earned by one message can never vouch for another that reuses the same (group, msg_id, author).
+ *
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a file answers YES once it
+ * keeps its author's signature, which verified over the record of that file (02 53) before the row
+ * kept it, and which a hash of its bytes other than the signed one drops.
  *
  * @return NO whenever the claim is merely unproved, which is every message until both sides run a
  *         client that announces a signing key. "Unproved" is not "forged": the UI says so in words.

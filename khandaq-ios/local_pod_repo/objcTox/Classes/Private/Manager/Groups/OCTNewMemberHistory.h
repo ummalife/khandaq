@@ -288,6 +288,10 @@ extern NSString *const kOCTNewMemberHistoryCommunityChatIdHex;
 - (BOOL)fitsBytes:(uint64_t)bytes NS_SWIFT_NAME(fits(bytes:));
 /// A row of the session was stored.
 - (void)storedTimestamp:(uint64_t)ts bytes:(uint64_t)bytes NS_SWIFT_NAME(stored(timestamp:bytes:));
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): whether the session takes one more record of a
+/// file (02 53) from its server: NO past the 64 a serve carries. A record is no row of the session (its rule 11): it
+/// counts toward neither its rows nor its bytes.
+- (BOOL)takesRecord;
 @end
 
 @interface OCTNewMemberHistory : NSObject

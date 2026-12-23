@@ -10,6 +10,7 @@
 @class OCTChat;
 @class OCTMessageAbstract;
 @class OCTNgcSignedHistory;
+@class OCTGroupFileRecordPacket;
 
 typedef BOOL (^OCTNgcGroupHistSyncIsBlockedPeerBlock)(uint32_t groupNumber, uint32_t peerId);
 typedef void (^OCTNgcGroupHistSyncDeliveryReceiptBlock)(OCTChat *chat, uint32_t messageId, uint32_t peerId);
@@ -82,6 +83,54 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
                                                                              NSData *textData,
                                                                              NSString *text);
 
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): what the record of a file (02 53) did here.
+typedef NS_ENUM(NSInteger, OCTNgcGroupHistSyncRecord) {
+    /// Nothing of it is kept.
+    OCTNgcGroupHistSyncRecordDropped = 0,
+    /// A new row of its file, before its bytes.
+    OCTNgcGroupHistSyncRecordStored = 1,
+    /// A row of its file is here, and the record names none.
+    OCTNgcGroupHistSyncRecordHeld = 2,
+    /// A row of its file is here, and the record, which proves its author, names it: at once, or once its bytes there
+    /// have the hash the author signed.
+    OCTNgcGroupHistSyncRecordNamed = 3,
+};
+
+/**
+ * KHANDAQ (GRP-28): a record of a file from `serverPeerId` that passed the checks of its packet (its length and its tail,
+ * a size a file of v1 has, an author that is neither us nor blocked, its time or the window of a new member's session,
+ * a public group or that session's server). `peerName` is the author's name it carries, read as the name of a row of the
+ * history; `sessionRow` whether it is a record of the session; `fits` whether the budget of the run takes one more row of
+ * its tail (YES for the session's, which its session bounds).
+ */
+typedef OCTNgcGroupHistSyncRecord (^OCTNgcGroupHistSyncTakeFileRecordBlock)(uint32_t groupNumber,
+                                                                             uint32_t serverPeerId,
+                                                                             OCTGroupFileRecordPacket *record,
+                                                                             NSString *peerName,
+                                                                             BOOL sessionRow,
+                                                                             BOOL fits);
+
+/**
+ * KHANDAQ (GRP-28, section 12 rule 5): the row a record made of the file `msgIdHashHex` of `authorPubkeyHex`, if it takes
+ * `fileData` from `serverPeerId` now: the bytes of a 01 03, or the picture of a preview 02 62 of a new member's session
+ * (`preview`). Nil when there is none, or it does not take them.
+ */
+typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncRecordRowBlock)(OCTChat *chat,
+                                                                 uint32_t groupNumber,
+                                                                 uint32_t serverPeerId,
+                                                                 NSString *authorPubkeyHex,
+                                                                 NSString *msgIdHashHex,
+                                                                 NSData *fileData,
+                                                                 BOOL preview);
+
+/// KHANDAQ (GRP-28): that row takes the bytes written at `filePath`; NO when it did not, and the file there goes.
+typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
+                                                      uint32_t groupNumber,
+                                                      uint32_t serverPeerId,
+                                                      NSString *filePath,
+                                                      NSData *fileData,
+                                                      BOOL preview);
+
 /**
  * KHANDAQ (inbox #137): the window of a new member's open session (docs/DESIGN-history-new-members.md, rules 27 to 30),
  * which a history row from the session's server takes in place of the 200 minutes. Asked on the thread of the row.
@@ -103,6 +152,13 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
                      peerId:(uint32_t)peerId
                   timestamp:(uint64_t)timestamp
                       bytes:(uint64_t)bytes;
+
+@optional
+
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): whether the open session of the group takes one
+/// more record of a file from `peerId`: at most 64 a session, each of which is a packet of the session that keeps it from
+/// stalling. Taken when this is not implemented.
+- (BOOL)sessionWindowTakesRecordInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
 
 @end
 
@@ -148,6 +204,18 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
 /// KHANDAQ (0.2.57): the names, in lower case, the messages of the group give their files in its folder, gone or
 /// not, for the name of a file the group's history brings (OCTFileTools createNewGroupFilePathInDirectory:...).
 @property (nonatomic, copy, nullable) NSSet<NSString *> *(^incomingFileNamesInUseBlock)(uint32_t groupNumber);
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the records of files (02 53) a member serves us
+ * alone. Nil drops every record, as before this property existed; a record is charged to the budget of the run, by
+ * its tail, only when it stored a row.
+ */
+@property (nonatomic, copy, nullable) OCTNgcGroupHistSyncTakeFileRecordBlock takeFileRecordBlock;
+
+/// KHANDAQ (GRP-28, rule 5): the row of a record that the file of a 01 03, or of a preview, fills before it would make a
+/// row of its own. Both nil: none is filled, and such a file finds its id here, as before these properties existed.
+@property (nonatomic, copy, nullable) OCTNgcGroupHistSyncRecordRowBlock recordRowBlock;
+@property (nonatomic, copy, nullable) OCTNgcGroupHistSyncFillRecordRowBlock fillRecordRowBlock;
 
 /**
  * KHANDAQ (external audit #2, finding 1, step 4) — signed history, wired in as an OPTIONAL twin.
@@ -198,6 +266,21 @@ typedef OCTNgcGroupHistSyncOwnText (^OCTNgcGroupHistSyncOwnRelayedTextBlock)(uin
                                                           fileName:(NSString *)fileName
                                                       msgIdHashHex:(NSString *)msgIdHashHex
                                                           fileData:(NSData *)fileData;
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the same; a `preview` (02 62) right after the
+ * record of its file gives the row that record made its picture, as a preview (docs/DESIGN-history-new-members.md rule
+ * 31), and returns that row. A voice note makes no row where its file has one, as before.
+ */
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData
+                                                           preview:(BOOL)preview;
 
 - (void)handlePeerJoinedWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId;
 

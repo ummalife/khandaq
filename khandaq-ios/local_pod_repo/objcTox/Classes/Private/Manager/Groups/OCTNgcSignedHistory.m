@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNgcSignedHistory.h"
+#import "OCTGroupFileSignature.h"
 #import "OCTNgcHistSig.h"
 #import "OCTNgcHskStore.h"
 #import "OCTNgcHskDirectory.h"
@@ -262,6 +263,30 @@ static NSData *_Nullable livePreimage(NSString *_Nullable groupId,
     NSString *dirRow = [OCTNgcHskDirectory rowKeyWithGroupId:groupId peerGroupPubHex:authorPubHex];
     OCTNgcHskRecord *known = [OCTNgcHskDirectory decodeRecord:dirRow ? self.getValueBlock(dirRow) : nil];
     return known.hskPub.length == kOCTNgcHistSigPubKeySize ? known.hskPub : nil;
+}
+
+- (OCTGroupFileRecordProof)proofOfFileRecord:(nullable OCTGroupFileRecordPacket *)record
+                                 groupNumber:(uint32_t)groupNumber
+{
+    if (! record.isSigned || record.fileSha256 == nil || record.signature == nil) {
+        return OCTGroupFileRecordProofNotProved;
+    }
+    NSData *signingKey = [self learnedSigningKeyForGroupNumber:groupNumber authorPubHex:record.authorKeyHex];
+    if (signingKey == nil) {
+        return OCTGroupFileRecordProofNotProved;
+    }
+    NSData *groupId = [OCTNgcHskStore dataFromHex:self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil];
+    NSData *preimage = [OCTGroupFileSignature preimageWithGroupId:groupId ?: [NSData data]
+                                                        authorKey:record.authorKey
+                                                           fileId:record.fileId
+                                                        timestamp:record.timestamp
+                                                             size:record.size
+                                                       fileSha256:record.fileSha256
+                                                             name:record.name
+                                                       tailSha256:record.tailSha256];
+    // A key learned for the author, and nothing it verifies: the record is not the author's (section 4.4, rule 2).
+    return preimage != nil && OCTNgcHistSigVerify(preimage, record.signature, signingKey) ? OCTGroupFileRecordProofProved
+                                                                                         : OCTGroupFileRecordProofForged;
 }
 
 - (BOOL)liveSignature:(nullable NSData *)signature

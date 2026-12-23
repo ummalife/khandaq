@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTNewMemberHistory.h"
+#import "OCTGroupFileRecord.h"
 #import "OCTPushPreview.h"
 
 static const uint8_t kOCTNewMemberHistoryMagic[] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
@@ -442,6 +443,8 @@ static NSMutableData *OCTNMHHead(uint8_t packetId)
 @property (atomic, assign, readwrite) NSInteger got;
 @property (atomic, assign, readwrite) uint64_t bytes;
 @property (atomic, assign, readwrite) uint64_t newest;
+/// KHANDAQ (GRP-28): the records of files the session took.
+@property (atomic, assign) NSUInteger records;
 @end
 
 @implementation OCTNewMemberHistorySession
@@ -475,6 +478,17 @@ static NSMutableData *OCTNMHHead(uint8_t packetId)
         self.got = self.got + 1;
         self.bytes = self.bytes + bytes;
         self.newest = MAX(self.newest, ts);
+    }
+}
+
+- (BOOL)takesRecord
+{
+    @synchronized(self) {
+        if (self.records >= kOCTGroupFileRecordsAServe) {
+            return NO;
+        }
+        self.records = self.records + 1;
+        return YES;
     }
 }
 

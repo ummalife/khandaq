@@ -604,6 +604,9 @@ This section takes the second way.
    It is unsigned too when the member cannot give back the signed bytes of the name (Android keeps a member's name as
    text, which loses bytes that are not UTF-8, blanks at its ends and a character cut at 255 bytes), and a file of one
    packet then gets no record in the 130 minutes.
+   On iOS a row of a file that came first hand keeps the name its BEGIN or `01 11` gave it, the UTF-8 of the name
+   field, also when the file is kept on disk under another name (one in use, `OCTFileTools`). A name that is not UTF-8,
+   or none, is kept as "file", and the record of such a file is unsigned.
 
    **Which serves carry them.**
    - **The serve of 130 minutes**: a record for each such file of the window, in its place among the rows. A file of
@@ -659,6 +662,15 @@ This section takes the second way.
      the same author, and with the same hash when the bytes are here) names it.
    - **Its bytes** come by the rule of docs/LARGE-FILES.md section 2, Automatic download: by themselves or on a tap.
      Rule 6 says from whom.
+     On iOS a row of a file in chunks asks for its bytes by itself, as a tap does, only while fewer than 4 rows of the
+     history of its chat are coming; past them, in Khandaq Community and in a new member's session, it waits for a tap.
+     A row that keeps its author's signature has the author as its one source (rule 6): iOS asks no holder yet, and
+     when nothing comes for a minute, the author away or silent, the file stops until a tap. Its transfer is bound to
+     the author's key: bytes that come whole from it name a row that is nobody's, as the author's own BEGIN does, and
+     bytes with another hash than the signed one drop the signature (rule 3). A known limit: a transfer that the
+     author's BEGIN opened learns on the main thread that it asks the author alone, so while that thread stands for
+     more than two rounds (5 seconds) after the BEGIN, its NACKs go to the whole group, as before rule 6; only the
+     author answers them (rule 8), and the bytes still come from the author's key alone.
    - **A `01 03` after its record** fills the record's row, and its bytes are checked against the signed hash. Bytes with
      another hash are dropped, and the row waits for them as rule 6 says.
    - **A preview `02 62` after its record**, in a new member's session, gives the record's row its picture as a preview

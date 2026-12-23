@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 
 #import "OCTNgcHistoryDowngradePolicy.h"
+#import "OCTGroupFileRecord.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -117,6 +118,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
  * live (OCTNgcHskDirectory, section 4.2); nil when it never learned one.
  */
 - (nullable NSData *)learnedSigningKeyForGroupNumber:(uint32_t)groupNumber authorPubHex:(nullable NSString *)authorPubHex;
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5; section 4.4 rule 2): what the record of a file
+ * proves of its author. Not proved: it is unsigned, or this device never learned a signing key for its author. Proved:
+ * that key's signature verifies over the pre-image of rule 1 made from the record's fields, with the hash of the tail
+ * the record carries whether it sends the tail or withholds it. Forged: it does not.
+ */
+- (OCTGroupFileRecordProof)proofOfFileRecord:(nullable OCTGroupFileRecordPacket *)record
+                                 groupNumber:(uint32_t)groupNumber;
 
 /**
  * KHANDAQ (GRP-27, rule 2): whether `signature` is `signingKey`'s over the pre-image of section 4.3 of the author's key,

@@ -262,6 +262,11 @@
                   timestamp:(uint64_t)timestamp
                       bytes:(uint64_t)bytes
     NS_SWIFT_NAME(sessionWindowStored(_:in:groupNumber:peerId:timestamp:bytes:));
+// 23.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): whether the open session takes one more
+// record of a file from that member, at most 64 a session; taken when a window does not say.
+@optional
+- (BOOL)sessionWindowTakesRecordInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+    NS_SWIFT_NAME(sessionWindowTakesRecord(inGroupNumber:peerId:));
 @end
 
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the builder of the group history sync's packets, which
@@ -313,6 +318,17 @@
                                                           fileName:(NSString *)fileName
                                                       msgIdHashHex:(NSString *)msgIdHashHex
                                                           fileData:(NSData *)fileData;
+// 23.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the same; a preview gives the row the record
+// of its file made its picture, and returns that row.
+- (nullable OCTMessageAbstract *)storeNewMemberFileWithGroupNumber:(uint32_t)groupNumber
+                                                            peerId:(uint32_t)peerId
+                                                   senderPubkeyHex:(NSString *)senderPubkeyHex
+                                                         timestamp:(uint64_t)timestamp
+                                                          peerName:(nullable NSString *)peerName
+                                                          fileName:(NSString *)fileName
+                                                      msgIdHashHex:(NSString *)msgIdHashHex
+                                                          fileData:(NSData *)fileData
+                                                           preview:(BOOL)preview;
 @end
 
 // 29.11.2026 (owner: the files sent from the desktop did not reach the phones of a group): the receiver of the group
@@ -1593,3 +1609,10 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (void)setupNewMemberHistoryIfNeeded;
 @property (nonatomic, strong, readonly, nullable) OCTNewMemberHistoryServer *memberHistoryServer;
 @end
+
+// 23.12.2026 (GRP-28, DESIGN-ngc-signed-history-sync.md section 12): a member's file in the history before its bytes:
+// what its author signs (OCTGroupFileSignature.h) and its record, 02 53 (OCTGroupFileRecord.h), which
+// GroupFileSignatureTests, GroupFileRecordTests and GroupFileRecordClientTests run. objcTox is unchanged by these
+// declarations.
+#import <objcTox/OCTGroupFileSignature.h>
+#import <objcTox/OCTGroupFileRecord.h>

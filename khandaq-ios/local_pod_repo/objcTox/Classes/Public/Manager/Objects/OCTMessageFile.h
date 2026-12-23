@@ -101,6 +101,20 @@
 @property (nullable) NSString *replyHeader;
 
 /**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12, rules 5 and 11; schema 56): on a member's file whose
+ * record (02 53) its author's signature proved (OCTGroupFileRecord), what that signature covers and is: the time it
+ * signed (the 8 bytes of the record, as Android keeps them in a long), the hash of the whole file, the 64 bytes of the
+ * signature, the hash of the tail of the file's BEGIN, and that tail as it came (nil when the record withheld it or the
+ * file has none). Bytes of the file that come later go into the row only with that hash and the size it signed.
+ * fileSha256, fileSig and fileTailSha256 are nil, fileTail nil and fileSigTs 0, on every other row.
+ */
+@property int64_t fileSigTs;
+@property (nullable) NSData *fileSha256;
+@property (nullable) NSData *fileSig;
+@property (nullable) NSData *fileTailSha256;
+@property (nullable) NSData *fileTail;
+
+/**
  * KHANDAQ (review of PR #283): whether `header` goes beside a file as its reply (packets 191 and 0x45): a reply header
  * with an empty body that ends exactly with "[KQ/end]\n", of 1..1300 bytes of UTF-8. A file sent with any other goes
  * without a reply.

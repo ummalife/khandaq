@@ -178,6 +178,29 @@
     }];
 }
 
+/// KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4; Android's recordCame): a record from the
+/// session's server is taken up to the 64 of a serve, and is a packet of the session that keeps it from stalling (rule
+/// 18). One from anyone else, or with no session open, is a record of the 130 minutes.
+- (BOOL)sessionWindowTakesRecordInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+{
+    NSString *chatIdHex = [self chatIdOfGroupNumber:groupNumber];
+    OCTNewMemberHistorySession *session = [self openSessionForChatId:chatIdHex];
+    NSString *peerKey = self.peerKeyBlock ? self.peerKeyBlock(groupNumber, peerId) : nil;
+    if (! session || peerKey.length == 0 || [peerKey caseInsensitiveCompare:session.serverKey] != NSOrderedSame) {
+        return YES;
+    }
+    if (! [session takesRecord]) {
+        return NO;
+    }
+    [self onMain:^{
+        OCTNewMemberHistoryAttempt *attempt = self.attempts[chatIdHex];
+        if (attempt.session == session) {
+            [self stallTimer:attempt];
+        }
+    }];
+    return YES;
+}
+
 #pragma mark - The attempt
 
 - (void)wake:(NSString *)chatIdHex

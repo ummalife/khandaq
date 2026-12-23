@@ -508,6 +508,25 @@ static NSInteger OCTTailKindOfName(NSString *name)
     return tail;
 }
 
++ (nullable OCTBeginTail *)tailOfRecordWithFileId:(NSData *)fileId name:(NSData *)name tail:(NSData *)tail
+{
+    if (fileId.length != 32 || name.length > 255 || tail.length == 0) {
+        return nil;
+    }
+    // The BEGIN the record stands for: the id at 8 and the name at 44 are all tail(begin:) reads of its 315 bytes.
+    NSMutableData *begin = [NSMutableData dataWithLength:kOCTBeginV1Length];
+    uint8_t *p = begin.mutableBytes;
+    memcpy(p, kOCTFileMagic, sizeof(kOCTFileMagic));
+    p[6] = 0x01;
+    p[7] = 0x12;
+    memcpy(p + 8, fileId.bytes, 32);
+    if (name.length > 0) {
+        memcpy(p + 44, name.bytes, name.length);
+    }
+    [begin appendData:tail];
+    return [self tailOfBegin:begin];
+}
+
 + (CGSize)jpegSides:(NSData *)data
 {
     const uint8_t *p = data.bytes;

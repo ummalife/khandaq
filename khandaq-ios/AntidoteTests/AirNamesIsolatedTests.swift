@@ -18,6 +18,8 @@ final class AirNamesIsolatedTests: XCTestCase {
         ("ru", "بلال رحمن", "يوسف"),
         ("ar", "Bilal Rahman", "Yusuf"),
     ]
+    /// What VoiceOver says between two parts in each language of `cases`: the comma of the language (docs/SPOKEN.md).
+    private static let commas = ["en": ", ", "ru": ", ", "ar": "\u{060C} "]
 
     private var savedLanguage: Any?
     private var savedAppleLanguages: Any?
@@ -57,7 +59,8 @@ final class AirNamesIsolatedTests: XCTestCase {
         for (language, name, _) in Self.cases {
             speak(language)
             XCTAssertEqual(MessageReplyHelper.spokenQuote(reply(name, "See you at five")),
-                           String(localized: "chat_reply_header", NameDisplay.isolate(name)) + ", See you at five",
+                           String(localized: "chat_reply_header", NameDisplay.isolate(name))
+                               + Self.commas[language, default: "?"] + "See you at five",
                            language)
         }
     }
@@ -65,13 +68,15 @@ final class AirNamesIsolatedTests: XCTestCase {
     func testAnEntrySaysWhoWroteItIsolatedBeforeItsTime() {
         for (language, name, other) in Self.cases {
             speak(language)
+            let comma = Self.commas[language, default: "?"]
             let entry = ChatMovableDateCellModel()
             entry.spokenAuthor = name
             entry.timeText = "9:41"
-            XCTAssertEqual(AirBubbleEntry.spokenLabel(entry), NameDisplay.isolate(name) + ", 9:41", language)
+            XCTAssertEqual(AirBubbleEntry.spokenLabel(entry), NameDisplay.isolate(name) + comma + "9:41", language)
             // A founder or a moderator: the name isolated inside the words of the role, and not wrapped again.
             let moderator = AirGroupTranscript.authorLabel(name: other, role: .moderator)
-            XCTAssertEqual(AirBubbleEntry.spokenLabel(author: moderator, time: "9:41"), moderator + ", 9:41", language)
+            XCTAssertEqual(AirBubbleEntry.spokenLabel(author: moderator, time: "9:41"), moderator + comma + "9:41",
+                           language)
             XCTAssertTrue(moderator.contains(NameDisplay.isolate(other)), language)
         }
     }
@@ -97,7 +102,9 @@ final class AirNamesIsolatedTests: XCTestCase {
                                previewStyle: .message, lastDelivery: nil, timeText: "07:55", activity: 1,
                                transitCount: 0, unreadCount: 0, isFavorite: false, avatarData: nil, tone: 0)
             XCTAssertEqual(AirRowCell.accessibilityText(for: row, reach: "6 online"),
-                           NameDisplay.isolate(name) + ", 6 online, Are we on?, 07:55", language)
+                           [NameDisplay.isolate(name), "6 online", "Are we on?", "07:55"]
+                               .joined(separator: Self.commas[language, default: "?"]),
+                           language)
         }
     }
 
@@ -105,7 +112,9 @@ final class AirNamesIsolatedTests: XCTestCase {
         for (language, name, _) in Self.cases {
             speak(language)
             let hit = AirMessageHit(id: "m1", chatId: "c1", title: name, snippet: "See you at five", timeText: "07:55")
-            XCTAssertEqual(AirMessageCell.spokenText(for: hit), NameDisplay.isolate(name) + ", See you at five, 07:55",
+            XCTAssertEqual(AirMessageCell.spokenText(for: hit),
+                           [NameDisplay.isolate(name), "See you at five", "07:55"]
+                               .joined(separator: Self.commas[language, default: "?"]),
                            language)
         }
     }
@@ -132,8 +141,8 @@ final class AirNamesIsolatedTests: XCTestCase {
     func testYourOwnNameIsSaidIsolatedAfterYou() {
         for (language, name, _) in Self.cases {
             speak(language)
-            XCTAssertEqual(AirSelfView.spokenYou(name), String(localized: "air_you") + ", " + NameDisplay.isolate(name),
-                           language)
+            let you = String(localized: "air_you") + Self.commas[language, default: "?"]
+            XCTAssertEqual(AirSelfView.spokenYou(name), you + NameDisplay.isolate(name), language)
         }
         XCTAssertEqual(AirSelfView.spokenYou(""), String(localized: "air_you"))
     }

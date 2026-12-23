@@ -322,7 +322,7 @@ class ChatMovableDateCell: BaseCell {
             .compactMap { $0 }
             .filter { !$0.isHidden }
             .compactMap { $0.label.text }
-        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+        return parts.isEmpty ? nil : parts.joined(separator: SpokenJoin.current.parts)
     }
 
     override func setSelected(_ selected: Bool, animated: Bool) {

@@ -1190,7 +1190,7 @@ final class AirWhoReactedRow: UIView {
         emojiLabel.text = row.emoji
         emojiLabel.setContentHuggingPriority(.required, for: .horizontal)
         emojiLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        accessibilityLabel = [nameLabel.text ?? "", row.emoji].joined(separator: ", ")
+        accessibilityLabel = [nameLabel.text ?? "", row.emoji].joined(separator: SpokenJoin.current.parts)
 
         let line = UIStackView(arrangedSubviews: [tile, nameLabel, emojiLabel])
         line.axis = .horizontal

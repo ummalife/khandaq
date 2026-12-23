@@ -356,7 +356,7 @@ final class AirPinnedStripView: UIControl {
     override var accessibilityElements: [Any]? {
         get {
             let strip = UIAccessibilityElement(accessibilityContainer: self)
-            strip.accessibilityLabel = (titleLabel.text ?? "") + ": " + (textLabel.text ?? "")
+            strip.accessibilityLabel = (titleLabel.text ?? "") + SpokenJoin.current.afterLabel + (textLabel.text ?? "")
             strip.accessibilityTraits = UIAccessibilityTraitButton
             strip.accessibilityHint = String(localized: "air_pin_jump_hint")
             strip.accessibilityFrameInContainerSpace = bounds
@@ -806,6 +806,7 @@ final class AirTrayView: UIView {
 
         var kept: [String: AirEntryRowView] = [:]
         itemsStack.arrangedSubviews.filter { $0 !== subLabel }.forEach { $0.removeFromSuperview() }
+        let join = SpokenJoin.current
         for item in items {
             let row = rows[item.id] ?? makeRow(id: item.id)
             row.timeLabel.text = item.time
@@ -815,7 +816,7 @@ final class AirTrayView: UIView {
             row.alpha = 1
             row.transform = .identity
             row.accessibilityLabel = item.spoken ?? item.text
-            row.accessibilityValue = [item.time, item.status.spokenText].compactMap { $0 }.joined(separator: ", ")
+            row.accessibilityValue = [item.time, item.status.spokenText].compactMap { $0 }.joined(separator: join.parts)
             row.accessibilityHint = String(localized: "air_tray_item_hint")
             row.accessibilityCustomActions = [
                 UIAccessibilityCustomAction(name: String(localized: "chat_edit_action"), target: self, selector: #selector(editAction(_:))),
@@ -1016,6 +1017,7 @@ final class AirFailedListView: UIView {
     func configure(items: [AirQueueItem]) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         rowIds = [:]
+        let join = SpokenJoin.current
         for item in items {
             let row = AirEntryRowView()
             row.timeLabel.text = item.time
@@ -1024,7 +1026,8 @@ final class AirFailedListView: UIView {
             row.isAccessibilityElement = true
             row.accessibilityTraits = UIAccessibilityTraitButton
             row.accessibilityLabel = item.text
-            row.accessibilityValue = [item.time, AirEntryStatus.failed.spokenText].compactMap { $0 }.joined(separator: ", ")
+            row.accessibilityValue = [item.time, AirEntryStatus.failed.spokenText].compactMap { $0 }
+                .joined(separator: join.parts)
             row.accessibilityHint = String(localized: "air_failed_item_hint")
             row.accessibilityIdentifier = "air.chat.failed.item"
             row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
@@ -1356,7 +1359,7 @@ final class AirComposeHintView: UIView {
         if !counter.isHidden, let text = counter.text {
             parts.append(text)
         }
-        accessibilityLabel = parts.filter { !$0.isEmpty }.joined(separator: ". ")
+        accessibilityLabel = parts.filter { !$0.isEmpty }.joined(separator: SpokenJoin.current.sentences)
     }
 }
 

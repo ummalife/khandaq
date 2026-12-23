@@ -133,8 +133,8 @@ final class AirBubbleEntry {
         return spokenLabel(author: model.spokenAuthor, time: time)
     }
 
-    static func spokenLabel(author: String, time: String) -> String {
-        return [NameDisplay.spokenName(author), time].filter { !$0.isEmpty }.joined(separator: ", ")
+    static func spokenLabel(author: String, time: String, join: SpokenJoin = .current) -> String {
+        return [NameDisplay.spokenName(author), time].filter { !$0.isEmpty }.joined(separator: join.parts)
     }
 
     /// Where everything stands in a row of a log `logWidth` wide; worked out once for what the row shows.

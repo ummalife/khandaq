@@ -88,6 +88,10 @@ python3 -I -W error "$ROOT/tools/app-languages/gen_language_lists.py" --self-tes
 # only by case; and the checker's own cases, each on a spoiled copy of the paths.
 python3 -I "$ROOT/scripts/check-windows-paths.py"
 python3 -I -W error "$ROOT/scripts/check-windows-paths.py" --self-test
+# What VoiceOver hears between the parts of one text on iOS (accessibility B, APP-12, docs/SPOKEN.md): no place of the
+# app joins them with a comma, a colon or a full stop written in the code; and the gate's own cases.
+python3 -I "$ROOT/scripts/check-ios-spoken-joins.py"
+python3 -I -W error "$ROOT/scripts/check-ios-spoken-joins.py" --self-test
 
 for file in "$HERE"/system/site/*.js "$HERE"/system/*.mjs; do
   node --check "$file"

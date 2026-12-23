@@ -64,7 +64,7 @@ enum ChatGalleryWords {
     }
 
     /// All the screen reader says of an item, `day` the mark over it.
-    static func spoken(_ entry: ChatGalleryEntry, day: String) -> String {
+    static func spoken(_ entry: ChatGalleryEntry, day: String, join: SpokenJoin = .current) -> String {
         var parts = [kind(entry)]
         if let author = entry.author, !author.isEmpty {
             parts.append(author)
@@ -80,7 +80,7 @@ enum ChatGalleryWords {
         }
         parts.append(day)
         parts.append(time(entry.date))
-        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+        return parts.filter { !$0.isEmpty }.joined(separator: join.parts)
     }
 }
 

@@ -394,7 +394,7 @@ final class AirRowCell: UITableViewCell {
     }
 
     /// The row for VoiceOver: its name isolated before the words of it (UX-1, CNT-09).
-    static func accessibilityText(for entry: AirEntry, reach: String) -> String {
+    static func accessibilityText(for entry: AirEntry, reach: String, join: SpokenJoin = .current) -> String {
         var parts = [NameDisplay.spokenName(entry.title)].filter { !$0.isEmpty }
         if entry.pinOrder != nil {
             parts.append(String(localized: "air_pinned_a11y"))
@@ -441,7 +441,7 @@ final class AirRowCell: UITableViewCell {
         if !entry.timeText.isEmpty {
             parts.append(entry.timeText)
         }
-        return parts.joined(separator: ", ")
+        return parts.joined(separator: join.parts)
     }
 }
 
@@ -813,7 +813,7 @@ final class AirMessageCell: UITableViewCell {
         snippetLabel.attributedText = AirMessageCell.marked(line)
         backgroundColor = current ? KQColor.selected : KQColor.surface
         accessibilityLabel = [NameDisplay.spokenName(row.name), line.spoken, row.time]
-            .filter { !$0.isEmpty }.joined(separator: ", ")
+            .filter { !$0.isEmpty }.joined(separator: SpokenJoin.current.parts)
         accessibilityTraits = current ? UIAccessibilityTraitSelected : UIAccessibilityTraitNone
     }
 
@@ -837,9 +837,9 @@ final class AirMessageCell: UITableViewCell {
 
     /// A hit for VoiceOver: the name of its chat isolated, then its author in a group, the words and the time (UX-1,
     /// CNT-09).
-    static func spokenText(for hit: AirMessageHit) -> String {
+    static func spokenText(for hit: AirMessageHit, join: SpokenJoin = .current) -> String {
         return [NameDisplay.spokenName(hit.title), NameDisplay.spokenName(hit.author), hit.snippet, hit.timeText]
-            .filter { !$0.isEmpty }.joined(separator: ", ")
+            .filter { !$0.isEmpty }.joined(separator: join.parts)
     }
 
     /// The line of a hit: the author isolated and the dot (ForwardHeaders.dot) in a group, then the words, the match
@@ -927,7 +927,7 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
         titleLabel.text = title
         // In the digits of the app's language (UX-1, CNT-10).
         countLabel.setText(AppDigits.number(count), animated: animated && sameSection, upward: count > previous)
-        accessibilityLabel = "\(title), \(AppDigits.number(count))"
+        accessibilityLabel = title + SpokenJoin.current.parts + AppDigits.number(count)
         accessibilityIdentifier = "air.section." + AirSectionHeaderView.name(of: kind)
     }
 

@@ -290,7 +290,7 @@ enum MessageReplyHelper {
     /// What VoiceOver says of the quote over a reply: "In reply to Amina, the quoted words", as the quote
     /// shows them (ChatReplyQuoteView). Nil when the entry shows no quote. The entry is read as one element,
     /// so without this a reply was read as a message of its own (QA live 0.2.61).
-    static func spokenQuote(_ meta: ReplyMeta?) -> String? {
+    static func spokenQuote(_ meta: ReplyMeta?, join: SpokenJoin = .current) -> String? {
         guard let meta = meta else {
             return nil
         }
@@ -309,9 +309,9 @@ enum MessageReplyHelper {
         // KHANDAQ (wave 1, 30.11.2026, inbox #89): a quote of a message of yours is said as the bar above the field
         // says it, "In reply to yourself" ("In reply to" + "You" puts "You" in the wrong case in Russian, 0.2.59).
         if meta.localSenderName != nil {
-            return String(localized: "chat_reply_header_self") + ", " + quoted
+            return String(localized: "chat_reply_header_self") + join.parts + quoted
         }
-        return String(localized: "chat_reply_header", name) + ", " + quoted
+        return String(localized: "chat_reply_header", name) + join.parts + quoted
     }
 
     /// KHANDAQ (wave 1, 30.11.2026, inbox #89): a reply that quotes a message of ours names us "You" where it is shown,

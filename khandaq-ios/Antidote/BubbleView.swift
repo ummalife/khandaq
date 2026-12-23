@@ -2211,7 +2211,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
     private static func footerRow(_ footer: ChatMessageMenuFooter, dark: Bool, height: CGFloat) -> UIView {
         let row = UIView()
         row.isAccessibilityElement = true
-        row.accessibilityLabel = [footer.status.spokenText, footer.text].compactMap { $0 }.joined(separator: ", ")
+        row.accessibilityLabel = [footer.status.spokenText, footer.text].compactMap { $0 }
+            .joined(separator: SpokenJoin.current.parts)
         row.accessibilityIdentifier = "chat.menu.footer"
         let tint = footerTint(dark: dark)
         let mark = UIImageView(image: footer.status.iconName.flatMap { AirIcon.image($0) })

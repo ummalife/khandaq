@@ -483,7 +483,9 @@ final class AutoDeleteScreensSnapshotTest: CellSnapshotTest {
         title.presence = AirPresenceLine.text(reach: .direct, isTyping: false)
         title.presenceIsLive = true
         title.setAutoDelete(period: kOCTAutoDeleteWeek)
-        XCTAssertEqual(title.accessibilityValue, title.presence + ", " + AutoDeleteWords.spoken(kOCTAutoDeleteWeek),
+        // The presence and the timer with the comma of the language (docs/SPOKEN.md).
+        let comma = english ? ", " : "\u{060C} "
+        XCTAssertEqual(title.accessibilityValue, title.presence + comma + AutoDeleteWords.spoken(kOCTAutoDeleteWeek),
                        file: file, line: line)
 
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 200))

@@ -2259,7 +2259,7 @@ struct AirTransitMessage {
         if let album = album {
             let shown = [MediaAlbum.title(count: album.count, videos: album.videos), caption].compactMap { $0 }
             return AirQueueItem(id: id, text: shown.joined(separator: "\n"), time: time, status: .transit,
-                                spoken: shown.joined(separator: ", "))
+                                spoken: shown.joined(separator: SpokenJoin.current.parts))
         }
         guard let file = head.messageFile else {
             return caption.map { AirQueueItem(id: id, text: $0, time: time, status: .transit) }
@@ -2275,7 +2275,8 @@ struct AirTransitMessage {
         let isVideo = ChatFileMediaLoader.isVideoFile(uti: uti, fileName: file.fileName)
         let shown = caption ?? named
         let kind = String(localized: isVideo ? "media_label_video" : "media_label_photo")
-        return AirQueueItem(id: id, text: shown, time: time, status: .transit, spoken: kind + ", " + shown,
+        return AirQueueItem(id: id, text: shown, time: time, status: .transit,
+                            spoken: kind + SpokenJoin.current.parts + shown,
                             picture: AirTrayPicture(path: path, isVideo: isVideo))
     }
 }

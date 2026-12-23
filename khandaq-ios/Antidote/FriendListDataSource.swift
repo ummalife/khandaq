@@ -106,10 +106,12 @@ class FriendListDataSource: NSObject {
                 model.accessibilityLabel = String(localized: "contact_request")
                 model.accessibilityValue = ""
 
+                let join = SpokenJoin.current
                 if let message = request.message {
-                    model.accessibilityValue += String(localized: "add_contact_default_message_title") + ": " + message + ", "
+                    let title = String(localized: "add_contact_default_message_title")
+                    model.accessibilityValue += title + join.afterLabel + message + join.parts
                 }
-                model.accessibilityValue += String(localized: "public_key") + ": " + request.publicKey
+                model.accessibilityValue += String(localized: "public_key") + join.afterLabel + request.publicKey
 
             case .friend(let friend):
                 if let data = friend.avatarData {

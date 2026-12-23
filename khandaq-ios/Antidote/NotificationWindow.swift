@@ -193,7 +193,7 @@ final class NotificationBannerView: UIView, UIGestureRecognizerDelegate {
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = "air.banner"
-        accessibilityLabel = [title, body].filter { !$0.isEmpty }.joined(separator: ", ")
+        accessibilityLabel = [title, body].filter { !$0.isEmpty }.joined(separator: SpokenJoin.current.parts)
         accessibilityHint = hint
         accessibilityCustomActions = [UIAccessibilityCustomAction(name: String(localized: "own_name_banner_close")) { [weak self] _ in
             self?.onDismiss?()

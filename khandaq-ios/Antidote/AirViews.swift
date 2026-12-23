@@ -1872,12 +1872,14 @@ final class AirSelfView: UIControl {
     }
 
     /// "You", then your name isolated (UX-1, CNT-09).
-    static func spokenYou(_ name: String) -> String {
-        return [String(localized: "air_you"), NameDisplay.spokenName(name)].filter { !$0.isEmpty }.joined(separator: ", ")
+    static func spokenYou(_ name: String, join: SpokenJoin = .current) -> String {
+        return [String(localized: "air_you"), NameDisplay.spokenName(name)].filter { !$0.isEmpty }
+            .joined(separator: join.parts)
     }
 
     private func updateAccessibility() {
-        accessibilityLabel = [AirSelfView.spokenYou(name), AirSelfView.networkWords(network)].joined(separator: ", ")
+        accessibilityLabel = [AirSelfView.spokenYou(name), AirSelfView.networkWords(network)]
+            .joined(separator: SpokenJoin.current.parts)
     }
 }
 
@@ -2126,7 +2128,7 @@ final class AirNetworkBandView: UIView {
         icon.image = AirIcon.image(glyph)
         icon.tintColor = tint
         arrangeForTextSize()
-        accessibilityLabel = [title, line].compactMap { $0 }.joined(separator: ". ")
+        accessibilityLabel = [title, line].compactMap { $0 }.joined(separator: SpokenJoin.current.sentences)
     }
 
     /// The words as one paragraph: the title strong in ink, then the line in the second ink. At the accessibility

@@ -465,7 +465,8 @@ class ChatPrivateController: PortraitChatController {
         info.numberOfLines = 0
         card.addSubview(info)
 
-        card.accessibilityLabel = [badgeLabel.text, info.text].compactMap { $0 }.joined(separator: ". ")
+        card.accessibilityLabel = [badgeLabel.text, info.text].compactMap { $0 }
+            .joined(separator: SpokenJoin.current.sentences)
 
         view.addSubview(card)
         encryptionBanner = card

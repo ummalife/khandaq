@@ -44,6 +44,8 @@
   "android:air_pref_section_system": "Sistem",
   "android:air_size_m_spoken": "Srednja",
   "android:album_group": "Grupiši",
+  "android:album_viewer_next": "Sljedeće",
+  "android:album_viewer_previous": "Prethodno",
   "android:link_card_title": "Pozivni link",
   "android:notification_incoming_call_accept": "Javi se",
   "android:restore_verb": "Vrati",

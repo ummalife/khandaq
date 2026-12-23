@@ -44,6 +44,8 @@
   "android:album_group": "Топтау",
   "android:album_remove_item": "Алып тастау",
   "android:album_strip_place": "{1}, барлығы {2}",
+  "android:album_viewer_next": "Келесі",
+  "android:album_viewer_previous": "Алдыңғы",
   "android:error_ok_button": "Жарайды",
   "android:link_card_title": "Сілтеме",
   "android:notification_call_title": "Қоңырау",

@@ -42,6 +42,8 @@
   "android:air_lock_title": "Колдонмо кулпусу",
   "android:air_pref_section_system": "Система",
   "android:album_group": "Топтоо",
+  "android:album_viewer_next": "Кийинки",
+  "android:album_viewer_previous": "Мурунку",
   "android:link_card_title": "Шилтеме",
   "android:restore_verb": "Калыбына келтирүү",
   "android:voice_recording_lock": "Бекитүү",

@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d / %2$d</string>
+    <string name="album_viewer_previous">Önceki</string>
+    <string name="album_viewer_next">Sonraki</string>
     <string name="album_download_all">Tümünü indir</string>
     <string name="album_save_all">Tümünü kaydet</string>
     <string name="album_copy_caption">Açıklamayı kopyala</string>

@@ -36,6 +36,8 @@
   "android:MainActivity_available": "እገኛለሁ",
   "android:air_lock_title": "የመተግበሪያ መቆለፊያ",
   "android:album_group": "በአንድ ላይ",
+  "android:album_viewer_next": "ቀጣዩ",
+  "android:album_viewer_previous": "ቀዳሚው",
   "android:link_card_title": "አገናኝ",
   "android:restore_verb": "መልስ",
   "android:voice_recording_lock": "ቆልፍ",

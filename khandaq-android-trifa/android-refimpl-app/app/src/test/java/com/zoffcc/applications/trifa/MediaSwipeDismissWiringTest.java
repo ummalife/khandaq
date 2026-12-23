@@ -118,15 +118,17 @@ public class MediaSwipeDismissWiringTest
             assertEquals(name, "?attr/kqMediaShade", bar.getAttribute("android:background"));
             assertFalse(name, bar.hasAttribute("android:visibility"));
             final List<Element> kids = children(bar);
-            assertEquals(name, Arrays.asList("@+id/media_viewer_share", "@+id/media_viewer_where",
+            // KHANDAQ (accessibility A-12): Previous and Next beside the page (MediaViewerTurnsTest).
+            assertEquals(name, Arrays.asList("@+id/media_viewer_share", "@+id/media_viewer_previous",
+                                             "@+id/media_viewer_where", "@+id/media_viewer_next",
                                              "@+id/media_viewer_save"), childIds(bar));
             assertEquals(name, "@drawable/kq_ic_share", kids.get(0).getAttribute("android:src"));
             assertEquals(name, "@string/air_file_share", kids.get(0).getAttribute("android:contentDescription"));
-            assertEquals(name, "@drawable/kq_ic_download", kids.get(2).getAttribute("android:src"));
-            assertEquals(name, "@string/air_file_save", kids.get(2).getAttribute("android:contentDescription"));
+            assertEquals(name, "@drawable/kq_ic_download", kids.get(4).getAttribute("android:src"));
+            assertEquals(name, "@string/air_file_save", kids.get(4).getAttribute("android:contentDescription"));
             // Save waits for its viewer to say it may save; invisible keeps the page in the middle.
-            assertEquals(name, "invisible", kids.get(2).getAttribute("android:visibility"));
-            for (final Element button : new Element[]{kids.get(0), kids.get(2)})
+            assertEquals(name, "invisible", kids.get(4).getAttribute("android:visibility"));
+            for (final Element button : new Element[]{kids.get(0), kids.get(4)})
             {
                 assertEquals(name, "@dimen/kq_size_target_android", button.getAttribute("android:layout_width"));
                 assertEquals(name, "@dimen/kq_size_target_android", button.getAttribute("android:layout_height"));

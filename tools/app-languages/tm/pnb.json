@@ -39,6 +39,8 @@
  },
  "generated": true,
  "keys": {
+  "android:album_viewer_next": "اگلا",
+  "android:album_viewer_previous": "پچھلا",
   "android:notification_incoming_call_accept": "چُکو",
   "android:restore_verb": "بحال کرو",
   "android:voice_recording_lock": "لاک کرو",

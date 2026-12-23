@@ -42,6 +42,8 @@
   "android:air_lock_title": "App-vergrendeling",
   "android:air_nc_done": "Klaar",
   "android:album_group": "Groeperen",
+  "android:album_viewer_next": "Volgende",
+  "android:album_viewer_previous": "Vorige",
   "android:link_card_title": "Uitnodiging",
   "android:notification_incoming_call_accept": "Opnemen",
   "android:photo_markup_done": "Klaar",

@@ -41,6 +41,8 @@
   "android:album_grid_place": "全{2}件中{1}件目",
   "android:album_group": "まとめる",
   "android:album_strip_place": "全{2}件中{1}件目",
+  "android:album_viewer_next": "次へ",
+  "android:album_viewer_previous": "前へ",
   "android:notification_incoming_call_accept": "応答",
   "android:notification_incoming_call_video": "ビデオ",
   "android:restore_verb": "復元",

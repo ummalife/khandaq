@@ -42,6 +42,8 @@
   "android:album_grid_place": "{1}، جەمئىي {2}",
   "android:album_group": "ئالبوم قىلىش",
   "android:album_strip_place": "{1}، جەمئىي {2}",
+  "android:album_viewer_next": "كېيىنكى",
+  "android:album_viewer_previous": "ئالدىنقى",
   "android:link_card_title": "ئۇلانما",
   "android:link_reset_action": "ئالماشتۇرۇش",
   "android:restore_verb": "ئەسلىگە كەلتۈرۈش",

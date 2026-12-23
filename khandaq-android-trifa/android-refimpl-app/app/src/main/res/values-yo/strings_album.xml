@@ -14,6 +14,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d nínú %2$d</string>
+    <string name="album_viewer_previous">Èyí tó ṣáájú</string>
+    <string name="album_viewer_next">Èyí tó kàn</string>
     <string name="album_download_all">Gba gbogbo rẹ̀ sílẹ̀</string>
     <string name="album_save_all">Fi gbogbo rẹ̀ pamọ́</string>
     <string name="album_copy_caption">Ṣe ẹ̀dà àkọlé</string>

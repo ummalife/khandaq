@@ -16,6 +16,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d van %2$d</string>
+    <string name="album_viewer_previous">Vorige</string>
+    <string name="album_viewer_next">Volgende</string>
     <string name="album_download_all">Alles downloaden</string>
     <string name="album_save_all">Alles opslaan</string>
     <string name="album_copy_caption">Bijschrift kopiëren</string>

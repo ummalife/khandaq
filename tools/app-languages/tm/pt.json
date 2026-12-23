@@ -46,6 +46,8 @@
   "android:air_size_m_spoken": "Médio",
   "android:album_group": "Agrupar",
   "android:album_saved": "Salvos",
+  "android:album_viewer_next": "Próximo",
+  "android:album_viewer_previous": "Anterior",
   "android:link_card_title": "Link",
   "android:notification_call_title": "Chamada",
   "android:notification_incoming_call_accept": "Atender",

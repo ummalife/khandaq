@@ -83,6 +83,7 @@ public class LockHoldsWordsSitesTest
             {"AirUi.java", "1", "the lines of AirUi.sayOnLine: what comes by itself to the composer and under a row of "
                                 + "a sheet reaches them through ToastGate.later; the others: " + NEXT},
             {"CallStateSpeech.java", "1", CALL},
+            {"MediaAlbumViewer.java", "1", FOCUS + ": the new place of a page the person turned (accessibility A-12)"},
             {"MediaSendPreviewActivity.java", "2", "an edit of the person's that failed, as its editor gives the page "
                                                    + "back; a caption too long for an album, as a key is typed on the "
                                                    + "page in front (accessibility A-13)"},

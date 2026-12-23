@@ -182,6 +182,15 @@ cell does and in the same words (task 14, 03.12.2026); since its player of its o
 middle or Space plays it, in the app, and only a video the build does not read goes to the system's
 player (design/DESIGN.md, "A video plays in the app").
 
+**A screen reader, a switch and a keyboard in the viewer** (Android, accessibility A-12,
+23.12.2026): Previous and Next stand beside "2 of 5" in the bottom bar, the size of a finger's
+target, each off and dimmed at its end, their chevrons mirrored in a language read right to left; a
+viewer of one item has neither. A tap, a screen reader's double tap, a switch or Enter turns the
+page as a throw does: under TalkBack a swipe is the reader's own gesture. The focus that stood on
+one of them, the screen reader's or a keyboard's, stands on it on the page that comes (a keyboard's
+on the other one where this one is off at an end), and with TalkBack on the page says its new place
+once, "3 of 5". A second tap before the page comes opens it no second time. iOS not looked at yet.
+
 ### 1.4 Actions
 
 | from | Reply | Forward (phones) | Delete | React | also |
@@ -231,6 +240,7 @@ through the translation memory (docs/APP-LANGUAGES.md section 6); iOS not looked
 | a double tap on a chosen cell | Deselect | Снять выбор | إلغاء التحديد | 取消选择 |
 | a thumbnail's place in the preview's strip, after its kind ("Photo, 2 of 5") | %1 of %2 | %1 из %2 | %1 من %2 | 第 %1 个，共 %2 个 |
 | the actions of a thumbnail of the strip | Move earlier / Move later | Переместить раньше / Переместить позже | نقل إلى موضع سابق / نقل إلى موضع لاحق | 前移 / 后移 |
+| the buttons of the viewer beside "2 of 5" | Previous / Next | Предыдущее / Следующее | السابق / التالي | 上一个 / 下一个 |
 
 ## 2. The wire
 

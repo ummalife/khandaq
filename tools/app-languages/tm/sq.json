@@ -43,6 +43,8 @@
   "android:air_network_internet_no": "Mungon",
   "android:air_pref_resolution_entries[0]": "Standarde",
   "android:album_group": "Grupo",
+  "android:album_viewer_next": "Tjetra",
+  "android:album_viewer_previous": "E mëparshmja",
   "android:notification_call_title": "Thirrje",
   "android:restore_verb": "Rikthe",
   "android:title_activity_calling": "Thirrje",

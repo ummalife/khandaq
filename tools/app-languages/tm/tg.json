@@ -41,6 +41,8 @@
   "android:air_lock_title": "Қулфи барнома",
   "android:air_pref_section_system": "Система",
   "android:album_group": "Гурӯҳбандӣ",
+  "android:album_viewer_next": "Навбатӣ",
+  "android:album_viewer_previous": "Қаблӣ",
   "android:link_reset_action": "Иваз кардан",
   "android:notification_incoming_call_accept": "Ҷавоб додан",
   "android:restore_verb": "Барқарор кардан",

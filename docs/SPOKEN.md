@@ -98,6 +98,7 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 | Where | What is said | How (section 4) |
 |---|---|---|
 | A photo of an album could not be edited | "Couldn't edit photo" | the plate of the counter, which shows it (1) |
+| A page of the viewer of an album or of a chat's gallery turned by Previous or Next, or by a throw, with TalkBack on (accessibility A-12) | its new place: "3 of 5", once | the line of the page, which shows it, as its window has the focus (1); the focus that stood on Previous or Next, TalkBack's or a keyboard's, stands on it on the page that comes (3); none moves when it stood elsewhere |
 | A thumbnail of the preview's strip moved by its action, Move earlier or Move later (accessibility A-14) | its words at its new place: "Photo, 3 of 5" | the focus, which the thumbnail moved takes again where TalkBack's focus stood on it (3); none moves when it stood elsewhere |
 | A caption too long for an album, on the preview of what goes (accessibility A-13) | "The caption is too long: shorten it", once as it comes, not again at a key while it stays | the line under the field, which shows it (1); the field reads it as its error while it stays |
 | New contact: the offer to a member of a group did not go | the words that stand under Send | the line under Send (1) |

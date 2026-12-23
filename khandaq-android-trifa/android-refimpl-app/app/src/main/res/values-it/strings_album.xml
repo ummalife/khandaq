@@ -18,6 +18,8 @@
     <string name="album_photos_videos">%1$s, %2$s</string>
     <string name="album_and_size">%1$s, %2$s</string>
     <string name="album_viewer_count">%1$d di %2$d</string>
+    <string name="album_viewer_previous">Precedente</string>
+    <string name="album_viewer_next">Successivo</string>
     <string name="album_download_all">Scarica tutto</string>
     <string name="album_save_all">Salva tutto</string>
     <string name="album_copy_caption">Copia didascalia</string>

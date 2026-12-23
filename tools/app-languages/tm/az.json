@@ -39,6 +39,8 @@
   "android:album_group": "Qruplaşdırma",
   "android:album_remove_item": "Çıxar",
   "android:album_strip_place": "{1}, cəmi {2}",
+  "android:album_viewer_next": "Növbəti",
+  "android:album_viewer_previous": "Əvvəlki",
   "android:link_card_title": "Dəvət linki",
   "android:notification_call_title": "Zəng",
   "android:restore_verb": "Bərpa et",

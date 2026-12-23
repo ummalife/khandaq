@@ -40,6 +40,8 @@
   "android:album_grid_place": "{1}, jemi {2}",
   "android:album_group": "Albom",
   "android:album_strip_place": "{1}, jemi {2}",
+  "android:album_viewer_next": "Indiki",
+  "android:album_viewer_previous": "Öňki",
   "android:chat_filter_audio_only": "Ses faýllary",
   "android:link_card_title": "Salgy",
   "android:restore_verb": "Dikelt",

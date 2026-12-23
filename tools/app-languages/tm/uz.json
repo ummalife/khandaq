@@ -44,6 +44,8 @@
   "android:album_grid_place": "{1}, jami {2}",
   "android:album_group": "Guruhlash",
   "android:album_strip_place": "{1}, jami {2}",
+  "android:album_viewer_next": "Keyingi",
+  "android:album_viewer_previous": "Oldingi",
   "android:link_card_title": "Havola",
   "android:notification_call_title": "Qo‘ng‘iroq",
   "android:restore_verb": "Tiklash",

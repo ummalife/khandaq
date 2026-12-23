@@ -49,6 +49,8 @@
   "android:air_pref_section_system": "Sistema",
   "android:album_group": "Raggruppa",
   "android:album_saved": "Salvati",
+  "android:album_viewer_next": "Successivo",
+  "android:album_viewer_previous": "Precedente",
   "android:link_card_title": "Link",
   "android:notification_call_title": "Chiamata",
   "android:restore_verb": "Ripristina",

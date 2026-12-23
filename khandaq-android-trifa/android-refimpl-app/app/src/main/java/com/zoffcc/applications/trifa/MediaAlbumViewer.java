@@ -11,6 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -38,7 +39,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
  * right to left), "2 of 5" stands under the sender in the top bar and the album's caption at the bottom. Each item
  * opens as it always does (ChatMediaHelper), so a drag up or down still closes the viewer (MediaSwipeDismissLayout,
  * untouched); the page that was shown goes once the next one is up. Only the items that are here are paged through;
- * a video plays in its own viewer, as any video does. Main thread.
+ * a video plays in its own viewer, as any video does. Previous and Next beside "2 of 5" turn the page too, at a tap,
+ * a double tap of a screen reader, a switch or a keyboard's Enter (accessibility A-12, WCAG 2.5.1, 2.1.1). Main thread.
  */
 final class MediaAlbumViewer
 {
@@ -46,6 +48,10 @@ final class MediaAlbumViewer
 
     /** How long an album tapped waits for its viewer to open (a photo kept encrypted is decrypted first). */
     static final long PENDING_MS = 30_000L;
+
+    /** KHANDAQ (accessibility A-12): the keys of Previous and Next, by which a page turned gives their focus back. */
+    static final String PREVIOUS_KEY = "media_viewer_previous";
+    static final String NEXT_KEY = "media_viewer_next";
 
     /**
      * The items a viewer pages through, and which one it shows: an album's items that are here, or (KHANDAQ, 19.12.2026,
@@ -61,6 +67,11 @@ final class MediaAlbumViewer
         final long openedAtMs;
         WeakReference<Activity> previous;
         GestureDetector gestures;
+        /** KHANDAQ (accessibility A-12): whether a turn brought the page, and not a tap in the chat or the gallery. */
+        boolean turned;
+        /** The key of Previous or Next where TalkBack's or a keyboard's focus stood as the page turned, or null. */
+        @Nullable
+        String focus;
 
         Pages(final List<Object> rows, final List<int[]> places, final List<String> captions, final int at,
               final long openedAtMs)
@@ -264,6 +275,11 @@ final class MediaAlbumViewer
         page.previous = null;
         showWhere(activity, page);
         showCaption(activity, page.captions.get(page.at));
+        showTurns(activity, page);
+        if (page.turned)
+        {
+            cameByTurn(activity, page);
+        }
 
         final int minDistance = Math.round(48 * activity.getResources().getDisplayMetrics().density);
         final int minVelocity = ViewConfiguration.get(activity).getScaledMinimumFlingVelocity() * 4;
@@ -325,19 +341,129 @@ final class MediaAlbumViewer
         return rtl ? -towardsNext : towardsNext;
     }
 
+    /** KHANDAQ (accessibility A-12): whether {@code step} from the item {@code at} stays among {@code count}. */
+    static boolean turns(final int at, final int step, final int count)
+    {
+        return (at >= 0) && (at < count) && (at + step >= 0) && (at + step < count);
+    }
+
+    /**
+     * Opens the item {@code step} away from the one {@code activity} shows, by a throw or by Previous and Next: the
+     * focus that stood on one of them, TalkBack's or a keyboard's, goes with the page (cameByTurn). A second tap before
+     * that page is up opens it no second time: the first viewer to come would take the page, and the second stand over
+     * it with none.
+     */
     private static boolean turn(final Activity activity, final Pages page, final int step)
     {
         final int to = page.at + step;
-        if ((to < 0) || (to >= page.rows.size()))
+        if (!turns(page.at, step, page.rows.size()) || waitsFor(activity, to))
         {
             return false;
         }
         final Pages next = new Pages(new ArrayList<>(page.rows), new ArrayList<>(page.places),
                                      new ArrayList<>(page.captions), to, System.currentTimeMillis());
         next.previous = new WeakReference<>(activity);
+        next.turned = true;
+        final View bar = activity.findViewById(R.id.media_viewer_bottom_bar);
+        next.focus = (bar == null) ? null : AirFocusKeep.keyNow(bar);
         pending = next;
         openOne(activity, page.rows.get(to));
         return true;
+    }
+
+    /** Whether the page {@code to}, which {@code activity} turned to, waits to come. */
+    private static boolean waitsFor(final Activity activity, final int to)
+    {
+        final Pages waiting = pending;
+        return (waiting != null) && (waiting.at == to) && (waiting.previous != null)
+               && (waiting.previous.get() == activity)
+               && (System.currentTimeMillis() - waiting.openedAtMs <= PENDING_MS);
+    }
+
+    /**
+     * KHANDAQ (accessibility A-12, WCAG 2.5.1, 2.1.1): Previous and Next beside the page, on a viewer that pages
+     * through two items or more, each turning the page by the code of a throw (turn). Each is off at its end and stays
+     * in its place, dimmed as the system draws a disabled button: a screen reader then says it is off, which tells the
+     * end. Their chevrons mirror in a language read right to left, as the page's order does (step).
+     */
+    private static void showTurns(final Activity activity, final Pages page)
+    {
+        if (page.rows.size() < 2)
+        {
+            return;
+        }
+        showTurn(activity, page, R.id.media_viewer_previous, PREVIOUS_KEY, -1);
+        showTurn(activity, page, R.id.media_viewer_next, NEXT_KEY, 1);
+    }
+
+    private static void showTurn(final Activity activity, final Pages page, final int id, final String key,
+                                 final int step)
+    {
+        final View button = activity.findViewById(id);
+        if (button == null)
+        {
+            return;
+        }
+        final boolean on = turns(page.at, step, page.rows.size());
+        AirFocusKeep.mark(button, key);
+        button.setVisibility(View.VISIBLE);
+        button.setEnabled(on);
+        button.setAlpha(on ? 1f : AirChatPanel.DISABLED_ALPHA);
+        button.setOnClickListener(v -> turn(activity, page, step));
+    }
+
+    /**
+     * KHANDAQ (accessibility A-12): a page a turn brought. The focus that stood on Previous or Next, TalkBack's or a
+     * keyboard's, stands on it here too, given before the page's first frame (AirFocusKeep.restore): the person turns
+     * on with the same double tap or key. At an end TalkBack's stays on the button, now off; a keyboard's goes to the
+     * other one. With TalkBack on, the line of the page says the new place once, "3 of 5" (docs/SPOKEN.md section 5).
+     * For a finger's tap nothing moves and nothing is said: the page shows its place.
+     */
+    private static void cameByTurn(final Activity activity, final Pages page)
+    {
+        final View bar = activity.findViewById(R.id.media_viewer_bottom_bar);
+        if ((bar != null) && (page.focus != null))
+        {
+            AirFocusKeep.restore(bar, page.focus, NEXT_KEY.equals(page.focus) ? PREVIOUS_KEY : NEXT_KEY);
+        }
+        final TextView where = activity.findViewById(R.id.media_viewer_where);
+        if ((where != null) && (page.places.get(page.at) != null) && AirStepKit.exploringByTouch(activity))
+        {
+            sayOnceShown(where);
+        }
+    }
+
+    /**
+     * The words {@code line} shows, said once by it (SpokenOnce) as its window has the focus: a page that comes is in
+     * sight then, and a page of a lock over it holds the focus, and the words with it.
+     */
+    private static void sayOnceShown(final TextView line)
+    {
+        final SpokenOnce spoken = new SpokenOnce(line);
+        line.post(() -> {
+            if (!line.isAttachedToWindow())
+            {
+                return;
+            }
+            if (line.hasWindowFocus())
+            {
+                spoken.say(line.getText());
+                return;
+            }
+            line.getViewTreeObserver().addOnWindowFocusChangeListener(new ViewTreeObserver.OnWindowFocusChangeListener()
+            {
+                @Override
+                public void onWindowFocusChanged(final boolean hasFocus)
+                {
+                    if (!hasFocus)
+                    {
+                        return;
+                    }
+                    line.getViewTreeObserver().removeOnWindowFocusChangeListener(this);
+                    spoken.say(line.getText());
+                }
+            });
+        });
     }
 
     /**

@@ -146,8 +146,8 @@ The directions expected, to be checked by measuring and not taken on trust:
 - Test builds are debug builds and never go into a release.
 - The report is a table, scenario by metric: before, after, the difference. It says what was measured on an
   emulator or a simulator and what is left for a real phone.
-- A script that anyone can run on their own phone gives the same numbers (`adb shell dumpsys batterystats`, the
-  Energy Log of Xcode).
+- A script that anyone can run on their own phone gives the same numbers (`adb shell dumpsys batterystats`; on an
+  iPhone the Power Profiler of Xcode, `xctrace`: Xcode 27.3 lists no Energy Log).
 
 ## 5. Done
 

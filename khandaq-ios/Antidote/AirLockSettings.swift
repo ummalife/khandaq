@@ -1075,12 +1075,14 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                 done = recoveryKey != nil
             } else if let main = main {
                 done = session.changePin(main, to: pin)
-            } else if let made = session.make(pin, format: format) {
-                // KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a new lock comes with its recovery key, shown once.
-                done = true
-                recoveryKey = session.newRecoveryKey(made)
             } else {
-                done = false
+                // KHANDAQ (task 18, I11; DESIGN-spaces.md 11): a new lock comes with its recovery key, shown once.
+                // KHANDAQ (lock, 23.12.2026): both in one write, so a write refused turns no lock on, and Set a PIN
+                // says nothing was written. Before, the lock was written first and its key after: a key refused left
+                // the lock on without one, and the sheet closed without a word.
+                let key = session.newRecoveryKeyBytes()
+                done = session.make(pin, format: format, recoveryKey: key) != nil
+                recoveryKey = done ? key : nil
             }
             DispatchQueue.main.async {
                 guard let self = self else {

@@ -255,12 +255,16 @@ final class LockSession {
     }
 
     /**
-     A new lock for the main space, level 1: its space key, a salt, the binding's key, the main unlock slot under typed;
-     the other slots random. The slot that opened, or nil when the input is not one of the format, or the Secure Enclave
-     or the file refuses, or the vault is off.
+     A new lock for the main space at `level` (1, but for the lock Forgot PIN makes anew at level 2): its space key, a
+     salt, the binding's key, the main unlock slot under typed; the other slots random. KHANDAQ (lock, 23.12.2026;
+     DESIGN-spaces.md 11): with `recoveryKey` (newRecoveryKeyBytes), recovery slot 0 holds the space under it in the
+     same write, as Android's make and remake: the lock comes with its key, or nothing is written. The slot that
+     opened, or nil when the input is not one of the format, the level or the key is not one, or the Secure Enclave or
+     the file refuses, or the vault is off.
      */
-    func make(_ typed: String, format: UInt8) -> LockVault.Slot? {
-        guard vaultOn, let input = LockVault.normalizeInput(typed, format: format), binding.ensureKey() else {
+    func make(_ typed: String, format: UInt8, level: UInt8 = 1, recoveryKey: Data? = nil) -> LockVault.Slot? {
+        guard vaultOn, level == 1 || level == 2, recoveryKey == nil || recoveryKey?.count == LockVault.recoveryKeySize,
+              let input = LockVault.normalizeInput(typed, format: format), binding.ensureKey() else {
             return nil
         }
         let binder = binding.binder
@@ -268,12 +272,30 @@ final class LockSession {
                                                             salt: primitives.random(LockVault.saltSize),
                                                             binding: binder.binding, format: format))
         let sk = primitives.random(LockVault.keySize)
-        guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk, level: 1),
-              write(LockVault.buildVault(primitives, header: header, slots: [slot, nil, nil, nil])) else {
+        let made = LockVault.Slot(index: 0, kind: LockVault.kindMain, level: level,
+                                  spaceId: Data(count: LockVault.spaceIdSize), sk: sk)
+        guard let slot = sealMain(header: header, input: input, binder: binder, sk: sk, level: level) else {
             return nil
         }
-        return LockVault.Slot(index: 0, kind: LockVault.kindMain, level: 1, spaceId: Data(count: LockVault.spaceIdSize),
-                              sk: sk)
+        var recovery: Data?
+        if let key = recoveryKey {
+            let plain = LockVault.slotPlain(kind: LockVault.kindMain, level: level, spaceId: made.spaceId, sk: sk)
+            recovery = LockVault.sealSlot(primitives, header: header, kind: LockVault.recovery, index: 0,
+                                          key: LockVault.recoverySlotKey(key, index: 0),
+                                          nonce: primitives.random(LockVault.nonceSize), plain: plain)
+            guard recovery != nil else {
+                return nil
+            }
+        }
+        guard write(LockVault.buildVault(primitives, header: header, slots: [slot, nil, recovery, nil])) else {
+            return nil
+        }
+        return made
+    }
+
+    /// A new recovery key: 16 random bytes, shown once and kept nowhere but as the key of its slot (11).
+    func newRecoveryKeyBytes() -> Data {
+        return primitives.random(LockVault.recoveryKeySize)
     }
 
     /**

@@ -462,7 +462,13 @@ final class LockForgotFlow: NSObject {
                 key = session.newRecoveryKey(opened)
             } else if step.opened == nil {
                 let levelTwo = session.levelTwo
-                if let main = session.make(pin, format: format) {
+                // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the lock made anew at the level in force with its
+                // new key in one write, as Android's remake: a write refused leaves the lock as it was, and the page's
+                // "Nothing was written" is true. Before, the lock was made anew first and its key written after, so a
+                // key refused left the new lock without one under those words.
+                let fresh = session.newRecoveryKeyBytes()
+                let level: UInt8 = levelTwo && held != nil ? 2 : 1
+                if let main = session.make(pin, format: format, level: level, recoveryKey: fresh) {
                     // The PIN record of the builds before, if the lock was still that one, goes with the new vault.
                     session.oldPin.clear()
                     // KHANDAQ (task 18, I9; DESIGN-spaces.md 13.3): a new vault has no slot of a second space any more,
@@ -472,10 +478,8 @@ final class LockForgotFlow: NSObject {
                     }
                     if levelTwo, let secret = held {
                         _ = session.writeProfileSecret(main, secret: secret)
-                        _ = session.setLevel(main, typed: pin, level: 2)
                     }
-                    let current = session.attempt(pin).opened ?? main
-                    key = session.newRecoveryKey(current)
+                    key = fresh
                 }
             }
             DispatchQueue.main.async {

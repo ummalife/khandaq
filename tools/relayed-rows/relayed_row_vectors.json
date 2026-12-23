@@ -533,6 +533,7 @@
    "testAKeyOnlyRowsNobodyConfirmedNameIsNoMember",
    "testAMemberWhoLeftIsFoundByTheirOwnRowsAndNamedByThemNeverByOneNobodyConfirmed",
    "testAMemberInTheGroupIsNamedAsToxcoreNamesThemWhateverARowNobodyConfirmedSays",
+   "testAKeyOnlyRowsNobodyConfirmedNameIsNoAuthorOfTheLog",
    "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"
   ]
  },
@@ -545,7 +546,8 @@
   "ios": [
    "khandaq-ios/AntidoteTests/GroupRelayedRowLineTests.swift",
    "khandaq-ios/AntidoteTests/AirConversationModelTests.swift",
-   "khandaq-ios/AntidoteTests/ContactIdTests.swift"
+   "khandaq-ios/AntidoteTests/ContactIdTests.swift",
+   "khandaq-ios/AntidoteTests/GroupHiddenListScreensTests.swift"
   ]
  }
 }

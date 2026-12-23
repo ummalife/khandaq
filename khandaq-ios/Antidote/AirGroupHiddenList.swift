@@ -40,24 +40,42 @@ enum AirGroupHiddenList {
 
     /// The authors of the messages this device keeps in the group's log, by the key each entry kept of its author
     /// (AirGroupTranscript.authorKey(of:)), in upper case; service lines name nobody here.
-    static func authors(of messages: [OCTMessageAbstract]) -> Set<String> {
+    ///
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): nor does a row of the history nobody
+    /// confirmed (`withheld`, AirGroupTranscript.withholdsAuthor): the key it names is what the member who relayed it
+    /// put there. `withheld` is asked only of a row the history brought, and only while no other row names its key: a
+    /// live row withholds nothing, and the question reads the proofs this device keeps.
+    static func authors(of messages: [OCTMessageAbstract], withheld: (OCTMessageAbstract) -> Bool) -> Set<String> {
         var keys = Set<String>()
+        var relayed: [(key: String, message: OCTMessageAbstract)] = []
         for message in messages where !message.isInvalidated && !message.groupSystemMessage {
             let key = AirGroupTranscript.authorKey(of: message).uppercased()
-            if !key.isEmpty {
+            if key.isEmpty {
+                continue
+            }
+            if message.groupHistorySync {
+                relayed.append((key, message))
+            }
+            else {
                 keys.insert(key)
             }
+        }
+        for (key, message) in relayed where !keys.contains(key) && !withheld(message) {
+            keys.insert(key)
         }
         return keys
     }
 
-    /// The same for a chat, read from the profile.
-    static func authors(in chat: OCTChat, submanagerObjects: OCTSubmanagerObjects) -> Set<String> {
+    /// The same for a chat, read from the profile; `submanagerGroups` says which rows of its history nobody confirmed.
+    static func authors(in chat: OCTChat, submanagerObjects: OCTSubmanagerObjects,
+                        submanagerGroups: OCTSubmanagerGroups) -> Set<String> {
         guard !chat.isInvalidated else {
             return []
         }
         let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND groupSystemMessage == NO", chat.uniqueIdentifier)
-        return authors(of: submanagerObjects.messages(predicate: predicate).allObjects())
+        return authors(of: submanagerObjects.messages(predicate: predicate).allObjects()) { message in
+            AirGroupTranscript.withholdsAuthor(of: message, in: chat, groups: submanagerGroups)
+        }
     }
 
     /// The words under the rows while the list leaves some out (rule 18).

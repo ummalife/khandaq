@@ -104,8 +104,35 @@ final class GroupHiddenListScreensTests: XCTestCase {
         try addEntry(in: world, textBy: Self.aminaKey.lowercased())
         try addEntry(in: world, fileBy: Self.bilalKey)
         try addEntry(in: world, textBy: Self.readerKey, system: true)
-        XCTAssertEqual(AirGroupHiddenList.authors(in: world.chat, submanagerObjects: OCTSubmanagerObjectsMock(realm: world.realm)),
+        let objects = OCTSubmanagerObjectsMock(realm: world.realm)
+        XCTAssertEqual(AirGroupHiddenList.authors(in: world.chat, submanagerObjects: objects, submanagerGroups: world.groups),
                        [Self.aminaKey, Self.bilalKey])
+    }
+
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row of the history nobody confirmed is
+    /// no author's message here. A key only such rows name, by a text or by a file, is no author of the log, and "@"
+    /// offers that member no more than any other the list hides; a row of the history whose author is proved names
+    /// them, as a live row does.
+    func testAKeyOnlyRowsNobodyConfirmedNameIsNoAuthorOfTheLog() throws {
+        let world = try self.world(role: .user)
+        let groups = RowsNobodyConfirmed()
+        for message in [try addEntry(in: world, textBy: Self.aminaKey, history: true),
+                        try addEntry(in: world, fileBy: Self.aminaKey, history: true),
+                        try addEntry(in: world, textBy: Self.bilalKey, history: true)] {
+            groups.unconfirmed.insert(message.uniqueIdentifier)
+        }
+        // Bilal's file came by the history too, and something proved its author; the observer's text came live.
+        try addEntry(in: world, fileBy: Self.bilalKey, history: true)
+        try addEntry(in: world, textBy: Self.readerKey)
+
+        let objects = OCTSubmanagerObjectsMock(realm: world.realm)
+        let authors = AirGroupHiddenList.authors(in: world.chat, submanagerObjects: objects, submanagerGroups: groups)
+        XCTAssertEqual(authors, [Self.bilalKey, Self.readerKey])
+        let members = [member(1, "Founder", .founder, Self.founderKey), member(2, "Moderator", .moderator, Self.moderatorKey),
+                       member(3, "Amina", .user, Self.aminaKey), member(4, "Bilal", .user, Self.bilalKey),
+                       member(5, "Reader", .observer, Self.readerKey)]
+        XCTAssertEqual(AirGroupHiddenList.mentionable(members, hidden: true, authors: authors).map { $0.name },
+                       ["Founder", "Moderator", "Bilal", "Reader"])
     }
 
     // MARK: - Add to contacts (rule 22)
@@ -325,12 +352,16 @@ final class GroupHiddenListScreensTests: XCTestCase {
         world.realmManager.add(member)
     }
 
-    /// An entry of the group's log: a text or a file of a member, by the key it kept, or a service line.
-    private func addEntry(in world: World, textBy textKey: String? = nil, fileBy fileKey: String? = nil, system: Bool = false) throws {
+    /// An entry of the group's log: a text or a file of a member, by the key it kept, or a service line; one the
+    /// history brought when `history`.
+    @discardableResult
+    private func addEntry(in world: World, textBy textKey: String? = nil, fileBy fileKey: String? = nil, system: Bool = false,
+                          history: Bool = false) throws -> OCTMessageAbstract {
         let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.chatUniqueIdentifier = world.chat.uniqueIdentifier
         message.dateInterval = Date().timeIntervalSince1970
         message.groupSystemMessage = system
+        message.groupHistorySync = history
         if let key = textKey {
             let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
             text.text = "Salam"
@@ -344,6 +375,7 @@ final class GroupHiddenListScreensTests: XCTestCase {
             message.messageFile = file
         }
         world.realmManager.add(message)
+        return message
     }
 
     private func member(_ peerId: UInt32, _ name: String, _ role: OCTToxGroupRole, _ key: String) -> AirGroupMember {
@@ -441,5 +473,18 @@ final class GroupHiddenListScreensTests: XCTestCase {
             current = one.superview
         }
         return false
+    }
+}
+
+/// A group whose history brought the rows of `unconfirmed`, whose authors nobody confirmed; every other row is its
+/// author's.
+private final class RowsNobodyConfirmed: OCTSubmanagerGroupsMock {
+    var unconfirmed = Set<String>()
+
+    override func isGroupMessageAttributable(_ message: OCTMessageAbstract?, in chat: OCTChat?) -> Bool {
+        guard let message = message, !message.isInvalidated else {
+            return true
+        }
+        return !unconfirmed.contains(message.uniqueIdentifier)
     }
 }

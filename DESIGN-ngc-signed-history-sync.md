@@ -892,6 +892,11 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    They carry no name: the end of a download never took the one the row came with. So such a key shows in the list
    of members as a member who is offline, and New contact finds it, both by the label of the key ("Member #A1B2C3"),
    never by the name a row came with.
+
+   Known edge (23 Dec 2026): an offer of ours made before then to a key that only such rows name, sent or waiting
+   (DESIGN-contact-ids.md, "An offer to a member who is not online in the group"), keeps the name such a row came
+   with until it ends or its 30 days pass. iOS names the key by it in New contact, and on Android the contact takes
+   that name once they accept.
 6. **Its caption.** A picture and the text right after it that both name nobody are a picture with its caption when:
    - they claim the same author key;
    - one member relayed both, and the client kept it for both;

@@ -74,7 +74,7 @@ TEST_FILES = {
     "android": [ANDROID_TESTS + "GroupRelayedRowLineTest.java", ANDROID_TESTS + "GroupRelayedHistoryTest.java",
                 ANDROID_TESTS + "GroupHiddenListTest.java"],
     "ios": [IOS_TESTS + "GroupRelayedRowLineTests.swift", IOS_TESTS + "AirConversationModelTests.swift",
-            IOS_TESTS + "ContactIdTests.swift"],
+            IOS_TESTS + "ContactIdTests.swift", IOS_TESTS + "GroupHiddenListScreensTests.swift"],
 }
 TESTS = {
     "android": ["every_case_of_the_relayed_row_line", "the_words_are_those_of_the_vectors",
@@ -106,6 +106,7 @@ TESTS = {
             "testAKeyOnlyRowsNobodyConfirmedNameIsNoMember",
             "testAMemberWhoLeftIsFoundByTheirOwnRowsAndNamedByThemNeverByOneNobodyConfirmed",
             "testAMemberInTheGroupIsNamedAsToxcoreNamesThemWhateverARowNobodyConfirmedSays",
+            "testAKeyOnlyRowsNobodyConfirmedNameIsNoAuthorOfTheLog",
             "testAReplyAndAForwardOfARowNobodyConfirmedNameNobody"],
 }
 

@@ -1,11 +1,15 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
@@ -16,7 +20,8 @@ import org.khandaq.messenger.R;
  * screen (ChangePasswordActivity).
  * Deleting the profile moved to the bottom of the You screen (redesign, E17, as on iOS); {@link #wipeProfile}
  * stays here: it uses a wipe-on-next-launch flag so the encrypted DB is removed by
- * {@link StartMainActivityWrapper} in a fresh process (no open file handles), then routes to onboarding.
+ * {@link StartMainActivityWrapper} in a fresh process (no open file handles), then routes to onboarding. That launch
+ * is started by the wipe itself, before its process ends.
  *
  * KHANDAQ (redesign stage 4, E20): drawn as the screens of Settings, as ProfileDetailsController on iOS.
  * The Profile password section holds Change password, which reads Set a password for a profile that opens with the
@@ -24,7 +29,14 @@ import org.khandaq.messenger.R;
  */
 public class ProfileDetailsActivity extends AirScreenActivity
 {
+    private static final String TAG = "trifa.ProfileDetails";
     static final String PREF__pending_profile_wipe = "PREF__pending_profile_wipe";
+    /** Stops Tox and logs the profile out; a stand-in in the tests, which have no toxcore. */
+    @VisibleForTesting
+    static Runnable logOut = MainActivity::manually_log_out;
+    /** Ends the process; a stand-in in the tests. */
+    @VisibleForTesting
+    static Runnable exit = () -> System.exit(0);
 
     @Override
     protected int screenTitle()
@@ -66,9 +78,9 @@ public class ProfileDetailsActivity extends AirScreenActivity
     }
 
     /**
-     * Stop tox, arm a one-shot wipe flag + reset the onboarding gate, then kill the process so the
-     * encrypted DB files are unlocked. {@link StartMainActivityWrapper} performs the actual deletion
-     * on the next (fresh) launch and routes to onboarding. The You screen asks first.
+     * Stop tox, arm a one-shot wipe flag + reset the onboarding gate, start the app again from its first screen, then
+     * kill the process so the encrypted DB files are unlocked. {@link StartMainActivityWrapper} performs the actual
+     * deletion in the fresh process that start makes, at once, and routes to onboarding. The You screen asks first.
      */
     static void wipeProfile(final Activity activity)
     {
@@ -79,7 +91,7 @@ public class ProfileDetailsActivity extends AirScreenActivity
         }
         try
         {
-            MainActivity.manually_log_out();
+            logOut.run();
         }
         catch (Exception ignored)
         {
@@ -96,14 +108,59 @@ public class ProfileDetailsActivity extends AirScreenActivity
         {
         }
         Toast.makeText(activity, R.string.pd_delete_profile, Toast.LENGTH_SHORT).show();
-        // give the toast/teardown a beat, then end the process (releases DB file locks)
+        // KHANDAQ (23.12.2026): the first screen is started before the process ends, as Erase everything and Forgot the
+        // password? start it, so the profile is deleted at once. Nothing started it before: the database, the file
+        // store, the Tox save and the key kept on this phone stayed until Khandaq was opened again.
         try
         {
-            activity.finishAffinity();
+            final Intent restart = new Intent(activity.getApplicationContext(), StartMainActivityWrapper.class);
+            restart.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            activity.startActivity(restart);
         }
-        catch (Exception ignored)
+        catch (Exception e)
         {
+            try
+            {
+                activity.finishAffinity();
+            }
+            catch (Exception ignored)
+            {
+            }
         }
-        System.exit(0);
+        // end the process (releases DB file locks)
+        exit.run();
+    }
+
+    /**
+     * The second step of {@link #wipeProfile} and of Forgot the password? (CheckPasswordActivity), in the fresh process
+     * the first step starts, before anything of the profile opens (StartMainActivityWrapper): the profile with its
+     * files and keys, then the flag, last, as the marker of Erase everything, so a start cut short in the middle
+     * finishes the wipe at the next start (23.12.2026: the flag went first, and what such a start had not deleted yet
+     * stayed). A wipe that fails with an exception takes the flag all the same, as before: that start goes on to the
+     * first launch, and a flag left there would delete the profile made in it at the next start.
+     */
+    static void finishPendingWipe(final Context context)
+    {
+        try
+        {
+            final SharedPreferences wprefs = PreferenceManager.getDefaultSharedPreferences(context);
+            if (wprefs.getBoolean(PREF__pending_profile_wipe, false))
+            {
+                Log.i(TAG, "pending_profile_wipe: wiping profile");
+                try
+                {
+                    DbSecretKeyStorage.wipeUserProfile(context);
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "pending_profile_wipe:EE:" + e.getMessage());
+                }
+                wprefs.edit().remove(PREF__pending_profile_wipe).commit();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "pending_profile_wipe:EE:" + e.getMessage());
+        }
     }
 }

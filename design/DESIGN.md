@@ -1942,7 +1942,10 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   asked once with what it erases: "Samir: the profile, its contacts and history are erased from this
   phone. Without an exported copy they cannot be brought back." On Android since the redesign v2 Details and
   Password and PIN share a plate and Log out and Delete share the last one, as the kit's rows with their glyphs;
-  what Log out means is its row's quiet line.
+  what Log out means is its row's quiet line. On Android Delete starts the app again by itself, and that start
+  deletes the profile's files before anything opens, then shows the first launch, as after Erase everything
+  (23.12.2026; before, nothing started it, and the files stayed on the phone until Khandaq was opened again). Its
+  flag goes last, so a start cut short in the middle deletes the rest at the next start.
 - **Where there is room** (at least 576 for the column), the QR card stands beside your photo, name and status;
   the desktop, the iPad and Android tablets follow the same width rule.
 

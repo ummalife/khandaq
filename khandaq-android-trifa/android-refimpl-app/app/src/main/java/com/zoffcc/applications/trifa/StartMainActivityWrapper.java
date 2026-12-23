@@ -154,20 +154,7 @@ public class StartMainActivityWrapper extends KqActivity
         }
         // KHANDAQ (Профиль → Детали → Удалить профиль): a pending wipe deletes the encrypted DB here,
         // in this fresh process (no open file handles), before any DB/VFS resolution → onboarding.
-        try
-        {
-            final SharedPreferences wprefs = PreferenceManager.getDefaultSharedPreferences(this);
-            if (wprefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe, false))
-            {
-                Log.i(TAG, "pending_profile_wipe: wiping profile");
-                wprefs.edit().remove(ProfileDetailsActivity.PREF__pending_profile_wipe).commit();
-                DbSecretKeyStorage.wipeUserProfile(this);
-            }
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "pending_profile_wipe:EE:" + e.getMessage());
-        }
+        ProfileDetailsActivity.finishPendingWipe(this);
 
         // KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md 6.4): a backup read, checked and staged in the last run is put in place
         // of the profile here, in this fresh process (no open file handles, no toxcore), before anything of the profile

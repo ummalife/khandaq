@@ -636,7 +636,8 @@ jobs:
       # KHANDAQ (DHT save): a start that reached only the LAN saved its loaded nodes again with the same nodes after
       # them. Every copy of toxcore (and the Android build) must save at most MAX_SAVED_DHT_NODES nodes, each once, in
       # the bytes dht_size counts: the save of TokTok c-toxcore 03accfd9ca and 2f1b711a9c, with the nodes packed one at
-      # a time. Each check must catch the mutant made for it.
+      # a time, in a nodes section no longer than dht_load reads (65535 bytes). Each check must catch the mutant made
+      # for it.
       - name: Every toxcore copy must save at most MAX_SAVED_DHT_NODES nodes of the DHT, each once
         run: |
           set -euo pipefail

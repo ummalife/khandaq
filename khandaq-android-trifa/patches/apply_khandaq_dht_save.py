@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# KHANDAQ (DHT save): the DHT saves at most MAX_SAVED_DHT_NODES nodes and each of them once.
+# KHANDAQ (DHT save): the DHT saves at most MAX_SAVED_DHT_NODES nodes, each of them once, in a nodes section that
+# dht_load reads whole.
 #
 # The save of the DHT as TokTok c-toxcore makes it since 03accfd9ca ("refactor(DHT): state saving in a two-pass
 # function", 2026-11-04) and 2f1b711a9c ("fix: Don't save a DHT node twice.", 2026-11-22): dht_size and dht_save
@@ -9,6 +10,12 @@
 # close list and the lists of the fake friends after them: on the bench 21 nodes after the first start, 42 after the
 # second. And dht_save packs the nodes one at a time: pack_nodes takes the room it may fill as a uint16_t, and the
 # room of 1024 nodes or more at once wrapped and cut the section short. The format of the save does not change.
+#
+# dht_load passes the nodes section to unpack_nodes, which takes its length as a uint16_t: a section of more than
+# 65535 bytes (from 1286 IPv6 or 1681 IPv4 nodes on) loads none of its nodes or only some, and 2080 nodes take 81120
+# to 106080 bytes. So dht_size and dht_save leave out a node that would make the section longer, in the order they
+# gather the nodes: a save too long for it loses the loaded nodes first, then the clients of the fake friends, then
+# the close list from its last bucket back.
 #
 # The desktop copy of toxcore (khandaq-desktop/buildscripts/toxcore, both amalgamations) and the iOS copy
 # (khandaq-ios/local_pod_repo/toxcore) carry the change; scripts/check-dht-save.py holds them together, and
@@ -189,11 +196,31 @@ REPL_SIZE = ("/* equal to our max internal state, times 2 for potentially both i
              "    }\n"
              "}\n"
              "\n"
+             "/* KHANDAQ (DHT save): dht_load passes the nodes section to unpack_nodes, which takes its length as a "
+             "uint16_t, so a\n"
+             " * section of more than UINT16_MAX bytes loads none of its nodes or only some. dht_size and dht_save "
+             "call this for each\n"
+             " * node in the order of dht_save_gather and leave out a node that would make the section longer, so "
+             "both keep the same\n"
+             " * nodes and the next start reads them all. */\n"
+             "non_null()\n"
+             "static bool dht_save_node_fits(uint32_t *packed_size, const IP_Port *ipport)\n"
+             "{\n"
+             "    const int node_size = packed_node_size(ipport->ip.family);\n"
+             "\n"
+             "    if (node_size <= 0 || *packed_size + (uint32_t)node_size > UINT16_MAX) {\n"
+             "        return false;\n"
+             "    }\n"
+             "\n"
+             "    *packed_size += (uint32_t)node_size;\n"
+             "    return true;\n"
+             "}\n"
+             "\n"
              "non_null(1, 2) nullable(3)\n"
              "static void cb_dht_save_size_only(const uint8_t *public_key, const IP_Port *ipport, void *userdata)\n"
              "{\n"
              "    uint32_t *packed_size = (uint32_t *)userdata;\n"
-             "    *packed_size += packed_node_size(ipport->ip.family);\n"
+             "    dht_save_node_fits(packed_size, ipport);\n"
              "}\n"
              "\n"
              "/** Get the size of the DHT (for saving). */\n"
@@ -212,12 +239,17 @@ REPL_SIZE = ("/* equal to our max internal state, times 2 for potentially both i
              "struct DHT_Save_Gather_Data {\n"
              "    Node_format *clients;\n"
              "    uint32_t clients_num;\n"
+             "    uint32_t packed_size;\n"
              "};\n"
              "\n"
              "non_null(1, 2) nullable(3)\n"
              "static void cb_dht_save(const uint8_t *public_key, const IP_Port *ipport, void *userdata)\n"
              "{\n"
              "    struct DHT_Save_Gather_Data *cb_ctx = (struct DHT_Save_Gather_Data *)userdata;\n"
+             "\n"
+             "    if (!dht_save_node_fits(&cb_ctx->packed_size, ipport)) {\n"
+             "        return;\n"
+             "    }\n"
              "\n"
              "    memcpy(cb_ctx->clients[cb_ctx->clients_num].public_key, public_key, CRYPTO_PUBLIC_KEY_SIZE);\n"
              "    cb_ctx->clients[cb_ctx->clients_num].ip_port = *ipport;\n"
@@ -311,7 +343,7 @@ REPL_SAVE = ("/** Save the DHT in data where data is an array of size `dht_size(
              "        return;\n"
              "    }\n"
              "\n"
-             "    struct DHT_Save_Gather_Data cb_ctx = {clients, 0};\n"
+             "    struct DHT_Save_Gather_Data cb_ctx = {clients, 0, 0};\n"
              "    dht_save_gather(dht, cb_dht_save, &cb_ctx);\n"
              "\n"
              "    /* KHANDAQ (DHT save): pack_nodes takes the room it may fill as a uint16_t. The room of all the "
@@ -360,7 +392,8 @@ def main(src_dir):
         if count != 1:
             sys.stderr.write("apply_khandaq_dht_save: expected exactly one target in " + path + ", found "
                              + str(count) + " -- toxcore may have changed; aborting so the build does not"
-                             " ship a DHT save that is not held to MAX_SAVED_DHT_NODES nodes, each once.\n")
+                             " ship a DHT save that is not held to MAX_SAVED_DHT_NODES nodes, each once, in a"
+                             " section dht_load reads whole.\n")
             return 1
         src = src.replace(orig, repl, 1)
 

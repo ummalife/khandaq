@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every copy of toxcore must save at most 2080 nodes of the DHT, each once, in the bytes dht_size counts.
+"""Every copy of toxcore must save at most 2080 nodes of the DHT, each once, in a section the next start loads whole.
 
 KHANDAQ (DHT save). The save of the DHT is that of TokTok c-toxcore since 03accfd9ca and 2f1b711a9c: dht_size and
 dht_save gather the same nodes through one function, the close list, then the clients of the fake friends that the
@@ -7,7 +7,9 @@ close list or an earlier friend did not give, then the loaded nodes not given ye
 (2080) were. Before, a start that reached no node outside the LAN kept its loaded nodes, and its save held them again
 with the same nodes after them. And dht_save packs the nodes one at a time: pack_nodes takes the room it may fill as a
 uint16_t, and the room of 1024 nodes or more at once wrapped and cut the save short. The format of the save does not
-change.
+change. And dht_load passes the nodes section to unpack_nodes, which takes its length as a uint16_t: a section of
+more than 65535 bytes (from 1286 IPv6 or 1681 IPv4 nodes on) loads none of its nodes or only some, so dht_size and
+dht_save leave out a node that would make the section longer, in the order they gather the nodes.
 
 Every client runs the DHT, so every client has to carry the change:
 - desktop: buildscripts/toxcore/toxcore/DHT.c and both amalgamations;
@@ -15,7 +17,8 @@ Every client runs the DHT, so every client has to carry the change:
 - Android: patches/apply_khandaq_dht_save.py, run by circle_scripts/deps.sh on the cloned toxcore for each of the 4
   ABIs;
 - macOS builds toxcore once into a prefix it keeps, and rebuilds it only for a new version in
-  scripts/build-macos-deps.sh: that version must name the change, or a Mac built on a kept prefix ships without it.
+  scripts/build-macos-deps.sh: that version must name the last part of the change, or a Mac built on a kept prefix
+  ships without it.
 
 This check holds the iOS DHT.m to the bytes of the desktop DHT.c, and dht_size, dht_save and dht_load of both
 amalgamations to the text of DHT.c; holds the text of the change, as the Android script carries it, and the lines that
@@ -63,7 +66,8 @@ ANDROID_RUN = "python3 /root/work/patches/apply_khandaq_dht_save.py toxcore || e
 MARKER = "KHANDAQ (DHT save)"
 
 MACOS_DEPS = "scripts/build-macos-deps.sh"
-STAMP = "dht-save"
+# The name of the last part of the change in that version: each part takes a new one, so a kept prefix is rebuilt.
+STAMP = "dht-save-cap"
 
 TEST_DIR = "khandaq-desktop/buildscripts/toxcore/auto_tests"
 TEST_LIST = f"{TEST_DIR}/CMakeLists.txt"
@@ -92,6 +96,11 @@ ESSENTIALS = (
     ("the nodes are packed one at a time",
      "        const int packed = pack_nodes(dht->log, data + packed_nodes_length, PACKED_NODE_SIZE_IP6, "
      "&clients[i], 1);\n"),
+    ("a node is saved only while the nodes section stays within what dht_load reads",
+     "    if (node_size <= 0 || *packed_size + (uint32_t)node_size > UINT16_MAX) {\n"),
+    ("dht_size counts only the nodes that fit in the section", "    dht_save_node_fits(packed_size, ipport);\n"),
+    ("dht_save keeps only the nodes that fit in the section",
+     "    if (!dht_save_node_fits(&cb_ctx->packed_size, ipport)) {\n"),
 )
 
 Read = Callable[[str], "str | None"]
@@ -336,6 +345,18 @@ def self_test() -> int:
          mutant(TEST_LIST, TEST[1], ""), "toxcore test:"),
         ("macOS keeps a toxcore built before the change",
          mutant(MACOS_DEPS, f"+{STAMP}", ""), "macOS:"),
+        ("iOS saves a nodes section longer than dht_load reads",
+         mutant(IOS_FILE, "    if (node_size <= 0 || *packed_size + (uint32_t)node_size > UINT16_MAX) {\n",
+                "    if (node_size <= 0) {\n"),
+         "iOS:"),
+        ("the amalgamation without toxav counts the nodes that do not fit",
+         mutant(no_toxav, "    dht_save_node_fits(packed_size, ipport);\n",
+                "    *packed_size += packed_node_size(ipport->ip.family);\n"),
+         "desktop amalgamation (no toxav):"),
+        ("the Android script saves a nodes section longer than dht_load reads",
+         mutant(ANDROID_SCRIPT, '"    if (node_size <= 0 || *packed_size + (uint32_t)node_size > UINT16_MAX) {\\n"',
+                '"    if (node_size <= 0) {\\n"'),
+         "desktop:"),
     )
     failed = []
     for name, mutant_read, expected in mutants:
@@ -356,14 +377,14 @@ def main() -> int:
     problems = problems_of(read_from(ROOT))
     if problems:
         print("A copy of toxcore does not save the DHT as dht_size counts it, at most MAX_SAVED_DHT_NODES nodes and "
-              "each once:")
+              "each once, in a section dht_load reads whole:")
         for problem in problems:
             print(f"  - {problem}")
         return 1
-    print(f"DHT save: {len(COPIES)} toxcore copies save at most MAX_SAVED_DHT_NODES nodes, each once, in the bytes "
-          f"dht_size counts, iOS in the bytes of the desktop and the amalgamations with its dht_size, dht_save and "
-          f"dht_load, as does the Android build ({ANDROID_ABIS} ABIs); macOS rebuilds its toxcore for it; the toxcore "
-          "test is in")
+    print(f"DHT save: {len(COPIES)} toxcore copies save at most MAX_SAVED_DHT_NODES nodes, each once, in a section "
+          f"dht_load reads whole and the bytes dht_size counts, iOS in the bytes of the desktop and the amalgamations "
+          f"with its dht_size, dht_save and dht_load, as does the Android build ({ANDROID_ABIS} ABIs); macOS rebuilds "
+          "its toxcore for it; the toxcore test is in")
     return 0
 
 

@@ -356,8 +356,11 @@ public class EditHistoryBookTest
                 "DbSecretKeyStorage.wipeUserProfile(c);"));
         ChatPinsTest.assertInOrder(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "StartMainActivityWrapper.java")),
                                    "if(AppLockHelper.erasePending(this))", "AppLockHelper.finishErase(this);",
-                                   "if(wprefs.getBoolean(ProfileDetailsActivity.PREF__pending_profile_wipe,false))",
-                                   "DbSecretKeyStorage.wipeUserProfile(this);");
+                                   "ProfileDetailsActivity.finishPendingWipe(this);");
+        final String pending = ChatPinsTest.bare(ChatPinsTest.body(
+                ChatPinsTest.read(JAVA + "ProfileDetailsActivity.java"),
+                "static void finishPendingWipe(final Context context)"));
+        assertTrue(pending.contains("DbSecretKeyStorage.wipeUserProfile(context);"));
 
         final String restore = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "AndroidBackupImport.java"));
         assertTrue(restore.contains("MainActivity.open_profile_database(database.getAbsolutePath(),key);"));

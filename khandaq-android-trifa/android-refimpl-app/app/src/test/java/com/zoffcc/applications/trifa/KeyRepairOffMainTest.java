@@ -88,9 +88,10 @@ public class KeyRepairOffMainTest
         assertTrue(start.indexOf("openProfile();", thread) > thread);
         // The wipe, the rekey and the way to the profile are all after the wait.
         final String profile = body(code, "privatevoidopenProfile()");
-        assertTrue(profile.contains("DbSecretKeyStorage.wipeUserProfile(this);"));
+        assertTrue(profile.contains("ProfileDetailsActivity.finishPendingWipe(this);"));
         assertTrue(profile.contains("DbRekeyHelper.hasPendingRekey(this)"));
         assertTrue(profile.contains("continueStartup();"));
+        assertFalse(start.contains("finishPendingWipe"));
         assertFalse(start.contains("wipeUserProfile"));
         assertFalse(start.contains("continueStartup"));
     }

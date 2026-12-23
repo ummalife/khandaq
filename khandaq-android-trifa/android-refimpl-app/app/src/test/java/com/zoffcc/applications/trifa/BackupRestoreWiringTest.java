@@ -52,7 +52,7 @@ public class BackupRestoreWiringTest
     {
         final String start = java("StartMainActivityWrapper.java");
         final String open = body(start, "private void openProfile()");
-        final int wipe = open.indexOf("DbSecretKeyStorage.wipeUserProfile(this);");
+        final int wipe = open.indexOf("ProfileDetailsActivity.finishPendingWipe(this);");
         final int restore = open.indexOf("PasswordBackupHelper.finishPendingRestore(this)");
         final int rekey = open.indexOf("DbRekeyHelper.hasPendingRekey(this)");
         assertTrue(wipe > 0 && restore > wipe && rekey > restore);

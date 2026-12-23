@@ -139,7 +139,7 @@ final class MessageDeliveryWatchdog
         try
         {
             final List<GroupMessage> pending = orma.selectFromGroupMessage().
-                    directionEq(1).
+                    directionWithIdEq(1).
                     message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).
                     orderBySent_timestampAsc().
                     limit(20).

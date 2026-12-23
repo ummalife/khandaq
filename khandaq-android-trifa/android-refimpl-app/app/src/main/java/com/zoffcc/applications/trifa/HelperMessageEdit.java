@@ -390,8 +390,8 @@ public class HelperMessageEdit
             try
             {
                 final List<GroupMessage> list = orma.selectFromGroupMessage().
-                        group_identifierEq(groupIdentifier).
-                        tox_group_peer_pubkeyEq(senderPubkey.toUpperCase(Locale.ENGLISH)).
+                        group_identifierWithIdEq(groupIdentifier).
+                        tox_group_peer_pubkeyWithIdEq(senderPubkey.toUpperCase(Locale.ENGLISH)).
                         message_id_toxEq(messageIdHex).
                         orderByIdDesc().
                         toList();

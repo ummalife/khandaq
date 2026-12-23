@@ -82,11 +82,11 @@ final class GroupWrittenTime
         public GroupMessage theirText(final String groupId, final String author, final String messageIdHex)
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    group_identifierEq(groupId.toLowerCase(Locale.ROOT)).
-                    tox_group_peer_pubkeyEq(author.toUpperCase(Locale.ROOT)).
+                    group_identifierWithIdEq(groupId.toLowerCase(Locale.ROOT)).
+                    tox_group_peer_pubkeyWithIdEq(author.toUpperCase(Locale.ROOT)).
                     message_id_toxEq(messageIdHex.toLowerCase(Locale.ROOT)).
-                    directionEq(0).
-                    private_messageEq(0).
+                    directionWithIdEq(0).
+                    private_messageWithIdEq(0).
                     orderByIdDesc().
                     toList();
             for (final GroupMessage row : rows)

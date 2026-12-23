@@ -1633,8 +1633,9 @@ final class AirRepository
     static Map<String, Integer> groupTransitCounts(final Context context)
     {
         final Map<String, Map<Long, GroupMessage>> byGroup = new HashMap<>();
-        collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
-                .message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX).limit(TRANSIT_ROWS_MAX).toList());
+        collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionWithIdEq(1)
+                .private_messageWithIdEq(0).message_id_toxEq(HelperGroup.PENDING_GROUP_MESSAGE_ID_TOX)
+                .limit(TRANSIT_ROWS_MAX).toList());
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)
                 .message_id_toxEq("").limit(TRANSIT_ROWS_MAX).toList());
         collectGroupTransit(byGroup, TrifaToxService.orma.selectFromGroupMessage().directionEq(1).private_messageEq(0)

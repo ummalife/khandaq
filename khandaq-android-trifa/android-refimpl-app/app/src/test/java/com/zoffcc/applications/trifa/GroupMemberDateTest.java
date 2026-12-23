@@ -136,6 +136,37 @@ public class GroupMemberDateTest
         assertTrue(dateOf(YUSUF_KEY) >= before);
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 36): when this device first saw a member in the group, which the long catch-up
+     * serves it by. The import of toxcore's saved peers and a mute see nobody; the first time toxcore lists such a
+     * member, or it joins, is its first sight, and a first sight stored stays.
+     */
+    @Test
+    public void a_member_is_first_seen_when_toxcore_lists_it_never_by_a_saved_peer_or_a_mute()
+    {
+        row(DANA_KEY, "Dana", LONG_AGO);
+        final long before = System.currentTimeMillis();
+        sync();
+        final long amina = firstSeen(AMINA_KEY);
+        assertTrue(amina >= before);
+        assertEquals(0L, firstSeen(YUSUF_KEY));
+        HelperGroup.group_notification_silent_peer_set(group, BILAL_KEY, true);
+        assertEquals(0L, firstSeen(BILAL_KEY));
+        // A name without the member sees nobody either.
+        HelperGroup.ensure_group_peer_recorded(group, GroupMemberWeRemoveTest.Tox.group, YUSUF_KEY, "Yusuf");
+        assertEquals(0L, firstSeen(YUSUF_KEY));
+
+        // Yusuf is listed and Bilal joins: first seen now; Amina and Dana keep theirs.
+        GroupMemberWeRemoveTest.Tox.member(6L, YUSUF_KEY, "Yusuf");
+        sync();
+        assertTrue(firstSeen(YUSUF_KEY) >= before);
+        GroupMemberWeRemoveTest.Tox.member(5L, BILAL_KEY, "Bilal");
+        HelperGroup.record_group_peer_on_join(GroupMemberWeRemoveTest.Tox.group, group, 5L, BILAL_KEY, 2);
+        assertTrue(firstSeen(BILAL_KEY) >= before);
+        assertEquals(amina, firstSeen(AMINA_KEY));
+        assertEquals(LONG_AGO, firstSeen(DANA_KEY));
+    }
+
     @Test
     public void a_live_message_moves_the_date()
     {
@@ -171,6 +202,11 @@ public class GroupMemberDateTest
     private long dateOf(final String key)
     {
         return rowOf(key).last_update_timestamp;
+    }
+
+    private long firstSeen(final String key)
+    {
+        return rowOf(key).first_join_timestamp;
     }
 
     private static String key(final String twoHex)

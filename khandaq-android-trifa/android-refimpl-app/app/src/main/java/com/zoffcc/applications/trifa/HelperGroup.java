@@ -4551,6 +4551,16 @@ public class HelperGroup
         try
         {
             final GroupPeerDB existing = lookup_group_peer_by_pubkey(group_identifier, peer_pubkey);
+            // KHANDAQ (docs/NETWORK.md C6 rule 36): a member recorded before this device saw it in the group (a mute,
+            // toxcore's saved peers) is first seen when a caller has it from toxcore's list of peers. The long
+            // catch-up serves it only rows written after that.
+            if (existing != null && existing.first_join_timestamp <= 0L && group_number >= 0 && peer_number >= 0)
+            {
+                orma.updateGroupPeerDB().group_identifierEq(existing.group_identifier).
+                        tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
+                        first_join_timestamp(System.currentTimeMillis()).
+                        execute();
+            }
             if (existing != null && !TextUtils.isEmpty(existing.peer_name))
             {
                 // Recorded and named: what follows would change nothing.
@@ -4618,7 +4628,8 @@ public class HelperGroup
             // KHANDAQ (inbox #105): when this device last saw the member in the group, so none for one that toxcore
             // does not list: a saved peer, whom this device may never have seen.
             p.last_update_timestamp = (group_number >= 0 && peer_num >= 0) ? System.currentTimeMillis() : 0L;
-            p.first_join_timestamp = System.currentTimeMillis();
+            // KHANDAQ (docs/NETWORK.md C6 rule 36): and when it first saw it, by the same rule; 0 until then.
+            p.first_join_timestamp = (group_number >= 0 && peer_num >= 0) ? System.currentTimeMillis() : 0L;
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
             GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
@@ -5905,7 +5916,9 @@ public class HelperGroup
             // KHANDAQ (docs/NAMES.md §5.2, §5.4): the name as it arrived, never a label of the key.
             p.peer_name = tox_group_peer_get_raw_name(group_identifier, group_peer_pubkey, -1L);
             p.last_update_timestamp = 0L;
-            p.first_join_timestamp = System.currentTimeMillis();
+            // KHANDAQ (docs/NETWORK.md C6 rule 36): nor its first sight, which the long catch-up serves it by: 0 until
+            // toxcore lists it (ensure_group_peer_recorded).
+            p.first_join_timestamp = 0L;
             p.Tox_Group_Role = role;
             p.notification_silent = silent;
 

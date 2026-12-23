@@ -122,10 +122,10 @@ class PinAuthorizationCoordinator: NSObject {
 
     /**
      KHANDAQ (DESIGN-spaces.md 13.1): the app left the screen. Between two sessions no lock sees it: a restart of the
-     network, the second space opening, a profile opening after its PIN or its password start the next session without
-     asking, once the app is back or its profile opened. The moment is owed to that session, which asks for the PIN as
-     its interval says, as a lock that saw it would (startWithOptions). Before, it started open however long the app was
-     away.
+     network, the second space opening, a profile opening at a start at level 2 or at the sign-in start the next session
+     without asking, once the app is back or its profile opened. The moment is owed to that session, which asks for the
+     PIN as its interval says, as a lock that saw it would (startWithOptions). Before, it started open however long the
+     app was away.
      */
     private static func appLeftBetweenSessions(at moment: PinLockMoment) {
         guard watching == nil else {
@@ -135,10 +135,10 @@ class PinAuthorizationCoordinator: NSObject {
     }
 
     /**
-     KHANDAQ (DESIGN-spaces.md 13.1): the PIN or the password answered before a session starts (the start at level 2,
-     the sign-in): the app leaving the screen while it asked is answered by it, and the session it opens starts open.
-     Leaving after it, while the profile opens, is owed to that session. The watch is on from here at a start with no
-     lock before it.
+     KHANDAQ (DESIGN-spaces.md 13.1): the PIN of a start at level 2 opened the profile's secret, or the password typed
+     at the sign-in opened the profile (LoginCoordinator.signIn): the app leaving the screen before it is answered by
+     it, and the session it opens starts open. Leaving after it, while the profile opens, is owed to that session. The
+     watch is on from here at a start with no lock before it.
      */
     static func answeredBeforeSession() {
         _ = leavingWatch

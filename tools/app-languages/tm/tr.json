@@ -2814,6 +2814,10 @@
   },
   "{1} changed the group photo": "{1} grup fotoğrafını değiştirdi",
   "{1} changed their name": "{1} adını değiştirdi",
+  "{1} characters left": {
+   "one": "{1} karakter kaldı",
+   "other": "{1} karakter kaldı"
+  },
   "{1} characters left.": {
    "one": "{1} karakter kaldı.",
    "other": "{1} karakter kaldı."

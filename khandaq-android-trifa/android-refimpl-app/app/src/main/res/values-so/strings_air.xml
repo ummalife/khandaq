@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt ayaa haray</item>
         <item quantity="other">%1$d bayt ayaa haray</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d xaraf ayaa haray</item>
+        <item quantity="other">%1$d xaraf ayaa haray</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Waxay u bixi doontaa %1$d fariin</item>
         <item quantity="other">Waxay u bixi doontaa %1$d fariimood</item>

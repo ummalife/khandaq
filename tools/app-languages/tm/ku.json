@@ -2815,6 +2815,10 @@
   },
   "{1} changed the group photo": "{1} wêneyê komê guherand",
   "{1} changed their name": "{1} navê xwe guherand",
+  "{1} characters left": {
+   "one": "{1} tîp ma",
+   "other": "{1} tîp man"
+  },
   "{1} characters left.": {
    "one": "{1} tîp ma.",
    "other": "{1} tîp man."

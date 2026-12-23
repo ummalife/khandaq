@@ -145,6 +145,10 @@
         <item quantity="one">%1$d байт қалды</item>
         <item quantity="other">%1$d байт қалды</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d таңба қалды</item>
+        <item quantity="other">%1$d таңба қалды</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d хабар болып жіберіледі</item>
         <item quantity="other">%1$d хабар болып жіберіледі</item>

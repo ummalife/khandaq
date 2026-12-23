@@ -2810,6 +2810,10 @@
   },
   "{1} changed the group photo": "{1} የቡድኑን ፎቶ ቀይረዋል",
   "{1} changed their name": "{1} ስማቸውን ቀይረዋል",
+  "{1} characters left": {
+   "one": "{1} ቁምፊ ቀርቷል",
+   "other": "{1} ቁምፊዎች ቀርተዋል"
+  },
   "{1} characters left.": {
    "one": "{1} ቁምፊ ቀርቷል።",
    "other": "{1} ቁምፊዎች ቀርተዋል።"

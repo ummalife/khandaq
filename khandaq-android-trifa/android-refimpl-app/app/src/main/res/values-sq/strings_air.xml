@@ -145,6 +145,10 @@
         <item quantity="one">Mbetet %1$d bajt</item>
         <item quantity="other">Mbeten %1$d bajtë</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">Mbetet %1$d karakter</item>
+        <item quantity="other">Mbeten %1$d karaktere</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Do të niset si %1$d mesazh</item>
         <item quantity="other">Do të niset si %1$d mesazhe</item>

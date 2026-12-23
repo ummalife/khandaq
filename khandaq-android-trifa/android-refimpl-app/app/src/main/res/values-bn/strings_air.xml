@@ -145,6 +145,10 @@
         <item quantity="one">%1$d বাইট বাকি</item>
         <item quantity="other">%1$d বাইট বাকি</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$dটি অক্ষর বাকি</item>
+        <item quantity="other">%1$dটি অক্ষর বাকি</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$dটি মেসেজ হিসেবে যাবে</item>
         <item quantity="other">%1$dটি মেসেজ হিসেবে যাবে</item>

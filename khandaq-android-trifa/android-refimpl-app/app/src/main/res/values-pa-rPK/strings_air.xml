@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بائٹ باقی</item>
         <item quantity="other">%1$d بائٹ باقی</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d حرف باقی</item>
+        <item quantity="other">%1$d حرف باقی</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d سنیہا بݨ کے جاوے گا</item>
         <item quantity="other">%1$d سنیہے بݨ کے جاوے گا</item>

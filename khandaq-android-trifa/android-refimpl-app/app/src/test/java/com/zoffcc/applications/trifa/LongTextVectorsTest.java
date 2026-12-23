@@ -1,0 +1,279 @@
+package com.zoffcc.applications.trifa;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (task 50, MSG-44): one text up to 4096 characters (docs/LONG-TEXTS.md) against every case of
+ * tools/long-texts/long_text_vectors.json, read from the repository: where a text is cut into messages
+ * (MessageSplitter.textRanges), what the counter under the field says (AirConversationModel.textCounter), what a
+ * keepalive 185 says of a friend (ConnectionHealthMonitor), the chunks 182 a sender writes (MessageChunker.chunkPackets)
+ * and what a receiver takes of them (MessageChunker.handleIncoming).
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class LongTextVectorsTest
+{
+    private static final String VECTORS = "../../../tools/long-texts/long_text_vectors.json";
+    /** A friend number no other test uses. */
+    private static final long FRIEND = 50_501L;
+
+    private static JsonObject vectors;
+
+    @BeforeClass
+    public static void read() throws Exception
+    {
+        final File file = new File(VECTORS);
+        assertTrue("the vectors are read from the repository: " + file.getAbsolutePath(), file.isFile());
+        vectors = JsonParser.parseString(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8))
+                            .getAsJsonObject();
+    }
+
+    @Before
+    @After
+    public void noAssemblies()
+    {
+        MessageChunker.forgetAssemblies();
+        ConnectionHealthMonitor.noteFriendOffline(FRIEND);
+    }
+
+    @Test
+    public void theNumbersAreThoseOfTheClient()
+    {
+        final JsonObject person = vectors.getAsJsonObject("person");
+        assertEquals(vectors.get("limit").getAsInt(), MessageSplitter.TEXT_LIMIT_CHARS);
+        assertEquals(person.get("messageBytes").getAsInt(), ToxVars.TOX_MSGV3_MAX_MESSAGE_LENGTH);
+        assertEquals(person.get("messageBytes").getAsInt(), AirConversationModel.COMPOSE_LIMIT_BYTES);
+        assertEquals(person.get("chunkPayloadMax").getAsInt(), MessageChunker.CHUNK_PAYLOAD_MAX);
+        assertEquals(person.get("chunkCountMax").getAsInt(), MessageChunker.MAX_LEGIT_CHUNKS);
+    }
+
+    @Test
+    public void everyTextIsCutWhereTheReferenceCutsIt()
+    {
+        final JsonArray cases = cases("cuts");
+        assertEquals(40, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String head = c.has("head") ? c.get("head").getAsString() : "";
+            final String text = head + textOf(c);
+            final List<int[]> got = MessageSplitter.textRanges(text, head.length(), c.get("limit").getAsInt());
+            assertEquals(name(c), rangesOf(c.getAsJsonArray("ranges")), describe(got));
+        }
+    }
+
+    @Test
+    public void everyCounterSaysWhatTheReferenceSays()
+    {
+        final JsonArray cases = cases("counter");
+        assertEquals(14, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final String head = c.has("head") ? c.get("head").getAsString() : "";
+            final AirConversationModel.TextCounter said = AirConversationModel.textCounter(
+                    head + textOf(c), head.length(), c.get("edit").getAsBoolean());
+            if (c.get("shows").isJsonNull())
+            {
+                assertNull(name(c), said);
+                continue;
+            }
+            assertTrue(name(c), said != null);
+            assertEquals(name(c), c.get("shows").getAsString(), said.shows.name().toLowerCase(Locale.ROOT));
+            assertEquals(name(c), c.get("n").getAsInt(), said.n);
+        }
+    }
+
+    @Test
+    public void everyKeepaliveSaysWhatTheReferenceReads()
+    {
+        final JsonArray cases = cases("keepalive");
+        assertEquals(6, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final byte[] packet = bytes(c.get("hex").getAsString());
+            ConnectionHealthMonitor.onKeepaliveReceived(FRIEND, packet, packet.length);
+            assertEquals(name(c), c.get("reassembles").getAsBoolean(), MessageChunker.canReassemble(FRIEND));
+        }
+    }
+
+    @Test
+    public void aSenderWritesTheChunksOfTheReference()
+    {
+        final JsonArray cases = cases("chunkWrites");
+        assertEquals(2, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final byte[] hash = bytes(c.get("hash").getAsString());
+            final byte[] payload = MessageChunker.encodeTextPayload(hash, c.get("sent").getAsLong(),
+                                                                    c.get("text").getAsString());
+            final List<String> got = new ArrayList<>();
+            for (final byte[] packet : MessageChunker.chunkPackets(hash, payload, c.get("chunk").getAsInt()))
+            {
+                got.add(hex(packet));
+            }
+            assertEquals(name(c), strings(c.getAsJsonArray("packets")), got);
+        }
+    }
+
+    @Test
+    public void aReceiverTakesTheTextsOfTheReference()
+    {
+        final JsonArray cases = cases("chunkReads");
+        assertEquals(6, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            final List<String> expected = new ArrayList<>();
+            for (final JsonElement text : c.getAsJsonArray("texts"))
+            {
+                final JsonObject t = text.getAsJsonObject();
+                expected.add(t.get("hash").getAsString() + " " + t.get("sent").getAsLong() + " " + t.get("text").getAsString());
+            }
+            assertEquals(name(c), expected, take(c.getAsJsonArray("packets")));
+        }
+    }
+
+    @Test
+    public void aReceiverTakesNothingOfWhatTheReferenceDrops()
+    {
+        final JsonArray cases = cases("chunkDrops");
+        assertEquals(9, cases.size());
+        for (final JsonElement element : cases)
+        {
+            final JsonObject c = element.getAsJsonObject();
+            assertEquals(name(c), new ArrayList<String>(), take(c.getAsJsonArray("packets")));
+        }
+    }
+
+    /** What a receiver takes of packets, fed in their order from one friend: "HASH sent text" each. */
+    private static List<String> take(final JsonArray packets)
+    {
+        MessageChunker.forgetAssemblies();
+        final List<String> taken = new ArrayList<>();
+        final MessageChunker.Receiver receiver = new MessageChunker.Receiver()
+        {
+            @Override
+            public void ack(final long friendNumber, final byte[] packet)
+            {
+                assertEquals(MessageChunker.PKT_CHUNK_ACK, packet[0] & 0xff);
+            }
+
+            @Override
+            public void take(final long friendNumber, final MessageChunker.ChunkedText text)
+            {
+                assertEquals(FRIEND, friendNumber);
+                taken.add(hex(text.msgV3hash) + " " + text.timestampSeconds + " " + text.text);
+            }
+        };
+        for (final JsonElement packet : packets)
+        {
+            final byte[] data = bytes(packet.getAsString());
+            MessageChunker.handleIncoming(FRIEND, data, data.length, receiver);
+        }
+        return taken;
+    }
+
+    private static JsonArray cases(final String kind)
+    {
+        return vectors.getAsJsonObject("cases").getAsJsonArray(kind);
+    }
+
+    private static String name(final JsonObject c)
+    {
+        return c.get("name").getAsString() + (c.has("why") ? ": " + c.get("why").getAsString() : "");
+    }
+
+    /** The text of a case: its text, or its pieces, each repeated its count of times. */
+    private static String textOf(final JsonObject c)
+    {
+        if (c.has("text"))
+        {
+            return c.get("text").getAsString();
+        }
+        final StringBuilder text = new StringBuilder();
+        for (final JsonElement piece : c.getAsJsonArray("pieces"))
+        {
+            final JsonArray p = piece.getAsJsonArray();
+            for (int i = 0; i < p.get(1).getAsInt(); i++)
+            {
+                text.append(p.get(0).getAsString());
+            }
+        }
+        return text.toString();
+    }
+
+    private static String rangesOf(final JsonArray ranges)
+    {
+        final List<int[]> list = new ArrayList<>();
+        for (final JsonElement range : ranges)
+        {
+            list.add(new int[]{range.getAsJsonArray().get(0).getAsInt(), range.getAsJsonArray().get(1).getAsInt()});
+        }
+        return describe(list);
+    }
+
+    private static String describe(final List<int[]> ranges)
+    {
+        final StringBuilder out = new StringBuilder("[");
+        for (final int[] range : ranges)
+        {
+            out.append('[').append(range[0]).append(", ").append(range[1]).append(']');
+        }
+        return out.append(']').toString();
+    }
+
+    private static List<String> strings(final JsonArray array)
+    {
+        final List<String> list = new ArrayList<>();
+        for (final JsonElement element : array)
+        {
+            list.add(element.getAsString());
+        }
+        return list;
+    }
+
+    private static byte[] bytes(final String hex)
+    {
+        final byte[] out = new byte[hex.length() / 2];
+        for (int i = 0; i < out.length; i++)
+        {
+            out[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
+        }
+        return out;
+    }
+
+    private static String hex(final byte[] bytes)
+    {
+        final StringBuilder out = new StringBuilder();
+        for (final byte b : bytes)
+        {
+            out.append(String.format(Locale.ROOT, "%02X", b & 0xff));
+        }
+        return out.toString();
+    }
+}

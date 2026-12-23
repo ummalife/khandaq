@@ -145,6 +145,10 @@
         <item quantity="one">noch %1$d Byte</item>
         <item quantity="other">noch %1$d Byte</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">noch %1$d Zeichen</item>
+        <item quantity="other">noch %1$d Zeichen</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Wird als %1$d Nachricht gesendet</item>
         <item quantity="other">Wird als %1$d Nachrichten gesendet</item>

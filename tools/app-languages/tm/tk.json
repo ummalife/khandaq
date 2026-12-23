@@ -2821,6 +2821,10 @@
   },
   "{1} changed the group photo": "{1} toparyň suratyny üýtgetdi",
   "{1} changed their name": "{1} adyny üýtgetdi",
+  "{1} characters left": {
+   "one": "{1} nyşan galdy",
+   "other": "{1} nyşan galdy"
+  },
   "{1} characters left.": {
    "one": "{1} nyşan galdy.",
    "other": "{1} nyşan galdy."

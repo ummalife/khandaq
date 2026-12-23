@@ -145,6 +145,10 @@
         <item quantity="one">%1$d बाइट बाक़ी</item>
         <item quantity="other">%1$d बाइट बाक़ी</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d अक्षर बाक़ी</item>
+        <item quantity="other">%1$d अक्षर बाक़ी</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d मैसेज के रूप में जाएगा</item>
         <item quantity="other">%1$d मैसेज के रूप में जाएगा</item>

@@ -359,6 +359,102 @@ public class MessageSplitterTest
         assertFalse(part.isEmpty());
     }
 
+    /**
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text to a person goes as messages of up to 4096 characters. To a
+     * friend who takes chunks each is one row; to anyone else each is cut into parts of one Tox message, and a part
+     * never holds the end of one message and the start of the next.
+     */
+    @Test
+    public void a_text_to_a_person_goes_as_messages_of_4096_and_each_in_parts_where_it_must()
+    {
+        final String text = repeat("Слово ", 1999) + "конец";
+        final List<int[]> messages = MessageSplitter.textRanges(text, 0, MessageSplitter.TEXT_LIMIT_CHARS);
+        assertEquals(3, messages.size());
+
+        final List<int[]> whole = MessageSplitter.rowRanges(text, 0, LIMIT, message -> true);
+        assertEquals(describe(messages), describe(whole));
+
+        final List<String> asked = new ArrayList<>();
+        final List<int[]> parts = MessageSplitter.rowRanges(text, 0, LIMIT, message -> {
+            asked.add(message);
+            return false;
+        });
+        // Each message longer than one Tox message is asked once, whole.
+        assertEquals(3, asked.size());
+        for (int i = 0; i < messages.size(); i++)
+        {
+            assertEquals(text.substring(messages.get(i)[0], messages.get(i)[1]), asked.get(i));
+        }
+        int message = 0;
+        for (final int[] part : parts)
+        {
+            assertFits(text.substring(part[0], part[1]));
+            while (part[0] >= messages.get(message)[1])
+            {
+                message++;
+            }
+            assertTrue(part[0] >= messages.get(message)[0] && part[1] <= messages.get(message)[1]);
+        }
+        assertEquals(2, message);
+        assertEquals(withoutSpace(text), withoutSpace(join(text, parts)));
+
+        // A message that fits one Tox message is one row and is never asked.
+        assertEquals("[[0, 5]]", describe(MessageSplitter.rowRanges("short", 0, LIMIT, m -> {
+            throw new AssertionError("asked about a message of one Tox message");
+        })));
+        assertTrue(MessageSplitter.rowRanges("", 0, LIMIT, m -> true).isEmpty());
+    }
+
+    /** KHANDAQ (task 50): the head of a reply stays in the first part of the first message and is not counted. */
+    @Test
+    public void the_reply_header_is_not_counted_and_opens_the_first_part()
+    {
+        final String header = "[KQ|7|ABCDEF12|1731370000000|Khandaq Demo]\nHello\n[KQ/end]\n";
+        final String body = repeat("x", MessageSplitter.TEXT_LIMIT_CHARS);
+        assertEquals(header.length(), MessageSplitter.headChars(header + body));
+        assertEquals(1, MessageSplitter.textRanges(header + body, header.length(),
+                                                   MessageSplitter.TEXT_LIMIT_CHARS).size());
+        final List<int[]> parts = MessageSplitter.rowRanges(header + body, header.length(), LIMIT, m -> false);
+        assertTrue(parts.size() > 1);
+        assertTrue((header + body).substring(parts.get(0)[0], parts.get(0)[1]).startsWith(header));
+        assertEquals(2, MessageSplitter.textRanges(header + body + "y", header.length(),
+                                                   MessageSplitter.TEXT_LIMIT_CHARS).size());
+    }
+
+    /** KHANDAQ (task 50, docs/LONG-TEXTS.md 2.1, rule 1): what opens a text before the words the person wrote. */
+    @Test
+    public void the_head_is_a_replys_header_or_a_forwards_header_lines()
+    {
+        final String lines = AirForward.MARK + "Forwarded from Khandaq Demo\n" + AirForward.MARK + "Khandaq Team\n";
+        final String forwarded = lines + "The words";
+        assertEquals(lines.length(), MessageSplitter.headChars(forwarded));
+        assertEquals(lines.length(), MessageSplitter.forwardHeadChars(forwarded));
+        assertEquals(0, MessageSplitter.headChars("Plain words"));
+        assertEquals(0, MessageSplitter.forwardHeadChars("Plain words"));
+        assertEquals(0, MessageSplitter.headChars(""));
+        assertEquals(0, MessageSplitter.headChars(null));
+    }
+
+    private static String describe(final List<int[]> ranges)
+    {
+        final StringBuilder out = new StringBuilder("[");
+        for (final int[] range : ranges)
+        {
+            out.append(out.length() > 1 ? ", " : "").append('[').append(range[0]).append(", ").append(range[1]).append(']');
+        }
+        return out.append(']').toString();
+    }
+
+    private static String join(final String text, final List<int[]> ranges)
+    {
+        final StringBuilder out = new StringBuilder();
+        for (final int[] range : ranges)
+        {
+            out.append(text, range[0], range[1]);
+        }
+        return out.toString();
+    }
+
     private static int bytes(final String text)
     {
         return text.getBytes(StandardCharsets.UTF_8).length;

@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt qoldi</item>
         <item quantity="other">%1$d bayt qoldi</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d ta belgi qoldi</item>
+        <item quantity="other">%1$d ta belgi qoldi</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d ta xabar bo‘lib jo‘naydi</item>
         <item quantity="other">%1$d ta xabar bo‘lib jo‘naydi</item>

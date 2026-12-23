@@ -2880,6 +2880,11 @@
   },
   "{1} changed the group photo": "{1} ha cambiato la foto del gruppo",
   "{1} changed their name": "{1} ha cambiato nome",
+  "{1} characters left": {
+   "many": "{1} caratteri rimasti",
+   "one": "{1} carattere rimasto",
+   "other": "{1} caratteri rimasti"
+  },
   "{1} characters left.": {
    "many": "Mancano {1} caratteri.",
    "one": "Manca {1} carattere.",

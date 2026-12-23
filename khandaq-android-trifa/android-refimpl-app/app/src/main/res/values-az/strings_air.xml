@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt qalıb</item>
         <item quantity="other">%1$d bayt qalıb</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d simvol qalıb</item>
+        <item quantity="other">%1$d simvol qalıb</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d mesaj kimi göndəriləcək</item>
         <item quantity="other">%1$d mesaj kimi göndəriləcək</item>

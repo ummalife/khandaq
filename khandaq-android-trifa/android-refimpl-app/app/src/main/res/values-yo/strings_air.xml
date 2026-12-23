@@ -138,6 +138,9 @@
     <plurals name="air_compose_bytes_left">
         <item quantity="other">báìtì %1$d ló kù</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="other">àmì %1$d ló kù</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="other">Yóò lọ gẹ́gẹ́ bí ìfiránṣẹ́ %1$d</item>
     </plurals>

@@ -30,7 +30,6 @@ import com.zoffcc.applications.sorm.GroupDB;
 
 import org.khandaq.messenger.R;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -721,23 +720,24 @@ final class AirForwardPicker
         }
     }
 
-    /** The room of the comment as the composer of a person's chat counts it; past it the words go in parts. */
+    /**
+     * The room of the comment as the composer of a person's chat counts it; past it the words go as several messages.
+     * KHANDAQ (task 50, docs/LONG-TEXTS.md section 3): characters against the 4096 of one message, not bytes.
+     */
     private static void showCounter(final Context context, final TextView counter, final String text)
     {
         final String body = text.trim();
-        final Integer left = body.isEmpty() ? null : AirConversationModel.composeRemaining(
-                body.getBytes(StandardCharsets.UTF_8).length);
-        if (left == null)
+        final AirConversationModel.TextCounter said = body.isEmpty() ? null
+                                                                     : AirConversationModel.textCounter(body, 0, false);
+        if (said == null)
         {
             counter.setVisibility(View.GONE);
             return;
         }
         final Resources res = context.getResources();
-        final int parts = (left >= 0) ? 1
-                                      : Math.max(1, MessageSplitter.ranges(
-                                              body, 0, AirConversationModel.COMPOSE_LIMIT_BYTES).size());
-        counter.setText((left >= 0) ? res.getQuantityString(R.plurals.air_compose_bytes_left, left, left)
-                                    : res.getQuantityString(R.plurals.air_compose_parts, parts, parts));
+        counter.setText((said.shows == AirConversationModel.TextCounter.Shows.LEFT)
+                        ? res.getQuantityString(R.plurals.air_compose_chars_left, said.n, said.n)
+                        : res.getQuantityString(R.plurals.air_compose_parts, said.n, said.n));
         counter.setVisibility(View.VISIBLE);
     }
 

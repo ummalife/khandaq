@@ -2810,6 +2810,10 @@
   },
   "{1} changed the group photo": "{1} গ্রুপের ছবি বদলেছেন",
   "{1} changed their name": "{1} নাম বদলেছেন",
+  "{1} characters left": {
+   "one": "{1}টি অক্ষর বাকি",
+   "other": "{1}টি অক্ষর বাকি"
+  },
   "{1} characters left.": {
    "one": "আর {1}টি অক্ষর বাকি।",
    "other": "আর {1}টি অক্ষর বাকি।"

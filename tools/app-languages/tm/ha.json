@@ -2817,6 +2817,10 @@
   },
   "{1} changed the group photo": "{1} ya canza hoton rukunin",
   "{1} changed their name": "{1} ya canza suna",
+  "{1} characters left": {
+   "one": "sauran harafi {1}",
+   "other": "sauran haruffa {1}"
+  },
   "{1} characters left.": {
    "one": "Saura harafi {1}.",
    "other": "Saura haruffa {1}."

@@ -2460,8 +2460,11 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         }
         // KHANDAQ (QA live, F13): a reply's header opens the text. When the text goes as several messages,
         // the header stays in the first one.
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 2.1): so do the header lines of a forward; neither counts towards the
+        // 4096 characters of a message.
         final int replyHeadChars = (body != null) && (fullText.length() > body.length()) && fullText.endsWith(body)
                                    ? fullText.length() - body.length() : 0;
+        final int headChars = (replyHeadChars > 0) ? replyHeadChars : MessageSplitter.forwardHeadChars(fullText);
         final boolean showInList = (composer != null) || is_chat_on_screen(friend_pubkey);
         // The jobs on DirectTextParts.SENDER keep neither the chat nor its field: the field's text came back
         // through give_back_unsent_text, which finds the chat on screen again.
@@ -2498,7 +2501,9 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
         {
             // KHANDAQ (QA live, F13): a text longer than one message waits as several, one row each, as it
             // will go. It was cut to one message here, and its end was lost.
-            final List<int[]> parts = MessageSplitter.ranges(fullText, replyHeadChars, TOX_MSGV3_MAX_MESSAGE_LENGTH);
+            // KHANDAQ (task 50): each message of up to 4096 characters, in parts of one Tox message each.
+            final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
+                                                                message -> false);
             if (parts.isEmpty())
             {
                 return;
@@ -2551,10 +2556,12 @@ public class MessageListActivity extends KqActivity implements AirSelectBar.Host
                 (MainActivity.tox_friend_get_connection_status(chunkFriendNum)
                         != ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE.value);
         // KHANDAQ (0.2.56): a text over what chunks carry (MessageChunker.canCarry) goes in parts too.
-        final List<int[]> parts = (MessageChunker.shouldChunk(fullText) && friendOnline
-                                   && MessageChunker.canReassemble(chunkFriendNum) && MessageChunker.canCarry(fullText))
-                ? java.util.Collections.singletonList(new int[]{0, fullText.length()})
-                : MessageSplitter.ranges(fullText, replyHeadChars, TOX_MSGV3_MAX_MESSAGE_LENGTH);
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md 4.1): a text goes as messages of up to 4096 characters, each one row:
+        // whole in chunks to that friend, else in parts of one Tox message each.
+        final boolean takesChunks = friendOnline && MessageChunker.canReassemble(chunkFriendNum);
+        final List<int[]> parts = MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,
+                                                            message -> takesChunks
+                                                                       && MessageChunker.canCarry(message));
         if (parts.isEmpty())
         {
             return;

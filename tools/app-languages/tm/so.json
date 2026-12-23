@@ -2821,6 +2821,10 @@
   },
   "{1} changed the group photo": "{1} ayaa beddelay sawirka kooxda",
   "{1} changed their name": "{1} ayaa magaca beddelay",
+  "{1} characters left": {
+   "one": "{1} xaraf ayaa haray",
+   "other": "{1} xaraf ayaa haray"
+  },
   "{1} characters left.": {
    "one": "{1} xaraf ayaa haray.",
    "other": "{1} xaraf ayaa haray."

@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بایټ پاتې دی</item>
         <item quantity="other">%1$d بایټ پاتې دي</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d توری پاتې دی</item>
+        <item quantity="other">%1$d توري پاتې دي</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">د %1$d پیغام په توګه ځي</item>
         <item quantity="other">د %1$d پیغامونو په توګه ځي</item>

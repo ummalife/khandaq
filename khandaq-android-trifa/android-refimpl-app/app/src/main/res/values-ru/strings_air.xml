@@ -165,6 +165,12 @@
         <item quantity="many">осталось %1$d байт</item>
         <item quantity="other">осталось %1$d байта</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">остался %1$d символ</item>
+        <item quantity="few">осталось %1$d символа</item>
+        <item quantity="many">осталось %1$d символов</item>
+        <item quantity="other">осталось %1$d символа</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">уйдёт %1$d сообщением</item>
         <item quantity="few">уйдёт %1$d сообщениями</item>

@@ -2813,6 +2813,10 @@
   },
   "{1} changed the group photo": "{1} گۇرۇپپا سۈرىتىنى ئۆزگەرتتى",
   "{1} changed their name": "{1} ئىسمىنى ئۆزگەرتتى",
+  "{1} characters left": {
+   "one": "{1} ھەرپ قالدى",
+   "other": "{1} ھەرپ قالدى"
+  },
   "{1} characters left.": {
    "one": "{1} ھەرپ قالدى.",
    "other": "{1} ھەرپ قالدى."

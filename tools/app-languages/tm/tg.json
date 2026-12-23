@@ -2790,6 +2790,9 @@
   },
   "{1} changed the group photo": "{1} акси гурӯҳро иваз кард",
   "{1} changed their name": "{1} номашро иваз кард",
+  "{1} characters left": {
+   "other": "{1} аломат боқӣ монд"
+  },
   "{1} characters left.": {
    "other": "{1} аломат боқӣ монд."
   },

@@ -2790,6 +2790,9 @@
   },
   "{1} changed the group photo": "{1} yí fọ́tò ẹgbẹ́ padà",
   "{1} changed their name": "{1} yí orúkọ rẹ̀ padà",
+  "{1} characters left": {
+   "other": "àmì {1} ló kù"
+  },
   "{1} characters left.": {
    "other": "Àmì {1} ló kù."
   },

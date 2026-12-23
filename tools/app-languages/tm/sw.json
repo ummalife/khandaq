@@ -2818,6 +2818,10 @@
   },
   "{1} changed the group photo": "{1} amebadilisha picha ya kikundi",
   "{1} changed their name": "{1} amebadilisha jina lake",
+  "{1} characters left": {
+   "one": "herufi {1} imebaki",
+   "other": "herufi {1} zimebaki"
+  },
   "{1} characters left.": {
    "one": "Imebaki herufi {1}.",
    "other": "Zimebaki herufi {1}."

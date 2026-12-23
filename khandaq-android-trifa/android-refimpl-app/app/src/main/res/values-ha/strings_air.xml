@@ -145,6 +145,10 @@
         <item quantity="one">sauran baiti %1$d</item>
         <item quantity="other">sauran baiti %1$d</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">sauran harafi %1$d</item>
+        <item quantity="other">sauran haruffa %1$d</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Zai tafi a matsayin saƙo %1$d</item>
         <item quantity="other">Zai tafi a matsayin saƙonni %1$d</item>

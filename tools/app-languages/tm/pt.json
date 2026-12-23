@@ -2872,6 +2872,11 @@
   },
   "{1} changed the group photo": "{1} mudou a foto do grupo",
   "{1} changed their name": "{1} mudou de nome",
+  "{1} characters left": {
+   "many": "restam {1} caracteres",
+   "one": "resta {1} caractere",
+   "other": "restam {1} caracteres"
+  },
   "{1} characters left.": {
    "many": "Faltam {1} caracteres.",
    "one": "Falta {1} caractere.",

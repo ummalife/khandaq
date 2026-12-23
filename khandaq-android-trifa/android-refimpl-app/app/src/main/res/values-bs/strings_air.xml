@@ -152,6 +152,11 @@
         <item quantity="few">još %1$d bajta</item>
         <item quantity="other">još %1$d bajtova</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">još %1$d znak</item>
+        <item quantity="few">još %1$d znaka</item>
+        <item quantity="other">još %1$d znakova</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Otići će kao %1$d poruka</item>
         <item quantity="few">Otići će kao %1$d poruke</item>

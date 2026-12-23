@@ -2849,6 +2849,10 @@
   },
   "{1} changed the group photo": "{1} heeft de groepsfoto gewijzigd",
   "{1} changed their name": "{1} heeft de naam gewijzigd",
+  "{1} characters left": {
+   "one": "nog {1} teken over",
+   "other": "nog {1} tekens over"
+  },
   "{1} characters left.": {
    "one": "Nog {1} teken.",
    "other": "Nog {1} tekens."

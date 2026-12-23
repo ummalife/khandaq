@@ -2811,6 +2811,10 @@
   },
   "{1} changed the group photo": "{1} نے گروپ کی تصویر بدل دی",
   "{1} changed their name": "{1} نے اپنا نام بدل دیا",
+  "{1} characters left": {
+   "one": "{1} حرف باقی",
+   "other": "{1} حروف باقی"
+  },
   "{1} characters left.": {
    "one": "{1} حرف باقی ہے۔",
    "other": "{1} حروف باقی ہیں۔"

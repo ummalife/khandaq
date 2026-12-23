@@ -145,6 +145,10 @@
         <item quantity="one">nog %1$d byte over</item>
         <item quantity="other">nog %1$d bytes over</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">nog %1$d teken over</item>
+        <item quantity="other">nog %1$d tekens over</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Wordt verstuurd als %1$d bericht</item>
         <item quantity="other">Wordt verstuurd als %1$d berichten</item>

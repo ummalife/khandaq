@@ -138,6 +138,9 @@
     <plurals name="air_compose_bytes_left">
         <item quantity="other">sisa %1$d byte</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="other">sisa %1$d karakter</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="other">Akan terkirim sebagai %1$d pesan</item>
     </plurals>

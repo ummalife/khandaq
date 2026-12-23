@@ -70,7 +70,17 @@ public class LongTextSourceTest
         final int split = resend.indexOf("split_waiting_texts_that_cannot_go_whole(unsent)");
         assertTrue(split > 0 && resend.indexOf("send_waiting_row(") > split);
         // A text over what chunks carry goes in parts when it is new too.
-        assertTrue(read("MessageListActivity.java").contains("&& MessageChunker.canCarry(fullText))"));
+        // KHANDAQ (task 50): each message of up to 4096 characters (MessageSplitter.rowRanges) is asked on its own.
+        final String activity = flat(read("MessageListActivity.java"));
+        assertTrue(activity.contains("message -> takesChunks && MessageChunker.canCarry(message));"));
+        assertEquals(2, count(activity, "MessageSplitter.rowRanges(fullText, headChars, TOX_MSGV3_MAX_MESSAGE_LENGTH,"));
+        assertFalse(activity.contains("MessageSplitter.ranges(fullText"));
+        // KHANDAQ (task 50, docs/LONG-TEXTS.md section 5): a note of more than 4096 characters is kept as several.
+        assertTrue(flat(method(read("FavoritesChatHelper.java"),
+                               "static long sendTextMessage(final String rawText, final boolean updateMessageView,"
+                               + " final String captionId)"))
+                           .contains("MessageSplitter.textRanges(msg, MessageSplitter.headChars(msg),"
+                                     + " MessageSplitter.TEXT_LIMIT_CHARS);"));
     }
 
     @Test

@@ -145,6 +145,10 @@
         <item quantity="one">%1$d bayt ma</item>
         <item quantity="other">%1$d bayt man</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d tîp ma</item>
+        <item quantity="other">%1$d tîp man</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Wek %1$d peyam diçe</item>
         <item quantity="other">Wek %1$d peyaman diçe</item>

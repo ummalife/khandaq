@@ -179,6 +179,14 @@
         <item quantity="many">المتبقي: %1$d بايت</item>
         <item quantity="other">المتبقي: %1$d بايت</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="zero">المتبقي: %1$d حرف</item>
+        <item quantity="one">المتبقي: %1$d حرف</item>
+        <item quantity="two">المتبقي: %1$d حرف</item>
+        <item quantity="few">المتبقي: %1$d أحرف</item>
+        <item quantity="many">المتبقي: %1$d حرفًا</item>
+        <item quantity="other">المتبقي: %1$d حرف</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="zero">ستُرسل مقسّمة إلى %1$d رسالة</item>
         <item quantity="one">ستُرسل مقسّمة إلى %1$d رسالة</item>

@@ -2873,6 +2873,11 @@
   },
   "{1} changed the group photo": "{1} a changé la photo du groupe",
   "{1} changed their name": "{1} a changé de nom",
+  "{1} characters left": {
+   "many": "{1} caractères restants",
+   "one": "{1} caractère restant",
+   "other": "{1} caractères restants"
+  },
   "{1} characters left.": {
    "many": "{1} caractères restants.",
    "one": "{1} caractère restant.",

@@ -2828,6 +2828,10 @@
   },
   "{1} changed the group photo": "{1} топ фотосын өзгертті",
   "{1} changed their name": "{1} атын өзгертті",
+  "{1} characters left": {
+   "one": "{1} таңба қалды",
+   "other": "{1} таңба қалды"
+  },
   "{1} characters left.": {
    "one": "{1} таңба қалды.",
    "other": "{1} таңба қалды."

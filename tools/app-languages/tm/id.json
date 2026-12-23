@@ -2838,6 +2838,9 @@
   },
   "{1} changed the group photo": "{1} mengganti foto grup",
   "{1} changed their name": "{1} mengganti namanya",
+  "{1} characters left": {
+   "other": "sisa {1} karakter"
+  },
   "{1} characters left.": {
    "other": "Sisa {1} karakter."
   },

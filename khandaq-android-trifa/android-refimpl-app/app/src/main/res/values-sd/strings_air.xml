@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بائيٽ باقي</item>
         <item quantity="other">%1$d بائيٽ باقي</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d اکر باقي</item>
+        <item quantity="other">%1$d اکر باقي</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d پيغام طور ويندو</item>
         <item quantity="other">%1$d پيغامن طور ويندو</item>

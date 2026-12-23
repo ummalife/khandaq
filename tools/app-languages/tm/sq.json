@@ -2827,6 +2827,10 @@
   },
   "{1} changed the group photo": "{1} ndryshoi foton e grupit",
   "{1} changed their name": "{1} ndryshoi emrin",
+  "{1} characters left": {
+   "one": "Mbetet {1} karakter",
+   "other": "Mbeten {1} karaktere"
+  },
   "{1} characters left.": {
    "one": "Mbetet {1} karakter.",
    "other": "Mbeten {1} karaktere."

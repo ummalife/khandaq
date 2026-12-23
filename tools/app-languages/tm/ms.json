@@ -2789,6 +2789,9 @@
   },
   "{1} changed the group photo": "{1} menukar foto kumpulan",
   "{1} changed their name": "{1} menukar namanya",
+  "{1} characters left": {
+   "other": "{1} aksara lagi"
+  },
   "{1} characters left.": {
    "other": "{1} aksara lagi."
   },

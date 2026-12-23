@@ -152,6 +152,11 @@
         <item quantity="many">%1$d octets restants</item>
         <item quantity="other">%1$d octets restants</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d caractère restant</item>
+        <item quantity="many">%1$d caractères restants</item>
+        <item quantity="other">%1$d caractères restants</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Partira en %1$d message</item>
         <item quantity="many">Partira en %1$d messages</item>

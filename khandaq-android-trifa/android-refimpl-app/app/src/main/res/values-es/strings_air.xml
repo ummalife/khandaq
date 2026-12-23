@@ -152,6 +152,11 @@
         <item quantity="many">Quedan %1$d bytes</item>
         <item quantity="other">Quedan %1$d bytes</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">Queda %1$d carácter</item>
+        <item quantity="many">Quedan %1$d caracteres</item>
+        <item quantity="other">Quedan %1$d caracteres</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">Se enviará como %1$d mensaje</item>
         <item quantity="many">Se enviará como %1$d mensajes</item>

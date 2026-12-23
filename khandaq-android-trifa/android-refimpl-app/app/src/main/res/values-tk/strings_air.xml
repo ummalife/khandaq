@@ -145,6 +145,10 @@
         <item quantity="one">%1$d baýt galdy</item>
         <item quantity="other">%1$d baýt galdy</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d nyşan galdy</item>
+        <item quantity="other">%1$d nyşan galdy</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">%1$d habar bolup gider</item>
         <item quantity="other">%1$d habar bolup gider</item>

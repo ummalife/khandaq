@@ -2799,6 +2799,9 @@
   },
   "{1} changed the group photo": "{1}がグループの写真を変更しました",
   "{1} changed their name": "{1}が名前を変更しました",
+  "{1} characters left": {
+   "other": "残り{1}文字"
+  },
   "{1} characters left.": {
    "other": "あと{1}文字です。"
   },

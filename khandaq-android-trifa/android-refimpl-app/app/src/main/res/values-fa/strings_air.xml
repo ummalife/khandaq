@@ -145,6 +145,10 @@
         <item quantity="one">%1$d بایت باقی مانده</item>
         <item quantity="other">%1$d بایت باقی مانده</item>
     </plurals>
+    <plurals name="air_compose_chars_left">
+        <item quantity="one">%1$d کاراکتر باقی مانده</item>
+        <item quantity="other">%1$d کاراکتر باقی مانده</item>
+    </plurals>
     <plurals name="air_compose_parts">
         <item quantity="one">به‌صورت %1$d پیام ارسال می‌شود</item>
         <item quantity="other">به‌صورت %1$d پیام ارسال می‌شود</item>

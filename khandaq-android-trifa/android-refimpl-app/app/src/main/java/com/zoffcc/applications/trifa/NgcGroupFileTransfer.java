@@ -406,6 +406,27 @@ public final class NgcGroupFileTransfer
         return (chunkOffset + (long) chunkSize) <= totalSize;
     }
 
+    /**
+     * KHANDAQ (task 14, docs/LARGE-FILES.md section 3; audit A): the scalars of an incoming BEGIN, as a pure predicate
+     * beside the rule of a chunk. A BEGIN of v1 is of a file of up to 200 MiB, what every client sends as v1, one of v2
+     * of up to the cap; its payload is no larger than a chunk carries; and its count is exactly the one its size asks
+     * for, no larger than a real file of its version needs (MAX_LEGIT_CHUNKS). Checked before anything is derived from
+     * them: the payload is a divisor, and the count sizes the bitmap of what came.
+     */
+    static boolean isValidBeginScalars(final boolean v2, final long totalSize, final int chunkPayload,
+                                       final int totalChunks)
+    {
+        final long sizeCap = v2 ? KHANDAQ_MAX_FILE_TRANSFER_BYTES : KHANDAQ_V1_FILE_TRANSFER_BYTES;
+        final long chunkCap = v2 ? MAX_LEGIT_CHUNKS_V2 : MAX_LEGIT_CHUNKS;
+        if (totalSize < 1 || totalSize > sizeCap || totalChunks < 1 || chunkPayload < 1
+                || chunkPayload > CHUNK_PAYLOAD_MAX)
+        {
+            return false;
+        }
+        final long expectedChunks = (totalSize + chunkPayload - 1L) / chunkPayload;
+        return totalChunks == expectedChunks && expectedChunks <= chunkCap;
+    }
+
     static boolean isReceiveComplete(final String groupId, final String msgIdHash)
     {
         if ((groupId == null) || (msgIdHash == null))
@@ -919,7 +940,7 @@ public final class NgcGroupFileTransfer
             msgId = fixed;
         }
 
-        final int totalChunks = (int) ((fileSize + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX);
+        final int totalChunks = (int) LargeFileRules.chunks(fileSize);
         final int lastSentChunk = ownSend
                 ? HelperGroup.ngc_outgoing_last_chunk_index(g.group_identifier, g.msg_id_hash) : -1;
         final int startChunk = lastSentChunk + 1;
@@ -1093,26 +1114,14 @@ public final class NgcGroupFileTransfer
             final long totalSize = readU64Be(data, 299);
             final int chunkPayload = readU32Be(data, 307);
             final int totalChunks = readU32Be(data, 311);
-            // The v2 layout keeps these fields where v1 has them; a v1 BEGIN is no larger than 200 MiB.
-            final long sizeCap = (v2 != null) ? KHANDAQ_MAX_FILE_TRANSFER_BYTES : KHANDAQ_V1_FILE_TRANSFER_BYTES;
-            final long chunkCap = (v2 != null) ? MAX_LEGIT_CHUNKS_V2 : MAX_LEGIT_CHUNKS;
-
-            // Validate the scalars BEFORE deriving anything from them — chunkPayload is the divisor below.
-            if (totalSize < 1 || totalSize > sizeCap || totalChunks < 1
-                    || chunkPayload < 1 || chunkPayload > CHUNK_PAYLOAD_MAX)
+            // The v2 layout keeps these fields where v1 has them; a v1 BEGIN is no larger than 200 MiB. KHANDAQ
+            // (audit A): the declared count must be exactly the one the (already size-capped) file implies AND no
+            // larger than a real file can need — otherwise a single BEGIN with chunkPayload=1 sizes received[] from
+            // an attacker-chosen 32-bit count and OOM-kills the app. See MAX_LEGIT_CHUNKS.
+            if (!isValidBeginScalars(v2 != null, totalSize, chunkPayload, totalChunks))
             {
-                HelperGeneric.logI(TAG, "handleBegin:reject totalSize=" + totalSize + " chunks="
-                        + totalChunks + " payload=" + chunkPayload);
-                return;
-            }
-            // KHANDAQ (audit A): the declared count must be exactly the one the (already size-capped) file
-            // implies AND no larger than a real file can need — otherwise a single BEGIN with chunkPayload=1
-            // sizes received[] from an attacker-chosen 32-bit count and OOM-kills the app. See MAX_LEGIT_CHUNKS.
-            final long expectedChunks = (totalSize + chunkPayload - 1L) / chunkPayload;
-            if (totalChunks != expectedChunks || expectedChunks > chunkCap)
-            {
-                HelperGeneric.logI(TAG, "handleBegin:reject chunks=" + totalChunks + " expected="
-                        + expectedChunks + " max=" + chunkCap + " payload=" + chunkPayload);
+                HelperGeneric.logI(TAG, "handleBegin:reject totalSize=" + totalSize + " chunks=" + totalChunks
+                        + " payload=" + chunkPayload + " v2=" + (v2 != null));
                 return;
             }
 
@@ -2292,7 +2301,7 @@ public final class NgcGroupFileTransfer
         }
 
         final int chunkPayload = CHUNK_PAYLOAD_MAX;
-        final int totalChunks = (int) ((message.filesize + chunkPayload - 1) / chunkPayload);
+        final int totalChunks = (int) LargeFileRules.chunks(message.filesize);
         final String displayFilename = resolveDisplayFilenameFromMessage(message);
         final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
 
@@ -3071,7 +3080,7 @@ public final class NgcGroupFileTransfer
                 return;
             }
 
-            final int totalChunks = (int) ((message.filesize + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX);
+            final int totalChunks = (int) LargeFileRules.chunks(message.filesize);
             // KHANDAQ (0.2.57): the chunks it misses go as a list, the layout every client reads, in as many packets as
             // it takes (buildListedFileRequestPackets). Without an assembly yet it asks for the whole file, as before.
             final int[] missing = missingChunkIndices(groupNum, msgId);
@@ -3505,7 +3514,7 @@ public final class NgcGroupFileTransfer
                     msgId = fixed;
                 }
 
-                final int totalChunks = (int) ((fileSize + CHUNK_PAYLOAD_MAX - 1) / CHUNK_PAYLOAD_MAX);
+                final int totalChunks = (int) LargeFileRules.chunks(fileSize);
                 final byte version = sendVersionOf(fileSize, LargeFileRules.GROUP_V2_SEND);
                 final byte[] beginPacket = beginPacketFor(g, msgId, fileSize, totalChunks, version, null);
                 if (beginPacket == null)

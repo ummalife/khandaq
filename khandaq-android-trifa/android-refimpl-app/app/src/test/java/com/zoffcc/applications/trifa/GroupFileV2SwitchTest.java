@@ -175,6 +175,37 @@ public class GroupFileV2SwitchTest
                 "FT_OUTGOING_FILESIZE_NGC_MAX_TOTAL = LargeFileRules.GROUP_SEND_CAP_BYTES;"));
     }
 
+    /**
+     * KHANDAQ (MED-16, 24.12.2026): the chunks of a file of ours as its send counts them and as its send to one member
+     * counts them, and those of a member's file as a restart restores it and as the request for what it misses counts
+     * them, are LargeFileRules.chunks: ceil(size / 36,952), the vectors' "chunks". A count of their own rounded down
+     * left the last, short chunk out. The one count of its own is a BEGIN's, of the payload it declares.
+     */
+    @Test
+    public void every_count_of_a_group_files_chunks_is_the_one_of_the_rules() throws IOException
+    {
+        assertEquals(LargeFileRules.CHUNK_PAYLOAD, NgcGroupFileTransfer.CHUNK_PAYLOAD_MAX);
+        final String ngc = code("NgcGroupFileTransfer.java");
+        final List<String> own = new ArrayList<>();
+        for (final String head : new String[]{"private static void sendChunkedFrom(",
+                                              "private static void sendGroupFileSelectiveOnWorker(",
+                                              "private static IncomingAssembly restoreAssemblyFromMessage(",
+                                              "static void sendFileResendRequest("})
+        {
+            if (count(body(ngc, head), "final int totalChunks = (int) LargeFileRules.chunks(") != 1)
+            {
+                own.add(head);
+            }
+        }
+        assertEquals("counts of their own", "[]", own.toString());
+        assertEquals(1, count(body(ngc, "static boolean isValidBeginScalars("), " - 1L) / chunkPayload"));
+        assertEquals(1, count(ngc, " - 1L) / chunkPayload"));
+        // A BEGIN that comes is held to the rule of its own version (NgcGroupFileChunkBoundsTest): of v1, 200 MiB.
+        assertEquals(1, count(body(ngc, "static void handleIncomingBegin("),
+                              "if (!isValidBeginScalars(v2 != null, totalSize, chunkPayload, totalChunks))"));
+        assertEquals("its definition and the BEGIN's check", 2, count(ngc, "isValidBeginScalars("));
+    }
+
     @Test
     public void with_v2_sending_on_a_file_over_200_mib_goes_as_v2_and_is_read_as_it_went()
     {

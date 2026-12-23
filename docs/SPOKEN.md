@@ -21,6 +21,9 @@ leaves what a screen reader reads while it covers it; the focus of the microphon
 Version 6, 23.12.2026 (SEC-01): under a lock a line said once tells nothing and says its words once after it, if still
 to the point; every other live region of the app keeps as quiet (section 6).
 
+Version 7, 23.12.2026 (A-19): a card of a list that its own button answers, as a request's card at Accept, gives the
+focus that stood in it to the row in its place; Accept says "Request accepted" as Decline says "Request declined".
+
 ## 1. The separators
 
 A text the app says of one thing is its parts in a row, with one of three separators between two parts:

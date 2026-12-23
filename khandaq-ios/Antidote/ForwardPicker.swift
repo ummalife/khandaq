@@ -1065,7 +1065,7 @@ extension MessageForwarder {
             openChat(chat)
         }
         let text = toastText(result)
-        guard !text.isEmpty, let host = host ?? UIApplication.shared.keyWindow else {
+        guard !text.isEmpty, let host = host ?? AppDelegate.shared.window else {
             return
         }
         if result.held {
@@ -1077,9 +1077,10 @@ extension MessageForwarder {
     }
 
     /// A part the core refused after Send: the chat named, with why, until it is closed.
+    /// KHANDAQ (DESIGN-spaces.md 7.1): in the app's own window, never a lock's: it can come after the lock did.
     static func toldLate(title: String, reason: String) {
         DispatchQueue.main.async {
-            guard let host = UIApplication.shared.keyWindow else {
+            guard let host = AppDelegate.shared.window else {
                 return
             }
             AirToast.show(String(localized: "air_forward_not_sent", NameDisplay.isolate(title), reason),
@@ -1263,7 +1264,7 @@ extension MessageForwarder {
         let target = Target(chat: saved, tile: (.saved, nil), octChat: chat, friend: nil)
         let result = send(entries, to: [saved], comment: "", targets: [id: target], manager: manager, late: toldLate)
         let text = savedToastText(result)
-        guard !text.isEmpty, let host = controller.view.window ?? UIApplication.shared.keyWindow else {
+        guard !text.isEmpty, let host = controller.view.window ?? AppDelegate.shared.window else {
             return result.open != nil
         }
         if result.held {

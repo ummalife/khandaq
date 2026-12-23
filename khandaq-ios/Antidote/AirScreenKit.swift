@@ -1265,15 +1265,29 @@ extension AirConfirm {
 // MARK: - Toast
 
 /// A toast (.kq-toast): ink plate, one line of what happened and at most one action, above the bottom
-/// edge or above a given view (the composer). It leaves by itself; VoiceOver hears it when it comes.
+/// edge or above a given view (the composer). It leaves by itself; VoiceOver hears it when it comes, or under a lock
+/// once the lock goes, if it still shows.
 final class AirToast: UIView {
     private static weak var current: AirToast?
+
+    /// KHANDAQ (DESIGN-spaces.md 7.1): what a toast tells a screen reader goes through here; the tests listen.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// The words of the toast that shows, held while a lock was up: said once the last lock goes.
+    private static let lockWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: .khandaqLockCoverDidChange, object: nil, queue: nil) { _ in
+        AirToast.sayHeldWords()
+    }
 
     private let textLabel = AirKit.label(.label, color: KQColor.onInk, lines: 0)
     private let row = UIStackView()
     private var action: (() -> Void)?
     private var expired: (() -> Void)?
     private var timer: Timer?
+    /// The words a screen reader was not told while a lock was up.
+    private var heldWords: String?
 
     /// Shows `text` for `seconds`; `actionTitle` with `action` adds the one underlined button.
     /// `expired` runs once when the toast goes without its action being taken: its time ran out or
@@ -1298,8 +1312,26 @@ final class AirToast: UIView {
         }
         current = toast
         toast.present(seconds: seconds)
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, [text, actionTitle].compactMap { $0 }.joined(separator: ". "))
+        let words = [text, actionTitle].compactMap { $0 }.joined(separator: ". ")
+        // KHANDAQ (DESIGN-spaces.md 7.1): what the app says while a lock is up stays under it: the words wait for the
+        // lock to go, and are said then if the toast still shows.
+        if PinAuthorizationCoordinator.isUnderLock(host) {
+            _ = lockWatch
+            toast.heldWords = words
+        } else {
+            post(UIAccessibilityAnnouncementNotification, words)
+        }
         return toast
+    }
+
+    /// The words the toast that shows held under a lock, said once, when no lock is up any more.
+    private static func sayHeldWords() {
+        guard !PinAuthorizationCoordinator.isLockScreenShown, let toast = current, toast.timer != nil,
+              let words = toast.heldWords else {
+            return
+        }
+        toast.heldWords = nil
+        post(UIAccessibilityAnnouncementNotification, words)
     }
 
     private init(text: String, actionTitle: String?, action: (() -> Void)?) {

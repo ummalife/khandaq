@@ -67,6 +67,9 @@ final class NotificationWindow: UIWindow {
     /// opens.
     func showBanner(title: String, body: String, tile: AirTileView.Style?, photo: UIImage?, hint: String, onTap: @escaping () -> Void) {
         dismissBanner(animated: false)
+        // KHANDAQ (DESIGN-spaces.md 7.1): a band that comes while a lock is up stays under it for a screen reader too,
+        // until the lock goes (PinAuthorizationCoordinator.windowsUnderLock).
+        accessibilityElementsHidden = PinAuthorizationCoordinator.isLockScreenShown
         isHidden = false
 
         let banner = NotificationBannerView(title: title, body: body, tile: tile, photo: photo, hint: hint)

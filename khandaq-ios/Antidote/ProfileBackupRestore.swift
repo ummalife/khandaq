@@ -206,7 +206,8 @@ enum ProfileBackupRestore {
                       AirByteSize.text(summary.fileBytes))
     }
 
-    /// W26 and W27, once the restored profile is open.
+    /// W26 and W27, once the restored profile is open, over the app's window (KHANDAQ, DESIGN-spaces.md 7.1: never over
+    /// a lock's, which can be the key window by then).
     static func announce(_ outcome: Outcome) {
         var lines = [String(localized: "air_restore_done")]
         if outcome.lookNewer {
@@ -222,9 +223,7 @@ enum ProfileBackupRestore {
             lines.append(String(localized: "air_autodelete_restored", outcome.autoDeleted))
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-            let window = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }.first { $0.isKeyWindow }
-            guard var top = window?.rootViewController else {
+            guard var top = AppDelegate.shared.window?.rootViewController else {
                 return
             }
             while let presented = top.presentedViewController {

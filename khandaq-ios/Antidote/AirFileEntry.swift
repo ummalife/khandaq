@@ -316,12 +316,11 @@ enum AirFileLimits {
     }
 
     /// Says `words` in a toast over the screen in front: a file that waits for room, a copy refused for want of it.
+    /// KHANDAQ (DESIGN-spaces.md 7.1): in the app's own window, never a lock's, whichever window is key: the name of a
+    /// file never shows over the lock.
     static func sayOverTheScreen(_ words: String) {
         DispatchQueue.main.async {
-            let windows = UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap { $0.windows }
-            guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else {
+            guard let window = AppDelegate.shared.window else {
                 return
             }
             AirToast.show(words, in: window)

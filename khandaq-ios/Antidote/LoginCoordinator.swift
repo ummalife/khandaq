@@ -281,6 +281,11 @@ private extension LoginCoordinator {
         open(profile.name, secret: secret) { [weak self, weak page] result in
             switch result {
                 case .opened(let manager):
+                    if password != nil {
+                        // KHANDAQ (DESIGN-spaces.md 13.1): the password typed, once it opened the profile, answered
+                        // the app leaving the screen before it. A profile opened by its key on this phone answers none.
+                        PinAuthorizationCoordinator.answeredBeforeSession()
+                    }
                     self?.enter(manager, profile: profile.name, password: secret)
                 case .failed(.wrongPassword) where password == nil:
                     // A key from this keychain that does not fit the profile is no key for it either.

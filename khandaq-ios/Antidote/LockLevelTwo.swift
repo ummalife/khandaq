@@ -202,11 +202,19 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
         pendingURL = url
     }
 
-    /// The secret held: the start goes on, with the link that waited.
+    /// The secret held: the start goes on, with the link that waited. KHANDAQ (DESIGN-spaces.md 13.1): the PIN answered
+    /// the app leaving the screen while it asked.
     private func open() {
+        PinAuthorizationCoordinator.answeredBeforeSession()
         let url = pendingURL
         pendingURL = nil
         onOpened(url)
+    }
+
+    /// The second space's PIN opened its slot here: it answered the app leaving the screen while it asked, as open().
+    private func openSecond(_ slot: LockVault.Slot, secret: Data) {
+        PinAuthorizationCoordinator.answeredBeforeSession()
+        onSecond(slot, secret)
     }
 
     /**
@@ -275,7 +283,7 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
                     return
                 }
                 if let secret = secret, opened.index == 1, LockSession.spacesOn {
-                    self.onSecond(opened, secret)
+                    self.openSecond(opened, secret: secret)
                     return
                 }
                 guard let secret = secret else {
@@ -345,7 +353,7 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
         }
         controller.inputEnabled = true
         if result.right, let opened = result.opened, opened.index == 1, LockSession.spacesOn, let secret = secret {
-            onSecond(opened, secret)
+            openSecond(opened, secret: secret)
             return
         }
         if result.right {

@@ -447,6 +447,29 @@ the desktop), the cells or the field, the keypad, "Forgot PIN?", the biometric b
 either space (9.1), and the wait when there is one. No name, avatar, count, space or last chat, because the screen
 cannot know whose it will be.
 
+**The lock covers words too** (23.12.2026). What the app shows or says while a lock is up stays under it, as its
+chats do: a toast, an alert, a band or an announcement that comes by itself (a file without room, a forward the core
+refused after Send, a copy to Saved Messages refused, a restored profile, a message) never shows over the lock and is
+never said, and a screen reader reaches nothing of the app under it. A toast still on the screen when the last lock
+goes says its words then, once. iOS since 23.12.2026: what the app shows by itself goes to the app's own window, never
+to the key window, and asks whether a lock is up, never which window is key; a toast tells VoiceOver nothing while a
+lock is up; the app's window and the in-app band's are hidden from VoiceOver while a lock is up, and the lock's window
+is modal (`LockQuietTests`). A restart of the network, which tears the session down and starts the next one without
+asking, takes the lock's window with the session, and a lock that was up comes up again in the next session as it was
+(`LockQuietTests`; before, the restart left a lock that was up to itself, and the next session started open). As a field
+of the lock takes the keyboard, its password's or a recovery key's under Forgot
+PIN, the lock's window does not become the key window, nor after Cancel: `LockQuietTests` in the iPhone 17 Pro Max
+simulator (iOS 26.5). The other words iOS says while a lock can be up, none with a name (the network's band, the
+messages in transit gone, a send that failed, the next voice or video message, a video downloaded), still reach
+VoiceOver: iOS's next step. Before, the toasts of a file without room, of a forward refused after Send and of a copy to
+Saved Messages, and the alert of a restored profile, took the key window, so they would have come over the lock with the
+name of a file or a chat whenever its window was the key one; every toast told VoiceOver its words over any lock; and
+nothing kept VoiceOver from the app's window or the band under it. Android, read on 23.12.2026: the band and the chat's
+speech hold back while the lock is up or owed (`AirBand`, `AirChatSpeech`), but no toast of the app asks, and a toast of
+the system shows over every activity, the lock's too, and TalkBack reads it (the platform's rule, not tried on a
+device): two come with a name and no tap (a contact added from a group, a member already in the group), and the result
+of a save or of a forward can come after the lock did.
+
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh
 wrong try with erasing on "Tries left before everything on this device is erased: %1."; under Forgot "Use a recovery
@@ -819,6 +842,17 @@ off is the session locked or the computer asleep (D3). A lock is due when the mo
 whichever is first: early, never late. A manual Lock in every space: Android in the chat list header beside Settings (the redesign left it no main menu;
 A4), iOS in the chat list
 header, desktop in the menu, the tray and a shortcut.
+
+The app leaving the screen between two sessions counts as any leaving (iOS since 23.12.2026). A restart of the
+network, the second space opening, and a profile opening at a start at level 2 or at the sign-in start the next
+session without asking, once the app is back or the profile opened; no session's lock sees the app leave meanwhile.
+The moment is owed to the next session, which asks for the PIN as the interval says, as a lock that saw it would, and
+a lock that asked at a restart still asks there. The PIN of a start at level 2 and the password typed at the sign-in,
+once they opened the profile's secret or the profile, answer a leaving before them; a profile opened at the sign-in
+by its key on this phone, moved in, restored or made answers none. A lock that left with its session watches nothing
+more (`LockQuietTests`). Before, that session started open however long the app was away. Android keeps the moment
+the app left for its whole process, and its network settings apply at the next start, which asks for the PIN: it has
+no such gap.
 
 The desktop gets the lock the phones get: the same formats, delays, intervals, manual Lock, and biometrics where the
 system has them (9.1). The profile password stays what it is: it encrypts the profile's file and is asked at sign-in,

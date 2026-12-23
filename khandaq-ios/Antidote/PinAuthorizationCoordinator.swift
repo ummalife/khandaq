@@ -36,6 +36,9 @@ extension Notification.Name {
     /// reader it opened) closes under the cover. Never for the cover alone: the app leaving the screen within the
     /// interval, the cover of a call.
     static let khandaqLockDidEngage = Notification.Name("KhandaqLockDidEngage")
+    /// KHANDAQ (DESIGN-spaces.md 7.1): a lock's window came up over the app, or the last one up went
+    /// (PinAuthorizationCoordinator.isLockScreenShown): the cover of the app included.
+    static let khandaqLockCoverDidChange = Notification.Name("KhandaqLockCoverDidChange")
 }
 
 class PinAuthorizationCoordinator: NSObject {
@@ -50,6 +53,46 @@ class PinAuthorizationCoordinator: NSObject {
         return lockWindows.allObjects.contains { !$0.isHidden }
     }
 
+    /// KHANDAQ (DESIGN-spaces.md 7.1): whether `view` is under a lock that is up, in a window that is not a lock's:
+    /// what the app shows or says there stays under the lock.
+    static func isUnderLock(_ view: UIView) -> Bool {
+        guard isLockScreenShown else {
+            return false
+        }
+        guard let window = (view as? UIWindow) ?? view.window else {
+            return true
+        }
+        return !lockWindows.contains(window)
+    }
+
+    /// Whether a lock's window was up when the last one showed or hid.
+    private static var wasCovering = false
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 7.1): a lock's window showed or hid. While any is up, a screen reader reaches nothing of
+     the app's own windows under it (the app's window, the in-app band's), and the app hears when the first one comes
+     and when the last one goes (khandaqLockCoverDidChange).
+     */
+    fileprivate static func lockWindowShownOrHidden() {
+        let covering = isLockScreenShown
+        for window in windowsUnderLock() {
+            window.accessibilityElementsHidden = covering
+        }
+        guard covering != wasCovering else {
+            return
+        }
+        wasCovering = covering
+        NotificationCenter.default.post(name: .khandaqLockCoverDidChange, object: nil)
+    }
+
+    /// The app's own windows a lock covers: the app's window and the in-app band's, never the keyboard's or a lock's.
+    static func windowsUnderLock() -> [UIWindow] {
+        let bands = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .flatMap { $0.windows }
+            .filter { $0 is NotificationWindow }
+        return (AppDelegate.shared.window.map { [$0] } ?? []) + bands
+    }
+
     /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the PIN screen a lock shows now, which the keys of a hardware keyboard
     /// type into (AppDelegate.keyCommands); nil while no lock asks for its PIN.
     static var askingPin: EnterPinController? {
@@ -59,6 +102,47 @@ class PinAuthorizationCoordinator: NSObject {
             }
         }
         return nil
+    }
+
+    /// KHANDAQ (DESIGN-spaces.md 7.1, 13.1): the moment of a lock owed to the next session, which starts without
+    /// asking: the lock a session left up as it went at a restart of the network (goWithSession), or the app leaving
+    /// the screen while no session's lock watched it (appLeftBetweenSessions); the first moment stays. Nil when none is
+    /// owed. A test clears it.
+    static var owedLock: PinLockMoment?
+
+    /// KHANDAQ (DESIGN-spaces.md 13.1): the lock of the session that runs, which sees the app leave the screen itself;
+    /// nil between sessions, from the moment a lock leaves (leave) to the start of the next one. A test lets go of it.
+    static weak var watching: PinAuthorizationCoordinator?
+
+    /// KHANDAQ (DESIGN-spaces.md 13.1): the app leaving the screen, for the moments no session's lock watches it.
+    private static let leavingWatch: NSObjectProtocol = NotificationCenter.default.addObserver(
+        forName: NSNotification.Name.UIApplicationWillResignActive, object: nil, queue: nil) { _ in
+        PinAuthorizationCoordinator.appLeftBetweenSessions(at: PinLockMoment.now())
+    }
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 13.1): the app left the screen. Between two sessions no lock sees it: a restart of the
+     network, the second space opening, a profile opening at a start at level 2 or at the sign-in start the next session
+     without asking, once the app is back or its profile opened. The moment is owed to that session, which asks for the
+     PIN as its interval says, as a lock that saw it would (startWithOptions). Before, it started open however long the
+     app was away.
+     */
+    private static func appLeftBetweenSessions(at moment: PinLockMoment) {
+        guard watching == nil else {
+            return
+        }
+        owedLock = owedLock ?? moment
+    }
+
+    /**
+     KHANDAQ (DESIGN-spaces.md 13.1): the PIN of a start at level 2 opened the profile's secret, or the password typed
+     at the sign-in opened the profile (LoginCoordinator.signIn): the app leaving the screen before it is answered by
+     it, and the session it opens starts open. Leaving after it, while the profile opens, is owed to that session. The
+     watch is on from here at a start with no lock before it.
+     */
+    static func answeredBeforeSession() {
+        _ = leavingWatch
+        owedLock = nil
     }
 
     fileprivate enum State {
@@ -148,6 +232,8 @@ class PinAuthorizationCoordinator: NSObject {
         window.windowLevel = CGFloat(2000 + 1000)
         PinAuthorizationCoordinator.lockWindows.add(window)
         PinAuthorizationCoordinator.followSystem(window)
+        // KHANDAQ (DESIGN-spaces.md 13.1): from the first lock on, the app leaving the screen between sessions is owed.
+        _ = PinAuthorizationCoordinator.leavingWatch
 
         if lockOnStartup {
             lockIfNeeded(.longAgo)
@@ -201,8 +287,10 @@ class PinAuthorizationCoordinator: NSObject {
     private static func makeLockWindow() -> UIWindow {
         let scene = AppDelegate.shared.window?.windowScene
             ?? UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: UIScreen.main.bounds)
+        let window = scene.map { LockWindow(windowScene: $0) } ?? LockWindow(frame: UIScreen.main.bounds)
         AppLanguage.applyDirection(to: window)
+        // KHANDAQ (DESIGN-spaces.md 7.1): a screen reader stays in the lock while it is up, as the eye does.
+        window.accessibilityViewIsModal = true
         return window
     }
 
@@ -301,6 +389,13 @@ class PinAuthorizationCoordinator: NSObject {
 
 extension PinAuthorizationCoordinator: CoordinatorProtocol {
     func startWithOptions(_ options: CoordinatorOptions?) {
+        // KHANDAQ (DESIGN-spaces.md 7.1, 13.1): this lock sees the app leave the screen from now on. What is owed comes
+        // up again, once: the lock the session before this one left up as it went, the app leaving between the two.
+        PinAuthorizationCoordinator.watching = self
+        if let owed = PinAuthorizationCoordinator.owedLock {
+            PinAuthorizationCoordinator.owedLock = nil
+            lockIfNeeded(owed)
+        }
         // Cold start: applicationDidBecomeActive often fires before this coordinator exists.
         presentLockChallengeIfApplicationActive()
     }
@@ -877,9 +972,15 @@ extension PinAuthorizationCoordinator {
     /**
      KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3): the space this lock belongs to is torn down for a switch, the app's
      window holding the placeholder: the lock's own window goes with it. A window that is shown stays on screen until it
-     is hidden, so the cover of the switch stayed over every space opened after it.
+     is hidden, so the cover of the switch stayed over every space opened after it. A lock that left watches nothing
+     more, even while something still holds it: the app leaving the screen from here on is the next session's
+     (appLeftBetweenSessions), and no Lock or return of the app puts its window up again.
      */
     func leave() {
+        NotificationCenter.default.removeObserver(self)
+        if PinAuthorizationCoordinator.watching === self {
+            PinAuthorizationCoordinator.watching = nil
+        }
         stopWaitTimer()
         clockTimer?.invalidate()
         clockTimer = nil
@@ -889,10 +990,44 @@ extension PinAuthorizationCoordinator {
         window.rootViewController = nil
     }
 
+    /**
+     KHANDAQ (DESIGN-spaces.md 7.1): a restart of the network tears the session this lock belongs to down while the app
+     goes on, and starts the next one without asking. The lock's window is hidden with the session, as leave() hides it,
+     so what it covered is counted again: nothing else would hide it. A lock that was up is owed to the next session,
+     which puts it up again as it was (startWithOptions): it asks for the PIN if its interval passed. A lock left before
+     (leave, a switch of spaces) owes nothing.
+     */
+    func goWithSession() {
+        if !window.isHidden {
+            switch state {
+                case .unlocked:
+                    break
+                case .locked(let lockTime):
+                    PinAuthorizationCoordinator.owedLock = lockTime
+                case .validatingPin:
+                    // A lock validates only while it asks for its PIN: its interval had passed.
+                    PinAuthorizationCoordinator.owedLock = .longAgo
+            }
+        }
+        leave()
+    }
+
     /// Whether the profile's auto-lock interval passed since lockTime, by the clocks of `clock` (the tests ask it too).
     func isPinDateExpired(_ lockTime: PinLockMoment) -> Bool {
         return PinLockMoment.hasIntervalPassed(submanagerObjects.getProfileSettings().lockTimeout, since: lockTime,
                                                now: clock())
+    }
+}
+
+/// KHANDAQ (DESIGN-spaces.md 7.1): the window of a lock, which tells the app each time it shows or hides, on every way
+/// (the cover, the PIN, a switch of spaces, an erase, a restart of the network).
+private final class LockWindow: UIWindow {
+    override var isHidden: Bool {
+        didSet {
+            if isHidden != oldValue {
+                PinAuthorizationCoordinator.lockWindowShownOrHidden()
+            }
+        }
     }
 }
 

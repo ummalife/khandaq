@@ -882,6 +882,9 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    - the end of the download of its file puts the key it claims in the group's list of members only while toxcore
      lists that key in the group, as the history sync does for any row (audit F-6) (23 Dec 2026). The name comes from
      toxcore, never from the row.
+   - while the group's member list is hidden from us, "@" does not count the key it claims among the authors of
+     the group's log (docs/GROUP-HIDDEN-LIST.md rule 21) (23 Dec 2026): a member whom only such rows name is
+     offered there only if they are the founder or a moderator.
 
    Known edge (23 Dec 2026): until then the end of such a download on Android put the key the row claimed in the
    group's list of members, whether toxcore listed it or not. Those entries stay, and nothing migrates them: nothing
@@ -918,7 +921,8 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
      - the list of chats keeps "Author not confirmed";
      - the gallery, the notes of a file and a search name nobody (rule 5);
      - a key only such rows name is nobody's in New contact, a member who left is found and named by the rows that
-       name their author, and the end of a file's download puts a key among the members only as rule 5 says.
+       name their author, and the end of a file's download puts a key among the members only as rule 5 says;
+     - a key only such rows name is no author for "@" while the member list is hidden.
 
    Each port names its tests in each of these files.
 

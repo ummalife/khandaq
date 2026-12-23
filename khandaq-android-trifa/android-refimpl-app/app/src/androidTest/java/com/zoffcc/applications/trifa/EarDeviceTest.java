@@ -90,7 +90,8 @@ import static org.junit.Assume.assumeTrue;
  * walk gave it one for the window (its own audio policy with an earpiece added, mounted over it until the window
  * ends). What the system says at each step (dumpsys of audio, power, display, sensors, the activities and the audio
  * policy) goes into the app's files, kqear/, for the walk to take before the app goes; as the voice note goes to the
- * ear, the audio server's tracks too (their sessions and the processes that made them).
+ * ear, the audio server's tracks too: the app's own and those of its players' sessions, with the processes that made
+ * them, and no other app's.
  *
  * <p>Only what the app does fails a test. What is the phone's skips the test with the reason, in its result and in the
  * log (an assumption): a proximity sensor that gives the test's own listener no reading at all, an audio server that is
@@ -285,7 +286,7 @@ public class EarDeviceTest
         // another track already has (one of the system's kept over the audio server's start again, say) is told apart
         // from one of the app's own.
         final int earSession = sessionOf(voicePlayer());
-        tracks("voice-near");
+        tracks("voice-near", loudSession, earSession);
         // The new player goes to the old one's place on its own (an asynchronous seek): it is there within a second,
         // where one that started again from the beginning would be seconds behind.
         final boolean there = waitFor(() -> voicePlace() >= p0 - 100, 1_000L);
@@ -672,20 +673,53 @@ public class EarDeviceTest
                                   {"policy", "dumpsys media.audio_policy"}};
         for (final String[] dump : dumps)
         {
-            save(now, point, dump[0], dump[1]);
+            save(now, point, dump[0], shell(dump[1]));
         }
         log("snapshot " + point);
     }
 
-    /** The audio server's tracks now, each with its session and the process that made it, as a snapshot goes. */
-    private static void tracks(@NonNull final String point)
+    /**
+     * The audio server's tracks now, as a snapshot goes, each with its session and the process that made it: only the
+     * app's own and those of one of {@code sessions} (the app's players' sessions, whoever made the track), under the
+     * lines of their threads and columns; no other app's.
+     */
+    private static void tracks(@NonNull final String point, final int... sessions)
     {
-        save(System.currentTimeMillis(), point, "tracks", "dumpsys media.audio_flinger");
-        log("tracks " + point);
+        final String self = Integer.toString(Process.myPid());
+        final Set<String> ours = new HashSet<>();
+        for (final int session : sessions)
+        {
+            if (session > 0)
+            {
+                ours.add(Integer.toString(session));
+            }
+        }
+        final StringBuilder kept = new StringBuilder();
+        for (final String line : shell("dumpsys media.audio_flinger").split("\n"))
+        {
+            final String[] words = line.trim().split("\\s+");
+            boolean keep = line.trim().startsWith("Output thread") || line.trim().startsWith("Input thread")
+                           || line.contains(" Client Session ");
+            // A track's line: its id, yes or no for active, then the process that made it and its session.
+            for (int i = 0; !keep && i + 2 < words.length; i++)
+            {
+                if ("yes".equals(words[i]) || "no".equals(words[i]))
+                {
+                    keep = self.equals(words[i + 1]) || ours.contains(words[i + 2]);
+                    break;
+                }
+            }
+            if (keep)
+            {
+                kept.append(line).append('\n');
+            }
+        }
+        save(System.currentTimeMillis(), point, "tracks", kept.toString());
+        log("tracks " + point + ": the app's process " + self + ", its sessions " + ours);
     }
 
     private static void save(final long now, @NonNull final String point, @NonNull final String name,
-                             @NonNull final String command)
+                             @NonNull final String text)
     {
         final File dir = new File(app.getFilesDir(), "kqear");
         assertTrue(dir.isDirectory() || dir.mkdirs());
@@ -693,7 +727,7 @@ public class EarDeviceTest
         final File file = new File(dir, String.format(Locale.ROOT, "%tH%<tM%<tS-%s-%s.txt", now, point, name));
         try (FileOutputStream out = new FileOutputStream(file))
         {
-            out.write(shell(command).getBytes(StandardCharsets.UTF_8));
+            out.write(text.getBytes(StandardCharsets.UTF_8));
         }
         catch (IOException e)
         {

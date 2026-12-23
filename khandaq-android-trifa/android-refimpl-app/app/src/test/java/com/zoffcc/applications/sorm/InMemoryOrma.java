@@ -508,6 +508,13 @@ public class InMemoryOrma extends OrmaDatabase
         // (Message.directionInTransitEq), compare as the column itself.
         private static final Pattern COMPARE = Pattern.compile(
                 "^\\+?\"?([A-Za-z0-9_]+)\"?(?:\\s*\\+\\s*0)?\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
+        // KHANDAQ (task 48, PWR-03): "substr(group_identifier, 1, 8)=substr(?N, 1, 8)", the first term of the chat
+        // list's newest messages of a chat (GroupMessage.group_identifierNewestEq, Message.tox_friendpubkeyNewestEq),
+        // compares the first characters of the column with those of the value. Read only from the first character and
+        // with one length on both sides, as sorm writes it.
+        private static final Pattern FIRST_CHARACTERS = Pattern.compile(
+                "^substr\\(\\s*\"?([A-Za-z0-9_]+)\"?\\s*,\\s*1\\s*,\\s*([1-9][0-9]*)\\s*\\)"
+                + "\\s*=\\s*substr\\(\\s*\\?(\\d+)\\s*,\\s*1\\s*,\\s*([1-9][0-9]*)\\s*\\)$");
         private static final Pattern NULL_TEST = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+IS\\s+(NOT\\s+)?NULL$");
         private static final Pattern LIKE =
                 Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");
@@ -628,7 +635,9 @@ public class InMemoryOrma extends OrmaDatabase
             final StringBuilder out = new StringBuilder();
             for (final Term t : terms(where, whereVars))
             {
-                out.append(out.length() == 0 ? "" : " and ").append(t.column.getName())
+                out.append(out.length() == 0 ? "" : " and ")
+                   .append(t.characters == 0 ? t.column.getName()
+                                             : "substr(" + t.column.getName() + ", 1, " + t.characters + ")")
                    .append(t.op.startsWith("IS") || t.op.endsWith("LIKE") ? " " + t.op + " " : t.op)
                    .append(t.value == null ? "" : String.valueOf(t.value));
             }
@@ -685,12 +694,20 @@ public class InMemoryOrma extends OrmaDatabase
             final Field column;
             final String op;
             final Object value;
+            /** 0: the column; else its first characters, substr(column, 1, characters), and value is those of ?N. */
+            final int characters;
 
             Term(final Field column, final String op, final Object value)
+            {
+                this(column, op, value, 0);
+            }
+
+            Term(final Field column, final String op, final Object value, final int characters)
             {
                 this.column = column;
                 this.op = op;
                 this.value = value;
+                this.characters = characters;
             }
         }
 
@@ -733,6 +750,15 @@ public class InMemoryOrma extends OrmaDatabase
                                        bound(vars, m.group(3), BINDVAR_OFFSET_WHERE).value));
                     continue;
                 }
+                m = FIRST_CHARACTERS.matcher(p);
+                if (m.matches() && m.group(2).equals(m.group(4)))
+                {
+                    final int characters = Integer.parseInt(m.group(2));
+                    terms.add(new Term(column(m.group(1)), "=",
+                                       firstCharacters(bound(vars, m.group(3), BINDVAR_OFFSET_WHERE).value, characters),
+                                       characters));
+                    continue;
+                }
                 throw new AssertionError("a where term this does not read: " + p);
             }
             return terms;
@@ -752,12 +778,32 @@ public class InMemoryOrma extends OrmaDatabase
         {
             for (final Term t : terms)
             {
-                if (!holds(read(t.column, row), t.op, t.value))
+                final Object have = read(t.column, row);
+                if (!holds(t.characters == 0 ? have : firstCharacters(have, t.characters), t.op, t.value))
                 {
                     return false;
                 }
             }
             return true;
+        }
+
+        /**
+         * SQLite's substr(value, 1, characters): the first characters of a text, a shorter text whole, NULL for NULL.
+         * SQLite counts the characters of a text (bytes only in a BLOB), so a character here is a code point.
+         */
+        private static Object firstCharacters(final Object value, final int characters)
+        {
+            if (value == null)
+            {
+                return null;
+            }
+            if (!(value instanceof String))
+            {
+                throw new AssertionError("the first characters of what is not a text: " + value);
+            }
+            final String text = (String) value;
+            final int end = text.offsetByCodePoints(0, Math.min(characters, text.codePointCount(0, text.length())));
+            return text.substring(0, end);
         }
 
         private static boolean holds(final Object have, final String op, final Object want)

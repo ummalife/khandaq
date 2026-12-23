@@ -116,8 +116,9 @@ static NSArray<NSData *> *OCTGroupFileRecordNames(OCTGroupFileRecordFile *file)
                 break;
             }
         }
-        // The 130 minutes send a file of one packet whole too (01 03): its record only when signed.
-        if (! signedName && single && ! session) {
+        // The 130 minutes send a file of one packet whole too (01 03): its record only when signed. A long part sends
+        // no bytes of a file: the record of each of its files only when signed.
+        if (! signedName && (single || file.longCatchUp) && ! session) {
             continue;
         }
         [entries addObject:file];
@@ -134,7 +135,7 @@ static NSArray<NSData *> *OCTGroupFileRecordNames(OCTGroupFileRecordFile *file)
         [candidates addObject:[[OCTGroupFileRecordCandidate alloc] initWithTimestamp:isSigned ? (uint64_t)file.sigTs : file.sentTs
                                                                          tailLength:tailLength
                                                                            isSigned:isSigned
-                                                                        longCatchUp:NO]];
+                                                                        longCatchUp:file.longCatchUp]];
     }
     NSArray<NSNumber *> *served = [OCTGroupFileRecord servedOfCandidates:candidates session:session];
 
@@ -247,6 +248,18 @@ static NSArray<NSData *> *OCTGroupFileRecordNames(OCTGroupFileRecordFile *file)
     NSArray<OCTGroupFileRecordFile *> *taken = [self.files copy];
     [self.files removeAllObjects];
     return taken;
+}
+
+- (OCTGroupFileRecordPlan *)takeLongCatchUp
+{
+    OCTGroupFileRecordPlan *plan = [[OCTGroupFileRecordPlan alloc] initPlan];
+    for (OCTGroupFileRecordFile *file in self.files) {
+        if (file.longCatchUp) {
+            [plan.files addObject:file];
+        }
+    }
+    [self.files removeObjectsInArray:plan.files];
+    return plan;
 }
 
 @end

@@ -174,10 +174,12 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve to the member with the key `askerPubHex`, of its long
- * request from `since` at `now` (Unix seconds), which goes after the 130 minutes. Nil sends none.
+ * request from `since` at `now` (Unix seconds), which goes after the 130 minutes. Nil sends none. KHANDAQ (GRP-28,
+ * DESIGN-ngc-signed-history-sync.md section 12 rule 4): the 130 minutes before it too, when `recent`: the records of
+ * the files of both take one cap, those of the 130 minutes also when they do not go.
  */
 @property (nonatomic, copy, nullable) NSArray<NSData *> *(^historyLongPartPacketsForGroupBlock)
-    (uint32_t groupNumber, NSString *askerPubHex, uint64_t since, NSTimeInterval now);
+    (uint32_t groupNumber, BOOL recent, NSString *askerPubHex, uint64_t since, NSTimeInterval now);
 
 /**
  * KHANDAQ (docs/NETWORK.md C6 rule 35): the client of the long catch-up, which this sync is the device of (on the main

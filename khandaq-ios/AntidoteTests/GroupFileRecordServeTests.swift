@@ -10,10 +10,10 @@ import XCTest
 /**
  KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records (02 53) the serves of the history
  send, as Android's GroupFileRecordServer makes them. The cap of one serve, as the serve-cap cases of
- ngc_histsync_vectors.py say, which Android runs too. Which files of the 130 minutes and of a new member's session get
- one: signed only over the bytes their signature covers, with their tails or withholding them. Where the server of a
- new member's session (OCTNewMemberHistoryServer) sends each, after the end of its row. The signing keys are
- CryptoKit's, made for one run.
+ ngc_histsync_vectors.py say, which Android runs too. Which files of the 130 minutes, of the long part of a long
+ catch-up after them and of a new member's session get one: signed only over the bytes their signature covers, with
+ their tails or withholding them. Where the server of a new member's session (OCTNewMemberHistoryServer) sends each,
+ after the end of its row. The signing keys are CryptoKit's, made for one run.
  */
 final class GroupFileRecordServeTests: XCTestCase {
     private static let groupId = GroupFileVectors.groupA
@@ -272,6 +272,51 @@ final class GroupFileRecordServeTests: XCTestCase {
         XCTAssertEqual(edge.left, 64)
         XCTAssertNil(edge.takeFile(ofRow: first.rowId))
         XCTAssertNotNil(edge.takeFile(ofRow: second.rowId))
+    }
+
+    /// The long part of a long catch-up (docs/NETWORK.md C6 rule 36) sends no bytes of a file: each of its files gets
+    /// a signed record or none, one of one packet too, under one cap with the files of the 130 minutes before it. Taken
+    /// from the plan, its records make one of their own, oldest first, and those of the 130 minutes stay. As Android's
+    /// the_long_catch_up_sends_signed_records_only_under_one_cap_with_the_130_minutes.
+    func testTheLongPartOfALongCatchUpSendsSignedRecordsOnlyUnderOneCapWithThe130Minutes() throws {
+        let recent = (0 ..< 40).map {
+            self.theirs("r\($0).pdf", author: Self.otherKey, size: 900_000, ts: Self.ts + 10_000 + UInt64($0))
+        }
+        var older = try (0 ..< 30).map {
+            try self.theirsSigned("o\($0).jpg", size: Self.chunked, tail: Data(), ts: Self.ts + UInt64($0))
+        }
+        // Unsigned, and of one packet but signed: the catch-up sends no 01 03, so the record goes alone.
+        let olderUnsigned = theirs("u.pdf", author: Self.otherKey, size: 900_000, ts: Self.ts + 100)
+        let olderSmall = try theirsSigned("s.jpg", size: 9_000, tail: Data(), ts: Self.ts + 101)
+        let olderSmallUnsigned = theirs("su.jpg", author: Self.otherKey, size: 9_000, ts: Self.ts + 102)
+        older += [olderUnsigned, olderSmall, olderSmallUnsigned]
+        for file in older {
+            file.longCatchUp = true
+        }
+
+        // In the order their rows stand: those of the catch-up first.
+        let plan = planOf(older + recent, session: false)
+        // 64 in all: the 40 of the 130 minutes, then the newest 24 signed ones of the catch-up.
+        XCTAssertEqual(plan.left, 64)
+        XCTAssertNil(olderUnsigned.record)
+        XCTAssertNil(olderSmallUnsigned.record)
+        for (index, file) in older.prefix(30).enumerated() {
+            XCTAssertEqual(file.record != nil, index >= 7, "older \(index)")
+        }
+
+        let long = plan.takeLongCatchUp()
+        XCTAssertEqual(long.left, 24)
+        XCTAssertEqual(plan.left, 40)
+        let record = try taken(olderSmall, from: long)
+        XCTAssertEqual(record.flags, kOCTGroupFileRecordFlagSigned)
+        XCTAssertTrue(verifies(record, with: authorSigner.publicKey))
+        let longFiles = Self.objects(long.takeFilesLeft())
+        XCTAssertEqual(longFiles.map { $0.rowId }, older[7 ..< 30].map { $0.rowId })
+        for file in longFiles {
+            let read = try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(file.record)), file.fileName)
+            XCTAssertTrue(read.isSigned, file.fileName)
+        }
+        XCTAssertEqual(Self.objects(plan.takeFilesLeft()).map { $0.rowId }, recent.map { $0.rowId })
     }
 
     /// A new member's session (docs/DESIGN-history-new-members.md rule 9) gives a record to each file of its window it

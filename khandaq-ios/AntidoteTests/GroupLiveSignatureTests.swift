@@ -777,7 +777,7 @@ final class GroupLiveSignatureTests: XCTestCase {
 
         world.groups.setupHistSyncIfNeeded()
         let longPart = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
-        let packets = longPart(world.bed.group, Self.relayKey, now - 24 * 3600, TimeInterval(now))
+        let packets = longPart(world.bed.group, false, Self.relayKey, now - 24 * 3600, TimeInterval(now))
         XCTAssertEqual(packets.compactMap { Self.historyRow($0)?.words },
                        ["Three hours ago 30", "Four hours ago 30", "Five hours ago 30", "Ours 30"])
         XCTAssertEqual(packets.count, 8, "a row went without its signed copy, or something else went")
@@ -801,10 +801,10 @@ final class GroupLiveSignatureTests: XCTestCase {
         let times = packets.compactMap { Self.historyRow($0)?.ts }
         XCTAssertEqual(times, [3, 4, 5, 6].map { UInt32(now - $0 * 3600) })
 
-        XCTAssertEqual(longPart(world.bed.group, Self.relayKey, now - 4 * 3600 - 300, TimeInterval(now))
+        XCTAssertEqual(longPart(world.bed.group, false, Self.relayKey, now - 4 * 3600 - 300, TimeInterval(now))
                         .compactMap { Self.historyRow($0)?.words }, ["Three hours ago 30", "Four hours ago 30"],
                        "since did not bound the long part")
-        XCTAssertEqual(longPart(world.bed.group, Self.writerKey, now - 24 * 3600, TimeInterval(now)), [],
+        XCTAssertEqual(longPart(world.bed.group, false, Self.writerKey, now - 24 * 3600, TimeInterval(now)), [],
                        "a member never seen got a long part")
     }
 
@@ -852,6 +852,16 @@ final class GroupLiveSignatureTests: XCTestCase {
         settle(1.5)
         XCTAssertEqual(world.tox.packets(to: Self.relayPeer).count, sent.count,
                        "a long request within 20 s and 30 minutes got something")
+
+        // Another member asks with the long request first: the 130 minutes, then the long part, in one serve.
+        try firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3600), in: world)
+        sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: Self.otherPeer,
+                                         data: Self.historyRequest(since: now - 24 * 3600))
+        waitForRows(2, to: Self.otherPeer, on: world.tox)
+        settle(1)
+        XCTAssertEqual(world.tox.packets(to: Self.otherPeer).compactMap { Self.historyRow($0)?.words },
+                       ["Within the 130 minutes 31", "Three hours ago 31"],
+                       "a first long request did not get the 130 minutes and then the long part")
     }
 
     // MARK: - Asking for it (docs/NETWORK.md C6 rule 35)

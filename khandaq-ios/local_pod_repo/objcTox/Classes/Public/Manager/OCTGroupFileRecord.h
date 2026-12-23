@@ -49,8 +49,8 @@ typedef NS_ENUM(NSInteger, OCTGroupFileRecordServed) {
 /// The length of the tail of its BEGIN the record would send, 0 for none.
 @property (nonatomic, assign, readonly) NSUInteger tailLength;
 @property (nonatomic, assign, readonly) BOOL isSigned;
-/// Of the long catch-up of docs/NETWORK.md C6, which sends signed records only. iOS has no long catch-up yet; the
-/// serve-cap cases have one.
+/// Of the long catch-up of docs/NETWORK.md C6, which sends signed records only: a file of its long part
+/// (OCTGroupFileRecordPlan).
 @property (nonatomic, assign, readonly) BOOL longCatchUp;
 
 - (instancetype)initWithTimestamp:(uint64_t)timestamp

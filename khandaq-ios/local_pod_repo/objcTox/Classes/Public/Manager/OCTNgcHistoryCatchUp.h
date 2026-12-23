@@ -201,9 +201,9 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
  * The long part of one serve to one member (rule 36), its texts offered newest first: those dated after the later of
  * since and the time this device first saw the member, and 130 minutes old or older; never the member's own, an edited
  * one, or one the serve does not send (private, second-hand, ending); only with its 02 02, at most 500 texts and 512
- * KiB of their 01 02 and 02 02: the texts stop at the first that would pass either. iOS sends the records of files
- * (02 53) in the 130 minutes and in a new member's session, not yet in a long part: a long part of iOS holds texts
- * alone.
+ * KiB of their 01 02 and 02 02: the texts stop at the first that would pass either. Its files go on after them, by the
+ * same rules but the 02 02: each is offered to the one cap of the serve (GRP-28, OCTGroupFileRecordPlan), where only a
+ * signed record of it goes, alone, and no bytes of it.
  */
 @interface OCTNgcHistoryLongPart : NSObject
 
@@ -235,6 +235,8 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 /// The texts it took, and the bytes of their 01 02 and 02 02.
 @property (nonatomic, assign, readonly) NSUInteger texts;
 @property (nonatomic, assign, readonly) NSUInteger bytes;
+/// The files it took, which the cap of the serve weighs with those of the 130 minutes.
+@property (nonatomic, assign, readonly) NSUInteger files;
 
 /**
  * The next newest text of the group, dated `timestamp`, by `authorPubHex`: whether it goes. `served`: a serve sends it
@@ -248,6 +250,17 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
          signedCopy:(BOOL)signedCopy
               bytes:(NSUInteger)bytes
     NS_SWIFT_NAME(takesText(at:author:served:edited:signedCopy:bytes:));
+
+/**
+ * KHANDAQ (GRP-28, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the next newest file of the group, dated
+ * `timestamp`, by `authorPubHex`: whether it is in the long part, by the rules of a text but its 02 02 and the caps of
+ * the texts, so also once they are full. `served`: as for a text.
+ */
+- (BOOL)takesFileAt:(NSTimeInterval)timestamp
+       authorPubHex:(nullable NSString *)authorPubHex
+             served:(BOOL)served
+             edited:(BOOL)edited
+    NS_SWIFT_NAME(takesFile(at:author:served:edited:));
 
 @end
 

@@ -16,8 +16,8 @@ import XCTest
  with the row of its file only from the peer its offer came from, with the key this device learned live for it, when it
  verifies over what that offer said and the bytes of a 01 11 have its hash: before the row of the file or after it, by
  either path. The bytes of a file in chunks with another hash drop it, and a file gone says nothing of it. What the rows
- keep goes on in the records (02 53) of the serves of the history: the 130 minutes and a new member's session. The
- members' signing keys are CryptoKit's, made for one run.
+ keep goes on in the records (02 53) of the serves of the history: the 130 minutes, the long part of a long catch-up
+ after them, and a new member's session. The members' signing keys are CryptoKit's, made for one run.
  */
 final class GroupFileLiveSignatureTests: XCTestCase {
     // Keys in the group, 64 hex digits each (named so that gitleaks does not take them for secrets).
@@ -372,6 +372,132 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         XCTAssertTrue(try verifies(photo, with: try ownSigningKey(in: world.bed), in: world.bed))
     }
 
+    /// The long part of a long catch-up (docs/NETWORK.md C6 rule 36) sends the signed record of each of its files
+    /// alone, in its place among its texts, newest first: the author's film with its tail, and the author's note of one
+    /// packet, which this device holds, with no 01 03. None for a writer's file nobody signed, a file of the member the
+    /// serve is for, or one from before this device first saw that member. When the 130 minutes go with it, they go
+    /// first, and with them the record of their file nobody signed.
+    func testTheLongPartSendsTheSignedRecordOfEachOfItsFilesAloneInItsPlace() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.otherKey, signer: otherSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        let hour: UInt64 = 3_600
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * hour), in: world.bed)
+        let before = try memberRow("before.mp4", tag: 0x80, size: Self.chunked, at: TimeInterval(now - 9 * hour),
+                                   signer: authorSigner, in: world.bed)
+        try ourText("Five hours ago", id: 0x0A1B_2811, at: TimeInterval(now - 5 * hour), in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0x81, size: Self.chunked, tail: GroupFileVectors.videoTail,
+                                 at: TimeInterval(now - 4 * hour - 1_800), signer: authorSigner, in: world.bed)
+        try ourText("Four hours ago", id: 0x0A1B_2812, at: TimeInterval(now - 4 * hour), in: world.bed)
+        let note = try memberRow("note.txt", tag: 0x82, size: 3_000, onDevice: true,
+                                 at: TimeInterval(now - 3 * hour - 1_800), signer: authorSigner, in: world.bed)
+        let plain = try memberRow("plain.pdf", tag: 0x83, size: Self.chunked, at: TimeInterval(now - 3 * hour - 1_200),
+                                  author: Self.writerKey, peer: Self.writerPeer, peerName: "Writer", in: world.bed)
+        let mine = try memberRow("mine.jpg", tag: 0x84, size: Self.chunked, at: TimeInterval(now - 3 * hour - 600),
+                                 author: Self.otherKey, peer: Self.otherPeer, peerName: "Other", signer: otherSigner,
+                                 in: world.bed)
+        try ourText("Three hours ago", id: 0x0A1B_2813, at: TimeInterval(now - 3 * hour), in: world.bed)
+        // The 130 minutes: a text of ours and a writer's file nobody signed.
+        try ourText("Ten minutes ago", id: 0x0A1B_2814, at: TimeInterval(now - 600), in: world.bed)
+        let fresh = try memberRow("fresh.pdf", tag: 0x85, size: Self.chunked, at: TimeInterval(now - 300),
+                                  author: Self.writerKey, peer: Self.writerPeer, peerName: "Writer", in: world.bed)
+        var names: [Data: String] = [:]
+        for row in [before, film, note, plain, mine, fresh] {
+            names[try Self.fileId(of: row)] = row.messageFile?.fileName
+        }
+        let texts = ["Five hours ago", "Four hours ago", "Three hours ago", "Ten minutes ago"]
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
+
+        let longPart = serve(world.bed.group, false, Self.otherKey, now - 24 * hour, TimeInterval(now))
+
+        XCTAssertEqual(longPart.compactMap { Self.said($0, texts: texts, names: names) },
+                       ["01 02 Three hours ago", "02 53 note.txt", "01 02 Four hours ago", "02 53 film.mp4",
+                        "01 02 Five hours ago"])
+        let records = longPart.compactMap { OCTGroupFileRecord.read($0) }
+        let filmRecord = try XCTUnwrap(records.first { $0.name == Data("film.mp4".utf8) }, "the film has no record")
+        XCTAssertEqual(filmRecord.flags, kOCTGroupFileRecordFlagSigned)
+        XCTAssertEqual(filmRecord.tail, GroupFileVectors.videoTail)
+        XCTAssertTrue(try verifies(filmRecord, with: authorSigner.publicKey, in: world.bed))
+        let noteRecord = try XCTUnwrap(records.first { $0.name == Data("note.txt".utf8) }, "the note has no record")
+        XCTAssertEqual(noteRecord.flags, kOCTGroupFileRecordFlagSigned)
+        XCTAssertTrue(try verifies(noteRecord, with: authorSigner.publicKey, in: world.bed))
+
+        let whole = serve(world.bed.group, true, Self.otherKey, now - 24 * hour, TimeInterval(now))
+
+        XCTAssertEqual(whole.compactMap { Self.said($0, texts: texts, names: names) },
+                       ["01 02 Ten minutes ago", "02 53 fresh.pdf", "01 02 Three hours ago", "02 53 note.txt",
+                        "01 02 Four hours ago", "02 53 film.mp4", "01 02 Five hours ago"])
+        let freshRecord = try XCTUnwrap(whole.compactMap { OCTGroupFileRecord.read($0) }
+            .first { $0.name == Data("fresh.pdf".utf8) }, "the file of the 130 minutes has no record")
+        XCTAssertEqual(freshRecord.flags, 0)
+    }
+
+    /// The records of the long part take the one cap of the serve with those of the 130 minutes, the newest by their
+    /// time: with 63 files of the 130 minutes, a file of the long part gets the 64th, and with 64 none. It keeps its
+    /// place in the cap when the long part goes alone, and the records of the 130 minutes do not go again.
+    func testTheRecordsOfTheLongPartTakeOneCapWithThoseOfThe130Minutes() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let older = try memberRow("older.jpg", tag: 0xC0, size: Self.chunked, at: TimeInterval(now - 3 * 3_600),
+                                  signer: authorSigner, in: world.bed)
+        let olderId = try Self.fileId(of: older)
+        var names = [olderId: "older.jpg"]
+        // A writer's files nobody signed, a second apart, within the 130 minutes.
+        func addRecent(_ index: Int) throws {
+            let row = try memberRow("r\(index).pdf", tag: UInt8(index), size: Self.chunked,
+                                    at: TimeInterval(now - 3_600 + UInt64(index)), author: Self.writerKey,
+                                    peer: Self.writerPeer, peerName: "Writer", in: world.bed)
+            names[try Self.fileId(of: row)] = "r\(index).pdf"
+        }
+        for index in 1 ... 63 {
+            try addRecent(index)
+        }
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
+        func records(recent: Bool) -> [String] {
+            return serve(world.bed.group, recent, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
+                .compactMap { Self.said($0, texts: [], names: names) }
+        }
+
+        XCTAssertEqual(records(recent: true), (1 ... 63).map { "02 53 r\($0).pdf" } + ["02 53 older.jpg"])
+        XCTAssertEqual(records(recent: false), ["02 53 older.jpg"], "the records of the 130 minutes went again")
+
+        try addRecent(64)
+        XCTAssertEqual(records(recent: true), (1 ... 64).map { "02 53 r\($0).pdf" },
+                       "a record of the long part went past the cap")
+        XCTAssertEqual(records(recent: false), [], "a record of the long part took a place of the 130 minutes")
+    }
+
+    /// The files of the long part go on once its texts are full: of eight texts of ours of 36,000 bytes, seven fit in
+    /// the 512 KiB with their 02 02, and the record of the author's film, older than all of them, still goes after
+    /// them.
+    func testTheFilesOfTheLongPartGoOnOnceItsTextsAreFull() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        firstSee(Self.otherKey, at: TimeInterval(now - 8 * 3_600), in: world.bed)
+        let film = try memberRow("film.mp4", tag: 0xC1, size: Self.chunked, at: TimeInterval(now - 5 * 3_600),
+                                 signer: authorSigner, in: world.bed)
+        let heads = (0 ..< 8).map { "Long text \($0) " }
+        for (index, head) in heads.enumerated() {
+            try ourText(head + String(repeating: "x", count: 36_000 - head.utf8.count), id: 0x0A1B_2820 + Int32(index),
+                        at: TimeInterval(now - 3 * 3_600 - 60 * UInt64(index)), in: world.bed)
+        }
+        let filmId = try Self.fileId(of: film)
+        let names = [filmId: "film.mp4"]
+        world.groups.setupHistSyncIfNeeded()
+        let serve = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
+
+        let packets = serve(world.bed.group, false, Self.otherKey, now - 24 * 3_600, TimeInterval(now))
+
+        XCTAssertEqual(packets.compactMap { Self.said($0, texts: heads, names: names) },
+                       heads.prefix(7).map { "01 02 " + $0 } + ["02 53 film.mp4"])
+    }
+
     /// A new member's session (docs/DESIGN-history-new-members.md rule 9): the row of each file of its window carries
     /// what a record says of the file, and the records of the session withhold every tail: the author's film signed as
     /// its row keeps it, our photo signed and held. None for the notes, which the session sends whole, or the new
@@ -475,6 +601,15 @@ final class GroupFileLiveSignatureTests: XCTestCase {
         kept.append(source)
         kept.append(groups)
         return World(bed: bed, tox: tox, groups: groups)
+    }
+
+    /// This device first saw the member with `key` online in the bed's group at `time`, as the list of peers had it.
+    private func firstSee(_ key: String, at time: TimeInterval, in bed: GroupTestBed) {
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        bed.realmManager.rememberGroupMembers([["publicKeyHex": key, "name": "Other", "role": role, "online": true]],
+                                              for: bed.chat, at: time)
+        XCTAssertEqual(bed.realmManager.groupMemberFirstSeen(chat: bed.chat, key: key), time,
+                       "this device saw the member before the test did")
     }
 
     /// The downloads setting as the app hands it to objcTox: whether a member's file comes by itself now.

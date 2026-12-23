@@ -686,7 +686,8 @@ signed:
     holding those younger, each newer than the time the server first saw the asker; as in every
     serve, never a row of the asker's own, a second-hand one, or one that ends by auto-delete in
     60 s or less (docs/AUTO-DELETE.md section 8, rule 1). Its 500 rows and 512 KiB are texts and the
-    bytes of their `01 02` and `02 02`; the texts stop at the first that would pass either. A long
+    bytes of their `01 02` and `02 02`; the texts stop at the first that would pass either, and its
+    files go on after them, under the cap of the records. A long
     form within 20 s of the last serve to that member (Android `NgcHistoryRequestPolicy`, iOS
     `kOCTNgcHistRequestCooldown`), as right after the serve a member gets when it comes back, gets
     the long part alone, under its own 30 minutes; its records take the one cap with those of the
@@ -704,10 +705,10 @@ signed:
     other member gets no long part. iOS (23.12.2026) does the same
     (`kOCTNgcHistoryCatchUpLongPartRead`, `kOCTNgcHistoryCatchUpTrackedMembers`) and keeps the first
     sight of a member from Realm schema 57 on: a member it kept before has none until it sees the
-    member online, and gets the 130 minutes alone until then. Its long part holds texts alone: iOS
-    sends records `02 53` (GRP-28) in the 130 minutes and in a new member's session, not yet in a
-    long part. Its client keeps a group's catch-ups by the group's number, as its history sync keeps
-    the rest of a group's state.
+    member online, and gets the 130 minutes alone until then. The files of its long part go as their
+    signed records, planned with those of the 130 minutes under the one cap (GRP-28,
+    `OCTGroupFileRecordPlan`), as Android's go (`GroupFileRecordServer.ofServe`). Its client keeps a
+    group's catch-ups by the group's number, as its history sync keeps the rest of a group's state.
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |
@@ -745,10 +746,12 @@ files), sorm `GroupMessage.java`; tests `NgcHistoryCatchUpTest`, `GroupLongCatch
 `OCTNgcHistoryCatchUpClient`, a client's catch-ups), `OCTNgcGroupHistSync.m` (the long request read
 and sent, the long part served, the rows taken, the answer of a catch-up), `OCTRealmManager.m` (the
 rows of a long part, the newest row of a group, the first sight of a member; schema 57),
-`OCTSubmanagerGroupsImpl.m` (`02 51` after a group text, the long part, the members online),
+`OCTSubmanagerGroupsImpl.m` (`02 51` after a group text, the long part with the records of its
+files, the members online), `OCTGroupFileRecordServer.{h,m}` (the plan of the records of a serve),
 `OCTNgcSignedHistory.m`, `OCTNgcHistSig.{h,m}`, the models `OCTMessageText` and `OCTGroupMember`
 (`firstSeenDateInterval`); tests `GroupLongCatchUpTests`, `GroupLiveSignatureTests`,
-`GroupFileRecordClientTests`, `GroupKnownMembersTests` and `OldProfileMigrationTests`. Desktop, which
+`GroupFileRecordClientTests`, `GroupFileRecordServeTests`, `GroupFileLiveSignatureTests`,
+`GroupKnownMembersTests` and `OldProfileMigrationTests`. Desktop, which
 only takes history:
 `src/model/air/airhistorysync.{h,cpp}` (the long request, 24 hours for `02 02`), `src/core/core.cpp`
 (`requestGroupHistory` picks the 2 members; announcements `02 50` into a key directory; `02 02`

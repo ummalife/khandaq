@@ -1,6 +1,6 @@
 # Design — authenticated authorship for NGC history sync
 
-**Status:** частично реализовано — точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 — на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27) and rules 1 to 5 and 11 of section 12 (GRP-28; rules 4 and 5 without the long catch-up, which Android does not have); the rest is not built yet.
+**Status:** частично реализовано; точное состояние в §0 ниже и в разделах «Revised» ниже. Таблица §0 дана на 13 авг.: с тех пор оба телефона объявляют ключ (`02 50`) и шлют подписанную копию `02 02` своих строк, когда отдают историю (перед `0x01`); чужие строки уходят без подписи, десктоп `0x02` не шлёт и не разбирает. (Изначально документ был чистым предложением; строка «nothing here is implemented» устарела и вводила в заблуждение.) Sections 11 to 13 (22 Dec 2026) are a contract: another member's row with its author's signature, a group's file in the history, and what a row nobody confirmed says. Android builds section 11 (PARITY.md GRP-27), rules 1 to 7 and 11 of section 12 (GRP-28; rules 4 and 5 in the long catch-up of NETWORK.md C6 too, from 23 Dec 2026) and section 13 (GRP-29). iOS builds section 11, rules 1 to 6 and 11 of section 12, rule 6 with the author as its one source, as it asks no holder yet, and section 13 in part. The desktop builds none of them. PARITY.md says how far each goes.
 **Closes:** external audit #2, finding 1 (the half that needs a protocol version).
 **Author:** written 11 Aug 2026 as the follow-up promised in `SECURITY-REVIEW2-RESPONSE.md`. Lives at the repo root, not under `docs/`, because `docs/**` is gitignored here.
 
@@ -621,18 +621,22 @@ This section takes the second way.
    - **The long catch-up** of NETWORK.md C6 (rule 36), which follows the 130 minutes when a member asks for it: a signed
      record for each such file between `since` and 130 minutes ago, in its place among the rows, newest first, and
      only to a member it saw in the group before the file's time. No bytes of a file go there, not even a `01 03`.
-     Android has no long catch-up yet: when it comes, its records go through the point those of the 130 minutes
-     go through (`GroupFileRecordServer.ofServe`), under the one cap.
+     Its files go on after its texts stop at 500 or 512 KiB. Both phones (23 Dec 2026) plan them with the files of the
+     130 minutes, in one plan under the one cap, also when the long part goes alone: then the records of the 130
+     minutes keep their places in the cap and do not go again. Android in `HelperGroup.sync_group_message_history`,
+     whose `GroupFileRecordServer.ofServe` takes the files of the 130 minutes and `long_part.files`
+     (`NgcHistoryCatchUp.longPart`); iOS in the long part's block of `OCTSubmanagerGroupsImpl`, whose
+     `OCTGroupFileRecordPlan` takes the files of `OCTNgcHistoryLongPart` (`takesFileAt:`) marked `longCatchUp`.
    - **A new member's session** (docs/DESIGN-history-new-members.md rule 9): a record that withholds its tail, signed
      or not, for each such file of the session's window that the session does not send whole: a picture it sends as a
      preview `02 62`, a video, a file over 36,701 bytes, a voice note over 1 MiB. It goes right before the preview, or
      alone in the file's place when nothing else of it goes. Records are no rows of its rule 11: they take no place
      among its 500 rows and count nothing toward its 8 MiB.
 
-   On iOS (23 Dec 2026) the records go in the serve of 130 minutes and in a new member's session, through one point
-   under the one cap (`OCTGroupFileRecordPlan`, as Android's `GroupFileRecordServer.ofServe`). The long part of the
-   long catch-up of iOS (NETWORK.md C6) sends none yet: it holds texts alone. Each record goes right after the end of
-   its row (docs/AUTO-DELETE.md section 8), as a row does, and a row with 60 s or less left gets none. Bit 1 is set
+   On iOS (23 Dec 2026) the records go in the serve of 130 minutes, in the long part of the long catch-up after it and
+   in a new member's session, through one point under the one cap (`OCTGroupFileRecordPlan`, as Android's
+   `GroupFileRecordServer.ofServe`). Each record goes right after the end of its row (docs/AUTO-DELETE.md section 8),
+   as a row does, and a row with 60 s or less left gets none. Bit 1 is set
    only on a file of the member's own that is on the device whole, as its `01 14` sends it, and never on another
    member's file: iOS serves no `02 54` yet. A record that is not signed carries the hash of the tail its row keeps,
    and that tail, as Android's does. In a new member's session a record that toxcore refuses 10 times stops the serve

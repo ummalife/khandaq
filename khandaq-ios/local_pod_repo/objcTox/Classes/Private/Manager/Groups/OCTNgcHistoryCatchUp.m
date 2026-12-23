@@ -455,6 +455,7 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
 @property (nonatomic, assign, readwrite) BOOL full;
 @property (nonatomic, assign, readwrite) NSUInteger texts;
 @property (nonatomic, assign, readwrite) NSUInteger bytes;
+@property (nonatomic, assign, readwrite) NSUInteger files;
 
 @end
 
@@ -502,6 +503,24 @@ static const NSUInteger kOCTNgcHistoryCatchUpAskedPairs = 3;
 
     self.texts++;
     self.bytes += bytes;
+    return YES;
+}
+
+- (BOOL)takesFileAt:(NSTimeInterval)timestamp
+       authorPubHex:(NSString *)authorPubHex
+             served:(BOOL)served
+             edited:(BOOL)edited
+{
+    if (! self.readsRows || timestamp <= self.after || timestamp > self.until) {
+        return NO;
+    }
+
+    if (! served || edited || authorPubHex.length == 0
+        || [authorPubHex caseInsensitiveCompare:self.askerPubHex] == NSOrderedSame) {
+        return NO;
+    }
+
+    self.files++;
     return YES;
 }
 

@@ -310,13 +310,13 @@ final class GroupFileRecordServeTests: XCTestCase {
         let record = try taken(olderSmall, from: long)
         XCTAssertEqual(record.flags, kOCTGroupFileRecordFlagSigned)
         XCTAssertTrue(verifies(record, with: authorSigner.publicKey))
-        let longFiles = long.takeFilesLeft()
+        let longFiles = Self.objects(long.takeFilesLeft())
         XCTAssertEqual(longFiles.map { $0.rowId }, older[7 ..< 30].map { $0.rowId })
         for file in longFiles {
             let read = try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(file.record)), file.fileName)
             XCTAssertTrue(read.isSigned, file.fileName)
         }
-        XCTAssertEqual(plan.takeFilesLeft().map { $0.rowId }, recent.map { $0.rowId })
+        XCTAssertEqual(Self.objects(plan.takeFilesLeft()).map { $0.rowId }, recent.map { $0.rowId })
     }
 
     /// A new member's session (docs/DESIGN-history-new-members.md rule 9) gives a record to each file of its window it

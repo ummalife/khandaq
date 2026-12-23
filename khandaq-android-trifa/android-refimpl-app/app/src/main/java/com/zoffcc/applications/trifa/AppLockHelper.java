@@ -75,6 +75,11 @@ public class AppLockHelper
     // timeout had not passed, and the app opened without the PIN (awayPastTimeout).
     private static long backgrounded_at_elapsed_ms = 0L;
     private static boolean was_backgrounded = false;
+    // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 9.4): the app left, and no screen of it has started since but a
+    // call's or the crash screen (isCallOrCrash). Such a screen comes by itself and is no return of the person: it
+    // neither consumes the absence nor, as it goes, starts a new one, so the next screen of the app counts the absence
+    // from the first leave. Main thread only.
+    private static boolean away = false;
     // KHANDAQ (audit #8): the lock was armed only on a foreground TRANSITION, so a COLD process start
     // (reboot, force-stop, OEM low-memory kill, or a process that so far existed only for the service /
     // push-wake) walked straight into content — a notification tap can land on MessageListActivity and
@@ -597,8 +602,16 @@ public class AppLockHelper
      */
     private static boolean isColdStartLockExempt(final Activity a)
     {
-        return isAuthScreen(a) || (a instanceof CallingActivity) || (a instanceof CallingWaitingActivity)
-                || (a instanceof CrashActivity);
+        return isAuthScreen(a) || isCallOrCrash(a);
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 9.4): the full-screen call UI and the crash screen. They come by
+     * themselves, over the lock too, and are no return of the person to the app: the absence goes on under them.
+     */
+    private static boolean isCallOrCrash(final Activity a)
+    {
+        return (a instanceof CallingActivity) || (a instanceof CallingWaitingActivity) || (a instanceof CrashActivity);
     }
 
     /**
@@ -715,6 +728,12 @@ public class AppLockHelper
             public void onActivityStarted(final Activity a)
             {
                 started_count++;
+                if (away && !isCallOrCrash(a))
+                {
+                    // KHANDAQ (lock, 23.12.2026; 9.4): a screen of the app other than a call's or the crash screen:
+                    // the person is back.
+                    away = false;
+                }
                 StartNotice.opened(a);
                 // KHANDAQ (task 18, A9): back before the second space's interval passed: it stays open.
                 SpaceAutoLock.back();
@@ -771,7 +790,11 @@ public class AppLockHelper
                     // real screen shows up. started_count is no longer tested for the same reason: the
                     // wrapper is still started when MainActivity starts, so the content screen would
                     // see started_count == 2 and skip the check.
-                    if (isAuthScreen(a))
+                    // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 9.4): nor on a call's screen or the crash
+                    // screen. A call that rang while the app was away took the flag, and as its screen went the
+                    // absence started again; past the interval the PIN came over the call. Now the call's screen comes
+                    // without the PIN, and the next screen of the app asks it past the interval from the first leave.
+                    if (isColdStartLockExempt(a))
                     {
                         return;
                     }
@@ -855,9 +878,15 @@ public class AppLockHelper
                     {
                         return;
                     }
-                    was_backgrounded = true;
-                    backgrounded_at_ms = System.currentTimeMillis();
-                    backgrounded_at_elapsed_ms = SystemClock.elapsedRealtime();
+                    // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 9.4): a call's screen or the crash screen that
+                    // came while the app was away goes: the absence goes on from the first leave, not from now.
+                    if (!(away && was_backgrounded))
+                    {
+                        was_backgrounded = true;
+                        backgrounded_at_ms = System.currentTimeMillis();
+                        backgrounded_at_elapsed_ms = SystemClock.elapsedRealtime();
+                    }
+                    away = true;
                     // KHANDAQ (task 18, A9; 3.3, 13.1): the second space closes once its interval passed away from
                     // the screen, whether or not the person comes back; at once with "immediately". The return from
                     // our own picker waits as long as it may.

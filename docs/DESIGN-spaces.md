@@ -688,7 +688,11 @@ exist only inside it.
   above for the main space: its wake shows by the main level, and answering means locking the second space and
   opening the main one.
 - The main space, when it is the live space: as today, with its level for the name. A call over the lock screen shows
-  the call screen and nothing of the chats behind it.
+  the call screen and nothing of the chats behind it. A call that rings while the app is away is no return to it.
+  Android since 23.12.2026: its screen comes without the PIN also past the interval, and the absence goes on under
+  it from the app's first leave, so the next screen of the app asks the PIN once the interval has passed since then
+  (`LockCallAwayTest`). Before, the call's screen took the absence: past the interval the PIN came over the call,
+  and the call's end started the absence again, so a call put the lock off by as long as it rang.
 - Desktop: a call that comes while the window is locked rings, and its system notification says who calls at the
   profile's level; until D4b the call itself shows only once the lock opens, so a call can end unanswered while the
   person types the PIN, where a phone answers it over its lock (the caller's app offers Wait and call, CALL-02). D4b

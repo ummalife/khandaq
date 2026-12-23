@@ -16,6 +16,10 @@
  * sodium_memcmp, and only at equal length. Nothing of them goes to the log, not even a length
  * (test/savedata_key_test.c, ToxProfileKeyOnceTest).
  *
+ * The plaintext of the save holds the Tox secret key: savedata_plaintext_free wipes a buffer that held it, all that was
+ * allocated for it, with sodium_memzero before its free (create_tox after tox_new, update_savedata_file after the
+ * encryption, export_savedata_file_unsecure after the write).
+ *
  * The includer includes <tox/toxencryptsave.h> and <sodium.h> first: jni-c-toxcore.c, and the tests.
  */
 #ifndef KHANDAQ_SAVEDATA_KEY_H
@@ -152,6 +156,20 @@ static bool savedata_key_encrypt(const uint8_t *passphrase, size_t passphrase_le
     }
     pthread_mutex_unlock(&savedata_key_mutex);
     return encrypted;
+}
+
+/*
+ * Frees a buffer that held the plaintext of the save, wiped first with sodium_memzero: allocated is what was allocated
+ * for it, not what is left of the save in it, which Only my nodes cuts in place and leaves the rest behind its end.
+ * NULL, a buffer that was never allocated, is let through.
+ */
+static void savedata_plaintext_free(void *plaintext, size_t allocated)
+{
+    if (plaintext != NULL)
+    {
+        sodium_memzero(plaintext, allocated);
+        free(plaintext);
+    }
 }
 
 #endif

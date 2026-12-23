@@ -28,7 +28,10 @@ import static org.junit.Assert.assertTrue;
  * where: the load and the saves through the key alone; the key forgotten when a session starts, when tox stops or does
  * not start, and at exit(); every copy of the passphrase wiped with sodium_memzero before its free; the key kept,
  * compared and wiped as libsodium does, under one mutex; and nothing of the key, its salt or its passphrase in the
- * log, not even a length. The code is read without its comments.
+ * log, not even a length. Then the plaintext of the save, which holds the Tox secret key: each buffer of it wiped
+ * whole before its free, in create_tox once tox_new is done, in update_savedata_file after the encryption, in the
+ * export after the write; and a string Java cannot give, or a copy with no memory for it, ends init, the save or the
+ * export with a log of words alone, never a crash in strlen. The code is read without its comments.
  */
 public class ToxProfileKeyOnceTest
 {
@@ -101,10 +104,109 @@ public class ToxProfileKeyOnceTest
     {
         final String c = flat(code(read(JNI)));
         // init (its way out when tox did not start, and its end), the save and the export: one copy each.
-        assertEquals(3, count(c, "char *passphrase = strdup(s);"));
+        assertEquals(3, count(c, "khandaq_copy_java_string(env, passphrase_j)"));
         assertEquals(4, count(c, "free(passphrase);"));
         assertEquals(4, count(c, "sodium_memzero(passphrase, passphrase_len); free(passphrase);"));
         assertFalse(c.contains("memset(passphrase"));
+    }
+
+    @Test
+    public void the_plaintext_of_the_save_is_wiped_whole_before_its_free() throws IOException
+    {
+        // A buffer that held the plaintext, the Tox secret key among it: wiped with sodium_memzero, all that was
+        // allocated for it, and then freed; NULL, a buffer never allocated, let through.
+        final String helper = flat(functions(code(read(KEY))).get("savedata_plaintext_free"));
+        assertTrue(helper, helper.contains("static void savedata_plaintext_free(void *plaintext, size_t allocated) { "
+                                           + "if (plaintext != NULL) { sodium_memzero(plaintext, allocated); "
+                                           + "free(plaintext); } }"));
+        // The library frees or wipes a plaintext of the save through it alone.
+        final String c = code(read(JNI));
+        for (final String other : new String[]{"free(savedata)", "free((void *)savedata)", "sodium_memzero(savedata,",
+                                               "memset(savedata,"})
+        {
+            assertEquals(other, 0, count(flat(c), other));
+        }
+        final Pattern assigned = Pattern.compile("\\bsize\\s*=(?!=)");
+        // create_tox: what was allocated, the decrypted save or the file as read, set before Only my nodes cuts the
+        // save in place; wiped on the way out of a save that did not open, and once the last tox_new is done, which
+        // copied what it keeps of the save and holds no pointer into it.
+        final String create = flat(between(c, "Tox *create_tox(", "\n}\n"));
+        assertEquals(create, 2, count(create, "savedata_plaintext_free("));
+        assertEquals(create, 2, count(create, "savedata_plaintext_free(savedata, savedata_allocated);"));
+        assertEquals(create, 3, count(create, "savedata_allocated ="));
+        final int none = create.indexOf("size_t savedata_allocated = 0;");
+        final int decrypted = create.indexOf("savedata = malloc(savedata_len); savedata_allocated = savedata_len;");
+        final int asRead = create.indexOf("savedata = savedata_enc; savedata_allocated = (size_t)fsize;");
+        assertTrue(create, none > 0 && decrypted > none && asRead > decrypted
+                           && create.indexOf("khandaq_save_without_nodes(") > asRead);
+        final String notOpened = between(create, "if(res_decrypt != true)", "return NULL;");
+        assertTrue(notOpened, notOpened.contains("savedata_plaintext_free(savedata, savedata_allocated);"));
+        final int wiped = create.lastIndexOf("savedata_plaintext_free(savedata, savedata_allocated);");
+        final int lastNew = create.lastIndexOf("tox_new(&options, &error)");
+        final int lastUtilsNew = create.lastIndexOf("tox_utils_new(&options, &error)");
+        assertTrue(create, lastNew > 0 && lastUtilsNew > 0 && wiped > lastNew && wiped > lastUtilsNew);
+        // update_savedata_file: all that was allocated, size, set once; wiped on each of its six ways out, after which
+        // only the other buffers go, so after the encryption and the write.
+        final String update = flat(between(c, "void update_savedata_file(const Tox *tox,", "\n}\n"));
+        assertTrue(update, update.contains("char *savedata = calloc(1, size);"));
+        assertEquals(update, 1, count(assigned, withoutLiterals(update)));
+        assertEquals(update, 6, count(update, "savedata_plaintext_free("));
+        assertEquals(update, 6, count(update, "savedata_plaintext_free(savedata, size);"));
+        assertEquals(update, 6, count(Pattern.compile("savedata_plaintext_free\\(savedata, size\\); "
+                                                      + "(free\\(savedata_enc\\); free\\(full_path_filename\\); "
+                                                      + "free\\(full_path_filename_tmp\\); )?(return; \\}|\\} $)"),
+                                      update));
+        // The export: once, after the write.
+        final String export = flat(between(c, "void export_savedata_file_unsecure(const Tox *tox,", "\n}\n"));
+        assertTrue(export, export.contains("char *savedata = malloc(size);"));
+        assertEquals(export, 1, count(assigned, withoutLiterals(export)));
+        assertEquals(export, 1, count(export, "savedata_plaintext_free("));
+        assertTrue(export, export.endsWith("close(fd); } savedata_plaintext_free(savedata, size); } "));
+    }
+
+    @Test
+    public void a_string_java_cannot_give_ends_init_the_save_and_the_export_with_a_log_and_no_crash()
+            throws IOException
+    {
+        final String c = code(read(JNI));
+        // The copy: NULL when Java gives no string (no memory), its OutOfMemoryError cleared, as the log goes through
+        // Java; else strdup's, NULL with no memory for it; what Java gave released.
+        assertEquals("static char *khandaq_copy_java_string(JNIEnv *env, jstring string_j) { "
+                     + "const char *s = (*env)->GetStringUTFChars(env, string_j, NULL); "
+                     + "if (s == NULL) { (*env)->ExceptionClear(env); return NULL; } char *copy = strdup(s); "
+                     + "(*env)->ReleaseStringUTFChars(env, string_j, s); return copy; } ",
+                     flat(between(c, "static char *khandaq_copy_java_string(", "\n}\n")));
+        for (final String direct : new String[]{"GetStringUTFChars(env, passphrase_j", "GetStringUTFChars(env, datadir",
+                                                "GetStringUTFChars(env, export_full_path_of_file_j"})
+        {
+            assertEquals(direct, 0, count(c, direct));
+        }
+        // Each wrapper of the save takes its strings through it, the passphrase only when the string before it came,
+        // and on a NULL ends before strlen: a log of words alone, no string and no length, what it holds freed, and
+        // a return.
+        final String stop = "if \\(passphrase == NULL\\) \\{ dbg\\(0, \"[^\"%]*\"\\); ";
+        final String[][] wrappers = {
+                {"void Java_com_zoffcc_applications_trifa_MainActivity_init__real(",
+                 Pattern.quote("app_data_dir = khandaq_copy_java_string(env, datadir); char *passphrase = "
+                               + "(app_data_dir != NULL) ? khandaq_copy_java_string(env, passphrase_j) : NULL; ")
+                 + stop + "return; \\}"},
+                {"void Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file__real(",
+                 Pattern.quote("char *passphrase = khandaq_copy_java_string(env, passphrase_j); ")
+                 + stop + "return; \\}"},
+                {"void Java_com_zoffcc_applications_trifa_MainActivity_export_1savedata_1file_1unsecure(",
+                 Pattern.quote("char *filename_with_path = khandaq_copy_java_string(env, export_full_path_of_file_j); "
+                               + "char *passphrase = (filename_with_path != NULL) ? "
+                               + "khandaq_copy_java_string(env, passphrase_j) : NULL; ")
+                 + stop + "free\\(filename_with_path\\); return; \\}"}};
+        for (final String[] wrapper : wrappers)
+        {
+            final String body = flat(between(c, wrapper[0], "\n}\n"));
+            assertEquals(body, 0, count(body, "strdup("));
+            assertEquals(body, 1, count(body, "strlen(passphrase)"));
+            final Matcher copied = Pattern.compile(wrapper[1]).matcher(body);
+            assertTrue(body, copied.find() && copied.end() < body.indexOf("strlen(passphrase)"));
+            assertFalse(body, copied.find());
+        }
     }
 
     @Test
@@ -115,7 +217,8 @@ public class ToxProfileKeyOnceTest
         assertEquals(new TreeSet<>(Arrays.asList("savedata_key_drop_locked", "savedata_key_is_for_locked",
                                                  "savedata_key_keep_locked", "savedata_key_forget",
                                                  "savedata_key_forget_at_exit", "savedata_key_decrypt",
-                                                 "savedata_key_encrypt")), new TreeSet<>(functions.keySet()));
+                                                 "savedata_key_encrypt", "savedata_plaintext_free")),
+                     new TreeSet<>(functions.keySet()));
         // What reads or changes the key, and what encrypts with it, between the lock and the unlock of one mutex,
         // which nothing leaves early; the helpers that run under it take no lock.
         final Pattern touches = Pattern.compile("\\bsavedata_key\\b|\\bsavedata_key_passphrase(_len)?\\b"
@@ -138,7 +241,8 @@ public class ToxProfileKeyOnceTest
         }
         for (final Map.Entry<String, String> function : functions.entrySet())
         {
-            if (function.getKey().endsWith("_locked") || function.getKey().equals("savedata_key_forget_at_exit"))
+            if (function.getKey().endsWith("_locked") || function.getKey().equals("savedata_key_forget_at_exit")
+                || function.getKey().equals("savedata_plaintext_free"))
             {
                 assertFalse(function.getValue(), function.getValue().contains("pthread_mutex"));
             }
@@ -362,6 +466,17 @@ public class ToxProfileKeyOnceTest
     private static int count(final String text, final String part)
     {
         return text.split(Pattern.quote(part), -1).length - 1;
+    }
+
+    private static int count(final Pattern pattern, final String text)
+    {
+        final Matcher m = pattern.matcher(text);
+        int found = 0;
+        while (m.find())
+        {
+            found++;
+        }
+        return found;
     }
 
     private static String between(final String text, final String start, final String end)

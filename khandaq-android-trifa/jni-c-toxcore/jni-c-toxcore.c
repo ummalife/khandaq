@@ -793,6 +793,9 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
 
         fclose(f);
         uint8_t *savedata = NULL;
+        // KHANDAQ (task 48): what was allocated for the plaintext, all of which is wiped: Only my nodes below cuts the
+        // save in place and leaves the rest of it behind its end.
+        size_t savedata_allocated = 0;
         bool res1 = false;
 
         if(fsize < TOX_PASS_ENCRYPTION_EXTRA_LENGTH)
@@ -809,6 +812,7 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
         {
             size_t savedata_len = (size_t)(fsize - TOX_PASS_ENCRYPTION_EXTRA_LENGTH);
             savedata = malloc(savedata_len);
+            savedata_allocated = savedata_len;
             // KHANDAQ (task 48, PWR-03): with a key derived once, from the salt of the save, and kept for the saves
             // of the session (savedata_key.h).
             bool res_decrypt = (savedata != NULL)
@@ -824,10 +828,7 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
             if(res_decrypt != true)
             {
                 dbg(0, "create_tox:ERROR:the save did not open, refusing to create a new Tox profile");
-                if(savedata)
-                {
-                    free(savedata);
-                }
+                savedata_plaintext_free(savedata, savedata_allocated);
                 free(full_path_filename);
                 pthread_mutex_destroy(&group_audio___mutex);
                 return NULL;
@@ -839,6 +840,7 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
         {
             // save data is not encrypted (yet) !
             savedata = savedata_enc;
+            savedata_allocated = (size_t)fsize;
         }
 
         // KHANDAQ (task 45, NET-08, docs/NETWORK.md rule 55): under Only my nodes toxcore gets the save without the
@@ -884,7 +886,9 @@ Tox *create_tox(int udp_enabled, int orbot_enabled, const char *proxy_host, uint
             dbg(9, "create_tox:1009:4 tox=%p error=%d", tox, error);
         }
 
-        free((void *)savedata);
+        // KHANDAQ (task 48): tox_new copied what it keeps of the save and holds no pointer into it, so its plaintext,
+        // the Tox secret key among it, is wiped whole once the last tox_new is done.
+        savedata_plaintext_free(savedata, savedata_allocated);
     }
     else
     {
@@ -925,11 +929,13 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
     }
 
     char *savedata = calloc(1, size);
+    // KHANDAQ (task 48): its plaintext, the Tox secret key among it, is wiped whole on each way out, after the
+    // encryption and the write (savedata_plaintext_free).
     // dbg(9, "update_savedata_file:savedata=%p", savedata);
     if (tox == NULL)
     {
         dbg(9, "update_savedata_file:ERROR:tox ptr is NULL");
-        free(savedata);
+        savedata_plaintext_free(savedata, size);
         return;
     }
     tox_get_savedata(tox, (uint8_t *)savedata);
@@ -969,7 +975,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
         if ((size_enc < TOX_PASS_ENCRYPTION_EXTRA_LENGTH) || (!encrypted))
         {
             dbg(9, "update_savedata_file:ERROR:size_enc too small or the save was not encrypted");
-            free(savedata);
+            savedata_plaintext_free(savedata, size);
             free(savedata_enc);
             free(full_path_filename);
             free(full_path_filename_tmp);
@@ -982,7 +988,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
             if (!res)
             {
                 dbg(9, "update_savedata_file:ERROR:savedata_enc is corrupted");
-                free(savedata);
+                savedata_plaintext_free(savedata, size);
                 free(savedata_enc);
                 free(full_path_filename);
                 free(full_path_filename_tmp);
@@ -1012,7 +1018,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
     if (f == NULL)
     {
         dbg(0, "update_savedata_file:ERROR:cannot open tmp file for writing");
-        free(savedata);
+        savedata_plaintext_free(savedata, size);
         free(savedata_enc);
         free(full_path_filename);
         free(full_path_filename_tmp);
@@ -1037,7 +1043,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
                " - keeping the previous savedata",
             (int)written, flush_res, sync_res, close_res, fsize, (int)write_len);
         unlink(full_path_filename_tmp);
-        free(savedata);
+        savedata_plaintext_free(savedata, size);
         free(savedata_enc);
         free(full_path_filename);
         free(full_path_filename_tmp);
@@ -1061,7 +1067,7 @@ void update_savedata_file(const Tox *tox, const uint8_t *passphrase, size_t pass
         unlink(full_path_filename_tmp);
     }
 
-    free(savedata);
+    savedata_plaintext_free(savedata, size);
     free(savedata_enc);
     free(full_path_filename);
     free(full_path_filename_tmp);
@@ -1106,8 +1112,7 @@ void export_savedata_file_unsecure(const Tox *tox, const uint8_t *passphrase, si
         fsync(fd);
         close(fd);
     }
-    sodium_memzero(savedata, size);
-    free(savedata);
+    savedata_plaintext_free(savedata, size);
 }
 
 
@@ -3112,12 +3117,31 @@ void *thread_audio_av(void *data)
 }
 
 
+/*
+ * KHANDAQ (task 48): a copy of a string from Java, or NULL when Java cannot give it (no memory) or there is no memory
+ * for the copy. The wrappers of the save end then with a log of their own, which says nothing of the string, in place
+ * of a crash in strlen or snprintf further on. Java's OutOfMemoryError is cleared first, as the copy of a byte array
+ * above clears its exception: dbg logs through Java, and a JNI call with an exception pending is an error CheckJNI
+ * aborts on.
+ */
+static char *khandaq_copy_java_string(JNIEnv *env, jstring string_j)
+{
+    const char *s = (*env)->GetStringUTFChars(env, string_j, NULL);
+    if (s == NULL)
+    {
+        (*env)->ExceptionClear(env);
+        return NULL;
+    }
+    char *copy = strdup(s);
+    (*env)->ReleaseStringUTFChars(env, string_j, s);
+    return copy;
+}
+
 void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, jobject thiz, jobject datadir,
         jint udp_enabled, jint local_discovery_enabled, jint orbot_enabled, jstring proxy_host, jlong proxy_port,
         jstring passphrase_j, jint enable_ipv6, jint force_udp_mode, jint ngc_video_bitrate, jint max_quantizer,
         jint ngc_audio_bitrate, jint ngc_audio_sampling_rate, jint ngc_audio_channel_count)
 {
-    const char *s = NULL;
     // SET GLOBAL JNIENV here, this is bad!!
     // SET GLOBAL JNIENV here, this is bad!!
     // SET GLOBAL JNIENV here, this is bad!!
@@ -3158,14 +3182,17 @@ void Java_com_zoffcc_applications_trifa_MainActivity_init__real(JNIEnv *env, job
     int thread_id = gettid();
 #endif
     dbg(9, "THREAD ID=%d", thread_id);
-    s = (*env)->GetStringUTFChars(env, datadir, NULL);
-    app_data_dir = strdup(s);
-    dbg(9, "app_data_dir=%s", app_data_dir);
-    (*env)->ReleaseStringUTFChars(env, datadir, s);
-    s = (*env)->GetStringUTFChars(env, passphrase_j, NULL);
-    char *passphrase = strdup(s);
+    // KHANDAQ (task 48): a string Java cannot give, or a copy with no memory for it, ends init here as a tox that does
+    // not start (MainActivity.init_tox_with_heal reads no Tox ID), in place of a crash in strlen or snprintf.
+    app_data_dir = khandaq_copy_java_string(env, datadir);
+    char *passphrase = (app_data_dir != NULL) ? khandaq_copy_java_string(env, passphrase_j) : NULL;
     // WARNING // dbg(9, "passphrase=%s", passphraseXX);
-    (*env)->ReleaseStringUTFChars(env, passphrase_j, s);
+    if (passphrase == NULL)
+    {
+        dbg(0, "init:ERROR:no memory for a string from Java, tox does not start");
+        return;
+    }
+    dbg(9, "app_data_dir=%s", app_data_dir);
     size_t passphrase_len = (size_t)strlen(passphrase);
     // jclass class2 = NULL;
     // android_find_class_global("com/zoffcc/applications/trifa/MainActivity", &class2);
@@ -3430,9 +3457,13 @@ void Java_com_zoffcc_applications_trifa_MainActivity_update_1savedata_1file__rea
         return;
     }
 
-    const char *s = (*env)->GetStringUTFChars(env, passphrase_j, NULL);
-    char *passphrase = strdup(s);
-    (*env)->ReleaseStringUTFChars(env, passphrase_j, s);
+    char *passphrase = khandaq_copy_java_string(env, passphrase_j);
+    if (passphrase == NULL)
+    {
+        // KHANDAQ (task 48): no copy, no memory: this save waits for the next, in place of a crash in strlen.
+        dbg(0, "update_savedata_file:ERROR:no memory for a string from Java, not saved");
+        return;
+    }
     size_t passphrase_len = (size_t)strlen(passphrase);
     // dbg(9, "update_savedata_file");
     update_savedata_file(tox_global, (const uint8_t *)passphrase, (size_t)passphrase_len);
@@ -3461,12 +3492,16 @@ void Java_com_zoffcc_applications_trifa_MainActivity_export_1savedata_1file_1uns
         return;
     }
 
-    const char *export_full_path_of_file = (*env)->GetStringUTFChars(env, export_full_path_of_file_j, NULL);
-    const char *s = (*env)->GetStringUTFChars(env, passphrase_j, NULL);
-    char *passphrase = strdup(s);
-    char *filename_with_path = strdup(export_full_path_of_file);
-    (*env)->ReleaseStringUTFChars(env, passphrase_j, s);
-    (*env)->ReleaseStringUTFChars(env, export_full_path_of_file_j, export_full_path_of_file);
+    char *filename_with_path = khandaq_copy_java_string(env, export_full_path_of_file_j);
+    char *passphrase = (filename_with_path != NULL) ? khandaq_copy_java_string(env, passphrase_j) : NULL;
+    if (passphrase == NULL)
+    {
+        // KHANDAQ (task 48): no copy, no memory: nothing is exported, which each caller sees in the file, in place of a
+        // crash in strlen.
+        dbg(0, "export_savedata_file_unsecure:ERROR:no memory for a string from Java, nothing exported");
+        free(filename_with_path);
+        return;
+    }
     size_t passphrase_len = (size_t)strlen(passphrase);
     dbg(9, "export_savedata_file_unsecure");
     export_savedata_file_unsecure(tox_global, (const uint8_t *)passphrase, (size_t)passphrase_len, filename_with_path);

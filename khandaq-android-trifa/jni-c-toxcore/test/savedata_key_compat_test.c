@@ -94,8 +94,8 @@ static int compat(size_t length)
     CHECK((savedata_key == NULL) && (savedata_key_passphrase_len == 0), "and keeps no key");
     savedata_key_forget();
 
-    free(plain);
-    free(back);
+    savedata_plaintext_free(plain, length);
+    savedata_plaintext_free(back, length);
     free(older);
     free(first);
     free(second);
@@ -137,7 +137,7 @@ static int bench(size_t length, int saves)
     savedata_key_forget();
     printf("a save of %zu bytes, %d saves each: tox_pass_encrypt %.2f ms a save, the key of the session %.3f ms a save"
            " (its derivation once, %.2f ms)\n", length, saves, (b - a) / saves, (d - c) / saves, c - b);
-    free(plain);
+    savedata_plaintext_free(plain, length);
     free(out);
     return 0;
 }

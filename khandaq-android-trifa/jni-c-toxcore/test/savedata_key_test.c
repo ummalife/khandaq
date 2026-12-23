@@ -5,7 +5,8 @@
  * the salt of the save; that a new passphrase derives once more, with a new salt, and the old passphrase does not open
  * what it saved; that the key and the copy of its passphrase are zero after a failed derivation, a load that does not
  * open, a new passphrase, a stop, a new session and exit(); that a passphrase is compared with sodium_memcmp at equal
- * length alone; and that a stop waits for a save under way.
+ * length alone; that a stop waits for a save under way; and that a buffer that held the plaintext of a save is wiped,
+ * all that was allocated for it, before its free.
  * Standard C and pthreads; run_savedata_key_test.sh builds and runs it, design/check.sh runs that. The file itself is
  * checked against the real toxencryptsave by savedata_key_compat_test.c.
  */
@@ -47,7 +48,11 @@ static volatile int used_after_free;
 static volatile unsigned encryption_spin;
 static uint8_t salt_counter;
 
-/* Stand-ins for libsodium's. */
+/* Stand-ins for libsodium's. sodium_memzero also says what it wiped last. */
+static int wipes;
+static uintptr_t last_wiped;
+static size_t last_wiped_length;
+
 static void sodium_memzero(void *const pnt, const size_t len)
 {
     volatile uint8_t *p = (volatile uint8_t *)pnt;
@@ -55,6 +60,9 @@ static void sodium_memzero(void *const pnt, const size_t len)
     {
         p[i] = 0;
     }
+    wipes++;
+    last_wiped = (uintptr_t)pnt;
+    last_wiped_length = len;
 }
 
 static int sodium_memcmp(const void *const b1, const void *const b2, size_t len)
@@ -204,8 +212,31 @@ static int stand_in_atexit(void (*handler)(void))
     return 0;
 }
 
+/* A stand-in for free, before the header too: whether the first free_checked bytes of a block are zero when it goes. */
+static size_t free_checked;
+static int blocks_freed;
+static int blocks_freed_zero;
+
+static void stand_in_free(void *block)
+{
+    if (block != NULL)
+    {
+        const volatile uint8_t *b = (const volatile uint8_t *)block;
+        size_t i = 0;
+        while ((i < free_checked) && (b[i] == 0))
+        {
+            i++;
+        }
+        blocks_freed++;
+        blocks_freed_zero += (i == free_checked) ? 1 : 0;
+    }
+    free(block);
+}
+
 #define atexit stand_in_atexit
+#define free stand_in_free
 #include "../savedata_key.h"
+#undef free
 #undef atexit
 
 #define PLAIN 100
@@ -507,6 +538,37 @@ static void a_stop_waits_for_a_save_under_way(void)
     encryption_spin = 0;
 }
 
+/*
+ * The plaintext of a save holds the Tox secret key: a buffer that held it is wiped with sodium_memzero, all that was
+ * allocated for it, before its free, and NULL, a buffer never allocated, is let through.
+ */
+static void a_plaintext_of_the_save_is_wiped_whole_before_its_free(void)
+{
+    const size_t allocated = 333;
+    uint8_t *const plaintext = malloc(allocated);
+    CHECK(plaintext != NULL, "a buffer");
+    if (plaintext == NULL)
+    {
+        return;
+    }
+    memset(plaintext, 0xA5, allocated);
+    const uintptr_t address = (uintptr_t)plaintext;
+    const int wipes_before = wipes;
+    const int freed_before = blocks_freed;
+    const int zero_before = blocks_freed_zero;
+    free_checked = allocated;
+    savedata_plaintext_free(plaintext, allocated);
+    CHECK(blocks_freed == freed_before + 1, "freed once: %d", blocks_freed - freed_before);
+    CHECK(blocks_freed_zero == zero_before + 1, "all %lu bytes zero when it was freed", (unsigned long)allocated);
+    CHECK((wipes == wipes_before + 1) && (last_wiped == address)
+          && (last_wiped_length == allocated),
+          "wiped by one sodium_memzero of all that was allocated: %d wipes, %lu bytes", wipes - wipes_before,
+          (unsigned long)last_wiped_length);
+    savedata_plaintext_free(NULL, allocated);
+    CHECK((blocks_freed == freed_before + 1) && (wipes == wipes_before + 1), "NULL: nothing wiped, nothing freed");
+    free_checked = 0;
+}
+
 int main(void)
 {
     for (int i = 0; i < PLAIN; i++)
@@ -522,11 +584,12 @@ int main(void)
     a_passphrase_is_compared_with_sodium_memcmp_at_equal_length_alone();
     a_passphrase_too_long_to_keep_derives_at_each_save();
     a_stop_waits_for_a_save_under_way();
+    a_plaintext_of_the_save_is_wiped_whole_before_its_free();
     if (failures > 0)
     {
         fprintf(stderr, "savedata key: %d checks fail\n", failures);
         return 1;
     }
-    printf("savedata key: 9 cases as savedata_key.h should\n");
+    printf("savedata key: 10 cases as savedata_key.h should\n");
     return 0;
 }

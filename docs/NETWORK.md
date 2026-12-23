@@ -387,6 +387,11 @@ for a key toxcore holds, so the next address of rule 2 never reaches a relay tha
     The fix ships first and on its own: passes go to a queue the tox thread drains after each
     `tox_iterate` (woken by `wakeup_tox_thread`). Every address of a pass is an IP literal (rule 8),
     so nothing of it waits for DNS there.
+    A save of the profile calls `tox_get_savedata`, which reads all of toxcore's state. On Android
+    the tox thread writes the saves asked for by the group callbacks (within 3 s, `ToxSaveWindow`)
+    and by our own actions off it (`update_savedata_file_wrapper_async`) after that queue (task 48);
+    the saves at once that still run beside its `tox_iterate` are listed, with why, in
+    `ToxProfileSaveSitesTest`.
 
 **Native API**, in `tox.h` beside `tox_get_all_tcp_relays`:
 

@@ -1450,6 +1450,8 @@ public class TrifaToxService extends Service
                         {
                             if ((PREF__X_battery_saving_mode) && (battery_saving_can_sleep()))
                             {
+                                // KHANDAQ (task 48): a save that waits its window is written before the long sleep.
+                                HelperGeneric.update_savedata_file_wrapper_if_waiting();
                                 need_wakeup_now = false;
                                 trifa_service_thread = Thread.currentThread();
 
@@ -1560,6 +1562,8 @@ public class TrifaToxService extends Service
                     // tox_iterate calls of this thread.
                     tox_thread_tasks.drain();
                     ConnectionHealthMonitor.tick();
+                    // KHANDAQ (task 48): the save of the profile that waited its window (ToxSaveWindow).
+                    HelperGeneric.update_savedata_file_wrapper_if_due();
 
                     // KHANDAQ (power, task 10, P1): the cadence as it was (5 ms in group audio, 10 ms in a call, 20 ms
                     // while a group connects, 5 ms right after file data, else toxcore's), and 250 ms in the
@@ -1597,6 +1601,9 @@ public class TrifaToxService extends Service
 
                 // KHANDAQ (QA live, F11): groups still being left are left now, and saved without them.
                 HelperGroup.flush_pending_group_leaves();
+                // KHANDAQ (task 48): and a save that still waits its window (ToxSaveWindow), on this thread while the
+                // queue below is still open: stop_tox_fg's own save took what waited before it.
+                HelperGeneric.update_savedata_file_wrapper_if_waiting();
 
                 try
                 {

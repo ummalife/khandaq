@@ -4241,18 +4241,73 @@ public class HelperGeneric
     // savedata (semaphore-guarded, thread-safe). On group-admin dialog taps it ran on the UI thread
     // and froze the app. Persisting is fire-and-forget (the change already took effect in the live tox
     // instance), so run it off the UI thread. Safe to call from any thread — it already is.
+    // KHANDAQ (task 48): nor on the caller's thread: the tox thread writes it at its next pass
+    // (update_savedata_file_wrapper_if_due). toxcore's thread safety is off, and tox_get_savedata beside its
+    // tox_iterate read toxcore's state while it changed. Asked for several times before that pass, the profile is saved
+    // once; asked for while no tox thread runs, the save of the next start holds it (ToxSaveWindow).
     static void update_savedata_file_wrapper_async()
     {
-        new Thread(() -> {
-            try
+        tox_save_window.now();
+        TrifaToxService.wakeup_tox_thread();
+    }
+
+    /** KHANDAQ (task 48): when the profile is saved, on the phone's clock since its start; tests put in their own. */
+    static volatile ToxSaveWindow tox_save_window = new ToxSaveWindow(android.os.SystemClock::elapsedRealtime);
+
+    /**
+     * KHANDAQ (task 48): a save of the profile within ToxSaveWindow.WINDOW_MS, for what toxcore says of a group again
+     * at each connection (its members, its connection, its topic, the roles, who can join). The tox thread writes it
+     * (update_savedata_file_wrapper_if_due); asked for 300 times in the window, the profile is saved once.
+     */
+    static void update_savedata_file_wrapper_soon()
+    {
+        tox_save_window.soon();
+    }
+
+    /** KHANDAQ (task 48): on the tox thread, between two tox_iterate calls: the save that waited its window. */
+    static void update_savedata_file_wrapper_if_due()
+    {
+        if (tox_save_window.takeIfDue())
+        {
+            update_savedata_file_wrapper_in_loop();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 48): on the tox thread, before it stops iterating for long (to save the battery) or for good: the
+     * save that waits, due or not.
+     */
+    static void update_savedata_file_wrapper_if_waiting()
+    {
+        if (tox_save_window.takeWaiting())
+        {
+            update_savedata_file_wrapper_in_loop();
+        }
+    }
+
+    /**
+     * The tox thread goes on whatever a save throws, as it did when the saves ran inside its tox_iterate. An interrupt
+     * cuts its sleep short (stop_tox_fg, wakeup_tox_thread); one still pending would make the save's semaphore refuse
+     * at once and lose what was taken from the window, so the save goes first and the interrupt stays for the sleep.
+     */
+    private static void update_savedata_file_wrapper_in_loop()
+    {
+        final boolean interrupted = Thread.interrupted();
+        try
+        {
+            update_savedata_file_wrapper();
+        }
+        catch (Throwable t)
+        {
+            Log.i(TAG, "update_savedata_file(): EE in the loop: " + t);
+        }
+        finally
+        {
+            if (interrupted)
             {
-                update_savedata_file_wrapper();
+                Thread.currentThread().interrupt();
             }
-            catch (Throwable t)
-            {
-                t.printStackTrace();
-            }
-        }, "savedata-persist").start();
+        }
     }
 
     static void update_savedata_file_wrapper()
@@ -4289,6 +4344,8 @@ public class HelperGeneric
             }
             try
             {
+                // KHANDAQ (task 48): this save holds what was asked for until now (ToxSaveWindow).
+                tox_save_window.taken();
                 MainActivity.update_savedata_file(TrifaSetPatternActivity.bytesToString(
                         TrifaSetPatternActivity.sha256(TrifaSetPatternActivity.StringToBytes2(PREF__DB_secrect_key))));
             }

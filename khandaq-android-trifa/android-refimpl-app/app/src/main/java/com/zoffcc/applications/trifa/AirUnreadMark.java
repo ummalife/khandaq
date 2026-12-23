@@ -423,7 +423,8 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
                 }
                 if (announce)
                 {
-                    list.announceForAccessibility(list.getContext().getString(R.string.air_unread_mark));
+                    // SEC-01 (docs/DESIGN-spaces.md 7.1): not over a lock coming over the chat; once it goes.
+                    ToastGate.say(list, list.getContext().getString(R.string.air_unread_mark));
                 }
                 if (after != null)
                 {

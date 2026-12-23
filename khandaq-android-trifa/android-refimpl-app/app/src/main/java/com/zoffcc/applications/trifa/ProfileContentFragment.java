@@ -1067,12 +1067,17 @@ public class ProfileContentFragment extends Fragment
         }
     }
 
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): "Saved" through the lock's gate (ToastGate.say): a name or a
+     * status kept as the field lets go of it can be kept as a lock comes over the screen; it is said once the lock
+     * goes, if the screen is on the screen then.
+     */
     private void announce(final int words)
     {
         final View root = getView();
         if (root != null)
         {
-            root.announceForAccessibility(getString(words));
+            ToastGate.say(root, getString(words));
         }
     }
 

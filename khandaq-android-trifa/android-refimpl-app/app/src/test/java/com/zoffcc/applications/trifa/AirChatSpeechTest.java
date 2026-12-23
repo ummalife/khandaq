@@ -444,8 +444,9 @@ public class AirChatSpeechTest
     {
         final String speech = bare(read(JAVA + "AirChatSpeech.java"));
         assertTrue(speech.contains("returnChatListUiHelper.air_group_preview(context,m);"));
+        // The lock as a toast asks it (SEC-01, docs/DESIGN-spaces.md 7.1): LockHoldsWordsTest.
         assertTrue(speech.contains("((LifecycleOwner)screen).getLifecycle().getCurrentState().isAtLeast("
-                                   + "Lifecycle.State.RESUMED),AppLockHelper.isGateUp(screen),"
+                                   + "Lifecycle.State.RESUMED),ToastGate.holdsWords(screen),"
                                    + "keyguard==null||keyguard.isKeyguardLocked());"));
         // One way to tell, as the unread mark and the end of a call tell.
         assertTrue(speech.contains("chatList.announceForAccessibility(said);"));

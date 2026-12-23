@@ -465,20 +465,29 @@ VoiceOver: iOS's next step. Before, the toasts of a file without room, of a forw
 Saved Messages, and the alert of a restored profile, took the key window, so they would have come over the lock with the
 name of a file or a chat whenever its window was the key one; every toast told VoiceOver its words over any lock; and
 nothing kept VoiceOver from the app's window or the band under it. Android since 23.12.2026: a toast of the system shows
-over every activity, the lock's too, and TalkBack reads it, so the app's toasts ask the lock as the band and the chat's
-speech do (`ToastGate`; `AirBand`, `AirChatSpeech`): one shows only while no lock is up or due, no page of a lock is in
-front (the PIN's, or the profile's password of a lock without a PIN) and the phone's own lock screen is not up; else its
-words wait, in memory only, until a screen of the app is back with no lock up and no page of a lock started: Android
-stops the page of the PIN after the screen under it is back, and the words come as it stops. A toast kept for its own
-life comes then only if it would still be on the screen, as on iOS; one that can come after the lock did (a contact
-added from a group, a member already in the group, the result of a save, of a forward or of a work whose screen went, a
-file refused for its size) comes within ten minutes of when it came, the answer that a member is in the group already
-within two, a contact added only while still a contact; the same words once, three at most (`ToastGateTest`,
-`ToastGateSitesTest`). The call screen still comes over the lock (9.4), and toasts wait over it too. The one toast past
-the gate says that the profile did not open, as the process ends four seconds later, and names no one. Before, every
-toast of the app showed over the lock and TalkBack read it, two with a name and no tap (a contact added from a group, a
-member already in the group). What the app says to TalkBack itself (a snackbar, a line of a chat, words kept for after a
-lock, the screen under the PIN in the moment before it stops) is Android's next step.
+over every activity, the lock's too, and TalkBack reads it, so the app's toasts ask the lock (`ToastGate.holdsWords`),
+and so do the in-app band and the chat's speech (`AirBand`, `AirChatSpeech`): one shows only while no lock is up or due,
+no page of a lock is in front (the PIN's, or the profile's password of a lock without a PIN) and the phone's own lock
+screen is not up; else its words wait, in memory only, until a screen of the app is back with no lock up and no page of
+a lock started: Android stops the page of the PIN after the screen under it is back, and the words come as it stops. A
+toast kept for its own life comes then only if it would still be on the screen, as on iOS; one that can come after the
+lock did (a contact added from a group, a member already in the group, the result of a save, of a forward or of a work
+whose screen went, a file refused for its size) comes within ten minutes of when it came, the answer that a member is in
+the group already within two, a contact added only while still a contact; the same words once, three at most
+(`ToastGateTest`, `ToastGateSitesTest`). The call screen still comes over the lock (9.4), and toasts wait over it too.
+The one toast past the gate says that the profile did not open, as the process ends four seconds later, and names no
+one. Before, every toast of the app showed over the lock and TalkBack read it, two with a name and no tap (a contact
+added from a group, a member already in the group). What a screen of the app says by itself waits the same way: a screen
+can still speak as a page of a lock comes over it, until it stops. An announcement (`ToastGate.say`: the messages in
+transit gone, the mark of the first message not read, "Saved" of the profile) and a snackbar wait as a toast does, from
+the start of a page of a lock, and come once, right after a screen of the app shows with no lock up, if what says them
+is on the screen then: within ten minutes, a snackbar with an action within its own time. The words under the composer
+and under a row of a sheet (`ToastGate.later`) come then, within ten minutes, where they would have come. A lock back
+before that holds them again (`LockHoldsWordsTest`). Each other announcement, line said once and snackbar is on a list
+with what it does under a lock (`LockHoldsWordsSitesTest`, docs/SPOKEN.md section 6). Before, nothing held a snackbar,
+the composer's words (a file without room names the file), the mark or the messages in transit gone as the PIN came over
+their screen. The network's band, the next voice message and the other lines under a field still speak by themselves
+while a lock can be up: Android's next step.
 
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh

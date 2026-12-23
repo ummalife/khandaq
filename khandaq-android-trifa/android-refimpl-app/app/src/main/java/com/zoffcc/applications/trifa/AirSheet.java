@@ -207,6 +207,16 @@ final class AirSheet
     static void sayUnderOrTell(@Nullable final View anchor, final Context context, final CharSequence title,
                                final CharSequence words, final boolean failed)
     {
+        // KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): an outcome that comes under a lock waits for it to go, within
+        // ten minutes, and stands then where it would have stood: the words under the row are said as they show, also
+        // on a screen a page of a lock is coming over.
+        ToastGate.later(context, words, ToastGate.Keep.UNTIL_UNLOCK,
+                        () -> sayUnderOrTellNow(anchor, context, title, words, failed));
+    }
+
+    private static void sayUnderOrTellNow(@Nullable final View anchor, final Context context,
+                                          final CharSequence title, final CharSequence words, final boolean failed)
+    {
         if (anchor != null && anchor.isAttachedToWindow() && AirUi.sayUnder(anchor, words, failed))
         {
             return;

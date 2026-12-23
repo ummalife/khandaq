@@ -40,6 +40,13 @@
 @property NSTimeInterval lastSeenDateInterval;
 
 /**
+ * KHANDAQ (docs/NETWORK.md C6 rule 36): when this device first saw the member online in the group (Unix epoch
+ * seconds), 0 until it did: a member listed offline, a new name alone and a member kept before schema 57 are not seen.
+ * The long catch-up serves the member only rows written after it.
+ */
+@property NSTimeInterval firstSeenDateInterval;
+
+/**
  * KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.5, rule 2): the member asks the Khandaq apps not to show that they are
  * online (bit 0 of their packet 0x72). Each packet replaces it; it stays while they are offline or an observer and goes
  * with the row when they are gone. NO while they never asked or said 00.

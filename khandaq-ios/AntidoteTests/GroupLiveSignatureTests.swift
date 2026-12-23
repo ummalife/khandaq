@@ -752,8 +752,9 @@ final class GroupLiveSignatureTests: XCTestCase {
 
         let manager = try XCTUnwrap(GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
             .init(databaseFileURL: url, encryptionKey: nil))
-        // 56 since a member's file keeps its author's signature its record proved (GroupFileRecordClientTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 56)
+        // 56 since a member's file keeps its author's signature its record proved (GroupFileRecordClientTests), 57
+        // since a member keeps when this device first saw it online (GroupKnownMembersTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 57)
         let messageClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTMessageAbstract"))
         let found = try XCTUnwrap(manager.objects(with: messageClass,
                                                   predicate: NSPredicate(format: "uniqueIdentifier == %@", "row-54")))

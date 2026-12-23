@@ -80,6 +80,11 @@ public class AppLockHelper
     // neither consumes the absence nor, as it goes, starts a new one, so the next screen of the app counts the absence
     // from the first leave. Main thread only.
     private static boolean away = false;
+    // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): the app's returns from an absence past its interval,
+    // counted as the person is back (the end of away), on whatever screen. A page of the lock keeps the count it last
+    // saw: a step it took after the lock's check before such an absence is no longer answered for
+    // (PinActivity.AwayWatch). Main thread only.
+    private static int long_leaves = 0;
     // KHANDAQ (audit #8): the lock was armed only on a foreground TRANSITION, so a COLD process start
     // (reboot, force-stop, OEM low-memory kill, or a process that so far existed only for the service /
     // push-wake) walked straight into content — a notification tap can land on MessageListActivity and
@@ -615,6 +620,15 @@ public class AppLockHelper
     }
 
     /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): how many times the app has come back from an absence past
+     * its interval in this process; a page of the lock compares it with the count it last saw (PinActivity.AwayWatch).
+     */
+    static int longLeaves()
+    {
+        return long_leaves;
+    }
+
+    /**
      * The user authenticated in this process: PIN verified, or the manual profile password typed in.
      * Until this is called, every non-exempt activity start re-raises the gate.
      */
@@ -733,6 +747,12 @@ public class AppLockHelper
                     // KHANDAQ (lock, 23.12.2026; 9.4): a screen of the app other than a call's or the crash screen:
                     // the person is back.
                     away = false;
+                    // KHANDAQ (lock, 23.12.2026; 11): counted for the pages of the lock, after its interval.
+                    if (awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms,
+                                        System.currentTimeMillis(), backgrounded_at_ms, (long) timeoutSec(a) * 1000L))
+                    {
+                        long_leaves++;
+                    }
                 }
                 StartNotice.opened(a);
                 // KHANDAQ (task 18, A9): back before the second space's interval passed: it stays open.

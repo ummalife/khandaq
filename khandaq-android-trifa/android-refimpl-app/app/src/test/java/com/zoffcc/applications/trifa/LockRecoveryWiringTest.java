@@ -55,8 +55,9 @@ public class LockRecoveryWiringTest
         assertTrue(pin.contains("sheet.otherVerb(getString(R.string.air_lock_erase_everything), this::askErase);"));
         assertTrue("a recovery key and the password count as a PIN does", pin.contains(
                 "final LockSession.Result result = recovery ? lock.attemptRecovery(typed) : lock.attemptPassword(() -> {"));
+        // As does the PIN asked again before a recovery key held over an absence (docs/DESIGN-spaces.md 11).
         assertTrue("their fields count tries and waits", pin.contains(
-                "return step == Step.CURRENT || step == Step.RECOVERY || step == Step.PROFILE;"));
+                "return step == Step.CURRENT || step == Step.RECOVERY || step == Step.PROFILE || step == Step.AGAIN;"));
     }
 
     @Test

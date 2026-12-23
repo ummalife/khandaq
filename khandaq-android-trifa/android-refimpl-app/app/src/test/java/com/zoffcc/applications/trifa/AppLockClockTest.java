@@ -65,8 +65,9 @@ public class AppLockClockTest
                                         + " backgrounded_at_elapsed_ms = SystemClock.elapsedRealtime();")));
         assertTrue(helper.contains(bare("suppress_next_lock_ts = SystemClock.elapsedRealtime();")));
         assertTrue(helper.contains(bare("if (withinPickerWindow(SystemClock.elapsedRealtime(), suppress_next_lock_ts))")));
-        // The two places that decide: the screen that starts, and a link that waits for the PIN (isLockDue).
-        assertEquals(2, count(helper, bare("awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms,")));
+        // The three places that decide: the screen that starts, a link that waits for the PIN (isLockDue), and the
+        // return that the pages of the lock count (longLeaves).
+        assertEquals(3, count(helper, bare("awayPastTimeout(SystemClock.elapsedRealtime(), backgrounded_at_elapsed_ms,")));
         // No time is told apart by the wall clock alone any more.
         assertFalse(helper.contains(bare("System.currentTimeMillis() - backgrounded_at_ms")));
         assertFalse(helper.contains(bare("System.currentTimeMillis() - suppress_next_lock_ts")));

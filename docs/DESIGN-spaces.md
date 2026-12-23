@@ -831,6 +831,15 @@ be made from inside the space; it replaces the old one.
 The `.kbk` backup of Android (PRF-02) keeps data, not access, and stays as it is; a backup per space is PRF-02's next
 step, not this task.
 
+Android since 23.12.2026: the steps after a check count the app's absence as the lock does. Back after the
+interval, a step after the check goes back to it, and what the check opened is overwritten: the new PIN after
+Forgot PIN goes back to the PIN with Forgot PIN? under it; in Settings, the new PIN of Change the PIN, of another
+format or of a second space goes back to the current PIN, as does a current PIN typed before the absence and
+answered after it. The recovery key's page goes and the key stays held: the PIN of its space, as it is now, is
+asked, and once it is right the same key shows again; on a page, Back leaves the key unseen, as Back on the key's
+page does. The page of the lock takes no absence of the app, so before, it went on at its step, and whoever held
+the phone after the interval chose the new PIN or saw the new key (`LockAwayStepsTest`, `LockAwayCountTest`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

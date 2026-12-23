@@ -148,13 +148,92 @@ public class PinActivity extends AirScreenActivity
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
 
     /** Where a set or a change stands: the lock's own PIN (to open it), a new one, its repetition. */
-    private enum Step
+    enum Step
     {
         CURRENT, NEW, REPEAT,
         /** Forgot PIN (11): a recovery key, or the profile's password, typed in a field of their own. */
         RECOVERY, PROFILE,
         /** A new recovery key on its page, shown once. */
-        KEY
+        KEY,
+        /** The lock's PIN asked again before a recovery key held over an absence past the interval (11). */
+        AGAIN
+    }
+
+    /** afterAway: the page goes on as it is. */
+    static final int AWAY_STAY = 0;
+    /** afterAway: what the lock's check opened goes, and the check is asked again (backToCheck). */
+    static final int AWAY_CHECK = 1;
+    /** afterAway: the recovery key's page goes, the key held, and the lock's PIN is asked before it (askBeforeKey). */
+    static final int AWAY_PIN_KEY = 2;
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): what a page of the lock does at step at, back from an
+     * absence past the interval (away), opened when a check of this page has opened the lock (a current PIN in
+     * Settings, a recovery key or the profile's password after Forgot PIN). A step after that check goes back to it:
+     * the new PIN, its repetition, a current PIN answered after the absence. The recovery key's page asks the lock's
+     * PIN before the key shows again. A check itself, a new lock's first PIN with nothing to check, and the PIN asked
+     * again stay.
+     */
+    static int afterAway(final boolean away, final Step at, final boolean opened)
+    {
+        if (!away)
+        {
+            return AWAY_STAY;
+        }
+        switch (at)
+        {
+            case KEY:
+                return AWAY_PIN_KEY;
+            case CURRENT:
+            case NEW:
+            case REPEAT:
+                return opened ? AWAY_CHECK : AWAY_STAY;
+            default:
+                return AWAY_STAY;
+        }
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): a page of the lock and the app's returns from an absence
+     * past its interval (AppLockHelper.longLeaves). The page keeps the count it last saw; one more since is owed an
+     * answer (afterAway), given at the step the page is at once no try or write is under way, and once.
+     */
+    static final class AwayWatch
+    {
+        private int seen;
+        private boolean owed = false;
+
+        AwayWatch(final int longLeaves)
+        {
+            seen = longLeaves;
+        }
+
+        /** The page starts: a return past the interval since it last looked is owed an answer. */
+        void started(final int longLeaves)
+        {
+            if (longLeaves != seen)
+            {
+                seen = longLeaves;
+                owed = true;
+            }
+        }
+
+        /** What the page does now at step at (afterAway); nothing while busy, and the answer owed then waits. */
+        int now(final boolean busy, final Step at, final boolean opened)
+        {
+            if (busy)
+            {
+                return AWAY_STAY;
+            }
+            final int then = afterAway(owed, at, opened);
+            owed = false;
+            return then;
+        }
+
+        boolean owed()
+        {
+            return owed;
+        }
     }
 
     private String mode;
@@ -182,6 +261,17 @@ public class PinActivity extends AirScreenActivity
     private byte[] shownKey;
     @Nullable
     private Runnable afterKey;
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): the app's absences past the interval, as this page saw
+     * them; the format of the lock its check is asked in; the slot whose PIN is asked again before a held recovery key
+     * (0, or 1 for the second space's); the page's tile of a secret while the key's own stands in its place.
+     */
+    private final AwayWatch awayWatch = new AwayWatch(AppLockHelper.longLeaves());
+    private int checkFormat;
+    private int keySlot = 0;
+    @Nullable
+    private View keyholeHero;
+    private final Runnable settle = this::settleAway;
     /** The words under the title: what a new lock or one opened without the PIN means, the recovery key's note. */
     private TextView noteView;
     /** Forgot PIN? on the lock (11), with the vault. */
@@ -317,6 +407,8 @@ public class PinActivity extends AirScreenActivity
         // lock ends it, and the main space's opens), and changes only its own PIN, biometrics and recovery key; making
         // a second space and deleting one belong to the main space and to the second.
         spaceIndex = Spaces.secondLive() ? 1 : 0;
+        // A new second space's key belongs to its slot; any other key to the slot of the space this process runs.
+        keySlot = MODE_SPACE.equals(mode) ? 1 : spaceIndex;
         if (Spaces.secondLive() && unlockMode())
         {
             SpaceKeeper.close(this, true);
@@ -378,6 +470,7 @@ public class PinActivity extends AirScreenActivity
                 return;
             }
         }
+        checkFormat = format;
         length = format == LockVault.FORMAT_PASSWORD ? 0 : format;
         biometrics = MODE_UNLOCK.equals(mode) && vault && LockBiometric.on(this) && LockBiometric.available(this);
         final Resources res = getResources();
@@ -499,6 +592,17 @@ public class PinActivity extends AirScreenActivity
     }
 
     @Override
+    protected void onStart()
+    {
+        super.onStart();
+        // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): AppLockHelper has counted this start. The page of the
+        // lock takes no absence of the app (AppLockHelper.isAuthScreen), so it answers one past the interval itself: a
+        // step after its check goes back to it, the recovery key's page asks the PIN first (afterAway).
+        awayWatch.started(AppLockHelper.longLeaves());
+        settleAway();
+    }
+
+    @Override
     protected void onResume()
     {
         super.onResume();
@@ -524,10 +628,13 @@ public class PinActivity extends AirScreenActivity
         super.onPause();
     }
 
-    /** A lock is being opened: the lock screen, or the current PIN of a change. Its tries count (section 6). */
+    /**
+     * A lock is being opened: the lock screen, the current PIN of a change, or the PIN asked again before a held
+     * recovery key. Its tries count (section 6).
+     */
     private boolean locking()
     {
-        return step == Step.CURRENT || step == Step.RECOVERY || step == Step.PROFILE;
+        return step == Step.CURRENT || step == Step.RECOVERY || step == Step.PROFILE || step == Step.AGAIN;
     }
 
     @StringRes
@@ -548,6 +655,8 @@ public class PinActivity extends AirScreenActivity
                 return R.string.air_lock_use_profile_password;
             case KEY:
                 return R.string.air_lock_recovery_title;
+            case AGAIN:
+                return password ? R.string.air_lock_enter_password : R.string.air_pin_enter_title;
             case NEW:
                 if (forgot)
                 {
@@ -592,6 +701,7 @@ public class PinActivity extends AirScreenActivity
         }
         main.removeCallbacks(waitTick);
         main.removeCallbacks(clockWrite);
+        main.removeCallbacks(settle);
         if (cellsRow != null)
         {
             cellsRow.removeCallbacks(emptyCells);
@@ -676,7 +786,9 @@ public class PinActivity extends AirScreenActivity
         for (int i = column.getChildCount() - 1; i >= 0; i--)
         {
             final Object tag = column.getChildAt(i).getTag(R.id.air_screen_root);
-            if ("recovery_key".equals(tag) || "recovery_kept".equals(tag))
+            // The key's card and its tile too, when the page goes before the PIN asked again (askBeforeKey).
+            if ("recovery_key".equals(tag) || "recovery_kept".equals(tag) || "recovery_card".equals(tag)
+                || "recovery_hero".equals(tag))
             {
                 column.removeViewAt(i);
             }
@@ -1104,6 +1216,9 @@ public class PinActivity extends AirScreenActivity
                 break;
             case KEY:
                 break;
+            case AGAIN:
+                attemptAgain(typed);
+                break;
             case NEW:
                 chooseNew(typed);
                 break;
@@ -1178,6 +1293,12 @@ public class PinActivity extends AirScreenActivity
                 return;
             }
             openedMain = result.opened;
+            if (awayNow(Step.CURRENT) == AWAY_CHECK)
+            {
+                // KHANDAQ (lock, 23.12.2026; 11): typed before an absence past the interval, answered after it.
+                backToCheck();
+                return;
+            }
             if (MODE_DELETE.equals(mode))
             {
                 deleteSpace();
@@ -1214,6 +1335,39 @@ public class PinActivity extends AirScreenActivity
             return;
         }
         refuseWrong(length == 0 ? R.string.air_lock_wrong_password : R.string.air_pin_wrong, result);
+    }
+
+    /**
+     * KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): the PIN asked again before a held recovery key, tried at
+     * the slot of that key's space only, as a setting of a space tries it; its answer not before 600 ms (7.3).
+     */
+    private void attemptAgain(final String typed)
+    {
+        setBusy(true);
+        final long lastKey = SystemClock.uptimeMillis();
+        final LockSession lock = session;
+        final int only = keySlot;
+        WORK.execute(() -> {
+            final LockSession.Result result = lock.attemptAt(typed, only);
+            final long early = lastKey + ANSWER_FLOOR_MS - SystemClock.uptimeMillis();
+            main.postDelayed(() -> answeredAgain(result), Math.max(0L, early));
+        });
+    }
+
+    /** Right: the same key on its page again. Else the answer of any try: the refusal, a wait, the erase. */
+    private void answeredAgain(final LockSession.Result result)
+    {
+        if (!result.right || isDestroyed() || isFinishing())
+        {
+            answered(result);
+            return;
+        }
+        if (result.opened != null)
+        {
+            result.opened.wipe();
+        }
+        setBusy(false);
+        showKey(shownKey, afterKey);
     }
 
     /**
@@ -1409,6 +1563,12 @@ public class PinActivity extends AirScreenActivity
 
     private void moveTo(final Step next)
     {
+        if (awayNow(next) == AWAY_CHECK)
+        {
+            // KHANDAQ (lock, 23.12.2026; 11): back from an absence past the interval, a step after the check goes.
+            backToCheck();
+            return;
+        }
         step = next;
         clearInput();
         showTitle(titleFor(next));
@@ -1549,6 +1709,16 @@ public class PinActivity extends AirScreenActivity
         if (step == Step.KEY)
         {
             declineKey();
+            return;
+        }
+        if (step == Step.AGAIN)
+        {
+            // The PIN asked again before the key: on a page Back leaves the key unseen, as on its page; the lock has
+            // no way back.
+            if (!unlockMode() && !busy)
+            {
+                declineKey();
+            }
             return;
         }
         if (step == Step.RECOVERY || step == Step.PROFILE)
@@ -1856,6 +2026,8 @@ public class PinActivity extends AirScreenActivity
                     return;
                 }
                 wipeForgot();
+                // The key of the second space: its new PIN is the one asked again before it (askBeforeKey).
+                keySlot = 1;
                 showKey(key, () -> openSecond(made));
             });
         });
@@ -1977,8 +2149,15 @@ public class PinActivity extends AirScreenActivity
     {
         shownKey = key;
         afterKey = done;
+        if (awayNow(Step.KEY) == AWAY_PIN_KEY)
+        {
+            // KHANDAQ (lock, 23.12.2026; 11): back from an absence past the interval before it showed: the PIN first.
+            askBeforeKey();
+            return;
+        }
         removeInput();
         length = 0;
+        keyholeHero = pageHero;
         if (pageHero != null)
         {
             column.removeView(pageHero);
@@ -2001,6 +2180,7 @@ public class PinActivity extends AirScreenActivity
         centred(text);
         final LinearLayout card = AirScreenKit.card(this, true);
         card.addView(text, AirScreenKit.matchWidth());
+        card.setTag(R.id.air_screen_root, "recovery_card");
         column.addView(card, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
         final TextView kept;
         if (unlockMode())
@@ -2058,6 +2238,77 @@ public class PinActivity extends AirScreenActivity
         sheet.verbThen(getString(R.string.error_ok_button), false, this::closeKey);
         sheet.holdOpen();
         sheet.show();
+    }
+
+    // ---- an absence past the interval (KHANDAQ, lock, 23.12.2026; docs/DESIGN-spaces.md 11) ----
+
+    /**
+     * What the page does at step at about a return from an absence past the interval it has not answered yet
+     * (afterAway): opened when a check of this page opened the lock, a current PIN or Forgot PIN's way.
+     */
+    private int awayNow(final Step at)
+    {
+        return awayWatch.now(busy, at, forgot || openedMain != null);
+    }
+
+    /** The return owed an answer, at the step the page stands at: on its start, and once a try or a write ended. */
+    private void settleAway()
+    {
+        if (step == null || isFinishing() || isDestroyed())
+        {
+            return;
+        }
+        final int then = awayNow(step);
+        if (then == AWAY_CHECK)
+        {
+            backToCheck();
+        }
+        else if (then == AWAY_PIN_KEY)
+        {
+            askBeforeKey();
+        }
+    }
+
+    /**
+     * Back to the lock's check: what it opened is overwritten and a new PIN half chosen goes; the check is asked again
+     * in the lock's format, on the lock the PIN with Forgot PIN? under it. A biometric prompt to turn biometrics on is
+     * cancelled, which ends that page (promptEnded).
+     */
+    private void backToCheck()
+    {
+        if (biometricCancel != null)
+        {
+            biometricCancel.cancel();
+            biometricCancel = null;
+        }
+        wipeOpened();
+        wipeForgot();
+        forgot = false;
+        firstEntry = null;
+        useFormat(checkFormat);
+        showNote(null);
+        moveTo(Step.CURRENT);
+        checkWait();
+    }
+
+    /**
+     * The recovery key's page goes and the key stays held: the PIN of the lock it belongs to, as it is now, is asked,
+     * and once it is right the same key shows again (answeredAgain). No biometrics here.
+     */
+    private void askBeforeKey()
+    {
+        removeInput();
+        if (keyholeHero != null)
+        {
+            pageHero = keyholeHero;
+            keyholeHero = null;
+            column.addView(pageHero, column.indexOfChild(titleView), AirScreenKit.matchWidth());
+        }
+        biometrics = false;
+        useFormat(format);
+        showNote(MODE_SPACE.equals(mode) ? getString(R.string.air_space_pin_note) : null);
+        moveTo(Step.AGAIN);
+        checkWait();
     }
 
     // ---- biometrics (task 18, A5; DESIGN-spaces.md 9.1) ----
@@ -2445,6 +2696,12 @@ public class PinActivity extends AirScreenActivity
     {
         busy = now;
         setInputEnabled(!now && waitEndsAt == 0L);
+        if (!now && awayWatch.owed())
+        {
+            // KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): a return past the interval came while a try or a
+            // write was under way: answered once its outcome stands, if no step took it first (awayNow).
+            main.post(settle);
+        }
     }
 
     /**

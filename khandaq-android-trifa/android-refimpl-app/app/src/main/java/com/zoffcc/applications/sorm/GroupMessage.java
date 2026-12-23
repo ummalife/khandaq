@@ -1507,6 +1507,55 @@ public class GroupMessage
         return this;
     }
 
+    // KHANDAQ (task 48): the terms beside message_id_toxEq in a lookup of a text by its id (its copies as it comes,
+    // the history's sync, an acknowledgement, a signature, its time, an edit, a reaction, a deletion, the outbox).
+    // Without statistics (ANALYZE runs only from Maintenance) SQLite takes, of the indexes of equal cost, the one made
+    // last, and index_message_id_tox_on_GroupMessage is made first: such a lookup read the whole group, every row of
+    // the author or every row we sent through another index, as the group grew. The "+" keeps the indexes of these
+    // columns out of the plan, so the index of the id finds the few rows of the id. The rows are those of
+    // group_identifierEq, tox_group_peer_pubkeyEq, directionEq, private_messageEq and TRIFA_SYNC_TYPEEq: "+" leaves
+    // out only the column's affinity, a stored text compares with a bound text and a stored integer with a bound
+    // integer the same either way, the column's collation stays, and NULL equals nothing (GroupLookupByIdTest).
+    public GroupMessage group_identifierWithIdEq(String group_identifier)
+    {
+        this.sql_where = this.sql_where + " and +group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, group_identifier));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage tox_group_peer_pubkeyWithIdEq(String tox_group_peer_pubkey)
+    {
+        this.sql_where = this.sql_where + " and +tox_group_peer_pubkey=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, tox_group_peer_pubkey));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage directionWithIdEq(int direction)
+    {
+        this.sql_where = this.sql_where + " and +direction=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, direction));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage private_messageWithIdEq(int private_message)
+    {
+        this.sql_where = this.sql_where + " and +private_message=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, private_message));
+        bind_where_count++;
+        return this;
+    }
+
+    public GroupMessage TRIFA_SYNC_TYPEWithIdEq(int TRIFA_SYNC_TYPE)
+    {
+        this.sql_where = this.sql_where + " and +TRIFA_SYNC_TYPE=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, TRIFA_SYNC_TYPE));
+        bind_where_count++;
+        return this;
+    }
+
     public GroupMessage group_identifierEq(String group_identifier)
     {
         this.sql_where = this.sql_where + " and group_identifier=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

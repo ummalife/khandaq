@@ -7286,8 +7286,8 @@ public class HelperGroup
             }
 
             GroupMessage gm = (GroupMessage) orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase()).
-                    tox_group_peer_pubkeyEq(sender_pubkey.toUpperCase()).
+                    group_identifierWithIdEq(group_identifier.toLowerCase()).
+                    tox_group_peer_pubkeyWithIdEq(sender_pubkey.toUpperCase()).
                     message_id_toxEq(message_id_tox.toLowerCase()).
                     sent_timestampGt(sent_timestamp - (time_delta_ms * 1000)).
                     textEq(message_text).
@@ -7322,8 +7322,8 @@ public class HelperGroup
                 return false;
             }
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase()).
-                    tox_group_peer_pubkeyEq(author_pubkey.toUpperCase()).
+                    group_identifierWithIdEq(group_identifier.toLowerCase()).
+                    tox_group_peer_pubkeyWithIdEq(author_pubkey.toUpperCase()).
                     message_id_toxEq(message_id_tox.toLowerCase()).
                     sent_timestampGt(since_ms).
                     toList();
@@ -7363,7 +7363,7 @@ public class HelperGroup
             }
 
             return (GroupMessage) orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase()).
+                    group_identifierWithIdEq(group_identifier.toLowerCase()).
                     message_id_toxEq(message_id_tox.toLowerCase()).
                     textEq(message_text).
                     limit(1).
@@ -7472,11 +7472,11 @@ public class HelperGroup
         try
         {
             final List<GroupMessage> rows = orma.selectFromGroupMessage().
-                    group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
-                    tox_group_peer_pubkeyEq(author_pubkey.toUpperCase(Locale.ROOT)).
+                    group_identifierWithIdEq(group_identifier.toLowerCase(Locale.ROOT)).
+                    tox_group_peer_pubkeyWithIdEq(author_pubkey.toUpperCase(Locale.ROOT)).
                     message_id_toxEq(message_id_tox.toLowerCase(Locale.ROOT)).
                     textEq(message_text).
-                    TRIFA_SYNC_TYPEEq(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value).
+                    TRIFA_SYNC_TYPEWithIdEq(TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value).
                     toList();
             for (final GroupMessage row : rows)
             {
@@ -7599,7 +7599,7 @@ public class HelperGroup
         }
         final long sent_ms = entry.sentSeconds * 1000L;
         GroupMessage member_copy = null;
-        for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierEq(gid).
+        for (final GroupMessage row : orma.selectFromGroupMessage().group_identifierWithIdEq(gid).
                 message_id_toxEq(entry.messageId).toList())
         {
             if (row == null)
@@ -13769,8 +13769,8 @@ public class HelperGroup
 
         try
         {
-            final List<GroupMessage> list = orma.selectFromGroupMessage().group_identifierEq(
-                    group_identifier.toLowerCase()).directionEq(1).message_id_toxEq(message_id_tox).toList();
+            final List<GroupMessage> list = orma.selectFromGroupMessage().group_identifierWithIdEq(
+                    group_identifier.toLowerCase()).directionWithIdEq(1).message_id_toxEq(message_id_tox).toList();
             if (list.isEmpty())
             {
                 return;
@@ -13792,7 +13792,7 @@ public class HelperGroup
             final long now = System.currentTimeMillis();
             if (gmsg.sync_confirmations == 0)
             {
-                orma.updateGroupMessage().group_identifierEq(group_identifier.toLowerCase()).directionEq(1).
+                orma.updateGroupMessage().group_identifierWithIdEq(group_identifier.toLowerCase()).directionWithIdEq(1).
                         message_id_toxEq(message_id_tox).sync_confirmations(1).
                         tox_group_peer_pubkey_syncer_01(acker_pubkey).
                         tox_group_peer_pubkey_syncer_01_sent_timestamp(now).execute();
@@ -13801,7 +13801,7 @@ public class HelperGroup
             }
             else if (gmsg.sync_confirmations == 1)
             {
-                orma.updateGroupMessage().group_identifierEq(group_identifier.toLowerCase()).directionEq(1).
+                orma.updateGroupMessage().group_identifierWithIdEq(group_identifier.toLowerCase()).directionWithIdEq(1).
                         message_id_toxEq(message_id_tox).sync_confirmations(2).
                         tox_group_peer_pubkey_syncer_02(acker_pubkey).
                         tox_group_peer_pubkey_syncer_02_sent_timestamp(now).execute();
@@ -13810,7 +13810,7 @@ public class HelperGroup
             }
             else if (gmsg.sync_confirmations == 2)
             {
-                orma.updateGroupMessage().group_identifierEq(group_identifier.toLowerCase()).directionEq(1).
+                orma.updateGroupMessage().group_identifierWithIdEq(group_identifier.toLowerCase()).directionWithIdEq(1).
                         message_id_toxEq(message_id_tox).sync_confirmations(3).
                         tox_group_peer_pubkey_syncer_03(acker_pubkey).
                         tox_group_peer_pubkey_syncer_03_sent_timestamp(now).execute();
@@ -13819,7 +13819,7 @@ public class HelperGroup
             }
             else
             {
-                orma.updateGroupMessage().group_identifierEq(group_identifier.toLowerCase()).directionEq(1).
+                orma.updateGroupMessage().group_identifierWithIdEq(group_identifier.toLowerCase()).directionWithIdEq(1).
                         message_id_toxEq(message_id_tox).sync_confirmations(gmsg.sync_confirmations + 1).execute();
                 gmsg.sync_confirmations++;
             }
@@ -14694,8 +14694,8 @@ public class HelperGroup
                     // KHANDAQ (inbox #65): a copy nobody proved confirms no row (the gate above).
                     if ((!unproved) && (message_id_tox != null) && (message_id_tox.length()>1))
                     {
-                        GroupMessage gmsg = (GroupMessage) orma.selectFromGroupMessage().group_identifierEq(group_identifier).
-                                tox_group_peer_pubkeyEq(original_sender_peerpubkey).
+                        GroupMessage gmsg = (GroupMessage) orma.selectFromGroupMessage().group_identifierWithIdEq(group_identifier).
+                                tox_group_peer_pubkeyWithIdEq(original_sender_peerpubkey).
                                 message_id_toxEq(message_id_tox).
                                 textEq(message_str).toList().get(0);
                         if (gmsg != null)
@@ -14709,7 +14709,7 @@ public class HelperGroup
                                     if (!syncer_pubkey.equals(gmsg.tox_group_peer_pubkey_syncer_01))
                                     {
                                         // its a new syncer
-                                        orma.updateGroupMessage().group_identifierEq(group_identifier).tox_group_peer_pubkeyEq(
+                                        orma.updateGroupMessage().group_identifierWithIdEq(group_identifier).tox_group_peer_pubkeyWithIdEq(
                                                 original_sender_peerpubkey).message_id_toxEq(message_id_tox).textEq(
                                                 message_str).sync_confirmations(gmsg.sync_confirmations + 1).
                                                 tox_group_peer_pubkey_syncer_02(syncer_pubkey).
@@ -14727,7 +14727,7 @@ public class HelperGroup
                                         (!syncer_pubkey.equals(gmsg.tox_group_peer_pubkey_syncer_02)))
                                     {
                                         // its a new syncer
-                                        orma.updateGroupMessage().group_identifierEq(group_identifier).tox_group_peer_pubkeyEq(
+                                        orma.updateGroupMessage().group_identifierWithIdEq(group_identifier).tox_group_peer_pubkeyWithIdEq(
                                                 original_sender_peerpubkey).message_id_toxEq(message_id_tox).textEq(
                                                 message_str).sync_confirmations(gmsg.sync_confirmations + 1).
                                                 tox_group_peer_pubkey_syncer_03(syncer_pubkey).
@@ -14746,7 +14746,7 @@ public class HelperGroup
                                         (!syncer_pubkey.equals(gmsg.tox_group_peer_pubkey_syncer_03)))
                                     {
                                         // its a new syncer
-                                        orma.updateGroupMessage().group_identifierEq(group_identifier).tox_group_peer_pubkeyEq(
+                                        orma.updateGroupMessage().group_identifierWithIdEq(group_identifier).tox_group_peer_pubkeyWithIdEq(
                                                 original_sender_peerpubkey).message_id_toxEq(message_id_tox).textEq(
                                                 message_str).sync_confirmations(gmsg.sync_confirmations + 1).execute();
                                         // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:syn_conf=3, syncer=" + syncer_pubkey);

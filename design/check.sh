@@ -35,6 +35,9 @@ python3 -I -W error "$ROOT/tools/media-box/build_media_box_vectors.py" --check
 # The gallery of a chat (redesign v2, MED-29): its tabs, what it shows, its order and days, an item not here
 # (docs/CHAT-GALLERY.md).
 python3 -I -W error "$ROOT/tools/chat-gallery/build_chat_gallery_vectors.py" --check
+# One text up to 4096 characters (task 50, MSG-44): the cut, the counter, the chunks to a person and the long edit
+# (docs/LONG-TEXTS.md).
+python3 -I -W error "$ROOT/tools/long-texts/build_long_text_vectors.py" --check
 # What an APK takes from Android that an older phone has not got (docs/BUILDING.md): the scan on its own cases.
 python3 -I -W error "$ROOT/tools/old-android/scan_apk.py" --self-test
 # What Khandaq costs a phone (docs/POWER.md section 4): the script's reading of its fixtures, its table and its runs.

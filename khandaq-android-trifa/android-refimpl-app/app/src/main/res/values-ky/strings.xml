@@ -603,10 +603,7 @@
     <string name="layout___group_id">Топтун ID’си</string>
     <string name="qr_scan_hint">Камераны QR-кодго багыттаңыз</string>
     <string name="qr_scan_close">Сканерди жабуу</string>
-    <string name="add_self_contact_name">Сакталган билдирүүлөр</string>
     <string name="add_self_contact_suffix">сиз</string>
-    <string name="add_self_success">Сиз контакттар тизмеңизге кошулдуңуз</string>
-    <string name="add_self_already_in_contacts">Сиз контакттар тизмеңизде мурунтан эле барсыз</string>
     <string name="layout___name">Аты</string>
     <string name="layout___push_to_talk">Сүйлөө үчүн басыңыз</string>
     <string name="layout___nick">Лакап аты:</string>

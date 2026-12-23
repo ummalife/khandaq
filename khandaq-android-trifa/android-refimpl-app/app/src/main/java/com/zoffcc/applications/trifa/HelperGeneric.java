@@ -239,7 +239,6 @@ public class HelperGeneric
 
     private static final Pattern PATTERN_IPV4 = Pattern.compile(
             "^(([01]?\\d\\d?|2[0-4]\\d|25[0-5])\\.){3}([01]?\\d\\d?|2[0-4]\\d|25[0-5])$");
-    private static final int INTERVAL_UPDATE_SAVE_FILE_WRAPPER_THROTTLED_MS = 200;
 
     static long video_frame_age_mean = 0;
     static int video_frame_age_values_cur_index = 0;
@@ -247,7 +246,6 @@ public class HelperGeneric
     static long[] video_frame_age_values = new long[video_frame_age_values_cur_index_count];
     static byte[] buf_video_send_frame = null;
     static long last_log_battery_savings_criteria_ts = -1;
-    static long update_savedata_file_wrapper_throttled_last_trigger_ts = 0;
     static long update_savedata_file_wrapper_last_ts = 0;
 
     @Nullable
@@ -4178,7 +4176,7 @@ public class HelperGeneric
         long new_nospam = (long) random.nextInt() + (1L << 31);
         // Log.i(TAG, "generated NOSPAM=" + new_nospam);
         MainActivity.tox_self_set_nospam(new_nospam);
-        update_savedata_file_wrapper(); // set new random nospam
+        update_savedata_file_wrapper_async(); // set new random nospam
         // KHANDAQ (29.11.2026): the ID kept since the start holds the old antispam, and New contact shows and copies
         // ours from it. The contacts online now get the new ID at once (161, DESIGN-contact-ids.md), the others
         // when they come online.
@@ -4202,41 +4200,6 @@ public class HelperGeneric
         // Log.i(TAG, "new NOSPAM=" + MainActivity.tox_self_get_nospam());
     }
 
-    static void update_savedata_file_wrapper_throttled()
-    {
-        // Log.i(TAG, "update_savedata_file_wrapper_throttled:** CALL");
-        long currentTime = System.currentTimeMillis();
-
-        if (currentTime - update_savedata_file_wrapper_throttled_last_trigger_ts >=
-            INTERVAL_UPDATE_SAVE_FILE_WRAPPER_THROTTLED_MS)
-        {
-            update_savedata_file_wrapper_throttled_last_trigger_ts = currentTime;
-            // Log.i(TAG, "update_savedata_file_wrapper_throttled:-> REAL");
-            update_savedata_file_wrapper();
-        }
-        else
-        {
-            long delta_t_ms = currentTime - update_savedata_file_wrapper_throttled_last_trigger_ts;
-            // Log.i(TAG, "update_savedata_file_wrapper_throttled:  TRIG delta ms=" + delta_t_ms);
-            long trigger_in_ms_again = INTERVAL_UPDATE_SAVE_FILE_WRAPPER_THROTTLED_MS - delta_t_ms;
-            if ((trigger_in_ms_again < 1) || (trigger_in_ms_again > (INTERVAL_UPDATE_SAVE_FILE_WRAPPER_THROTTLED_MS + 1)))
-            {
-                trigger_in_ms_again = INTERVAL_UPDATE_SAVE_FILE_WRAPPER_THROTTLED_MS;
-            }
-            final long trigger_in_ms_again_ = trigger_in_ms_again + 2;
-            final Thread thread = new Thread(() -> {
-                try {
-                    Thread.sleep(trigger_in_ms_again_);
-                    // Log.i(TAG, "update_savedata_file_wrapper_throttled:__ CALL from Trigger");
-                    update_savedata_file_wrapper_throttled();
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            });
-            thread.start();
-        }
-    }
-
     // KHANDAQ (audit): update_savedata_file_wrapper() runs a slow PBKDF2 encrypt of the whole tox
     // savedata (semaphore-guarded, thread-safe). On group-admin dialog taps it ran on the UI thread
     // and froze the app. Persisting is fire-and-forget (the change already took effect in the live tox
@@ -4244,11 +4207,17 @@ public class HelperGeneric
     // KHANDAQ (task 48): nor on the caller's thread: the tox thread writes it at its next pass
     // (update_savedata_file_wrapper_if_due). toxcore's thread safety is off, and tox_get_savedata beside its
     // tox_iterate read toxcore's state while it changed. Asked for several times before that pass, the profile is saved
-    // once; asked for while no tox thread runs, the save of the next start holds it (ToxSaveWindow).
+    // once; asked for while no tox thread runs, the save of the next start holds it (ToxSaveWindow). Asked for on the
+    // tox thread itself, the loop's next update_savedata_file_wrapper_if_due writes it, in this pass or the next, with
+    // no wakeup: that would interrupt the tox thread itself, and a save at once later in its pass
+    // (run_pending_group_leaves) would then give up at the save's semaphore.
     static void update_savedata_file_wrapper_async()
     {
         tox_save_window.now();
-        TrifaToxService.wakeup_tox_thread();
+        if (!HelperGroup.on_tox_thread())
+        {
+            TrifaToxService.wakeup_tox_thread();
+        }
     }
 
     /** KHANDAQ (task 48): when the profile is saved, on the phone's clock since its start; tests put in their own. */

@@ -597,10 +597,7 @@
     <string name="layout___group_id">グループID</string>
     <string name="qr_scan_hint">カメラをQRコードに向けてください</string>
     <string name="qr_scan_close">スキャナーを閉じる</string>
-    <string name="add_self_contact_name">保存済みメッセージ</string>
     <string name="add_self_contact_suffix">あなた</string>
-    <string name="add_self_success">あなた自身が連絡先リストに追加されました</string>
-    <string name="add_self_already_in_contacts">あなた自身はすでに連絡先リストにいます</string>
     <string name="layout___name">名前</string>
     <string name="layout___push_to_talk">押して話す</string>
     <string name="layout___nick">ニックネーム：</string>

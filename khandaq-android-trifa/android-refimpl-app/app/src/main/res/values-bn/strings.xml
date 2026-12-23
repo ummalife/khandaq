@@ -603,10 +603,7 @@
     <string name="layout___group_id">গ্রুপ ID</string>
     <string name="qr_scan_hint">ক্যামেরা একটি QR কোডের দিকে ধরুন</string>
     <string name="qr_scan_close">স্ক্যানার বন্ধ করুন</string>
-    <string name="add_self_contact_name">সংরক্ষিত মেসেজ</string>
     <string name="add_self_contact_suffix">আপনি</string>
-    <string name="add_self_success">আপনাকে আপনার কন্টাক্ট তালিকায় যোগ করা হয়েছে</string>
-    <string name="add_self_already_in_contacts">আপনি আগে থেকেই আপনার কন্টাক্ট তালিকায় আছেন</string>
     <string name="layout___name">নাম</string>
     <string name="layout___push_to_talk">কথা বলতে চাপুন</string>
     <string name="layout___nick">ডাকনাম:</string>

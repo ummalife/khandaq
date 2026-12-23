@@ -99,7 +99,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.scale_bitmap_keep_aspe
 import static com.zoffcc.applications.trifa.HelperGeneric.send_avatar_to_all_friends;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_new_random_nospam_value;
-import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
 import static com.zoffcc.applications.trifa.HelperRelay.get_own_relay_pubkey;
 import static com.zoffcc.applications.trifa.HelperRelay.have_own_pushurl;
 import static com.zoffcc.applications.trifa.HelperRelay.have_own_relay;
@@ -1907,7 +1906,7 @@ sayPhotoFailure(R.string.profile_avatar_error_generic);
             global_my_status_message = truncateUtf8(mystatus_message_edittext.getText().toString(),
                     TOX_MAX_STATUS_MESSAGE_LENGTH);
             tox_self_set_status_message(global_my_status_message);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             MainActivity.update_main_profile_bar();
             profileDirty = false;
 

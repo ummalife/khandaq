@@ -455,7 +455,10 @@ public class TrifaToxService extends Service
             public void run()
             {
                 HelperGeneric.logI(TAG, "stop_tox_fg:002:a");
-                HelperGeneric.update_savedata_file_wrapper(); // save on tox shutdown
+                // KHANDAQ (task 48): the save on tox shutdown, asked for before the loop is told to stop: the tox
+                // thread writes it between two of its tox_iterate calls, at the latest at the end of its loop
+                // (update_savedata_file_wrapper_if_waiting), not this thread beside its tox_iterate.
+                HelperGeneric.tox_save_window.now();
                 HelperGeneric.logI(TAG, "stop_tox_fg:002:b");
                 stop_me = true;
 

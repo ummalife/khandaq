@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID na rukuni</string>
     <string name="qr_scan_hint">Ku nuna kyamara ga QR code</string>
     <string name="qr_scan_close">Rufe mai karantawa</string>
-    <string name="add_self_contact_name">Saƙonnin da aka adana</string>
     <string name="add_self_contact_suffix">ku</string>
-    <string name="add_self_success">An ƙara ku cikin jerin abokan hulɗarku</string>
-    <string name="add_self_already_in_contacts">Kuna cikin jerin abokan hulɗarku tuni</string>
     <string name="layout___name">Suna</string>
     <string name="layout___push_to_talk">Danna don magana</string>
     <string name="layout___nick">Laƙabi:</string>

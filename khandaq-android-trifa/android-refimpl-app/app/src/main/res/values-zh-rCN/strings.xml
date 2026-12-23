@@ -670,10 +670,7 @@
     <string name="friend_display_name_fallback">联系人</string>
     <string name="qr_scan_hint">将摄像头对准 QR 码</string>
     <string name="qr_scan_close">关闭扫描</string>
-    <string name="add_self_contact_name">收藏夹</string>
     <string name="add_self_contact_suffix">你</string>
-    <string name="add_self_success">已将你自己添加到联系人列表</string>
-    <string name="add_self_already_in_contacts">你已在自己的联系人列表中</string>
     <string name="group_peer_kick_failed">无法移除该成员，请稍后重试。</string>
     <string name="message_edited_marker">已编辑</string>
     <string name="settings_language">语言</string>

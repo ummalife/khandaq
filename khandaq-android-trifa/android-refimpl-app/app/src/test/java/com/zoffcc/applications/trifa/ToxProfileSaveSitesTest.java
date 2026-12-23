@@ -20,11 +20,12 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 48): where the Tox profile is saved, read from the source. What toxcore says of a group again at each
- * connection asks for a save within 3 s (ToxSaveWindow); the self join, a conference that connects, a stop and a start
- * save at once; the tox thread's loop writes what waits, between two of its tox_iterate calls, before its long sleep
- * to save the battery and at its end; a save takes what waits under the save's semaphore, right before the native
- * call. Our own action asks the tox thread for its save (update_savedata_file_wrapper_async), and every save at once
- * that may run beside the tox thread's tox_iterate is on a list, with why.
+ * connection, and what the network repeats, asks for a save within 3 s (ToxSaveWindow); our own actions and
+ * invitations ask the tox thread for their save (update_savedata_file_wrapper_async), and so does a stop; the self
+ * join, a conference that connects and a start save at once, on the tox thread. The tox thread's loop writes what
+ * waits, between two of its tox_iterate calls, before its long sleep to save the battery and at its end; a save takes
+ * what waits under the save's semaphore, right before the native call. No save at once runs beside the tox thread's
+ * tox_iterate: each is on a list, with why, and so is each that waits instead.
  */
 public class ToxProfileSaveSitesTest
 {
@@ -32,6 +33,7 @@ public class ToxProfileSaveSitesTest
     private static final String DEBUG = "src/debug/java/com/zoffcc/applications/trifa/";
     private static final String AT_ONCE = "update_savedata_file_wrapper();";
     private static final String SOON = "HelperGeneric.update_savedata_file_wrapper_soon();";
+    private static final String ASYNC = "update_savedata_file_wrapper_async();";
 
     /** The saves at once made on the tox thread: its start, its loop, and toxcore's callbacks in its tox_iterate. */
     private static final String[][] AT_ONCE_ON_THE_TOX_THREAD = {
@@ -52,10 +54,33 @@ public class ToxProfileSaveSitesTest
             {JAVA + "HelperGeneric.java", "private static void update_savedata_file_wrapper_in_loop()", "1"},
     };
 
-    /** The saves at once that may run beside the tox thread's tox_iterate, as before task 48. */
-    private static final String[][] AT_ONCE_BESIDE_THE_TOX_THREAD = {
-            // The stop of Tox, on a thread of its own, before the loop ends (its end writes what waits after it).
-            {JAVA + "TrifaToxService.java", "void stop_tox_fg(final boolean want_exit)", "1"},
+    /**
+     * What the network repeats, which saved at once beside the tox thread's tox_iterate before: within the window, as
+     * what toxcore says of a group again at each connection. In a bad network each round of reconnects saved the whole
+     * profile.
+     */
+    private static final String[][] SOON_INSTEAD_OF_AT_ONCE = {
+            // A group toxcore lost, joined again at a start or a reconnect.
+            {JAVA + "HelperGroup.java", "static long ensure_group_in_tox(", "1"},
+            // The reconnects of a group that does not connect, from its maintenance and from a screen.
+            {JAVA + "HelperGroup.java", "static void kickstart_group_connection(", "1"},
+            {JAVA + "HelperGroup.java",
+             "static boolean reconnect_group_if_disconnected(final long group_num, final String group_identifier, "
+             + "final boolean hard_reset)", "2"},
+            // A group that refused us, asked again (GroupRefusals.retryDue).
+            {JAVA + "HelperGroup.java", "public void reconnect(final String chatId)", "1"},
+            // An invitation that waited for its friend, sent as the friend comes online.
+            {JAVA + "HelperGroup.java", "static void retry_pending_manual_group_invites(", "1"},
+            // A friend toxcore lost, added again.
+            {JAVA + "HelperFriend.java", "static long ensure_friend_in_tox_core(", "1"},
+    };
+
+    /**
+     * Our own actions and invitations, which saved at once beside the tox thread's tox_iterate before: the tox thread
+     * writes their save at its next pass. A screen no longer waits for the save (its key's derivation, its encryption
+     * and two fsyncs; three of them for a group made with members).
+     */
+    private static final String[][] ASYNC_INSTEAD_OF_AT_ONCE = {
             // Our own action on a screen, which calls toxcore on that thread as well.
             {JAVA + "AirFragment.java",
              "public void onActivityResult(final int requestCode, final int resultCode, @Nullable final Intent data)",
@@ -84,24 +109,13 @@ public class ToxProfileSaveSitesTest
             {JAVA + "HelperRelay.java", "static int invite_to_group_own_relay(", "1"},
             // Reached from a screen or another thread as well as from the tox thread.
             {JAVA + "HelperGroup.java", "static void add_group_wrapper(", "1"},
-            {JAVA + "HelperGroup.java", "static long ensure_group_in_tox(", "1"},
-            {JAVA + "HelperGroup.java", "static void kickstart_group_connection(", "1"},
-            {JAVA + "HelperGroup.java", "static void retry_pending_manual_group_invites(", "1"},
-            {JAVA + "HelperGroup.java",
-             "static boolean reconnect_group_if_disconnected(final long group_num, final String group_identifier, "
-             + "final boolean hard_reset)", "2"},
             {JAVA + "HelperGroup.java", "static boolean finish_public_group_join(", "1"},
-            {JAVA + "HelperGroup.java", "public void reconnect(final String chatId)", "1"},
             {JAVA + "HelperGroup.java",
              "static boolean join_public_group_by_id(final String group_id, @Nullable final String password, "
              + "final boolean show_toast, @Nullable final java.util.function.Consumer<String> failures, "
              + "@Nullable final java.util.function.BooleanSupplier still_wanted)", "1"},
-            {JAVA + "HelperFriend.java", "static long ensure_friend_in_tox_core(", "1"},
             // On a thread of its own.
             {JAVA + "HelperFriend.java", "static void add_friend_to_system(", "1"},
-            // Nothing calls them but the throttle itself, after a sleep on a thread of its own.
-            {JAVA + "HelperFriend.java", "static boolean add_self_as_friend()", "1"},
-            {JAVA + "HelperGeneric.java", "static void update_savedata_file_wrapper_throttled()", "1"},
             // The demo world of the debug build: your name and status, as saveProfileChanges.
             {DEBUG + "AirDemoWorld.java",
              "private static void setSelf(@Nullable final Context app, final String name, final String status)", "1"},
@@ -128,7 +142,6 @@ public class ToxProfileSaveSitesTest
             final String body = method(main, callback);
             assertEquals(callback, 1, count(body, SOON));
             assertEquals(callback, 0, count(body, AT_ONCE));
-            assertFalse(callback, body.contains("update_savedata_file_wrapper_throttled"));
         }
     }
 
@@ -173,12 +186,15 @@ public class ToxProfileSaveSitesTest
     }
 
     @Test
-    public void a_stop_saves_at_once_and_a_start_saves_on_the_tox_thread_before_its_first_tox_iterate()
+    public void a_stop_asks_the_tox_thread_for_its_save_and_a_start_saves_on_it_before_its_first_tox_iterate()
     {
         final String service = read(JAVA + "TrifaToxService.java");
-        final String stop = method(service, "void stop_tox_fg(final boolean want_exit)");
-        assertTrue(stop.indexOf("HelperGeneric.update_savedata_file_wrapper(); // save on tox shutdown")
-                   < at(stop, "stop_me = true;", 0));
+        // Asked for before the loop is told to stop: the tox thread writes it at its next pass, at the latest at the
+        // end of its loop (above), and the stop's own thread writes nothing beside its tox_iterate.
+        final String stop = bare(method(service, "void stop_tox_fg(final boolean want_exit)"));
+        assertEquals(0, count(stop, AT_ONCE));
+        assertEquals(1, count(stop, "HelperGeneric.tox_save_window.now();"));
+        assertTrue(at(stop, "HelperGeneric.tox_save_window.now();", 0) < at(stop, "stop_me=true;", 0));
         // What waits while no tox thread runs is held by this save of the start: the queue of the tox thread is open,
         // and toxcore has not iterated yet.
         final String all = bare(service);
@@ -223,24 +239,45 @@ public class ToxProfileSaveSitesTest
     {
         // Its callers, on a screen or on another thread, are as they were.
         final String generic = flat(code(read(JAVA + "HelperGeneric.java")));
+        // On the tox thread itself it wakes nothing: a wakeup there interrupts that thread (ToxProfileSavesTest).
         assertEquals("staticvoidupdate_savedata_file_wrapper_async(){tox_save_window.now();"
-                     + "TrifaToxService.wakeup_tox_thread();}",
+                     + "if(!HelperGroup.on_tox_thread()){TrifaToxService.wakeup_tox_thread();}}",
                      block(generic, "static void update_savedata_file_wrapper_async()"));
+        assertEquals("staticbooleanon_tox_thread(){returnThread.currentThread()==TrifaToxService.ToxServiceThread;}",
+                     block(flat(code(read(JAVA + "HelperGroup.java"))), "static boolean on_tox_thread()"));
     }
 
     @Test
-    public void every_save_at_once_is_on_the_tox_thread_or_on_the_list_of_those_beside_it()
+    public void what_the_network_repeats_waits_the_window_and_our_own_action_asks_the_tox_thread()
+    {
+        assertEquals(7, asksOf(SOON_INSTEAD_OF_AT_ONCE, SOON));
+        assertEquals(26, asksOf(ASYNC_INSTEAD_OF_AT_ONCE, ASYNC));
+    }
+
+    /** Each method listed asks as many times as listed with ask, and saves nothing at once; how many asks in all. */
+    private static int asksOf(final String[][] list, final String ask)
+    {
+        int all = 0;
+        for (final String[] site : list)
+        {
+            final String body = block(flat(code(read(site[0]))), site[1]);
+            final int asks = Integer.parseInt(site[2]);
+            assertEquals(site[0] + ": " + site[1], asks, count(body, ask));
+            assertEquals(site[0] + ": " + site[1], 0, count(body, AT_ONCE));
+            all += asks;
+        }
+        return all;
+    }
+
+    @Test
+    public void every_save_at_once_is_on_the_tox_thread()
     {
         final Map<String, Integer> listed = new TreeMap<>();
-        for (final String[][] list : new String[][][]{AT_ONCE_ON_THE_TOX_THREAD, AT_ONCE_BESIDE_THE_TOX_THREAD})
+        for (final String[] site : AT_ONCE_ON_THE_TOX_THREAD)
         {
-            for (final String[] site : list)
-            {
-                final int saves = Integer.parseInt(site[2]);
-                assertEquals(site[0] + ": " + site[1], saves, count(block(flat(code(read(site[0]))), site[1]),
-                                                                    AT_ONCE));
-                listed.merge(site[0], saves, Integer::sum);
-            }
+            final int saves = Integer.parseInt(site[2]);
+            assertEquals(site[0] + ": " + site[1], saves, count(block(flat(code(read(site[0]))), site[1]), AT_ONCE));
+            listed.merge(site[0], saves, Integer::sum);
         }
         // And no other: in each file of the app, its saves at once are those listed.
         int all = 0;
@@ -250,7 +287,7 @@ public class ToxProfileSaveSitesTest
             assertEquals(file, (int) listed.getOrDefault(file, 0), saves);
             all += saves;
         }
-        assertEquals(46, all);
+        assertEquals(10, all);
         // The two of the start come after the queue of the tox thread opened, on its thread.
         final String service = flat(code(read(JAVA + "TrifaToxService.java")));
         final String start = block(service, "void tox_thread_start_fg()");

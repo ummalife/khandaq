@@ -603,10 +603,7 @@
     <string name="layout___group_id">Toparyň ID-si</string>
     <string name="qr_scan_hint">Kamerany QR koda gönükdiriň</string>
     <string name="qr_scan_close">Skaneri ýap</string>
-    <string name="add_self_contact_name">Saklanan habarlar</string>
     <string name="add_self_contact_suffix">siz</string>
-    <string name="add_self_success">Siz öz kontakt sanawyňyza goşuldyňyz</string>
-    <string name="add_self_already_in_contacts">Siz eýýäm öz kontakt sanawyňyzda</string>
     <string name="layout___name">At</string>
     <string name="layout___push_to_talk">Gürlemek üçin basyň</string>
     <string name="layout___nick">Lakam:</string>

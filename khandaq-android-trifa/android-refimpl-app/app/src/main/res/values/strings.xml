@@ -781,10 +781,7 @@
     <string name="layout___group_id">Group ID</string>
     <string name="qr_scan_hint">Point the camera at a QR code</string>
     <string name="qr_scan_close">Close scanner</string>
-    <string name="add_self_contact_name">Saved Messages</string>
     <string name="add_self_contact_suffix">you</string>
-    <string name="add_self_success">You were added to your contact list</string>
-    <string name="add_self_already_in_contacts">You are already in your contact list</string>
     <string name="layout___name">Name</string>
     <string name="layout___push_to_talk">Push to talk</string>
     <string name="layout___nick">Nick:</string>

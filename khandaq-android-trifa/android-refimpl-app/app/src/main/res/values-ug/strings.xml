@@ -603,10 +603,7 @@
     <string name="layout___group_id">گۇرۇپپا ID سى</string>
     <string name="qr_scan_hint">كامېرانى QR كودقا توغرىلاڭ</string>
     <string name="qr_scan_close">سكانېرنى تاقاش</string>
-    <string name="add_self_contact_name">ساقلانغان ئۇچۇرلار</string>
     <string name="add_self_contact_suffix">سىز</string>
-    <string name="add_self_success">سىز ئالاقىداشلار تىزىملىكىڭىزگە قوشۇلدىڭىز</string>
-    <string name="add_self_already_in_contacts">سىز ئاللىقاچان ئالاقىداشلار تىزىملىكىڭىزدە بار</string>
     <string name="layout___name">ئىسىم</string>
     <string name="layout___push_to_talk">سۆزلەش ئۈچۈن بېسىڭ</string>
     <string name="layout___nick">لەقەم:</string>

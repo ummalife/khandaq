@@ -603,10 +603,7 @@
     <string name="layout___group_id">Groeps-ID</string>
     <string name="qr_scan_hint">Richt de camera op een QR-code</string>
     <string name="qr_scan_close">Scanner sluiten</string>
-    <string name="add_self_contact_name">Bewaarde berichten</string>
     <string name="add_self_contact_suffix">jij</string>
-    <string name="add_self_success">Je bent aan je contactenlijst toegevoegd</string>
-    <string name="add_self_already_in_contacts">Je staat al in je contactenlijst</string>
     <string name="layout___name">Naam</string>
     <string name="layout___push_to_talk">Indrukken om te praten</string>
     <string name="layout___nick">Bijnaam:</string>

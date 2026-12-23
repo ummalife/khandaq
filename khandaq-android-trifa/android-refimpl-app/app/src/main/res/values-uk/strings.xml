@@ -615,10 +615,7 @@
     <string name="layout___group_id">ID групи</string>
     <string name="qr_scan_hint">Наведіть камеру на QR-код</string>
     <string name="qr_scan_close">Закрити сканер</string>
-    <string name="add_self_contact_name">Збережені повідомлення</string>
     <string name="add_self_contact_suffix">ви</string>
-    <string name="add_self_success">Вас додано до вашого списку контактів</string>
-    <string name="add_self_already_in_contacts">Ви вже є у своєму списку контактів</string>
     <string name="layout___name">Ім’я</string>
     <string name="layout___push_to_talk">Натисніть, щоб говорити</string>
     <string name="layout___nick">Псевдонім:</string>

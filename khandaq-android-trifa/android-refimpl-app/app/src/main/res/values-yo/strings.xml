@@ -597,10 +597,7 @@
     <string name="layout___group_id">ID ẹgbẹ́</string>
     <string name="qr_scan_hint">Ẹ dojú kámẹ́rà kọ kóòdù QR kan</string>
     <string name="qr_scan_close">Pa ẹ̀rọ kíka kóòdù dé</string>
-    <string name="add_self_contact_name">Ìfiránṣẹ́ tí a fipamọ́</string>
     <string name="add_self_contact_suffix">ẹ̀yin</string>
-    <string name="add_self_success">A ti fi yín kún àkójọ olùbásọ̀rọ̀ yín</string>
-    <string name="add_self_already_in_contacts">Ẹ ti wà nínú àkójọ olùbásọ̀rọ̀ yín tẹ́lẹ̀</string>
     <string name="layout___name">Orúkọ</string>
     <string name="layout___push_to_talk">Tẹ láti sọ̀rọ̀</string>
     <string name="layout___nick">Orúkọ ìnagijẹ:</string>

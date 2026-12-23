@@ -601,7 +601,7 @@ public class AirFragment extends Fragment
             && ProfileContentFragment.set_own_profile_name(requireContext(),
                                                            data.getStringExtra(ProfileFieldEditActivity.RESULT_VALUE)))
         {
-            HelperGeneric.update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_async();
             MainActivity.update_main_profile_bar();
         }
         checkOwnName();

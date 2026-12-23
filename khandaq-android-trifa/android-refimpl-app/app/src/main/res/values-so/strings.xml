@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID-ga kooxda</string>
     <string name="qr_scan_hint">Kamarada u jeedi koodh QR</string>
     <string name="qr_scan_close">Xir iskaanka</string>
-    <string name="add_self_contact_name">Fariimaha la keydiyay</string>
     <string name="add_self_contact_suffix">adiga</string>
-    <string name="add_self_success">Waxaa lagugu daray liiska xiriirradaada</string>
-    <string name="add_self_already_in_contacts">Horay ayaad ugu jirtay liiska xiriirradaada</string>
     <string name="layout___name">Magac</string>
     <string name="layout___push_to_talk">Taabo si aad u hadasho</string>
     <string name="layout___nick">Naanays:</string>

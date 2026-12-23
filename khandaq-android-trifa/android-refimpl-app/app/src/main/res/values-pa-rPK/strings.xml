@@ -603,10 +603,7 @@
     <string name="layout___group_id">گروپ ID</string>
     <string name="qr_scan_hint">کیمرہ QR کوڈ ول کرو</string>
     <string name="qr_scan_close">سکینر بند کرو</string>
-    <string name="add_self_contact_name">سانبھے سنیہے</string>
     <string name="add_self_contact_suffix">تسیں</string>
-    <string name="add_self_success">تسیں اپݨی رابطیاں دی لسٹ وچ جوڑ دتے گئے</string>
-    <string name="add_self_already_in_contacts">تسیں پہلاں ای اپݨی رابطیاں دی لسٹ وچ او</string>
     <string name="layout___name">ناں</string>
     <string name="layout___push_to_talk">بولݨ لئی دباؤ</string>
     <string name="layout___nick">عرف:</string>

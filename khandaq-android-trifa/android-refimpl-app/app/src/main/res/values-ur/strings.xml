@@ -603,10 +603,7 @@
     <string name="layout___group_id">گروپ ID</string>
     <string name="qr_scan_hint">کیمرے کو QR کوڈ کی طرف کریں</string>
     <string name="qr_scan_close">اسکینر بند کریں</string>
-    <string name="add_self_contact_name">محفوظ پیغامات</string>
     <string name="add_self_contact_suffix">آپ</string>
-    <string name="add_self_success">آپ کو آپ کی رابطہ فہرست میں شامل کر دیا گیا</string>
-    <string name="add_self_already_in_contacts">آپ پہلے سے اپنی رابطہ فہرست میں ہیں</string>
     <string name="layout___name">نام</string>
     <string name="layout___push_to_talk">بولنے کے لیے دبائیں</string>
     <string name="layout___nick">عرفی نام:</string>

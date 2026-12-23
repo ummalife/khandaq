@@ -421,10 +421,7 @@
     <string name="attach_no_camera">Камера недоступна</string>
     <string name="group_private_msg_hint">Написать личное сообщение</string>
     <string name="friend_display_name_fallback">Контакт</string>
-    <string name="add_self_contact_name">Избранное</string>
     <string name="add_self_contact_suffix">вы</string>
-    <string name="add_self_success">Вы добавлены в список контактов</string>
-    <string name="add_self_already_in_contacts">Вы уже есть в списке контактов</string>
     <string name="qr_scan_hint">Наведите камеру на QR-код</string>
     <string name="qr_scan_close">Закрыть сканер</string>
     <string name="layout___name">Имя</string>

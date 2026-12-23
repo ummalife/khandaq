@@ -12,10 +12,14 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowActivity;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
@@ -258,6 +262,82 @@ public class ToxProfileSavesTest
     }
 
     @Test
+    public void our_own_action_on_the_tox_thread_is_written_at_its_pass_and_interrupts_nothing() throws Exception
+    {
+        // A join or an invitation in a callback of toxcore, on the tox thread itself, which slept once to save the
+        // battery: a wakeup would interrupt it, and a save at once later in its pass would give up at the semaphore.
+        final Thread toxBefore = TrifaToxService.ToxServiceThread;
+        final Thread sleeperBefore = TrifaToxService.trifa_service_thread;
+        final boolean wakeupBefore = TrifaToxService.need_wakeup_now;
+        final long activityBefore = TRIFAGlobals.global_last_activity_for_battery_savings_ts;
+        TrifaToxService.ToxServiceThread = toxThread;
+        TrifaToxService.trifa_service_thread = toxThread;
+        try
+        {
+            lastWakeup(0L);
+            HelperGeneric.update_savedata_file_wrapper_async();
+            assertFalse("the tox thread does not interrupt itself", Thread.interrupted());
+            assertEquals(0, Core.saves.size());
+            pass();
+            assertEquals("written at its pass", 1, Core.saves.size());
+            assertSame(toxThread, Core.saves.get(0));
+        }
+        finally
+        {
+            Thread.interrupted();
+            TrifaToxService.ToxServiceThread = toxBefore;
+            TrifaToxService.trifa_service_thread = sleeperBefore;
+            TrifaToxService.need_wakeup_now = wakeupBefore;
+            TRIFAGlobals.global_last_activity_for_battery_savings_ts = activityBefore;
+        }
+    }
+
+    @Test
+    public void our_own_action_off_the_tox_thread_cuts_the_sleep_of_the_tox_thread_short() throws Exception
+    {
+        final CountDownLatch asleep = new CountDownLatch(1);
+        final CountDownLatch woken = new CountDownLatch(1);
+        final Thread tox = new Thread(() -> {
+            asleep.countDown();
+            try
+            {
+                Thread.sleep(60_000L);
+            }
+            catch (InterruptedException e)
+            {
+                woken.countDown();
+            }
+        }, "the tox thread, asleep");
+        final Thread toxBefore = TrifaToxService.ToxServiceThread;
+        final Thread sleeperBefore = TrifaToxService.trifa_service_thread;
+        final boolean wakeupBefore = TrifaToxService.need_wakeup_now;
+        final long activityBefore = TRIFAGlobals.global_last_activity_for_battery_savings_ts;
+        TrifaToxService.ToxServiceThread = tox;
+        TrifaToxService.trifa_service_thread = tox;
+        try
+        {
+            tox.start();
+            assertTrue(asleep.await(10L, TimeUnit.SECONDS));
+            lastWakeup(0L);
+            // On a screen: this test's thread is not the tox thread here.
+            HelperGeneric.update_savedata_file_wrapper_async();
+            assertTrue("its sleep cut short", woken.await(10L, TimeUnit.SECONDS));
+            assertEquals("nothing written beside it", 0, Core.saves.size());
+            pass();
+            assertEquals("written at its pass", 1, Core.saves.size());
+        }
+        finally
+        {
+            tox.interrupt();
+            tox.join(10_000L);
+            TrifaToxService.ToxServiceThread = toxBefore;
+            TrifaToxService.trifa_service_thread = sleeperBefore;
+            TrifaToxService.need_wakeup_now = wakeupBefore;
+            TRIFAGlobals.global_last_activity_for_battery_savings_ts = activityBefore;
+        }
+    }
+
+    @Test
     public void a_save_the_tox_thread_takes_with_an_interrupt_pending_is_written_and_the_interrupt_stays()
     {
         // stop_tox_fg and wakeup_tox_thread interrupt the tox thread to cut its sleep short; a pending interrupt makes
@@ -309,6 +389,14 @@ public class ToxProfileSavesTest
     private static void pass()
     {
         HelperGeneric.update_savedata_file_wrapper_if_due();
+    }
+
+    /** When the tox thread was last woken: wakeup_tox_thread lets one wakeup through in 150 ms. */
+    private static void lastWakeup(final long ms) throws ReflectiveOperationException
+    {
+        final Field field = TrifaToxService.class.getDeclaredField("last_wakeup_ms");
+        field.setAccessible(true);
+        field.setLong(null, ms);
     }
 
     /** Runs work on a thread of its own and waits for it; returns that thread. */

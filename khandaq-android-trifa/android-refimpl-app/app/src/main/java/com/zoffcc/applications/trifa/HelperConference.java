@@ -278,7 +278,7 @@ public class HelperConference
         }
 
         // save tox savedate file
-        HelperGeneric.update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_async();
     }
 
     static boolean is_conference_active(String conference_identifier)

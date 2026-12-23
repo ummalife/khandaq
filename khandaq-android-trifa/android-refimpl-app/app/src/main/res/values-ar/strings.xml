@@ -682,10 +682,7 @@
     <string name="friend_display_name_fallback">جهة اتصال</string>
     <string name="qr_scan_hint">وجه الكاميرا نحو رمز QR</string>
     <string name="qr_scan_close">إغلاق الماسح</string>
-    <string name="add_self_contact_name">الرسائل المحفوظة</string>
     <string name="add_self_contact_suffix">أنت</string>
-    <string name="add_self_success">تمت إضافتك إلى قائمة جهات الاتصال</string>
-    <string name="add_self_already_in_contacts">أنت موجود بالفعل في قائمة جهات الاتصال</string>
     <string name="layout___friend_message_stats">الرسائل:</string>
     <string name="layout___conf_message_stats">الرسائل في المؤتمر:</string>
     <string name="layout___ipaddress">IP:</string>

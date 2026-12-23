@@ -603,10 +603,7 @@
     <string name="layout___group_id">ID گروه</string>
     <string name="qr_scan_hint">دوربین را به سمت یک کد QR بگیرید</string>
     <string name="qr_scan_close">بستن اسکنر</string>
-    <string name="add_self_contact_name">پیام‌های ذخیره‌شده</string>
     <string name="add_self_contact_suffix">شما</string>
-    <string name="add_self_success">شما به فهرست مخاطبانتان اضافه شدید</string>
-    <string name="add_self_already_in_contacts">شما از قبل در فهرست مخاطبانتان هستید</string>
     <string name="layout___name">نام</string>
     <string name="layout___push_to_talk">برای صحبت فشار دهید</string>
     <string name="layout___nick">نام مستعار:</string>

@@ -603,10 +603,7 @@
     <string name="layout___group_id">የቡድን ID</string>
     <string name="qr_scan_hint">ካሜራውን ወደ QR ኮድ ያቅኑ</string>
     <string name="qr_scan_close">መቃኛውን ዝጋ</string>
-    <string name="add_self_contact_name">የተቀመጡ መልእክቶች</string>
     <string name="add_self_contact_suffix">እርስዎ</string>
-    <string name="add_self_success">ራስዎ ወደ እውቂያ ዝርዝርዎ ታክለዋል</string>
-    <string name="add_self_already_in_contacts">ራስዎ አስቀድመው በእውቂያ ዝርዝርዎ ውስጥ ነዎት</string>
     <string name="layout___name">ስም</string>
     <string name="layout___push_to_talk">ለመናገር ይጫኑ</string>
     <string name="layout___nick">ቅጽል ስም፦</string>

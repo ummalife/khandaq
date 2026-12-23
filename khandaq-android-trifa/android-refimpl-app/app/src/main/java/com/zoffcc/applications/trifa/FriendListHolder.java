@@ -60,7 +60,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.display_toast;
 import static com.zoffcc.applications.trifa.HelperGeneric.dp2px;
 import static com.zoffcc.applications.trifa.HelperGeneric.is_nightmode_active;
 import static com.zoffcc.applications.trifa.HelperGeneric.long_date_time_format;
-import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
 import static com.zoffcc.applications.trifa.HelperRelay.get_pushurl_for_friend;
 import static com.zoffcc.applications.trifa.HelperRelay.get_relay_for_friend;
 import static com.zoffcc.applications.trifa.HelperRelay.have_own_relay;
@@ -566,7 +565,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                 int res = tox_friend_delete(friend_num_temp);
                 cache_pubkey_fnum.clear();
                 cache_fnum_pubkey.clear();
-                update_savedata_file_wrapper(); // save toxcore datafile (friend removed)
+                HelperGeneric.update_savedata_file_wrapper_async(); // save toxcore datafile (friend removed)
                 Log.i(TAG, "onMenuItemClick:5:res=" + res);
             }
             // delete friend - tox ----
@@ -797,7 +796,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                                     // invite also my ToxProxy -------------
                                     add_conference_wrapper(friend_num_temp_safety2, res_conf_new, "",
                                                            TOX_CONFERENCE_TYPE_TEXT.value, false);
-                                    HelperGeneric.update_savedata_file_wrapper();
+                                    HelperGeneric.update_savedata_file_wrapper_async();
                                 }
                             }
                         }
@@ -806,7 +805,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                         long res_conf_av_new = toxav_add_av_groupchat();
                         if (res_conf_av_new >= 0)
                         {
-                            update_savedata_file_wrapper();
+                            HelperGeneric.update_savedata_file_wrapper_async();
                             // conference was created, now invite the selected friend
                             long friend_num_temp_safety2 = tox_friend_by_public_key__wrapper(f2.tox_public_key_string);
                             if (friend_num_temp_safety2 >= 0)
@@ -820,7 +819,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                                 {
                                     add_conference_wrapper(friend_num_temp_safety2, res_conf_av_new, "",
                                                            TOX_CONFERENCE_TYPE_AV.value, false);
-                                    HelperGeneric.update_savedata_file_wrapper();
+                                    HelperGeneric.update_savedata_file_wrapper_async();
                                 }
                             }
                         }
@@ -898,7 +897,7 @@ public class FriendListHolder extends RecyclerView.ViewHolder implements View.On
                                         int res = tox_friend_delete(friend_num_temp);
                                         cache_pubkey_fnum.clear();
                                         cache_fnum_pubkey.clear();
-                                        update_savedata_file_wrapper(); // save toxcore datafile (friend removed)
+                                        HelperGeneric.update_savedata_file_wrapper_async(); // save toxcore datafile (friend removed)
                                         Log.i(TAG, "onMenuItemClick:5:res=" + res);
                                     }
                                     // delete friend - tox ----

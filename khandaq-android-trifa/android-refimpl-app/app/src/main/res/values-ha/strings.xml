@@ -669,7 +669,6 @@
     <string name="settings_language">Harshe</string>
     <string name="settings_language_title">Harshen manhaja</string>
     <string name="group_msg_sender_unverified">Membobi sun miƙo daga tarihi, ba a tantance mai aikawa ba</string>
-    <string name="group_msg_relayed_unattributed">Tarihin da membobi suka miƙo, ba a tantance marubuci ba</string>
     <string name="share_saving_to_favorites">Ana ajiyewa a “Saƙonnin da aka adana”</string>
     <string name="share_open_app_first">Khandaq yana farawa. Ku sake rabawa da zarar ya buɗe</string>
     <string name="share_favorites_failed">Ba a iya ajiye fayiloli %1$d cikin %2$d a “Saƙonnin da aka adana” ba</string>

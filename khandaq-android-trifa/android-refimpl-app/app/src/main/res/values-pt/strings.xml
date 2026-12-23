@@ -675,7 +675,6 @@
     <string name="settings_language">Idioma</string>
     <string name="settings_language_title">Idioma do app</string>
     <string name="group_msg_sender_unverified">Repassada do histórico, remetente não verificado</string>
-    <string name="group_msg_relayed_unattributed">Histórico repassado, autor não verificado</string>
     <string name="share_saving_to_favorites">Salvando em “Mensagens salvas”</string>
     <string name="share_open_app_first">O Khandaq está iniciando. Compartilhe de novo quando ele abrir</string>
     <string name="share_favorites_failed">Não foi possível salvar %1$d de %2$d arquivos em “Mensagens salvas”</string>

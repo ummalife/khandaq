@@ -675,7 +675,6 @@
     <string name="settings_language">Lingua</string>
     <string name="settings_language_title">Lingua dell’app</string>
     <string name="group_msg_sender_unverified">Ricevuto dalla cronologia, mittente non verificato</string>
-    <string name="group_msg_relayed_unattributed">Cronologia trasmessa, autore non verificato</string>
     <string name="share_saving_to_favorites">Salvataggio in Messaggi salvati</string>
     <string name="share_open_app_first">Khandaq si sta avviando. Condividi di nuovo quando è aperto</string>
     <string name="share_favorites_failed">Impossibile salvare %1$d file su %2$d in Messaggi salvati</string>

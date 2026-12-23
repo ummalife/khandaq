@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">این پیام قالبی دارد که این برنامه هنوز نمی‌تواند نشان دهد</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">نویسنده تأیید نشده است</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (از طریق %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">نویسنده تأیید نشده است (از طریق %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، نویسنده تأیید نشده است، از طریق %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">نویسنده تأیید نشده است، از طریق %1$s</string>
     <string name="air_group_author_unknown">یک عضو</string>
     <string name="air_group_mentions_you">به شما اشاره می‌کند</string>
     <string name="air_group_private_to_format">پیام خصوصی به %1$s</string>

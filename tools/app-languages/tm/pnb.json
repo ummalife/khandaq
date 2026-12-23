@@ -257,6 +257,8 @@
   "Audio recording frame size": "آڈیو ریکارڈنگ فریم سائز",
   "Aurora": "لشکارا",
   "Author not confirmed": "لکھݨ والے دی تصدیق نہیں",
+  "Author not confirmed (via {1})": "لکھݨ والے دی تصدیق نہیں ({1} راہیں)",
+  "Author not confirmed, via {1}": "لکھݨ والے دی تصدیق نہیں، {1} راہیں",
   "Auto": "آٹو",
   "Auto accept files from this friend": "ایس رابطے دیاں فائلاں آپے قبول کرو",
   "Auto-delete messages": "سنیہے آپوں آپ مٹاؤ",
@@ -1686,7 +1688,6 @@
   "Relaxed": "کھلا",
   "Relay Pubkey:": "ریلے دی پبلک کنجی:",
   "Relayed from history, sender not verified": "ہسٹری وچوں دوجے ممبراں راہیں آیا، گھلݨ والے دی تصدیق نہیں ہوئی",
-  "Relayed history, author not verified": "ممبراں راہیں آئی ہسٹری، لکھݨ والے دی تصدیق نہیں",
   "Relays this computer is connected to and contacts it reaches directly.": "اوہ ریلے جنہاں نال ایہہ کمپیوٹر جڑیا اے، تے اوہ رابطے جنہاں تک ایہہ سدھا اپڑدا اے۔",
   "Release to cancel": "رد کرن لئی چھڈ دیو",
   "Remote paused": "دوجے پاسے توں روکیا گیا",
@@ -2968,6 +2969,7 @@
   },
   "{1} wrote to you privately": "{1} نے تہانوں نجی لکھیا",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} دی ایپ آپوں آپ مٹاؤݨ نوں سپورٹ نہیں کردی: سنیہے اوہناں دے ڈیوائس اُتے رہݨ گے۔",
+  "{1}, author not confirmed, via {2}": "{1}، لکھݨ والے دی تصدیق نہیں، {2} راہیں",
   "{1}, from a group you are both in": "{1}، اوس گروپ وچوں جیہدے وچ تسیں دوویں او",
   "{1}, from the group {2}": "{1}، گروپ {2} وچوں",
   "{1}, from the group «{2}»": "{1}، گروپ “{2}” وچوں",
@@ -2986,6 +2988,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: پروفائل، ایہدے رابطے تے ہسٹری ایس ڈیوائس توں مٹ جاݨ گے۔ ایکسپورٹ کیتی کاپی بغیر ایہہ واپس نہیں آ سکدے۔",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: پروفائل، ایہدے رابطے تے ہسٹری ایس فون توں مٹ جاݨ گے۔ ایکسپورٹ کیتی کاپی بغیر ایہہ واپس نہیں آ سکدے۔",
   "{1}: {2} of {3}": "{1}: {3} وچوں {2}",
+  "{1}? (via {2})": "{1}؟ ({2} راہیں)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID چھڈ دتی گئی: پہلاں ای تہاڈے رابطیاں وچ۔",
    "other": "{n} ID چھڈ دتیاں گئیاں: پہلاں ای تہاڈے رابطیاں وچ۔"

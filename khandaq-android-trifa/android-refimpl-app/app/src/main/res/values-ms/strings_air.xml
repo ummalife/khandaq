@@ -528,6 +528,10 @@
     <string name="air_message_unknown_format">Mesej ini dalam bentuk yang belum dapat dipaparkan oleh aplikasi ini</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Penulis tidak disahkan</string>
+    <string name="air_group_author_claimed_via">%1$s? (melalui %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Penulis tidak disahkan (melalui %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, penulis tidak disahkan, melalui %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Penulis tidak disahkan, melalui %1$s</string>
     <string name="air_group_author_unknown">Seorang ahli</string>
     <string name="air_group_mentions_you">Menyebut anda</string>
     <string name="air_group_private_to_format">Mesej peribadi kepada %1$s</string>

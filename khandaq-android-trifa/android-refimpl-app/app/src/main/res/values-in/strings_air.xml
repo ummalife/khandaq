@@ -528,6 +528,10 @@
     <string name="air_message_unknown_format">Pesan ini dalam format yang belum bisa ditampilkan aplikasi ini</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Penulis belum terkonfirmasi</string>
+    <string name="air_group_author_claimed_via">%1$s? (lewat %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Penulis belum terkonfirmasi (lewat %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, penulis belum terkonfirmasi, lewat %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Penulis belum terkonfirmasi, lewat %1$s</string>
     <string name="air_group_author_unknown">Seorang anggota</string>
     <string name="air_group_mentions_you">Menyebut Anda</string>
     <string name="air_group_private_to_format">Pesan pribadi untuk %1$s</string>

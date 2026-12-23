@@ -272,6 +272,8 @@
   "Audio recording frame size": "Дыбыс жазу кадрының өлшемі",
   "Aurora": "Шұғыла",
   "Author not confirmed": "Авторы расталмаған",
+  "Author not confirmed (via {1})": "Авторы расталмаған ({1} арқылы)",
+  "Author not confirmed, via {1}": "Авторы расталмаған, {1} арқылы",
   "Auto": "Авто",
   "Auto accept files from this friend": "Осы контактіден файлдарды автоматты қабылдау",
   "Auto-delete messages": "Хабарларды автоматты жою",
@@ -1703,7 +1705,6 @@
   "Relaxed": "Кең",
   "Relay Pubkey:": "Ретранслятордың ашық кілті:",
   "Relayed from history, sender not verified": "Тарихтан басқалар арқылы алынды, жіберуші расталмаған",
-  "Relayed history, author not verified": "Басқалар жеткізген тарих, авторы расталмаған",
   "Relays this computer is connected to and contacts it reaches directly.": "Бұл компьютер қосылған ретрансляторлар және ол тікелей байланысатын контактілер.",
   "Release to cancel": "Бас тарту үшін саусақты босатыңыз",
   "Remote paused": "Екінші жақ кідіртті",
@@ -2986,6 +2987,7 @@
   },
   "{1} wrote to you privately": "{1} сізге жеке жазды",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} қолданбасы автоматты жоюды қолдамайды: хабарлар оның құрылғысында қалады.",
+  "{1}, author not confirmed, via {2}": "{1}, авторы расталмаған, {2} арқылы",
   "{1}, from a group you are both in": "{1}, екеуіңіз де бар топтан",
   "{1}, from the group {2}": "{1}, «{2}» тобынан",
   "{1}, from the group «{2}»": "{1}, «{2}» тобынан",
@@ -3001,6 +3003,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: профиль, оның контактілері мен тарихы осы құрылғыдан жойылады. Экспортталған көшірмесіз оларды қайтару мүмкін емес.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: профиль, оның контактілері мен тарихы осы телефоннан жойылады. Экспортталған көшірмесіз оларды қайтару мүмкін емес.",
   "{1}: {2} of {3}": "{1}: {2} / {3}",
+  "{1}? (via {2})": "{1}? ({2} арқылы)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID өткізіп жіберілді: контактілеріңізде бар.",
    "other": "{n} ID өткізіп жіберілді: контактілеріңізде бар."

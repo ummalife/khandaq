@@ -669,7 +669,6 @@
     <string name="settings_language">ٻولي</string>
     <string name="settings_language_title">ايپ جي ٻولي</string>
     <string name="group_msg_sender_unverified">پراڻي رڪارڊ مان ٻين ميمبرن ذريعي مليو، موڪليندڙ جي تصديق ناهي</string>
-    <string name="group_msg_relayed_unattributed">ٻين ميمبرن ذريعي مليل رڪارڊ، ليکڪ جي تصديق ناهي</string>
     <string name="share_saving_to_favorites">“محفوظ ڪيل پيغام” ۾ محفوظ ٿي رهيو آهي</string>
     <string name="share_open_app_first">Khandaq شروع ٿي رهيو آهي. کلڻ کان پوءِ ٻيهر ونڊيو</string>
     <string name="share_favorites_failed">%2$d مان %1$d فائلون “محفوظ ڪيل پيغام” ۾ محفوظ نه ٿي سگھيون</string>

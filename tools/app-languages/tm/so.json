@@ -275,6 +275,8 @@
   "Audio recording frame size": "Cabbirka qaybta duubista codka",
   "Aurora": "Shafaq",
   "Author not confirmed": "Qoraaga lama xaqiijin",
+  "Author not confirmed (via {1})": "Qoraaga lama xaqiijin (iyadoo {1} la marayo)",
+  "Author not confirmed, via {1}": "Qoraaga lama xaqiijin, iyadoo {1} la marayo",
   "Auto": "Otomaatig",
   "Auto accept files from this friend": "Si otomaatig ah u aqbal faylasha xiriirkan",
   "Auto-delete messages": "Si toos ah u tirtir fariimaha",
@@ -1704,7 +1706,6 @@
   "Relaxed": "Ballaaran",
   "Relay Pubkey:": "Furaha guud ee gudbiyaha:",
   "Relayed from history, sender not verified": "Xubnaha kale ayaa ka keenay taariikhda, soo diraha lama xaqiijin",
-  "Relayed history, author not verified": "Taariikh ay xubnaha kale keeneen, qoraaga lama xaqiijin",
   "Relays this computer is connected to and contacts it reaches directly.": "Gudbiyeyaasha kombiyuutarkani ku xiran yahay iyo xiriirrada uu si toos ah u gaaro.",
   "Release to cancel": "Sii daa si aad u joojiso",
   "Remote paused": "Dhinaca kale ayaa hakiyay",
@@ -2980,6 +2981,7 @@
   },
   "{1} wrote to you privately": "{1} ayaa si gaar ah kuugu qoray",
   "{1}'s app does not support auto-delete: messages stay on their device.": "App-ka {1} ma taageero tirtirka tooska ah: fariimuhu waxay ku hadhayaan qalabkiisa.",
+  "{1}, author not confirmed, via {2}": "{1}, qoraaga lama xaqiijin, iyadoo {2} la marayo",
   "{1}, from a group you are both in": "{1}, ka yimid koox aad labadiinuba ku jirtaan",
   "{1}, from the group {2}": "{1}, ka yimid kooxda {2}",
   "{1}, from the group «{2}»": "{1}, ka yimid kooxda “{2}”",
@@ -2994,6 +2996,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: profile-ka, xiriirradiisa iyo taariikhdiisa waa laga tirtirayaa qalabkan. Nuqul la dhoofiyay la'aantii dib looma soo celin karo.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profile-ka, xiriirradiisa iyo taariikhdiisa waa laga tirtirayaa taleefankan. Nuqul la dhoofiyay la'aantii dib looma soo celin karo.",
   "{1}: {2} of {3}": "{1}: {2} ka mid ah {3}",
+  "{1}? (via {2})": "{1}? (iyadoo {2} la marayo)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID ayaa laga booday: horay ayuu ugu jiray xiriirradaada.",
    "other": "{n} ID ayaa laga booday: horay ayay ugu jireen xiriirradaada."

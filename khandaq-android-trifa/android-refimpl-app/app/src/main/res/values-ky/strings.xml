@@ -669,7 +669,6 @@
     <string name="settings_language">Тил</string>
     <string name="settings_language_title">Колдонмонун тили</string>
     <string name="group_msg_sender_unverified">Тарыхтан башка мүчөлөр аркылуу келди, жөнөтүүчү текшерилген эмес</string>
-    <string name="group_msg_relayed_unattributed">Башка мүчөлөр аркылуу келген тарых, автору текшерилген эмес</string>
     <string name="share_saving_to_favorites">«Сакталган билдирүүлөргө» сакталууда</string>
     <string name="share_open_app_first">Khandaq ачылып жатат. Ал ачылгандан кийин кайра бөлүшүңүз</string>
     <string name="share_favorites_failed">«Сакталган билдирүүлөргө» сакталбаган файлдар: %2$d ичинен %1$d</string>

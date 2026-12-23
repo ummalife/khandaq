@@ -281,6 +281,8 @@
   "Audio recording frame size": "Səs yazısının kadr ölçüsü",
   "Aurora": "Qütb parıltısı",
   "Author not confirmed": "Müəllif təsdiqlənməyib",
+  "Author not confirmed (via {1})": "Müəllif təsdiqlənməyib ({1} vasitəsilə)",
+  "Author not confirmed, via {1}": "Müəllif təsdiqlənməyib, {1} vasitəsilə",
   "Auto": "Avtomatik",
   "Auto accept files from this friend": "Bu kontaktdan gələn faylları avtomatik qəbul et",
   "Auto-delete messages": "Mesajların avtomatik silinməsi",
@@ -1705,7 +1707,6 @@
   "Relaxed": "Geniş",
   "Relay Pubkey:": "Retranslyatorun açıq açarı:",
   "Relayed from history, sender not verified": "Tarixçədən digər üzvlər ötürüb, göndərən təsdiqlənməyib",
-  "Relayed history, author not verified": "Digər üzvlərin ötürdüyü tarixçə, müəllif təsdiqlənməyib",
   "Relays this computer is connected to and contacts it reaches directly.": "Bu kompüterin qoşulduğu retranslyatorlar və birbaşa çatdığı kontaktlar.",
   "Release to cancel": "Ləğv etmək üçün buraxın",
   "Remote paused": "Qarşı tərəf fasilə verdi",
@@ -2978,6 +2979,7 @@
   },
   "{1} wrote to you privately": "{1} sizə şəxsi yazdı",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1} adlı şəxsin tətbiqi avtomatik silməni dəstəkləmir: mesajlar onun cihazında qalır.",
+  "{1}, author not confirmed, via {2}": "{1}, müəllif təsdiqlənməyib, {2} vasitəsilə",
   "{1}, from a group you are both in": "{1}, ikinizin də olduğu qrupdan",
   "{1}, from the group {2}": "{1}, «{2}» qrupundan",
   "{1}, from the group «{2}»": "{1}, «{2}» qrupundan",
@@ -2993,6 +2995,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: profil, onun kontaktları və tarixçəsi bu cihazdan silinir. İxrac edilmiş surət olmadan onları bərpa etmək mümkün deyil.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profil, onun kontaktları və tarixçəsi bu telefondan silinir. İxrac edilmiş surət olmadan onları bərpa etmək mümkün deyil.",
   "{1}: {2} of {3}": "{1}: {2} / {3}",
+  "{1}? (via {2})": "{1}? ({2} vasitəsilə)",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID buraxıldı: artıq kontaktlarınızdadır.",
    "other": "{n} ID buraxıldı: artıq kontaktlarınızdadır."

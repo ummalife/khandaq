@@ -669,7 +669,6 @@
     <string name="settings_language">Тіл</string>
     <string name="settings_language_title">Қолданба тілі</string>
     <string name="group_msg_sender_unverified">Тарихтан басқалар арқылы алынды, жіберуші расталмаған</string>
-    <string name="group_msg_relayed_unattributed">Басқалар жеткізген тарих, авторы расталмаған</string>
     <string name="share_saving_to_favorites">«Сақталған хабарлар» бөліміне сақталуда</string>
     <string name="share_open_app_first">Khandaq іске қосылып жатыр. Ол ашылғанда қайта бөлісіңіз</string>
     <string name="share_favorites_failed">«Сақталған хабарлар» бөліміне сақталмаған файлдар: %1$d / %2$d</string>

@@ -675,7 +675,6 @@
     <string name="settings_language">Jezik</string>
     <string name="settings_language_title">Jezik aplikacije</string>
     <string name="group_msg_sender_unverified">Preneseno iz historije, pošiljalac nije provjeren</string>
-    <string name="group_msg_relayed_unattributed">Prenesena historija, autor nije provjeren</string>
     <string name="share_saving_to_favorites">Čuvanje u „Sačuvane poruke“</string>
     <string name="share_open_app_first">Khandaq se pokreće. Podijelite ponovo kad se otvori</string>
     <string name="share_favorites_failed">U „Sačuvane poruke“ nije bilo moguće sačuvati %1$d od %2$d datoteka</string>

@@ -1868,7 +1868,6 @@
   "Relaxed": "واسع",
   "Relay Pubkey:": "تتابع Pubkey:",
   "Relayed from history, sender not verified": "مُعاد من السجل، لم يتم التحقق من المرسل",
-  "Relayed history, author not verified": "سجل مُعاد إرساله، لم يتم التحقق من الكاتب",
   "Relays this computer is connected to and contacts it reaches directly.": "الخوادم الوسيطة المتصل بها هذا الحاسوب وجهات الاتصال التي يصل إليها مباشرةً.",
   "Release to cancel": "ارفع إصبعك للإلغاء",
   "Remote paused": "أوقفه الطرف الآخر مؤقتًا",

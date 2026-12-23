@@ -247,6 +247,8 @@
   "Audio recording frame size": "Андозаи кадри сабти садо",
   "Aurora": "Шафақ",
   "Author not confirmed": "Муаллиф тасдиқ нашудааст",
+  "Author not confirmed (via {1})": "Муаллиф тасдиқ нашудааст (тавассути {1})",
+  "Author not confirmed, via {1}": "Муаллиф тасдиқ нашудааст, тавассути {1}",
   "Auto": "Худкор",
   "Auto accept files from this friend": "Қабули худкори файлҳо аз ин мухотаб",
   "Auto-delete messages": "Нест кардани худкори паёмҳо",
@@ -1675,7 +1677,6 @@
   "Relaxed": "Васеъ",
   "Relay Pubkey:": "Калиди ошкорои миёнарав:",
   "Relayed from history, sender not verified": "Аз таърих тавассути аъзои дигар расид, фиристанда тасдиқ нашудааст",
-  "Relayed history, author not verified": "Таърих тавассути аъзои дигар расид, муаллиф тасдиқ нашудааст",
   "Relays this computer is connected to and contacts it reaches directly.": "Миёнаравҳое, ки ин компютер ба онҳо пайваст аст, ва мухотабоне, ки бевосита ба онҳо мерасад.",
   "Release to cancel": "Барои бекор кардан раҳо кунед",
   "Remote paused": "Аз тарафи дигар таваққуф шуд",
@@ -2919,6 +2920,7 @@
   "{1} wrote to you privately": "{1} ба шумо ба таври шахсӣ навишт",
   "{1} {2}": "{1} {2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "Барномаи {1} нест кардани худкорро дастгирӣ намекунад: паёмҳо дар дастгоҳи ӯ мемонанд.",
+  "{1}, author not confirmed, via {2}": "{1}, муаллиф тасдиқ нашудааст, тавассути {2}",
   "{1}, from a group you are both in": "{1}, аз гурӯҳе, ки ҳардуи шумо дар он ҳастед",
   "{1}, from the group {2}": "{1}, аз гурӯҳи {2}",
   "{1}, from the group «{2}»": "{1}, аз гурӯҳи «{2}»",
@@ -2938,6 +2940,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: профил, мухотабон ва таърихи он аз ин телефон пок карда мешаванд. Бе нусхаи содиршуда онҳоро барқарор кардан ғайриимкон аст.",
   "{1}: {2}": "{1}: {2}",
   "{1}: {2} of {3}": "{1}: {2} аз {3}",
+  "{1}? (via {2})": "{1}? (тавассути {2})",
   "{1}x": "{1}x",
   "{n} ID(s) skipped: already in your contacts.": {
    "other": "{n} ID гузаронида шуд: аллакай дар мухотабони шумост."

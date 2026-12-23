@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Бұл хабар қолданба әзірге көрсете алмайтын пішімде</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Авторы расталмаған</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s арқылы)</string>
+    <string name="air_group_author_unconfirmed_via">Авторы расталмаған (%1$s арқылы)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, авторы расталмаған, %2$s арқылы</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Авторы расталмаған, %1$s арқылы</string>
     <string name="air_group_author_unknown">Бір қатысушы</string>
     <string name="air_group_mentions_you">Сізді белгілейді</string>
     <string name="air_group_private_to_format">%1$s үшін жеке хабар</string>

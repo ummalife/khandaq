@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Бул билдирүү колдонмо азырынча көрсөтө албаган форматта</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Автору ырасталган эмес</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s аркылуу)</string>
+    <string name="air_group_author_unconfirmed_via">Автору ырасталган эмес (%1$s аркылуу)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, автору ырасталган эмес, %2$s аркылуу</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Автору ырасталган эмес, %1$s аркылуу</string>
     <string name="air_group_author_unknown">Топтун мүчөсү</string>
     <string name="air_group_mentions_you">Сизди эскерет</string>
     <string name="air_group_private_to_format">%1$s үчүн жеке билдирүү</string>

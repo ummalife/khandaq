@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">ይህ መልእክት መተግበሪያው ገና ሊያሳየው በማይችለው ቅርጸት ነው</string>
     <string name="air_group_author_role_format">%1$s፣ %2$s</string>
     <string name="air_group_author_unconfirmed">ጸሐፊው አልተረጋገጠም</string>
+    <string name="air_group_author_claimed_via">%1$s? (በ%2$s በኩል)</string>
+    <string name="air_group_author_unconfirmed_via">ጸሐፊው አልተረጋገጠም (በ%1$s በኩል)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s፣ ጸሐፊው አልተረጋገጠም፣ በ%2$s በኩል</string>
+    <string name="air_group_author_unconfirmed_via_spoken">ጸሐፊው አልተረጋገጠም፣ በ%1$s በኩል</string>
     <string name="air_group_author_unknown">አንድ አባል</string>
     <string name="air_group_mentions_you">እርስዎን ይጠቅሳል</string>
     <string name="air_group_private_to_format">ለ%1$s የግል መልእክት</string>

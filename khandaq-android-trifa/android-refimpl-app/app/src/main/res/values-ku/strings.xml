@@ -669,7 +669,6 @@
     <string name="settings_language">Ziman</string>
     <string name="settings_language_title">Zimanê sepanê</string>
     <string name="group_msg_sender_unverified">Ji dîrokê hat, şander nehatiye piştrastkirin</string>
-    <string name="group_msg_relayed_unattributed">Dîroka ku endaman gihandiye, nivîser nehatiye piştrastkirin</string>
     <string name="share_saving_to_favorites">Di «Peyamên tomarkirî» de tê tomarkirin</string>
     <string name="share_open_app_first">Khandaq dest pê dike. Gava vebe, dîsa parve bikin</string>
     <string name="share_favorites_failed">%1$d ji %2$d pelan di «Peyamên tomarkirî» de nehatin tomarkirin</string>

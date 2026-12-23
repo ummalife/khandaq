@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Fariintan waxay ku qoran tahay qaab aanu app-kani weli muujin karin</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Qoraaga lama xaqiijin</string>
+    <string name="air_group_author_claimed_via">%1$s? (iyadoo %2$s la marayo)</string>
+    <string name="air_group_author_unconfirmed_via">Qoraaga lama xaqiijin (iyadoo %1$s la marayo)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, qoraaga lama xaqiijin, iyadoo %2$s la marayo</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Qoraaga lama xaqiijin, iyadoo %1$s la marayo</string>
     <string name="air_group_author_unknown">Xubin</string>
     <string name="air_group_mentions_you">Wuu ku xusay</string>
     <string name="air_group_private_to_format">Fariin gaar ah oo loogu talagalay %1$s</string>

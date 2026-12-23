@@ -669,7 +669,6 @@
     <string name="settings_language">Dil</string>
     <string name="settings_language_title">Programmanyň dili</string>
     <string name="group_msg_sender_unverified">Taryhdan beýleki agzalar arkaly geldi, iberiji tassyklanmady</string>
-    <string name="group_msg_relayed_unattributed">Agzalar arkaly gelen taryh, awtory tassyklanmady</string>
     <string name="share_saving_to_favorites">“Saklanan habarlar” bölümine saklanýar</string>
     <string name="share_open_app_first">Khandaq açylýar. Ol açylandan soň täzeden paýlaşyň</string>
     <string name="share_favorites_failed">“Saklanan habarlar” bölümine saklap bolmady: %1$d / %2$d faýl</string>

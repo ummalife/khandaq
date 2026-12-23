@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">यह मैसेज ऐसे रूप में है जिसे यह ऐप अभी नहीं दिखा सकता</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">लेखक की पुष्टि नहीं हुई</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s के ज़रिए)</string>
+    <string name="air_group_author_unconfirmed_via">लेखक की पुष्टि नहीं हुई (%1$s के ज़रिए)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, लेखक की पुष्टि नहीं हुई, %2$s के ज़रिए</string>
+    <string name="air_group_author_unconfirmed_via_spoken">लेखक की पुष्टि नहीं हुई, %1$s के ज़रिए</string>
     <string name="air_group_author_unknown">एक सदस्य</string>
     <string name="air_group_mentions_you">आपको मेंशन करता है</string>
     <string name="air_group_private_to_format">%1$s के लिए निजी मैसेज</string>

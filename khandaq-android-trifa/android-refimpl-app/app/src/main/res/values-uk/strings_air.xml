@@ -570,6 +570,10 @@
     <string name="air_message_unknown_format">Це повідомлення у форматі, який цей застосунок поки не може показати</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Автора не підтверджено</string>
+    <string name="air_group_author_claimed_via">%1$s? (через %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Автора не підтверджено (через %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, автора не підтверджено, через %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Автора не підтверджено, через %1$s</string>
     <string name="air_group_author_unknown">Учасник</string>
     <string name="air_group_mentions_you">Згадує вас</string>
     <string name="air_group_private_to_format">Особисте повідомлення для %1$s</string>

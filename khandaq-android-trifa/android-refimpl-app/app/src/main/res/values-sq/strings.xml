@@ -669,7 +669,6 @@
     <string name="settings_language">Gjuha</string>
     <string name="settings_language_title">Gjuha e aplikacionit</string>
     <string name="group_msg_sender_unverified">Marrë nga historiku, dërguesi nuk është verifikuar</string>
-    <string name="group_msg_relayed_unattributed">Historik i marrë nga anëtarët, autori nuk është verifikuar</string>
     <string name="share_saving_to_favorites">Po ruhet te „Mesazhet e ruajtura“</string>
     <string name="share_open_app_first">Khandaq po niset. Ndajeni sërish sapo të hapet</string>
     <string name="share_favorites_failed">%1$d nga %2$d skedarë nuk mund të ruheshin te „Mesazhet e ruajtura“</string>

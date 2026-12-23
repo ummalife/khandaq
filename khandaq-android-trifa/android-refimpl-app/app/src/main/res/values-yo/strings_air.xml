@@ -528,6 +528,10 @@
     <string name="air_message_unknown_format">Ìfiránṣẹ́ yìí wà ní ọ̀nà tí áàpù yìí kò tíì lè fi hàn</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">A kò jẹ́rìí sí ẹni tí ó kọ ọ́</string>
+    <string name="air_group_author_claimed_via">%1$s? (nípasẹ̀ %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">A kò jẹ́rìí sí ẹni tí ó kọ ọ́ (nípasẹ̀ %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, a kò jẹ́rìí sí ẹni tí ó kọ ọ́, nípasẹ̀ %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">A kò jẹ́rìí sí ẹni tí ó kọ ọ́, nípasẹ̀ %1$s</string>
     <string name="air_group_author_unknown">Ọmọ ẹgbẹ́ kan</string>
     <string name="air_group_mentions_you">Ó dárúkọ yín</string>
     <string name="air_group_private_to_format">Ìfiránṣẹ́ àdáni sí %1$s</string>

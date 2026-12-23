@@ -669,7 +669,6 @@
     <string name="settings_language">Taal</string>
     <string name="settings_language_title">App-taal</string>
     <string name="group_msg_sender_unverified">Doorgegeven uit de geschiedenis, afzender niet geverifieerd</string>
-    <string name="group_msg_relayed_unattributed">Doorgegeven geschiedenis, auteur niet geverifieerd</string>
     <string name="share_saving_to_favorites">Wordt bewaard in Bewaarde berichten</string>
     <string name="share_open_app_first">Khandaq wordt gestart. Deel opnieuw zodra de app open is</string>
     <string name="share_favorites_failed">%1$d van %2$d bestanden konden niet worden bewaard in Bewaarde berichten</string>

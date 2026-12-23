@@ -669,7 +669,6 @@
     <string name="settings_language">Sprache</string>
     <string name="settings_language_title">App-Sprache</string>
     <string name="group_msg_sender_unverified">Aus dem Verlauf übermittelt, Absender nicht verifiziert</string>
-    <string name="group_msg_relayed_unattributed">Übermittelter Verlauf, Autor nicht verifiziert</string>
     <string name="share_saving_to_favorites">Wird in „Gespeicherte Nachrichten“ gesichert</string>
     <string name="share_open_app_first">Khandaq wird gestartet. Teilen Sie erneut, sobald die App geöffnet ist</string>
     <string name="share_favorites_failed">%1$d von %2$d Dateien konnten nicht in „Gespeicherte Nachrichten“ gesichert werden</string>

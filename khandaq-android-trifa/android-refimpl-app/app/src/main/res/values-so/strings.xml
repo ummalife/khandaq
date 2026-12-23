@@ -669,7 +669,6 @@
     <string name="settings_language">Luqadda</string>
     <string name="settings_language_title">Luqadda app-ka</string>
     <string name="group_msg_sender_unverified">Xubnaha kale ayaa ka keenay taariikhda, soo diraha lama xaqiijin</string>
-    <string name="group_msg_relayed_unattributed">Taariikh ay xubnaha kale keeneen, qoraaga lama xaqiijin</string>
     <string name="share_saving_to_favorites">Waxaa lagu keydinayaa “Fariimaha la keydiyay”</string>
     <string name="share_open_app_first">Khandaq wuu kacayaa. Mar kale wadaag marka uu furmo</string>
     <string name="share_favorites_failed">%1$d ka mid ah %2$d fayl laguma keydin karin “Fariimaha la keydiyay”</string>

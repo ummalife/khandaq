@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Ky mesazh është në një formë që ky aplikacion ende nuk mund ta shfaqë</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Autori nuk është konfirmuar</string>
+    <string name="air_group_author_claimed_via">%1$s? (përmes %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Autori nuk është konfirmuar (përmes %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, autori nuk është konfirmuar, përmes %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Autori nuk është konfirmuar, përmes %1$s</string>
     <string name="air_group_author_unknown">Një anëtar</string>
     <string name="air_group_mentions_you">Ju përmend</string>
     <string name="air_group_private_to_format">Mesazh privat për %1$s</string>

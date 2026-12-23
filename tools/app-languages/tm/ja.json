@@ -264,6 +264,8 @@
   "Audio recording frame size": "録音のフレームサイズ",
   "Aurora": "オーロラ",
   "Author not confirmed": "作成者は未確認",
+  "Author not confirmed (via {1})": "作成者は未確認（{1}経由）",
+  "Author not confirmed, via {1}": "作成者は未確認、{1}経由",
   "Auto": "自動",
   "Auto accept files from this friend": "この友だちからのファイルを自動で受信",
   "Auto-delete messages": "メッセージの自動削除",
@@ -1685,7 +1687,6 @@
   "Relaxed": "ゆったり",
   "Relay Pubkey:": "リレーの公開鍵：",
   "Relayed from history, sender not verified": "履歴からほかのメンバー経由で受信、送信者は未確認",
-  "Relayed history, author not verified": "ほかのメンバー経由の履歴、作成者は未確認",
   "Relays this computer is connected to and contacts it reaches directly.": "このコンピュータが接続しているリレーと、直接つながっている連絡先です。",
   "Release to cancel": "指を離してキャンセル",
   "Remote paused": "相手側で一時停止",
@@ -2926,6 +2927,7 @@
   "{1} wrote to you privately": "{1}からプライベートメッセージが届きました",
   "{1} {2}": "{1}{2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1}のアプリは自動削除に対応していません：相手のデバイスにはメッセージが残ります。",
+  "{1}, author not confirmed, via {2}": "{1}、作成者は未確認、{2}経由",
   "{1}, from a group you are both in": "{1}、共通のグループから",
   "{1}, from the group {2}": "{1}、グループ「{2}」から",
   "{1}, from the group «{2}»": "{1}、グループ「{2}」から",
@@ -2945,6 +2947,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}：プロファイル、その連絡先と履歴がこのスマートフォンから消去されます。エクスポートしたコピーがなければ、元に戻せません。",
   "{1}: {2}": "{1}：{2}",
   "{1}: {2} of {3}": "{1}：{2}/{3}",
+  "{1}? (via {2})": "{1}？（{2}経由）",
   "{1}x": "{1}x",
   "{n} ID(s) skipped: already in your contacts.": {
    "other": "{n}件のIDをスキップしました：すでに連絡先にあります。"

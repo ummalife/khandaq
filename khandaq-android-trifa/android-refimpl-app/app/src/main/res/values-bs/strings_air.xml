@@ -556,6 +556,10 @@
     <string name="air_message_unknown_format">Ova poruka je u obliku koji ova aplikacija još ne može prikazati</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Autor nije potvrđen</string>
+    <string name="air_group_author_claimed_via">%1$s? (preko %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Autor nije potvrđen (preko %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, autor nije potvrđen, preko %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Autor nije potvrđen, preko %1$s</string>
     <string name="air_group_author_unknown">Član grupe</string>
     <string name="air_group_mentions_you">Spominje vas</string>
     <string name="air_group_private_to_format">Privatna poruka za: %1$s</string>

@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Ujumbe huu uko katika muundo ambao programu hii bado haiwezi kuonyesha</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Mwandishi hajathibitishwa</string>
+    <string name="air_group_author_claimed_via">%1$s? (kupitia %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Mwandishi hajathibitishwa (kupitia %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, mwandishi hajathibitishwa, kupitia %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Mwandishi hajathibitishwa, kupitia %1$s</string>
     <string name="air_group_author_unknown">Mwanachama</string>
     <string name="air_group_mentions_you">Inakutaja</string>
     <string name="air_group_private_to_format">Ujumbe wa faragha kwa %1$s</string>

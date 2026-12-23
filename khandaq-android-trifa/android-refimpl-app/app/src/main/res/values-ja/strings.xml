@@ -663,7 +663,6 @@
     <string name="settings_language">言語</string>
     <string name="settings_language_title">アプリの言語</string>
     <string name="group_msg_sender_unverified">履歴からほかのメンバー経由で受信、送信者は未確認</string>
-    <string name="group_msg_relayed_unattributed">ほかのメンバー経由の履歴、作成者は未確認</string>
     <string name="share_saving_to_favorites">「保存済みメッセージ」に保存中</string>
     <string name="share_open_app_first">Khandaqを起動中です。開いてから、もう一度共有してください</string>
     <string name="share_favorites_failed">%2$d件中%1$d件のファイルを「保存済みメッセージ」に保存できませんでした</string>

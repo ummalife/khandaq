@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Bu xabar ilova hozircha ko‘rsata olmaydigan shaklda</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Muallif tasdiqlanmagan</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s orqali)</string>
+    <string name="air_group_author_unconfirmed_via">Muallif tasdiqlanmagan (%1$s orqali)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, muallif tasdiqlanmagan, %2$s orqali</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Muallif tasdiqlanmagan, %1$s orqali</string>
     <string name="air_group_author_unknown">Guruh a’zosi</string>
     <string name="air_group_mentions_you">Sizni eslatib o‘tadi</string>
     <string name="air_group_private_to_format">%1$s uchun shaxsiy xabar</string>

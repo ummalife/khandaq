@@ -257,6 +257,8 @@
   "Audio recording frame size": "اندازهٔ فریم ضبط صدا",
   "Aurora": "شفق",
   "Author not confirmed": "نویسنده تأیید نشده است",
+  "Author not confirmed (via {1})": "نویسنده تأیید نشده است (از طریق {1})",
+  "Author not confirmed, via {1}": "نویسنده تأیید نشده است، از طریق {1}",
   "Auto": "خودکار",
   "Auto accept files from this friend": "پذیرش خودکار فایل‌های این دوست",
   "Auto-delete messages": "حذف خودکار پیام‌ها",
@@ -1688,7 +1690,6 @@
   "Relaxed": "باز",
   "Relay Pubkey:": "کلید عمومی رله:",
   "Relayed from history, sender not verified": "منتقل‌شده از تاریخچه، فرستنده تأیید نشده است",
-  "Relayed history, author not verified": "تاریخچهٔ منتقل‌شده، نویسنده تأیید نشده است",
   "Relays this computer is connected to and contacts it reaches directly.": "رله‌هایی که این کامپیوتر به آن‌ها وصل است و مخاطبانی که مستقیم به آن‌ها دسترسی دارد.",
   "Release to cancel": "برای لغو رها کنید",
   "Remote paused": "طرف مقابل آن را متوقف کرد",
@@ -2974,6 +2975,7 @@
   "{1} wrote to you privately": "{1} به شما پیام خصوصی داد",
   "{1} {2}": "{1} و {2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "برنامهٔ {1} از حذف خودکار پشتیبانی نمی‌کند: پیام‌ها روی دستگاه او می‌مانند.",
+  "{1}, author not confirmed, via {2}": "{1}، نویسنده تأیید نشده است، از طریق {2}",
   "{1}, from a group you are both in": "{1}، از گروهی که هر دو عضو آن هستید",
   "{1}, from the group {2}": "{1}، از گروه {2}",
   "{1}, from the group «{2}»": "{1}، از گروه «{2}»",
@@ -2991,6 +2993,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: پروفایل، مخاطبان و تاریخچهٔ آن از این دستگاه پاک می‌شوند. بدون نسخهٔ خروجی‌گرفته، بازگرداندن آن‌ها ممکن نیست.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: پروفایل، مخاطبان و تاریخچهٔ آن از این گوشی پاک می‌شوند. بدون نسخهٔ خروجی‌گرفته، بازگرداندن آن‌ها ممکن نیست.",
   "{1}: {2} of {3}": "{1}: {2} از {3}",
+  "{1}? (via {2})": "{1}؟ (از طریق {2})",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "{n} ID که از قبل در مخاطبان شما بود نادیده گرفته شد.",
    "other": "{n} ID که از قبل در مخاطبان شما بود نادیده گرفته شد."

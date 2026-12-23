@@ -285,6 +285,8 @@
   "Audio recording frame size": "Madhësia e kuadrit të regjistrimit të audios",
   "Aurora": "Agimi",
   "Author not confirmed": "Autori nuk është konfirmuar",
+  "Author not confirmed (via {1})": "Autori nuk është konfirmuar (përmes {1})",
+  "Author not confirmed, via {1}": "Autori nuk është konfirmuar, përmes {1}",
   "Auto": "Automatik",
   "Auto accept files from this friend": "Prano automatikisht skedarët nga ky kontakt",
   "Auto-delete messages": "Fshirja automatike e mesazheve",
@@ -1711,7 +1713,6 @@
   "Relaxed": "E lirshme",
   "Relay Pubkey:": "Çelësi publik i relesë:",
   "Relayed from history, sender not verified": "Marrë nga historiku, dërguesi nuk është verifikuar",
-  "Relayed history, author not verified": "Historik i marrë nga anëtarët, autori nuk është verifikuar",
   "Relays this computer is connected to and contacts it reaches directly.": "Relet me të cilat është lidhur ky kompjuter dhe kontaktet që arrin drejtpërdrejt.",
   "Release to cancel": "Lëshojeni për të anuluar",
   "Remote paused": "Në pauzë nga pala tjetër",
@@ -2986,6 +2987,7 @@
   },
   "{1} wrote to you privately": "{1} ju shkroi privatisht",
   "{1}'s app does not support auto-delete: messages stay on their device.": "{1}: aplikacioni i këtij personi nuk e mbështet fshirjen automatike, mesazhet mbeten në pajisjen e tij.",
+  "{1}, author not confirmed, via {2}": "{1}, autori nuk është konfirmuar, përmes {2}",
   "{1}, from a group you are both in": "{1}, nga një grup ku jeni të dy",
   "{1}, from the group {2}": "{1}, nga grupi „{2}“",
   "{1}, from the group «{2}»": "{1}, nga grupi „{2}“",
@@ -3000,6 +3002,7 @@
   "{1}: the profile, its contacts and history are erased from this device. Without an exported copy they cannot be brought back.": "{1}: profili, kontaktet dhe historiku i tij fshihen nga kjo pajisje. Pa një kopje të eksportuar, nuk mund të rikthehen.",
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profili, kontaktet dhe historiku i tij fshihen nga ky telefon. Pa një kopje të eksportuar, nuk mund të rikthehen.",
   "{1}: {2} of {3}": "{1}: {2} nga {3}",
+  "{1}? (via {2})": "{1}? (përmes {2})",
   "{n} ID(s) skipped: already in your contacts.": {
    "one": "U kapërce {n} ID: është tashmë në kontaktet tuaja.",
    "other": "U kapërcyen {n} ID: janë tashmë në kontaktet tuaja."

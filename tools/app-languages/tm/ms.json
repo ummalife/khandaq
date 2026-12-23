@@ -262,6 +262,8 @@
   "Audio quality": "Kualiti audio",
   "Audio recording frame size": "Saiz bingkai rakaman audio",
   "Author not confirmed": "Penulis tidak disahkan",
+  "Author not confirmed (via {1})": "Penulis tidak disahkan (melalui {1})",
+  "Author not confirmed, via {1}": "Penulis tidak disahkan, melalui {1}",
   "Auto": "Automatik",
   "Auto accept files from this friend": "Terima fail daripada rakan ini secara automatik",
   "Auto-delete messages": "Padam mesej secara automatik",
@@ -1681,7 +1683,6 @@
   "Relaxed": "Lapang",
   "Relay Pubkey:": "Kunci awam geganti:",
   "Relayed from history, sender not verified": "Disampaikan daripada sejarah, penghantar tidak disahkan",
-  "Relayed history, author not verified": "Sejarah yang disampaikan, penulis tidak disahkan",
   "Relays this computer is connected to and contacts it reaches directly.": "Geganti yang disambungkan oleh komputer ini dan kenalan yang dicapainya secara terus.",
   "Release to cancel": "Lepaskan untuk batal",
   "Remote paused": "Dijeda oleh pihak sana",
@@ -2918,6 +2919,7 @@
   "{1} wrote to you privately": "{1} menulis kepada anda secara peribadi",
   "{1} {2}": "{1} {2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "Aplikasi {1} tidak menyokong padam automatik: mesej kekal pada perantinya.",
+  "{1}, author not confirmed, via {2}": "{1}, penulis tidak disahkan, melalui {2}",
   "{1}, from a group you are both in": "{1}, daripada kumpulan yang anda berdua sertai",
   "{1}, from the group {2}": "{1}, daripada kumpulan {2}",
   "{1}, from the group «{2}»": "{1}, daripada kumpulan “{2}”",
@@ -2937,6 +2939,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profil, kenalan dan sejarahnya dipadam daripada telefon ini. Tanpa salinan yang dieksport, semuanya tidak dapat dipulihkan.",
   "{1}: {2}": "{1}: {2}",
   "{1}: {2} of {3}": "{1}: {2} daripada {3}",
+  "{1}? (via {2})": "{1}? (melalui {2})",
   "{1}x": "{1}x",
   "{n} ID(s) skipped: already in your contacts.": {
    "other": "{n} ID dilangkau: sudah ada dalam kenalan anda."

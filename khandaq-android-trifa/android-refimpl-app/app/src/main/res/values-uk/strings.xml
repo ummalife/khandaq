@@ -681,7 +681,6 @@
     <string name="settings_language">Мова</string>
     <string name="settings_language_title">Мова застосунку</string>
     <string name="group_msg_sender_unverified">Передано з історії, відправника не перевірено</string>
-    <string name="group_msg_relayed_unattributed">Передано з історії, автора не перевірено</string>
     <string name="share_saving_to_favorites">Зберігаємо в «Збережені повідомлення»</string>
     <string name="share_open_app_first">Khandaq запускається. Поділіться ще раз, коли він відкриється</string>
     <string name="share_favorites_failed">Не вдалося зберегти %1$d з %2$d файлів у «Збережені повідомлення»</string>

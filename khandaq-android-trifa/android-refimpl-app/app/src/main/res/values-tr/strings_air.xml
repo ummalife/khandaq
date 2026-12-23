@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Bu mesaj, uygulamanın henüz gösteremediği bir biçimde</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Yazar doğrulanmadı</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s üzerinden)</string>
+    <string name="air_group_author_unconfirmed_via">Yazar doğrulanmadı (%1$s üzerinden)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, yazar doğrulanmadı, %2$s üzerinden</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Yazar doğrulanmadı, %1$s üzerinden</string>
     <string name="air_group_author_unknown">Bir üye</string>
     <string name="air_group_mentions_you">Sizden bahsediyor</string>
     <string name="air_group_private_to_format">%1$s için özel mesaj</string>

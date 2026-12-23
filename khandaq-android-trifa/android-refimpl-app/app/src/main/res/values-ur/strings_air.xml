@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">یہ پیغام ایسی شکل میں ہے جسے یہ ایپ ابھی نہیں دکھا سکتی</string>
     <string name="air_group_author_role_format">%1$s، %2$s</string>
     <string name="air_group_author_unconfirmed">لکھنے والے کی تصدیق نہیں ہوئی</string>
+    <string name="air_group_author_claimed_via">%1$s؟ (%2$s کے ذریعے)</string>
+    <string name="air_group_author_unconfirmed_via">لکھنے والے کی تصدیق نہیں ہوئی (%1$s کے ذریعے)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s، لکھنے والے کی تصدیق نہیں ہوئی، %2$s کے ذریعے</string>
+    <string name="air_group_author_unconfirmed_via_spoken">لکھنے والے کی تصدیق نہیں ہوئی، %1$s کے ذریعے</string>
     <string name="air_group_author_unknown">ایک رکن</string>
     <string name="air_group_mentions_you">آپ کا ذکر کرتا ہے</string>
     <string name="air_group_private_to_format">%1$s کے لیے نجی پیغام</string>

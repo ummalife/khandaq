@@ -528,6 +528,10 @@
     <string name="air_message_unknown_format">Ин паём дар шакле аст, ки ин барнома ҳанӯз нишон дода наметавонад</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Муаллиф тасдиқ нашудааст</string>
+    <string name="air_group_author_claimed_via">%1$s? (тавассути %2$s)</string>
+    <string name="air_group_author_unconfirmed_via">Муаллиф тасдиқ нашудааст (тавассути %1$s)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, муаллиф тасдиқ нашудааст, тавассути %2$s</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Муаллиф тасдиқ нашудааст, тавассути %1$s</string>
     <string name="air_group_author_unknown">Аъзои гурӯҳ</string>
     <string name="air_group_mentions_you">Шуморо ёдовар мешавад</string>
     <string name="air_group_private_to_format">Паёми шахсӣ ба %1$s</string>

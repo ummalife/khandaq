@@ -295,6 +295,8 @@
   "Audio recording frame size": "Ukuran frame perekaman audio",
   "Aurora": "Aurora",
   "Author not confirmed": "Penulis belum terkonfirmasi",
+  "Author not confirmed (via {1})": "Penulis belum terkonfirmasi (lewat {1})",
+  "Author not confirmed, via {1}": "Penulis belum terkonfirmasi, lewat {1}",
   "Auto": "Otomatis",
   "Auto accept files from this friend": "Terima file dari teman ini secara otomatis",
   "Auto-delete messages": "Hapus pesan otomatis",
@@ -1723,7 +1725,6 @@
   "Relaxed": "Longgar",
   "Relay Pubkey:": "Kunci publik relay:",
   "Relayed from history, sender not verified": "Disampaikan ulang dari riwayat, pengirim belum terverifikasi",
-  "Relayed history, author not verified": "Riwayat yang disampaikan ulang, penulis belum terverifikasi",
   "Relays this computer is connected to and contacts it reaches directly.": "Relay yang terhubung dengan komputer ini dan kontak yang dijangkaunya secara langsung.",
   "Release to cancel": "Lepaskan untuk membatalkan",
   "Remote paused": "Dijeda pihak lain",
@@ -2967,6 +2968,7 @@
   "{1} wrote to you privately": "{1} mengirim pesan pribadi kepada Anda",
   "{1} {2}": "{1} {2}",
   "{1}'s app does not support auto-delete: messages stay on their device.": "Aplikasi {1} tidak mendukung hapus otomatis: pesan tetap ada di perangkatnya.",
+  "{1}, author not confirmed, via {2}": "{1}, penulis belum terkonfirmasi, lewat {2}",
   "{1}, from a group you are both in": "{1}, dari grup yang Anda ikuti bersama",
   "{1}, from the group {2}": "{1}, dari grup {2}",
   "{1}, from the group «{2}»": "{1}, dari grup “{2}”",
@@ -2986,6 +2988,7 @@
   "{1}: the profile, its contacts and history are erased from this phone. Without an exported copy they cannot be brought back.": "{1}: profil beserta kontak dan riwayatnya akan dihapus dari ponsel ini. Tanpa salinan hasil ekspor, semuanya tidak dapat dikembalikan.",
   "{1}: {2}": "{1}: {2}",
   "{1}: {2} of {3}": "{1}: {2} dari {3}",
+  "{1}? (via {2})": "{1}? (lewat {2})",
   "{1}x": "{1}x",
   "{n} ID(s) skipped: already in your contacts.": {
    "other": "{n} ID dilewati: sudah ada di kontak Anda."

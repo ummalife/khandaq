@@ -542,6 +542,10 @@
     <string name="air_message_unknown_format">Bu mesaj tətbiqin hələ göstərə bilmədiyi formatdadır</string>
     <string name="air_group_author_role_format">%1$s, %2$s</string>
     <string name="air_group_author_unconfirmed">Müəllif təsdiqlənməyib</string>
+    <string name="air_group_author_claimed_via">%1$s? (%2$s vasitəsilə)</string>
+    <string name="air_group_author_unconfirmed_via">Müəllif təsdiqlənməyib (%1$s vasitəsilə)</string>
+    <string name="air_group_author_claimed_via_spoken">%1$s, müəllif təsdiqlənməyib, %2$s vasitəsilə</string>
+    <string name="air_group_author_unconfirmed_via_spoken">Müəllif təsdiqlənməyib, %1$s vasitəsilə</string>
     <string name="air_group_author_unknown">Bir üzv</string>
     <string name="air_group_mentions_you">Sizi qeyd edir</string>
     <string name="air_group_private_to_format">%1$s üçün şəxsi mesaj</string>

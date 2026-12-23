@@ -454,7 +454,9 @@ never said, and a screen reader reaches nothing of the app under it. A toast sti
 goes says its words then, once. iOS since 23.12.2026: what the app shows by itself goes to the app's own window, never
 to the key window, which a field of the lock (its password, a recovery key under Forgot PIN) can make the lock's; a
 toast tells VoiceOver nothing while a lock is up; the app's window and the in-app band's are hidden from VoiceOver
-while a lock is up, and the lock's window is modal (`LockQuietTests`). Before, the toasts of a file without room, of a
+while a lock is up, and the lock's window is modal (`LockQuietTests`). The other words iOS says while a lock can be
+up, none with a name (the network's band, the messages in transit gone, a send that failed, the next voice or video
+message, a video downloaded), still reach VoiceOver: iOS's next step. Before, the toasts of a file without room, of a
 forward refused after Send and of a copy to Saved Messages, and the alert of a restored profile, took the key window,
 so a field of the lock could put them over it with the name of a file or a chat; every toast told VoiceOver its words
 over any lock; and nothing kept VoiceOver from the app's window or the band under it. Android, read on 23.12.2026: the

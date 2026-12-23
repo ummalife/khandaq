@@ -157,6 +157,8 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
     /// the new PIN or shows its key (watchLeaves); a test gives one of its own.
     var center: NotificationCenter = .default
     private var leaveWatch: NSObjectProtocol?
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): whether the app is in the background now; a test says it.
+    var inBackground: () -> Bool = { UIApplication.shared.applicationState == .background }
 
     init(window: UIWindow, session: LockSession, onOpened: @escaping (URL?) -> Void) {
         self.window = window
@@ -256,6 +258,7 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
             self?.waitTimer?.invalidate()
             self?.waitTimer = nil
             self?.watchLeaves()
+            self?.leftBeforeTheWatch()
         }
         flow.finished = { [weak self] opened in
             self?.forgotFinished(opened)
@@ -297,6 +300,21 @@ final class LevelTwoStartCoordinator: NSObject, TopCoordinatorProtocol {
             center.removeObserver(watch)
         }
         leaveWatch = nil
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the app already in the background as the new PIN comes left while
+     the recovery key or the password was answered, before the watch began: a leave as one heard. It is answered after
+     the new PIN's page took the place of the start's (LockForgotFlow.setNewPin goes on after willSetNewPin), and the
+     start's page takes it back.
+     */
+    private func leftBeforeTheWatch() {
+        guard inBackground() else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            self?.leftDuringForgot()
+        }
     }
 
     /**

@@ -308,6 +308,9 @@ final class LockRecoveryTests: XCTestCase {
         }
         let center = NotificationCenter()
         start.center = center
+        start.inBackground = {
+            return false
+        }
         addTeardownBlock {
             LockLevelTwo.drop()
             window.isHidden = true
@@ -336,6 +339,14 @@ final class LockRecoveryTests: XCTestCase {
         XCTAssertFalse(pages.contains { $0 === page }, "a page from before the leave stayed")
         XCTAssertNotNil(page.onForgot, "the start's page has Forgot PIN under it")
         return page
+    }
+
+    /// Whether the start shows a page of its own again, with Forgot PIN under it, and not one of `pages`.
+    private func asksAgain(_ window: UIWindow, after pages: [UIViewController]) -> Bool {
+        guard let page = window.rootViewController as? EnterPinController else {
+            return false
+        }
+        return page.onForgot != nil && !pages.contains { $0 === page }
     }
 
     /// A PIN typed at the start's page, and its answer.
@@ -614,6 +625,46 @@ final class LockRecoveryTests: XCTestCase {
         seen[1]()
         waitUntil("opened") { opened > 0 }
         XCTAssertEqual(LockLevelTwo.heldPassword, "pw-of-the-profile")
+    }
+
+    /// The app left in the second or two between the recovery key or the password sent and its answer, before the
+    /// watch began: found in the background as the new PIN comes, that is a leave as one heard, and the start asks the
+    /// PIN again, the password held gone with it. Found in front, the new PIN is asked.
+    func testAtTheStartALeaveBeforeTheAnswerCountsToo() throws {
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, _) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var away = true
+        start.inBackground = {
+            return away
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.useRecoveryKey(LockVault.recoveryText(key), over: pad)
+        waitUntil("asked again after the key") { self.asksAgain(window, after: [pad]) }
+        let back = try startsAgain(window, after: [pad])
+        XCTAssertNil(start.forgotFlow.keptKey)
+
+        // As the profile's save says (testAtTheStartThePasswordIsCheckedAgainstTheSave).
+        start.forgotFlow.passwordCheck = {
+            return { $0 == "pw-of-the-profile" }
+        }
+        start.forgotFlow.useProfilePassword("pw-of-the-profile", over: back)
+        waitUntil("asked again after the password") { self.asksAgain(window, after: [pad, back]) }
+        XCTAssertNil(LockLevelTwo.heldPassword, "the password held stayed after the leave")
+        let backAgain = try startsAgain(window, after: [pad, back])
+
+        away = false
+        start.forgotFlow.useRecoveryKey(LockVault.recoveryText(key), over: backAgain)
+        waitUntil("the new PIN asked") { window.rootViewController !== backAgain }
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertNil(first.onForgot, "the app in front, the start asked its PIN again")
+        XCTAssertEqual(opened, 0)
+        XCTAssertNotNil(lock.recover(LockVault.recoveryText(key)), "the key before was replaced")
     }
 
     /// At the start the password is checked against the profile's save, as nothing of the profile is open: the right

@@ -8,8 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 48): when the Tox profile is saved (ToxSaveWindow), on a clock of the test's own. A save asked for soon
- * is due 3 s after the first ask that waits, whatever comes after it; it is taken once; any save that is written takes
- * what waits.
+ * is due 3 s after the first ask that waits, whatever comes after it; a save asked for now is due at once; either is
+ * taken once; any save that is written takes what waits.
  */
 public class ToxSaveWindowTest
 {
@@ -96,6 +96,62 @@ public class ToxSaveWindowTest
         now += 3_600_000L;
         window.taken();
         assertFalse("the start's save held it: no second save at the first pass", window.takeIfDue());
+        assertFalse(window.takeWaiting());
+    }
+
+    @Test
+    public void a_save_asked_for_now_is_due_at_once_and_taken_once()
+    {
+        window.now();
+        assertTrue(window.takeIfDue());
+        assertFalse(window.takeIfDue());
+        now += 60_000L;
+        assertFalse(window.takeIfDue());
+        assertFalse(window.takeWaiting());
+    }
+
+    @Test
+    public void a_save_asked_for_now_in_a_window_takes_what_waits_and_the_window_ends()
+    {
+        final long first = now;
+        window.soon();
+        now = first + 1000L;
+        window.now();
+        assertTrue("at once, not at the window's end", window.takeIfDue());
+        now = first + 3000L;
+        assertFalse("no second save at the window's end", window.takeIfDue());
+        assertFalse(window.takeWaiting());
+    }
+
+    @Test
+    public void a_save_due_stays_due_whatever_is_asked_after_it()
+    {
+        final long first = now;
+        window.now();
+        now = first + 10L;
+        window.soon();
+        window.now();
+        assertTrue("due since the first ask for now", window.takeIfDue());
+        assertFalse(window.takeIfDue());
+        // Many asks for now before a pass: one save.
+        for (int i = 0; i < 10; i++)
+        {
+            now += 1L;
+            window.now();
+        }
+        assertTrue(window.takeIfDue());
+        assertFalse(window.takeIfDue());
+    }
+
+    @Test
+    public void a_save_asked_for_now_with_no_tox_thread_waits_for_the_save_of_the_next_start()
+    {
+        // Before a start or after the end of the loop: nothing takes it, the start's save before its first tox_iterate
+        // holds it.
+        window.now();
+        now += 3_600_000L;
+        window.taken();
+        assertFalse(window.takeIfDue());
         assertFalse(window.takeWaiting());
     }
 }

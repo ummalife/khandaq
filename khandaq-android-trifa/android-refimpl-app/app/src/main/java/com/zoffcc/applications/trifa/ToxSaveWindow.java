@@ -7,9 +7,11 @@ import java.util.function.LongSupplier;
  * whose key is derived again for each save, a write and two fsyncs; and toxcore gives the state of a group's members
  * again at each connection. So what toxcore says of a group (a member who comes, goes or takes a name, its connection,
  * its topic, a role, who can join) asks for a save {@link #soon}: it waits {@link #WINDOW_MS} from the first ask for
- * the others, as on iOS, and the tox thread writes it between two of its tox_iterate calls
- * (HelperGeneric.update_savedata_file_wrapper_if_due). Whatever save is written takes what waits ({@link #taken}): what
- * was asked for before it is in it.
+ * the others, as on iOS. Our own action asked for off the tox thread (HelperGeneric.update_savedata_file_wrapper_async)
+ * asks for a save {@link #now}, at the next pass of the tox thread. The tox thread writes both between two of its
+ * tox_iterate calls (HelperGeneric.update_savedata_file_wrapper_if_due): toxcore's thread safety is off, and
+ * tox_get_savedata beside a tox_iterate reads toxcore's state as it changes. Whatever save is written takes what waits
+ * ({@link #taken}): what was asked for before it is in it.
  *
  * <p>With no tox thread running, before a start or after the end of its loop, a save asked for waits, and the save of
  * the next start takes it (TrifaToxService, on the tox thread before its first tox_iterate); nothing is written for it
@@ -38,6 +40,16 @@ final class ToxSaveWindow
         if (dueAt == NONE)
         {
             dueAt = clock.getAsLong() + WINDOW_MS;
+        }
+    }
+
+    /** A save at the next pass of the tox thread; a save that waits its window is written then too. */
+    synchronized void now()
+    {
+        final long t = clock.getAsLong();
+        if ((dueAt == NONE) || (dueAt > t))
+        {
+            dueAt = t;
         }
     }
 

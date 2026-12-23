@@ -17,11 +17,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 48): the saves of the Tox profile as the tox thread, a stop and a start make them, through
  * HelperGeneric: what toxcore says of a group again at each connection asks for a save within 3 s
- * (update_savedata_file_wrapper_soon), and the tox thread's loop writes it between two tox_iterate calls
+ * (update_savedata_file_wrapper_soon), our own action off the tox thread asks for one at its next pass
+ * (update_savedata_file_wrapper_async), and the tox thread's loop writes it between two tox_iterate calls
  * (update_savedata_file_wrapper_if_due), or before it stops iterating (update_savedata_file_wrapper_if_waiting). The
  * native save is a stand-in ({@link Core}) that counts each save with the thread it ran on; the test's own thread is
  * the tox thread, and the window runs on a clock of the test's own.
@@ -196,6 +198,98 @@ public class ToxProfileSavesTest
         HelperGeneric.update_savedata_file_wrapper_soon();
         HelperGeneric.update_savedata_file_wrapper_if_waiting();
         assertEquals("the next save is written", 2, Core.saves.size());
+    }
+
+    @Test
+    public void our_own_action_off_the_tox_thread_is_written_by_the_tox_thread_at_its_next_pass()
+    {
+        // A role, a kick, a group or a conference deleted, a friend added: asked for on a screen or another thread.
+        run(HelperGeneric::update_savedata_file_wrapper_async);
+        assertEquals("nothing written beside the tox thread's tox_iterate", 0, Core.saves.size());
+        pass();
+        assertEquals("at the next pass, not 3 s later", 1, Core.saves.size());
+        assertSame("on the tox thread", toxThread, Core.saves.get(0));
+        for (now = START; now <= START + 60_000L; now += 50L)
+        {
+            pass();
+        }
+        HelperGeneric.update_savedata_file_wrapper_if_waiting();
+        assertEquals("once", 1, Core.saves.size());
+    }
+
+    @Test
+    public void ten_actions_of_our_own_before_a_pass_save_the_profile_once_with_what_waits()
+    {
+        HelperGeneric.update_savedata_file_wrapper_soon();
+        now = START + 1000L;
+        for (int i = 0; i < 10; i++)
+        {
+            run(HelperGeneric::update_savedata_file_wrapper_async);
+        }
+        assertEquals(0, Core.saves.size());
+        pass();
+        assertEquals(1, Core.saves.size());
+        now = START + 3000L;
+        pass();
+        now = START + 60_000L;
+        pass();
+        assertEquals("what waited its window went with it", 1, Core.saves.size());
+        assertSame(toxThread, Core.saves.get(0));
+    }
+
+    @Test
+    public void our_own_action_with_no_tox_thread_is_held_by_the_save_of_the_next_start()
+    {
+        // Before a start, or once stop_tox_fg saw the tox thread end: nothing iterates and nothing writes.
+        TrifaToxService.is_tox_started = false;
+        run(HelperGeneric::update_savedata_file_wrapper_async);
+        now = START + 60_000L;
+        assertEquals("no native save beside the tox thread, none while it does not run", 0, Core.saves.size());
+
+        // The next start: its own save on the tox thread before its first tox_iterate (TrifaToxService), then the loop.
+        TrifaToxService.is_tox_started = true;
+        HelperGeneric.update_savedata_file_wrapper();
+        pass();
+        now += 3000L;
+        pass();
+        HelperGeneric.update_savedata_file_wrapper_if_waiting();
+        assertEquals("the start's save held it", 1, Core.saves.size());
+        assertSame(toxThread, Core.saves.get(0));
+    }
+
+    @Test
+    public void a_save_the_tox_thread_takes_with_an_interrupt_pending_is_written_and_the_interrupt_stays()
+    {
+        // stop_tox_fg and wakeup_tox_thread interrupt the tox thread to cut its sleep short; a pending interrupt makes
+        // a semaphore refuse at once.
+        HelperGeneric.update_savedata_file_wrapper_soon();
+        now = START + 3000L;
+        Thread.currentThread().interrupt();
+        try
+        {
+            pass();
+            assertTrue("the interrupt stays for the loop's sleep", Thread.currentThread().isInterrupted());
+        }
+        finally
+        {
+            Thread.interrupted();
+        }
+        assertEquals(1, Core.saves.size());
+
+        // The end of the loop after stop_tox_fg's interrupt: what the last tox_iterate asked for.
+        HelperGeneric.update_savedata_file_wrapper_soon();
+        Thread.currentThread().interrupt();
+        try
+        {
+            HelperGeneric.update_savedata_file_wrapper_if_waiting();
+            assertTrue(Thread.currentThread().isInterrupted());
+        }
+        finally
+        {
+            Thread.interrupted();
+        }
+        assertEquals(2, Core.saves.size());
+        assertSame(toxThread, Core.saves.get(1));
     }
 
     @Test

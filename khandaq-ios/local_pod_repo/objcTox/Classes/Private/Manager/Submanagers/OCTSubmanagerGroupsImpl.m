@@ -10802,6 +10802,25 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 
         return packets;
     };
+
+    // KHANDAQ (docs/NETWORK.md C6 rule 35): what the client of the long catch-up reads of the group: its newest row
+    // here, and the members online, ours and the ones we had there before left out (memberHistoryPeersOfGroupNumber:).
+    self.histSync.newestHistoryRowBlock = ^NSTimeInterval (uint32_t groupNumber) {
+        OCTRealmManager *realmManager = [weakSelf.dataSource managerGetRealmManager];
+
+        return [realmManager groupNewestHistoryRowDateIntervalForGroupNumber:groupNumber];
+    };
+    self.histSync.onlineMemberKeysBlock = ^NSArray<NSString *> *(uint32_t groupNumber) {
+        NSMutableArray<NSString *> *keys = [NSMutableArray array];
+
+        for (OCTNewMemberHistoryPeer *peer in [weakSelf memberHistoryPeersOfGroupNumber:groupNumber]) {
+            if (peer.online && ! peer.own) {
+                [keys addObject:peer.key];
+            }
+        }
+
+        return keys;
+    };
 }
 
 - (OCTChat *)chatForGroupNumber:(uint32_t)groupNumber createIfNeeded:(BOOL)createIfNeeded

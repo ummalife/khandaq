@@ -383,6 +383,12 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                   rowFromMessage:(BOOL (^)(OCTMessageAbstract *message))rowBlock;
 
 /**
+ * KHANDAQ (docs/NETWORK.md C6 rule 35): the time of the newest text or file of the group here (dateInterval), of either
+ * direction, neither private nor a system line, which a client's long request asks from; 0 when it holds none.
+ */
+- (NSTimeInterval)groupNewestHistoryRowDateIntervalForGroupNumber:(uint32_t)groupNumber;
+
+/**
  * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md): the text and file rows of the group from `since` on (Unix
  * seconds), private and system rows included for the rules to leave out, in the order the chat shows them, each made
  * into what `rowBlock` gives on the queue of the realm (nil leaves a row out). `rowBlock` reads the message only: it may

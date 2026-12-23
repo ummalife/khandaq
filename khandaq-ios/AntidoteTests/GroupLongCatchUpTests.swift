@@ -131,6 +131,56 @@ final class GroupLongCatchUpTests: XCTestCase {
          day, 2 * day, names(1 ... 374)),
     ]
 
+    /// A row a client holds of the group in catchup-since, `ago` seconds old: a text, a file or a system line.
+    private struct Held {
+        let ago: UInt64
+        var kind = "text"
+        var isPrivate = false
+    }
+
+    /// catchup-since: the rows a client holds of a group, and what it asks with: none, or the long form from that far
+    /// back.
+    private static let sinceCases: [(name: String, rows: [Held], want: String)] = [
+        ("catchup-since-no-rows", [], "none"),
+        ("catchup-since-130-minutes", [Held(ago: 130 * minute)], "none"),
+        ("catchup-since-away", [Held(ago: 130 * minute + 1), Held(ago: 5 * hour)], "since now - 8101"),
+        ("catchup-since-a-day", [Held(ago: 30 * hour)], "since now - 86400"),
+        ("catchup-since-system", [Held(ago: 10 * minute, kind: "system"), Held(ago: 5 * hour)], "since now - 18300"),
+        ("catchup-since-private", [Held(ago: 10 * minute, isPrivate: true), Held(ago: 5 * hour, kind: "file")],
+         "since now - 18300"),
+    ]
+
+    /// catchup-start: the seconds since the last catch-up of the group (nil: none), its since and the sinces of the
+    /// run; whether a client starts one.
+    private static let startCases: [(name: String, lastAgo: Double?, since: Int64, run: [Int64], want: Bool)] = [
+        ("catchup-start-first", nil, 100, [], true),
+        ("catchup-start-within-30-min", Double(30 * minute - 1), 200, [100], false),
+        ("catchup-start-after-30-min", Double(30 * minute), 200, [100], true),
+        ("catchup-start-same-since", Double(2 * hour), 100, [100], false),
+    ]
+
+    /// A member of catchup-ask: online or not, and its key known or not.
+    typealias Member = (name: String, online: Bool, known: Bool)
+
+    /// catchup-ask: the members in the order listed, and the seconds after it was asked that a member's answer comes;
+    /// whom the catch-up asks, two at a time, and why it ends.
+    private static let askCases: [(name: String, members: [Member], answers: [String: TimeInterval], want: String)] = [
+        ("catchup-ask-first-pair", reachable(4), ["m2": 30], "m1 m2, answered"),
+        ("catchup-ask-next-pair", reachable(4), ["m3": 10], "m1 m2 | m3 m4, answered"),
+        ("catchup-ask-at-60-s", reachable(4), ["m1": 60], "m1 m2, answered"),
+        ("catchup-ask-late-row", reachable(4), ["m1": 70], "m1 m2 | m3 m4, answered"),
+        ("catchup-ask-three-pairs", reachable(8), [:], "m1 m2 | m3 m4 | m5 m6, three pairs"),
+        ("catchup-ask-known-online",
+         [("m1", true, false), ("m2", false, true), ("m3", true, true), ("m4", true, true), ("m5", true, true)], [:],
+         "m3 m4 | m5, no one left"),
+        ("catchup-ask-nobody", [("m1", true, false), ("m2", true, false)], [:], "no one left"),
+    ]
+
+    /// The members m1 to m`count`, online and known.
+    private static func reachable(_ count: Int) -> [Member] {
+        return (1 ... count).map { (name: "m\($0)", online: true, known: true) }
+    }
+
     private static let asker = String(repeating: "A5", count: 32)
     private static let author = String(repeating: "B7", count: 32)
 
@@ -138,7 +188,8 @@ final class GroupLongCatchUpTests: XCTestCase {
     func testTheCasesAreThoseOfTheSharedVectors() throws {
         let vectors = try GroupFileVectors.vectorsFile()
         let names = Self.take.map { $0.name } + Self.readCases.map { $0.name } + Self.partCases.map { $0.name }
-            + Self.serveCases.map { $0.name }
+            + Self.serveCases.map { $0.name } + Self.sinceCases.map { $0.name } + Self.startCases.map { $0.name }
+            + Self.askCases.map { $0.name }
         for name in names {
             XCTAssertTrue(vectors.contains("\"\(name)\""), "\(name) is not in ngc_histsync_vectors.py")
         }
@@ -286,6 +337,140 @@ final class GroupLongCatchUpTests: XCTestCase {
         XCTAssertEqual(kOCTNgcHistoryCatchUpLongBytes, 512 * 1024)
     }
 
+    // MARK: - Asking for it (rule 35)
+
+    /// The long request is the frozen packet: the plain request, then since in 8 bytes, big-endian; a server reads its
+    /// since back.
+    func testTheLongRequestIsTheFrozenPacket() {
+        XCTAssertEqual(OCTNgcHistoryCatchUp.longRequest(since: 0x0000_0001_0000_0001),
+                       Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x01, 0, 0, 0, 1, 0, 0, 0, 1]))
+        let since = Self.now - 3 * Self.hour
+        XCTAssertEqual(OCTNgcHistoryCatchUp.since(ofRequest: OCTNgcHistoryCatchUp.longRequest(since: since),
+                                                  now: Self.now), Int64(since))
+    }
+
+    /// A client starts a catch-up as the start cases say: once in 30 minutes for a group, and once a run for a since. A
+    /// last start ahead of the clock holds nothing back.
+    func testAClientStartsACatchUpAsTheStartCasesSay() {
+        let now = Double(Self.now)
+        for c in Self.startCases {
+            XCTAssertEqual(OCTNgcHistoryCatchUp.mayStartCatchUp(from: c.since,
+                                                                lastStart: c.lastAgo.map { NSNumber(value: now - $0) },
+                                                                now: now,
+                                                                sincesRun: Set(c.run.map { NSNumber(value: $0) })),
+                           c.want, c.name)
+        }
+        XCTAssertTrue(OCTNgcHistoryCatchUp.mayStartCatchUp(from: 200, lastStart: NSNumber(value: now + 1), now: now,
+                                                           sincesRun: [NSNumber(value: 100)]))
+        XCTAssertEqual(kOCTNgcHistoryCatchUpGap, Double(30 * Self.minute))
+    }
+
+    /// A catch-up asks as the ask cases say, the client running it: two members online whose key it knows, the next
+    /// two 60 s on while no row older than 130 minutes its author's signature proves came from one it asked, three
+    /// pairs at most; a row from one asked before ends it at the next look, and one in the 60th second still counts.
+    func testACatchUpAsksAsTheAskCasesSay() {
+        for c in Self.askCases {
+            let phone = Self.phone(c.members)
+            phone.newest = phone.now - Double(5 * Self.hour)
+            phone.answers = c.answers
+            phone.requestAndRun()
+            phone.run(until: phone.now + Double(10 * Self.minute))
+            XCTAssertEqual(phone.ended.count, 1, c.name)
+            let end = phone.ended.joined(separator: ", ")
+            XCTAssertEqual(phone.pairs.isEmpty ? end : phone.pairs + ", " + end, c.want, c.name)
+        }
+    }
+
+    /// A catch-up starts in a public group whose newest row is more than 130 minutes old, from that row less 5 minutes;
+    /// once in 30 minutes, and once a run for one since.
+    func testACatchUpStartsInAPublicGroupAfter130MinutesOnceIn30MinutesAndOnceForASince() {
+        let phone = Self.phone(Self.reachable(4))
+        // The newest row 130 minutes old as the client looks, or a group that is not public: no long request.
+        phone.newest = phone.now + kOCTNgcHistoryCatchUpStartDelay - Double(130 * Self.minute)
+        phone.requestAndRun()
+        phone.newest = phone.now - Double(3 * Self.hour)
+        phone.isPublic = false
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "")
+        XCTAssertEqual(phone.ended, [])
+
+        // A second older: since is the newest row less 5 minutes.
+        phone.isPublic = true
+        phone.newest = phone.now + kOCTNgcHistoryCatchUpStartDelay - Double(130 * Self.minute) - 1
+        let started = phone.requestAndRun()
+        phone.run(until: started + Double(5 * Self.minute))
+        XCTAssertEqual(phone.pairs, "m1 m2 | m3 m4")
+        XCTAssertEqual(phone.ended, ["no one left"])
+        let first = UInt64(phone.newest) - 5 * Self.minute
+        XCTAssertEqual(phone.asked.first?.since, first)
+        // Not again within 30 minutes, though the newest row moved on.
+        phone.newest += 1
+        phone.run(until: started + kOCTNgcHistoryCatchUpGap - 0.001 - kOCTNgcHistoryCatchUpStartDelay)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.asked.count, 4)
+        // Past them, for that since.
+        let second = phone.requestAndRun()
+        XCTAssertEqual(phone.asked.count, 6)
+        XCTAssertEqual(phone.asked[4].since, first + 1)
+        // Not for the since of the first again, in this run.
+        phone.newest -= 1
+        phone.run(until: second + Double(31 * Self.minute))
+        phone.requestAndRun()
+        XCTAssertEqual(phone.asked.count, 8)
+        XCTAssertEqual(phone.ended.count, 2)
+    }
+
+    /// A catch-up that finds nobody to ask has not started: the same since starts one once a member whose key is known
+    /// is online. The client looks 10 s after the first request, once for the requests meanwhile.
+    func testACatchUpThatFindsNobodyToAskHasNotStartedAndTheRequestsMeanwhileLookOnce() {
+        let phone = Self.phone([("m1", true, false), ("m2", false, true)])
+        phone.newest = phone.now - Double(5 * Self.hour)
+        let start = phone.now
+        phone.client.requested(groupNumber: phone.groupNumber)
+        phone.client.requested(groupNumber: phone.groupNumber)
+        phone.run(until: start + kOCTNgcHistoryCatchUpStartDelay - 0.001)
+        XCTAssertEqual(phone.newestReads, 0)
+        phone.client.requested(groupNumber: phone.groupNumber)
+        phone.run(until: start + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.newestReads, 1)
+        XCTAssertEqual(phone.ended, ["no one left"])
+        // A member whose key is known comes online a minute on.
+        phone.online.append("m2")
+        phone.run(until: phone.now + 60)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m2")
+    }
+
+    /// The answer of a catch-up is a row older than 130 minutes its author's signature proves, from a member it asked,
+    /// in its group: it ends the catch-up as it comes, and its next look asks nobody.
+    func testTheAnswerIsAProvedRowOlderThan130MinutesFromAMemberItAsked() {
+        let phone = Self.phone(Self.reachable(4))
+        phone.newest = phone.now - Double(5 * Self.hour)
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, "m1 m2")
+        let group = phone.groupNumber
+        let now = UInt64(phone.now)
+        phone.client.rowCame(groupNumber: group, from: "m2", at: now - 130 * Self.minute)
+        phone.client.rowCame(groupNumber: group, from: "m3", at: now - 3 * Self.hour)
+        phone.client.rowCame(groupNumber: group + 1, from: "m1", at: now - 3 * Self.hour)
+        phone.client.rowCame(groupNumber: group, from: nil, at: now - 3 * Self.hour)
+        phone.client.rowCame(groupNumber: group, from: "m1", at: now + 60)
+        XCTAssertEqual(phone.ended, [])
+        phone.client.rowCame(groupNumber: group, from: "M2", at: now - 130 * Self.minute - 1)
+        XCTAssertEqual(phone.ended, ["answered"])
+        phone.run(until: phone.now + Double(10 * Self.minute))
+        XCTAssertEqual(phone.pairs, "m1 m2")
+        XCTAssertEqual(phone.ended, ["answered"])
+    }
+
+    /// A phone of these members, the device of a client of its own.
+    private static func phone(_ members: [Member]) -> CatchUpPhone {
+        let phone = CatchUpPhone(now: Double(Self.now))
+        phone.online = members.filter { $0.online }.map { $0.name }
+        phone.known = Set(members.filter { $0.known }.map { $0.name })
+        return phone
+    }
+
     // MARK: - What a long part reads of the profile (OCTRealmManager)
 
     private static let groupNumber: UInt32 = 7
@@ -398,6 +583,42 @@ final class GroupLongCatchUpTests: XCTestCase {
         XCTAssertEqual(realmManager.groupMemberFirstSeen(chat: chat, key: "A5A5"), 0)
     }
 
+    /// A client asks from its newest row as the since cases say, the profile reading it: the newest text or file of the
+    /// group, of either direction, neither private nor a system line; past 130 minutes, from its time less 5 minutes,
+    /// at most a day back. Each case is a group of its own.
+    func testAClientAsksFromItsNewestRowAsTheSinceCasesSay() throws {
+        let (realmManager, _) = try profile()
+        let now = Double(Self.now)
+        var rows: [OCTMessageAbstract] = []
+        for (index, c) in Self.sinceCases.enumerated() {
+            let chat = try group(Self.groupNumber + 1 + UInt32(index), of: realmManager)
+            for held in c.rows {
+                let at = now - Double(held.ago)
+                if held.kind == "file" {
+                    rows.append(try file("a file", at: at, in: chat))
+                    continue
+                }
+                rows.append(try text(held.kind, at: at, in: chat) {
+                    $0.groupSystemMessage = held.kind == "system"
+                    $0.groupPrivateMessage = held.isPrivate
+                })
+            }
+        }
+        let ours = try group(Self.groupNumber + 20, of: realmManager)
+        rows.append(try text("ours", at: now - Double(3 * Self.hour), author: nil, in: ours))
+        try store(rows, into: realmManager)
+
+        for (index, c) in Self.sinceCases.enumerated() {
+            let newest = realmManager.groupNewestHistoryRow(groupNumber: Self.groupNumber + 1 + UInt32(index))
+            let since = OCTNgcHistoryCatchUp.since(newestRowAt: newest, now: now)
+            XCTAssertEqual(since == kOCTNgcHistoryCatchUpPlain ? "none" : "since now - \(Int64(Self.now) - since)",
+                           c.want, c.name)
+        }
+        XCTAssertEqual(realmManager.groupNewestHistoryRow(groupNumber: Self.groupNumber + 20),
+                       now - Double(3 * Self.hour), "a text of ours was not the newest row")
+        XCTAssertEqual(realmManager.groupNewestHistoryRow(groupNumber: Self.groupNumber + 30), 0, "a group of no chat")
+    }
+
     /// A profile of the test's own with a public group.
     private func profile() throws -> (OCTRealmManager, OCTChat) {
         let directory = FileManager.default.temporaryDirectory
@@ -412,6 +633,13 @@ final class GroupLongCatchUpTests: XCTestCase {
                                                                    groupName: "Long catch-up",
                                                                    privacyState: .public))
         return (realmManager, chat)
+    }
+
+    /// Another public group of the profile, its chat id made of its number.
+    private func group(_ number: UInt32, of realmManager: OCTRealmManager) throws -> OCTChat {
+        return try XCTUnwrap(realmManager.getOrCreateGroupChat(withGroupNumber: number,
+                                                               chatIdHex: String(format: "%064X", number),
+                                                               groupName: "Group \(number)", privacyState: .public))
     }
 
     /// A text of a group's chat at `moment`: of the member whose key `author` its row froze (lower case), or ours
@@ -476,5 +704,127 @@ final class GroupLongCatchUpTests: XCTestCase {
         }
         let sent = [recent ? "recent" : nil, longPart ? "long" : nil].compactMap { $0 }
         return sent.isEmpty ? "none" : sent.joined(separator: ", ")
+    }
+}
+
+/**
+ A phone for the client of the long catch-up (OCTNgcHistoryCatchUpClient), kept in memory: its clock, the newest row of
+ its group, the members online and whose keys it knows, the long requests it sent and the catch-ups that ended, and the
+ client's one queue, which a test runs by hand (run(until:)). The answer a test sets for a member comes that many
+ seconds after it was asked, before what the queue has due then, as a row 3 hours old. GroupLiveSignatureTests and
+ GroupFileRecordClientTests put its client in the history sync, which then hands it the rows that came.
+ */
+final class CatchUpPhone: NSObject, OCTNgcHistoryCatchUpDevice {
+    let groupNumber: UInt32
+    var now: TimeInterval
+    var isPublic = true
+    var newest: TimeInterval = 0
+    private(set) var newestReads = 0
+    var online: [String] = []
+    var known: Set<String> = []
+    /// The seconds after it was asked that the answer of a member comes, by its name in lower case.
+    var answers: [String: TimeInterval] = [:]
+    /// Each long request: when, to whom (lower case), from when.
+    private(set) var asked: [(at: TimeInterval, member: String, since: UInt64)] = []
+    /// How each catch-up ended.
+    private(set) var ended: [String] = []
+    /// What is due on the client's queue: when, before the rest then (0) or not (1), in the order it came.
+    private var due: [(at: TimeInterval, rank: Int, order: Int, block: () -> Void)] = []
+    private var order = 0
+    /// The phone's client, which keeps its phone weakly.
+    private(set) lazy var client = OCTNgcHistoryCatchUpClient(device: self)
+
+    init(now: TimeInterval, groupNumber: UInt32 = 3) {
+        self.now = now
+        self.groupNumber = groupNumber
+        super.init()
+    }
+
+    /// The members asked, a pair by the time it was asked: "m1 m2 | m3 m4".
+    var pairs: String {
+        var times: [TimeInterval] = []
+        var byTime: [TimeInterval: [String]] = [:]
+        for request in asked {
+            if byTime[request.at] == nil {
+                times.append(request.at)
+            }
+            byTime[request.at, default: []].append(request.member)
+        }
+        return times.map { (byTime[$0] ?? []).joined(separator: " ") }.joined(separator: " | ")
+    }
+
+    /// A request for the history of its group, and the queue run until the look to start is done: its time.
+    @discardableResult
+    func requestAndRun() -> TimeInterval {
+        client.requested(groupNumber: groupNumber)
+        run(until: now + kOCTNgcHistoryCatchUpStartDelay)
+        return now
+    }
+
+    /// Runs what is due until `until`, in its order, the clock with it.
+    func run(until: TimeInterval) {
+        while let next = due.indices.filter({ due[$0].at <= until })
+            .min(by: { (due[$0].at, due[$0].rank, due[$0].order) < (due[$1].at, due[$1].rank, due[$1].order) }) {
+            let item = due.remove(at: next)
+            now = max(now, item.at)
+            item.block()
+        }
+        now = max(now, until)
+    }
+
+    func catchUpNow() -> TimeInterval {
+        return now
+    }
+
+    func catchUpIsPublic(groupNumber: UInt32) -> Bool {
+        return isPublic
+    }
+
+    func catchUpNewestRow(groupNumber: UInt32) -> TimeInterval {
+        newestReads += 1
+        return newest
+    }
+
+    func catchUpOnlineMembers(groupNumber: UInt32) -> [String] {
+        return online
+    }
+
+    func catchUpKnows(member: String, groupNumber: UInt32) -> Bool {
+        return known.contains(member)
+    }
+
+    func catchUpAsk(member: String, groupNumber: UInt32, since: UInt64) {
+        let name = member.lowercased()
+        asked.append((at: now, member: name, since: since))
+        if let after = answers[name] {
+            add(at: now + after, rank: 0) { [weak self] in
+                guard let self = self else {
+                    return
+                }
+                self.client.rowCame(groupNumber: groupNumber, from: member, at: UInt64(self.now) - 3 * 3600)
+            }
+        }
+    }
+
+    func catchUpEnded(groupNumber: UInt32, end: OCTNgcHistoryCatchUpEnd, pairs: UInt) {
+        switch end {
+        case .answered:
+            ended.append("answered")
+        case .threePairs:
+            ended.append("three pairs")
+        case .noOneLeft:
+            ended.append("no one left")
+        default:
+            ended.append("going on")
+        }
+    }
+
+    func catchUpSchedule(_ block: @escaping () -> Void, after delay: TimeInterval) {
+        add(at: now + delay, rank: 1, block: block)
+    }
+
+    private func add(at: TimeInterval, rank: Int, block: @escaping () -> Void) {
+        order += 1
+        due.append((at: at, rank: rank, order: order, block: block))
     }
 }

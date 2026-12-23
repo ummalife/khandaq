@@ -1621,8 +1621,9 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 #import <objcTox/OCTGroupFileRecord.h>
 
 // 23.12.2026 (docs/NETWORK.md C6, GRP-32): the rules of the long catch-up of a group's history
-// (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs, and what the profile reads for a long part
-// (GroupLiveSignatureTests). objcTox is unchanged by these declarations.
+// (OCTNgcHistoryCatchUp.h), which GroupLongCatchUpTests runs; what the profile reads for a long part and for the client
+// that asks (GroupLongCatchUpTests, GroupLiveSignatureTests); and that client in the history sync, which is its device.
+// objcTox is unchanged by these declarations.
 #import <objcTox/OCTNgcHistoryCatchUp.h>
 @interface OCTRealmManager (LongCatchUp)
 - (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
@@ -1632,4 +1633,11 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 - (NSTimeInterval)groupMemberFirstSeenDateIntervalForChat:(nonnull OCTChat *)chat
                                                publicKeyHex:(nullable NSString *)publicKeyHex
     NS_SWIFT_NAME(groupMemberFirstSeen(chat:key:));
+- (NSTimeInterval)groupNewestHistoryRowDateIntervalForGroupNumber:(uint32_t)groupNumber
+    NS_SWIFT_NAME(groupNewestHistoryRow(groupNumber:));
+@end
+@interface OCTNgcGroupHistSync (LongCatchUp) <OCTNgcHistoryCatchUpDevice>
+@property (nonatomic, strong, nullable) OCTNgcHistoryCatchUpClient *catchUp;
+@property (nonatomic, copy, nullable) NSTimeInterval (^newestHistoryRowBlock)(uint32_t groupNumber);
+@property (nonatomic, copy, nullable) NSArray<NSString *> *_Nonnull (^onlineMemberKeysBlock)(uint32_t groupNumber);
 @end

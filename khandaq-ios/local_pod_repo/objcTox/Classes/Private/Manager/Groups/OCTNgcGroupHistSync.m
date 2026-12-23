@@ -64,7 +64,7 @@ typedef NS_ENUM(NSInteger, OCTNgcHistRecordFill) {
     OCTNgcHistRecordFillPreview = 2,
 };
 
-@interface OCTNgcGroupHistSync ()
+@interface OCTNgcGroupHistSync () <OCTNgcHistoryCatchUpDevice>
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *budgetRows;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *budgetBytes;
 @property (nonatomic, strong) NSLock *budgetLock;
@@ -225,6 +225,7 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     _syncQueue = dispatch_queue_create("ngc-group-hist-sync", DISPATCH_QUEUE_SERIAL);
     _lastServedRequestTimes = [NSMutableDictionary new];
     _lastLongPartTimes = [NSMutableDictionary new];
+    _catchUp = [[OCTNgcHistoryCatchUpClient alloc] initWithDevice:self];
 
     return self;
 }
@@ -505,6 +506,72 @@ static uint64_t OCTNgcHistNow(void)
     NSData *packet = [NSData dataWithBytes:bytes length:sizeof(bytes)];
 
     self.sendPrivatePacketBlock(groupNumber, peerId, packet, NULL);
+
+    // KHANDAQ (docs/NETWORK.md C6 rule 35): whether to ask for the rows past the 130 minutes too is looked at 10 s on.
+    OCTNgcHistoryCatchUpClient *catchUp = self.catchUp;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [catchUp requestedInGroupNumber:groupNumber];
+    });
+}
+
+#pragma mark - OCTNgcHistoryCatchUpDevice
+
+- (NSTimeInterval)catchUpNow
+{
+    return [[NSDate date] timeIntervalSince1970];
+}
+
+- (BOOL)catchUpIsPublicGroupNumber:(uint32_t)groupNumber
+{
+    return self.isPublicGroupBlock(groupNumber);
+}
+
+- (NSTimeInterval)catchUpNewestRowOfGroupNumber:(uint32_t)groupNumber
+{
+    return self.newestHistoryRowBlock ? self.newestHistoryRowBlock(groupNumber) : 0;
+}
+
+- (NSArray<NSString *> *)catchUpOnlineMembersOfGroupNumber:(uint32_t)groupNumber
+{
+    return (self.onlineMemberKeysBlock ? self.onlineMemberKeysBlock(groupNumber) : nil) ?: @[];
+}
+
+- (BOOL)catchUpKnowsMember:(NSString *)member inGroupNumber:(uint32_t)groupNumber
+{
+    return [self.signedHistory learnedSigningKeyForGroupNumber:groupNumber authorPubHex:member] != nil;
+}
+
+- (void)catchUpAskMember:(NSString *)member inGroupNumber:(uint32_t)groupNumber since:(uint64_t)since
+{
+    const uint32_t peerId = self.peerIdForPublicKeyBlock(groupNumber, member);
+    // toxcore gives 0 for a key it does not know, and 0 is a peer id too: the request goes to that member alone.
+    NSString *key = self.peerPublicKeyBlock(groupNumber, peerId);
+
+    if (key.length == 0 || [key caseInsensitiveCompare:member] != NSOrderedSame) {
+        return;
+    }
+
+    NSData *request = [OCTNgcHistoryCatchUp longRequestWithSince:since];
+    const BOOL sent = self.sendPrivatePacketBlock(groupNumber, peerId, request, NULL);
+    OCTLogInfo(@"histSync: long request group %u peer %u since %llu sent=%d", groupNumber, peerId, since, sent);
+}
+
+- (void)catchUpOfGroupNumber:(uint32_t)groupNumber endedWith:(OCTNgcHistoryCatchUpEnd)end pairs:(NSUInteger)pairs
+{
+    OCTLogInfo(@"histSync: catch-up group %u end %ld pairs %lu", groupNumber, (long)end, (unsigned long)pairs);
+}
+
+- (void)catchUpSchedule:(dispatch_block_t)block after:(NSTimeInterval)delay
+{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), block);
+}
+
+/// KHANDAQ (docs/NETWORK.md C6 rule 35): a row dated `timestamp` its author's signature proves came from `peerId`.
+- (void)catchUpRowCameInGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId timestamp:(uint64_t)timestamp
+{
+    if (self.catchUp && [OCTNgcHistoryCatchUp rowAnswersCatchUpAt:timestamp now:OCTNgcHistNow()]) {
+        [self.catchUp rowCameInGroupNumber:groupNumber from:self.peerPublicKeyBlock(groupNumber, peerId) at:timestamp];
+    }
 }
 
 - (void)syncHistoryToAllPeersWithGroupNumber:(uint32_t)groupNumber excludingPeerId:(uint32_t)excludePeerId
@@ -1041,6 +1108,11 @@ static uint64_t OCTNgcHistNow(void)
                                                              messageId:messageId
                                                                   text:text];
         hasDowngradeDecision = YES;
+        if (decision == OCTNgcDowngradeDecisionAcceptVerified) {
+            // KHANDAQ (docs/NETWORK.md C6 rule 35): older than 130 minutes, stored or already here, it answers the
+            // catch-up that asked the member who served it.
+            [self catchUpRowCameInGroupNumber:groupNumber peerId:peerId timestamp:timestamp];
+        }
         if (decision == OCTNgcDowngradeDecisionReject) {
             OCTLogInfo(@"histSync: unsigned history for an author that signs will not be attributed, "
                        @"group %u msgid %u", groupNumber, messageId);
@@ -1447,13 +1519,22 @@ static BOOL OCTNgcHistRecordInWindow(uint64_t timestamp, uint64_t now)
         return;
     }
 
-    if (catchUpRow
-        && [self.signedHistory proofOfFileRecord:record groupNumber:groupNumber] != OCTGroupFileRecordProofProved) {
+    // KHANDAQ (docs/NETWORK.md C6 rule 35): one older than 130 minutes that verifies, stored or already here, answers
+    // the catch-up that asked the member who served it.
+    const BOOL answers = [OCTNgcHistoryCatchUp rowAnswersCatchUpAt:record.timestamp now:now];
+    const BOOL proved = (catchUpRow || answers)
+        && [self.signedHistory proofOfFileRecord:record groupNumber:groupNumber] == OCTGroupFileRecordProofProved;
+
+    if (catchUpRow && ! proved) {
         return;
     }
 
     if (sessionRow && ! [self sessionTakesRecordInGroupNumber:groupNumber peerId:peerId]) {
         return;
+    }
+
+    if (proved) {
+        [self catchUpRowCameInGroupNumber:groupNumber peerId:peerId timestamp:record.timestamp];
     }
 
     const BOOL fits = sessionRow || [self budgetFitsGroupNumber:groupNumber addingBytes:record.tail.length];

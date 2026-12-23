@@ -853,6 +853,106 @@ final class GroupLiveSignatureTests: XCTestCase {
                        "a long request within 20 s and 30 minutes got something")
     }
 
+    // MARK: - Asking for it (docs/NETWORK.md C6 rule 35)
+
+    /// What the client of the long catch-up reads and does through the history sync of the groups submanager: the
+    /// members online but us, whether this device learned a member's signing key, the newest row of the group, and the
+    /// long request, which goes to the member asked alone, never to the peer number 0 toxcore gives a key it does not
+    /// list.
+    func testTheHistorySyncIsTheDeviceOfTheClientOfTheLongCatchUp() throws {
+        let world = try start()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        let group = world.bed.group
+        XCTAssertNotNil(sync.catchUp, "the sync made no client")
+        XCTAssertTrue(sync.catchUpIsPublic(groupNumber: group))
+        XCTAssertEqual(sync.catchUpOnlineMembers(groupNumber: group), [Self.authorKey, Self.otherKey, Self.relayKey])
+        XCTAssertFalse(sync.catchUpKnows(member: Self.relayKey, groupNumber: group))
+        try learnSigningKey(of: Self.relayKey, signer: otherSigner.publicKey, in: world.bed)
+        XCTAssertTrue(sync.catchUpKnows(member: Self.relayKey, groupNumber: group))
+
+        XCTAssertEqual(sync.catchUpNewestRow(groupNumber: group), 0)
+        let row = try live("The newest 32", id: 0x0A1B_3201, from: Self.authorPeer, in: world)
+        XCTAssertEqual(sync.catchUpNewestRow(groupNumber: group), row.dateInterval)
+
+        sync.peerIdForPublicKeyBlock = { _, key in
+            key?.caseInsensitiveCompare(Self.relayKey) == .orderedSame ? Self.relayPeer : 0
+        }
+        let since = UInt64(Date().timeIntervalSince1970) - 5 * 3600
+        sync.catchUpAsk(member: Self.relayKey, groupNumber: group, since: since)
+        sync.catchUpAsk(member: Self.writerKey, groupNumber: group, since: since)
+        XCTAssertEqual(world.tox.packets(to: Self.relayPeer).filter { $0.count == 16 },
+                       [OCTNgcHistoryCatchUp.longRequest(since: since)])
+        XCTAssertEqual(world.tox.packets(to: 0), [], "the long request to a key toxcore does not list went to peer 0")
+
+        // A member offline is not one to ask.
+        world.tox.members.peers = world.tox.members.peers.map {
+            MembersTox.Peer(peerId: $0.peerId, key: $0.key, name: $0.name, role: $0.role,
+                            online: $0.peerId != Self.otherPeer)
+        }
+        XCTAssertEqual(sync.catchUpOnlineMembers(groupNumber: group), [Self.authorKey, Self.relayKey])
+    }
+
+    /// A request for the history to a member who came makes the client look, 10 s on, whether to ask past the 130
+    /// minutes: in a group whose newest row is older, it asks a member online whose key it knows.
+    func testARequestForTheHistoryMakesTheClientLookWhetherToCatchUp() throws {
+        let world = try start()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: world.bed.group)
+        phone.newest = phone.now - 5 * 3600
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+        sync.catchUp = phone.client
+
+        sync.handlePeerJoined(withGroupNumber: world.bed.group, peerId: Self.relayPeer)
+        let plain = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x01])
+        let deadline = Date().addingTimeInterval(15)
+        while !world.tox.packets(to: Self.relayPeer).contains(plain), Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertTrue(world.tox.packets(to: Self.relayPeer).contains(plain), "no request for the history went")
+        settle(0.5)
+        XCTAssertEqual(phone.pairs, "")
+        phone.run(until: phone.now + kOCTNgcHistoryCatchUpStartDelay)
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
+    }
+
+    /// A row of the history older than 130 minutes whose author's signed copy verified, served by the member the
+    /// catch-up asked, is its answer: not one within the 130 minutes, one no signature proves, nor one another member
+    /// served.
+    func testAProvedRowOlderThan130MinutesFromTheMemberAskedAnswersTheCatchUp() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        world.groups.setupHistSyncIfNeeded()
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: world.bed.group)
+        phone.newest = phone.now - 6 * 3600
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+        try XCTUnwrap(world.groups.histSync).catchUp = phone.client
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
+
+        let now = UInt64(Date().timeIntervalSince1970)
+        func row(_ id: UInt32, ago: UInt64, _ words: String, signed: Bool = true,
+                 from peer: UInt32 = GroupLiveSignatureTests.relayPeer) throws {
+            if signed {
+                serve(try signedCopy(by: authorSigner, author: Self.authorKey, id: id, ts: now - ago, words: words,
+                                     in: world.bed), from: peer, in: world)
+            }
+            serve(Self.historyPacket(id: id, author: Self.authorKey, at: UInt32(now - ago), name: "Author",
+                                     text: words), from: peer, in: world)
+        }
+        try row(0x0C6B_0001, ago: 120 * 60, "Within the 130 minutes C6 1")
+        try row(0x0C6B_0002, ago: 150 * 60, "No copy C6 2", signed: false)
+        try row(0x0C6B_0003, ago: 3 * 3600, "Another member served it C6 3", from: Self.otherPeer)
+        XCTAssertEqual(phone.ended, [])
+        try row(0x0C6B_0004, ago: 140 * 60, "Proved C6 4")
+        XCTAssertEqual(phone.ended, ["answered"])
+        let stored = Set(try rows(in: world.bed.realmManager, chat: world.bed.chat).compactMap { $0.messageText?.text })
+        XCTAssertTrue(stored.isSuperset(of: ["Another member served it C6 3", "Proved C6 4"]))
+    }
+
     // MARK: - The profile (rule 9)
 
     /// A profile the app before wrote (schema 54) opens at the schema of today with its rows as they were, none with a
@@ -1379,7 +1479,7 @@ final class GroupLiveSignatureTests: XCTestCase {
 /// 02 51, the last kept for the test to read; and the packets that go to one member, which the history's serves send.
 /// Read from the tox queue and the sync's: locked.
 private final class SignatureTox: NSObject {
-    private let members: MembersTox
+    let members: MembersTox
     private let lock = NSLock()
     private var there = true
     private var sent: [String] = []

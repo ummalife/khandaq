@@ -2784,6 +2784,29 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     return given;
 }
 
+- (NSTimeInterval)groupNewestHistoryRowDateIntervalForGroupNumber:(uint32_t)groupNumber
+{
+    __block NSTimeInterval newest = 0;
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *chat = [[OCTChat objectsInRealm:self.realm
+                                           where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+
+        if (! chat) {
+            return;
+        }
+
+        RLMResults *rows = [OCTMessageAbstract objectsInRealm:self.realm
+                                                        where:@"chatUniqueIdentifier == %@ AND "
+                                                              @"groupPrivateMessage == NO AND groupSystemMessage == NO "
+                                                              @"AND (messageText != nil OR messageFile != nil)",
+                                                              chat.uniqueIdentifier];
+        newest = MAX(0.0, [[rows maxOfProperty:@"dateInterval"] doubleValue]);
+    });
+
+    return newest;
+}
+
 - (NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber
                                                since:(NSTimeInterval)since
                                       rowFromMessage:(id _Nullable (^)(OCTMessageAbstract *message))rowBlock

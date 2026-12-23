@@ -6,6 +6,7 @@
 
 #import "OCTToxConstants.h"
 #import "OCTNewMemberHistory.h"
+#import "OCTNgcHistoryCatchUp.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -175,6 +176,20 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
  */
 @property (nonatomic, copy, nullable) NSArray<NSData *> *(^historyLongPartPacketsForGroupBlock)
     (uint32_t groupNumber, NSString *askerPubHex, uint64_t since, NSTimeInterval now);
+
+/**
+ * KHANDAQ (docs/NETWORK.md C6 rule 35): the client of the long catch-up, which this sync is the device of (on the main
+ * thread); made with the sync. Nil asks for nothing past the 130 minutes.
+ */
+@property (nonatomic, strong, nullable) OCTNgcHistoryCatchUpClient *catchUp;
+
+/// KHANDAQ (rule 35): the time of the newest text or file of the group here, of either direction, neither private nor
+/// a system line (Unix seconds), 0 for none; nil: none. On the main thread.
+@property (nonatomic, copy, nullable) NSTimeInterval (^newestHistoryRowBlock)(uint32_t groupNumber);
+
+/// KHANDAQ (rule 35): the keys of the members of the group online now, ours left out, in the order toxcore lists them;
+/// nil: none. On the main thread.
+@property (nonatomic, copy, nullable) NSArray<NSString *> *(^onlineMemberKeysBlock)(uint32_t groupNumber);
 
 /**
  * KHANDAQ (inbox #74): asked first for every text record (0x02), before the anti-downgrade gate (K-01): is it one of our

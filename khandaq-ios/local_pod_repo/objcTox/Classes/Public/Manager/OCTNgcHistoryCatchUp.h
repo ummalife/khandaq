@@ -12,8 +12,9 @@ NS_ASSUME_NONNULL_BEGIN
  * up to a day back (rule 35); a member serves them newest first (rule 36); a row of the history older than 200 minutes
  * is taken back to a day and 5 minutes when its author's signature proves it (rule 38).
  *
- * Pure; GroupLongCatchUpTests runs the catchup-* cases of ngc_histsync_vectors.py against it. The same rules as
- * Android's NgcHistoryCatchUp.java.
+ * The rules are pure; the client (OCTNgcHistoryCatchUpClient) keeps the catch-ups this device asks for, through a
+ * device of its own. GroupLongCatchUpTests runs the catchup-* cases of ngc_histsync_vectors.py against them. The same
+ * rules as Android's NgcHistoryCatchUp.java, and the client as its NgcHistoryCatchUpClient.java.
  */
 
 /// A row of the history is taken up to this age in seconds, as before the catch-up (rule 38).
@@ -37,6 +38,25 @@ FOUNDATION_EXPORT const NSUInteger kOCTNgcHistoryCatchUpLongBytes;
 /// The rows a server reads for a long part, newest first: 4 times its texts, for them and the rows its checks leave
 /// out (unsigned, edited, the asker's own). Of a busier day the rows before them do not go (rule 36, known).
 FOUNDATION_EXPORT const NSUInteger kOCTNgcHistoryCatchUpLongPartRead;
+/// A client starts a catch-up of a group at most once in this time (rule 35).
+FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpGap;
+/// How long after a request for the history a client looks whether to start one: the members that came with it are
+/// listed by then, and the requests meanwhile are looked at once.
+FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpStartDelay;
+/// How long a client waits for an answer from the pair it asked before it asks the next.
+FOUNDATION_EXPORT const NSTimeInterval kOCTNgcHistoryCatchUpAskWait;
+
+/// How a catch-up of a group ended (rule 35).
+typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpEnd) {
+    /// Going on.
+    OCTNgcHistoryCatchUpEndAsking = 0,
+    /// A row older than 130 minutes, its author's signature proving it, came from a member it asked.
+    OCTNgcHistoryCatchUpEndAnswered = 1,
+    /// Three pairs were asked.
+    OCTNgcHistoryCatchUpEndThreePairs = 2,
+    /// No member online whose key is known was left to ask.
+    OCTNgcHistoryCatchUpEndNoOneLeft = 3,
+};
 
 /// What the age of a row of the history does to it (rule 38).
 typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
@@ -85,6 +105,95 @@ typedef NS_ENUM(NSInteger, OCTNgcHistoryCatchUpAge) {
 
 /// The author's key in the group a history text (01 02) names, upper case; nil for a packet of another kind.
 + (nullable NSString *)authorOfHistoryText:(nullable NSData *)packet;
+
+/// The long request (rule 35): magic(6) | 01 | 01 | since(8, big-endian Unix seconds).
++ (NSData *)longRequestWithSince:(uint64_t)since NS_SWIFT_NAME(longRequest(since:));
+
+/**
+ * The since of a client's long request in a group (rule 35), in Unix seconds, or kOCTNgcHistoryCatchUpPlain: the time
+ * of its newest row there (`newest`, 0 or less for none) when it is more than 130 minutes old at `now`, less 5 minutes,
+ * at most a day back.
+ */
++ (int64_t)sinceOfNewestRowAt:(NSTimeInterval)newest now:(NSTimeInterval)now NS_SWIFT_NAME(since(newestRowAt:now:));
+
+/**
+ * Whether a client starts a catch-up of a group for `since` at `now` (rule 35): once in 30 minutes after the last one
+ * it started there (`lastStart`, nil for none; one ahead of the clock holds nothing back), and once a run for one since
+ * (`sincesRun`): in a group nobody wrote in, the newest row stays, and since with it.
+ */
++ (BOOL)mayStartCatchUpFrom:(int64_t)since
+                  lastStart:(nullable NSNumber *)lastStart
+                        now:(NSTimeInterval)now
+                  sincesRun:(NSSet<NSNumber *> *)sincesRun
+    NS_SWIFT_NAME(mayStartCatchUp(from:lastStart:now:sincesRun:));
+
+/// Whether a row its author's signature proves, dated `timestamp`, answers a catch-up at `now`: past 130 minutes.
++ (BOOL)rowAnswersCatchUpAt:(uint64_t)timestamp now:(uint64_t)now NS_SWIFT_NAME(rowAnswersCatchUp(at:now:));
+
+@end
+
+/// What the client of the long catch-up reads and does beyond its state (rule 35): the history sync's, or a test's.
+@protocol OCTNgcHistoryCatchUpDevice <NSObject>
+
+/// The clock, Unix seconds.
+- (NSTimeInterval)catchUpNow;
+
+/// Whether the group is public: the history is served there.
+- (BOOL)catchUpIsPublicGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(catchUpIsPublic(groupNumber:));
+
+/// The time of the newest text or file of the group here, of either direction, neither private nor a system line
+/// (Unix seconds); 0 for none.
+- (NSTimeInterval)catchUpNewestRowOfGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(catchUpNewestRow(groupNumber:));
+
+/// The keys of the members of the group online now, ours left out, in the order toxcore lists them.
+- (NSArray<NSString *> *)catchUpOnlineMembersOfGroupNumber:(uint32_t)groupNumber
+    NS_SWIFT_NAME(catchUpOnlineMembers(groupNumber:));
+
+/// Whether this device learned the member's history-signing key in the group (OCTNgcHskDirectory).
+- (BOOL)catchUpKnowsMember:(NSString *)member inGroupNumber:(uint32_t)groupNumber
+    NS_SWIFT_NAME(catchUpKnows(member:groupNumber:));
+
+/// Sends the member the long request from `since`.
+- (void)catchUpAskMember:(NSString *)member inGroupNumber:(uint32_t)groupNumber since:(uint64_t)since
+    NS_SWIFT_NAME(catchUpAsk(member:groupNumber:since:));
+
+/// A catch-up of the group ended so, after so many pairs.
+- (void)catchUpOfGroupNumber:(uint32_t)groupNumber endedWith:(OCTNgcHistoryCatchUpEnd)end pairs:(NSUInteger)pairs
+    NS_SWIFT_NAME(catchUpEnded(groupNumber:end:pairs:));
+
+/// Runs `block` on the client's one queue, `delay` seconds on.
+- (void)catchUpSchedule:(dispatch_block_t)block after:(NSTimeInterval)delay NS_SWIFT_NAME(catchUpSchedule(_:after:));
+
+@end
+
+/**
+ * The client of the long catch-up (rule 35). When this device asks members of a public group for its history and its
+ * newest row there is more than 130 minutes old, it asks two members online whose history-signing key it knows with the
+ * long request, and the next two 60 s on while no answer came, three pairs at most; once in 30 minutes for a group, and
+ * once a run for one since. A catch-up that finds nobody to ask has not started. The members it asks got the plain
+ * request with the others: within the 20 s of that serve, theirs sends the long part alone (rule 36). A group is kept
+ * by its number, as the history sync keeps the rest of a group's state.
+ *
+ * Every call is on the device's one queue (the main thread for the history sync); the device is kept weakly.
+ */
+@interface OCTNgcHistoryCatchUpClient : NSObject
+
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
+- (instancetype)initWithDevice:(id<OCTNgcHistoryCatchUpDevice>)device NS_DESIGNATED_INITIALIZER;
+
+/// A request for the history went to a member of the group: whether to start a catch-up is looked at 10 s on, once for
+/// the requests meanwhile.
+- (void)requestedInGroupNumber:(uint32_t)groupNumber NS_SWIFT_NAME(requested(groupNumber:));
+
+/**
+ * A row of the history dated `timestamp`, its author's signature proving it (a 01 02 whose 02 02 verified, or a 02 53
+ * that verifies, stored or already here), came from `member`, the member that served it. One older than 130 minutes
+ * is the answer of a catch-up of the group that asked the member: it ends as it comes, before a look that is due.
+ */
+- (void)rowCameInGroupNumber:(uint32_t)groupNumber from:(nullable NSString *)member at:(uint64_t)timestamp
+    NS_SWIFT_NAME(rowCame(groupNumber:from:at:));
 
 @end
 

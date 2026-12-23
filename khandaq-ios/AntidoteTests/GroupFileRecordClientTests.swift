@@ -540,6 +540,37 @@ final class GroupFileRecordClientTests: XCTestCase {
         XCTAssertEqual(row.messageFile?.fileSigTs, Int64(now - 23 * 3600))
     }
 
+    /// docs/NETWORK.md C6 rule 35: a record older than 130 minutes whose signature verifies, from the member the
+    /// catch-up asked, is its answer; one within the 130 minutes, an unsigned one, or one another member served is not.
+    func testARecordOlderThan130MinutesThatVerifiesFromTheMemberAskedAnswersTheCatchUp() throws {
+        let world = try start()
+        downloads(false, in: world)
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        world.groups.setupHistSyncIfNeeded()
+        let phone = CatchUpPhone(now: Date().timeIntervalSince1970, groupNumber: world.bed.group)
+        phone.newest = phone.now - 6 * 3600
+        phone.online = [Self.relayKey]
+        phone.known = [Self.relayKey]
+        try XCTUnwrap(world.groups.histSync).catchUp = phone.client
+        phone.requestAndRun()
+        XCTAssertEqual(phone.pairs, Self.relayKey.lowercased())
+
+        let now = UInt64(Date().timeIntervalSince1970)
+        let files = (0xD1 ... 0xD4).map { Self.file(UInt8($0), name: "c6-answer-\($0).jpg", count: 3_000) }
+        func packet(_ index: Int, ago: UInt64, signed: Bool = true) throws -> Data {
+            return try record(of: files[index], ts: now - ago, signer: signed ? authorSigner : nil, in: world.bed)
+        }
+        serve(try packet(0, ago: 2 * 3600), from: Self.relayPeer, in: world)
+        serve(try packet(1, ago: 3 * 3600, signed: false), from: Self.relayPeer, in: world)
+        serve(try packet(2, ago: 3 * 3600), from: Self.otherPeer, in: world)
+        XCTAssertEqual(phone.ended, [])
+        serve(try packet(3, ago: 140 * 60), from: Self.relayPeer, in: world)
+        XCTAssertEqual(phone.ended, ["answered"])
+        let stored = Set(try rowsById(in: world.bed).keys)
+        XCTAssertTrue(stored.isSuperset(of: [files[0].idHex, files[2].idHex, files[3].idHex]),
+                      "a record that is signed made no row")
+    }
+
     // MARK: - Helpers
 
     /// The groups submanager of a profile of the test's own, over a stand-in for Tox that lists the author, another

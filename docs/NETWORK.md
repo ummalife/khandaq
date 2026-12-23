@@ -701,7 +701,12 @@ signed:
     texts); of a day with more such rows, those before them do not go, even when the rows these 2000
     leave fill neither the 500 texts nor the 512 KiB. Android keeps the time of the last long part
     for at most 2000 members, once per group each; while all 2000 are within their 30 minutes, any
-    other member gets no long part.
+    other member gets no long part. iOS (23.12.2026) does the same
+    (`kOCTNgcHistoryCatchUpLongPartRead`, `kOCTNgcHistoryCatchUpTrackedMembers`) and keeps the first
+    sight of a member from Realm schema 57 on: a member it kept before has none until it sees the
+    member online, and gets the 130 minutes alone until then. Its long part holds texts alone, as
+    iOS serves no record `02 53` yet (GRP-28), and its client keeps a group's catch-ups by the
+    group's number, as its history sync keeps the rest of a group's state.
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |
@@ -735,11 +740,15 @@ in the public packet callback), `NgcHistoryRequestPolicy.java` (one long part in
 `NgcSignedHistory.java`, `GroupFileRecordClient.java` and `GroupFileRecordServer.java` (the records of
 files), sorm `GroupMessage.java`; tests `NgcHistoryCatchUpTest`, `GroupLongCatchUpServeTest`,
 `GroupLongCatchUpRequestTest`, `GroupRelayedHistoryTest`, `GroupFileRecordClientTest` and
-`GroupMemberDateTest`. iOS: `OCTNgcGroupHistSync.m`,
-`OCTRealmManager.m` (the older rows; schema 48), `OCTSubmanagerGroupsImpl.m` (`02 51` after a group
-text), `OCTNgcSignedHistory.m`, `OCTNgcHistSig.{h,m}`, the models `OCTMessageText` and
-`OCTGroupMember`; tests `OCTNgcSignedHistoryDualIntegrationTests.m` and a new
-`OCTNgcHistoryCatchUpTests.m`. Desktop, which only takes history:
+`GroupMemberDateTest`. iOS (23.12.2026): `OCTNgcHistoryCatchUp.{h,m}` (the same rules, and
+`OCTNgcHistoryCatchUpClient`, a client's catch-ups), `OCTNgcGroupHistSync.m` (the long request read
+and sent, the long part served, the rows taken, the answer of a catch-up), `OCTRealmManager.m` (the
+rows of a long part, the newest row of a group, the first sight of a member; schema 57),
+`OCTSubmanagerGroupsImpl.m` (`02 51` after a group text, the long part, the members online),
+`OCTNgcSignedHistory.m`, `OCTNgcHistSig.{h,m}`, the models `OCTMessageText` and `OCTGroupMember`
+(`firstSeenDateInterval`); tests `GroupLongCatchUpTests`, `GroupLiveSignatureTests`,
+`GroupFileRecordClientTests`, `GroupKnownMembersTests` and `OldProfileMigrationTests`. Desktop, which
+only takes history:
 `src/model/air/airhistorysync.{h,cpp}` (the long request, 24 hours for `02 02`), `src/core/core.cpp`
 (`requestGroupHistory` picks the 2 members; announcements `02 50` into a key directory; `02 02`
 verified with `NgcHistSig`; K-01), a new

@@ -41,28 +41,28 @@
     "ios": {
       "channels": {
         "appstore": {
-          "build": 143045,
+          "build": 143051,
           "kind": "regular",
           "minOs": "15.0",
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-22",
+          "released": "2026-12-23",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.43"
+          "version": "1.4.44"
         },
         "testflight": {
-          "build": 143041,
+          "build": 143051,
           "kind": "regular",
           "minOs": "15.0",
           "notes": {
-            "en": "- Video messages (circles) stand as the phone is held. Record circles with the front camera and with the back camera, with the phone upright, on its left side, on its right side and upside down. On the other phone every circle stands with the head up and is not mirrored: a text held up to the camera reads normally. While you record with the front camera the live circle is mirrored, as a mirror is; the circle that goes is not.",
-            "ru": "- Видеосообщения (кружки) стоят так, как держат телефон. Запишите кружки фронтальной и задней камерой, держа телефон вертикально, на левом боку, на правом боку и вверх ногами. На другом телефоне каждый кружок стоит головой вверх и не зеркальный: надпись, поднесённая к камере, читается как обычно. Во время записи фронтальной камерой живой кружок зеркальный, как зеркало; отправленный кружок нет.\n- «Сменить камеру» во время закреплённой записи: после смены кружок так же стоит ровно."
+            "en": "- The chat list stands still while Khandaq connects and as people come online or go: every chat keeps its place in All, and only the dot and the line under a name change. All has no sections Online now and Offline any more; the filter Online shows who is online now.",
+            "ru": "- Список чатов не прыгает, пока Khandaq подключается и пока люди входят в сеть и выходят: каждый чат остаётся на своём месте во «Все», меняются только точка и строка под именем. Разделов «В сети сейчас» и «Не в сети» во «Все» больше нет; кто в сети сейчас, показывает фильтр «В сети»."
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-23",
           "remindHours": 72,
           "rollout": 100,
-          "version": "1.4.41"
+          "version": "1.4.44"
         }
       },
       "enabled": true
@@ -154,5 +154,5 @@
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797957360
+  "serial": 1798038057
 }

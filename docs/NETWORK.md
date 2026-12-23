@@ -704,9 +704,10 @@ signed:
     other member gets no long part. iOS (23.12.2026) does the same
     (`kOCTNgcHistoryCatchUpLongPartRead`, `kOCTNgcHistoryCatchUpTrackedMembers`) and keeps the first
     sight of a member from Realm schema 57 on: a member it kept before has none until it sees the
-    member online, and gets the 130 minutes alone until then. Its long part holds texts alone, as
-    iOS serves no record `02 53` yet (GRP-28), and its client keeps a group's catch-ups by the
-    group's number, as its history sync keeps the rest of a group's state.
+    member online, and gets the 130 minutes alone until then. Its long part holds texts alone: iOS
+    sends records `02 53` (GRP-28) in the 130 minutes and in a new member's session, not yet in a
+    long part. Its client keeps a group's catch-ups by the group's number, as its history sync keeps
+    the rest of a group's state.
 37. Live signature, new packet `version 0x02, pktid 0x51`, defined in full in
     DESIGN-ngc-signed-history-sync.md section 11 (22.12.2026), which adds it to its section 5.1: right
     after a text it sends to a group, a signing client sends `magic(6) | 02 | 51 | msg_id(4) |

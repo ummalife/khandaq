@@ -29,7 +29,8 @@ import MachO
  and on the storage at its next open); a text that comes into a group, live or from its history, no longer reads the
  group's history to find a copy of it, and a lookup by time compares 1,000 rows at most; a contact's link, status, name
  and status message ask for a save that waits up to 3 s for the others (once at most a window, at once when the app
- leaves the screen); what toxcore gives again as it was writes nothing.
+ leaves the screen); what toxcore gives again as it was writes nothing; a query of one chat finds its messages by an
+ index of their chat, no longer comparing the chat of every message of the history.
  */
 final class ProfileMemoryTests: XCTestCase {
     private let password = "profile-memory-test"
@@ -958,6 +959,72 @@ final class ProfileMemoryTests: XCTestCase {
             return
         }
         XCTAssertLessThanOrEqual(growth, 16 * 1_048_576, "texts that came in read the group's history")
+    }
+
+    /**
+     The messages of a chat are found without reading the chat of every message of the history (task 48 C1: an
+     index of the chat of a message). 100,000 messages in one chat and 200 in another, their chats keyed as the app
+     keys them (UUIDs), the file closed and opened again; then, as a text from the contact asks for it, whether the chat
+     holds a copy of it (its chat and the hash of its words, OCTSubmanagerChatsImpl), and the chat as its screen asks
+     for it (its rows by date, each read). Each grows the decrypted bytes by at most 2 MB; both are printed.
+     */
+    func testTheMessagesOfAChatAreFoundWithoutReadingTheHistory() throws {
+        try requireProbe()
+        let profile = try makeProfile("chat-index")
+        let history = UUID().uuidString
+        let chatId = UUID().uuidString
+        try profile.open()
+        try profile.addTexts(100_000, size: 16, chatId: history)
+        try profile.addTexts(200, size: 16, chatId: chatId)
+        profile.close()
+        settle(1.5)
+
+        let realm: RLMRealm = try profile.open().realm
+        let opened = try countedDecryptedBytes("chat index, opened", verdict: true)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        var copies = -1
+        autoreleasepool {
+            let copy = NSPredicate(format: "chatUniqueIdentifier == %@ AND messageText.msgv3HashHex == %@", chatId,
+                                   String(repeating: "AB", count: 32))
+            copies = Int(messageClass.objects(in: realm, with: copy).count)
+        }
+        let checked = try countedDecryptedBytes("chat index, a copy of a text", verdict: true, atLeast: opened)
+
+        var found = 0
+        let started = CACurrentMediaTime()
+        autoreleasepool {
+            let rows = messageClass.objects(in: realm, with: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
+                .sortedResults(usingKeyPath: "dateInterval", ascending: false)
+            for index in 0..<Int(rows.count) {
+                let message = unsafeBitCast(rows.object(at: UInt(index)) as AnyObject, to: OCTMessageAbstract.self)
+                _ = message.dateInterval
+                found += 1
+            }
+        }
+        let seconds = CACurrentMediaTime() - started
+        let screen = try countedDecryptedBytes("chat index, the chat's screen", verdict: true, atLeast: checked ?? opened)
+        report("chat index", ["history=100000",
+                              "chat=\(found)",
+                              "opened=\(mb(opened))",
+                              "copy_of_a_text=\(mb(checked))",
+                              "screen=\(mb(screen))",
+                              "screen_ms=\(String(format: "%.1f", seconds * 1000))",
+                              "file=\(mb(T48Probe.fileSize(profile.fileURL)))"])
+
+        XCTAssertEqual(copies, 0, "a copy of a text nobody sent was found")
+        XCTAssertEqual(found, 200, "the chat's messages were not all found")
+        func growth(_ from: UInt64?, _ to: UInt64?) -> UInt64? {
+            guard let from = from, let to = to else {
+                return nil
+            }
+            return to > from ? to - from : 0
+        }
+        if let grown = growth(opened, checked) {
+            XCTAssertLessThanOrEqual(grown, 2 * 1_048_576, "the copy of a text read the chat of every message of the history")
+        }
+        if let grown = growth(checked, screen) {
+            XCTAssertLessThanOrEqual(grown, 2 * 1_048_576, "the chat's screen read the chat of every message of the history")
+        }
     }
 
     /**

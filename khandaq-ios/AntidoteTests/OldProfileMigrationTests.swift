@@ -86,6 +86,13 @@ final class OldProfileMigrationTests: XCTestCase {
         57: ["OCTGroupMember": ["firstSeenDateInterval"]],
     ]
 
+    /// The indexes of today's classes that came with no version of the schema (an index needs none: Realm adds and
+    /// takes it off as it opens a profile). Every profile is written here without them, as the builds before them wrote
+    /// it.
+    private static let unversionedIndexes: [String: [String]] = [
+        "OCTMessageAbstract": ["chatUniqueIdentifier"],
+    ]
+
     /// The oldest version written here: 5 gave a message the keys of its chat and its sender, in place of the links
     /// before, which no class of today has.
     private static let oldest: UInt64 = 5
@@ -229,6 +236,166 @@ final class OldProfileMigrationTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: - The index of the chat of a message (task 48 C1)
+
+    /// A profile written without an index of the chat of a message, as every build before the index wrote it, opens at
+    /// the same version with the index in its file, as Realm reads the classes of the file itself: every message there,
+    /// and a query of one chat gives the very messages it gave before.
+    func testAProfileWithoutTheIndexOpensWithTheChatOfEveryMessageIndexed() throws {
+        let url = try makeDirectory("chat-index").appendingPathComponent("profile.realm")
+        try writeProfile(ofVersion: Self.today, at: url)
+        XCTAssertEqual(try chatIndexed(at: url), false, "the profile was written with the index")
+
+        try autoreleasepool {
+            let manager = try XCTUnwrap(try openAsTheApp(url, version: Self.today))
+            XCTAssertEqual(manager.realm.configuration.schemaVersion, Self.today)
+            XCTAssertEqual(try messageKeys(in: manager.realm).count, 7)
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-1"), ["m1", "m2", "m3", "m4", "m5"])
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "group-1"), ["g1", "g2"])
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-2"), [])
+            manager.realm.invalidate()
+        }
+        XCTAssertEqual(try chatIndexed(at: url), true, "the profile the app opened has no index of the chat of a message")
+    }
+
+    /// A build without the index (each build before it, at the same version of the schema) opens a profile the app gave
+    /// the index to as it did before: Realm takes the index off as it opens the profile, with no migration and with
+    /// nothing moved aside (the .corrupt of OCTRealmManager), every message there; the app gives the index back at its
+    /// next open.
+    func testABuildWithoutTheIndexOpensAProfileWithItAsBefore() throws {
+        let url = try makeDirectory("chat-index-older-build").appendingPathComponent("profile.realm")
+        try writeProfile(ofVersion: Self.today, at: url)
+        try autoreleasepool {
+            try XCTUnwrap(try openAsTheApp(url, version: Self.today)).realm.invalidate()
+        }
+        XCTAssertEqual(try chatIndexed(at: url), true, "the app gave the profile no index of the chat of a message")
+
+        // The configuration the realm manager opens a profile with, of a build whose classes have no index.
+        let older = try appConfiguration(at: url)
+        (older as AnyObject).setValue(try schema(ofVersion: Self.today), forKey: "customSchema")
+        let steps = older.migrationBlock
+        var migrated = false
+        older.migrationBlock = { migration, version in
+            migrated = true
+            steps?(migration, version)
+        }
+        try autoreleasepool {
+            let realm = try open(older)
+            XCTAssertEqual(realm.configuration.schemaVersion, Self.today)
+            XCTAssertEqual(try messageKeys(in: realm).count, 7)
+            XCTAssertEqual(try messageKeys(in: realm, chat: "chat-1"), ["m1", "m2", "m3", "m4", "m5"])
+            XCTAssertEqual(try messageKeys(in: realm, chat: "group-1"), ["g1", "g2"])
+            realm.invalidate()
+        }
+        XCTAssertFalse(migrated, "a build without the index migrated the profile")
+        XCTAssertEqual(try chatIndexed(at: url), false, "a build without the index kept it")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+
+        try autoreleasepool {
+            let manager = try XCTUnwrap(try openAsTheApp(url, version: Self.today))
+            XCTAssertEqual(try messageKeys(in: manager.realm).count, 7)
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-1"), ["m1", "m2", "m3", "m4", "m5"])
+            manager.realm.invalidate()
+        }
+        XCTAssertEqual(try chatIndexed(at: url), true, "the app did not give the index back")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path + ".corrupt"), "the profile was moved aside")
+    }
+
+    /// The first open of a large profile without the index builds it, on the thread that opens the profile (the main
+    /// thread in the app): 100,000 messages in one chat and the rows of the others. The seconds of that open are
+    /// printed ("T48 ios chat index"); every message is there and a query of a chat finds its own.
+    func testTheFirstOpenOfALargeProfileWithoutTheIndexIndexesTheChatOfItsMessages() throws {
+        let url = try makeDirectory("chat-index-large").appendingPathComponent("profile.realm")
+        try writeProfile(ofVersion: Self.today, at: url)
+        let configuration = try self.configuration(ofVersion: Self.today, at: url)
+        let messageClass = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let count = 100_000
+        try autoreleasepool {
+            let realm = try open(configuration)
+            var index = 0
+            while index < count {
+                try autoreleasepool {
+                    realm.beginWriteTransaction()
+                    let end = min(count, index + 5_000)
+                    while index < end {
+                        let row = messageClass.init()
+                        row.uniqueIdentifier = "large-\(index)"
+                        row.chatUniqueIdentifier = "chat-large"
+                        row.senderUniqueIdentifier = "friend-1"
+                        row.dateInterval = Self.written + Double(index)
+                        row.sortTimestamp = row.dateInterval
+                        realm.add(row)
+                        index += 1
+                    }
+                    try realm.commitWriteTransaction()
+                }
+            }
+            realm.invalidate()
+        }
+        XCTAssertEqual(try chatIndexed(at: url), false, "the large profile was written with the index")
+        let size = T48Probe.fileSize(url)
+
+        let started = CACurrentMediaTime()
+        try autoreleasepool {
+            let manager = try XCTUnwrap(try openAsTheApp(url, version: Self.today))
+            let seconds = CACurrentMediaTime() - started
+            print("T48 ios chat index: messages=\(count + 7) file=\(String(format: "%.1f", Double(size) / 1_048_576))MB"
+                  + " first_open_s=\(String(format: "%.2f", seconds))")
+            XCTAssertEqual(try messageKeys(in: manager.realm).count, count + 7)
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "group-1"), ["g1", "g2"])
+            XCTAssertEqual(try messageKeys(in: manager.realm, chat: "chat-large").count, count)
+            manager.realm.invalidate()
+        }
+        XCTAssertEqual(try chatIndexed(at: url), true,
+                       "the large profile the app opened has no index of the chat of a message")
+    }
+
+    /// The keys of the messages of the profile, of `chat` alone when given, in their order, as a query finds them.
+    private func messageKeys(in realm: RLMRealm, chat: String? = nil) throws -> [String] {
+        let predicate = chat.map { NSPredicate(format: "chatUniqueIdentifier == %@", $0) }
+        let found = try XCTUnwrap((realm as AnyObject).perform(NSSelectorFromString("objects:withPredicate:"),
+                                                               with: "OCTMessageAbstract", with: predicate))
+        return try XCTUnwrap(found.takeUnretainedValue().value(forKey: "uniqueIdentifier") as? [String]).sorted()
+    }
+
+    /// Whether the file at `url` indexes the chat of a message, as Realm reads the classes of the file itself (an open
+    /// of it without classes of its own, RLMRealmConfiguration.dynamic, which changes nothing of the file).
+    private func chatIndexed(at url: URL) throws -> Bool? {
+        let configuration = try GroupTestBed.appClass("RLMRealmConfiguration", as: RLMRealmConfiguration.Type.self).default()
+        configuration.fileURL = url
+        configuration.schemaVersion = Self.today
+        configuration.encryptionKey = key
+        configuration.deleteRealmIfMigrationNeeded = false
+        configuration.migrationBlock = nil
+        (configuration as AnyObject).setValue(nil, forKey: "customSchema")
+        // -setDynamic: takes a C bool, which key-value coding is not asked to set.
+        let setDynamic = NSSelectorFromString("setDynamic:")
+        let method = try XCTUnwrap(class_getInstanceMethod(object_getClass(configuration), setDynamic),
+                                   "a configuration of Realm cannot be made dynamic")
+        typealias SetBool = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(method_getImplementation(method), to: SetBool.self)(configuration, setDynamic, true)
+        return try autoreleasepool { () -> Bool? in
+            let realm = try open(configuration)
+            let objectSchemas = try XCTUnwrap(realm.schema.value(forKey: "objectSchema") as? [AnyObject])
+            let isMessages: (AnyObject) -> Bool = { ($0.value(forKey: "className") as? String) == "OCTMessageAbstract" }
+            let messages = try XCTUnwrap(objectSchemas.first(where: isMessages), "the file has no messages")
+            let properties = try XCTUnwrap(messages.value(forKey: "properties") as? [AnyObject])
+            let chat = try XCTUnwrap(properties.first { ($0.value(forKey: "name") as? String) == "chatUniqueIdentifier" },
+                                     "the messages of the file have no chat")
+            return chat.value(forKey: "indexed") as? Bool
+        }
+    }
+
+    /// The configuration the realm manager opens the profile at `url` with (+configurationWithFileURL:encryptionKey:):
+    /// today's version, its steps, never deleted when it needs a migration.
+    private func appConfiguration(at url: URL) throws -> RLMRealmConfiguration {
+        let managerClass: AnyClass = try XCTUnwrap(NSClassFromString("OCTRealmManager"))
+        let selector = NSSelectorFromString("configurationWithFileURL:encryptionKey:")
+        let made = try XCTUnwrap((managerClass as AnyObject).perform(selector, with: url as NSURL, with: key as NSData),
+                                 "the realm manager makes no configuration")
+        return unsafeBitCast(made.takeUnretainedValue(), to: RLMRealmConfiguration.self)
     }
 
     // MARK: - Profiles
@@ -473,6 +640,7 @@ final class OldProfileMigrationTests: XCTestCase {
                 }
             }
         }
+        let laterIndexes = Self.unversionedIndexes.mapValues { Set($0) }
         let objectSchemas = try XCTUnwrap(schema.value(forKey: "objectSchema") as? [AnyObject])
         var kept: [AnyObject] = []
         for objectSchema in objectSchemas {
@@ -484,6 +652,24 @@ final class OldProfileMigrationTests: XCTestCase {
                 let properties = try XCTUnwrap(objectSchema.value(forKey: "properties") as? [AnyObject])
                 let before = properties.filter { !later.contains(($0.value(forKey: "name") as? String) ?? "") }
                 XCTAssertEqual(before.count, properties.count - later.count, "today's \(className) has each of \(later.sorted())")
+                objectSchema.setValue(before, forKey: "properties")
+            }
+            if let unindexed = laterIndexes[className] {
+                // A copy of each such property, without its index: today's schema is copied for every version.
+                let properties = try XCTUnwrap(objectSchema.value(forKey: "properties") as? [AnyObject])
+                var found = 0
+                let before = try properties.map { property -> AnyObject in
+                    guard unindexed.contains((property.value(forKey: "name") as? String) ?? "") else {
+                        return property
+                    }
+                    XCTAssertEqual(property.value(forKey: "indexed") as? Bool, true,
+                                   "today's \(className) indexes each of \(unindexed.sorted())")
+                    let copy = try XCTUnwrap((property as? NSObject)?.copy() as? NSObject)
+                    copy.setValue(false, forKey: "indexed")
+                    found += 1
+                    return copy
+                }
+                XCTAssertEqual(found, unindexed.count, "today's \(className) has each of \(unindexed.sorted())")
                 objectSchema.setValue(before, forKey: "properties")
             }
             kept.append(objectSchema)

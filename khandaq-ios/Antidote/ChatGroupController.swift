@@ -652,7 +652,7 @@ class ChatGroupController: PortraitChatController {
         groupAirObservers.append(NotificationCenter.default.addObserver(forName: .octAutoDeleteDidRemoveMessages, object: nil,
                                                                         queue: .main) { [weak self] note in
             let gone = note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? []
-            guard let self = self, !gone.isEmpty else {
+            guard let self = self, !gone.isEmpty, self.mayHear() else {
                 return
             }
             self.replyController.targetsGone(gone)
@@ -1121,8 +1121,9 @@ class ChatGroupController: PortraitChatController {
     }
 
     /// True while the screen may act on what it hears; once its managers went it stops listening for good, and false.
+    /// KHANDAQ (task 48): so too once its chat is no longer valid: a screen that outlived its profile read it.
     func mayHear() -> Bool {
-        guard managersAreThere else {
+        guard managersAreThere, !chat.isInvalidated else {
             stopListening()
             return false
         }
@@ -1147,8 +1148,10 @@ class ChatGroupController: PortraitChatController {
     }
 
     /// One tick of the poll: the header drawn again, or the poll stopped when it may no longer run.
+    /// KHANDAQ (task 48): nor once the screen may hear nothing more (mayHear): a tick on a screen that outlived its
+    /// profile read its chat for the icon of the live video.
     func pollIncomingVideo() {
-        guard incomingVideoPollMayRun else {
+        guard incomingVideoPollMayRun, mayHear() else {
             stopIncomingVideoMonitoring()
             return
         }
@@ -1165,7 +1168,7 @@ class ChatGroupController: PortraitChatController {
                 forName: .octGroupLiveVideoActivity,
                 object: nil,
                 queue: .main) { [weak self] notification in
-            guard let self = self, self.incomingVideoPollMayRun else {
+            guard let self = self, self.incomingVideoPollMayRun, self.mayHear() else {
                 return
             }
 

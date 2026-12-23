@@ -148,8 +148,9 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 0x0A1B_2C3E, groupKey: group, nowMs: at).isEmpty)
         XCTAssertTrue(waiting.packets(authorKey: Self.authorKey, messageId: 0x0A1B_2C3D, groupKey: "GROUP-B",
                                       nowMs: at).isEmpty)
-        let found = waiting.packets(authorKey: Self.authorKey.lowercased(), messageId: 0x0A1B_2C3D,
-                                    groupKey: group.lowercased(), nowMs: at + kOCTGroupLiveSignatureHoldMs)
+        let found = Self.objects(waiting.packets(authorKey: Self.authorKey.lowercased(), messageId: 0x0A1B_2C3D,
+                                                 groupKey: group.lowercased(), nowMs: at + kOCTGroupLiveSignatureHoldMs),
+                                 as: OCTGroupLiveSignaturePacket.self)
         XCTAssertEqual(found.count, 1)
         XCTAssertTrue(found.first === packet)
         XCTAssertEqual(waiting.held(groupKey: group, nowMs: at + 1000), 1, "a signature found went before it was taken")
@@ -187,7 +188,7 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertFalse(store.keep(first, rowId: "", words: "Nobody's"))
         XCTAssertEqual(store.keptCount(), 2)
 
-        let taken = store.takeKept().sorted { $0.rowId < $1.rowId }
+        let taken = Self.objects(store.takeKept(), as: OCTGroupLiveSignatureKept.self).sorted { $0.rowId < $1.rowId }
         XCTAssertEqual(taken.map { $0.rowId }, ["row-1", "row-2"])
         XCTAssertEqual(taken.map { $0.words }, ["Salam", "Peace"])
         XCTAssertTrue(taken.first?.packet === later)
@@ -1119,6 +1120,14 @@ final class GroupLiveSignatureTests: XCTestCase {
 
     private static func sha256Hex(_ data: Data) -> String {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// An array objcTox hands over, read through NSArray. Its objects can be of the app's copy of their class (objcTox
+    /// is in the test bundle as well, GroupTestBed.appClass), which a Swift array of the test's copy does not take: the
+    /// test stopped at its first element ("NSArray element failed to match the Swift Array Element type").
+    private static func objects<T: AnyObject>(_ array: [T], as type: T.Type) -> [T] {
+        let raw = array as NSArray
+        return (0 ..< raw.count).map { unsafeBitCast(raw.object(at: $0) as AnyObject, to: type) }
     }
 
     private static func bigEndian(_ value: UInt32) -> [UInt8] {

@@ -9610,8 +9610,15 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         if (! histSync) {
             return @[];
         }
-        return [[self.dataSource managerGetRealmManager] groupHistoryPacketsForMessageWithUniqueIdentifier:item.messageId
-                                                                                         packetsFromMessage:^NSArray<NSData *> *(OCTMessageAbstract *message) {
+        OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+        // KHANDAQ (23.12.2026): what the block below needs of the realm manager is read here, before it, as for 01 01. The
+        // block runs on the manager's own queue, and a call of the manager there is a dispatch_sync onto the queue this
+        // thread already holds: the app ended at the serve of a row to a new member. The chat is the one the rows of the
+        // serve were chosen from (rowsBlock).
+        OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
+        OCTChat *servedChat = [realmManager chatWithGroupNumber:groupNumber];
+        return [realmManager groupHistoryPacketsForMessageWithUniqueIdentifier:item.messageId
+                                                            packetsFromMessage:^NSArray<NSData *> *(OCTMessageAbstract *message) {
             NSData *signedTwin = nil;
             NSData *packet = [histSync buildSyncPacketForMessage:message groupNumber:groupNumber signedTwin:&signedTwin];
             if (! packet) {
@@ -9619,13 +9626,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
             }
             // KHANDAQ (task 31, docs/AUTO-DELETE.md 8.1): a row past its end, or 60 s from it, is not served; one with an
             // end goes right after its 02 68.
-            OCTAutoDeleteBook *autoDelete = [self autoDeleteBook];
             if (! [OCTAutoDelete servesExpires:message.autoDeleteExpires nowMs:[autoDelete nowMs]]) {
                 return @[];
             }
-            OCTChat *servedChat = [[self.dataSource managerGetRealmManager] objectWithUniqueIdentifier:message.chatUniqueIdentifier
-                                                                                                class:[OCTChat class]];
-            NSData *end = servedChat ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat] : nil;
+            // The end of a row of that chat only; no call of the manager in here (above).
+            NSData *end = [servedChat.uniqueIdentifier isEqualToString:message.chatUniqueIdentifier]
+                ? [autoDelete groupEndPacketOfMessage:message inChat:servedChat]
+                : nil;
             NSMutableArray<NSData *> *sent = [NSMutableArray new];
             if (end) {
                 [sent addObject:end];

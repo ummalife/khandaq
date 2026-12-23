@@ -369,6 +369,8 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 /**
  * KHANDAQ (inbox #137): what `packetsBlock` makes of the message with this unique identifier, on the queue of the realm,
  * as groupHistorySyncPacketsForGroupNumber:packetFromMessage: does for every row; empty when the message is gone.
+ * `packetsBlock` reads the message and what its caller read before: it may not call back into the realm manager, whose
+ * queue it runs on (23.12.2026).
  */
 - (NSArray<NSData *> *)groupHistoryPacketsForMessageWithUniqueIdentifier:(NSString *)uniqueIdentifier
                                                        packetsFromMessage:(NSArray<NSData *> *(^)(OCTMessageAbstract *message))packetsBlock;

@@ -92,7 +92,8 @@ public class SpacesWiringTest
                 unwrapped.add(m.group(1));
             }
         }
-        assertEquals("the services of the app", 5, services);
+        // Four since WatchdogService went (23.12.2026; NoWatchdogServiceTest): nothing ever started it.
+        assertEquals("the services of the app", 4, services);
         assertTrue("services made without the space's context: " + unwrapped, unwrapped.isEmpty());
     }
 

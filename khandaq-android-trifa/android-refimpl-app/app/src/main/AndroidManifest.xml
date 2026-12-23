@@ -673,15 +673,6 @@
         </service>
 
         <service
-            android:name="com.zoffcc.applications.trifa.WatchdogService"
-            android:foregroundServiceType="specialUse"
-            android:exported="false">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="watchdog service" />
-        </service>
-
-        <service
             android:name="com.zoffcc.applications.trifa.ConfGroupAudioService"
             android:enabled="true"
             android:foregroundServiceType="specialUse"

@@ -94,20 +94,51 @@
             android:textColor="?attr/kqMediaInk2"
             android:visibility="gone" />
 
-        <!-- KHANDAQ (redesign v2, C05 preview; DECISIONS-W1): the strip in the middle, as the kit's; a long one fills
-             the width and scrolls. -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/media_preview_thumbs"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/kq_space_64"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="@dimen/kq_space_6"
-            android:clipToPadding="false"
-            android:paddingStart="@dimen/kq_space_4"
-            android:paddingTop="@dimen/kq_space_4"
-            android:paddingEnd="@dimen/kq_space_4"
-            android:paddingBottom="@dimen/kq_space_4"
-            android:visibility="gone" />
+        <!-- Accessibility A-14 (WCAG 2.5.7): the strip's row, with Move earlier and Move later at its sides for the
+             item on screen: the moves of a drag, for a tap, a switch and a keyboard; gone for one item. The row is
+             as high as the strip, so the bottom grows by nothing. -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/kq_space_6">
+            <ImageButton
+                android:id="@+id/media_preview_earlier"
+                android:layout_width="@dimen/kq_size_target_android"
+                android:layout_height="@dimen/kq_size_target_android"
+                android:layout_gravity="start|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/album_move_earlier"
+                android:padding="@dimen/kq_space_12"
+                android:src="@drawable/kq_ic_arrow_left"
+                android:visibility="gone"
+                app:tint="?attr/kqFixedWhite" />
+            <!-- KHANDAQ (redesign v2, C05 preview; DECISIONS-W1): the strip in the middle, as the kit's; a long one
+                 fills the width between the buttons and scrolls. -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/media_preview_thumbs"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/kq_space_64"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginStart="@dimen/kq_size_target_android"
+                android:layout_marginEnd="@dimen/kq_size_target_android"
+                android:clipToPadding="false"
+                android:paddingStart="@dimen/kq_space_4"
+                android:paddingTop="@dimen/kq_space_4"
+                android:paddingEnd="@dimen/kq_space_4"
+                android:paddingBottom="@dimen/kq_space_4"
+                android:visibility="gone" />
+            <ImageButton
+                android:id="@+id/media_preview_later"
+                android:layout_width="@dimen/kq_size_target_android"
+                android:layout_height="@dimen/kq_size_target_android"
+                android:layout_gravity="end|center_vertical"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/album_move_later"
+                android:padding="@dimen/kq_space_12"
+                android:src="@drawable/kq_ic_arrow_right"
+                android:visibility="gone"
+                app:tint="?attr/kqFixedWhite" />
+        </FrameLayout>
 
         <!-- KHANDAQ (owner task 4): the Group check and what goes ("Album: 5 photos, 12.4 MB"), for 2 to 20. -->
         <LinearLayout

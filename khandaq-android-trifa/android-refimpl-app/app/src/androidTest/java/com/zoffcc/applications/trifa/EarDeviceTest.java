@@ -69,6 +69,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 
 /**
  * KHANDAQ (task 49, docs/DESIGN-ear-playback.md): the ear on a device, with the system's own audio, power and display,
@@ -86,6 +87,11 @@ import static org.junit.Assert.assertTrue;
  * walk gave it one for the window (its own audio policy with an earpiece added, mounted over it until the window
  * ends). What the system says at each step (dumpsys of audio, power, display, sensors, the activities and the audio
  * policy) goes into the app's files, kqear/, for the walk to take before the app goes.
+ *
+ * <p>Only what the app does fails a test. What is the phone's skips the test with the reason, in its result and in the
+ * log (an assumption): a proximity sensor that gives the test's own listener no reading at all, an audio server that is
+ * not there (the walk starts it again to give the phone its earpiece and to take it back), a phone that is not the one
+ * a test is for.
  */
 @RunWith(AndroidJUnit4.class)
 public class EarDeviceTest
@@ -93,6 +99,8 @@ public class EarDeviceTest
     private static final String TAG = "KQEAR";
     /** How long a reading the test asked for may take to come: the walk reads the log and asks the console. */
     private static final long SENSOR_WAIT_MS = 20_000L;
+    /** How long the audio server may take to be there again after the walk started it again. */
+    private static final long AUDIO_SERVER_WAIT_MS = 10_000L;
     /** EarState.START_MS and more: a near after it counts. */
     private static final long AFTER_START_MS = 1_000L;
     /** Within this a change of the ear shows: the system's debounce of a far and a player made again included. */
@@ -153,11 +161,15 @@ public class EarDeviceTest
     @After
     public void asBefore()
     {
-        // The phone away from the ear first, so that the screen is on for whatever comes next; no wait for it.
+        // The phone away from the ear first, so that the screen is on for whatever comes next; a sensor that never gave
+        // a reading is not waited for.
         if (!Float.isNaN(range))
         {
             say(range);
-            waitFor(() -> Math.abs(last - range) < 0.01f, 5_000L);
+            if (!Float.isNaN(last))
+            {
+                waitFor(() -> Math.abs(last - range) < 0.01f, 5_000L);
+            }
         }
         final Activity shown = screen;
         final String voice = note;
@@ -214,7 +226,8 @@ public class EarDeviceTest
     @Test
     public void a_phone_without_an_earpiece_changes_nothing()
     {
-        assertFalse("this phone has an earpiece: this test is for one without", hasEarpiece());
+        theAudioServerAnswers();
+        needs(!hasEarpiece(), "this phone has an earpiece: this test is for one without");
         voiceInFront(LONG_NOTE_MS);
         far();
         play();
@@ -341,8 +354,8 @@ public class EarDeviceTest
     @Test
     public void before_android_12_the_speakerphone_on_before_the_ear_is_on_after_it()
     {
-        assertTrue("before Android 12 only: from Android 12 the earpiece is a communication device of its own",
-                   Build.VERSION.SDK_INT < Build.VERSION_CODES.S);
+        needs(Build.VERSION.SDK_INT < Build.VERSION_CODES.S,
+              "before Android 12 only: from Android 12 the earpiece is a communication device of its own");
         earpieceThere();
         speakerphoneToPutBack = audio().isSpeakerphoneOn();
         audio().setSpeakerphoneOn(true);
@@ -519,6 +532,7 @@ public class EarDeviceTest
     /** P2: the earpiece the walk gave the phone is there, as an output and, from Android 12, for communication. */
     private static void earpieceThere()
     {
+        theAudioServerAnswers();
         final boolean output = hasEarpiece();
         boolean communication = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
@@ -530,7 +544,29 @@ public class EarDeviceTest
             }
         }
         log("P2 an earpiece among the outputs " + output + ", among the communication devices " + communication);
-        assertTrue("P2: no earpiece on this phone: the steps of the ear did not run", output && communication);
+        needs(output && communication, "P2: no earpiece on this phone: the steps of the ear cannot run");
+    }
+
+    /**
+     * The audio server is there: its policy service is published. Were it not, a call of the audio's would wait for it
+     * for good (the system's own client waits until it is published), so the list of the services is asked, which does
+     * not wait.
+     */
+    private static void theAudioServerAnswers()
+    {
+        needs(waitFor(() -> shell("service check media.audio_policy").trim().endsWith(": found"), AUDIO_SERVER_WAIT_MS),
+              "the audio server is not there (its policy service is not published in " + AUDIO_SERVER_WAIT_MS
+              + " ms): the audio started again did not come back, and the app's sound cannot be checked");
+    }
+
+    /** What is the phone's and not the app's: without it the test cannot run here, and says why instead of failing. */
+    private static void needs(final boolean there, @NonNull final String why)
+    {
+        if (!there)
+        {
+            log("skipped: " + why);
+        }
+        assumeTrue(why, there);
     }
 
     /** The screen lock of the sensor that the app holds, from the power service's list of held locks alone. */
@@ -710,8 +746,14 @@ public class EarDeviceTest
     {
         readTheSensor();
         say(value);
+        final boolean came = waitFor(() -> Math.abs(last - value) < 0.01f, SENSOR_WAIT_MS);
+        // The test's own listener, not the app's: no reading at all is the phone's sensor, a reading other than the one
+        // asked is the walk's console.
+        needs(came || !Float.isNaN(last), "the proximity sensor gave the test's own listener no reading at all in "
+              + SENSOR_WAIT_MS + " ms: the values of the console (the walk sets them as the test asks) do not come to"
+              + " this phone");
         assertTrue("the proximity " + value + " the test asked for came to the phone (the walk has the console set it);"
-                   + " it reads " + last, waitFor(() -> Math.abs(last - value) < 0.01f, SENSOR_WAIT_MS));
+                   + " it reads " + last, came);
     }
 
     /**

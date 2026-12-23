@@ -512,7 +512,8 @@ final class AirLockSettingsFlow: NSObject, UIAdaptivePresentationControllerDeleg
     private var bindingBiometrics = false
     /// KHANDAQ (task 18, I7): the current PIN is asked to move level 2 on (true) or off (false).
     private var movingLevel: Bool?
-    /// KHANDAQ (task 18, I11): the current PIN is asked for a new recovery key.
+    /// KHANDAQ (task 18, I11): the current PIN is asked for a new recovery key, until one is written: a write refused
+    /// asks the PIN in force again for the key (DESIGN-spaces.md 11).
     private var renewingRecovery = false
     /// KHANDAQ (task 18, I9): the current PIN is asked to create a second space (then its own PIN is chosen), or to
     /// delete the open second space.
@@ -923,7 +924,6 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
             return
         }
         if result.right, let opened = result.opened, renewingRecovery {
-            renewingRecovery = false
             let session = lockSession()
             controller.inputEnabled = false
             PinAuthorizationCoordinator.work.async { [weak self] in
@@ -931,9 +931,13 @@ extension AirLockSettingsFlow: EnterPinControllerDelegate {
                 DispatchQueue.main.async {
                     controller.inputEnabled = true
                     guard let key = key else {
+                        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): nothing written, the lock as it was. The
+                        // sheet stays at the PIN in force, still for a new key, so its right answer tries the key once
+                        // more; before, the first answer took that away, and the next one opened New PIN, a change.
                         controller.refuse(String(localized: "air_lock_not_written"))
                         return
                     }
+                    self?.renewingRecovery = false
                     self?.finish(changed: false, recoveryKey: key)
                 }
             }

@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import CryptoKit
 import XCTest
 @testable import Antidote
 
@@ -10,7 +11,8 @@ import XCTest
  AirLockSettingsTest. The intervals are the list of every client, and the two iOS had that the list lacks are read as
  the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock;
  Lock by hand raises the lock only when there is one; during a call the app switcher sees the cover and the PIN waits
- for the call's end. The lock runs on a folder of its own with a profile in a Realm of its own, never the app's.
+ for the call's end; a new recovery key whose write was refused is tried again by the PIN in force (11). The lock runs
+ on a folder of its own with a profile in a Realm of its own, never the app's.
  */
 final class AirLockSettingsTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -29,10 +31,55 @@ final class AirLockSettingsTests: XCTestCase {
         }
     }
 
+    private final class TestClock: LockSessionClock {
+        var boot = "boot-1"
+        var monotonic: Int64 = 1000
+        var wall: Int64 = 1_800_000_000
+    }
+
+    /// A binding in software: the vault's lock of these tests reaches no key store.
+    private final class TestBinding: LockSessionBinding {
+        var key: P256.KeyAgreement.PrivateKey?
+
+        var binder: LockVaultBinder {
+            return LockEnclaveBinding(agree: { [self] point in
+                guard let key = key else {
+                    return nil
+                }
+                return (try? key.sharedSecretFromKeyAgreement(with: point)).map { $0.withUnsafeBytes { Data($0) } }
+            })
+        }
+
+        func ensureKey() -> Bool {
+            if key == nil {
+                key = P256.KeyAgreement.PrivateKey()
+            }
+            return true
+        }
+
+        func deleteKey() {
+            key = nil
+        }
+    }
+
+    private static let vaultPin = "246813"
+
     private var folder: URL!
     private var objects: OCTSubmanagerObjectsMock!
     private var copy: MemoryCopy!
+    private var binding: TestBinding!
+    private var clock: TestClock!
     private var coordinators: [PinAuthorizationCoordinator] = []
+    private var windows: [UIWindow] = []
+
+    /// The folder of the vault of these tests, which alone can be made to refuse a write.
+    private var lockFolder: URL {
+        return folder.appendingPathComponent("lock", isDirectory: true)
+    }
+
+    private var vaultURL: URL {
+        return lockFolder.appendingPathComponent("vault.bin")
+    }
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -44,6 +91,8 @@ final class AirLockSettingsTests: XCTestCase {
             .init(databaseFileURL: folder.appendingPathComponent("profile.realm"), encryptionKey: nil))
         objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
         copy = MemoryCopy()
+        binding = TestBinding()
+        clock = TestClock()
     }
 
     override func tearDown() {
@@ -52,7 +101,14 @@ final class AirLockSettingsTests: XCTestCase {
             lock.window.rootViewController = nil
         }
         coordinators = []
+        for window in windows {
+            window.rootViewController?.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        windows = []
         objects = nil
+        try? refuseWrites(false)
         try? FileManager.default.removeItem(at: folder)
         super.tearDown()
     }
@@ -78,6 +134,35 @@ final class AirLockSettingsTests: XCTestCase {
         lock.makeSession = { [unowned self] objects in self.session(objects) }
         coordinators.append(lock)
         return lock
+    }
+
+    /// The lock of the tests of a new recovery key: the vault on, in its own folder (`lockFolder`), lock/state beside
+    /// it, the binding and the clock of the test, a small KDF.
+    private func vaultSession() -> LockSession {
+        let state = LockStateStore(recordURL: folder.appendingPathComponent("vault-state"), copy: copy,
+                                   signer: LockTriesTests.signer(9), eraseOn: false)
+        return LockSession(vaultURL: vaultURL, state: state, primitives: SodiumLockPrimitives(), binding: binding,
+                           clock: clock, oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64)
+    }
+
+    /// The vault read-only in a read-only folder, so that no way of writing it takes (refuse), or both as they were.
+    private func refuseWrites(_ refuse: Bool) throws {
+        let files = FileManager.default
+        try files.setAttributes([.posixPermissions: refuse ? 0o444 : 0o644], ofItemAtPath: vaultURL.path)
+        try files.setAttributes([.posixPermissions: refuse ? 0o555 : 0o755], ofItemAtPath: lockFolder.path)
+    }
+
+    private func waitUntil(_ what: String, timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) {
+        let done = expectation(description: what)
+        func poll() {
+            if condition() {
+                done.fulfill()
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll)
+            }
+        }
+        poll()
+        wait(for: [done], timeout: timeout)
     }
 
     /// Settings kept by a build before this one: only the keys it wrote.
@@ -343,6 +428,63 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertEqual(engaged, 2, "the lock that asked after its interval said nothing")
         second.appDidBecomeActiveNotification()
         XCTAssertEqual(engaged, 2, "a lock that asks already said it again")
+    }
+
+    // MARK: A new recovery key
+
+    /// KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): New recovery key with its write refused: nothing is
+    /// written, the sheet says so at the PIN in force, and its right answer tries the key once more, as on Android.
+    /// Before, the first answer took the new key away, so the next one opened New PIN, a change of the PIN, and no key
+    /// came.
+    func testANewKeyNotWrittenIsTriedAgainByThePinInForce() throws {
+        let lock = vaultSession()
+        let main = try XCTUnwrap(lock.make(Self.vaultPin, format: LockVault.formatSix))
+        let before = try XCTUnwrap(lock.newRecoveryKey(main))
+        let screen = AirLockSettingsController(objects: objects,
+                                               makeSession: { [unowned self] _ in self.vaultSession() })
+        let navigation = UINavigationController(rootViewController: screen)
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = navigation
+        window.isHidden = false
+        windows.append(window)
+        let flow = AirLockSettingsFlow(theme: ThemeAppearance.resolvedTheme(), objects: objects,
+                                       navigationController: navigation,
+                                       makeSession: { [unowned self] _ in self.vaultSession() })
+        screen.delegate = flow
+
+        flow.airLockSettingsNewRecoveryKey(screen)
+        waitUntil("the PIN in force asked") {
+            (navigation.presentedViewController as? UINavigationController)?.viewControllers.first is EnterPinController
+        }
+        let sheet = try XCTUnwrap(navigation.presentedViewController as? UINavigationController)
+        let current = try XCTUnwrap(sheet.viewControllers.first as? EnterPinController)
+        XCTAssertEqual(current.topText, String(localized: "air_lock_current_pin"))
+
+        // The vault and its folder take no write: the write of the new key is refused.
+        let vault = try Data(contentsOf: vaultURL)
+        try refuseWrites(true)
+        flow.enterPinController(current, entered: Self.vaultPin)
+        waitUntil("the write refused") { current.descriptionText == String(localized: "air_lock_not_written") }
+        try refuseWrites(false)
+        XCTAssertTrue(sheet.viewControllers.first === current, "the sheet left the PIN in force")
+        XCTAssertEqual(try Data(contentsOf: vaultURL), vault, "the lock changed")
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(before))?.sk, main.sk, "the key the person has went")
+
+        // The PIN in force again: the key is tried once more, and New PIN does not come.
+        flow.enterPinController(current, entered: Self.vaultPin)
+        waitUntil("the PIN in force answered again") {
+            let first = (navigation.presentedViewController as? UINavigationController)?.viewControllers.first
+            return first is AirRecoveryKeyController || (first is EnterPinController && first !== current)
+        }
+        let shown = (navigation.presentedViewController as? UINavigationController)?.viewControllers.first
+        XCTAssertFalse(shown is EnterPinController, "the PIN in force opened New PIN, a change of the PIN")
+        let page = try XCTUnwrap(shown as? AirRecoveryKeyController, "no new key")
+        page.loadViewIfNeeded()
+        let text = try XCTUnwrap(page.view.lockTreeViews.compactMap { $0 as? UILabel }
+                                     .first { $0.accessibilityIdentifier == "air.lock.recovery.key" }?.text)
+        XCTAssertEqual(lock.attempt(Self.vaultPin).opened?.sk, main.sk, "the PIN in force changed")
+        XCTAssertEqual(lock.recover(text)?.sk, main.sk, "the new key opens another space or none")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(before)), "the key before still opens")
     }
 
     // MARK: The words

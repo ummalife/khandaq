@@ -1379,6 +1379,14 @@ final class AirGroupDossierController: AirScrollController {
     }
 }
 
+/// KHANDAQ (23.12.2026): a group's dossier, and the screen of its members, are pushed once while a change of their
+/// stack runs its course (StackScreenSubject).
+extension AirGroupDossierController: StackScreenSubject {
+    var stackSubject: String? {
+        return chat.isInvalidated ? nil : (membersOnly ? "group-members:" : "group:") + chat.uniqueIdentifier
+    }
+}
+
 /// The actions on another member of a group: write privately, open the conversation or add the contact,
 /// copy the ID of a member who is a contact, mute, and the roles and removal the founder and the moderators may
 /// give, each confirmed, a role change taken back from its toast. KHANDAQ (0.2.58): one sheet for the member's row

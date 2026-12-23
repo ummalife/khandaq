@@ -3476,3 +3476,11 @@ extension ChatGroupController {
         updateScrollDownButton()
     }
 }
+
+/// KHANDAQ (23.12.2026): a chat's screen is pushed once while a change of its stack runs its course
+/// (StackScreenSubject).
+extension ChatGroupController: StackScreenSubject {
+    var stackSubject: String? {
+        return chat.isInvalidated ? nil : "chat:" + chat.uniqueIdentifier
+    }
+}

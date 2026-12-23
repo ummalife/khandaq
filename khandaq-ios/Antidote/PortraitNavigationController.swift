@@ -263,6 +263,32 @@ private final class WeakNavigationItem {
     }
 }
 
+/// KHANDAQ (23.12.2026, TestFlight 1.4.34): a screen of one thing, a chat or a contact. While a change of its stack
+/// runs its course, a second screen of the same thing pushed over it (a second tap on a row) is the first one again,
+/// and the stack does not push it (KhandaqNavigationController).
+protocol StackScreenSubject: AnyObject {
+    /// The thing the screen shows, as "chat:" and the key of the chat; nil for nothing of the kind.
+    var stackSubject: String? { get }
+}
+
+/// A change of a stack asked for while another runs its course (KhandaqNavigationController). A screen to go back to
+/// is held weakly: one gone in the meantime is not gone back to, and the step keeps it no longer.
+private enum StackStep {
+    case push(UIViewController, animated: Bool)
+    case pop(animated: Bool)
+    case popTo(WeakViewController, animated: Bool)
+    case popToRoot(animated: Bool)
+    case set([UIViewController], animated: Bool)
+}
+
+private final class WeakViewController {
+    weak var controller: UIViewController?
+
+    init(_ controller: UIViewController) {
+        self.controller = controller
+    }
+}
+
 class KhandaqNavigationController: UINavigationController {
     /// The app's stacks lay their bars out as the kit's (KhandaqNavigationBar): a stack made empty takes it by
     /// init(navigationBarClass:toolbarClass:) with nil or KhandaqNavigationBar.
@@ -296,31 +322,286 @@ class KhandaqNavigationController: UINavigationController {
         popViewController(animated: true)
     }
 
+    // MARK: One change of the stack at a time
+
+    /// KHANDAQ (23.12.2026, TestFlight 1.4.34): the changes of the stack asked for while another runs its course,
+    /// taken in their order once it has ended. UIKit keeps a push or a pop asked for in the middle of a transition for
+    /// later and starts it from a layout pass, and there its transition added a view to itself and stopped the app
+    /// ("Can't add self as subview", iOS 17.7): a screen pushed again by a second tap on its row, a tap during the
+    /// animation of another screen, a pop and a push in one turn.
+    private var waitingSteps: [StackStep] = []
+    /// From an animated change asked of UIKit until its transition has ended: UIKit may start it at the next layout
+    /// pass only, with no transition coordinator to ask until then.
+    private var changeInFlight = false
+    /// The transition whose end the stack waits for.
+    private weak var awaitedTransition: UIViewControllerTransitionCoordinator?
+    private var lookingAgain = false
+    /// The waiting steps are being taken: a change asked for meanwhile (by a screen as it comes) waits for its turn.
+    private var takingSteps = false
+    /// What runs once the stack has no change in flight or waiting (afterChanges).
+    private var afterChangesWork: [() -> Void] = []
+
+    /// A change of the stack runs its course, or waits for one to end: another asked for now waits too (and the swipe
+    /// back does not begin, KhandaqPopGestureDelegate).
+    var isChangingStack: Bool {
+        return inFlight || !waitingSteps.isEmpty
+    }
+
+    private var inFlight: Bool {
+        return changeInFlight || stackTransition != nil
+    }
+
+    /// The screen on top once the changes asked for are taken: a screen whose push waits is on top already for the one
+    /// who pushed it (ChatsTabCoordinator.activeChatController).
+    var comingTopViewController: UIViewController? {
+        return comingStack.last
+    }
+
+    /// Runs `work` on a later turn of the main queue once the stack has no change in flight or waiting: the screens the
+    /// changes asked for take away are gone (AirContactRemoval.afterTransition).
+    func afterChanges(_ work: @escaping () -> Void) {
+        guard isChangingStack else {
+            DispatchQueue.main.async(execute: work)
+            return
+        }
+        afterChangesWork.append(work)
+        awaitTheChange()
+    }
+
+    deinit {
+        // Work waiting for the changes runs even when the stack goes before they end (a contact to remove).
+        afterChangesWork.forEach { DispatchQueue.main.async(execute: $0) }
+    }
+
+    /// The transition of this stack under way: a push or a pop of its screens, the swipe back too. A window presented
+    /// over the stack, or one closing, is not one: a push right after it is taken at once, as before.
+    private var stackTransition: UIViewControllerTransitionCoordinator? {
+        guard let transition = transitionCoordinator else {
+            return nil
+        }
+        let ends = [transition.viewController(forKey: .from), transition.viewController(forKey: .to)]
+        return ends.contains { $0?.parent === self } ? transition : nil
+    }
+
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        guard !isChangingStack else {
+            // A screen the stack will hold anyway, or a second screen of the thing it will show on top (a chat, a
+            // contact), is the same screen asked for twice: the first one stands.
+            if !repeats(viewController) {
+                wait(.push(viewController, animated: animated))
+            }
+            return
+        }
+        // UIKit throws for a screen it already holds.
+        guard !viewControllers.contains(where: { $0 === viewController }) else {
+            return
+        }
+        pushNow(viewController, animated: animated)
+    }
+
+    override func popViewController(animated: Bool) -> UIViewController? {
+        guard !isChangingStack else {
+            wait(.pop(animated: animated))
+            return nil
+        }
+        return popNow(animated: animated)
+    }
+
+    override func popToRootViewController(animated: Bool) -> [UIViewController]? {
+        guard !isChangingStack else {
+            wait(.popToRoot(animated: animated))
+            return nil
+        }
+        return popToRootNow(animated: animated)
+    }
+
+    override func popToViewController(_ viewController: UIViewController, animated: Bool) -> [UIViewController]? {
+        guard !isChangingStack else {
+            wait(.popTo(WeakViewController(viewController), animated: animated))
+            return nil
+        }
+        return popToNow(viewController, animated: animated)
+    }
+
+    // The property `viewControllers` sets the stack through this too.
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        guard !isChangingStack else {
+            wait(.set(viewControllers, animated: animated))
+            return
+        }
+        setNow(viewControllers, animated: animated)
+    }
+
+    private func pushNow(_ viewController: UIViewController, animated: Bool) {
         if let below = topViewController {
             KhandaqNavigationController.givesOnlyTheChevron(below)
             viewController.hidesBottomBarWhenPushed = true
         }
+        beginChange(animated: animated)
         super.pushViewController(viewController, animated: animated)
-        tellTabs()
+        changed()
     }
 
-    override func popViewController(animated: Bool) -> UIViewController? {
+    private func popNow(animated: Bool) -> UIViewController? {
+        beginChange(animated: animated)
         let popped = super.popViewController(animated: animated)
-        tellTabs()
+        changed()
         return popped
     }
 
-    override func popToRootViewController(animated: Bool) -> [UIViewController]? {
+    private func popToRootNow(animated: Bool) -> [UIViewController]? {
+        beginChange(animated: animated)
         let popped = super.popToRootViewController(animated: animated)
-        tellTabs()
+        changed()
         return popped
     }
 
-    override func popToViewController(_ viewController: UIViewController, animated: Bool) -> [UIViewController]? {
+    private func popToNow(_ viewController: UIViewController, animated: Bool) -> [UIViewController]? {
+        beginChange(animated: animated)
         let popped = super.popToViewController(viewController, animated: animated)
-        tellTabs()
+        changed()
         return popped
+    }
+
+    private func setNow(_ viewControllers: [UIViewController], animated: Bool) {
+        viewControllers.dropLast().forEach(KhandaqNavigationController.givesOnlyTheChevron)
+        viewControllers.dropFirst().forEach { $0.hidesBottomBarWhenPushed = true }
+        beginChange(animated: animated)
+        super.setViewControllers(viewControllers, animated: animated)
+        changed()
+    }
+
+    /// An animated change of a stack on screen is in flight from before it is asked of UIKit: a change asked for by the
+    /// screens it brings (as they load or appear) waits for its end.
+    private func beginChange(animated: Bool) {
+        if animated, viewIfLoaded?.window != nil {
+            changeInFlight = true
+        }
+    }
+
+    private func changed() {
+        tellTabs()
+        if changeInFlight {
+            awaitTheChange()
+        }
+    }
+
+    /// The stack as it stands once the waiting steps are taken.
+    private var comingStack: [UIViewController] {
+        var stack = viewControllers
+        for step in waitingSteps {
+            switch step {
+                case let .push(controller, _):
+                    stack.append(controller)
+                case .pop:
+                    if stack.count > 1 {
+                        stack.removeLast()
+                    }
+                case let .popTo(target, _):
+                    if let controller = target.controller, let index = stack.firstIndex(where: { $0 === controller }) {
+                        stack = Array(stack[...index])
+                    }
+                case .popToRoot:
+                    stack = Array(stack.prefix(1))
+                case let .set(controllers, _):
+                    stack = controllers
+            }
+        }
+        return stack
+    }
+
+    /// `controller` is a screen the stack will hold, or a screen of the thing the screen it will show on top is of.
+    private func repeats(_ controller: UIViewController) -> Bool {
+        let coming = comingStack
+        if coming.contains(where: { $0 === controller }) {
+            return true
+        }
+        guard let subject = (controller as? StackScreenSubject)?.stackSubject else {
+            return false
+        }
+        return (coming.last as? StackScreenSubject)?.stackSubject == subject
+    }
+
+    private func wait(_ step: StackStep) {
+        waitingSteps.append(step)
+        takeWaitingSteps()
+    }
+
+    /// Takes the waiting steps in their order, each once the change before it has ended. A step is taken on the stack
+    /// as it stands then: a swipe back given up has put its screen back, a screen gone is not gone back to.
+    private func takeWaitingSteps() {
+        guard !takingSteps else {
+            return
+        }
+        takingSteps = true
+        defer {
+            takingSteps = false
+        }
+        while !waitingSteps.isEmpty {
+            guard !inFlight else {
+                awaitTheChange()
+                return
+            }
+            switch waitingSteps.removeFirst() {
+                case let .push(controller, animated):
+                    if !viewControllers.contains(where: { $0 === controller }) {
+                        pushNow(controller, animated: animated)
+                    }
+                case let .pop(animated):
+                    _ = popNow(animated: animated)
+                case let .popTo(target, animated):
+                    if let controller = target.controller, viewControllers.contains(where: { $0 === controller }) {
+                        _ = popToNow(controller, animated: animated)
+                    }
+                case let .popToRoot(animated):
+                    _ = popToRootNow(animated: animated)
+                case let .set(controllers, animated):
+                    setNow(controllers, animated: animated)
+            }
+        }
+    }
+
+    /// Waits for the end of the change in flight: told by its transition once UIKit has one, and looked at again a
+    /// moment later whatever comes (UIKit may start the change at the next layout pass only, a change that does not
+    /// animate after all has no transition, and a transition that will not take a completion still ends).
+    private func awaitTheChange() {
+        if let transition = stackTransition, transition !== awaitedTransition {
+            awaitedTransition = transition
+            transition.animate(alongsideTransition: nil) { [weak self] _ in
+                // UIKit settles the stack after the completions of its transition (a swipe back given up puts its
+                // screen back): the next turn of the main queue finds the stack as it stays.
+                DispatchQueue.main.async {
+                    self?.changeEnded()
+                }
+            }
+        }
+        guard !lookingAgain else {
+            return
+        }
+        lookingAgain = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            self?.lookingAgain = false
+            self?.changeEnded()
+        }
+    }
+
+    private func changeEnded() {
+        guard changeInFlight || !waitingSteps.isEmpty || !afterChangesWork.isEmpty else {
+            return
+        }
+        guard stackTransition == nil else {
+            awaitTheChange()
+            return
+        }
+        changeInFlight = false
+        awaitedTransition = nil
+        takeWaitingSteps()
+        guard !isChangingStack, !afterChangesWork.isEmpty else {
+            return
+        }
+        let work = afterChangesWork
+        afterChangesWork = []
+        work.forEach { DispatchQueue.main.async(execute: $0) }
     }
 
     /// KHANDAQ (iOS 27, 18.12.2026): the kit's bar of the tabs (AirTabBar) comes or goes with the root of the stack.
@@ -328,14 +609,6 @@ class KhandaqNavigationController: UINavigationController {
     private func tellTabs() {
         (tabBarController as? AirTabsController)?.stackChanged(self)
         (navigationBar as? KhandaqNavigationBar)?.stackChanged(along: transitionCoordinator)
-    }
-
-    // The property `viewControllers` sets the stack through this too.
-    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
-        viewControllers.dropLast().forEach(KhandaqNavigationController.givesOnlyTheChevron)
-        viewControllers.dropFirst().forEach { $0.hidesBottomBarWhenPushed = true }
-        super.setViewControllers(viewControllers, animated: animated)
-        tellTabs()
     }
 
     /// The back button `controller` gives the screen over it: the chevron alone, named by its title or by our "Back".

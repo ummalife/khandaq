@@ -3314,6 +3314,22 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
 
 #pragma mark -  Private
 
+/// KHANDAQ (23.12.2026, TestFlight 1.4.34): the value `property` had in `oldObject`, a row of the profile as it was
+/// before the update, or `absent` when the schema the profile was written with had no such property. The block below
+/// runs every step above the profile's own version at once, so a step can meet a row older than the property it reads,
+/// and a row asked for a property its schema lacks throws: a profile of schema 23 stopped the app at every start in
+/// step 27, which read the confirmations of a file added in step 24. A step reads the row before the update through
+/// this, or asks the old schema first as step 46 does; `absent` is what the step that added the property gave every
+/// row, the value a profile updated one version at a time would hold.
+static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id absent)
+{
+    if (! oldObject || ! oldObject.objectSchema[property]) {
+        return absent;
+    }
+
+    return oldObject[property];
+}
+
 + (RLMMigrationBlock)realmMigrationBlock
 {
     return ^(RLMMigration *migration, uint64_t oldSchemaVersion) {
@@ -3506,8 +3522,9 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
 // yet starts empty, and the members are known as they come.
 + (void)doMigrationVersion46:(RLMMigration *)migration
 {
-    RLMObjectSchema *oldChat = migration.oldSchema[OCTChat.className];
-    RLMObjectSchema *oldPeer = migration.oldSchema[OCTGroupPeer.className];
+    // A profile older than the groups has no OCTGroupPeer: asked by subscript, a schema throws for a class it lacks.
+    RLMObjectSchema *oldChat = [migration.oldSchema schemaForClassName:OCTChat.className];
+    RLMObjectSchema *oldPeer = [migration.oldSchema schemaForClassName:OCTGroupPeer.className];
 
     if (! oldChat[@"isGroup"] || ! oldPeer[@"chatUniqueIdentifier"] || ! oldPeer[@"peerId"] || ! oldPeer[@"peerPublicKeyHex"]) {
         return;
@@ -3578,42 +3595,50 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
 + (void)doMigrationVersion40:(RLMMigration *)migration
 {
     [migration enumerateObjects:OCTMessageAbstract.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        double ts = [oldObject[@"tssent"] doubleValue];
-        double di = [oldObject[@"dateInterval"] doubleValue];
+        // A row older than 14 was sent at no second (14 gave every row 0).
+        double ts = [OCTMigrationOldValue(oldObject, @"tssent", @0) doubleValue];
+        double di = [OCTMigrationOldValue(oldObject, @"dateInterval", @0) doubleValue];
         newObject[@"sortTimestamp"] = @(ts > 0 ? MIN(ts, di) : di);
     }];
 }
 
 + (void)doMigrationVersion4:(RLMMigration *)migration
 {
+    NSString *(^nonEmpty)(RLMObject *, NSString *) = ^NSString *(RLMObject *oldObject, NSString *property) {
+        NSString *value = OCTMigrationOldValue(oldObject, property, nil);
+        return value.length > 0 ? value : nil;
+    };
+
     [migration enumerateObjects:OCTChat.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"enteredText"] = [oldObject[@"enteredText"] length] > 0 ? oldObject[@"enteredText"] : nil;
+        newObject[@"enteredText"] = nonEmpty(oldObject, @"enteredText");
     }];
 
     [migration enumerateObjects:OCTFriend.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"name"] = [oldObject[@"name"] length] > 0 ? oldObject[@"name"] : nil;
-        newObject[@"statusMessage"] = [oldObject[@"statusMessage"] length] > 0 ? oldObject[@"statusMessage"] : nil;
+        newObject[@"name"] = nonEmpty(oldObject, @"name");
+        newObject[@"statusMessage"] = nonEmpty(oldObject, @"statusMessage");
     }];
 
     [migration enumerateObjects:OCTFriendRequest.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"message"] = [oldObject[@"message"] length] > 0 ? oldObject[@"message"] : nil;
+        newObject[@"message"] = nonEmpty(oldObject, @"message");
     }];
 
     [migration enumerateObjects:OCTMessageFile.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"fileName"] = [oldObject[@"fileName"] length] > 0 ? oldObject[@"fileName"] : nil;
-        newObject[@"fileUTI"] = [oldObject[@"fileUTI"] length] > 0 ? oldObject[@"fileUTI"] : nil;
+        newObject[@"fileName"] = nonEmpty(oldObject, @"fileName");
+        newObject[@"fileUTI"] = nonEmpty(oldObject, @"fileUTI");
     }];
 
     [migration enumerateObjects:OCTMessageText.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"text"] = [oldObject[@"text"] length] > 0 ? oldObject[@"text"] : nil;
+        newObject[@"text"] = nonEmpty(oldObject, @"text");
     }];
 }
 
 + (void)doMigrationVersion5:(RLMMigration *)migration
 {
     [migration enumerateObjects:OCTMessageAbstract.className block:^(RLMObject *oldObject, RLMObject *newObject) {
-        newObject[@"chatUniqueIdentifier"] = oldObject[@"chat"][@"uniqueIdentifier"];
-        newObject[@"senderUniqueIdentifier"] = oldObject[@"sender"][@"uniqueIdentifier"];
+        RLMObject *chat = OCTMigrationOldValue(oldObject, @"chat", nil);
+        RLMObject *sender = OCTMigrationOldValue(oldObject, @"sender", nil);
+        newObject[@"chatUniqueIdentifier"] = OCTMigrationOldValue(chat, @"uniqueIdentifier", nil);
+        newObject[@"senderUniqueIdentifier"] = OCTMigrationOldValue(sender, @"uniqueIdentifier", nil);
     }];
 }
 
@@ -3744,8 +3769,9 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
     [migration enumerateObjects:OCTMessageFile.className block:^(RLMObject *oldObject, RLMObject *newObject) {
         BOOL delivered = NO;
 
-        if ([oldObject[@"fileType"] intValue] == OCTMessageFileTypeReady &&
-            [oldObject[@"groupSyncConfirmations"] intValue] > 0) {
+        // A file of a profile older than 24 had no confirmations counted (24 gave every file 0): none was delivered.
+        if ([OCTMigrationOldValue(oldObject, @"fileType", nil) intValue] == OCTMessageFileTypeReady &&
+            [OCTMigrationOldValue(oldObject, @"groupSyncConfirmations", @0) intValue] > 0) {
             delivered = YES;
         }
 

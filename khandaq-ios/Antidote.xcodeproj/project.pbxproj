@@ -207,6 +207,8 @@
 		KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */; };
 		KQONLINEDOT0000000000003 /* OnlineDotListsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */; };
 		KQONLINESEEN000000000003 /* OnlineSeenVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */; };
+		KQOLDSCHEMA0000000000001 /* OldProfileMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQOLDSCHEMA0000000000002 /* OldProfileMigrationTests.swift */; };
+		KQSTACKGUARD000000000001 /* StackGuardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSTACKGUARD000000000002 /* StackGuardTests.swift */; };
 		KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */; };
 		KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */; };
 		KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */; };
@@ -1133,6 +1135,8 @@
 		KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirEditHistoryTests.swift; sourceTree = "<group>"; };
 		KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnlineDotListsTests.swift; sourceTree = "<group>"; };
 		KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OnlineSeenVectorsTests.swift; sourceTree = "<group>"; };
+		KQOLDSCHEMA0000000000002 /* OldProfileMigrationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OldProfileMigrationTests.swift; sourceTree = "<group>"; };
+		KQSTACKGUARD000000000002 /* StackGuardTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StackGuardTests.swift; sourceTree = "<group>"; };
 		KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FileReplyPacketTests.swift; sourceTree = "<group>"; };
 		KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupFileFromDesktopTests.swift; sourceTree = "<group>"; };
 		KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MessageEditInFieldTests.swift; sourceTree = "<group>"; };
@@ -2291,6 +2295,8 @@
 				KQEDITHIST00000000000006 /* AirEditHistoryTests.swift */,
 				KQONLINEDOT0000000000004 /* OnlineDotListsTests.swift */,
 				KQONLINESEEN000000000004 /* OnlineSeenVectorsTests.swift */,
+				KQOLDSCHEMA0000000000002 /* OldProfileMigrationTests.swift */,
+				KQSTACKGUARD000000000002 /* StackGuardTests.swift */,
 				KQFILEREPLY0000000000002 /* FileReplyPacketTests.swift */,
 				KQDESKFILES0000000000002 /* GroupFileFromDesktopTests.swift */,
 				KQEDITFIELD0000000000002 /* MessageEditInFieldTests.swift */,
@@ -3862,6 +3868,8 @@
 				KQEDITHIST00000000000005 /* AirEditHistoryTests.swift in Sources */,
 				KQONLINEDOT0000000000003 /* OnlineDotListsTests.swift in Sources */,
 				KQONLINESEEN000000000003 /* OnlineSeenVectorsTests.swift in Sources */,
+				KQOLDSCHEMA0000000000001 /* OldProfileMigrationTests.swift in Sources */,
+				KQSTACKGUARD000000000001 /* StackGuardTests.swift in Sources */,
 				KQFILEREPLY0000000000001 /* FileReplyPacketTests.swift in Sources */,
 				KQDESKFILES0000000000001 /* GroupFileFromDesktopTests.swift in Sources */,
 				KQEDITFIELD0000000000001 /* MessageEditInFieldTests.swift in Sources */,

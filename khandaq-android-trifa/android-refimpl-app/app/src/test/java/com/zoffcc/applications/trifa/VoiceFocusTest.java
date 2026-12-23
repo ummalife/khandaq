@@ -252,11 +252,14 @@ public class VoiceFocusTest
     public void the_wave_says_its_name_and_its_place_in_words()
     {
         final String wave = bare(read(PLAYERS + "PlayerVisualizerSeekbar.java"));
+        // The range and the place only with a length; with none, neither, so not the framework's "0%" either.
         assertInOrder(body(wave, "publicvoidonInitializeAccessibilityNodeInfo("),
                       "info.setContentDescription(getContext().getString(R.string.air_voice_position));",
-                      "if(durationMs>0){AccessibilityNodeInfoCompat.wrap(info).setStateDescription(getContext()"
+                      "if(durationMs>0){info.setRangeInfo(",
+                      "AccessibilityNodeInfoCompat.wrap(info).setStateDescription(getContext()"
                       + ".getString(R.string.air_voice_position_format,"
-                      + "MediaSeek.time(at),MediaSeek.time(durationMs)));}");
+                      + "MediaSeek.time(at),MediaSeek.time(durationMs)));}else{info.setRangeInfo(null);"
+                      + "AccessibilityNodeInfoCompat.wrap(info).setStateDescription(null);}");
     }
 
     /**

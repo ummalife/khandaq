@@ -653,6 +653,24 @@ public class PlayerVisualizerSeekbarTest
     }
 
     @Test
+    public void a_wave_with_no_length_says_its_name_alone()
+    {
+        // A-37: a note whose length is not known yet has no place to say. TalkBack hears the wave's name, with no
+        // range and no state: not the framework's "0%" of a range of nothing.
+        final PlayerVisualizerSeekbar unknown = knob(context);
+        unknown.showPlayback(0, 0, false, 1f);
+        final AccessibilityNodeInfo info = unknown.createAccessibilityNodeInfo();
+        assertEquals("Playback position", String.valueOf(info.getContentDescription()));
+        assertNull("no range", info.getRangeInfo());
+        assertNull("no place", info.getStateDescription());
+        // Once its length is known, its place in words again.
+        unknown.showPlayback(0, 8_000, false, 1f);
+        final AccessibilityNodeInfo known = unknown.createAccessibilityNodeInfo();
+        assertNotNull(known.getRangeInfo());
+        assertEquals("0:00 of 0:08", String.valueOf(known.getStateDescription()));
+    }
+
+    @Test
     public void talkback_hears_the_place_in_the_length_and_steps_five_seconds()
     {
         bar.showPlayback(12_000, 60_000, false, 1f);

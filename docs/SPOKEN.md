@@ -12,7 +12,8 @@ say their words themselves, once each time they come; why the speed of a voice n
 announcements.
 
 Version 4, 23.12.2026 (A-11, A-37): a control that goes from under the focus gives it to the one in its place, as
-Listen and Pause of a voice note do; the wave of a voice note says its name and its place in words.
+Listen and Pause of a voice note do; the wave of a voice note says its name and its place in words, and its name
+alone while the note has no length yet: no range and no place, not "0%".
 
 ## 1. The separators
 

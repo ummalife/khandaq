@@ -532,6 +532,15 @@ public class GroupFileHolderTest
         ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
         assertTrue(stub.hashing.isEmpty());
         assertEquals(1, stub.served.size());
+
+        // KHANDAQ (task 41, section 12 rule 6): bytes that came from a source with the signed hash are checked as well.
+        stub.row = theirs(System.currentTimeMillis() / 1000L - 3600L);
+        GroupFileHolderServe.useForTest(stub);
+        GroupFileHolderServe.checked(GROUP, FILE_HEX, NgcHskStore.fromHex(stub.row.file_sha256));
+        stub.running.clear();
+        ask(OTHER_PEER, GroupFileHolderRequest.packet(FILE_ID, new int[0]));
+        assertTrue(stub.hashing.isEmpty());
+        assertEquals(Arrays.asList("11 whole", "12 whole"), stub.served);
     }
 
     @Test

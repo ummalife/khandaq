@@ -127,6 +127,9 @@ final class GroupFileRecordClient
 
         /** Asks for its bytes when the downloads setting takes them by themselves and its author is online. */
         void fetch(GroupMessage m);
+
+        /** A member that holds the row's file came as a source of its bytes (HelperGroup.group_file_source_came). */
+        void sourceCame(GroupMessage row);
     }
 
     static final Device APP = new Device()
@@ -333,6 +336,12 @@ final class GroupFileRecordClient
         {
             HelperGroup.schedule_auto_retry_group_file_download(m);
         }
+
+        @Override
+        public void sourceCame(final GroupMessage row)
+        {
+            HelperGroup.group_file_source_came(row);
+        }
     };
 
     private static volatile Device device = APP;
@@ -411,7 +420,22 @@ final class GroupFileRecordClient
         final List<GroupMessage> here = d.rowsOf(groupId, r.fileIdHex);
         if (!here.isEmpty())
         {
-            return proved ? nameHere(groupId, here, r, display, nowMs) : HELD;
+            if (!proved)
+            {
+                return HELD;
+            }
+            final int came = nameHere(groupId, here, r, display, nowMs);
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a member whose record says it
+            // holds the file is a source of its bytes, the first when its record named the row.
+            GroupFileSources.recordCame(groupId, r.fileIdHex, author, senderKey, r.holds(), came == NAMED, nowMs);
+            if (r.holds())
+            {
+                for (final GroupMessage row : here)
+                {
+                    d.sourceCame(row);
+                }
+            }
+            return came;
         }
         final int cost = r.tail.length;
         if (!sessionRow && !d.fits(groupId, cost))
@@ -441,6 +465,12 @@ final class GroupFileRecordClient
         {
             // Kept with the signature it proves, for the records this device serves of it (rule 11).
             GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+        }
+        if (proved)
+        {
+            // KHANDAQ (task 41, section 12 rule 6): the member whose record made the row is its first source when its
+            // record says it holds the file.
+            GroupFileSources.recordCame(groupId, r.fileIdHex, author, senderKey, r.holds(), true, nowMs);
         }
         if (tells(sessionRow, proved, senderIsAuthor, m.sent_timestamp, nowMs))
         {

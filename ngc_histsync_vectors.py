@@ -217,13 +217,14 @@ def sources_of(case: dict) -> list:
     """
     The members a file's bytes are asked of now (section 12, rule 6), in their order, each with the packet
     that asks it: 01 14 the author, 02 54 any other. The first is asked, alone. None left: the file stops
-    and waits for a source.
+    and waits for a source. The member asked before stays first while it is one.
 
     `case`: "signed", whether the row came from the history and keeps its author's signature (rule 5); its
     "author"; the "relayer", the member whose record made the row or named it, and "relayer_holds", whether
     that record said it holds the file; the "holders", the members whose records of the file said so after
     it, in the order they came; who is "in_group" now; who sent bytes with another hash ("wrong"); who sent
-    nothing for a minute since the file was last asked from the first source ("silent").
+    nothing for a minute since the file was last asked from the first source ("silent"); and the member its
+    bytes were asked of before, the "current" source (None for none).
     """
     author = case["author"]
     order = [author]
@@ -235,8 +236,10 @@ def sources_of(case: dict) -> list:
             if member != author and member not in kept and len(kept) < HOLDERS_KEPT:
                 kept.append(member)
         order = kept[:1] + [author] + kept[1:] if relayer_first else [author] + kept
-    return [f"{m} {'01 14' if m == author else '02 54'}" for m in order
-            if m in case["in_group"] and m not in case["wrong"] and m not in case["silent"]]
+    sources = [m for m in order if m in case["in_group"] and m not in case["wrong"] and m not in case["silent"]]
+    if case["current"] in sources:
+        sources = [case["current"]] + [m for m in sources if m != case["current"]]
+    return [f"{m} {'01 14' if m == author else '02 54'}" for m in sources]
 
 
 def holder_answer(case: dict):
@@ -520,7 +523,7 @@ def source_case(name, why, want, **inputs):
     """
     case = {"name": name, "why": why, "signed": True, "author": "author", "relayer": "relayer",
             "relayer_holds": True, "holders": ["holder-1"], "in_group": ["author", "relayer", "holder-1"],
-            "wrong": [], "silent": [], "want": want}
+            "wrong": [], "silent": [], "current": None, "want": want}
     case.update(inputs)
     return case
 
@@ -556,6 +559,10 @@ SOURCE_VECTORS = [
                 ["relayer 02 54", "author 01 14", "holder-1 02 54", "holder-2 02 54"],
                 holders=["holder-1", "author", "relayer", "holder-1", "holder-2"],
                 in_group=["author", "relayer", "holder-1", "holder-2"]),
+    source_case("source-asked-stays", "the member asked stays the source while it is one, the first of the order back",
+                ["author 01 14", "relayer 02 54", "holder-1 02 54"], current="author"),
+    source_case("source-asked-silent", "the member asked silent for a minute: the first of the order that is a source",
+                ["author 01 14", "holder-1 02 54"], current="relayer", silent=["relayer"]),
 ]
 
 

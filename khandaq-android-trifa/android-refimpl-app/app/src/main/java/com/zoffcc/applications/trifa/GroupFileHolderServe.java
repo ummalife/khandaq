@@ -373,6 +373,15 @@ final class GroupFileHolderServe
         }
     }
 
+    /** The same of the bytes of a row of the history that came with the signed hash (NgcGroupFileTransfer, rule 6). */
+    static void checked(final String groupId, final String fileIdHex, final byte[] sha256)
+    {
+        synchronized (LOCK)
+        {
+            CHECKED.put(checkedKey(groupId, fileIdHex, NgcHskStore.toHex(sha256)), Boolean.TRUE);
+        }
+    }
+
     /**
      * The BEGIN of another member's file as its author sent it, for this device to send it (NgcGroupFileTransfer
      * .beginPacketFor): its signed time as created, the name and the tail its signature covers; null when it cannot be
@@ -588,9 +597,13 @@ final class GroupFileHolderServe
 
     private static String checkedKey(final GroupMessage row)
     {
-        return row.group_identifier.toLowerCase(Locale.ROOT) + "|"
-               + String.valueOf(row.msg_id_hash).toUpperCase(Locale.ROOT) + "|"
-               + String.valueOf(row.file_sha256).toUpperCase(Locale.ROOT);
+        return checkedKey(row.group_identifier, row.msg_id_hash, row.file_sha256);
+    }
+
+    private static String checkedKey(final String groupId, final String fileIdHex, final String sha256Hex)
+    {
+        return groupId.toLowerCase(Locale.ROOT) + "|" + String.valueOf(fileIdHex).toUpperCase(Locale.ROOT) + "|"
+               + String.valueOf(sha256Hex).toUpperCase(Locale.ROOT);
     }
 
     private static String shortId(final GroupMessage row)

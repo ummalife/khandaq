@@ -2682,15 +2682,31 @@ public class HelperGroup
         {
             return false;
         }
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the bytes of a row of the history
+        // that keeps its author's signature come from its sources: one of them in the group is its sender here.
+        if (GroupFileSources.sourced(message))
+        {
+            return GroupFileSources.hasSource(message, NgcGroupFileTransfer.sourceInGroup(message.group_identifier),
+                                              System.currentTimeMillis());
+        }
+        return is_group_peer_key_online(message.group_identifier, message.tox_group_peer_pubkey);
+    }
 
-        final long group_num = tox_group_by_groupid__wrapper(message.group_identifier);
+    /** Whether the member of {@code peer_pubkey} is in the group and online, or was seen within the grace window. */
+    static boolean is_group_peer_key_online(final String group_identifier, final String peer_pubkey)
+    {
+        if ((group_identifier == null) || (peer_pubkey == null))
+        {
+            return false;
+        }
+
+        final long group_num = tox_group_by_groupid__wrapper(group_identifier);
         if (group_num < 0)
         {
             return false;
         }
 
-        final long peer_id = get_group_peernum_from_peer_pubkey(message.group_identifier,
-                message.tox_group_peer_pubkey);
+        final long peer_id = get_group_peernum_from_peer_pubkey(group_identifier, peer_pubkey);
         if (peer_id < 0)
         {
             // KHANDAQ (0.2.59, group files): a sender not in the group (it left, or timed out and comes back with a new
@@ -2707,8 +2723,7 @@ public class HelperGroup
             return true;
         }
         // KHANDAQ (#50): grace window so the message-sender dot matches the member-list presence.
-        final long last_seen = resolve_group_peer_last_seen_ms(message.group_identifier,
-                message.tox_group_peer_pubkey, null);
+        final long last_seen = resolve_group_peer_last_seen_ms(group_identifier, peer_pubkey, null);
         return last_seen > 0 && (System.currentTimeMillis() - last_seen) <= GROUP_PEER_ONLINE_GRACE_MS;
     }
 
@@ -2894,11 +2909,40 @@ public class HelperGroup
                     schedule_auto_retry_group_file_download(gm);
                 }
             }
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): and the files of the history
+            // whose source it is, as their author or as a member that holds them.
+            for (final String fileIdHex : GroupFileSources.filesOf(groupId, peerPubkey))
+            {
+                final GroupMessage gm = find_group_message_by_msg_id_hash(groupId, fileIdHex);
+                if (gm != null)
+                {
+                    group_file_source_came(gm);
+                }
+            }
         }
         catch (Exception e)
         {
             Log.w(TAG, "retry_pending_incoming_group_files_for_peer:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): a source of the bytes of a row of the
+     * history that keeps its author's signature came, into the group or by its record: a file that stopped with no
+     * source, or was given up, is asked again from its first source; one that waits is asked as any file is.
+     */
+    static void group_file_source_came(final GroupMessage gm)
+    {
+        if (!GroupFileSources.sourced(gm) || HelperFiletransfer.isGroupMessageMediaReady(gm, null))
+        {
+            return;
+        }
+        if (GroupFileSources.stopped(gm) || NgcGroupFileTransfer.hasGivenUpReceive(gm.group_identifier, gm.msg_id_hash))
+        {
+            GroupFileSources.askedAgain(gm.group_identifier, gm.msg_id_hash);
+            NgcGroupFileTransfer.restartReceiveRequests(gm.group_identifier, gm.msg_id_hash);
+        }
+        schedule_auto_retry_group_file_download(gm);
     }
 
     static boolean is_ngc_transfer_started(final String groupId, final String msgIdHash)
@@ -9013,6 +9057,13 @@ public class HelperGroup
                 // requests as well).
                 if (NgcGroupFileTransfer.receiveSilentRound(groupId, msgIdHash))
                 {
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): the source of a row of
+                    // the history gives way to the next.
+                    if (NgcGroupFileTransfer.askNextSource(m))
+                    {
+                        arm_ngc_incoming_file_timeout(groupId, msgIdHash);
+                        return;
+                    }
                     HelperGeneric.logI(TAG, "ngc_incoming:silent for a minute, given up msg="
                             + msgIdHash.substring(0, Math.min(8, msgIdHash.length())));
                     mark_ngc_file_transfer_failed(groupId, msgIdHash);
@@ -9131,6 +9182,8 @@ public class HelperGroup
         // KHANDAQ (0.2.56): and the file may ask its sender for its missing chunks again, all its requests
         // (NgcFileNackBudget): the automatic retries never give those back.
         NgcGroupFileTransfer.restartReceiveRequests(groupId, msgIdHash);
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 6): from its first source.
+        GroupFileSources.askedAgain(groupId, msgIdHash);
     }
 
     /**

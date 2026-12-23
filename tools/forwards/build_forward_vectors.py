@@ -1227,7 +1227,7 @@ def glues():
         replies.glue("relayed", "Every case of the files of a group that came by its history: the line of a file "
                      "is a text of its author as an album groups them, through the member that relayed both when "
                      "they name nobody (GRP-29, rule 6), read off the rows as the chat keeps them.",
-                     android=["every_case_of_the_relayed_files"]),
+                     android=["every_case_of_the_relayed_files"], ios=["testEveryCaseOfTheRelayedFiles"]),
         replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
                      "ours under our name and into Saved Messages without one; a forward that came under the one it "
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",

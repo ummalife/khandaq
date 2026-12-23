@@ -4100,7 +4100,9 @@
      "every_case_of_the_relayed_files"
     ],
     "desktop": [],
-    "ios": []
+    "ios": [
+     "testEveryCaseOfTheRelayedFiles"
+    ]
    }
   },
   {

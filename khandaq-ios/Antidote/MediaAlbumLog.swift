@@ -299,21 +299,52 @@ final class MediaAlbumLog {
         let text = message.messageText
         let id = isGroup ? "" : (text?.msgv3HashHex ?? "")
         return MediaAlbum.Row(n: n, isFile: false, author: author, id: id, timeMs: timeMs,
-                              plain: isPlainText(message) && !author.hasPrefix(unconfirmedPrefix), movedMs: nil)
+                              plain: isPlainText(message) && joins(author), movedMs: nil)
     }
 
-    /// The author of a row nobody confirmed begins with it: a text of one is nobody's caption.
+    /// The author of a row nobody confirmed begins with it: a text of one is nobody's caption, unless the member that
+    /// relayed it was kept (`throughMark`).
     private static let unconfirmedPrefix = "unconfirmed:"
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): in the author of a row nobody confirmed,
+    /// the key of the member that relayed it comes after it, when the row kept that member.
+    private static let throughMark = " through "
 
     /// Who wrote `message`, as the album key names them: ourselves or the contact between two people; ourselves or the
     /// member a caption goes by in a group (AirGroupTranscript.confirmedAuthor). Rows nobody confirmed are never of one
     /// album with the rows of the member whose key they name.
+    ///
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): such rows are of one album, and such a
+    /// text its caption, when they claim one key through one member that relayed them all, kept for each
+    /// (OCTMessageAbstract.groupRelayerPubkey); a row whose author is confirmed is its author's, whoever relayed it.
+    /// Those kept without that member (stored before it was kept) are of one album with each other and take no
+    /// caption, as before.
     static func author(of message: OCTMessageAbstract, isGroup: Bool, withheld: (OCTMessageAbstract) -> Bool) -> String {
         guard isGroup else {
             return message.isOutgoing() ? "self" : "them"
         }
-        return AirGroupTranscript.confirmedAuthor(of: message, withheld: withheld)
-            ?? unconfirmedPrefix + AirGroupTranscript.authorKey(of: message).uppercased()
+        if let author = AirGroupTranscript.confirmedAuthor(of: message, withheld: withheld) {
+            return author
+        }
+        let claimed = AirGroupTranscript.authorKey(of: message).uppercased()
+        let relayer = (message.groupRelayerPubkey ?? "").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard !claimed.isEmpty, !relayer.isEmpty else {
+            return unconfirmedPrefix + claimed
+        }
+        return unconfirmedPrefix + claimed + throughMark + relayer
+    }
+
+    /// KHANDAQ (GRP-29, rule 6): who a picture of a group and its caption go by (ChatGroupController.isCaption), as
+    /// `author` names them; nil for a row nobody confirmed that was kept without the member that relayed it, which is
+    /// the caption of nothing and takes none, as before.
+    static func captionAuthor(of message: OCTMessageAbstract, withheld: (OCTMessageAbstract) -> Bool) -> String? {
+        let author = self.author(of: message, isGroup: true, withheld: withheld)
+        return joins(author) ? author : nil
+    }
+
+    /// Whether a row by `author` may be one with another as a caption is: its author is confirmed, or it names nobody
+    /// and keeps the member that relayed it.
+    private static func joins(_ author: String) -> Bool {
+        return !author.hasPrefix(unconfirmedPrefix) || author.contains(throughMark)
     }
 
     /// A text that can be a group caption (section 2.3): not private, no place, no action, not a line of the group, and

@@ -2061,7 +2061,8 @@ extension ChatGroupController: UITableViewDelegate {
     /// direction, within 5s, that is not a system or shared-location message. KHANDAQ (01.12.2026): in both cases
     /// the author of the file wrote it, and somebody confirmed that author (captionAuthor(of:)). It went by the number of
     /// the author and the time, so a line the history brought with another member's key and the second of their photo
-    /// stood under that photo as theirs, without "Author not confirmed".
+    /// stood under that photo as theirs, without "Author not confirmed". KHANDAQ (GRP-29, rule 6): or both name nobody
+    /// and claim one key through the member that relayed both.
     func isCaption(_ caption: OCTMessageAbstract, forFile file: OCTMessageAbstract) -> Bool {
         // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): a file forwarded with its line takes its
         // caption from the line, never from another text after it, and the line of a file is no other picture's.
@@ -2099,8 +2100,11 @@ extension ChatGroupController: UITableViewDelegate {
         return captionAuthor(of: caption) == author
     }
 
+    /// KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 6): a picture and words that both name
+    /// nobody go by the key they claim through the member that relayed both (MediaAlbumLog.captionAuthor), as an album
+    /// groups its items; a row that names its author and one that names nobody never are one.
     private func captionAuthor(of message: OCTMessageAbstract) -> String? {
-        return AirGroupTranscript.confirmedAuthor(of: message, withheld: withholdsAuthor)
+        return MediaAlbumLog.captionAuthor(of: message, withheld: withholdsAuthor)
     }
 
     /// Whether `message` names nobody in this group where it would name a member.

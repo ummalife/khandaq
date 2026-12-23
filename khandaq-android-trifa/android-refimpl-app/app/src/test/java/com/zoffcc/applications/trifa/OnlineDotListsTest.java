@@ -1011,8 +1011,11 @@ public class OnlineDotListsTest
         return "@string/" + id;
     }
 
-    /** {@code tokens} with the app's words by their ids, its drawables as colours, and the row of "@" built in code. */
-    private static Context withWords(final Context tokens)
+    /**
+     * {@code tokens} with the app's words by their ids, its drawables as colours, and the row of "@" built in code; the
+     * rows of the Contacts tab are drawn on it too (AirContactsRowMenuTest).
+     */
+    static Context withWords(final Context tokens)
     {
         final Resources sized = tokens.getResources();
         final Resources named = new Resources(sized.getAssets(), sized.getDisplayMetrics(), sized.getConfiguration())

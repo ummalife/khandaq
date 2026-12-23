@@ -117,6 +117,14 @@ class ChatsTabCoordinator: ActiveSessionNavigationCoordinator {
         return comingTop as? ChatPrivateController
     }
 
+    /// KHANDAQ (X-1, docs/MESSAGE-MENU.md 5.1; inbox #242, 5.4): Info of a person's row, in the chat list or on the
+    /// Contacts page: their conversation with its dossier open, once. The conversation on top, or coming on top while
+    /// the stack ends another change, is the one shown and the one whose dossier opens.
+    func showPersonInfo(_ chat: OCTChat, animated: Bool) {
+        showChat(chat, animated: animated)
+        activeChatController()?.opensDossierOnAppear()
+    }
+
     /// KHANDAQ (23.12.2026): the screen on top, or the one coming on top once the changes of the stack asked for are
     /// taken: a conversation showChat pushed while another change ran its course is the one shown, and is not pushed
     /// again by a second tap.
@@ -136,8 +144,7 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
     }
 
     func chatListController(_ controller: ChatListController, didRequestPersonInfo chat: OCTChat) {
-        showChat(chat, animated: true)
-        activeChatController()?.opensDossierOnAppear()
+        showPersonInfo(chat, animated: true)
     }
 
     func chatListController(_ controller: ChatListController, didRequestNewGroupWith friend: OCTFriend) {

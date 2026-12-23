@@ -19,6 +19,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.zoffcc.applications.sorm.FriendList;
+
 import org.khandaq.messenger.R;
 
 import java.text.Collator;
@@ -41,7 +43,9 @@ import androidx.recyclerview.widget.RecyclerView;
  * {@code contacts}. Under its bar (the title, New contact) the search, Requests with their count and New contact on a
  * plate, then the people by name on theirs: each with the chat list's tile, photo and online dot and the words of
  * their reach (online in the live colour), a tap opening the conversation with them. While the search has words the
- * plate gives its place to the people it finds; the search matches the name as Air's does.
+ * plate gives its place to the people it finds; the search matches the name as Air's does. KHANDAQ (inbox #242,
+ * docs/MESSAGE-MENU.md 5.4): a long press on a person opens the menu of their row in the chat list, the chat list's
+ * own (FriendListHolder.show_row_menu), without Select, since this list chooses no chats.
  *
  * <p>Nothing is read or stored here: the people, their photos and the requests are the chat list's (AirRepository's
  * snapshot, built once if the list has not been), never a read of the database in a row's binding. Requests opens the
@@ -520,7 +524,8 @@ public final class AirContactsPage extends Fragment implements AirTabPage
 
     // ---- the list ----
 
-    private static final class People extends RecyclerView.Adapter<PersonHolder>
+    /** The people of the page; not private, for the tests of its rows (AirContactsRowMenuTest). */
+    static final class People extends RecyclerView.Adapter<PersonHolder>
     {
         private List<AirModel.Entry> items = Collections.emptyList();
         private Map<String, ChatBubbleUiHelper.AvatarMeta> photos = Collections.emptyMap();
@@ -561,18 +566,28 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         @Nullable
         String keyOf(final String id)
         {
+            final FriendList friend = friendOf(id);
+            return friend == null ? null : friend.tox_public_key_string;
+        }
+
+        /** The contact of a row, as the chat list's snapshot holds them; null for one gone from it. */
+        @Nullable
+        FriendList friendOf(final String id)
+        {
             final AirRepository.Source source = sources.get(id);
-            return source == null || source.friend == null ? null : source.friend.tox_public_key_string;
+            return source == null ? null : source.friend;
         }
     }
 
-    private static final class PersonHolder extends RecyclerView.ViewHolder
+    static final class PersonHolder extends RecyclerView.ViewHolder
     {
         private final AirTileView tile;
         private final TextView name;
         private final TextView reach;
         @Nullable
         private String id = null;
+        /** The person has a conversation: their row of the chat list is not a contact's (AirFragment.onMenu asks so). */
+        private boolean conversation = false;
 
         PersonHolder(final View view, final People people)
         {
@@ -588,6 +603,12 @@ public final class AirContactsPage extends Fragment implements AirTabPage
                     FriendListHolder.show_messagelist_acticvity_for_friend(v.getContext(), key);
                 }
             });
+            // KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a long press opens the menu of the person's row in the chat
+            // list, the one AirFragment.onMenu opens there, without Select: this list chooses no chats. TalkBack offers
+            // it as the row's long press, as on a row of the chat list.
+            view.setOnLongClickListener(v -> id != null
+                                             && FriendListHolder.show_row_menu(v, people.friendOf(id), conversation,
+                                                                               null));
         }
 
         void bind(final AirModel.Entry entry, final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
@@ -596,6 +617,7 @@ public final class AirContactsPage extends Fragment implements AirTabPage
             // The dot fades only when the same person's presence changes, never when a holder is reused for another.
             final boolean same = entry.id.equals(id);
             id = entry.id;
+            conversation = entry.kind != AirModel.EntryKind.CONTACT;
             AirAdapter.bindTile(tile, entry, photos);
             tile.setPresence(entry.presenceDot(), AirUi.color(context, R.color.kq_surface), same);
             name.setText(AirAdapter.peopleWords(context, entry.title, KqType.SEMIBOLD));

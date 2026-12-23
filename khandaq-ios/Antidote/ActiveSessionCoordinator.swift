@@ -1489,7 +1489,8 @@ private extension ActiveSessionCoordinator {
             case .contacts:
                 // The page of dsg-ios-onboard (C08): New contact opens on the tab's own stack, Requests and a person
                 // on Chats, where they are answered and talked to.
-                let page = AirContactsPage(objects: toxManager.objects)
+                let page = AirContactsPage(objects: toxManager.objects, chats: toxManager.chats, friends: toxManager.friends,
+                                           groups: toxManager.groups, theme: theme)
                 page.onNewContact = { [weak self, weak page] in
                     guard let self = self, let navigation = page?.navigationController else {
                         return
@@ -1501,6 +1502,23 @@ private extension ActiveSessionCoordinator {
                 }
                 page.onOpenPerson = { [weak self] publicKey in
                     self?.openChatWithSenderPublicKey(publicKey)
+                }
+                // KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): the menu of a person, the chat list's: Info opens the
+                // conversation with its dossier on Chats, once (ChatsTabCoordinator.showPersonInfo, the chat list's
+                // Info), and To new group New group there, as from the chat list.
+                page.onPersonInfo = { [weak self] chat in
+                    guard let self = self, !chat.isInvalidated else {
+                        return
+                    }
+                    self.iPhone.chatsInFront()
+                    self.iPhone.chatsCoordinator.showPersonInfo(chat, animated: false)
+                }
+                page.onNewGroup = { [weak self] friend in
+                    guard let self = self, !friend.isInvalidated else {
+                        return
+                    }
+                    self.iPhone.chatsCoordinator.presentCreateGroupAlert(from: self.iPhone.chatsInFront(), isPrivate: false,
+                                                                         chosen: [friend.publicKey])
                 }
                 return page
             case .calls:

@@ -1414,18 +1414,33 @@ final class AirContactRow: UIControl {
 /// two rows. A tap on a person opens their conversation. Nothing is stored for the page: it reads the profile's
 /// contacts and requests as the Air list does and follows them; the words of the reach are brought up to date every
 /// half minute while the page is shown. The tab shell (dsg-ios-base) gives the page its stack.
+/// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): a long press on a person opens the menu of their row in the chat list
+/// (ChatRowMenu), its items, questions and doings the chat list's, without Select: this page chooses no chats. Info and
+/// To new group go on Chats, as Requests does. While the menu is open the people are not drawn again under it.
 final class AirContactsPage: AirScrollController {
     var onNewContact: (() -> Void)?
     var onRequests: (() -> Void)?
     var onOpenPerson: ((String) -> Void)?
+    /// Info of a person's menu: their conversation, its dossier open.
+    var onPersonInfo: ((OCTChat) -> Void)?
+    /// To new group of a person's menu: New group with them chosen on it.
+    var onNewGroup: ((OCTFriend) -> Void)?
 
     private weak var objects: OCTSubmanagerObjects?
+    /// What the menu of a person removes and changes with: without them a long press opens no menu.
+    private weak var submanagerChats: OCTSubmanagerChats?
+    private weak var submanagerFriends: OCTSubmanagerFriends?
+    private weak var submanagerGroups: OCTSubmanagerGroups?
+    private let theme: Theme?
     private var friends: Results<OCTFriend>?
     private var requests: Results<OCTFriendRequest>?
     private var tokens: [RLMNotificationToken] = []
     private var networkObserver: NSObjectProtocol?
     private var refreshTimer: Timer?
     private var query = ""
+    /// The menus of people open now; the people changed meanwhile are drawn once they went.
+    private var openMenus = 0
+    private var pendingPeople = false
 
     let search = AirSearchField(placeholder: String(localized: "air_contacts_search"))
     let requestsRow = AirSettingRow(title: String(localized: "air_filter_requests"), icon: "user-plus")
@@ -1437,8 +1452,13 @@ final class AirContactsPage: AirScrollController {
     /// The people on the page now, in their order.
     private(set) var shown: [AirContactPerson] = []
 
-    init(objects: OCTSubmanagerObjects?) {
+    init(objects: OCTSubmanagerObjects?, chats: OCTSubmanagerChats? = nil, friends: OCTSubmanagerFriends? = nil,
+         groups: OCTSubmanagerGroups? = nil, theme: Theme? = nil) {
         self.objects = objects
+        submanagerChats = chats
+        submanagerFriends = friends
+        submanagerGroups = groups
+        self.theme = theme
         super.init(nibName: nil, bundle: nil)
         title = String(localized: "contacts_title")
     }
@@ -1539,6 +1559,12 @@ final class AirContactsPage: AirScrollController {
         guard isViewLoaded else {
             return
         }
+        // A person's menu stands on their row: the people are drawn once it went.
+        guard openMenus == 0 else {
+            pendingPeople = true
+            return
+        }
+        pendingPeople = false
         let everyone = friends.map {
             AirContactPerson.people(friends: $0, ownNode: AirSelfNetwork.state, now: Date().timeIntervalSince1970)
         } ?? []
@@ -1553,10 +1579,14 @@ final class AirContactsPage: AirScrollController {
         }
         shown = next
         peopleList.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let menus = objects != nil && submanagerChats != nil && submanagerFriends != nil
         let rows = next.map { person -> AirContactRow in
             let photo = person.avatarData.flatMap { UIImage(data: $0) }
             let row = AirContactRow(person: person, photo: photo)
             row.addTarget(self, action: #selector(personTapped(_:)), for: .touchUpInside)
+            if menus {
+                row.addInteraction(UIContextMenuInteraction(delegate: self))
+            }
             return row
         }
         rows.forEach { peopleList.addArrangedSubview($0) }
@@ -1573,5 +1603,156 @@ final class AirContactsPage: AirScrollController {
 
     @objc private func personTapped(_ row: AirContactRow) {
         onOpenPerson?(row.person.publicKey)
+    }
+}
+
+// MARK: - The menu of a person
+
+/// KHANDAQ (inbox #242, docs/MESSAGE-MENU.md 5.4): on a person's row, the menu of their row in the chat list.
+extension AirContactsPage: UIContextMenuInteractionDelegate {
+    /// The menu of the person of `publicKey` as their row in the chat list has it (ChatRowMenu): with their conversation,
+    /// or a contact's with none yet; nil once they or the managers went. `row`: where its questions point on an iPad.
+    func personMenu(for publicKey: String, row: UIView? = nil) -> UIMenu? {
+        guard let objects = objects, let friend = menuFriend(publicKey) else {
+            return nil
+        }
+        let chat = ChatRowMenu.personChat(of: friend, in: objects)
+        let facts = ChatRowMenu.facts(for: chat, pinned: chat.map { ChatPinsStore.isPinned(chat: $0) } ?? false,
+                                      favorite: chat.map { ChatFavoritesStore.isFavorite(chat: $0) } ?? false,
+                                      groups: submanagerGroups)
+        return ChatRowMenu.menu(for: facts, entryId: chat?.uniqueIdentifier ?? friend.publicKey, chat: chat,
+                                friend: friend, host: self) { [weak row] in
+            return row
+        }
+    }
+
+    /// The contact of `publicKey` while their menu can act: nil once they or the managers went.
+    private func menuFriend(_ publicKey: String) -> OCTFriend? {
+        guard let objects = objects, submanagerChats != nil, submanagerFriends != nil else {
+            return nil
+        }
+        let found = objects.friends(predicate: NSPredicate(format: "publicKey == %@", publicKey))
+        guard found.count > 0, !found.firstObject.isInvalidated else {
+            return nil
+        }
+        return found.firstObject
+    }
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard let row = interaction.view as? AirContactRow, menuFriend(row.person.publicKey) != nil else {
+            return nil
+        }
+        let key = row.person.publicKey
+        return UIContextMenuConfiguration(identifier: key as NSString, previewProvider: nil) { [weak self, weak row] _ in
+            return self?.personMenu(for: key, row: row)
+        }
+    }
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                willDisplayMenuFor configuration: UIContextMenuConfiguration,
+                                animator: UIContextMenuInteractionAnimating?) {
+        openMenus += 1
+    }
+
+    func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                willEndFor configuration: UIContextMenuConfiguration,
+                                animator: UIContextMenuInteractionAnimating?) {
+        openMenus = max(0, openMenus - 1)
+        let resume = { [weak self] in
+            guard let self = self, self.pendingPeople else {
+                return
+            }
+            self.showPeople()
+        }
+        if let animator = animator {
+            animator.addCompletion(resume)
+        }
+        else {
+            resume()
+        }
+    }
+}
+
+/// KHANDAQ (inbox #242): what the page gives the menu of a person: the chat list's doings, without Select.
+extension AirContactsPage: ChatRowMenuHost {
+    var rowMenuTheme: Theme {
+        return theme ?? ThemeAppearance.resolvedTheme()
+    }
+
+    var rowMenuGroups: OCTSubmanagerGroups? {
+        return submanagerGroups
+    }
+
+    var rowMenuObjects: OCTSubmanagerObjects? {
+        return objects
+    }
+
+    /// The page's scroll: a wallpaper's screen is pushed over the page, a toast stands in the page's view.
+    var rowMenuView: UIView {
+        return scroll
+    }
+
+    var rowMenuSelects: Bool {
+        return false
+    }
+
+    var rowMenuRemovesContacts: Bool {
+        return true
+    }
+
+    func rowMenuPresent(_ controller: UIViewController) {
+        // KHANDAQ (task 23): a question about a row that has gone from the screen meanwhile.
+        AirConfirm.placeIfLoose(controller, at: view)
+        present(controller, animated: true, completion: nil)
+    }
+
+    /// Pin or Unpin, as from the chat list (AirListDataSource.togglePin): a chat over the limit is not pinned, and a
+    /// toast says why. The chat list shows it (.chatPinsDidChange).
+    func rowMenuTogglePin(_ chat: OCTChat) {
+        guard !chat.isInvalidated, ChatPinsStore.canToggle(chat: chat), let objects = objects else {
+            return
+        }
+        let chats = objects.chats()
+        var liveChatKeys = Set<String>()
+        for index in 0..<chats.count where !chats[index].isInvalidated {
+            liveChatKeys.insert(ChatFavoritesStore.favoriteKey(for: chats[index]))
+        }
+        if ChatPinsStore.toggle(chat: chat, liveChatKeys: liveChatKeys) == .limitReached {
+            AirToast.show(ChatPinsStore.limitText, in: view)
+        }
+    }
+
+    func rowMenuToggleFavorite(_ chat: OCTChat) {
+        guard !chat.isInvalidated else {
+            return
+        }
+        ChatFavoritesStore.toggle(chat: chat)
+    }
+
+    func rowMenuShowInfo(_ chat: OCTChat) {
+        onPersonInfo?(chat)
+    }
+
+    func rowMenuSelect(entryId: String) {
+        // No Select here (rowMenuSelects).
+    }
+
+    func rowMenuNewGroup(with friend: OCTFriend) {
+        onNewGroup?(friend)
+    }
+
+    func rowMenuDelete(_ chat: OCTChat, from source: UIView?) {
+        if let question = ChatRowMenu.deleteQuestion(for: chat, submanagerChats: submanagerChats,
+                                                     submanagerGroups: submanagerGroups, source: source) {
+            rowMenuPresent(question)
+        }
+    }
+
+    func rowMenuRemoveContact(_ friend: OCTFriend, from source: UIView?) {
+        if let question = ChatRowMenu.removeContactQuestion(for: friend, submanagerChats: submanagerChats,
+                                                            submanagerFriends: submanagerFriends, source: source) {
+            rowMenuPresent(question)
+        }
     }
 }

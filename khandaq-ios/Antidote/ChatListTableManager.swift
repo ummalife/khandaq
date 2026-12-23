@@ -910,7 +910,7 @@ extension ChatListTableManager: ChatRowMenuHost {
         return submanagerObjects
     }
 
-    var rowMenuTable: UITableView {
+    var rowMenuView: UIView {
         return tableView
     }
 

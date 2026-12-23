@@ -14,6 +14,7 @@
 @class OCTMessageAbstract;
 @class OCTMessageFile;
 @class OCTGroupPeer;
+@class OCTNgcHistoryLongPart;
 @class OCTSettingsStorageObject;
 @class RLMResults;
 @class RLMRealm;
@@ -370,6 +371,18 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                            packetFromMessage:(NSData *(^)(OCTMessageAbstract *message))packetBlock;
 
 /**
+ * KHANDAQ (docs/NETWORK.md C6 rule 36): the texts of the group a long part `part` can hold, newest first, each given
+ * to `rowBlock` on the queue of the realm until it says NO: dated after part.after and at part.until or before,
+ * first-hand, neither private, a system line, waiting, restored nor edited, not of part.askerPubHex by the key frozen
+ * on them, and not ending by part.now; kOCTNgcHistoryCatchUpLongPartRead of them at most, and none when
+ * part.readsRows is NO. Returns how many it gave. `rowBlock` reads the message only: it may not call back into the
+ * realm manager.
+ */
+- (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
+                                            part:(OCTNgcHistoryLongPart *)part
+                                  rowFromMessage:(BOOL (^)(OCTMessageAbstract *message))rowBlock;
+
+/**
  * KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md): the text and file rows of the group from `since` on (Unix
  * seconds), private and system rows included for the rules to leave out, in the order the chat shows them, each made
  * into what `rowBlock` gives on the queue of the realm (nil leaves a row out). `rowBlock` reads the message only: it may
@@ -565,6 +578,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
  * @"online" (seen at `dateInterval` when YES). A member not kept yet is added.
  */
 - (void)rememberGroupMembers:(NSArray<NSDictionary *> *)members forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval;
+
+/**
+ * KHANDAQ (docs/NETWORK.md C6 rule 36): when this device first saw the member with this key online in the group
+ * (OCTGroupMember.firstSeenDateInterval), 0 when it never did or keeps no such member.
+ */
+- (NSTimeInterval)groupMemberFirstSeenDateIntervalForChat:(OCTChat *)chat
+                                               publicKeyHex:(nullable NSString *)publicKeyHex;
 
 /**
  * KHANDAQ (inbox #50): the member was online until `dateInterval` (toxcore no longer lists them, they did not leave).

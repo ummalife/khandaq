@@ -722,6 +722,137 @@ final class GroupLiveSignatureTests: XCTestCase {
         XCTAssertEqual(proved.dateInterval, TimeInterval(fiveHours))
     }
 
+    // MARK: - The long part of a serve (docs/NETWORK.md C6 rule 36)
+
+    /// The long part of a serve to a member, as the groups submanager makes it of the profile: the texts after the
+    /// later of since and the member's first sight, 130 minutes old or older, newest first, each right after its
+    /// signed copy: ours signed by us, a member's by the signature kept with it. Never one without a signed copy, an
+    /// edited one, one that ends within a minute, nor the asker's own; nothing to a member never seen.
+    func testALongPartSendsTheSignedTextsOfTheDayNewestFirst() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        try learnSigningKey(of: Self.relayKey, signer: otherSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        // The relay asks. This device first saw it 8 hours ago.
+        try firstSee(Self.relayKey, at: TimeInterval(now - 8 * 3600), in: world)
+
+        var dated: [(row: OCTMessageAbstract, ago: UInt64)] = []
+        @discardableResult
+        func signed(_ words: String, id: UInt32, ago: UInt64, from peer: UInt32 = GroupLiveSignatureTests.authorPeer,
+                    key: String = GroupLiveSignatureTests.authorKey, by signer: Curve25519.Signing.PrivateKey? = nil)
+            throws -> OCTMessageAbstract {
+            let row = try live(words, id: id, from: peer, in: world)
+            deliver(try signature(by: signer ?? authorSigner, author: key, id: id, ts: now - ago, words: words,
+                                  in: world.bed), from: peer, in: world)
+            dated.append((row, ago))
+            return row
+        }
+        try signed("Three hours ago 30", id: 0x0A1B_3001, ago: 3 * 3600)
+        try signed("The relay's own 30", id: 0x0C3C_3002, ago: 3 * 3600 + 600, from: Self.relayPeer,
+                   key: Self.relayKey, by: otherSigner)
+        dated.append((try live("Unsigned 30", id: 0x0B2B_3003, from: Self.otherPeer, in: world), 3 * 3600 + 1200))
+        try signed("Four hours ago 30", id: 0x0A1B_3004, ago: 4 * 3600)
+        let edited = try signed("Edited 30", id: 0x0A1B_3005, ago: 4 * 3600 + 600)
+        let ending = try signed("Ending within a minute 30", id: 0x0A1B_3006, ago: 4 * 3600 + 1200)
+        try signed("Five hours ago 30", id: 0x0A1B_3007, ago: 5 * 3600)
+        try signed("Before the first sight 30", id: 0x0A1B_3008, ago: 9 * 3600)
+        try signed("Within the 130 minutes 30", id: 0x0A1B_3009, ago: 3600)
+        world.api.sendMessage(to: world.bed.chat, text: "Ours 30", type: .normal, successBlock: nil, failureBlock: nil)
+        waitForWire(1, of: "02 51", on: world.tox)
+        dated.append((try textRow("Ours 30", in: world.bed), 6 * 3600))
+        flush(world)
+        XCTAssertEqual(keptCount(world), 0)
+
+        // As if each came when it was written.
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        for (row, ago) in dated {
+            row.dateInterval = TimeInterval(now - ago)
+            row.sortTimestamp = TimeInterval(now - ago)
+        }
+        edited.edited = true
+        ending.autoDeleteExpires = Int64(now + 30) * 1000
+        try realm.commitWriteTransaction()
+
+        world.groups.setupHistSyncIfNeeded()
+        let longPart = try XCTUnwrap(try XCTUnwrap(world.groups.histSync).historyLongPartPacketsForGroupBlock)
+        let packets = longPart(world.bed.group, Self.relayKey, now - 24 * 3600, TimeInterval(now))
+        XCTAssertEqual(packets.compactMap { Self.historyRow($0)?.words },
+                       ["Three hours ago 30", "Four hours ago 30", "Five hours ago 30", "Ours 30"])
+        XCTAssertEqual(packets.count, 8, "a row went without its signed copy, or something else went")
+        let selfKey = try world.bed.tox.groupSelfPublicKeyHex(forGroupNumber: world.bed.group)
+        let ownKey = try ownSigningKey(in: world.bed)
+        for index in stride(from: 0, to: packets.count - 1, by: 2) {
+            let copy = try XCTUnwrap(Self.signedCopy(packets[index]), "packet \(index) is no signed copy")
+            let row = try XCTUnwrap(Self.historyRow(packets[index + 1]), "packet \(index + 1) is no row")
+            XCTAssertEqual(copy.id, row.id)
+            XCTAssertEqual(copy.author, row.author)
+            XCTAssertEqual(copy.ts, UInt64(row.ts))
+            XCTAssertEqual(copy.words, row.words)
+            let ours = row.words == "Ours 30"
+            let author = ours ? selfKey : Self.authorKey
+            XCTAssertEqual(row.author, Data(Self.hexBytes(author)), row.words)
+            let signed = try preimage(author: author, id: copy.id, ts: copy.ts, words: copy.words, in: world.bed)
+            XCTAssertTrue(ours ? ownKey.isValidSignature(copy.signature, for: signed)
+                               : authorSigner.publicKey.isValidSignature(copy.signature, for: signed),
+                          "the signed copy of \(row.words) does not verify")
+        }
+        let times = packets.compactMap { Self.historyRow($0)?.ts }
+        XCTAssertEqual(times, [3, 4, 5, 6].map { UInt32(now - $0 * 3600) })
+
+        XCTAssertEqual(longPart(world.bed.group, Self.relayKey, now - 4 * 3600 - 300, TimeInterval(now))
+                        .compactMap { Self.historyRow($0)?.words }, ["Three hours ago 30", "Four hours ago 30"],
+                       "since did not bound the long part")
+        XCTAssertEqual(longPart(world.bed.group, Self.writerKey, now - 24 * 3600, TimeInterval(now)), [],
+                       "a member never seen got a long part")
+    }
+
+    /// A member's long request (16 bytes) gets the 130 minutes, then the long part. Within 20 s of a serve the long
+    /// part goes alone, and within 30 minutes of a long part, the long part does not go again; a plain request (8
+    /// bytes) gets the 130 minutes alone, as before.
+    func testALongRequestGetsTheLongPartAfterThe130MinutesAndAloneWithin20Seconds() throws {
+        let world = try start()
+        try learnSigningKey(of: Self.authorKey, signer: authorSigner.publicKey, in: world.bed)
+        let now = UInt64(Date().timeIntervalSince1970)
+        try firstSee(Self.relayKey, at: TimeInterval(now - 8 * 3600), in: world)
+        try live("Within the 130 minutes 31", id: 0x0A1B_3101, from: Self.authorPeer, in: world)
+        let old = try live("Three hours ago 31", id: 0x0A1B_3102, from: Self.authorPeer, in: world)
+        deliver(try signature(by: authorSigner, author: Self.authorKey, id: 0x0A1B_3102, ts: now - 3 * 3600,
+                              words: "Three hours ago 31", in: world.bed), from: Self.authorPeer, in: world)
+        flush(world)
+        let realm = try XCTUnwrap(world.bed.realmManager.realm)
+        realm.beginWriteTransaction()
+        old.dateInterval = TimeInterval(now - 3 * 3600)
+        old.sortTimestamp = TimeInterval(now - 3 * 3600)
+        try realm.commitWriteTransaction()
+        world.groups.setupHistSyncIfNeeded()
+        let sync = try XCTUnwrap(world.groups.histSync)
+        func ask(_ request: Data) {
+            sync.handleIncomingPrivatePacket(withGroupNumber: world.bed.group, peerId: Self.relayPeer, data: request)
+        }
+        func served() -> [String] {
+            return world.tox.packets(to: Self.relayPeer).compactMap { Self.historyRow($0)?.words }
+        }
+
+        ask(Self.historyRequest(since: nil))
+        waitForRows(1, to: Self.relayPeer, on: world.tox)
+        settle(1)
+        XCTAssertEqual(served(), ["Within the 130 minutes 31"], "a plain request got more than the 130 minutes")
+
+        ask(Self.historyRequest(since: now - 24 * 3600))
+        waitForRows(2, to: Self.relayPeer, on: world.tox)
+        settle(1)
+        XCTAssertEqual(served(), ["Within the 130 minutes 31", "Three hours ago 31"],
+                       "within 20 s the long part did not go alone")
+        let sent = world.tox.packets(to: Self.relayPeer)
+        XCTAssertNotNil(Self.signedCopy(sent[sent.count - 2]), "the row of the long part went without its signed copy")
+
+        ask(Self.historyRequest(since: now - 24 * 3600))
+        settle(1.5)
+        XCTAssertEqual(world.tox.packets(to: Self.relayPeer).count, sent.count,
+                       "a long request within 20 s and 30 minutes got something")
+    }
+
     // MARK: - The profile (rule 9)
 
     /// A profile the app before wrote (schema 54) opens at the schema of today with its rows as they were, none with a
@@ -980,6 +1111,23 @@ final class GroupLiveSignatureTests: XCTestCase {
                                                                  data: Data(packet)))
     }
 
+    /// This device first saw the member with `key` online in the bed's group at `time`, as the list of peers had it.
+    private func firstSee(_ key: String, at time: TimeInterval, in world: World) throws {
+        let role = NSNumber(value: OCTToxGroupRole.user.rawValue)
+        world.bed.realmManager.rememberGroupMembers([["publicKeyHex": key, "name": "Relay", "role": role,
+                                                      "online": true]], for: world.bed.chat, at: time)
+        XCTAssertEqual(world.bed.realmManager.groupMemberFirstSeen(chat: world.bed.chat, key: key), time,
+                       "this device saw the member before the test did")
+    }
+
+    /// Waits until `count` rows of the history (01 02) went to `peer`, as the sync's queue sends them one by one.
+    private func waitForRows(_ count: Int, to peer: UInt32, on tox: SignatureTox) {
+        let deadline = Date().addingTimeInterval(10)
+        while tox.packets(to: peer).compactMap({ Self.historyRow($0) }).count < count, Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
     /// What is kept goes into the profile now, as the end of its window writes it.
     private func flush(_ world: World) {
         world.groups.writeKeptLiveSignatures()
@@ -1146,6 +1294,15 @@ final class GroupLiveSignatureTests: XCTestCase {
         return Data(bytes)
     }
 
+    /// A request for the history (01 01): the plain one, or the long one from `since` (docs/NETWORK.md C6 rule 35).
+    private static func historyRequest(since: UInt64?) -> Data {
+        var bytes: [UInt8] = [0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x01, 0x01]
+        if let since = since {
+            bytes += (0 ..< 8).map { UInt8(truncatingIfNeeded: since >> UInt64(56 - 8 * $0)) }
+        }
+        return Data(bytes)
+    }
+
     /// A row of the history as a serve sends it (01 02): its id, its author's key, its time, the name and the words.
     private static func historyRow(_ packet: Data) -> (id: UInt32, author: Data, ts: UInt32, name: String,
                                                        words: String)? {
@@ -1219,13 +1376,15 @@ final class GroupLiveSignatureTests: XCTestCase {
 
 /// Stands in for OCTTox: the members (MembersTox), a group that is connected and reaches somebody while the member is
 /// there, and what goes to it: the texts toxcore takes, with the ids it gives them, and the packets 02 69, 01 41 and
-/// 02 51, the last kept for the test to read. Read from the tox queue: locked.
+/// 02 51, the last kept for the test to read; and the packets that go to one member, which the history's serves send.
+/// Read from the tox queue and the sync's: locked.
 private final class SignatureTox: NSObject {
     private let members: MembersTox
     private let lock = NSLock()
     private var there = true
     private var sent: [String] = []
     private var signed: [Data] = []
+    private var toMembers: [(peer: UInt32, packet: Data)] = []
     private var lastId: UInt32 = 0x0BEE_0000
 
     init(members: MembersTox) {
@@ -1262,6 +1421,18 @@ private final class SignatureTox: NSObject {
 
     var lastMessageId: UInt32 {
         return locked { lastId }
+    }
+
+    /// The packets that went to the member with that peer number, in their order.
+    func packets(to peer: UInt32) -> [Data] {
+        return locked { toMembers.filter { $0.peer == peer }.map { $0.packet } }
+    }
+
+    @objc(groupSendCustomPrivatePacket:groupNumber:peerId:lossless:error:)
+    func groupSendCustomPrivatePacket(_ data: Data, groupNumber: OCTToxGroupNumber, peerId: UInt32, lossless: Bool,
+                                      error: NSErrorPointer) -> Bool {
+        locked { toMembers.append((peer: peerId, packet: data)) }
+        return true
     }
 
     @objc(groupConnectionStatusForGroupNumber:error:)

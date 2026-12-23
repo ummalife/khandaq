@@ -90,6 +90,9 @@ typedef NS_ENUM(NSInteger, OCTNgcHistRecordFill) {
 @property (nonatomic, copy) OCTNgcGroupHistSyncFileSyncConfirmationBlock fileSyncConfirmationBlock;
 @property (nonatomic, strong) dispatch_queue_t syncQueue;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *lastServedRequestTimes;
+/// KHANDAQ (docs/NETWORK.md C6 rule 36): when a long part last went to a member, by the key of lastServedRequestTimes
+/// (OCTNgcHistoryCatchUp claimLongPartOfMember:now:longParts:); on the sync queue only.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *lastLongPartTimes;
 /// KHANDAQ (task 19A, PWR-02): when a join last served the group's other members, by group number (systemUptime); on
 /// the sync queue only.
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *lastJoinServeAllTimes;
@@ -221,6 +224,7 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
     _fileSyncConfirmationBlock = [fileSyncConfirmationBlock copy];
     _syncQueue = dispatch_queue_create("ngc-group-hist-sync", DISPATCH_QUEUE_SERIAL);
     _lastServedRequestTimes = [NSMutableDictionary new];
+    _lastLongPartTimes = [NSMutableDictionary new];
 
     return self;
 }
@@ -278,7 +282,7 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
 
     switch (bytes[7]) {
         case kOCTNgcHistPktRequest:
-            [self handleHistoryRequestWithGroupNumber:groupNumber peerId:peerId];
+            [self handleHistoryRequestWithGroupNumber:groupNumber peerId:peerId data:data];
             break;
         case kOCTNgcHistPktSyncMsg:
             [self handleIncomingSyncMessageWithGroupNumber:groupNumber peerId:peerId data:data];
@@ -431,12 +435,14 @@ static uint64_t OCTNgcHistNow(void)
     return YES;
 }
 
-- (void)handleHistoryRequestWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
+- (void)handleHistoryRequestWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId data:(NSData *)data
 {
     if (! self.isPublicGroupBlock(groupNumber)) {
         return;
     }
 
+    // KHANDAQ (docs/NETWORK.md C6 rules 35 and 36): the since of a long request, 16 bytes exactly, or the plain one.
+    const int64_t since = [OCTNgcHistoryCatchUp sinceOfRequest:data now:OCTNgcHistNow()];
     __weak typeof(self) weakSelf = self;
 
     dispatch_async(self.syncQueue, ^{
@@ -457,21 +463,34 @@ static uint64_t OCTNgcHistNow(void)
             ? [NSString stringWithFormat:@"%u:%@", groupNumber, requestPubkey]
             : [NSString stringWithFormat:@"%u:id%u", groupNumber, peerId];
         NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
-        NSNumber *lastServed = self.lastServedRequestTimes[requestKey];
+        // KHANDAQ (docs/NETWORK.md C6 rule 36): a last serve ahead of the clock, as after the clock was put back, holds
+        // nothing back. The long part of a long request goes 30 minutes after the last one to the member, by its key
+        // alone; within the 20 s it goes alone.
+        const BOOL recent = [OCTNgcHistoryCatchUp isDueAfter:self.lastServedRequestTimes[requestKey]
+                                                         gap:kOCTNgcHistRequestCooldown
+                                                         now:now];
+        const BOOL longPart = since >= 0 && requestPubkey.length > 0
+            && [OCTNgcHistoryCatchUp claimLongPartOfMember:requestKey now:now longParts:self.lastLongPartTimes];
 
-        if (lastServed && (now - lastServed.doubleValue) < kOCTNgcHistRequestCooldown) {
+        if (! recent && ! longPart) {
             OCTLogInfo(@"NGC hist request throttled group=%u peer=%u", groupNumber, peerId);
             return;
         }
 
-        if (self.lastServedRequestTimes.count > 256) {
-            // keep the bookkeeping bounded (one entry per peer per group)
-            [self.lastServedRequestTimes removeAllObjects];
+        if (recent) {
+            if (self.lastServedRequestTimes.count > 256) {
+                // keep the bookkeeping bounded (one entry per peer per group)
+                [self.lastServedRequestTimes removeAllObjects];
+            }
+
+            self.lastServedRequestTimes[requestKey] = @(now);
         }
 
-        self.lastServedRequestTimes[requestKey] = @(now);
-
-        [self syncHistoryToPeerWithGroupNumber:groupNumber peerId:peerId];
+        [self syncHistoryToPeerWithGroupNumber:groupNumber
+                                        peerId:peerId
+                                        recent:recent
+                                     longSince:longPart ? since : kOCTNgcHistoryCatchUpPlain
+                                   askerPubHex:requestPubkey];
     });
 }
 
@@ -505,6 +524,21 @@ static uint64_t OCTNgcHistNow(void)
 
 - (void)syncHistoryToPeerWithGroupNumber:(uint32_t)groupNumber peerId:(uint32_t)peerId
 {
+    [self syncHistoryToPeerWithGroupNumber:groupNumber
+                                    peerId:peerId
+                                    recent:YES
+                                 longSince:kOCTNgcHistoryCatchUpPlain
+                               askerPubHex:nil];
+}
+
+/// KHANDAQ (docs/NETWORK.md C6 rule 36): the 130 minutes when `recent`, then the long part of a long request from
+/// `longSince` (kOCTNgcHistoryCatchUpPlain: none) to the member with the key `askerPubHex`.
+- (void)syncHistoryToPeerWithGroupNumber:(uint32_t)groupNumber
+                                  peerId:(uint32_t)peerId
+                                  recent:(BOOL)recent
+                               longSince:(int64_t)longSince
+                             askerPubHex:(nullable NSString *)askerPubHex
+{
     uint32_t selfPeerId = self.selfPeerIdBlock(groupNumber);
 
     if (selfPeerId > 0 && peerId == selfPeerId) {
@@ -531,7 +565,16 @@ static uint64_t OCTNgcHistNow(void)
             return;
         }
 
-        NSArray<NSData *> *packets = self.historySyncPacketsForGroupBlock(groupNumber);
+        NSArray<NSData *> *packets = recent ? self.historySyncPacketsForGroupBlock(groupNumber) : @[];
+
+        if (longSince >= 0 && askerPubHex.length > 0 && self.historyLongPartPacketsForGroupBlock) {
+            const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+            NSArray<NSData *> *longPart = self.historyLongPartPacketsForGroupBlock(groupNumber, askerPubHex,
+                                                                                   (uint64_t)longSince, now);
+            OCTLogInfo(@"NGC hist long part group=%u peer=%u packets=%lu", groupNumber, peerId,
+                       (unsigned long)longPart.count);
+            packets = [packets arrayByAddingObjectsFromArray:longPart];
+        }
 
         if (packets.count == 0) {
             return;

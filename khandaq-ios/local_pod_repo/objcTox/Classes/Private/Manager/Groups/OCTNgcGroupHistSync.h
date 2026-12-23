@@ -170,6 +170,13 @@ typedef BOOL (^OCTNgcGroupHistSyncFillRecordRowBlock)(OCTMessageAbstract *row,
 @property (nonatomic, copy, nullable) NSArray<NSData *> *(^historySyncPacketsForGroupBlock)(uint32_t groupNumber);
 
 /**
+ * KHANDAQ (docs/NETWORK.md C6 rule 36): the long part of a serve to the member with the key `askerPubHex`, of its long
+ * request from `since` at `now` (Unix seconds), which goes after the 130 minutes. Nil sends none.
+ */
+@property (nonatomic, copy, nullable) NSArray<NSData *> *(^historyLongPartPacketsForGroupBlock)
+    (uint32_t groupNumber, NSString *askerPubHex, uint64_t since, NSTimeInterval now);
+
+/**
  * KHANDAQ (inbox #74): asked first for every text record (0x02), before the anti-downgrade gate (K-01): is it one of our
  * own texts under a key we had in the group before, as the ledger of what we sent proves (OCTGroupOwnSentLedger)? Nil
  * leaves every record to the usual way, as before this property existed.

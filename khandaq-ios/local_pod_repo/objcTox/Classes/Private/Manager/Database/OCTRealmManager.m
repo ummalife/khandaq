@@ -21,6 +21,7 @@
 #import "OCTGroupMember.h"
 #import "OCTChatBadge.h"
 #import "OCTAutoDeleteBook.h"
+#import "OCTNgcHistoryCatchUp.h"
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTToxConstants.h"
@@ -1543,6 +1544,26 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     });
 }
 
+- (NSTimeInterval)groupMemberFirstSeenDateIntervalForChat:(OCTChat *)chat publicKeyHex:(NSString *)publicKeyHex
+{
+    NSParameterAssert(chat);
+
+    if (publicKeyHex.length != 64 || chat.uniqueIdentifier.length == 0) {
+        return 0;
+    }
+
+    NSString *uniqueIdentifier = [self groupMemberIdentifierForChatUniqueIdentifier:chat.uniqueIdentifier
+                                                                       publicKeyHex:publicKeyHex];
+    __block NSTimeInterval firstSeen = 0;
+
+    dispatch_sync(self.queue, ^{
+        OCTGroupMember *member = [OCTGroupMember objectInRealm:self.realm forPrimaryKey:uniqueIdentifier];
+        firstSeen = member ? member.firstSeenDateInterval : 0;
+    });
+
+    return firstSeen;
+}
+
 - (void)noteGroupMemberSeenWithPublicKeyHex:(NSString *)publicKeyHex forChat:(OCTChat *)chat at:(NSTimeInterval)dateInterval
 {
     NSParameterAssert(chat);
@@ -2711,6 +2732,56 @@ static void OCTRealmApplyGroupSyncConfirmation(int32_t *count,
     });
 
     return packets;
+}
+
+- (NSUInteger)groupHistoryLongPartForGroupNumber:(uint32_t)groupNumber
+                                            part:(OCTNgcHistoryLongPart *)part
+                                  rowFromMessage:(BOOL (^)(OCTMessageAbstract *message))rowBlock
+{
+    NSParameterAssert(rowBlock);
+
+    // None of a member never seen, or seen first within the 130 minutes.
+    if (! part.readsRows) {
+        return 0;
+    }
+
+    __block NSUInteger given = 0;
+
+    dispatch_sync(self.queue, ^{
+        OCTChat *chat = [[OCTChat objectsInRealm:self.realm
+                                           where:@"isGroup == YES AND groupNumber == %d", groupNumber] firstObject];
+
+        if (! chat) {
+            return;
+        }
+
+        // The rows of the 130 minutes are chosen as above; these are older, first-hand, not edited, not the asker's.
+        // The serve checks each again.
+        NSPredicate *predicate = [NSPredicate predicateWithFormat:
+                                  @"chatUniqueIdentifier == %@ AND dateInterval > %@ AND dateInterval <= %@ AND "
+                                  @"restoredFromBackup == NO AND groupPrivateMessage == NO AND "
+                                  @"groupSystemMessage == NO AND groupPendingSend == NO AND groupHistorySync == NO AND "
+                                  @"edited == NO AND messageText != nil AND NOT (groupPrivatePeerPubkey ==[c] %@)",
+                                  chat.uniqueIdentifier, @(part.after), @(part.until), part.askerPubHex ?: @""];
+        RLMResults *results = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:predicate];
+        results = [results objectsWithPredicate:[OCTAutoDeleteBook servedPredicateAtMs:(int64_t)(part.now * 1000.0)]];
+        RLMResults *newestFirst =
+            [results sortedResultsUsingDescriptors:[OCTMessageAbstract chatOrderSortDescriptorsAscending:NO]];
+
+        for (OCTMessageAbstract *message in newestFirst) {
+            if (given >= kOCTNgcHistoryCatchUpLongPartRead) {
+                break;
+            }
+
+            given++;
+
+            if (! rowBlock(message)) {
+                break;
+            }
+        }
+    });
+
+    return given;
 }
 
 - (NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber

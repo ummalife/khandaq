@@ -1,0 +1,28 @@
+  Top Alarms:
+    +3s99ms running, 0 wakeups, 11 alarms: 1000:android
+      *alarm*:TIME_TICK
+    +2s289ms running, 0 wakeups, 1 alarms: 1000:android
+      *alarm*:com.android.server.action.NETWORK_STATS_POLL
+    +72ms running, 0 wakeups, 3 alarms: 1000:android
+      *alarm*:com.android.server.NetworkTimeUpdateService.action.POLL
+    +40ms running, 0 wakeups, 5 alarms: 1000:android
+      *alarm*:*job.delay*
+
+  Alarm Stats:
+  1000:android +5s512ms running, 10 wakeups:
+    +3s99ms 0 wakes 11 alarms, last -2m55s450ms:
+      *alarm*:TIME_TICK
+    +2s289ms 0 wakes 1 alarms, last -13m44s288ms:
+      *alarm*:com.android.server.action.NETWORK_STATS_POLL
+    +72ms 0 wakes 3 alarms, last -8m38s550ms:
+      *alarm*:com.android.server.NetworkTimeUpdateService.action.POLL
+    +40ms 0 wakes 5 alarms, last -6m16s478ms:
+      *alarm*:*job.delay*
+    +15ms 1 wakes 1 alarms, last -13m15s147ms:
+      *walarm*:WifiHealthMonitor Schedule Post-Boot Detection Timer
+    +14ms 1 wakes 1 alarms, last -2m48s571ms:
+      *walarm*:DeviceIdleController.motion
+    +3ms 6 wakes 6 alarms, last -13m3s95ms:
+      *walarm*:*job.deadline*
+    0 2 wakes 2 alarms, last -13m34s971ms:
+      *walarm*:WifiConnectivityManager Restart Single Scan

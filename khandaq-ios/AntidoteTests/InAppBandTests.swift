@@ -162,3 +162,185 @@ final class InAppBandTests: XCTestCase {
         return band
     }
 }
+
+/**
+ KHANDAQ (docs/SPOKEN.md sections 4 and 5, APP-13; Android AirBandView.sayCome): the in-app band of a new message, a
+ request or an invitation says its words once it came down and stands in sight: the sender and then the text, with the
+ comma of the language, as the band is read. Nothing on its way down, nothing of a band that another took the place of
+ or that was put away on its way, nothing more as it goes; the same words in a band of their own are said again. They
+ are said after what the screen reader is saying, never over it, as a polite live region on Android: the band is a
+ change of the other side. Under a lock: LockQuietTests.
+
+ What the bands tell a screen reader is heard in one place (`listen`), with whether the way down of the band was over.
+ */
+final class InAppBandSpeechTests: XCTestCase {
+    private var windows: [NotificationWindow] = []
+    /// What the bands told a screen reader, in order.
+    private var heard: [String] = []
+    /// For each of `heard`: whether the way down of the last band shown was over then.
+    private var cameDown: [Bool] = []
+    /// For each of `heard`: whether it was to be said after what the screen reader is saying.
+    private var queued: [Bool] = []
+    /// When the test showed its last band.
+    private var shownAt = Date.distantPast
+    private var postBefore: ((UIAccessibilityNotifications, Any?) -> Void)?
+    private var savedLanguage: Any?
+    private var savedAppleLanguages: Any?
+
+    override func setUp() {
+        super.setUp()
+        XCTAssertFalse(PinAuthorizationCoordinator.isLockScreenShown, "a lock of another test is still up")
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        savedAppleLanguages = UserDefaults.standard.object(forKey: "AppleLanguages")
+        heard = []
+        cameDown = []
+        queued = []
+        listen()
+    }
+
+    override func tearDown() {
+        for window in windows {
+            window.dismissBanner(animated: false)
+            window.isHidden = true
+        }
+        windows = []
+        stopListening()
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        UserDefaults.standard.set(savedAppleLanguages, forKey: "AppleLanguages")
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    /// A band says the sender and then the text once it came down, and nothing more while it shows and as it goes.
+    func testABandSaysItsWordsOnceItCameDown() {
+        speak("en")
+        let window = bandWindow()
+        show(in: window, title: "Amina Safina", body: "See you at the station", tile: .person(initials: "AS", tone: 4),
+             hint: String(localized: "air_banner_hint"))
+        XCTAssertEqual(heard, [], "the band spoke as it showed, before it came down")
+
+        waitUntil("the band said its words") { !self.heard.isEmpty }
+        XCTAssertEqual(heard, ["Amina Safina, See you at the station"])
+        XCTAssertEqual(cameDown, [true], "the band spoke on its way down")
+        XCTAssertEqual(queued, [true], "the band spoke over what the screen reader was saying")
+
+        window.dismissBanner(animated: true)
+        waitUntil("the band went") { window.isHidden }
+        XCTAssertEqual(heard, ["Amina Safina, See you at the station"], "the band said its words again")
+    }
+
+    /// The band of a request and the band of an invitation say their words the same way, each once.
+    func testTheBandsOfARequestAndAnInvitationSayTheirWordsOnce() {
+        speak("en")
+        let window = bandWindow()
+        let request = String(localized: "notification_incoming_contact_request")
+        show(in: window, title: request, body: "Hello, it is Yusuf from the course", tile: .pending,
+             hint: NotificationAction.openRequest(requestUniqueIdentifier: "r").bandHint)
+        waitUntil("the request said its words") { !self.heard.isEmpty }
+
+        let invitation = String(localized: "notification_group_invite_format", NameDisplay.isolate("Book club"))
+        show(in: window, title: "Amina Safina", body: invitation, tile: .person(initials: "AS", tone: 4),
+             hint: NotificationAction.openGroupInvite(inviteIdentifier: "i").bandHint)
+        waitUntil("the invitation said its words") { self.heard.count > 1 }
+        XCTAssertEqual(heard, [request + ", Hello, it is Yusuf from the course", "Amina Safina, " + invitation])
+        XCTAssertEqual(cameDown, [true, true], "a band spoke on its way down")
+    }
+
+    /// A band that another took the place of on its way down says nothing, nor one put away on its way.
+    func testABandThatDidNotComeDownSaysNothing() {
+        speak("en")
+        let window = bandWindow()
+        show(in: window, title: "Yusuf", body: "Are you coming?")
+        show(in: window, title: "Amina Safina", body: "See you at the station")
+        waitUntil("the second band said its words") { !self.heard.isEmpty }
+        // The way down of the first one is over too by then.
+        settle(KQMotion.layout * 2)
+        XCTAssertEqual(heard, ["Amina Safina, See you at the station"], "a band replaced on its way down spoke")
+
+        window.dismissBanner(animated: false)
+        heard = []
+        cameDown = []
+        queued = []
+        show(in: window, title: "Yusuf", body: "I am here")
+        window.dismissBanner(animated: true)
+        waitUntil("the band went") { window.isHidden }
+        settle(KQMotion.layout * 2)
+        XCTAssertEqual(heard, [], "a band put away on its way down spoke")
+    }
+
+    /// The same words in a band of their own are said again (SPOKEN.md section 4).
+    func testTheSameWordsInANewBandAreSaidAgain() {
+        speak("en")
+        let window = bandWindow()
+        for round in 1...2 {
+            show(in: window, title: "Amina Safina", body: "See you at the station")
+            waitUntil("band \(round) said its words") { self.heard.count >= round }
+            window.dismissBanner(animated: false)
+        }
+        XCTAssertEqual(heard, ["Amina Safina, See you at the station", "Amina Safina, See you at the station"])
+    }
+
+    /// In Arabic the band says its words with the comma of Arabic (SPOKEN.md section 1).
+    func testInArabicTheBandSaysItsWordsWithTheArabicComma() {
+        speak("ar")
+        let window = bandWindow()
+        show(in: window, title: "أمينة صافينا", body: "أراك في المحطة")
+        waitUntil("the band said its words") { !self.heard.isEmpty }
+        XCTAssertEqual(heard, ["أمينة صافينا\u{060C} أراك في المحطة"])
+    }
+
+    // MARK: - Helpers
+
+    private func speak(_ language: String) {
+        AppLanguage.set(language)
+        XCTAssertEqual(AppLanguage.current, language)
+    }
+
+    /// The one place the tests hear what the bands say.
+    private func listen() {
+        postBefore = NotificationWindow.post
+        NotificationWindow.post = { [weak self] notification, argument in
+            guard let self = self, notification == UIAccessibilityAnnouncementNotification else {
+                return
+            }
+            let words = argument as? NSAttributedString
+            self.heard.append(words?.string ?? (argument as? String) ?? String(describing: argument))
+            self.cameDown.append(Date().timeIntervalSince(self.shownAt) >= KQMotion.duration(KQMotion.layout) - 0.01)
+            self.queued.append(words.map { $0.isEqual(to: TheirVideosAskedFor.queued($0.string)) } ?? false)
+        }
+    }
+
+    private func stopListening() {
+        if let post = postBefore {
+            NotificationWindow.post = post
+        }
+        postBefore = nil
+    }
+
+    /// A window of the band of the test's own, in the app's scene; it goes at the end of the test.
+    private func bandWindow() -> NotificationWindow {
+        let window = NotificationWindow()
+        windows.append(window)
+        return window
+    }
+
+    /// A band shown in `window` as the app shows one, held up until the test puts it away; the time it showed kept.
+    private func show(in window: NotificationWindow, title: String, body: String, tile: AirTileView.Style? = nil,
+                      hint: String = "") {
+        shownAt = Date()
+        window.showBanner(title: title, body: body, tile: tile, photo: nil, hint: hint, seconds: 60) {}
+    }
+
+    private func waitUntil(_ what: String, file: StaticString = #filePath, line: UInt = #line,
+                           _ condition: () -> Bool) {
+        let deadline = Date().addingTimeInterval(3)
+        while !condition() && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
+        XCTAssertTrue(condition(), "not in 3 s: \(what)", file: file, line: line)
+    }
+
+    private func settle(_ seconds: TimeInterval) {
+        RunLoop.current.run(until: Date().addingTimeInterval(seconds))
+    }
+}

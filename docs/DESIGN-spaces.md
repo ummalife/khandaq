@@ -461,7 +461,10 @@ of the lock takes the keyboard, its password's or a recovery key's under Forgot
 PIN, the lock's window does not become the key window, nor after Cancel: `LockQuietTests` in the iPhone 17 Pro Max
 simulator (iOS 26.5). The other words iOS says while a lock can be up, none with a name (the network's band, the
 messages in transit gone, a send that failed, the next voice or video message, a video downloaded), still reach
-VoiceOver: iOS's next step. Before, the toasts of a file without room, of a forward refused after Send and of a copy to
+VoiceOver: iOS's next step. The in-app band, which says its words once it came down (APP-13, since 23.12.2026),
+holds them as a toast does: under a lock until the last lock goes, and then only if it still shows
+(`NotificationWindow.sayCame`, `LockQuietTests`); one gate of iOS for all such words stays the next step. Before, the
+toasts of a file without room, of a forward refused after Send and of a copy to
 Saved Messages, and the alert of a restored profile, took the key window, so they would have come over the lock with the
 name of a file or a chat whenever its window was the key one; every toast told VoiceOver its words over any lock; and
 nothing kept VoiceOver from the app's window or the band under it. Android since 23.12.2026: a toast of the system shows

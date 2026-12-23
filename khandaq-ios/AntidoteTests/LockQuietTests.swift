@@ -9,7 +9,8 @@ import XCTest
 /**
  KHANDAQ (docs/DESIGN-spaces.md 7.1): what the app shows or says while a lock is up stays under it. A toast or an alert
  that comes by itself shows in the app's own window, never in a lock's, even when the lock's window is the key window;
- a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows;
+ a toast tells a screen reader nothing while a lock is up, and its words once the last lock goes, if it still shows, and
+ so does the in-app band once it came down (APP-13);
  the app's window and the in-app band's are hidden from a screen reader while a lock is up, and the lock's window is
  modal. A restart of the network takes a lock's window with its session, and a lock that was up comes up again in the
  next session. The app leaving the screen between two sessions, which no session's lock sees, is owed to the next
@@ -17,8 +18,9 @@ import XCTest
 
  Every vault and lock is one of the test's own, with a software binding, and so is every session, torn down and
  started as the app does at a restart of the network; what a toast tells a screen reader is heard through
- AirToast.post. A PIN is typed as a hardware keyboard types it at a lock, through the app. The app leaves the screen as
- iOS tells it (UIApplicationWillResignActive); the clock of a session started after it is the test's.
+ AirToast.post, and what the band tells it through NotificationWindow.post. A PIN is typed as a hardware keyboard
+ types it at a lock, through the app. The app leaves the screen as iOS tells it (UIApplicationWillResignActive); the
+ clock of a session started after it is the test's.
  */
 final class LockQuietTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -253,6 +255,45 @@ final class LockQuietTests: XCTestCase {
         try type(mainPin)
         waitUntil("the lock opened again") { lock.window.isHidden }
         XCTAssertEqual(heard, ["Not sent to Amina: offline. OK"], "the toast said its words again")
+    }
+
+    /// A band that comes down while a lock is up says nothing under it, and its words once the last lock goes, if it
+    /// still shows; one that went under the lock says nothing then (docs/SPOKEN.md section 5, APP-13). What the band
+    /// tells a screen reader is heard through NotificationWindow.post.
+    func testABandUnderALockSaysItsWordsOnceTheLockGoes() throws {
+        var said: [String] = []
+        let postBefore = NotificationWindow.post
+        NotificationWindow.post = { notification, argument in
+            if notification == UIAccessibilityAnnouncementNotification {
+                said.append((argument as? NSAttributedString)?.string ?? (argument as? String)
+                            ?? String(describing: argument))
+            }
+        }
+        defer {
+            NotificationWindow.post = postBefore
+        }
+        let band = NotificationWindow()
+        windows.append(band)
+        let lock = try makeLock("band", format: LockVault.formatSix)
+        try show(lock)
+        band.showBanner(title: "Amina Safina", body: "See you at the station", tile: nil, photo: nil, hint: "",
+                        seconds: 60) {}
+        // Its way down is over within this, under the lock.
+        XCTAssertFalse(came(within: KQMotion.layout * 2) { !said.isEmpty }, "the band spoke under the lock")
+
+        try type(mainPin)
+        waitUntil("the lock opened") { lock.window.isHidden }
+        XCTAssertFalse(band.isHidden, "the band held up for the test went before the lock opened")
+        XCTAssertEqual(said, ["Amina Safina, See you at the station"], "the band left under the lock was not said once")
+
+        try show(lock)
+        band.showBanner(title: "Yusuf", body: "Are you coming?", tile: nil, photo: nil, hint: "", seconds: 60) {}
+        XCTAssertFalse(came(within: KQMotion.layout * 2) { said.count > 1 }, "the band spoke under the lock")
+        band.dismissBanner(animated: false)
+        try type(mainPin)
+        waitUntil("the lock opened again") { lock.window.isHidden }
+        XCTAssertFalse(came(within: KQMotion.layout) { said.count > 1 }, "a band that went under the lock spoke")
+        XCTAssertEqual(said, ["Amina Safina, See you at the station"])
     }
 
     // MARK: - A screen reader under a lock

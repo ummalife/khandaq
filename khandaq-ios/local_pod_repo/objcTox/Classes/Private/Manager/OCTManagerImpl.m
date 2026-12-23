@@ -4,6 +4,10 @@
 
 #import <objc/runtime.h>
 
+#if TARGET_OS_IPHONE
+#import <UIKit/UIKit.h>
+#endif
+
 #import "OCTManagerImpl.h"
 #import "OCTTox.h"
 #import "OCTToxEncryptSave.h"
@@ -20,12 +24,19 @@
 #import "OCTRealmManager.h"
 #import "OCTLogging.h"
 
+/// KHANDAQ (task 48): how long a save of the Tox profile asked for by -managerSaveToxSoon waits for others.
+static const NSTimeInterval kOCTToxSaveSoonWindow = 3.0;
+
 @interface OCTManagerImpl () <OCTToxDelegate, OCTSubmanagerDataSource>
 
 @property (copy, nonatomic, readonly) OCTManagerConfiguration *currentConfiguration;
 
 @property (strong, nonatomic, readonly) OCTTox *tox;
 @property (strong, nonatomic, readonly) NSObject *toxSaveFileLock;
+/// KHANDAQ (task 48): a save asked for by -managerSaveToxSoon waits for its window. Under toxSaveFileLock.
+@property (assign, nonatomic) BOOL toxSaveWaits;
+/// The observers of the app leaving the screen, which save what waits.
+@property (copy, nonatomic) NSArray<id<NSObject>> *toxSaveMomentObservers;
 
 @property (strong, nonatomic, nonnull) OCTToxEncryptSave *encryptSave;
 
@@ -73,6 +84,7 @@
     _tox.networkHeld = _currentConfiguration.networkHeld;
     [_tox start];
     [self saveTox];
+    [self observeMomentsToSaveTox];
 
     [self createSubmanagers];
 
@@ -81,6 +93,15 @@
 
 - (void)dealloc
 {
+    for (id<NSObject> observer in _toxSaveMomentObservers) {
+        [[NSNotificationCenter defaultCenter] removeObserver:observer];
+    }
+
+    // KHANDAQ (task 48): a save that waits goes before the core stops.
+    if (_toxSaveWaits) {
+        [self saveTox];
+    }
+
     [self killSubmanagers];
     [self.tox stop];
 }
@@ -102,6 +123,11 @@
 - (NSString *)exportToxSaveFileAndReturnError:(NSError **)error
 {
     @synchronized(self.toxSaveFileLock) {
+        // KHANDAQ (task 48): the file exported holds what waited for its save.
+        if (self.toxSaveWaits) {
+            [self saveTox];
+        }
+
         NSString *savedDataPath = self.currentConfiguration.fileStorage.pathForToxSaveFile;
         NSString *tempPath = self.currentConfiguration.fileStorage.pathForTemporaryFilesDirectory;
         tempPath = [tempPath stringByAppendingPathComponent:[savedDataPath lastPathComponent]];
@@ -174,6 +200,21 @@
 - (void)managerSaveTox
 {
     return [self saveTox];
+}
+
+- (void)managerSaveToxSoon
+{
+    @synchronized(self.toxSaveFileLock) {
+        if (self.toxSaveWaits) {
+            return;
+        }
+        self.toxSaveWaits = YES;
+    }
+
+    __weak typeof(self) weakSelf = self;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOCTToxSaveSoonWindow * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [weakSelf saveToxIfItWaits];
+    });
 }
 
 - (OCTRealmManager *)managerGetRealmManager
@@ -327,6 +368,9 @@
 - (void)saveTox
 {
     @synchronized(self.toxSaveFileLock) {
+        // KHANDAQ (task 48): a save that waited goes with this one.
+        self.toxSaveWaits = NO;
+
         NSData *data = [self.tox save];
         NSError *error = nil;
 
@@ -342,6 +386,67 @@
         }
     }
 }
+
+/// KHANDAQ (task 48): the save that waited for its window, unless a save took it meanwhile.
+- (void)saveToxIfItWaits
+{
+    @synchronized(self.toxSaveFileLock) {
+        if (self.toxSaveWaits) {
+            [self saveTox];
+        }
+    }
+}
+
+/// KHANDAQ (task 48): the app leaving the screen, going to the background or ending saves what waits at once: the
+/// system may suspend it before the window ends.
+- (void)observeMomentsToSaveTox
+{
+#if TARGET_OS_IPHONE
+    __weak typeof(self) weakSelf = self;
+    NSMutableArray<id<NSObject>> *observers = [NSMutableArray array];
+
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification,
+                                      UIApplicationDidEnterBackgroundNotification,
+                                      UIApplicationWillTerminateNotification]) {
+        // No queue: on the thread that posts, the main one, before the notification returns.
+        [observers addObject:[[NSNotificationCenter defaultCenter] addObserverForName:name
+                                                                               object:nil
+                                                                                queue:nil
+                                                                           usingBlock:^(NSNotification *notification) {
+            [weakSelf saveToxThatWaitsAsTheAppLeaves];
+        }]];
+    }
+
+    self.toxSaveMomentObservers = observers;
+#endif
+}
+
+#if TARGET_OS_IPHONE
+- (void)saveToxThatWaitsAsTheAppLeaves
+{
+    @synchronized(self.toxSaveFileLock) {
+        if (! self.toxSaveWaits) {
+            return;
+        }
+    }
+
+    UIApplication *application = [UIApplication sharedApplication];
+    __block UIBackgroundTaskIdentifier task = UIBackgroundTaskInvalid;
+    task = [application beginBackgroundTaskWithName:@"OCTManager Tox save" expirationHandler:^{
+        if (task != UIBackgroundTaskInvalid) {
+            [application endBackgroundTask:task];
+            task = UIBackgroundTaskInvalid;
+        }
+    }];
+
+    [self saveToxIfItWaits];
+
+    if (task != UIBackgroundTaskInvalid) {
+        [application endBackgroundTask:task];
+        task = UIBackgroundTaskInvalid;
+    }
+}
+#endif
 
 // On success returns encryptSave with new password.
 - (OCTToxEncryptSave *)changeToxPassword:(NSString *)newPassword oldPassword:(NSString *)oldPassword

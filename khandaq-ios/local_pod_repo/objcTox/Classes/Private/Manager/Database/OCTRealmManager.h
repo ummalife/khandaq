@@ -49,6 +49,24 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                              error:(NSError **)error;
 
 /**
+ * KHANDAQ (task 48): compacts a profile's file before it is opened, off the main thread, when it is at least 64 MB and
+ * at most half of it holds data. An encrypted profile keeps every page of its file the app has read or written
+ * decrypted in the app's memory while it is open, so a file grown large kept the app's memory growing towards its size
+ * until the system ended it. A file open anywhere else is left as it is; a profile of another schema version is left
+ * to the open, which migrates it; a file larger than three quarters of the memory the system still lets the app take
+ * is not compacted, as a compaction keeps up to the whole file decrypted until it ends (when the data is spread over
+ * it). The file as it was stays beside it (a hard link) until the compaction has ended, and the next call puts it back
+ * if it did not end (realm-core#6807: a file the app ended in the middle of its compaction no open reads); after two
+ * compactions the app did not live through (a mark beside the file counts them) the file is no longer compacted.
+ *
+ * @param fileURL The profile's Realm file.
+ * @param encryptionKey Its key, or nil for an unencrypted file.
+ *
+ * @return YES when the file was compacted and is smaller.
+ */
++ (BOOL)compactDatabaseIfNeededAtURL:(NSURL *)fileURL encryptionKey:(NSData *)encryptionKey;
+
+/**
  * Create RealmManager.
  *
  * @param fileURL path to Realm file. File will be created if it doesn't exist.

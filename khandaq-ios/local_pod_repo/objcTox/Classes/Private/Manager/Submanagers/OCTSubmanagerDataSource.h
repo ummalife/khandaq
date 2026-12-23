@@ -65,4 +65,10 @@ static NSString *const kOCTSelfConnectionBecameOnlineNotification = @"kOCTSelfCo
 /// to the push relay (KhandaqRelayRoute). A data source without it holds them.
 - (OCTManagerConfiguration *)managerGetConfiguration;
 
+/// KHANDAQ (task 48): a save of the Tox profile that may wait a few seconds for others, for a contact's link, status,
+/// name and status message. The whole profile, every group's state in it, was written at each of them: hundreds of
+/// times a minute while contacts came and went. What waits goes with the next save, and at once when the app leaves the
+/// screen. A data source without it saves at once (-managerSaveTox).
+- (void)managerSaveToxSoon;
+
 @end

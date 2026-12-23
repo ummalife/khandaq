@@ -2,8 +2,16 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -11,6 +19,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.time.Duration;
 
@@ -24,7 +33,8 @@ import static org.robolectric.Shadows.shadowOf;
  * with the first move that has a day to show, stays while the log moves, fades out 1.2 s after the log stops, comes
  * back if the log moves before it went, and never shows a blank plate or comes for a move the person did not make.
  * Then where it stands: in the log's own frame under the pinned message (and the Community's card in a group), so the
- * header with its search, the bar of the messages picked and the field are never under it.
+ * header with its search, the bar of the messages picked and the field are never under it. A day the log gives while
+ * the window lays it out gets the plate the size of its words (inbox #243).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -160,6 +170,128 @@ public class ConversationDateHeaderTest
         header.setDay("Yesterday");
         waitMs(500);
         assertEquals(View.INVISIBLE, plate.getVisibility());
+    }
+
+    /**
+     * KHANDAQ (inbox #243, 24.12.2026: a blank pill over the top of a group's log, standing still while the log moved
+     * over its lines of who joined). The log gives the plate its day from inside the window's layout pass as well:
+     * RecyclerView's onScrolled(0, 0) once a layout changed the rows it shows, as the chat opens or the Community's card
+     * comes. The plate's row is laid out after the log in that same pass, and the plate was laid out with the size of
+     * the words it had before, an empty plate with its paddings alone, its new words cut away; nothing measured it again
+     * while the day stayed the same. As the three layouts: the log, then the row of the plate over it. The plate asks
+     * to be measured again only for a new day given inside a layout pass: the same day asks nothing, and a day given
+     * outside one is measured by the window as any text.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void a_day_the_log_gives_while_it_is_laid_out_gets_the_plate_its_size()
+    {
+        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final RelativeLayout frame = new RelativeLayout(screen);
+        final RecyclerView log = new RecyclerView(screen);
+        log.setLayoutManager(new LinearLayoutManager(screen));
+        log.setAdapter(new Lines(60));
+        frame.addView(log, new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.MATCH_PARENT));
+        final LinearLayout row = new LinearLayout(screen);
+        row.setGravity(Gravity.CENTER_HORIZONTAL);
+        final int[] asks = {0};
+        final TextView day = new TextView(screen)
+        {
+            @Override
+            public void requestLayout()
+            {
+                // Each time the plate asks the window to measure it again.
+                asks[0]++;
+                super.requestLayout();
+            }
+        };
+        day.setPadding(10, 4, 10, 4);
+        day.setText("");
+        day.setVisibility(View.INVISIBLE);
+        row.addView(day, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
+        frame.addView(row, new RelativeLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        final ConversationDateHeader floating = new ConversationDateHeader(day, FADE_IN_MS, FADE_OUT_MS);
+        final int[] givenInLayout = {0};
+        // As the three fragments: the day of the topmost message, each time the log moves.
+        log.addOnScrollListener(new RecyclerView.OnScrollListener()
+        {
+            @Override
+            public void onScrolled(@NonNull final RecyclerView moved, final int dx, final int dy)
+            {
+                if (moved.isInLayout())
+                {
+                    givenInLayout[0]++;
+                }
+                floating.setDay(Lines.DAY);
+            }
+        });
+        screen.setContentView(frame);
+        waitMs(100);
+        // The day came from inside the window's layout pass, as on a phone.
+        assertTrue(givenInLayout[0] > 0);
+        assertEquals(Lines.DAY, day.getText().toString());
+        // The person drags the log over lines of that same day: the plate says it, whole, on one line.
+        floating.show();
+        log.scrollBy(0, 40);
+        waitMs(200);
+        assertEquals(View.VISIBLE, day.getVisibility());
+        final int words = (int) Math.ceil(day.getPaint().measureText(Lines.DAY));
+        assertTrue("the plate is " + day.getWidth() + " wide for words of " + words,
+                   day.getWidth() >= day.getPaddingLeft() + words + day.getPaddingRight());
+        assertEquals(1, day.getLayout().getLineCount());
+        // The same day given again inside a layout pass asks for no measure.
+        final int inLayoutBefore = givenInLayout[0];
+        final int asked = asks[0];
+        log.scrollToPosition(40);
+        waitMs(100);
+        assertTrue(givenInLayout[0] > inLayoutBefore);
+        assertEquals(asked, asks[0]);
+        // A new day given outside a layout pass asks once, as any text does, and gets its size.
+        floating.setDay(Lines.NEXT_DAY);
+        waitMs(100);
+        assertEquals(asked + 1, asks[0]);
+        assertTrue(day.getWidth() >= day.getPaddingLeft() + day.getPaddingRight()
+                                     + (int) Math.ceil(day.getPaint().measureText(Lines.NEXT_DAY)));
+    }
+
+    /** Lines of one day, as a run of who joined: the day of each is the same. */
+    private static final class Lines extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+    {
+        static final String DAY = "23 December";
+        static final String NEXT_DAY = "24 December";
+
+        private final int count;
+
+        Lines(final int count)
+        {
+            this.count = count;
+        }
+
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull final ViewGroup parent, final int viewType)
+        {
+            final TextView line = new TextView(parent.getContext());
+            line.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 40));
+            return new RecyclerView.ViewHolder(line)
+            {
+            };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull final RecyclerView.ViewHolder holder, final int position)
+        {
+            ((TextView) holder.itemView).setText("Member " + position + " joined the group");
+        }
+
+        @Override
+        public int getItemCount()
+        {
+            return count;
+        }
     }
 
     @Test

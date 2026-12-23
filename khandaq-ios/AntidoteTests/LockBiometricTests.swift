@@ -11,7 +11,8 @@ import XCTest
  KHANDAQ (task 18, I5; docs/DESIGN-spaces.md 5.1, 9.1, 14): Face ID and Touch ID over the lock vault, as Android's
  LockBiometricTest. The copy of a slot is one size for either space, and only an unlock slot comes back from it; what it
  gives back opens the lock as a right PIN does (the count of section 6 starts again), is refused during a wait and opens
- nothing without the vault; the copy goes with the lock. At the lock no setting opens anything: the button shows only
+ nothing without the vault; the copy goes with the lock, and with the profile's password after Forgot PIN, which gives
+ the main space a new key, while a recovery key keeps it. At the lock no setting opens anything: the button shows only
  with a copy, and Face ID of the builds before is bound once to the slot the first right PIN opens. The Keychain item
  is under the system's biometrics, for this device only.
 
@@ -130,9 +131,12 @@ final class LockBiometricTests: XCTestCase {
     private func session(vaultOn: Bool = true, oldPin: LockOldPin = LockNoOldPin()) -> LockSession {
         let state = LockStateStore(recordURL: folder.appendingPathComponent("state"), copy: copy,
                                    signer: LockTriesTests.signer(5), eraseOn: false)
+        // The spaces' folders in the test's own, never the app's.
+        let spaces = SpaceFolders(support: folder.appendingPathComponent("support", isDirectory: true),
+                                  temporary: folder.appendingPathComponent("tmp", isDirectory: true))
         return LockSession(vaultURL: folder.appendingPathComponent("vault.bin"), state: state,
                            primitives: SodiumLockPrimitives(), binding: binding, clock: clock, oldPin: oldPin,
-                           vaultOn: vaultOn, passes: 1, memoryKiB: 64, biometric: biometric)
+                           vaultOn: vaultOn, passes: 1, memoryKiB: 64, biometric: biometric, spaceFolders: spaces)
     }
 
     private func wrong(_ session: LockSession, times: Int) {
@@ -228,6 +232,49 @@ final class LockBiometricTests: XCTestCase {
         lock.remove()
         XCTAssertNil(biometric.record, "biometrics outlived the lock")
         XCTAssertFalse(lock.hasBiometric)
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 9.1, 11): Forgot PIN with a recovery key keeps the space's key, and the
+     copy with it; the profile's password gives the main space a new key, and the copy goes once it is written, a second
+     space there or not, whichever space the copy opened. A write refused leaves the copy. As Android's
+     remakeAfterForgot.
+     */
+    func testThePasswordTakesTheCopyAndARecoveryKeyKeepsIt() throws {
+        let spacesBefore = LockSession.spacesOn
+        defer {
+            LockSession.spacesOn = spacesBefore
+        }
+        let lock = session()
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix))
+        XCTAssertTrue(lock.keepForBiometrics(main))
+        XCTAssertTrue(lock.setPinAfterRecovery(main, to: "864213", recoveryKey: lock.newRecoveryKeyBytes()))
+        let kept = try XCTUnwrap(biometric.record, "a recovery key took the copy")
+        XCTAssertEqual(LockBiometric.slot(kept)?.sk, main.sk)
+        XCTAssertEqual(lock.attempt("864213").opened?.sk, main.sk, "the space's key changed")
+
+        XCTAssertNil(lock.setPinAfterPassword("12", format: LockVault.formatSix, level: 1,
+                                              recoveryKey: lock.newRecoveryKeyBytes()), "two digits were written")
+        XCTAssertEqual(biometric.record, kept, "a write refused took the copy")
+        let renewed = try XCTUnwrap(lock.setPinAfterPassword("975318", format: LockVault.formatSix, level: 1,
+                                                             recoveryKey: lock.newRecoveryKeyBytes()))
+        XCTAssertNotEqual(renewed.sk, main.sk, "the password gave the key of before")
+        XCTAssertNil(biometric.record, "the copy of the key of before outlived the password")
+        XCTAssertFalse(lock.hasBiometric)
+
+        // A second space there, the copy its own: its slots stay, and the copy goes all the same.
+        LockSession.spacesOn = true
+        let second = try XCTUnwrap(lock.makeSecond("135792"), "no second space")
+        XCTAssertNotNil(lock.spaceFolders.make(second.slot.spaceId), "no folder of the second space")
+        XCTAssertTrue(lock.keepForBiometrics(second.slot))
+        let secondCopy = try XCTUnwrap(biometric.record)
+        XCTAssertNil(lock.setPinAfterPassword("864213", format: LockVault.formatFour, level: 1,
+                                              recoveryKey: lock.newRecoveryKeyBytes()), "another format was written")
+        XCTAssertEqual(biometric.record, secondCopy, "a write refused took the copy")
+        XCTAssertNotNil(lock.setPinAfterPassword("864213", format: LockVault.formatSix, level: 1,
+                                                 recoveryKey: lock.newRecoveryKeyBytes()))
+        XCTAssertNil(biometric.record, "the copy outlived the password with a second space there")
+        XCTAssertEqual(lock.attempt("135792").opened?.sk, second.slot.sk, "the second space went")
     }
 
     // MARK: The Keychain

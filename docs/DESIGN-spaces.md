@@ -896,6 +896,13 @@ the other space is refused with the words of a weak one, after either space's wa
 was made anew and the second space erased, and a refused new PIN of the second space said "Nothing was written. Try
 again." (`LockSecondSpaceTest`, `LockRecoveryWiringTest`).
 
+iOS since 23.12.2026: Forgot PIN with the profile's password turns Face ID off, as on Android. The main space gets a
+new key, and the Face ID copy goes with the write, with a second space there or not and whichever space the copy
+opened; biometrics are the main space's again (9.1), and Face ID is offered once the person turns it on. A recovery
+key keeps the space's key, and Face ID with it. Before, the copy stayed after the password: at the lock of the open
+profile Face ID still opened with the main space's key of before, and the Lock screen showed it on
+(`LockBiometricTests`, `LockRecoveryTests`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

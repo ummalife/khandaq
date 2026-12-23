@@ -652,9 +652,22 @@ final class LockSession {
      the main space's slots are sealed again, under the header in force, as the desktop's LockSetup::renew, and the
      second space's stay as they are, so its PIN and its key still open it: Forgot PIN erases no space. The caller asks
      forgotRefusal first. The slot that opens now, or nil when the input, the level, the key, the Secure Enclave or the
-     file refuses: nothing is written then.
+     file refuses: nothing is written then, and the Face ID copy stays. KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md
+     9.1, 11): once written, the Face ID copy goes, whichever space it opened, as Android's LockBiometric.turnOff after
+     the password: a copy of the main space's slot would still open the lock with the key of before, which opens
+     nothing else now. Face ID is offered again once the person turns it on. A recovery key keeps the space's key, and
+     the copy with it (setPinAfterRecovery).
      */
     func setPinAfterPassword(_ next: String, format: UInt8, level: UInt8, recoveryKey: Data) -> LockVault.Slot? {
+        guard let made = writeAfterPassword(next, format: format, level: level, recoveryKey: recoveryKey) else {
+            return nil
+        }
+        dropBiometrics()
+        return made
+    }
+
+    /// setPinAfterPassword's one write, the Face ID copy as it was.
+    private func writeAfterPassword(_ next: String, format: UInt8, level: UInt8, recoveryKey: Data) -> LockVault.Slot? {
         guard keepsSecondSpace, let vault = vault() else {
             return make(next, format: format, level: level, recoveryKey: recoveryKey)
         }

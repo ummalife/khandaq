@@ -1,0 +1,797 @@
+package com.zoffcc.applications.trifa;
+
+import android.util.Log;
+
+import com.zoffcc.applications.sorm.GroupMessage;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+import androidx.annotation.Nullable;
+
+import static com.zoffcc.applications.trifa.TRIFAGlobals.KHANDAQ_V1_FILE_TRANSFER_BYTES;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.VFS_FILE_DIR;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.VFS_PREFIX;
+import static com.zoffcc.applications.trifa.TrifaToxService.orma;
+
+/**
+ * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a record of a group's file (02 53) as a
+ * member takes it from a serve of the history. A record is a row of the history: a file of theirs before its bytes
+ * (docs/LARGE-FILES.md section 11.1), drawn from its name, its size and its tail, dated by its time never later than it
+ * came, and named for its author only when its author's signature proves it, or when the member that sent it is its
+ * author. A record whose signature does not verify with the key of its author this device knows is dropped.
+ *
+ * <p>A file whose id is here gets no second row: a record that proves it names a row nobody's. A 01 03 after its record
+ * fills the record's row, its bytes checked against the signed hash; a preview 02 62 of a new member's session gives it
+ * its picture; the author's own BEGIN names it. Its bytes come as any file's of theirs: by themselves or on a tap, from
+ * its author (docs/LARGE-FILES.md section 2).
+ */
+final class GroupFileRecordClient
+{
+    private static final String TAG = "trifa.GroupFileRecCl";
+    /** How old a record of the 130 minutes may be, and how far ahead of our clock: as a 01 03. */
+    static final long PAST_SECONDS = 200L * 60L;
+    static final long AHEAD_SECONDS = 5L * 60L;
+
+    /** What came of a record: dropped. */
+    static final int DROPPED = 0;
+    /** A row of the file before its bytes. */
+    static final int STORED = 1;
+    /** A row of the file is here: no second row. */
+    static final int HELD = 2;
+    /** The row of the file here, nobody's, is its author's: now, or once its bytes have the signed hash. */
+    static final int NAMED = 3;
+
+    /** What a 01 03 does to the row of its file here: nothing. */
+    static final int FILL_NONE = 0;
+    /** Its bytes go into the row. */
+    static final int FILL = 1;
+    /** Its bytes go into the row, and its author, who served them, names it. */
+    static final int FILL_AND_NAME = 2;
+
+    /** What this device does and knows for the rows of records: the app's, or a test's own. */
+    interface Device
+    {
+        /** Our key in the group, or null when it is not known. */
+        @Nullable
+        String ourKey(long groupNumber);
+
+        /** A member muted or kicked here: nothing of theirs comes from the history. */
+        boolean mutedOrKicked(String groupId, String memberKey);
+
+        /** NewMemberHistoryClient.accept: ACCEPT_SESSION, ACCEPT_DROP or ACCEPT_TODAY. */
+        int session(String groupId, String senderKey, long tsSeconds);
+
+        /** NewMemberHistoryClient.recordCame: false for a record of the session past the 64 of a serve. */
+        boolean sessionTakes(String groupId, String senderKey);
+
+        /** NgcHistoryPrivacy.takesRecent. */
+        boolean takesRecent(long groupNumber, boolean sessionRow);
+
+        /** A file deleted here stays deleted. */
+        boolean deleted(String groupId, String authorKey, String fileIdHex);
+
+        /** The rows of the group with the file's id, whoever's. */
+        List<GroupMessage> rowsOf(String groupId, String fileIdHex);
+
+        /** Whether all the bytes of the row's file are here. */
+        boolean bytesHere(GroupMessage row);
+
+        /** Whether bytes of the row's file are coming now: its transfer started. */
+        boolean receiving(GroupMessage row);
+
+        /** Whether the downloads setting takes the row's file by itself now (docs/LARGE-FILES.md section 2). */
+        boolean takes(GroupMessage row, long size);
+
+        /** The budget of a run (NgcHistorySyncBudget): whether one more row of these bytes fits. */
+        boolean fits(String groupId, int bytes);
+
+        /** One more row of these bytes is booked against it. */
+        void booked(String groupId, int bytes);
+
+        /** The name this device knows the member by, else the one the record carries. */
+        String peerName(String groupId, String authorKey, String nameCame);
+
+        /** The member's role now, -1 when not in the group. */
+        int role(long groupNumber, String authorKey);
+
+        /** The name of a file of the group in its folder, one no other file there has. */
+        String localName(String displayName, String groupId);
+
+        /** The words of a file's row. */
+        String text(String displayName, long size);
+
+        /** Whether the group's chat is on screen. */
+        boolean viewing(String groupId);
+
+        /** Stores a new row, and an empty file at its place so no other row takes its name: its id, or -1. */
+        long store(GroupMessage m, boolean viewing);
+
+        /** The row of a file without its bytes takes the place of a name of its own: an empty file there. */
+        void place(GroupMessage row, String displayName);
+
+        /** Writes the fields of a row here that a record, a 01 03, a preview or a BEGIN changed, and draws it again. */
+        void update(GroupMessage row);
+
+        /** Writes the bytes of a row's file at its place. */
+        boolean write(GroupMessage row, byte[] bytes);
+
+        /** Hashes the row's file off the thread of toxcore, and runs {@code then} when its bytes have that hash. */
+        void whenHashed(GroupMessage row, byte[] sha256, Runnable then);
+
+        /** Tells of a new row of the file, under the mutes of the group and of its member and the budget of a run. */
+        void tell(GroupMessage m, long rowId, String displayName);
+
+        /** Asks for its bytes when the downloads setting takes them by themselves and its author is online. */
+        void fetch(GroupMessage m);
+    }
+
+    static final Device APP = new Device()
+    {
+        @Nullable
+        @Override
+        public String ourKey(final long groupNumber)
+        {
+            return HelperGroup.tox_group_self_get_public_key__wrapper(groupNumber);
+        }
+
+        @Override
+        public boolean mutedOrKicked(final String groupId, final String memberKey)
+        {
+            return HelperGroup.is_group_muted_or_kicked_peer(groupId, memberKey);
+        }
+
+        @Override
+        public int session(final String groupId, final String senderKey, final long tsSeconds)
+        {
+            return NewMemberHistoryClient.accept(groupId, senderKey, tsSeconds);
+        }
+
+        @Override
+        public boolean sessionTakes(final String groupId, final String senderKey)
+        {
+            return NewMemberHistoryClient.recordCame(groupId, senderKey);
+        }
+
+        @Override
+        public boolean takesRecent(final long groupNumber, final boolean sessionRow)
+        {
+            return NgcHistoryPrivacy.takesRecent(groupNumber, sessionRow);
+        }
+
+        @Override
+        public boolean deleted(final String groupId, final String authorKey, final String fileIdHex)
+        {
+            return HelperMessageDelete.isDeletedGroupFile(groupId, authorKey, fileIdHex);
+        }
+
+        @Override
+        public List<GroupMessage> rowsOf(final String groupId, final String fileIdHex)
+        {
+            final List<GroupMessage> out = new ArrayList<>();
+            final String group = groupId.toLowerCase(Locale.ROOT);
+            final String upper = fileIdHex.toUpperCase(Locale.ROOT);
+            final String lower = fileIdHex.toLowerCase(Locale.ROOT);
+            out.addAll(orma.selectFromGroupMessage().group_identifierEq(group).msg_id_hashEq(upper).toList());
+            if (!lower.equals(upper))
+            {
+                out.addAll(orma.selectFromGroupMessage().group_identifierEq(group).msg_id_hashEq(lower).toList());
+            }
+            return out;
+        }
+
+        @Override
+        public boolean bytesHere(final GroupMessage row)
+        {
+            return HelperFiletransfer.isGroupMessageMediaReady(row, null);
+        }
+
+        @Override
+        public boolean receiving(final GroupMessage row)
+        {
+            return NgcGroupFileTransfer.hasIncomingAssemblyInProgress(row.group_identifier, row.msg_id_hash)
+                   || HelperGroup.is_ngc_transfer_started(row.group_identifier, row.msg_id_hash);
+        }
+
+        @Override
+        public boolean takes(final GroupMessage row, final long size)
+        {
+            return HelperGroup.ngc_incoming_download_allowed(row.group_identifier, row.msg_id_hash, nameOf(row),
+                                                             size, row.tox_group_peer_pubkey);
+        }
+
+        @Override
+        public boolean fits(final String groupId, final int bytes)
+        {
+            return NgcHistorySyncBudget.fits(HelperGroup.seeded_history_sync_budget(groupId), bytes);
+        }
+
+        @Override
+        public void booked(final String groupId, final int bytes)
+        {
+            NgcHistorySyncBudget.recordAccepted(HelperGroup.seeded_history_sync_budget(groupId), bytes);
+        }
+
+        @Override
+        public String peerName(final String groupId, final String authorKey, final String nameCame)
+        {
+            return HelperGroup.resolve_synced_peer_name(groupId, authorKey,
+                                                        HelperGroup.get_group_peernum_from_peer_pubkey(groupId,
+                                                                                                       authorKey),
+                                                        nameCame);
+        }
+
+        @Override
+        public int role(final long groupNumber, final String authorKey)
+        {
+            return HelperGroup.member_role_for_row(groupNumber, authorKey);
+        }
+
+        @Override
+        public String localName(final String displayName, final String groupId)
+        {
+            return HelperFiletransfer.get_incoming_filetransfer_local_filename(displayName, groupId);
+        }
+
+        @Override
+        public String text(final String displayName, final long size)
+        {
+            return HelperFiletransfer.buildOutgoingFileMessageText(MainActivity.context_s, displayName, size);
+        }
+
+        @Override
+        public boolean viewing(final String groupId)
+        {
+            return HelperGroup.is_viewing_group_message_list(groupId);
+        }
+
+        @Override
+        public long store(final GroupMessage m, final boolean viewing)
+        {
+            final long id = HelperGroup.insert_into_group_message_db(m, viewing);
+            if (id >= 0)
+            {
+                emptyFileAt(m);
+                HelperFriend.refresh_chat_list_group_row_wrapper(m.group_identifier);
+            }
+            return id;
+        }
+
+        @Override
+        public void place(final GroupMessage row, final String displayName)
+        {
+            final String before = row.filename_fullpath;
+            row.file_name = localName(displayName, row.group_identifier);
+            row.filename_fullpath = row.path_name + row.file_name;
+            emptyFileAt(row);
+            try
+            {
+                final info.guardianproject.iocipher.File old = new info.guardianproject.iocipher.File(before);
+                if (old.exists() && old.length() == 0L)
+                {
+                    old.delete();
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "place:EE:" + e.getMessage());
+            }
+        }
+
+        @Override
+        public void update(final GroupMessage row)
+        {
+            orma.updateGroupMessage().idEq(row.id).TRIFA_SYNC_TYPE(row.TRIFA_SYNC_TYPE).file_name(row.file_name).
+                    file_name_came(row.file_name_came).filename_fullpath(row.filename_fullpath).
+                    filesize(row.filesize).text(row.text).file_sig_ts(row.file_sig_ts).
+                    file_sha256(row.file_sha256).file_sig(row.file_sig).file_tail_sha256(row.file_tail_sha256).
+                    execute();
+            HelperGroup.update_group_message_in_list(row);
+            HelperFriend.refresh_chat_list_group_row_wrapper(row.group_identifier);
+        }
+
+        @Override
+        public boolean write(final GroupMessage row, final byte[] bytes)
+        {
+            HelperFiletransfer.save_group_incoming_file(row.path_name, row.file_name, bytes, 0, bytes.length);
+            return HelperFiletransfer.mediaFileLength(row.filename_fullpath) == bytes.length;
+        }
+
+        @Override
+        public void whenHashed(final GroupMessage row, final byte[] sha256, final Runnable then)
+        {
+            GroupFileSignature.offTheToxThread(() -> {
+                try
+                {
+                    if (LargeFileOffer.hasHash(row.filename_fullpath, sha256))
+                    {
+                        then.run();
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.i(TAG, "whenHashed:EE:" + e.getMessage());
+                }
+            });
+        }
+
+        @Override
+        public void tell(final GroupMessage m, final long rowId, final String displayName)
+        {
+            if (AutoDeleteGroup.fileTold(m.group_identifier, rowId) && NgcHistorySyncBudget.allowNotification(
+                    HelperGroup.seeded_history_sync_budget(m.group_identifier), System.currentTimeMillis()))
+            {
+                HelperGroup.notify_incoming_group_file(m.group_identifier, m, displayName);
+            }
+        }
+
+        @Override
+        public void fetch(final GroupMessage m)
+        {
+            HelperGroup.schedule_auto_retry_group_file_download(m);
+        }
+    };
+
+    private static volatile Device device = APP;
+
+    private GroupFileRecordClient()
+    {
+    }
+
+    /** The tests' device; null puts the app's back. */
+    static void useForTest(@Nullable final Device testDevice)
+    {
+        device = (testDevice == null) ? APP : testDevice;
+    }
+
+    /** The packet callback of a member's packets to us alone: a record of a file, in a serve of the history. */
+    static void onPacket(final long groupNumber, final long peerId, final byte[] data, final long length)
+    {
+        try
+        {
+            if (data == null || length > data.length)
+            {
+                return;
+            }
+            final GroupFileRecord.Record r = GroupFileRecord.read(data, (int) length);
+            if (r == null)
+            {
+                Log.i(TAG, "a record that does not hold, dropped");
+                return;
+            }
+            final String groupId = HelperGroup.tox_group_by_groupnum__wrapper(groupNumber);
+            final String senderKey = HelperGroup.tox_group_peer_get_public_key__wrapper(groupNumber, peerId);
+            final int came = take(groupNumber, groupId, senderKey, r, System.currentTimeMillis());
+            Log.i(TAG, "record " + r.fileIdHex.substring(0, 8) + " signed=" + r.signed() + " withheld=" + r.withheld()
+                       + " tail=" + r.tail.length + ": " + came);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "onPacket:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * A record that came from the member of {@code senderKey} (rule 5): dropped, a new row of its file before its
+     * bytes, held (a row of the file is here), or naming the row here.
+     */
+    static int take(final long groupNumber, @Nullable final String groupId, @Nullable final String senderKey,
+                    @Nullable final GroupFileRecord.Record r, final long nowMs)
+    {
+        if (groupId == null || groupId.isEmpty() || senderKey == null || senderKey.isEmpty() || r == null)
+        {
+            return DROPPED;
+        }
+        final Device d = device;
+        final String author = r.authorHex;
+        // Our own files are here; a muted or kicked member's come from nowhere; no file of v1 has such a size.
+        if (NgcHistoryDowngradePolicy.claimsOwnKey(d.ourKey(groupNumber), author) || d.mutedOrKicked(groupId, author)
+            || !sizeTaken(r.size))
+        {
+            return DROPPED;
+        }
+        final int session = d.session(groupId, senderKey, r.ts);
+        final boolean sessionRow = session == NewMemberHistory.ACCEPT_SESSION;
+        if (!inWindow(session, r.ts, nowMs / 1000L) || !d.takesRecent(groupNumber, sessionRow)
+            || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex))
+        {
+            return DROPPED;
+        }
+        final int proof = GroupFileSignature.recordProof(groupId, r);
+        if (proof == GroupFileSignature.RECORD_FORGED)
+        {
+            Log.i(TAG, "a record whose signature does not verify, dropped");
+            return DROPPED;
+        }
+        final boolean proved = proof == GroupFileSignature.RECORD_PROVED;
+        final String display = displayNameOf(r);
+        final List<GroupMessage> here = d.rowsOf(groupId, r.fileIdHex);
+        if (!here.isEmpty())
+        {
+            return proved ? nameHere(groupId, here, r, display, nowMs) : HELD;
+        }
+        final int cost = r.tail.length;
+        if (!sessionRow && !d.fits(groupId, cost))
+        {
+            return DROPPED;
+        }
+        final boolean senderIsAuthor = senderKey.equalsIgnoreCase(author);
+        final boolean viewing = d.viewing(groupId);
+        final GroupMessage m = rowOf(groupNumber, groupId, senderKey, r, proved, senderIsAuthor, sessionRow, display,
+                                     viewing, nowMs);
+        if (r.tail.length > 0)
+        {
+            // Its row is drawn with it from the first time (docs/LARGE-FILES.md section 11.3).
+            BeginTail.keep(r.fileIdHex, BeginTail.ofRecord(r.fileId, r.name, r.tail));
+        }
+        final long rowId = d.store(m, viewing);
+        if (rowId < 0)
+        {
+            return DROPPED;
+        }
+        m.id = rowId;
+        if (!sessionRow)
+        {
+            d.booked(groupId, cost);
+        }
+        if (proved && r.tail.length > 0)
+        {
+            // Kept with the signature it proves, for the records this device serves of it (rule 11).
+            GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+        }
+        if (tells(sessionRow, proved, senderIsAuthor, m.sent_timestamp, nowMs))
+        {
+            d.tell(m, rowId, display);
+        }
+        // A file of one packet comes whole in the 01 03 right after its record; a picture of a session may come as
+        // a preview right after it, at the place its bytes would take.
+        if (!sessionRow && NgcGroupFileTransfer.shouldUseChunkedTransfer(r.size))
+        {
+            d.fetch(m);
+        }
+        return STORED;
+    }
+
+    /** Whether a record of the 130 minutes, or of a new member's session, is within its time (rule 5). */
+    static boolean inWindow(final int session, final long tsSeconds, final long nowSeconds)
+    {
+        if (session == NewMemberHistory.ACCEPT_DROP)
+        {
+            return false;
+        }
+        if (session == NewMemberHistory.ACCEPT_SESSION)
+        {
+            return true;
+        }
+        return tsSeconds <= nowSeconds + AHEAD_SECONDS && tsSeconds >= nowSeconds - PAST_SECONDS;
+    }
+
+    /** Whether a record says a size a file of v1 can have: 1 byte to 200 MiB. */
+    static boolean sizeTaken(final long size)
+    {
+        return size >= 1L && size <= KHANDAQ_V1_FILE_TRANSFER_BYTES;
+    }
+
+    /** Whether a new row of a record tells of itself: as a row of the history with the same proof does (section 10). */
+    static boolean tells(final boolean sessionRow, final boolean proved, final boolean senderIsAuthor,
+                         final long sentMs, final long nowMs)
+    {
+        return !sessionRow && NgcHistoryDowngradePolicy.allowsNotification(proved, senderIsAuthor)
+               && NgcHistoryDowngradePolicy.isRecentEnoughToNotify(sentMs, nowMs);
+    }
+
+    /** The name a record shows, read as a BEGIN's is. */
+    static String displayNameOf(final GroupFileRecord.Record r)
+    {
+        return NgcGroupFileTransfer.resolveDisplayFilename(r.name, 0, r.name.length);
+    }
+
+    /** The new row of a record: a file of theirs before its bytes, kept read and quiet in a new member's session. */
+    static GroupMessage rowOf(final long groupNumber, final String groupId, final String senderKey,
+                              final GroupFileRecord.Record r, final boolean proved, final boolean senderIsAuthor,
+                              final boolean sessionRow, final String display, final boolean viewing, final long nowMs)
+    {
+        final Device d = device;
+        final String group = groupId.toLowerCase(Locale.ROOT);
+        final GroupMessage m = new GroupMessage();
+        m.is_new = !sessionRow && !viewing;
+        m.read = sessionRow;
+        m.tox_group_peer_pubkey = r.authorHex;
+        m.direction = 0;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.private_message = 0;
+        m.group_identifier = group;
+        m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
+        // Dated by its time, never later than it came (docs/LARGE-FILES.md section 12).
+        NgcGroupFileTransfer.dateTheirFile(m, r.ts * 1000L, nowMs);
+        m.was_synced = true;
+        m.TRIFA_SYNC_TYPE = (proved || senderIsAuthor)
+                            ? TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value
+                            : TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
+        // The member that relayed it (section 11, rule 5): the one whose serve stored it (docs/AUTO-DELETE.md 8.1).
+        m.tox_group_peer_pubkey_syncer_01 = senderKey;
+        m.path_name = VFS_PREFIX + VFS_FILE_DIR + "/" + group + "/";
+        m.file_name = d.localName(display, group);
+        m.file_name_came = display;
+        m.filename_fullpath = m.path_name + m.file_name;
+        m.storage_frame_work = false;
+        m.filesize = r.size;
+        m.text = d.text(display, r.size);
+        m.msg_id_hash = r.fileIdHex;
+        m.message_id_tox = "";
+        // The name this device knows its author by beats the one the record says (docs/NAMES.md section 9).
+        m.tox_group_peername = d.peerName(group, r.authorHex, NameRules.decodeWire(r.authorName));
+        m.tox_group_peer_role = d.role(groupNumber, r.authorHex);
+        if (proved)
+        {
+            keepSignature(m, r);
+        }
+        return m;
+    }
+
+    /**
+     * Whether a record that proves its author names a row of its file here (rule 5): a member's row nobody named, of
+     * the author the record names, with the size and the name it signed.
+     */
+    static boolean namedBy(final GroupMessage row, final GroupFileRecord.Record r, final String display)
+    {
+        return row.direction == 0 && row.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
+               && row.TRIFA_SYNC_TYPE == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value
+               && r.authorHex.equalsIgnoreCase(row.tox_group_peer_pubkey) && row.filesize == r.size
+               && display.equals(row.file_name_came);
+    }
+
+    /** The rows of the file here that a proved record names: at once, or once their bytes have the signed hash. */
+    private static int nameHere(final String groupId, final List<GroupMessage> here, final GroupFileRecord.Record r,
+                                final String display, final long nowMs)
+    {
+        final Device d = device;
+        int came = HELD;
+        for (final GroupMessage row : here)
+        {
+            if (!namedBy(row, r, display))
+            {
+                continue;
+            }
+            final Runnable name = () -> {
+                row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+                keepSignature(row, r);
+                d.update(row);
+                if (r.tail.length > 0)
+                {
+                    GroupFileTails.keep(groupId, r.fileIdHex, r.tail, nowMs);
+                }
+            };
+            if (d.bytesHere(row))
+            {
+                d.whenHashed(row, r.sha256, name);
+            }
+            else
+            {
+                name.run();
+            }
+            came = NAMED;
+        }
+        return came;
+    }
+
+    private static void keepSignature(final GroupMessage row, final GroupFileRecord.Record r)
+    {
+        row.file_sig_ts = r.ts;
+        row.file_sha256 = NgcHskStore.toHex(r.sha256);
+        row.file_sig = NgcHskStore.toHex(r.sig);
+        row.file_tail_sha256 = NgcHskStore.toHex(r.tailSha256);
+    }
+
+    // =============================================================================================
+    // What comes after a record: a 01 03, a preview, the author's BEGIN
+    // =============================================================================================
+
+    /**
+     * What a 01 03 does to the row of its file that is here (rule 5). A row that waits for its bytes takes them: when
+     * it keeps its author's signature, only bytes with the signed hash and size; a row the history brought without
+     * one, any bytes, and its author, serving them, names it; a row its author's own record or 01 03 named, only from
+     * that author. Never a row whose bytes are here, a row of ours, or a live row without a signature, whose bytes come
+     * from its author's transfer.
+     */
+    static int fillOf(final GroupMessage row, final String syncerKey, final boolean bytesHere, final byte[] bytes)
+    {
+        if (bytesHere || row.direction != 0 || row.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
+        {
+            return FILL_NONE;
+        }
+        final byte[] signed = NgcHskStore.fromHex(row.file_sha256);
+        if (signed != null && signed.length == GroupFileSignature.SHA256_SIZE)
+        {
+            return (bytes.length == row.filesize && Arrays.equals(signed, NgcHistSig.sha256Public(bytes))) ? FILL
+                                                                                                         : FILL_NONE;
+        }
+        if (!row.was_synced)
+        {
+            return FILL_NONE;
+        }
+        final boolean fromAuthor = syncerKey.equalsIgnoreCase(row.tox_group_peer_pubkey);
+        if (row.TRIFA_SYNC_TYPE == TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value)
+        {
+            return fromAuthor ? FILL_AND_NAME : FILL;
+        }
+        return fromAuthor ? FILL : FILL_NONE;
+    }
+
+    /**
+     * A 01 03 from the member of {@code syncerKey} of a file whose row is here (handle_incoming_sync_group_file): its
+     * bytes fill the row when fillOf says so, the downloads setting takes them, and, outside a new member's session,
+     * the budget of a run holds them. Returns whether they did.
+     */
+    static boolean fill(@Nullable final GroupMessage row, @Nullable final String syncerKey,
+                        @Nullable final byte[] bytes, final boolean sessionRow)
+    {
+        try
+        {
+            if (row == null || syncerKey == null || bytes == null || bytes.length < 1)
+            {
+                return false;
+            }
+            final Device d = device;
+            final int how = fillOf(row, syncerKey, d.bytesHere(row) || d.receiving(row), bytes);
+            if (how == FILL_NONE || !d.takes(row, bytes.length)
+                || (!sessionRow && !d.fits(row.group_identifier, bytes.length)))
+            {
+                return false;
+            }
+            if (!d.write(row, bytes))
+            {
+                return false;
+            }
+            if (!sessionRow)
+            {
+                d.booked(row.group_identifier, bytes.length);
+            }
+            row.filesize = bytes.length;
+            row.text = d.text(nameOf(row), bytes.length);
+            if (how == FILL_AND_NAME)
+            {
+                row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+            }
+            d.update(row);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "fill:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * A preview (02 62) of a new member's session right after its record (rule 5): it gives the row that record made
+     * its picture, as a preview (docs/DESIGN-history-new-members.md rule 31), rather than a second row. Only the row
+     * of a record of the same server, while none of its bytes are here or coming, when the downloads setting takes
+     * it; else the row waits for its bytes. Returns whether it did.
+     */
+    static boolean previewOver(@Nullable final GroupMessage row, @Nullable final String serverKey,
+                               @Nullable final byte[] jpeg)
+    {
+        try
+        {
+            if (row == null || serverKey == null || jpeg == null || jpeg.length < 1 || row.direction != 0
+                || row.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value || !row.was_synced
+                || !serverKey.equalsIgnoreCase(row.tox_group_peer_pubkey_syncer_01))
+            {
+                return false;
+            }
+            final Device d = device;
+            if (d.bytesHere(row) || d.receiving(row) || !d.takes(row, jpeg.length) || !d.write(row, jpeg))
+            {
+                return false;
+            }
+            row.filesize = jpeg.length;
+            row.text = d.text(nameOf(row), jpeg.length);
+            d.update(row);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "previewOver:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * The author's own BEGIN of the file, from the author's peer (rule 5): it names the row of the file that is
+     * nobody's and waits for its bytes, as the author's live copy names a text (section 10), and the row says the name
+     * and the size the BEGIN says. Returns whether it named it.
+     */
+    static boolean namedByItsBegin(@Nullable final GroupMessage row, @Nullable final String beginFromKey,
+                                   @Nullable final String displayName, final long totalSize)
+    {
+        try
+        {
+            if (row == null || beginFromKey == null || displayName == null || displayName.isEmpty()
+                || totalSize < 1L || row.direction != 0 || row.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value
+                || row.TRIFA_SYNC_TYPE != TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value
+                || !beginFromKey.equalsIgnoreCase(row.tox_group_peer_pubkey))
+            {
+                return false;
+            }
+            final Device d = device;
+            if (d.bytesHere(row))
+            {
+                return false;
+            }
+            row.TRIFA_SYNC_TYPE = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS.value;
+            if (!displayName.equals(row.file_name_came))
+            {
+                // Kept under the name its author gave it: the one it had was the record's, of the member that relayed
+                // it, and its kind is read from that name.
+                d.place(row, displayName);
+            }
+            row.file_name_came = displayName;
+            row.filesize = totalSize;
+            row.text = d.text(displayName, totalSize);
+            d.update(row);
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "namedByItsBegin:EE:" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * The author's own BEGIN again while a transfer of its file runs, as its author answers a request for it (rule 5):
+     * it names the row nobody's that the transfer fills when the row says the name and the size the BEGIN says. The
+     * row does not move while its bytes come to its place.
+     */
+    static void namedWhileItComes(@Nullable final String groupId, @Nullable final String fileIdHex,
+                                  @Nullable final String beginFromKey, @Nullable final String displayName,
+                                  final long totalSize)
+    {
+        try
+        {
+            if (groupId == null || fileIdHex == null || beginFromKey == null || displayName == null)
+            {
+                return;
+            }
+            for (final GroupMessage row : device.rowsOf(groupId, fileIdHex))
+            {
+                if (displayName.equals(row.file_name_came) && row.filesize == totalSize)
+                {
+                    namedByItsBegin(row, beginFromKey, displayName, totalSize);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "namedWhileItComes:EE:" + e.getMessage());
+        }
+    }
+
+    /** The name a row of a member's file shows: the one it came with, else the one it is kept under. */
+    private static String nameOf(final GroupMessage row)
+    {
+        return (row.file_name_came != null && !row.file_name_came.isEmpty()) ? row.file_name_came : row.file_name;
+    }
+
+    /** An empty file at the row's place: a name in its folder that no other file takes until its bytes come. */
+    private static void emptyFileAt(final GroupMessage row)
+    {
+        try
+        {
+            new info.guardianproject.iocipher.File(row.path_name).mkdirs();
+            final info.guardianproject.iocipher.File f = new info.guardianproject.iocipher.File(row.filename_fullpath);
+            if (!f.exists())
+            {
+                HelperFiletransfer.save_group_incoming_file(row.path_name, row.file_name, new byte[0], 0, 0);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "emptyFileAt:EE:" + e.getMessage());
+        }
+    }
+}

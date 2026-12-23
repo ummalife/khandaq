@@ -49,6 +49,10 @@ final class NewMemberHistoryServer
     private static final int[] PREVIEW_QUALITIES = {75, 60, 45, 30};
     /** A picture larger than this is not read to make a preview of it. */
     private static final long PREVIEW_SOURCE_MAX = 64L * 1024L * 1024L;
+    /** What sendRecords did: sent the records, or found the new member gone, or toxcore refused one (rule 23). */
+    private static final int RECORDS_SENT = 0;
+    private static final int RECORDS_LEFT = 1;
+    private static final int RECORDS_REFUSED = 2;
 
     /** Answers go at once, also while a serve goes on: a new member waits 8 s for one (rule 17). */
     private static final ExecutorService ANSWERS = Executors.newSingleThreadExecutor();
@@ -94,13 +98,21 @@ final class NewMemberHistoryServer
             final long nowMs = System.currentTimeMillis();
             final long nowSeconds = nowMs / 1000L;
             final int setting = NewMemberHistoryStore.held(prefs, groupId);
-            List<GroupMessage> stored = new ArrayList<>();
             NewMemberHistory.Selection selection = new NewMemberHistory.Selection(new ArrayList<>(), 0L);
+            final List<GroupMessage> window = new ArrayList<>();
             if (setting == NewMemberHistory.SETTING_VISIBLE)
             {
-                stored = rows(groupId, Math.max(request.since, nowSeconds - NewMemberHistory.WINDOW_SECONDS));
-                selection = NewMemberHistory.select(asRows(stored), request.since, request.until, request.most,
-                                                    nowSeconds);
+                final List<NewMemberHistory.Row> stored =
+                        asRows(rows(groupId, Math.max(request.since, nowSeconds - NewMemberHistory.WINDOW_SECONDS)));
+                selection = NewMemberHistory.select(stored, request.since, request.until, request.most, nowSeconds);
+                // KHANDAQ (task 41): the files of its records are those of its window, whatever their form.
+                for (final NewMemberHistory.Row row : stored)
+                {
+                    if (NewMemberHistory.mayGo(row, request.since, request.until, nowSeconds))
+                    {
+                        window.add((GroupMessage) row.tag);
+                    }
+                }
             }
             final Battery battery = battery(context);
             final NewMemberHistory.ServerState state = new NewMemberHistory.ServerState(
@@ -139,7 +151,7 @@ final class NewMemberHistoryServer
             SERVES.execute(() -> {
                 try
                 {
-                    serve(context, groupNumber, groupId, asker, request.session, chosen);
+                    serve(context, groupNumber, groupId, asker, request.session, chosen, window);
                 }
                 catch (Exception e)
                 {
@@ -239,11 +251,16 @@ final class NewMemberHistoryServer
     }
 
     private static void serve(final Context context, final long groupNumber, final String groupId,
-                              final String asker, final int session, final NewMemberHistory.Selection selection)
+                              final String asker, final int session, final NewMemberHistory.Selection selection,
+                              final List<GroupMessage> window)
     {
         int sent = 0;
         long newest = 0L;
         int status = NewMemberHistory.STATUS_COMPLETE;
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 4, rule 9 here): the records of the files
+        // of its window that do not go whole, every tail withheld; no rows of the session, counted nowhere.
+        final GroupFileRecordServer.Plan records =
+                GroupFileRecordServer.ofSession(groupId, asker, window, packet -> send(groupId, asker, packet));
         for (final NewMemberHistory.Pick pick : selection.send)
         {
             if (HelperGroup.get_group_peernum_from_peer_pubkey(groupId, asker) < 0)
@@ -252,12 +269,34 @@ final class NewMemberHistoryServer
                 return;
             }
             final GroupMessage gm = (GroupMessage) pick.row.tag;
+            // KHANDAQ (task 41): first the records of the files before this row that go no other way.
+            final int before = sendRecords(groupId, asker, records, records.due(gm));
+            if (before == RECORDS_LEFT)
+            {
+                return;
+            }
+            if (before == RECORDS_REFUSED)
+            {
+                status = NewMemberHistory.STATUS_STOPPED;
+                break;
+            }
             // KHANDAQ (task 31): a row that ended since the selection is not sent; one that has an end, after it.
             if (!AutoDeleteGroup.serves(gm))
             {
+                records.drop(gm);
                 continue;
             }
             AutoDeleteGroup.beforeServe(groupId, asker, gm);
+            // KHANDAQ (task 41): a picture's record right before its preview.
+            if (pick.form == NewMemberHistory.FORM_PREVIEW && records.has(gm))
+            {
+                pause(50, 50);
+                if (!records.send(gm) && records.refused())
+                {
+                    status = NewMemberHistory.STATUS_STOPPED;
+                    break;
+                }
+            }
             final boolean ok;
             switch (pick.form)
             {
@@ -292,9 +331,52 @@ final class NewMemberHistoryServer
                 break;
             }
         }
+        // The records of the files newer than the last row that went.
+        if (status == NewMemberHistory.STATUS_COMPLETE)
+        {
+            final int after = sendRecords(groupId, asker, records, records.due(null));
+            if (after == RECORDS_LEFT)
+            {
+                return;
+            }
+            if (after == RECORDS_REFUSED)
+            {
+                status = NewMemberHistory.STATUS_STOPPED;
+            }
+        }
         send(groupId, asker, NewMemberHistory.end(session, status, sent, newest));
         HelperGeneric.logI(TAG, "served gid=" + HelperGroup.group_identifier_short(groupId, false) + " asker="
-                                + asker.substring(0, 8) + " rows=" + sent + " status=" + status);
+                                + asker.substring(0, 8) + " rows=" + sent + " records=" + records.sent() + " status="
+                                + status);
+    }
+
+    /**
+     * The records of {@code files}, each alone in its file's place, after its end (task 31) as a row; a file that ended
+     * since the selection gets none. RECORDS_LEFT when the new member left, RECORDS_REFUSED when toxcore refused one
+     * ten times over (rule 23: the serve stops), else RECORDS_SENT.
+     */
+    private static int sendRecords(final String groupId, final String asker,
+                                   final GroupFileRecordServer.Plan records, final List<GroupMessage> files)
+    {
+        for (final GroupMessage gm : files)
+        {
+            if (HelperGroup.get_group_peernum_from_peer_pubkey(groupId, asker) < 0)
+            {
+                return RECORDS_LEFT;
+            }
+            if (!AutoDeleteGroup.serves(gm))
+            {
+                records.drop(gm);
+                continue;
+            }
+            AutoDeleteGroup.beforeServe(groupId, asker, gm);
+            pause(50, 50);
+            if (!records.send(gm) && records.refused())
+            {
+                return RECORDS_REFUSED;
+            }
+        }
+        return RECORDS_SENT;
     }
 
     /** A voice note whole, as {@code 02 63} and its parts, at the pace of group files (rule 23). */

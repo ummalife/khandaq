@@ -57,6 +57,8 @@ final class NewMemberHistoryClient
         final AtomicInteger got = new AtomicInteger();
         final AtomicLong bytes = new AtomicLong();
         final AtomicLong newest = new AtomicLong();
+        /** The records of files (02 53) it brought: no rows of it, at most the 64 of a serve. */
+        final AtomicInteger records = new AtomicInteger();
         /** Taken by the attempt on LOOP; until then only opened as its answer came (answerCame). */
         volatile boolean mirrored;
 
@@ -311,6 +313,33 @@ final class NewMemberHistoryClient
                 stallTimer(a);
             }
         });
+    }
+
+    /**
+     * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rules 4 and 5): a record of a file (02 53) from
+     * the server of the open session. It is no row of the session: it counts toward neither its 500 rows nor its
+     * 8 MiB. The server is not stalled, and the session takes at most the 64 records one serve carries: false for one
+     * past them. True for a record of another member, which the session does not bound.
+     */
+    static boolean recordCame(final String groupId, final String peerKey)
+    {
+        final Session open = groupId == null ? null : OPEN.get(groupId.toLowerCase(Locale.ROOT));
+        if (open == null || peerKey == null || !peerKey.equalsIgnoreCase(open.server))
+        {
+            return true;
+        }
+        if (open.records.incrementAndGet() > GroupFileRecord.RECORDS_A_SERVE)
+        {
+            return false;
+        }
+        LOOP.execute(() -> {
+            final Attempt a = ATTEMPTS.get(groupId.toLowerCase(Locale.ROOT));
+            if (a != null && a.session == open)
+            {
+                stallTimer(a);
+            }
+        });
+        return true;
     }
 
     /**

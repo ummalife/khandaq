@@ -7777,24 +7777,7 @@ public class HelperGroup
         // offering "history" indefinitely and every accepted record became a permanent DB row plus a
         // notification. Budget it per group. Live traffic never passes through here, so a busy group is
         // unaffected; only what arrives claiming to be OLD is capped.
-        final NgcHistorySyncBudget.State sync_budget = NgcHistorySyncBudget.stateFor(group_identifier);
-        if (!NgcHistorySyncBudget.isSeeded(sync_budget))
-        {
-            int already_stored = 0;
-            try
-            {
-                already_stored = orma.selectFromGroupMessage().
-                        group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
-                        was_syncedEq(true).count();
-            }
-            catch (Exception e)
-            {
-                // Seed with 0 rather than leaving it unseeded: the budget then bounds what THIS run can
-                // ingest, which is the flood we care about. Leaving it unseeded would mean no row budget.
-                HelperGeneric.logI(TAG, "group_message_add_from_sync:sync budget seed failed:" + e.getMessage());
-            }
-            NgcHistorySyncBudget.seed(sync_budget, already_stored);
-        }
+        final NgcHistorySyncBudget.State sync_budget = seeded_history_sync_budget(group_identifier);
         final int synced_text_bytes = message.getBytes(StandardCharsets.UTF_8).length;
         if (!new_member_row && !NgcHistorySyncBudget.fits(sync_budget, synced_text_bytes))
         {
@@ -8173,6 +8156,9 @@ public class HelperGroup
         byte[] data = new byte[(int)data_length];
         data_buf.rewind();
         data_buf.get(data);
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 2): our signature of the file (02 52), of
+        // the bytes of this packet, goes to the group right after it.
+        final byte[] fileSignature = GroupFileSignature.forOurSingle(g, data);
         // KHANDAQ (0.2.57): the packet goes to every member: at the pace of the relays too when one is over a relay.
         final boolean overRelay = NgcGroupFileTransfer.overRelay(groupNum, members);
         if (!NgcGroupFileTransfer.awaitPace(g, overRelay))
@@ -8200,6 +8186,7 @@ public class HelperGroup
             return;
         }
         NgcGroupFileTransfer.spendPace(data_length, members.length, overRelay);
+        GroupFileSignature.toGroup(groupNum, fileSignature);
         // KHANDAQ (owner, 28.11): the reply the file was sent with goes right after it, to the group as well.
         HelperFileReply.sendToGroup(groupNum, g);
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and its auto-delete end.
@@ -9837,7 +9824,7 @@ public class HelperGroup
     }
 
     /** The notification of a file of another member, under the mutes of the group and of that member. */
-    private static void notify_incoming_group_file(final String groupId, final GroupMessage m, final String displayName)
+    static void notify_incoming_group_file(final String groupId, final GroupMessage m, final String displayName)
     {
         GroupDB groupDb = null;
         try
@@ -13543,6 +13530,10 @@ public class HelperGroup
                 HelperGeneric.logI(TAG, "group_custom_packet_cb:deleted here, not stored again");
                 return;
             }
+            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): its author's signature (02 52)
+            // follows it from the same peer, of the bytes it carries; the row they make is stored below.
+            GroupFileSignature.onOffer(m.group_identifier, peer_pubkey, GroupFileSignature.ofSingle(data, (int) length),
+                                       System.currentTimeMillis());
 
             try
             {
@@ -13965,14 +13956,16 @@ public class HelperGroup
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:sync_from_ts:" + sync_from_ts);
 
-                    Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 =  orma.selectFromGroupMessage()
+                    final List<com.zoffcc.applications.sorm.GroupMessage> rows_of_serve =
+                            orma.selectFromGroupMessage()
                             .group_identifierEq(group_identifier)
                             // .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
                             .private_messageEq(0)
                             .tox_group_peer_pubkeyNotEq("-1")
                             .sent_timestampGt(sync_from_ts)
                             .orderByRcvd_timestampAsc()
-                            .toList().iterator();
+                            .toList();
+                    Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 = rows_of_serve.iterator();
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:i1:" + i1);
 
@@ -13981,6 +13974,11 @@ public class HelperGroup
                     // member again: 200-370 packets a minute for an hour after a 64-part text in QA.
                     final NgcHistoryServeLedger.Serve ledger_serve =
                             NgcHistoryServeLedger.beginServe(group_identifier, peer_pubkey, System.currentTimeMillis());
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 4): the records (02 53) of
+                    // the files among these rows, each in its file's place.
+                    final GroupFileRecordServer.Plan file_records = GroupFileRecordServer.ofRecent(
+                            group_identifier, peer_pubkey, rows_of_serve,
+                            packet -> GroupFileRecordServer.toMember(group_identifier, peer_pubkey, packet));
 
                     while (i1.hasNext())
                     {
@@ -14012,6 +14010,13 @@ public class HelperGroup
                                     final long syncFileSize = gm.filesize > 0L ? gm.filesize : 0L;
                                     if (NgcGroupFileTransfer.shouldUseChunkedTransfer(syncFileSize))
                                     {
+                                        // KHANDAQ (task 41): a file the history does not send whole goes as its
+                                        // record, after its end (task 31), as a row does.
+                                        if (file_records.has(gm))
+                                        {
+                                            AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                                            file_records.send(gm);
+                                        }
                                         continue;
                                     }
                                     if (!NgcHistoryServeLedger.shouldSend(ledger_serve, null, gm.tox_group_peer_pubkey))
@@ -14020,6 +14025,8 @@ public class HelperGroup
                                     }
                                     // KHANDAQ (task 31): the row's end before it.
                                     AutoDeleteGroup.beforeServe(group_identifier, peer_pubkey, gm);
+                                    // KHANDAQ (task 41): its signed record, when the serve has one, right before it.
+                                    file_records.send(gm);
                                     send_ngch_syncfile(group_identifier, peer_pubkey, gm);
                                 }
                                 else
@@ -14084,7 +14091,7 @@ public class HelperGroup
                     HelperGeneric.logI(TAG, "sync_group_message_history:serve gid="
                             + group_identifier_short(group_identifier, false) + " peer="
                             + (peer_pubkey == null ? "null" : peer_pubkey.substring(0, Math.min(8, peer_pubkey.length())))
-                            + " " + ledger_serve.summary());
+                            + " " + ledger_serve.summary() + " records=" + file_records.sent());
 
                     // HelperGeneric.logI(TAG, "sync_group_message_history:END");
                 }
@@ -15046,6 +15053,14 @@ public class HelperGroup
                         if (gm != null)
                         {
                             // HelperGeneric.logI(TAG, "handle_incoming_sync_group_file:potential double file, message_id_hash:" + message_id_hash);
+                            // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): the row its
+                            // record made before it, waiting for these bytes, takes them.
+                            if (GroupFileRecordClient.fill(gm, syncer_pubkey, file_byte_buf, new_member_row)
+                                && new_member_row)
+                            {
+                                NewMemberHistoryClient.rowStored(group_identifier, syncer_pubkey, timestamp,
+                                                                 file_byte_buf.length);
+                            }
                             return;
                         }
                     }
@@ -15111,7 +15126,14 @@ public class HelperGroup
                         .tox_group_peer_pubkeyEq(author_key).msg_id_hashEq(message_id_hash).toList();
                 if (held != null && !held.isEmpty())
                 {
-                    return false;
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): a preview gives the row
+                    // the record of its file made just before it its picture, as a preview (rule 31).
+                    if (!preview || !GroupFileRecordClient.previewOver(held.get(0), server_pubkey, bytes))
+                    {
+                        return false;
+                    }
+                    mark_new_member_preview(group_identifier, message_id_hash);
+                    return true;
                 }
             }
             catch (Exception ignored)
@@ -15134,10 +15156,9 @@ public class HelperGroup
                                                             author_key, bytes, filename, peer_name,
                                                             timestamp_seconds * 1000L, message_id_hash, sync_type,
                                                             true);
-            if (stored && preview && context_s != null)
+            if (stored && preview)
             {
-                NewMemberHistoryStore.markPreview(NewMemberHistoryStore.prefs(context_s), group_identifier,
-                                                  message_id_hash, true);
+                mark_new_member_preview(group_identifier, message_id_hash);
             }
             return stored;
         }
@@ -15146,6 +15167,50 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "store_new_member_file:EE:" + e.getMessage());
             return false;
         }
+    }
+
+    /** A row of a new member's session is a preview (docs/DESIGN-history-new-members.md rule 31). */
+    private static void mark_new_member_preview(final String group_identifier, final String message_id_hash)
+    {
+        try
+        {
+            if (context_s != null)
+            {
+                NewMemberHistoryStore.markPreview(NewMemberHistoryStore.prefs(context_s), group_identifier,
+                                                  message_id_hash, true);
+            }
+        }
+        catch (Exception e)
+        {
+            HelperGeneric.logI(TAG, "mark_new_member_preview:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * The budget of a run for the group's history (NgcHistorySyncBudget), its rows counted from the database the first
+     * time in a run: by synced texts and files, and by the records of files (GroupFileRecordClient).
+     */
+    static NgcHistorySyncBudget.State seeded_history_sync_budget(final String group_identifier)
+    {
+        final NgcHistorySyncBudget.State sync_budget = NgcHistorySyncBudget.stateFor(group_identifier);
+        if (!NgcHistorySyncBudget.isSeeded(sync_budget))
+        {
+            int already_stored = 0;
+            try
+            {
+                already_stored = orma.selectFromGroupMessage().
+                        group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
+                        was_syncedEq(true).count();
+            }
+            catch (Exception e)
+            {
+                // Seed with 0 rather than leaving it unseeded: the budget then bounds what THIS run can
+                // ingest, which is the flood we care about. Leaving it unseeded would mean no row budget.
+                HelperGeneric.logI(TAG, "seeded_history_sync_budget:sync budget seed failed:" + e.getMessage());
+            }
+            NgcHistorySyncBudget.seed(sync_budget, already_stored);
+        }
+        return sync_budget;
     }
 
     private static boolean group_file_add_from_sync(final String group_identifier, final String syncer_pubkey,
@@ -15200,23 +15265,7 @@ public class HelperGroup
             HelperGeneric.logI(TAG, "group_file_add_from_sync:not taken -> an entry waiting for a tap");
         }
 
-        final NgcHistorySyncBudget.State sync_budget = NgcHistorySyncBudget.stateFor(group_identifier);
-        if (!NgcHistorySyncBudget.isSeeded(sync_budget))
-        {
-            int already_stored = 0;
-            try
-            {
-                already_stored = orma.selectFromGroupMessage().
-                        group_identifierEq(group_identifier.toLowerCase(Locale.ROOT)).
-                        was_syncedEq(true).count();
-            }
-            catch (Exception e)
-            {
-                // Seed with 0 rather than leaving it unseeded — an unseeded state means no budget.
-                HelperGeneric.logI(TAG, "group_file_add_from_sync:sync budget seed failed:" + e.getMessage());
-            }
-            NgcHistorySyncBudget.seed(sync_budget, already_stored);
-        }
+        final NgcHistorySyncBudget.State sync_budget = seeded_history_sync_budget(group_identifier);
         // A file not taken costs its row, not its bytes.
         final int synced_file_bytes = (!takes || file_byte_buf == null) ? 0 : file_byte_buf.length;
         if (!new_member_row && !NgcHistorySyncBudget.fits(sync_budget, synced_file_bytes))
@@ -15422,7 +15471,7 @@ public class HelperGroup
         return stored_new_member_file_row;
     }
 
-    private static void update_group_message_in_list(final GroupMessage gmsg)
+    static void update_group_message_in_list(final GroupMessage gmsg)
     {
         try
         {

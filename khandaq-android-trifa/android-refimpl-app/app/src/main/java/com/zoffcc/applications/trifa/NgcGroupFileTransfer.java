@@ -1101,11 +1101,17 @@ public final class NgcGroupFileTransfer
             }
             final String groupId = groupIdRaw.toLowerCase(Locale.ROOT);
             final String msgIdHex = bytebuffer_to_hexstring(ByteBuffer.wrap(msgId), true);
+            final String beginFromPubkey = peerPubkeyOf(groupNumber, peerId);
             // KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): what a BEGIN of v1 says of its photo or video
             // before the bytes, for its entry; a tail that does not hold says nothing.
             if (v2 == null)
             {
                 BeginTail.keep(msgIdHex, BeginTail.of(data, Math.min(length, data.length)));
+                // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): its author's signature
+                // (02 52) follows it from the same peer, also when the file is here already.
+                GroupFileSignature.onOffer(groupId, beginFromPubkey,
+                                           GroupFileSignature.ofBegin(data, Math.min(length, data.length)),
+                                           System.currentTimeMillis());
             }
 
             if (isReceiveAlreadyComplete(groupId, msgIdHex))
@@ -1113,7 +1119,6 @@ public final class NgcGroupFileTransfer
                 return;
             }
 
-            final String beginFromPubkey = peerPubkeyOf(groupNumber, peerId);
             if (v2 != null)
             {
                 // KHANDAQ (task 14): the text this BEGIN names is the notice for old members: hidden here, whatever
@@ -1166,6 +1171,10 @@ public final class NgcGroupFileTransfer
                     // KHANDAQ (0.2.56): its sender is there: the file is not silent (NgcFileNackBudget). Its requests
                     // stay counted, as an answer to each of them starts with this BEGIN.
                     NACKS.heard(receiveDoneKey(groupId, msgIdHex));
+                    // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): its author answering
+                    // the request of a row of the history nobody's names that row.
+                    GroupFileRecordClient.namedWhileItComes(groupId, msgIdHex, beginFromPubkey, displayFilename,
+                                                            totalSize);
                     flushOrphanChunks(groupNumber, assemblyKey);
                     return;
                 }
@@ -1200,6 +1209,10 @@ public final class NgcGroupFileTransfer
                             + msgIdHex.substring(0, 8));
                     return;
                 }
+                // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 5): its author's own BEGIN names
+                // the row of the history nobody's, under the name and the size it says, whether its bytes come now or
+                // on a tap; a file taken now goes on at the place of that name.
+                GroupFileRecordClient.namedByItsBegin(dbMessage, beginFromPubkey, displayFilename, totalSize);
             }
 
             // KHANDAQ (#120): the sender broadcasts (pushes) file chunks to all online peers. When the
@@ -1652,6 +1665,12 @@ public final class NgcGroupFileTransfer
         HelperGroup.disarm_ngc_incoming_file_timeout(asm.groupId, msgIdHex);
         HelperGroup.clear_ngc_file_transfer_failed(asm.groupId, msgIdHex);
         HelperGroup.handle_incoming_group_file_complete(groupNumber, peerId, asm);
+        // KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 3): the signature its row keeps holds
+        // only when the bytes have the hash it signed.
+        if (versionOf(asm.totalSize) != VERSION_V2)
+        {
+            GroupFileSignature.afterComplete(asm.groupId, msgIdHex, asm.outPath);
+        }
     }
 
     /**
@@ -2485,7 +2504,7 @@ public final class NgcGroupFileTransfer
         }
     }
 
-    private static String resolveDisplayFilename(final byte[] data, final int offset, final int maxLen)
+    static String resolveDisplayFilename(final byte[] data, final int offset, final int maxLen)
     {
         final String parsed = utf8Filename(data, offset, maxLen).trim();
         if (!parsed.isEmpty())
@@ -3541,6 +3560,11 @@ public final class NgcGroupFileTransfer
         private int refusals = 0;
         /** KHANDAQ (0.2.57): the last packet went to a member over a relay (overRelay); logged when it changes. */
         private boolean relayed = false;
+        /**
+         * KHANDAQ (task 41, DESIGN-ngc-signed-history-sync.md section 12 rule 2): our signature of the file (02 52),
+         * right after each BEGIN, to the member it went to; made before the first BEGIN, none for a file of v2.
+         */
+        private byte[] fileSignature;
 
         PacedSend(final long groupNum, final PeerSendTargets targets, final GroupMessage g, final byte[] beginPkt)
         {
@@ -3552,6 +3576,7 @@ public final class NgcGroupFileTransfer
 
         int begin()
         {
+            fileSignature = GroupFileSignature.forOurBegin(g, beginPkt);
             return send(beginPkt, true);
         }
 
@@ -3640,6 +3665,7 @@ public final class NgcGroupFileTransfer
                         if (isBegin)
                         {
                             begun.add(peerId);
+                            GroupFileSignature.toMember(groupNum, peerId, fileSignature);
                             // KHANDAQ (owner, 28.11): the reply the file was sent with follows its BEGIN, to the
                             // member the BEGIN went to.
                             HelperFileReply.sendToMember(groupNum, peerId, g);
@@ -3711,6 +3737,7 @@ public final class NgcGroupFileTransfer
                     spendPace(beginPkt.length, 1, overRelay);
                     begun.add(peerId);
                     HelperGeneric.logI(TAG, "send:begin to member that came peer=" + peerId);
+                    GroupFileSignature.toMember(groupNum, peerId, fileSignature);
                     HelperFileReply.sendToMember(groupNum, peerId, g);
                     AutoDeleteGroup.afterFileToMember(groupNum, peerId, g);
                 }

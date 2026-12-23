@@ -664,6 +664,19 @@ final class NewMemberHistory
     }
 
     /**
+     * Whether a row may go in a serve at all, whatever its form (rules 9 to 12): first-hand, not private, not deleted,
+     * not pending, with its author, and of the window from {@code since} to {@code until}. KHANDAQ (task 41,
+     * DESIGN-ngc-signed-history-sync.md section 12 rule 4): the files of a session's records are those of its window.
+     */
+    static boolean mayGo(final Row row, final long since, final long until, final long nowSeconds)
+    {
+        final long low = Math.max(since, nowSeconds - WINDOW_SECONDS);
+        final long high = until != 0 ? until : nowSeconds + CLOCK_SLACK_SECONDS;
+        return row.firstHand && !row.privateRow && !row.deleted && !row.pending && row.hasAuthor && row.ts >= low
+               && row.ts < high;
+    }
+
+    /**
      * The rows of a serve (rules 9 to 12): the newest {@code most} of the window, walked from the newest while they
      * fit in 8 MiB (a file that does not is left out, a text that does not ends the walk), oldest first. {@code rows}
      * come in the order the server stored them.
@@ -671,15 +684,12 @@ final class NewMemberHistory
     static Selection select(final List<Row> rows, final long since, final long until, final int most,
                             final long nowSeconds)
     {
-        final long low = Math.max(since, nowSeconds - WINDOW_SECONDS);
-        final long high = until != 0 ? until : nowSeconds + CLOCK_SLACK_SECONDS;
         final int take = Math.min(most, MOST_ROWS);
         final List<Integer> eligible = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++)
         {
             final Row row = rows.get(i);
-            if (!row.firstHand || row.privateRow || row.deleted || row.pending || !row.hasAuthor || row.ts < low
-                || row.ts >= high || formOf(row) < 0)
+            if (!mayGo(row, since, until, nowSeconds) || formOf(row) < 0)
             {
                 continue;
             }

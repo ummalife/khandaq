@@ -37,7 +37,7 @@ public class GroupNotificationParityWiringTest
         assertTrue(body(group, "static void android_tox_callback_group_message_cb_method_wrapper(").contains(
                 "m.sent_timestamp, peer_pubkey, event);"));
         // KHANDAQ (GRP-24): told as it came; the time it was sent dates its row only (GroupFileTimeTest).
-        assertTrue(body(group, "private static void notify_incoming_group_file(").contains(
+        assertTrue(body(group, "static void notify_incoming_group_file(").contains(
                 "m.rcvd_timestamp, m.tox_group_peer_pubkey, PushPreviewSeen.forGroupFile(m.msg_id_hash));"));
     }
 
@@ -50,7 +50,7 @@ public class GroupNotificationParityWiringTest
         assertTrue(insert > 0);
         assertTrue(begin.indexOf("notify_incoming_group_file(groupId, m, displayName);") > insert);
 
-        final String notify = body(group, "private static void notify_incoming_group_file(");
+        final String notify = body(group, "static void notify_incoming_group_file(");
         assertTrue(notify.contains("should_notify_incoming_group_file(groupId, m.tox_group_peer_pubkey, groupDb)"));
 
         // At its end only a file that had no row is told: its row could not be written when it came.

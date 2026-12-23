@@ -261,7 +261,7 @@ public class GroupFileTimeTest
         }
         assertTrue(single.contains("m.rcvd_timestamp,m.tox_group_peer_pubkey,PushPreviewSeen.forGroupFile("));
         assertTrue(complete.contains("m.rcvd_timestamp,m.tox_group_peer_pubkey,PushPreviewSeen.forGroupFile("));
-        assertTrue(bare(body(group, "private static void notify_incoming_group_file(")).contains(
+        assertTrue(bare(body(group, "static void notify_incoming_group_file(")).contains(
                 "m.rcvd_timestamp,m.tox_group_peer_pubkey,PushPreviewSeen.forGroupFile(m.msg_id_hash));"));
 
         // The first BEGIN's time reaches the assembly its row is made from, a file taken at once or one that waits.

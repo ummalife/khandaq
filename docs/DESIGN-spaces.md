@@ -992,7 +992,13 @@ digits, while a recovery key and the profile password now pass a forgotten PIN (
   folder `wallpapers` beside its profiles, whatever the copy's folder is called (13.12.2026: before, a portable copy's
   erase took the `wallpapers` of the local application data, an installed Khandaq's photos with it); on
   Android the folder `wallpapers` under `noBackupFilesDir`, outside the profile's folders, which Erase everything and
-  deleting the profile take whole, with the lock (A11, 08.12.2026).
+  deleting the profile take whole, with the lock (A11, 08.12.2026). On Android both leave one folder, empty: the start
+  that finishes them asks whether a profile is there through `Context.getDir`, which makes the folder of the database,
+  `app_dbs`, again, as on a new install, with nothing of the profile in it (23.12.2026). With the switch of S2 on,
+  neither takes the second space's folder `files/spaces/<id>` yet (its database, IOCipher container, Tox save,
+  `key.bin` and settings): its slot goes with the lock, so its PIN opens nothing any more, but the folder stays on the
+  phone, until making a second space again erases every folder under `spaces/` (23.12.2026; the switch is off in
+  every build).
 
 ## 14. Existing users
 

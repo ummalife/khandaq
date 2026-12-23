@@ -21,6 +21,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -30,7 +32,8 @@ import static org.junit.Assert.assertTrue;
  * settings and the keys of the database cleared with its marker in one commit, then the lock, whatever level it is at)
  * and is finished by the next start before anything of the profile is read: the profile, its files, the chat wallpaper
  * photos, the marker last. Deleting the profile takes the lock and the photos too, so key.bin of a level 2 lock never
- * outlives the profile it held the key of.
+ * outlives the profile it held the key of. Both take the folder of the database whole; the start that finishes them
+ * makes it again, empty, when it asks where to go (23.12.2026).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -163,5 +166,29 @@ public class LockEraseTest
         assertFalse("no key.bin makes a new profile one at level 2", DbSecretKeyStorage.deviceCopiesForbidden(context));
         assertFalse(prefs.contains(AppLockHelper.PREF_ENABLED));
         assertFalse(prefs.contains(AppLockHelper.PREF_ERASE_AFTER_TEN));
+    }
+
+    @Test
+    public void the_second_step_takes_the_folder_of_the_database_and_the_start_makes_it_again_empty()
+            throws IOException
+    {
+        // The second step of Delete profile, and the one of Erase everything, which clears the settings after it.
+        for (final Runnable second : new Runnable[]{() -> DbSecretKeyStorage.wipeUserProfile(context),
+                                                    () -> AppLockHelper.finishErase(context)})
+        {
+            final File db = database();
+            final File folder = db.getParentFile();
+            assertEquals("app_dbs", folder.getName());
+            touch(new File(folder, MainActivity.MAIN_DB_NAME + "-wal"));
+
+            second.run();
+            assertFalse("the folder goes with all it holds", folder.exists());
+
+            // The same start then asks where to go (StartMainActivityWrapper): no profile, and Context.getDir makes the
+            // folder again, as on a new install, with nothing of the profile in it.
+            assertFalse(DbSecretKeyStorage.hasExistingUserDatabase(context));
+            assertTrue(folder.isDirectory());
+            assertArrayEquals(new String[0], folder.list());
+        }
     }
 }

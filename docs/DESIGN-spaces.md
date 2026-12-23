@@ -851,13 +851,19 @@ PIN again, Forgot PIN under it. A new key written already stays kept unseen, als
 way as the app left: the PIN of its space, as it is now, shows the same key again, and the profile opens after it;
 the PIN of the other space shows nothing of it. Before, the start went on at its step, and whoever held the phone
 after the person left chose the new PIN or saw the new key (`LockRecoveryTests`). At the lock of the open profile a
-leave puts the cover up, and back the PIN is asked again, so Forgot PIN starts over there; this is by reading, and
-whether a key's page that was up as the app left goes with it is not checked.
+leave puts the cover up, and back the PIN is asked again, so Forgot PIN starts over there. The cover takes the new
+key's page with it, and whatever else was open over the lock; the key stays kept unseen as at the start: the PIN of
+its space shows it again, the lock opens once it is seen, and Face ID is not offered until then. Before, the cover left
+the page's way on as it was: "I wrote it down" on a page left up, or its end coming after the leave, opened the lock
+without the PIN. This is checked by test, the page shown as the app shows it, the app leaving and back
+(`LockRecoveryTests`).
 
 Known edges, not closed: what is typed in the second or two before the app leaves and answered after it counts as
 typed by someone still there. The PIN opens the lock (Android) or the profile at the start (iOS), and the return
-asks nothing for it. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap,
-and its session starts without the PIN; one with a password asks the password, which stands for the PIN.
+asks nothing for it. On iOS, at the lock of the open profile, a leave in the moment the new key's page is still coming
+up may leave it up after the return (by reading): its way on opens nothing, and the key stays kept for the PIN of its
+space. On iOS, at level 1, the sign-in after Log out opens a profile with a key on this phone at a tap, and its
+session starts without the PIN; one with a password asks the password, which stands for the PIN.
 
 ## 12. Moving chats between spaces
 

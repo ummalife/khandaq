@@ -394,6 +394,14 @@ final class LockForgotFlow: NSObject {
         }
     }
 
+    /// Whether the key kept is the one of the slot `opened`, which the PIN of that slot shows again (showKept).
+    func keepsKey(of opened: LockVault.Slot?) -> Bool {
+        guard let kept = keptKey, let opened = opened else {
+            return false
+        }
+        return kept.slot == opened.index
+    }
+
     /// The key kept over a leave, shown again over `presenter`, then `done`; kept again should the person leave again.
     func showKept(over presenter: UIViewController, done: @escaping () -> Void) {
         guard let kept = keptKey else {

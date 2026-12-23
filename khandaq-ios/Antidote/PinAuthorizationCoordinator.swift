@@ -504,6 +504,11 @@ private extension PinAuthorizationCoordinator {
         for window in UIApplication.shared.windows {
             window.endEditing(true)
         }
+        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the cover takes the place of Forgot PIN's steps too: what
+        // they set so far goes, a new key on its page is kept unseen for the PIN of its slot, and nothing presented
+        // over the lock stays behind the cover, the key's page included.
+        forgotFlow.abandon()
+        window.rootViewController?.dismiss(animated: false)
 
         let storyboard = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
         // The cover's colors follow the traits of this window, which follows the phone.
@@ -604,7 +609,9 @@ private extension PinAuthorizationCoordinator {
                 self?.forgot(over: controller)
             }
         }
-        let offersBiometric = session.hasBiometric && biometricsUsable()
+        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): while a new key is kept unseen, the PIN of its slot shows
+        // it, and Face ID waits until it is seen.
+        let offersBiometric = session.hasBiometric && biometricsUsable() && forgotFlow.keptKey == nil
         if offersBiometric {
             controller.biometric = (AirBiometrics.isFaceID, AirBiometrics.unlockLabel)
             controller.onBiometric = { [weak self] in
@@ -641,6 +648,17 @@ private extension PinAuthorizationCoordinator {
             return
         }
         controller.inputEnabled = waitEnds == nil
+        // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the PIN of the slot whose new key was left unseen as the
+        // cover came: the same key again over the lock, then the lock opens as this PIN says.
+        if result.right, forgotFlow.keepsKey(of: result.opened) {
+            forgotFlow.showKept(over: controller) { [weak self, weak controller] in
+                guard let self = self, let controller = controller else {
+                    return
+                }
+                self.answered(result, secret: secret, controller: controller)
+            }
+            return
+        }
         if result.right, let opened = result.opened, opened.index == 1 {
             // KHANDAQ (task 18, I9): the second space's PIN: the switch, under the cover.
             openSecond(opened, secret: secret, controller: controller)

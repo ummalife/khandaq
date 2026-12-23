@@ -416,7 +416,7 @@ extension LevelTwoStartCoordinator: EnterPinControllerDelegate {
         controller.inputEnabled = true
         // KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): the PIN of the slot whose new key was left unseen: the same
         // key again, heard leaving as before, then the start goes on as this PIN says.
-        if result.right, let opened = result.opened, forgotFlow.keptKey?.slot == opened.index {
+        if result.right, forgotFlow.keepsKey(of: result.opened) {
             watchLeaves()
             forgotFlow.showKept(over: controller) { [weak self, weak controller] in
                 guard let self = self, let controller = controller else {

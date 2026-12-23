@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Penulis belum terkonfirmasi";
 
+"air_group_author_claimed_via" = "%1$@? (lewat %2$@)";
+
+"air_group_author_unconfirmed_via" = "Penulis belum terkonfirmasi (lewat %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, penulis belum terkonfirmasi, lewat %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Penulis belum terkonfirmasi, lewat %1$@";
+
 "air_group_mentions_you" = "Menyebut Anda";
 
 "air_group_live_on" = "aktif";

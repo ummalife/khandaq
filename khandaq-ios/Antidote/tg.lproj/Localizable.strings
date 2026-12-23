@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Муаллиф тасдиқ нашудааст";
 
+"air_group_author_claimed_via" = "%1$@? (тавассути %2$@)";
+
+"air_group_author_unconfirmed_via" = "Муаллиф тасдиқ нашудааст (тавассути %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, муаллиф тасдиқ нашудааст, тавассути %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Муаллиф тасдиқ нашудааст, тавассути %1$@";
+
 "air_group_mentions_you" = "Шуморо ёдовар мешавад";
 
 "air_group_live_on" = "фаъол";

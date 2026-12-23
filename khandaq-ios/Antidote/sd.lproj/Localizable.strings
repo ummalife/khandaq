@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "ليکڪ جي تصديق ناهي";
 
+"air_group_author_claimed_via" = "%1$@؟ (%2$@ ذريعي)";
+
+"air_group_author_unconfirmed_via" = "ليکڪ جي تصديق ناهي (%1$@ ذريعي)";
+
+"air_group_author_claimed_via_spoken" = "%1$@، ليکڪ جي تصديق ناهي، %2$@ ذريعي";
+
+"air_group_author_unconfirmed_via_spoken" = "ليکڪ جي تصديق ناهي، %1$@ ذريعي";
+
 "air_group_mentions_you" = "اوهان جو ذڪر ڪري ٿو";
 
 "air_group_live_on" = "چالو";

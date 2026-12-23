@@ -1163,6 +1163,10 @@
 "air_new_group_name_too_long" = "الاسم طويل جدًا لمجموعة: اختصره";
 "air_group_author_role_format" = "%1$@، %2$@";
 "air_group_author_unconfirmed" = "المرسل غير مؤكد";
+"air_group_author_claimed_via" = "%1$@؟ (عبر %2$@)";
+"air_group_author_unconfirmed_via" = "المرسل غير مؤكد (عبر %1$@)";
+"air_group_author_claimed_via_spoken" = "%1$@، المرسل غير مؤكد، عبر %2$@";
+"air_group_author_unconfirmed_via_spoken" = "المرسل غير مؤكد، عبر %1$@";
 "air_group_mentions_you" = "يذكرك";
 "air_group_live_on" = "قيد التشغيل";
 "air_group_open_chat" = "فتح المحادثة";

@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Awtor tassyklanmady";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ arkaly)";
+
+"air_group_author_unconfirmed_via" = "Awtor tassyklanmady (%1$@ arkaly)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, awtor tassyklanmady, %2$@ arkaly";
+
+"air_group_author_unconfirmed_via_spoken" = "Awtor tassyklanmady, %1$@ arkaly";
+
 "air_group_mentions_you" = "Sizi agzaýar";
 
 "air_group_live_on" = "açyk";

@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "لیکوال تایید شوی نه دی";
 
+"air_group_author_claimed_via" = "%1$@؟ (د %2$@ له لارې)";
+
+"air_group_author_unconfirmed_via" = "لیکوال تایید شوی نه دی (د %1$@ له لارې)";
+
+"air_group_author_claimed_via_spoken" = "%1$@، لیکوال تایید شوی نه دی، د %2$@ له لارې";
+
+"air_group_author_unconfirmed_via_spoken" = "لیکوال تایید شوی نه دی، د %1$@ له لارې";
+
 "air_group_mentions_you" = "تاسو یادوي";
 
 "air_group_live_on" = "فعال";

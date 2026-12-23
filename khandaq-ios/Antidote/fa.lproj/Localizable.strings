@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "نویسنده تأیید نشده است";
 
+"air_group_author_claimed_via" = "%1$@؟ (از طریق %2$@)";
+
+"air_group_author_unconfirmed_via" = "نویسنده تأیید نشده است (از طریق %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@، نویسنده تأیید نشده است، از طریق %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "نویسنده تأیید نشده است، از طریق %1$@";
+
 "air_group_mentions_you" = "به شما اشاره می‌کند";
 
 "air_group_live_on" = "روشن";

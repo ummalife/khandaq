@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Qoraaga lama xaqiijin";
 
+"air_group_author_claimed_via" = "%1$@? (iyadoo %2$@ la marayo)";
+
+"air_group_author_unconfirmed_via" = "Qoraaga lama xaqiijin (iyadoo %1$@ la marayo)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, qoraaga lama xaqiijin, iyadoo %2$@ la marayo";
+
+"air_group_author_unconfirmed_via_spoken" = "Qoraaga lama xaqiijin, iyadoo %1$@ la marayo";
+
 "air_group_mentions_you" = "Wuu ku xusay";
 
 "air_group_live_on" = "shidan";

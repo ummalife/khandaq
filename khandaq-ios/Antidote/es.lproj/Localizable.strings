@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Autor no confirmado";
 
+"air_group_author_claimed_via" = "¿%1$@? (vía %2$@)";
+
+"air_group_author_unconfirmed_via" = "Autor no confirmado (vía %1$@)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, autor no confirmado, vía %2$@";
+
+"air_group_author_unconfirmed_via_spoken" = "Autor no confirmado, vía %1$@";
+
 "air_group_mentions_you" = "Te menciona";
 
 "air_group_live_on" = "activado";

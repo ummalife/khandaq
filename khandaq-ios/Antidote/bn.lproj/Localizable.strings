@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "লেখক নিশ্চিত নয়";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@-এর মাধ্যমে)";
+
+"air_group_author_unconfirmed_via" = "লেখক নিশ্চিত নয় (%1$@-এর মাধ্যমে)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, লেখক নিশ্চিত নয়, %2$@-এর মাধ্যমে";
+
+"air_group_author_unconfirmed_via_spoken" = "লেখক নিশ্চিত নয়, %1$@-এর মাধ্যমে";
+
 "air_group_mentions_you" = "আপনাকে উল্লেখ করেছে";
 
 "air_group_live_on" = "চালু";

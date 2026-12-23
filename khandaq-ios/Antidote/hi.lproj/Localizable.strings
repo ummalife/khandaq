@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "लेखक की पुष्टि नहीं हुई";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ के ज़रिए)";
+
+"air_group_author_unconfirmed_via" = "लेखक की पुष्टि नहीं हुई (%1$@ के ज़रिए)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, लेखक की पुष्टि नहीं हुई, %2$@ के ज़रिए";
+
+"air_group_author_unconfirmed_via_spoken" = "लेखक की पुष्टि नहीं हुई, %1$@ के ज़रिए";
+
 "air_group_mentions_you" = "आपको मेंशन करता है";
 
 "air_group_live_on" = "चालू";

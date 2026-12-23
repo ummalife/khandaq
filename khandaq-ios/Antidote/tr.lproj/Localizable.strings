@@ -2093,6 +2093,14 @@
 
 "air_group_author_unconfirmed" = "Yazar doğrulanmadı";
 
+"air_group_author_claimed_via" = "%1$@? (%2$@ üzerinden)";
+
+"air_group_author_unconfirmed_via" = "Yazar doğrulanmadı (%1$@ üzerinden)";
+
+"air_group_author_claimed_via_spoken" = "%1$@, yazar doğrulanmadı, %2$@ üzerinden";
+
+"air_group_author_unconfirmed_via_spoken" = "Yazar doğrulanmadı, %1$@ üzerinden";
+
 "air_group_mentions_you" = "Sizden bahsediyor";
 
 "air_group_live_on" = "açık";

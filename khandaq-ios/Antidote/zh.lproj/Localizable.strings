@@ -1163,6 +1163,10 @@
 "air_new_group_name_too_long" = "群组名称过长：请缩短";
 "air_group_author_role_format" = "%1$@，%2$@";
 "air_group_author_unconfirmed" = "作者未确认";
+"air_group_author_claimed_via" = "%1$@？（经由%2$@）";
+"air_group_author_unconfirmed_via" = "作者未确认（经由%1$@）";
+"air_group_author_claimed_via_spoken" = "%1$@，作者未确认，经由%2$@";
+"air_group_author_unconfirmed_via_spoken" = "作者未确认，经由%1$@";
 "air_group_mentions_you" = "提到了你";
 "air_group_live_on" = "已开启";
 "air_group_open_chat" = "打开聊天";

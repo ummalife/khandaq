@@ -1179,6 +1179,10 @@
 "air_new_group_name_too_long" = "Название слишком длинное для группы: сократите его";
 "air_group_author_role_format" = "%1$@, %2$@";
 "air_group_author_unconfirmed" = "Автор не подтверждён";
+"air_group_author_claimed_via" = "%1$@? (через %2$@)";
+"air_group_author_unconfirmed_via" = "Автор не подтверждён (через %1$@)";
+"air_group_author_claimed_via_spoken" = "%1$@, автор не подтверждён, через %2$@";
+"air_group_author_unconfirmed_via_spoken" = "Автор не подтверждён, через %1$@";
 "air_group_mentions_you" = "Упоминает вас";
 "air_group_live_on" = "включено";
 "air_group_open_chat" = "Открыть переписку";

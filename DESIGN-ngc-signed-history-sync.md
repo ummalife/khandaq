@@ -721,6 +721,11 @@ This section takes the second way.
    - the file was sent less than 24 hours ago by its signed `ts`, which is the window in which its author serves it
      (docs/LARGE-FILES.md section 5);
    - the file is not private, not deleted here, and not restored from a backup;
+   - its row has no auto-delete end, or more than 60 s left of it (docs/AUTO-DELETE.md section 8, rule 1), as for
+     every row of the history a member serves. It sends no end with the file: the row of the member that asks came
+     with its end, which goes right before the record that made the row (Android `AutoDeleteGroup.beforeServe` before
+     `file_records.send`), and a member takes a relayed end only from the member whose serve stored that row
+     (`AutoDelete.takesGroupEnd`);
    - its own downloads setting would take that file by itself now (docs/LARGE-FILES.md section 2). A phone on a network
      where its person takes no file by itself sends no other member's file;
    - it is not sending another member's file at that moment. The chunks asked by the member it is sending this file to
@@ -981,6 +986,9 @@ holder-serve-almost-a-day           whole
 holder-serve-private                none
 holder-serve-deleted                none
 holder-serve-restored               none
+holder-serve-ending                 none
+holder-serve-ended                  none
+holder-serve-ends-later             whole
 holder-serve-setting                none
 holder-serve-busy                   none
 holder-serve-second-whole           whole

@@ -228,6 +228,17 @@ public class GroupFileHolderTest
         c = serveCase();
         c.restored = true;
         assertAnswer("holder-serve-restored", c, NONE);
+        // KHANDAQ (docs/AUTO-DELETE.md section 8, rule 1): the case's end_left, read as AutoDeleteGroup.serves does.
+        final long now = System.currentTimeMillis();
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now + 60_000L, now);
+        assertAnswer("holder-serve-ending", c, NONE);
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now - 1_000L, now);
+        assertAnswer("holder-serve-ended", c, NONE);
+        c = serveCase();
+        c.ends = !AutoDelete.serves(now + 61_000L, now);
+        assertAnswer("holder-serve-ends-later", c, WHOLE);
         c = serveCase();
         c.takes = false;
         assertAnswer("holder-serve-setting", c, NONE);
@@ -384,6 +395,7 @@ public class GroupFileHolderTest
         assertKept("a day old", () -> stub.row.file_sig_ts = now / 1000L - GroupFileHolderServe.DAY_SECONDS);
         assertKept("no signature", () -> stub.row.file_sig = null);
         assertKept("deleted", () -> stub.deleted = true);
+        assertKept("ending by auto-delete", () -> stub.ends = true);
         assertKept("not taken by itself", () -> stub.takes = false);
         assertKept("not whole", () -> stub.whole = false);
         assertKept("no signed name", () -> stub.name = null);
@@ -576,6 +588,9 @@ public class GroupFileHolderTest
         final String holder = read(JAVA + "GroupFileHolderServe.java");
         assertTrue(bare(holder).contains("NgcGroupFileTransfer.serveTheirFile(row,peerId,wanted);"));
         assertTrue(bare(holder).contains("returnNgcGroupFileTransfer.servesTo(row,peerId);"));
+        // A row that ends by auto-delete within 60 s goes no more than the history serves it (AUTO-DELETE.md 8.1).
+        assertTrue(bare(holder).contains("publicbooleanends(finalGroupMessagerow){"
+                                         + "return!AutoDeleteGroup.serves(row);}"));
         // A file whose bytes had its signed hash in this run is marked, and the bit 1 of its record asks the rule.
         assertTrue(bare(body(read(JAVA + "GroupFileSignature.java"), "private static void check(")).contains(
                 "else{GroupFileHolderServe.checked(row);}"));
@@ -710,6 +725,7 @@ public class GroupFileHolderTest
         GroupMessage row;
         boolean whole;
         boolean deleted;
+        boolean ends;
         boolean takes;
         byte[] name;
         byte[] tail;
@@ -731,6 +747,7 @@ public class GroupFileHolderTest
         {
             whole = true;
             deleted = false;
+            ends = false;
             takes = true;
             name = NAME;
             tail = PHOTO_TAIL;
@@ -788,6 +805,12 @@ public class GroupFileHolderTest
         public boolean deleted(final GroupMessage r)
         {
             return deleted;
+        }
+
+        @Override
+        public boolean ends(final GroupMessage r)
+        {
+            return ends;
         }
 
         @Override

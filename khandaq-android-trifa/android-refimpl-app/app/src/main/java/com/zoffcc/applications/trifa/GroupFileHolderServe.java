@@ -25,8 +25,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  *
  * <p>It answers only while it keeps the author's signature over the name and the tail it would send and the whole file
  * is here with the signed hash, checked in this run (after a restart the file is hashed again before it goes); within
- * a day of the signed time; for a file not private, not deleted here and not restored from a backup; when its own
- * downloads setting would take that file by itself now; while it sends no other member's file (the chunks asked by the
+ * a day of the signed time; for a file not private, not deleted here and not restored from a backup, whose row has
+ * no auto-delete end within 60 s (docs/AUTO-DELETE.md section 8, rule 1); when its own downloads setting would take
+ * that file by itself now; while it sends no other member's file (the chunks asked by the
  * member it sends this file to join that send); the whole file to one member at most twice a day, and chunks only to a
  * member it sent the file whole that day, counted in memory by the member's key. The author answers a 02 54 as its
  * 01 14, for a file of v1. A 02 54 that came to the whole group is dropped (MainActivity).
@@ -63,6 +64,8 @@ final class GroupFileHolderServe
         boolean privateFile;
         boolean deleted;
         boolean restored;
+        /** KHANDAQ (docs/AUTO-DELETE.md section 8, rule 1): its row ended, or ends in 60 s or less. */
+        boolean ends;
         boolean takes;
         int serving = SERVING_NONE;
         int wholeSent;
@@ -98,6 +101,12 @@ final class GroupFileHolderServe
 
         /** Whether the file was deleted here. */
         boolean deleted(GroupMessage row);
+
+        /**
+         * Whether the row's auto-delete end is past or 60 s or less away: no member serves such a row
+         * (docs/AUTO-DELETE.md section 8, rule 1; AutoDeleteGroup.serves).
+         */
+        boolean ends(GroupMessage row);
 
         /** Whether its downloads setting would take the row's file by itself now (docs/LARGE-FILES.md section 2). */
         boolean takes(GroupMessage row);
@@ -173,6 +182,12 @@ final class GroupFileHolderServe
         {
             return HelperMessageDelete.isDeletedGroupFile(row.group_identifier, row.tox_group_peer_pubkey,
                                                           row.msg_id_hash);
+        }
+
+        @Override
+        public boolean ends(final GroupMessage row)
+        {
+            return !AutoDeleteGroup.serves(row);
         }
 
         @Override
@@ -279,7 +294,7 @@ final class GroupFileHolderServe
         {
             return NONE;
         }
-        if (c.privateFile || c.deleted || c.restored || !c.takes)
+        if (c.privateFile || c.deleted || c.restored || c.ends || !c.takes)
         {
             return NONE;
         }
@@ -532,6 +547,10 @@ final class GroupFileHolderServe
                                                      && !row.sent_privately_to_tox_group_peer_pubkey.isEmpty());
         c.deleted = d.deleted(row);
         c.restored = restored(row);
+        // KHANDAQ (docs/AUTO-DELETE.md section 8, rule 1): as the history and its records are served. No end goes
+        // with the file: the row of the member that asks came with its end before the record that made it, and an
+        // end relayed by another member is not taken (AutoDelete.takesGroupEnd).
+        c.ends = d.ends(row);
         c.takes = d.takes(row);
         return c;
     }

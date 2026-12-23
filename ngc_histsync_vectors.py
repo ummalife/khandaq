@@ -58,6 +58,9 @@ HOLDERS_KEPT = 8
 # one member at most twice a day.
 DAY_SECONDS = 24 * 3600
 WHOLE_SERVES_A_DAY = 2
+# Nor a file whose row has ended by auto-delete or has this many seconds or fewer left, as no member serves such a
+# row of the history (docs/AUTO-DELETE.md section 8, rule 1).
+SERVE_MARGIN_SECONDS = 60
 
 
 def histsync_preimage(group_id: bytes, author_pub: bytes, msg_id: bytes, ts: int, text: bytes) -> bytes:
@@ -251,7 +254,9 @@ def holder_answer(case: dict):
     `case`: whether it came to the member "alone"; whether it "asks" for the "whole" file or for "chunks";
     whether the file is its "own"; whether it keeps the author's "signature" over the name it would send;
     whether the whole file is here with the signed "hash"; the file's "age" in seconds, by its signed ts;
-    whether the file is "private", "deleted" here or "restored" from a backup; whether its downloads
+    whether the file is "private", "deleted" here or "restored" from a backup; the seconds left before its
+    row ends by auto-delete ("end_left", None for no end; docs/AUTO-DELETE.md section 8 rule 1: a row that
+    has ended or has SERVE_MARGIN_SECONDS or fewer left is served by no member); whether its downloads
     setting "takes" the file by itself now; what it is "serving" of another member's file now (None, "this"
     file to this member, or "other"); how many times it sent this file whole to this member in the last
     24 hours ("whole_sent").
@@ -262,7 +267,8 @@ def holder_answer(case: dict):
         return "author"
     if not case["signature"] or not case["hash"] or case["age"] >= DAY_SECONDS:
         return None
-    if case["private"] or case["deleted"] or case["restored"] or not case["takes"]:
+    ends = case["end_left"] is not None and case["end_left"] <= SERVE_MARGIN_SECONDS
+    if case["private"] or case["deleted"] or case["restored"] or ends or not case["takes"]:
         return None
     if case["serving"] is not None:
         return "joins" if case["serving"] == "this" else None
@@ -572,8 +578,8 @@ def serve_case(name, why, want, **inputs):
     another member an hour old, signed and with the signed hash, that nothing keeps from going, unless it says.
     """
     case = {"name": name, "why": why, "alone": True, "asks": "whole", "own": False, "signature": True,
-            "hash": True, "age": 3600, "private": False, "deleted": False, "restored": False, "takes": True,
-            "serving": None, "whole_sent": 0, "want": want}
+            "hash": True, "age": 3600, "private": False, "deleted": False, "restored": False, "end_left": None,
+            "takes": True, "serving": None, "whole_sent": 0, "want": want}
     case.update(inputs)
     return case
 
@@ -594,6 +600,9 @@ HOLDER_SERVE_VECTORS = [
     serve_case("holder-serve-private", "a private file is never served", None, private=True),
     serve_case("holder-serve-deleted", "nor one deleted here", None, deleted=True),
     serve_case("holder-serve-restored", "nor one a backup restored", None, restored=True),
+    serve_case("holder-serve-ending", "nor one whose row ends by auto-delete in 60 s or less", None, end_left=60),
+    serve_case("holder-serve-ended", "nor one whose row has ended", None, end_left=-1),
+    serve_case("holder-serve-ends-later", "a row with more than 60 s left goes", "whole", end_left=61),
     serve_case("holder-serve-setting", "a network where its person takes no file by itself sends none", None,
                takes=False),
     serve_case("holder-serve-busy", "one member's file at a time", None, serving="other"),

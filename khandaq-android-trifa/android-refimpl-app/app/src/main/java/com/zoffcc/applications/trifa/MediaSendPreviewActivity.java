@@ -48,8 +48,10 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.IntentCompat;
 import androidx.core.os.BundleCompat;
+import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -95,6 +97,8 @@ public class MediaSendPreviewActivity extends KqActivity
     /** KHANDAQ (task 14): "Chosen: 7 of 20", over the strip. */
     private TextView chosenCount;
     private TextView captionError;
+    /** Accessibility A-13: the words under the caption, said once as they come (docs/SPOKEN.md section 5). */
+    private SpokenOnce captionErrorSpoken;
     /** Counts the album lines asked for: a size read late for an older line is not shown. */
     private int albumLineAsked = 0;
     /** KHANDAQ (task 35a): no player is open over this screen (softInputStateBeforePlayer). */
@@ -237,6 +241,18 @@ public class MediaSendPreviewActivity extends KqActivity
         albumLine = findViewById(R.id.media_preview_album_line);
         chosenCount = findViewById(R.id.media_preview_chosen);
         captionError = findViewById(R.id.media_preview_caption_error);
+        captionErrorSpoken = new SpokenOnce(captionError);
+        // Accessibility A-13: while the caption does not fit, the field reads the words under it as its error.
+        ViewCompat.setAccessibilityDelegate(captionField, new AccessibilityDelegateCompat()
+        {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(@NonNull final View host,
+                                                          @NonNull final AccessibilityNodeInfoCompat info)
+            {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                captionErrorOf(info, (captionError.getVisibility() == View.VISIBLE) ? captionError.getText() : null);
+            }
+        });
         findViewById(R.id.media_preview_remove).setOnClickListener(v -> removeAt(pager.getCurrentItem()));
         groupSwitch.setOnCheckedChangeListener((button, on) -> refreshAlbumBar());
         new ItemTouchHelper(new ThumbMover()).attachToRecyclerView(thumbs);
@@ -474,9 +490,29 @@ public class MediaSendPreviewActivity extends KqActivity
             return;
         }
         final boolean allowed = captionAllowed();
+        // Accessibility A-13: the words are said once as they come, not again at each key while they stay.
+        final boolean comes = !allowed && (captionError.getVisibility() != View.VISIBLE);
         captionError.setVisibility(allowed ? View.GONE : View.VISIBLE);
+        if (comes)
+        {
+            captionErrorSpoken.say(captionError.getText());
+        }
+        else if (allowed)
+        {
+            captionErrorSpoken.end();
+        }
         sendButton.setEnabled(allowed);
         sendButton.setAlpha(allowed ? 1f : 0.4f);
+    }
+
+    /**
+     * The caption's error for a screen reader (accessibility A-13): the words under the field while the caption does
+     * not fit an album, none while it does. TalkBack says them as the field's error each time it comes to the field.
+     */
+    static void captionErrorOf(@NonNull final AccessibilityNodeInfoCompat info, @Nullable final CharSequence error)
+    {
+        info.setContentInvalid(error != null);
+        info.setError(error);
     }
 
     /** The line over Send: "Album: 5 photos, 12.4 MB" (the size once read), or why more than 20 go one by one. */

@@ -120,7 +120,9 @@ its tag pairs, still goes without waiting.
   it. In the strip a thumbnail is dragged to a new place; the item on screen has a remove control; Add
   stays while there is room. Removing the last item closes the preview with nothing sent.
 - **One caption** for the whole album, in the field under the preview, at most 1334 bytes of UTF-8
-  (§6); past it the field says "The caption is too long: shorten it" and Send stays off.
+  (§6); past it the field says "The caption is too long: shorten it" and Send stays off. A screen
+  reader hears those words once as they come, from the line that shows them, and the field reads them
+  as its error while they stand (Android, accessibility A-13, 23.12.2026).
 - With two items or more, a switch **"Group"**, on by default each time. On: the items go as one
   album. Off: they go as today, each a file of its own, the caption after the last.
 - The line over Send says what goes: "Album: 5 photos, 12.4 MB" (the size in the clients' size

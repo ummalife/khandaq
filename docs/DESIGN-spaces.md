@@ -452,18 +452,20 @@ chats do: a toast, an alert, a band or an announcement that comes by itself (a f
 refused after Send, a copy to Saved Messages refused, a restored profile, a message) never shows over the lock and is
 never said, and a screen reader reaches nothing of the app under it. A toast still on the screen when the last lock
 goes says its words then, once. iOS since 23.12.2026: what the app shows by itself goes to the app's own window, never
-to the key window, which a field of the lock (its password, a recovery key under Forgot PIN) can make the lock's; a
-toast tells VoiceOver nothing while a lock is up; the app's window and the in-app band's are hidden from VoiceOver
-while a lock is up, and the lock's window is modal (`LockQuietTests`). The other words iOS says while a lock can be
-up, none with a name (the network's band, the messages in transit gone, a send that failed, the next voice or video
-message, a video downloaded), still reach VoiceOver: iOS's next step. Before, the toasts of a file without room, of a
-forward refused after Send and of a copy to Saved Messages, and the alert of a restored profile, took the key window,
-so a field of the lock could put them over it with the name of a file or a chat; every toast told VoiceOver its words
-over any lock; and nothing kept VoiceOver from the app's window or the band under it. Android, read on 23.12.2026: the
-band and the chat's speech hold back while the lock is up or owed (`AirBand`, `AirChatSpeech`), but no toast of the
-app asks, and a toast of the system shows over every activity, the lock's too, and TalkBack reads it (the platform's
-rule, not tried on a device): two come with a name and no tap (a contact added from a group, a member already in the
-group), and the result of a save or of a forward can come after the lock did.
+to the key window, and asks whether a lock is up, never which window is key; a toast tells VoiceOver nothing while a
+lock is up; the app's window and the in-app band's are hidden from VoiceOver while a lock is up, and the lock's window
+is modal (`LockQuietTests`). As a field of the lock takes the keyboard, its password's or a recovery key's under Forgot
+PIN, the lock's window does not become the key window, nor after Cancel: `LockQuietTests` in the iPhone 17 Pro Max
+simulator (iOS 26.5). The other words iOS says while a lock can be up, none with a name (the network's band, the
+messages in transit gone, a send that failed, the next voice or video message, a video downloaded), still reach
+VoiceOver: iOS's next step. Before, the toasts of a file without room, of a forward refused after Send and of a copy to
+Saved Messages, and the alert of a restored profile, took the key window, so they would have come over the lock with the
+name of a file or a chat whenever its window was the key one; every toast told VoiceOver its words over any lock; and
+nothing kept VoiceOver from the app's window or the band under it. Android, read on 23.12.2026: the band and the chat's
+speech hold back while the lock is up or owed (`AirBand`, `AirChatSpeech`), but no toast of the app asks, and a toast of
+the system shows over every activity, the lock's too, and TalkBack reads it (the platform's rule, not tried on a
+device): two come with a name and no tap (a contact added from a group, a member already in the group), and the result
+of a save or of a forward can come after the lock did.
 
 Its words, the same on every client (10.12.2026): the prompt "Enter your PIN", or "Enter your password" for a lock
 that takes one; "Forgot PIN?" or "Forgot password?"; the wait "Too many tries. Try again in %1."; from the seventh

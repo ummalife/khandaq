@@ -128,9 +128,10 @@ final class LockQuietTests: XCTestCase {
 
     // MARK: - What the app shows by itself
 
-    /// The lock's window is the key window, as a field of the lock can make it: what the app shows by itself still
-    /// goes to its own window, under the lock, and says nothing there: the toast of a file without room, of a forward
-    /// refused later, of a copy to Saved Messages refused for want of room, and the alert of a restored profile.
+    /// The lock's window made the key window, though no field of the lock makes it so (below): whichever window is
+    /// key, what the app shows by itself still goes to its own window, under the lock, and says nothing there: the
+    /// toast of a file without room, of a forward refused later, of a copy to Saved Messages refused for want of room,
+    /// and the alert of a restored profile.
     func testWhatTheAppShowsByItselfStaysInItsOwnWindowWhenALockIsTheKeyWindow() throws {
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
         let lock = try makeLock("shows", format: LockVault.formatSix)
@@ -264,9 +265,10 @@ final class LockQuietTests: XCTestCase {
 
     /**
      The field of a lock that takes a password, and the field of a recovery key under Forgot PIN at a lock of a PIN,
-     then Cancel: whatever UIKit does with the key window as the field takes the keyboard (printed for the record),
-     the toast of a file without room goes to the app's window and says nothing; the app stays hidden from a screen
-     reader; the lock opens with its password or its PIN, and the toast left says its words once.
+     then Cancel: the field takes the keyboard, and the lock's window does not become the key window, in none of the
+     three (DESIGN-spaces.md 7.1); the toast of a file without room goes to the app's window and says nothing; the app
+     stays hidden from a screen reader; the lock opens with its password or its PIN, and the toast left says its words
+     once.
      */
     func testWhatAFieldOfTheLockDoesToTheKeyWindow() throws {
         let app = try XCTUnwrap(AppDelegate.shared.window, "the app has no window")
@@ -276,7 +278,8 @@ final class LockQuietTests: XCTestCase {
         let field = try XCTUnwrap(descendant(of: passwordScreen.view, identifier: "air.pin.password") as? UITextField,
                                   "no field for the password")
         let passwordFocused = came(within: 5) { field.isFirstResponder }
-        let passwordKey = byPassword.window.isKeyWindow
+        XCTAssertTrue(passwordFocused, "the password's field did not take the keyboard")
+        XCTAssertFalse(byPassword.window.isKeyWindow, "the password's field made the lock's window the key window")
         assertTheAppStaysUnder(byPassword, app: app)
         AirToast.show("Not sent to Amina: offline", seconds: 60, in: app)
         XCTAssertEqual(heard, [], "a toast spoke under the lock")
@@ -308,17 +311,15 @@ final class LockQuietTests: XCTestCase {
         alerts.append(askKey)
         let keyField = try XCTUnwrap(askKey.textFields?.first)
         let forgotFocused = came(within: 5) { keyField.isFirstResponder }
-        let forgotKey = byPin.window.isKeyWindow
+        XCTAssertTrue(forgotFocused, "the recovery key's field did not take the keyboard")
+        XCTAssertFalse(byPin.window.isKeyWindow, "the recovery key's field made the lock's window the key window")
         assertTheAppStaysUnder(byPin, app: app)
 
         // Cancel, which runs nothing of its own: the alert goes.
         askKey.dismiss(animated: false)
         waitUntil("Forgot PIN closed") { pinScreen.presentedViewController == nil }
-        let cancelKey = byPin.window.isKeyWindow
+        XCTAssertFalse(byPin.window.isKeyWindow, "Cancel of Forgot PIN made the lock's window the key window")
         assertTheAppStaysUnder(byPin, app: app)
-        print("KQ-LOCK-KEY-WINDOW password: field first responder \(passwordFocused), lock's window key \(passwordKey);"
-              + " Forgot PIN: field first responder \(forgotFocused), lock's window key \(forgotKey);"
-              + " after Cancel: lock's window key \(cancelKey)")
 
         AirToast.show("Not sent to Yusuf: offline", seconds: 60, in: app)
         try type(mainPin)

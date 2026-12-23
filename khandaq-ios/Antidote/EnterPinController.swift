@@ -24,6 +24,10 @@ protocol EnterPinControllerDelegate: class {
 /// which submits with Return. At the lock (.unlock) the delegate tries what was typed (LockSession, off the main thread)
 /// and answers no earlier than 600 ms after the last key; every refusal has the same shake (none with reduced motion),
 /// the same haptic (UINotificationFeedbackGenerator .error) and its words under the input.
+///
+/// KHANDAQ (SEC-01; docs/DESIGN-spaces.md 7.4): a hardware keyboard types the PIN as the keypad does (keyCommands),
+/// and a screen reader hears the title of each step as it appears, then the refusal and the wait, and the title again
+/// when a wait ends; never what was typed, and nothing that depends on a second space.
 class EnterPinController: UIViewController {
     enum State {
         /// The repetition of a new PIN: compared here with the first entry, as the lock's format reads both.
@@ -117,6 +121,19 @@ class EnterPinController: UIViewController {
 
     private var enteredString: String = ""
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): what the PIN screens tell a screen reader; the tests listen here.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+
+    /// The step said its title as it appeared; words asked for before wait for it, in their order.
+    private var titleSaid = false
+    private var heldWords = [String]()
+    /// A wait of section 6 shows, the keys off.
+    private var waitShows = false
+    /// The keys of a hardware keyboard, made once.
+    private lazy var hardwareKeys: [UIKeyCommand] = self.makeHardwareKeys()
+
     /// The input of the lock: LockVault.formatFour (the PIN of the builds before), formatSix or formatPassword.
     let format: UInt8
     private var pinLength: Int {
@@ -130,6 +147,14 @@ class EnterPinController: UIViewController {
         self.format = format
 
         super.init(nibName: nil, bundle: nil)
+
+        // KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the keys of a hardware keyboard come here again when this screen's
+        // window becomes the key window again, and when a lock that covered it goes (its cover ended the editing of
+        // every window).
+        NotificationCenter.default.addObserver(self, selector: #selector(EnterPinController.receiveHardwareKeys),
+                                               name: NSNotification.Name.UIWindowDidBecomeKey, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(EnterPinController.receiveHardwareKeys),
+                                               name: .khandaqLockScreenDidHide, object: nil)
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
@@ -233,6 +258,8 @@ class EnterPinController: UIViewController {
         if inputEnabled {
             pinInputView.focusPassword()
         }
+        receiveHardwareKeys()
+        sayTitle()
     }
 
     func resetEnteredPin() {
@@ -249,17 +276,51 @@ class EnterPinController: UIViewController {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
         descriptionText = words
         resetEnteredPin()
-        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
+        say(words, queued: false)
     }
 
     /// A wait of section 6 under the input, the keys off until it ends; nil gives the keys back.
+    ///
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): a screen reader hears the wait once, as it begins, after the refusal
+    /// before it, and not its count; when it ends and the keys work again, the title.
     func showWait(_ words: String?) {
         loadViewIfNeeded()
         inputEnabled = words == nil
         if let words = words {
             descriptionText = words
             resetEnteredPin()
+            if !waitShows {
+                waitShows = true
+                say(words, queued: true)
+            }
+        } else if waitShows {
+            waitShows = false
+            say(topText, queued: true)
         }
+    }
+
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the step on the screen. A screen reader is taken to its title, which it
+    /// says once (the element, not its words, which it could say twice), then hears what was asked for meanwhile: the
+    /// refusal of a mismatch, a wait.
+    private func sayTitle() {
+        titleSaid = true
+        EnterPinController.post(UIAccessibilityScreenChangedNotification, pinInputView.titleElement)
+        let held = heldWords
+        heldWords = []
+        for words in held {
+            say(words, queued: true)
+        }
+    }
+
+    /// `words` to a screen reader, never before the step's title; queued ones after what it is saying, as the videos
+    /// asked for say theirs (TheirVideosAskedFor.queued).
+    private func say(_ words: String, queued: Bool) {
+        guard titleSaid else {
+            heldWords.append(words)
+            return
+        }
+        EnterPinController.post(UIAccessibilityAnnouncementNotification,
+                                queued ? TheirVideosAskedFor.queued(words) : words)
     }
 
     /// "Forgot PIN?", or "Forgot password?" for a lock that takes a password.
@@ -275,6 +336,100 @@ class EnterPinController: UIViewController {
     /// KHANDAQ (SEC-01): the words when the repetition differs.
     static func mismatchWords(format: UInt8) -> String {
         return String(localized: format == LockVault.formatPassword ? "air_lock_password_mismatch" : "pin_do_not_match")
+    }
+
+    // MARK: A hardware keyboard (SEC-01; DESIGN-spaces.md 7.4)
+
+    /// A PIN takes the keys of a hardware keyboard; a password is typed in its field.
+    override var canBecomeFirstResponder: Bool {
+        return pinLength > 0
+    }
+
+    /// The digits LockVault reads (5.2), from the number row (with Shift too, as some layouts type them) and from the
+    /// numeric keypad, and Delete: before any control sees them, without titles (the system's list of shortcuts shows
+    /// none of them). A lock's PIN screen gets them through the app (AppDelegate.keyCommands).
+    override var keyCommands: [UIKeyCommand]? {
+        return takesHardwareKeys ? hardwareKeys : nil
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if EnterPinController.isHardwareKey(action) {
+            return takesHardwareKeys
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    /// Whether `action` is a key of the keyboard this screen takes now.
+    func takesKey(_ action: Selector) -> Bool {
+        return EnterPinController.isHardwareKey(action) && takesHardwareKeys
+    }
+
+    private static func isHardwareKey(_ action: Selector) -> Bool {
+        return action == #selector(EnterPinController.hardwareDigit(_:))
+            || action == #selector(EnterPinController.hardwareDelete(_:))
+    }
+
+    /// A PIN screen takes the keys, except under what it presents (Forgot PIN, a field there) and under a lock that
+    /// asks for its PIN over it.
+    private var takesHardwareKeys: Bool {
+        guard pinLength > 0, presentedViewController == nil else {
+            return false
+        }
+        let asking = PinAuthorizationCoordinator.askingPin
+        return asking == nil || asking === self
+    }
+
+    private func makeHardwareKeys() -> [UIKeyCommand] {
+        var keys = [UIKeyCommand]()
+        let flags: [UIKeyModifierFlags] = [[], .shift, .numericPad]
+        for digit in LockVault.digitCharacters {
+            for flag in flags {
+                keys.append(UIKeyCommand(input: String(digit), modifierFlags: flag,
+                                         action: #selector(hardwareDigit(_:))))
+            }
+        }
+        // Delete, and the backspace character the systems before iOS 15 named it by, where that differs.
+        var deletes = [UIKeyCommand.inputDelete]
+        if UIKeyCommand.inputDelete != "\u{8}" {
+            deletes.append("\u{8}")
+        }
+        for input in deletes {
+            keys.append(UIKeyCommand(input: input, modifierFlags: [], action: #selector(hardwareDelete(_:))))
+        }
+        for key in keys {
+            key.wantsPriorityOverSystemBehavior = true
+            // A digit is the key that types it in the layout in use, never another one the system would pick.
+            key.allowsAutomaticLocalization = false
+        }
+        return keys
+    }
+
+    /// A digit of the keyboard: the key of the keypad with that digit.
+    @objc private func hardwareDigit(_ command: UIKeyCommand) {
+        guard let scalar = command.input?.unicodeScalars.first, let digit = LockVault.digitOf(scalar),
+              let value = Int(String(digit)) else {
+            return
+        }
+        pinInputView(pinInputView, numericButtonPressed: value)
+    }
+
+    /// Delete of the keyboard: the keypad's, while the keys work.
+    @objc private func hardwareDelete(_ command: UIKeyCommand) {
+        guard inputEnabled else {
+            return
+        }
+        pinInputViewDeleteButtonPressed(pinInputView)
+    }
+
+    /// In the key window the keys of a hardware keyboard come to the PIN screen there, from the start; never from what
+    /// it presents (a field of Forgot PIN keeps them). A lock's window is not the key window, and they come to its PIN
+    /// screen through the app (AppDelegate.keyCommands).
+    @objc private func receiveHardwareKeys() {
+        guard canBecomeFirstResponder, presentedViewController == nil, viewIfLoaded?.window?.isKeyWindow == true,
+              !isFirstResponder else {
+            return
+        }
+        becomeFirstResponder()
     }
 
     @objc private func closeTapped() {

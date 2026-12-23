@@ -25,6 +25,21 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
       return UIApplication.shared.delegate as! AppDelegate
     }
     
+    // KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the keys of a hardware keyboard go to the key window, the app's: the
+    // lock's own window is not made the key window for them, or a toast or an alert of the app would show over the
+    // lock. While a lock asks for its PIN, its PIN screen takes them from here, the end of every chain of responders
+    // (where the screen is in the chain itself, its own commands come first).
+    override var keyCommands: [UIKeyCommand]? {
+        return PinAuthorizationCoordinator.askingPin?.keyCommands
+    }
+
+    override func target(forAction action: Selector, withSender sender: Any?) -> Any? {
+        if let pin = PinAuthorizationCoordinator.askingPin, pin.takesKey(action) {
+            return pin
+        }
+        return super.target(forAction: action, withSender: sender)
+    }
+
     /// `callerKey` the caller's public key, `callerName` their cleaned local name (ProviderDelegate.incomingCallUpdate).
     func displayIncomingCall(uuid: UUID, callerKey: String?, callerName: String, hasVideo: Bool = false,
                              completion: ((NSError?) -> Void)?) {

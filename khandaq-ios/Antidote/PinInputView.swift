@@ -63,6 +63,11 @@ class PinInputView: UIView {
         }
     }
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the title, where a screen reader is taken as the step appears.
+    var titleElement: UIView {
+        return titleLabel
+    }
+
     /// Off while a lockout runs: the keys stand dimmed and take no taps.
     var keysEnabled = true {
         didSet {

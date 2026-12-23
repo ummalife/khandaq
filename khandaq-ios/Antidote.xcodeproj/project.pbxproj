@@ -301,6 +301,7 @@
 		B3CPHT020612000000000003 /* ChatPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3CPHT010612000000000003 /* ChatPhotoTests.swift */; };
 		B3KQPT020612000000000003 /* KQPhotoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3KQPT010612000000000003 /* KQPhotoTests.swift */; };
 		B7LFET021012000000000006 /* LockFormatEraseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7LFET011012000000000006 /* LockFormatEraseTests.swift */; };
+		KQPKSPTEST74000000000002 /* PinKeyboardSpeechTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQPKSPTEST74000000000001 /* PinKeyboardSpeechTests.swift */; };
 		B6GHMT021012000000000006 /* GroupHiddenMembersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */; };
 		B6GMOT021012000000000006 /* GroupMentionsOnlyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */; };
 		B5AAET020912000000000005 /* AirAppearanceExchangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */; };
@@ -1235,6 +1236,7 @@
 		B3CPHT010612000000000003 /* ChatPhotoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPhotoTests.swift; sourceTree = "<group>"; };
 		B3KQPT010612000000000003 /* KQPhotoTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KQPhotoTests.swift; sourceTree = "<group>"; };
 		B7LFET011012000000000006 /* LockFormatEraseTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LockFormatEraseTests.swift; sourceTree = "<group>"; };
+		KQPKSPTEST74000000000001 /* PinKeyboardSpeechTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PinKeyboardSpeechTests.swift; sourceTree = "<group>"; };
 		B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHiddenMembersTests.swift; sourceTree = "<group>"; };
 		B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMentionsOnlyTests.swift; sourceTree = "<group>"; };
 		B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirAppearanceExchangeTests.swift; sourceTree = "<group>"; };
@@ -1894,6 +1896,7 @@
 				B3CPHT010612000000000003 /* ChatPhotoTests.swift */,
 				B3KQPT010612000000000003 /* KQPhotoTests.swift */,
 				B7LFET011012000000000006 /* LockFormatEraseTests.swift */,
+				KQPKSPTEST74000000000001 /* PinKeyboardSpeechTests.swift */,
 				B6GHMT011012000000000006 /* GroupHiddenMembersTests.swift */,
 				B6GMOT011012000000000006 /* GroupMentionsOnlyTests.swift */,
 				B5AAET010912000000000005 /* AirAppearanceExchangeTests.swift */,
@@ -3933,6 +3936,7 @@
 				B3CPHT020612000000000003 /* ChatPhotoTests.swift in Sources */,
 				B3KQPT020612000000000003 /* KQPhotoTests.swift in Sources */,
 				B7LFET021012000000000006 /* LockFormatEraseTests.swift in Sources */,
+				KQPKSPTEST74000000000002 /* PinKeyboardSpeechTests.swift in Sources */,
 				B6GHMT021012000000000006 /* GroupHiddenMembersTests.swift in Sources */,
 				B6GMOT021012000000000006 /* GroupMentionsOnlyTests.swift in Sources */,
 				B5AAET020912000000000005 /* AirAppearanceExchangeTests.swift in Sources */,

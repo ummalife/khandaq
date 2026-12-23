@@ -50,6 +50,17 @@ class PinAuthorizationCoordinator: NSObject {
         return lockWindows.allObjects.contains { !$0.isHidden }
     }
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the PIN screen a lock shows now, which the keys of a hardware keyboard
+    /// type into (AppDelegate.keyCommands); nil while no lock asks for its PIN.
+    static var askingPin: EnterPinController? {
+        for window in lockWindows.allObjects where !window.isHidden {
+            if let pin = window.rootViewController as? EnterPinController {
+                return pin
+            }
+        }
+        return nil
+    }
+
     fileprivate enum State {
         case unlocked
         case locked(lockTime: PinLockMoment)
@@ -75,6 +86,9 @@ class PinAuthorizationCoordinator: NSObject {
     /// gives one on folders of its own.
     var lockErase: () -> LockErase = { LockErase.app }
 
+    /// KHANDAQ (SEC-01; DESIGN-spaces.md 7.4): the clock the wait on the screen counts down by; a test gives its own.
+    var uptime: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
     /// KHANDAQ (task 18, I4): Lock was pressed during a call; the lock comes when the call ends.
     fileprivate var lockAfterCall = false
 
@@ -96,7 +110,7 @@ class PinAuthorizationCoordinator: NSObject {
 
     /// Ticks the wait on the lock screen and gives the keys back when it ends.
     fileprivate var waitTimer: Timer?
-    /// When the wait ends, on ProcessInfo.systemUptime; nil without a wait.
+    /// When the wait ends, on `uptime`; nil without a wait.
     fileprivate var waitEnds: TimeInterval?
     /// KHANDAQ (SEC-01; DESIGN-spaces.md 6, 7.3): with erasing on, from the seventh wrong try in a row the tries left,
     /// which stand after the wait's words for as long as it runs; nil when there is nothing to say of them.
@@ -774,15 +788,11 @@ private extension PinAuthorizationCoordinator {
         }
     }
 
-    /// A wait: said once, then counted down under the input with the keys off until it ends.
+    /// A wait: said once (EnterPinController.showWait), then counted down under the input with the keys off until it
+    /// ends.
     func startWait(_ seconds: Int64, controller: EnterPinController) {
-        let announce = waitEnds == nil
-        waitEnds = ProcessInfo.processInfo.systemUptime + TimeInterval(seconds)
-        let words = waitShown(seconds)
-        controller.showWait(words)
-        if announce {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
-        }
+        waitEnds = uptime() + TimeInterval(seconds)
+        controller.showWait(waitShown(seconds))
         guard waitTimer == nil else {
             return
         }
@@ -792,7 +802,7 @@ private extension PinAuthorizationCoordinator {
                 self?.stopWaitTimer()
                 return
             }
-            let left = Int64((ends - ProcessInfo.processInfo.systemUptime).rounded(.up))
+            let left = Int64((ends - self.uptime()).rounded(.up))
             if left > 0 {
                 controller.descriptionText = self.waitShown(left)
             } else {

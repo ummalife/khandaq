@@ -15,6 +15,8 @@ import android.media.AudioAttributes;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
+import android.media.MediaCodec;
+import android.media.MediaFormat;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
@@ -93,7 +95,7 @@ import static org.junit.Assume.assumeTrue;
  * <p>Only what the app does fails a test. What is the phone's skips the test with the reason, in its result and in the
  * log (an assumption): a proximity sensor that gives the test's own listener no reading at all, an audio server that is
  * not there (the walk starts it again to give the phone its earpiece and to take it back), a phone that is not the one
- * a test is for.
+ * a test is for, a video encoder of the system's that cannot take the recorder's pictures.
  */
 @RunWith(AndroidJUnit4.class)
 public class EarDeviceTest
@@ -390,6 +392,13 @@ public class EarDeviceTest
     public void at_the_ear_a_circle_goes_on_through_the_earpiece_and_pauses_away_from_it() throws Exception
     {
         earpieceThere();
+        // Android 9's Codec2 encoders, where the system lists one first, take the pictures through an input surface
+        // whose size the system does not set ("Unable to set BQ default buffer size to 0x0"): it stays 1 by 1, and
+        // the encoder's process aborts on the odd width. The recorder asks for 480 by 480; the size is the system's.
+        final String encoder = circleEncoder();
+        needs(Build.VERSION.SDK_INT != Build.VERSION_CODES.P || !encoder.startsWith("c2."),
+              "the system's video encoder " + encoder + " on Android 9 cannot take pictures through a surface: the"
+              + " system leaves the surface 1 by 1, and the encoder stops on it");
         final Activity shown = front();
         final File dir = new File(app.getCacheDir(), "kq-ear");
         assertTrue(dir.isDirectory() || dir.mkdirs());
@@ -920,6 +929,21 @@ public class EarDeviceTest
         catch (IllegalStateException e)
         {
             return -1;
+        }
+    }
+
+    /** The encoder the circle recorder gets for its pictures: the system's first for AVC, as CircleEncoder asks. */
+    @NonNull
+    private static String circleEncoder() throws IOException
+    {
+        final MediaCodec codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
+        try
+        {
+            return codec.getName();
+        }
+        finally
+        {
+            codec.release();
         }
     }
 

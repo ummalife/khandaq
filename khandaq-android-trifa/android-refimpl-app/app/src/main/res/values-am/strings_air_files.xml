@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">ግንኙነትን በመጠበቅ ላይ</string>
     <string name="air_file_cancelled_there">ላኪው ሰርዘውታል</string>
     <string name="air_file_not_sent_again_format">%s ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።</string>
+    <string name="air_file_not_sent_again">ላኪው ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።</string>
     <string name="air_file_stopped_by_you">ማውረዱን አቁመዋል።</string>
     <string name="air_file_stopped_app_closed">Khandaq ሲዘጋ ማውረዱ ቆሟል።</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ከመስመር ውጭ ናቸው። ሰውየው ሲመለሱ እንደገና ያውርዱት።</string>
     <string name="air_file_stopped_silence_format">ለአንድ ደቂቃ ከ%1$s ምንም አልመጣም።</string>
+    <string name="air_file_stopped_sender_offline">ላኪው ከመስመር ውጭ ነው። ሰውየው ሲመለሱ እንደገና ያውርዱት።</string>
+    <string name="air_file_stopped_silence">ለአንድ ደቂቃ ከላኪው ምንም አልመጣም።</string>
     <string name="air_file_video_downloaded">ቪዲዮው ወርዷል</string>
     <string name="air_file_send_title">ፋይሉ ይላክ?</string>
     <string name="air_file_send_what_format">%1$s፣ %2$s</string>

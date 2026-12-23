@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Li benda pêwendiyê</string>
     <string name="air_file_cancelled_there">Şander ew betal kir</string>
     <string name="air_file_not_sent_again_format">%s ew dîsa neşand. Dibe ku êdî li ser amûra wan nebe.</string>
+    <string name="air_file_not_sent_again">Şander ew dîsa neşand. Dibe ku êdî li ser amûra wan nebe.</string>
     <string name="air_file_stopped_by_you">We daxistin rawestand.</string>
     <string name="air_file_stopped_app_closed">Daxistin gava Khandaq hate girtin rawestiya.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ne serhêl e. Gava vegere, wê dîsa daxînin.</string>
     <string name="air_file_stopped_silence_format">Deqîqeyekê tiştek ji %1$s nehat.</string>
+    <string name="air_file_stopped_sender_offline">Şander ne serhêl e. Gava vegere, wê dîsa daxînin.</string>
+    <string name="air_file_stopped_silence">Deqîqeyekê tiştek ji şander nehat.</string>
     <string name="air_file_video_downloaded">Vîdyo hate daxistin</string>
     <string name="air_file_send_title">Pelê bişînin?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

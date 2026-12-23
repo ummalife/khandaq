@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Ó ń dúró de ìsopọ̀</string>
     <string name="air_file_cancelled_there">Olùfiránṣẹ́ ti fagilé e</string>
     <string name="air_file_not_sent_again_format">%s kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.</string>
+    <string name="air_file_not_sent_again">Olùfiránṣẹ́ kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.</string>
     <string name="air_file_stopped_by_you">Ẹ̀yin ni ẹ dá ìgbàsílẹ̀ náà dúró.</string>
     <string name="air_file_stopped_app_closed">Ìgbàsílẹ̀ náà dúró nígbà tí a pa Khandaq dé.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s kò sí lórí ayélujára. Ẹ tún gbà á sílẹ̀ nígbà tí wọ́n bá padà.</string>
     <string name="air_file_stopped_silence_format">Kò sí ohun tí ó wá láti ọ̀dọ̀ %1$s fún ìṣẹ́jú kan.</string>
+    <string name="air_file_stopped_sender_offline">Olùfiránṣẹ́ kò sí lórí ayélujára. Ẹ tún gbà á sílẹ̀ nígbà tí wọ́n bá padà.</string>
+    <string name="air_file_stopped_silence">Kò sí ohun tí ó wá láti ọ̀dọ̀ olùfiránṣẹ́ fún ìṣẹ́jú kan.</string>
     <string name="air_file_video_downloaded">A ti gba fídíò náà sílẹ̀</string>
     <string name="air_file_send_title">Fi fáìlì náà ránṣẹ́?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

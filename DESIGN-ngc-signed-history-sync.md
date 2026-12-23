@@ -855,12 +855,25 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    - TalkBack and VoiceOver say `claimedViaSpoken` ("Amina, author not confirmed, via Yusuf") or
      `notConfirmedViaSpoken` ("Author not confirmed, via Yusuf"). The question mark is not left to the reader.
 5. **Where the claimed name never goes.** Outside its bubble such a row names nobody, as today:
-   - the list of chats puts "Author not confirmed" before its words;
+   - the list of chats puts "Author not confirmed" before its words, and so does a search where it says who wrote what
+     it found;
    - it never notifies (section 10);
    - whatever tells of a mention of you in it names nobody;
    - the head of a reply to it carries no key and no name, and the quote of it says "Author not confirmed"
      (docs/NAMES.md 9; tools/replies, `heads`);
-   - a forward of it names nobody (design/DESIGN.md, Forwards).
+   - a forward of it names nobody (design/DESIGN.md, Forwards);
+   - the gallery of the chat says "Author not confirmed" for the item of its file, and TalkBack and VoiceOver say the
+     same (23 Dec 2026);
+   - the notes of its file name nobody but "its sender" (23 Dec 2026): "Its sender is offline. Download it again when
+     they are back.", "Nothing came from its sender for a minute." and "Its sender did not send it again. It may no
+     longer be on their device." stand for the notes by name (docs/LARGE-FILES.md sections 10 and 11.2), on its entry
+     and on a tap in the gallery. "Author not confirmed" is not put in their place: the sentences would not hold in
+     many languages.
+
+   Known, not done yet (23 Dec 2026): a member who is no longer in the group is still found among the authors of its
+   history, rows nobody confirmed among them, and is named by the name the newest of their rows came with
+   (DESIGN-contact-ids.md section 3, case 3; Android `GroupContactExchange`). So the name such a row came with can stand
+   for the key it claims there. A task of its own.
 6. **Its caption.** A picture and the text right after it that both name nobody are a picture with its caption when:
    - they claim the same author key;
    - one member relayed both, and the client kept it for both;
@@ -887,7 +900,8 @@ unconfirmed. It still names nobody wherever a name would vouch for it.
    - On each phone:
      - every case of each;
      - the tap opens nothing;
-     - the list of chats keeps "Author not confirmed".
+     - the list of chats keeps "Author not confirmed";
+     - the gallery, the notes of a file and a search name nobody (rule 5).
 
    Each port names its tests in each of these files.
 

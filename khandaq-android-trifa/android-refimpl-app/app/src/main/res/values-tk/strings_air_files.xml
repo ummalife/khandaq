@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Baglanyşyga garaşýar</string>
     <string name="air_file_cancelled_there">Iberiji ony ýatyrdy</string>
     <string name="air_file_not_sent_again_format">%s ony täzeden ibermedi. Ol indi onuň enjamynda bolmazlygy mümkin.</string>
+    <string name="air_file_not_sent_again">Iberiji ony täzeden ibermedi. Ol indi onuň enjamynda bolmazlygy mümkin.</string>
     <string name="air_file_stopped_by_you">Siz ýükläp almagy togtatdyňyz.</string>
     <string name="air_file_stopped_app_closed">Khandaq ýapylanda ýükläp almak togtady.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s oflaýn. Ol gaýdyp gelende ony täzeden ýükläp alyň.</string>
     <string name="air_file_stopped_silence_format">Bir minutyň dowamynda %1$s tarapyndan hiç zat gelmedi.</string>
+    <string name="air_file_stopped_sender_offline">Iberiji oflaýn. Ol gaýdyp gelende ony täzeden ýükläp alyň.</string>
+    <string name="air_file_stopped_silence">Bir minutyň dowamynda iberiji tarapyndan hiç zat gelmedi.</string>
     <string name="air_file_video_downloaded">Wideo ýüklenip alyndy</string>
     <string name="air_file_send_title">Faýl iberilsinmi?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

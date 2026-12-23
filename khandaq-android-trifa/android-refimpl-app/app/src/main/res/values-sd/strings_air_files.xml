@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">ڪنيڪشن جو انتظار</string>
     <string name="air_file_cancelled_there">موڪليندڙ ان کي منسوخ ڪري ڇڏيو</string>
     <string name="air_file_not_sent_again_format">%s ان کي ٻيهر نه موڪليو. ٿي سگھي ٿو اهو هاڻي سندن ڊيوائس تي نه هجي.</string>
+    <string name="air_file_not_sent_again">موڪليندڙ ان کي ٻيهر نه موڪليو. ٿي سگھي ٿو اهو هاڻي سندن ڊيوائس تي نه هجي.</string>
     <string name="air_file_stopped_by_you">اوهان ڊائونلوڊ روڪي ڇڏيو.</string>
     <string name="air_file_stopped_app_closed">Khandaq بند ٿيڻ سان ڊائونلوڊ رڪجي ويو.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آف لائين آهي. جڏهن هو واپس آن لائين هجن، ته ٻيهر ڊائونلوڊ ڪريو.</string>
     <string name="air_file_stopped_silence_format">%1$s کان هڪ منٽ تائين ڪجھ به نه آيو.</string>
+    <string name="air_file_stopped_sender_offline">موڪليندڙ آف لائين آهي. جڏهن هو واپس آن لائين هجن، ته ٻيهر ڊائونلوڊ ڪريو.</string>
+    <string name="air_file_stopped_silence">موڪليندڙ کان هڪ منٽ تائين ڪجھ به نه آيو.</string>
     <string name="air_file_video_downloaded">وڊيو ڊائونلوڊ ٿي وئي</string>
     <string name="air_file_send_title">فائل موڪليو؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>

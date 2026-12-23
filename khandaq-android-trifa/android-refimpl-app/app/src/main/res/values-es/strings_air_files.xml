@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Esperando la conexión</string>
     <string name="air_file_cancelled_there">El remitente lo ha cancelado</string>
     <string name="air_file_not_sent_again_format">%s no lo ha vuelto a enviar. Puede que ya no esté en el dispositivo de esa persona.</string>
+    <string name="air_file_not_sent_again">El remitente no lo ha vuelto a enviar. Puede que ya no esté en su dispositivo.</string>
     <string name="air_file_stopped_by_you">Has detenido la descarga.</string>
     <string name="air_file_stopped_app_closed">La descarga se detuvo al cerrarse Khandaq.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s no está en línea. Vuelve a descargarlo cuando vuelva.</string>
     <string name="air_file_stopped_silence_format">No ha llegado nada de %1$s durante un minuto.</string>
+    <string name="air_file_stopped_sender_offline">El remitente no está en línea. Vuelve a descargarlo cuando vuelva.</string>
+    <string name="air_file_stopped_silence">No ha llegado nada del remitente durante un minuto.</string>
     <string name="air_file_video_downloaded">Video descargado</string>
     <string name="air_file_send_title">¿Enviar el archivo?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

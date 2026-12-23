@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">कनेक्शन का इंतज़ार</string>
     <string name="air_file_cancelled_there">भेजने वाले ने इसे रद्द कर दिया</string>
     <string name="air_file_not_sent_again_format">%s ने इसे फिर से नहीं भेजा। हो सकता है यह अब उनके डिवाइस पर न हो।</string>
+    <string name="air_file_not_sent_again">भेजने वाले ने इसे फिर से नहीं भेजा। हो सकता है यह अब उनके डिवाइस पर न हो।</string>
     <string name="air_file_stopped_by_you">आपने डाउनलोड रोक दिया।</string>
     <string name="air_file_stopped_app_closed">Khandaq बंद होने पर डाउनलोड रुक गया।</string>
     <string name="air_file_stopped_sender_offline_format">%1$s ऑफ़लाइन हैं। उनके वापस आने पर फिर से डाउनलोड करें।</string>
     <string name="air_file_stopped_silence_format">एक मिनट तक %1$s की ओर से कुछ नहीं आया।</string>
+    <string name="air_file_stopped_sender_offline">भेजने वाले ऑफ़लाइन हैं। उनके वापस आने पर फिर से डाउनलोड करें।</string>
+    <string name="air_file_stopped_silence">एक मिनट तक भेजने वाले की ओर से कुछ नहीं आया।</string>
     <string name="air_file_video_downloaded">वीडियो डाउनलोड हो गया</string>
     <string name="air_file_send_title">फ़ाइल भेजें?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

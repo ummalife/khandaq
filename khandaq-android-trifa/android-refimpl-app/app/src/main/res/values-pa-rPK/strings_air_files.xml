@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">کنکشن دی اڈیک</string>
     <string name="air_file_cancelled_there">گھلݨ والے نے ایہہ رد کر دتی</string>
     <string name="air_file_not_sent_again_format">%s نے ایہہ فیر نہیں گھلی۔ ہو سکدا اے ایہہ ہݨ اوہناں دی ڈیوائس اُتے نہ ہووے۔</string>
+    <string name="air_file_not_sent_again">گھلݨ والے نے ایہہ فیر نہیں گھلی۔ ہو سکدا اے ایہہ ہݨ اوہناں دی ڈیوائس اُتے نہ ہووے۔</string>
     <string name="air_file_stopped_by_you">تسیں ڈاؤن لوڈ روک دتا۔</string>
     <string name="air_file_stopped_app_closed">Khandaq بند ہوݨ اُتے ڈاؤن لوڈ رک گیا۔</string>
     <string name="air_file_stopped_sender_offline_format">%1$s آف لائن اے۔ جدوں اوہ واپس آوݨ، فیر ڈاؤن لوڈ کرو۔</string>
     <string name="air_file_stopped_silence_format">اک منٹ توں %1$s ولوں کجھ نہیں آیا۔</string>
+    <string name="air_file_stopped_sender_offline">گھلݨ والا آف لائن اے۔ جدوں اوہ واپس آوݨ، فیر ڈاؤن لوڈ کرو۔</string>
+    <string name="air_file_stopped_silence">اک منٹ توں گھلݨ والے ولوں کجھ نہیں آیا۔</string>
     <string name="air_file_video_downloaded">ویڈیو ڈاؤن لوڈ ہو گئی اے</string>
     <string name="air_file_send_title">فائل گھلو؟</string>
     <string name="air_file_send_what_format">%1$s، %2$s</string>

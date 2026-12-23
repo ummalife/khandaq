@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">In attesa della connessione</string>
     <string name="air_file_cancelled_there">Il mittente lo ha annullato</string>
     <string name="air_file_not_sent_again_format">%s non l’ha inviato di nuovo. Forse il file non è più sul dispositivo del mittente.</string>
+    <string name="air_file_not_sent_again">Il mittente non l’ha inviato di nuovo. Forse il file non è più sul suo dispositivo.</string>
     <string name="air_file_stopped_by_you">Hai interrotto il download.</string>
     <string name="air_file_stopped_app_closed">Il download si è interrotto quando Khandaq è stato chiuso.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s è offline. Scaricalo di nuovo quando tornerà online.</string>
     <string name="air_file_stopped_silence_format">Da %1$s non è arrivato nulla per un minuto.</string>
+    <string name="air_file_stopped_sender_offline">Il mittente è offline. Scaricalo di nuovo quando tornerà online.</string>
+    <string name="air_file_stopped_silence">Dal mittente non è arrivato nulla per un minuto.</string>
     <string name="air_file_video_downloaded">Video scaricato</string>
     <string name="air_file_send_title">Inviare il file?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

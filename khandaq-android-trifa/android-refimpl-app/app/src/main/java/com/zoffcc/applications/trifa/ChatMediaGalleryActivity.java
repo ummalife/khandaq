@@ -846,8 +846,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             final GroupMessage g = (GroupMessage) item.row;
             if (!HelperGroup.is_group_message_sender_online(g))
             {
-                sayOver(AirFileEntry.stoppedText(this, LargeFileRules.StoppedNote.SENDER_OFFLINE,
-                                                 AirFileEntry.groupSenderInSentence(this, g)));
+                sayOver(senderOfflineWords(this, g));
                 return;
             }
             // The entry's Accept and Download again (AirFileEntry.applyGroupState): one call.
@@ -900,6 +899,17 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     private void sayOver(final String words)
     {
         AirToast.show(findViewById(R.id.air_screen_root), words);
+    }
+
+    /**
+     * What a tap on a member's file says while its sender is offline: the note of its entry (AirFileEntry.stoppedText),
+     * by the member's name, or by "its sender" for a row of the history whose author nobody confirmed, which names
+     * nobody outside its bubble (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5).
+     */
+    static String senderOfflineWords(final Context context, final GroupMessage g)
+    {
+        return AirFileEntry.stoppedText(context, LargeFileRules.StoppedNote.SENDER_OFFLINE,
+                                        AirFileEntry.groupSenderNamed(context, g));
     }
 
     /** Opens a file that is here as a tap on its entry does: the viewer, the PDF reader or another app. */

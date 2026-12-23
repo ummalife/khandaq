@@ -32,10 +32,13 @@
     <string name="air_file_waits_connection">Aloqa kutilmoqda</string>
     <string name="air_file_cancelled_there">Yuboruvchi uni bekor qildi</string>
     <string name="air_file_not_sent_again_format">%s uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.</string>
+    <string name="air_file_not_sent_again">Yuboruvchi uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.</string>
     <string name="air_file_stopped_by_you">Siz yuklab olishni to‘xtatdingiz.</string>
     <string name="air_file_stopped_app_closed">Khandaq yopilganda yuklab olish to‘xtadi.</string>
     <string name="air_file_stopped_sender_offline_format">%1$s oflayn. U qaytganda faylni qayta yuklab oling.</string>
     <string name="air_file_stopped_silence_format">%1$s tomonidan bir daqiqa davomida hech narsa kelmadi.</string>
+    <string name="air_file_stopped_sender_offline">Yuboruvchi oflayn. U qaytganda faylni qayta yuklab oling.</string>
+    <string name="air_file_stopped_silence">Yuboruvchi tomonidan bir daqiqa davomida hech narsa kelmadi.</string>
     <string name="air_file_video_downloaded">Video yuklab olindi</string>
     <string name="air_file_send_title">Fayl yuborilsinmi?</string>
     <string name="air_file_send_what_format">%1$s, %2$s</string>

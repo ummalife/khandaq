@@ -4255,6 +4255,53 @@ public class HelperGeneric
         }, "savedata-persist").start();
     }
 
+    /** KHANDAQ (task 48): when the profile is saved, on the phone's clock since its start; tests put in their own. */
+    static volatile ToxSaveWindow tox_save_window = new ToxSaveWindow(android.os.SystemClock::elapsedRealtime);
+
+    /**
+     * KHANDAQ (task 48): a save of the profile within ToxSaveWindow.WINDOW_MS, for what toxcore says of a group again
+     * at each connection (its members, its connection, its topic, the roles, who can join). The tox thread writes it
+     * (update_savedata_file_wrapper_if_due); asked for 300 times in the window, the profile is saved once.
+     */
+    static void update_savedata_file_wrapper_soon()
+    {
+        tox_save_window.soon();
+    }
+
+    /** KHANDAQ (task 48): on the tox thread, between two tox_iterate calls: the save that waited its window. */
+    static void update_savedata_file_wrapper_if_due()
+    {
+        if (tox_save_window.takeIfDue())
+        {
+            update_savedata_file_wrapper_in_loop();
+        }
+    }
+
+    /**
+     * KHANDAQ (task 48): on the tox thread, before it stops iterating for long (to save the battery) or for good: the
+     * save that waits, due or not.
+     */
+    static void update_savedata_file_wrapper_if_waiting()
+    {
+        if (tox_save_window.takeWaiting())
+        {
+            update_savedata_file_wrapper_in_loop();
+        }
+    }
+
+    /** The tox thread goes on whatever a save throws, as it did when the saves ran inside its tox_iterate. */
+    private static void update_savedata_file_wrapper_in_loop()
+    {
+        try
+        {
+            update_savedata_file_wrapper();
+        }
+        catch (Throwable t)
+        {
+            Log.i(TAG, "update_savedata_file(): EE in the loop: " + t);
+        }
+    }
+
     static void update_savedata_file_wrapper()
     {
         // KHANDAQ (#244): last line of defence. If startup refused the loaded identity (no usable
@@ -4289,6 +4336,8 @@ public class HelperGeneric
             }
             try
             {
+                // KHANDAQ (task 48): this save holds what was asked for until now (ToxSaveWindow).
+                tox_save_window.taken();
                 MainActivity.update_savedata_file(TrifaSetPatternActivity.bytesToString(
                         TrifaSetPatternActivity.sha256(TrifaSetPatternActivity.StringToBytes2(PREF__DB_secrect_key))));
             }

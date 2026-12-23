@@ -8908,7 +8908,7 @@ public class MainActivity extends KqActivity
         update_group_in_groupmessagelist(group_identifier);
         // KHANDAQ (testers' ideas, 0.2.67): who can join now, in the app's words, not toxcore's name of the state.
         add_system_message_to_group_chat(group_identifier, HelperGroup.group_privacy_line(a_TOX_GROUP_PRIVACY_STATE));
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     /**
@@ -9238,8 +9238,9 @@ public class MainActivity extends KqActivity
         HelperMessageDelete.onGroupPeerJoined(temp_group_identifier, group_peer_pubkey);
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 6 rule 2): and the ends of our own messages, a few seconds on.
         AutoDeleteGroup.onPeerJoined(temp_group_identifier, group_peer_pubkey);
-        // update_savedata_file_wrapper_throttled();
-        update_savedata_file_wrapper();
+        // KHANDAQ (task 48): toxcore says this of each member again at each connection; the save waits up to 3 s for
+        // the others (ToxSaveWindow), as do the exit, the name, the connection, the topic, a role and the privacy.
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     static void android_tox_callback_group_peer_exit_cb_method(long group_number, long peer_id, int a_Tox_Group_Exit_Type)
@@ -9283,7 +9284,7 @@ public class MainActivity extends KqActivity
         update_group_in_groupmessagelist(temp_group_identifier, true);
         HelperGroup.notify_group_peer_exit(group_number, peer_id, a_Tox_Group_Exit_Type, said_it_was_leaving,
                                            exit_peer_pubkey);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     static void android_tox_callback_group_peer_name_cb_method(long group_number, long peer_id)
@@ -9316,7 +9317,7 @@ public class MainActivity extends KqActivity
         update_group_in_groupmessagelist(temp_group_identifier);
         AirGroupDossierActivity.groupChanged(temp_group_identifier);
         HelperGroup.notify_group_peer_name_changed(group_number, peer_id, kept_name);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     static void android_tox_callback_group_join_fail_cb_method(long group_number, int a_Tox_Group_Join_Fail)
@@ -9327,7 +9328,7 @@ public class MainActivity extends KqActivity
         }
         HelperGeneric.logI(TAG, "group_join_fail_cb:group_number=" + group_number + " fail=" + a_Tox_Group_Join_Fail);
         HelperGroup.handle_group_join_fail_async(group_number, a_Tox_Group_Join_Fail);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     static void android_tox_callback_group_self_join_cb_method(long group_number)
@@ -9444,7 +9445,7 @@ public class MainActivity extends KqActivity
 
             update_group_in_groupmessagelist(group_identifier);
             AirGroupDossierActivity.groupChanged(group_identifier);
-            update_savedata_file_wrapper();
+            HelperGeneric.update_savedata_file_wrapper_soon();
         }
         catch(Exception e)
         {
@@ -9480,7 +9481,7 @@ public class MainActivity extends KqActivity
             AirRepository.requestChatRefresh();
         }
 
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     static void android_tox_callback_group_topic_cb_method(long group_number, long peer_id, String topic, long topic_length)
@@ -9503,7 +9504,7 @@ public class MainActivity extends KqActivity
         update_group_in_friendlist(group_identifier);
         update_group_in_groupmessagelist(group_identifier);
         AirGroupDossierActivity.groupChanged(group_identifier);
-        update_savedata_file_wrapper();
+        HelperGeneric.update_savedata_file_wrapper_soon();
     }
 
     /**

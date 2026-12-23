@@ -16,6 +16,7 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.SQLiteMode;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -43,9 +44,13 @@ import static org.junit.Assert.assertTrue;
  * are read by index_transit_on_Message (MainActivity, schema 10256), on a database made by every step of the app's
  * schema. The queries give the rows they gave before, on rows of every kind (NULLs, theirs and ours, files in every
  * state); they take the new index; and not one other query of Message in the app changes its plan with it.
+ *
+ * <p>The SQLite of Android (NATIVE), as OpenCutShortTest and NewestIndexTest, on any computer: Robolectric's LEGACY
+ * one, its default on Windows, makes no index on an expression, and the first column of this one is direction + 0.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 public class TransitIndexTest
 {
     private static final String INDEX = "index_transit_on_Message";

@@ -305,12 +305,29 @@ public class HelperMessage
         }
     }
 
+    /**
+     * KHANDAQ (task 48): the rows stored for the chat on the screen go to its log through this one thread, one after
+     * the other, in the order they were stored (add_single_message_from_messge_id). A thread of its own for each, as
+     * before, started 500 threads for the 500 texts of a sync, and two of them could hand their rows to the log in the
+     * other order: the log puts a row at its end (MessagelistAdapter.add_item).
+     */
+    private static final java.util.concurrent.ExecutorService ROW_ADDS =
+            java.util.concurrent.Executors.newSingleThreadExecutor(runnable -> {
+                final Thread thread = new Thread(runnable, "kq-row-adds");
+                thread.setDaemon(true);
+                return thread;
+            });
+    /** How long a row waits for the chat's list from when it is stored, as each of the threads waited. */
+    static final long ROW_WAITS_MS = 8_000L;
+
     public static void add_single_message_from_messge_id(final long message_id, final boolean force)
     {
+        // KHANDAQ (task 48): the rows stored with this one wait for the list no longer than it does.
+        final long until = android.os.SystemClock.uptimeMillis() + ROW_WAITS_MS;
         try
         {
             // Log.i(TAG, "add_single_message_from_messge_id:1:message_id=" + message_id);
-            Thread t = new Thread()
+            ROW_ADDS.execute(new Runnable()
             {
                 @Override
                 public void run()
@@ -340,7 +357,9 @@ public class HelperMessage
                                         //       "add_single_message_from_messge_id:ok, we need to wait for onResume to finish");
                                         long loop = 0;
 
-                                        while (loop < 40)  // wait 8 sec., then give up
+                                        // wait 8 sec., then give up
+                                        // KHANDAQ (task 48): and no longer than 8 s after the row was stored.
+                                        while ((loop < 40) && (android.os.SystemClock.uptimeMillis() < until))
                                         {
                                             loop++;
 
@@ -375,8 +394,7 @@ public class HelperMessage
                         }
                     }
                 }
-            };
-            t.start();
+            });
         }
         catch (Exception e)
         {

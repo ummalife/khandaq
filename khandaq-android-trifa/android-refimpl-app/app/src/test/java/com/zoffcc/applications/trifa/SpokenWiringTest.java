@@ -35,7 +35,7 @@ public class SpokenWiringTest
                       "counterSpoken=newSpokenOnce(counterView);");
         assertInOrder(body(preview, "privatevoidsayEditFailed()"), "counterView.setText(words);",
                       "counterView.setVisibility(View.VISIBLE);", "counterSpoken.say(words);",
-                      "counterView.postDelayed(restoreCounter,AirComposerNotice.SHOW_MS);");
+                      "counterView.postDelayed(restoreCounter,AirComposerNotice.stayMs(this,false));");
     }
 
     @Test

@@ -372,6 +372,16 @@ dialog closed on Esc there, and a keyboard's way out was a button of the dialog,
 `AirUi.showDialog`, the QR code full screen and the date and time of Mute take Esc by `AirUi.escapeIsBack`, the sheets
 from below by `AirSheet.escapeIsBack` (task 38). No dialog sets a key listener of its own: it would take Esc's place.
 
+**What goes by itself waits for the time asked, on Android** (accessibility A-05 and A-15, 23.12.2026). The words
+under a field stay their 6 s (12 s with Details), and so do the words of a failed edit on the preview of what goes; a
+band stays its 4.5 s and a video's controls Media3's 5 s. Someone who asked for longer in the system's Settings,
+Accessibility, Time to take action (Android 10 and later) gets that time: the time for reading for the words, the
+longer of the times for reading and for acting for Details, a band and the controls (`AirTimeout`, read as Material's
+Snackbar reads it); a shorter one changes nothing. While TalkBack is on, a video's controls do not hide by themselves,
+as its swipes go through them one at a time; a double tap on the video hides and shows them, as before. Before Android
+10, where nothing can be asked, the words with Details stay while TalkBack is on until the field changes, as
+Material's Snackbar does there.
+
 ## Screen decisions
 
 Screens are being rebuilt in stages (`design/redesign/02-plan.md`, section 4). Stage 1, the system and
@@ -1831,7 +1841,9 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   Space, Left and Right, Up and Down (a tenth of the volume), M and Esc; the controls rest after 3 s of a video that
   plays untouched. One the viewer of an album is paged to stands as its first picture with the play mark until it is
   started, and the arrows page past it as past a photo; Page Up and Page Down page always. A video the build does not
-  read (another codec, H.265 on Windows) still opens in the system's player.
+  read (another codec, H.265 on Windows) still opens in the system's player. On Android the controls of the player
+  stay while TalkBack is on, and longer than Media3's 5 s for someone who asked for more time ("What goes by itself
+  waits for the time asked", above).
 - **A voice note** is a player: a round Play button, Pause while it plays, as in Telegram (the screen
   reader says Listen and Pause), the wave, and the length in tabular figures (the time played while it
   plays). One not fetched yet shows its size and waits for Accept like any file. The wave is the same

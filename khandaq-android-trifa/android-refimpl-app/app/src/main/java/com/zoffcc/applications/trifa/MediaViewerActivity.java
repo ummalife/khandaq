@@ -9,6 +9,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityManager;
 import android.widget.ProgressBar;
 
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
@@ -23,6 +24,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.PlayerControlView;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.TimeBar;
 
@@ -57,6 +59,9 @@ public class MediaViewerActivity extends KqActivity
     // a paused video stays paused where the bar is let go, and one that played as the bar was taken and came to its
     // end meanwhile plays on from there. Media3's controller puts the video at the place itself.
     private final MediaSeek.Scrub scrub = new MediaSeek.Scrub();
+
+    /** KHANDAQ (accessibility A-15): TalkBack turned on or off while a video is shown changes how its controls stay. */
+    private final AccessibilityManager.TouchExplorationStateChangeListener readerSwitched = on -> timeControls();
     private final TimeBar.OnScrubListener scrubListener = new TimeBar.OnScrubListener()
     {
         @Override
@@ -468,6 +473,7 @@ public class MediaViewerActivity extends KqActivity
         playerView.setUseController(false);
         scrub.drop();
         playerView.setPlayer(exoPlayer);
+        timeControls();
 
         final MediaItem.Builder itemBuilder = new MediaItem.Builder().setUri(playbackUri);
         if ((mimeType != null) && (!mimeType.isEmpty()) && (!"application/octet-stream".equals(mimeType)))
@@ -509,11 +515,32 @@ public class MediaViewerActivity extends KqActivity
         });
     }
 
+    /**
+     * KHANDAQ (accessibility A-15, WCAG 2.2.1): how long the video's controls stay when nobody touches them. While
+     * TalkBack is on they do not hide by themselves, since its swipes go through them one at a time (a double tap on
+     * the video hides and shows them, as before); otherwise Media3's 5 s, or the longer time someone asked the system
+     * for (AirTimeout.controlsMs).
+     */
+    @OptIn(markerClass = UnstableApi.class)
+    private void timeControls()
+    {
+        if (playerView != null)
+        {
+            playerView.setControllerShowTimeoutMs(
+                    (int) AirTimeout.controlsMs(this, PlayerControlView.DEFAULT_SHOW_TIMEOUT_MS));
+        }
+    }
+
     @Override
     protected void onStart()
     {
         super.onStart();
         activityStarted = true;
+        final AccessibilityManager accessibility = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (accessibility != null)
+        {
+            accessibility.addTouchExplorationStateChangeListener(readerSwitched);
+        }
         if ((exoPlayer == null) && (currentPlaybackUri != null))
         {
             startVideoPlayback(currentPlaybackUri, currentMimeType);
@@ -524,6 +551,11 @@ public class MediaViewerActivity extends KqActivity
     protected void onStop()
     {
         activityStarted = false;
+        final AccessibilityManager accessibility = (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
+        if (accessibility != null)
+        {
+            accessibility.removeTouchExplorationStateChangeListener(readerSwitched);
+        }
         if (exoPlayer != null)
         {
             resumePositionMs = exoPlayer.getCurrentPosition();

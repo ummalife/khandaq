@@ -758,7 +758,8 @@ public class MediaSendPreviewActivity extends KqActivity
 
     /**
      * E21: an edit that failed is said at the top bar, next to the edit button, on the counter's plate,
-     * instead of in a toast; the counter comes back after the notice.
+     * instead of in a toast; the counter comes back after the notice, as long as the words under a field
+     * stay (accessibility A-05: or the longer time someone asked the system for).
      */
     private void sayEditFailed()
     {
@@ -772,7 +773,7 @@ public class MediaSendPreviewActivity extends KqActivity
         counterView.setVisibility(View.VISIBLE);
         // Said by the plate that shows the words, once: the counter that comes back after them is not said.
         counterSpoken.say(words);
-        counterView.postDelayed(restoreCounter, AirComposerNotice.SHOW_MS);
+        counterView.postDelayed(restoreCounter, AirComposerNotice.stayMs(this, false));
     }
 
     private final Runnable restoreCounter = () -> {

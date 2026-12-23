@@ -37,7 +37,8 @@
   "gallery": "notConfirmed",
   "fileNotes": "nobody",
   "search": "notConfirmed",
-  "departedMember": "unknown"
+  "departedMember": "unknown",
+  "hiddenListAuthor": false
  },
  "cases": [
   {
@@ -513,6 +514,7 @@
    "a_member_who_left_is_found_by_their_own_rows_and_named_by_them_never_by_one_nobody_confirmed",
    "a_member_in_the_group_is_named_as_toxcore_names_them_whatever_a_row_nobody_confirmed_says",
    "a_file_nobody_confirmed_puts_its_key_in_the_list_of_members_only_while_the_group_lists_it",
+   "a_key_only_rows_nobody_confirmed_name_is_no_author_of_the_groups_log",
    "a_reply_and_a_forward_of_a_row_nobody_proved_name_nobody"
   ],
   "ios": [
@@ -534,7 +536,8 @@
  "testFiles": {
   "android": [
    "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedRowLineTest.java",
-   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedHistoryTest.java"
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupRelayedHistoryTest.java",
+   "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com/zoffcc/applications/trifa/GroupHiddenListTest.java"
   ],
   "ios": [
    "khandaq-ios/AntidoteTests/GroupRelayedRowLineTests.swift",

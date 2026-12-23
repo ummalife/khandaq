@@ -39,7 +39,8 @@ import static org.junit.Assert.assertTrue;
  * toxcore, the clock and the list's thread played here and the state in the app's preferences: a state taken from a
  * founder or moderator with its line, one caught up without a line, one of an ordinary member dropped, what a peer
  * that joins gets and when, our own change with its line and its 30 s, who may change it, Khandaq Community, the
- * state gone with its group, what the screens ask, and the authors of the group's log.
+ * state gone with its group, what the screens ask, and the authors of the group's log, rows nobody confirmed left out
+ * (GRP-29).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -56,6 +57,8 @@ public class GroupHiddenListTest
     static final String AUTHOR = "ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789";
     /** A group of its own for the authors, whose read is kept a few seconds per group. */
     static final String AUTHORS_GROUP = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd0001";
+    /** Another group of its own for the authors, for the rows nobody confirmed (GRP-29). */
+    static final String UNCONFIRMED_AUTHORS_GROUP = "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd0002";
 
     @Rule
     public final TemporaryFolder folder = new TemporaryFolder();
@@ -355,13 +358,13 @@ public class GroupHiddenListTest
         });
         try
         {
-            db.execSQL("CREATE TABLE `GroupMessage` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `group_identifier` TEXT,"
-                       + " `tox_group_peer_pubkey` TEXT, `direction` INTEGER)");
+            createGroupMessages(db);
             final String g = AUTHORS_GROUP;
-            db.execSQL("INSERT INTO `GroupMessage` (`group_identifier`, `tox_group_peer_pubkey`, `direction`) VALUES"
-                       + " ('" + g + "', '" + AUTHOR.toLowerCase() + "', 0), ('" + g + "', '" + FOUNDER + "', 0),"
-                       + " ('" + g + "', '" + AUTHOR + "', 0), ('" + g + "', '" + NEWCOMER + "', 1),"
-                       + " ('" + GROUP + "', '" + MODERATOR + "', 0)");
+            db.execSQL("INSERT INTO `GroupMessage` (`group_identifier`, `tox_group_peer_pubkey`, `direction`,"
+                       + " `TRIFA_SYNC_TYPE`) VALUES"
+                       + " ('" + g + "', '" + AUTHOR.toLowerCase() + "', 0, 0), ('" + g + "', '" + FOUNDER + "', 0, 0),"
+                       + " ('" + g + "', '" + AUTHOR + "', 0, 0), ('" + g + "', '" + NEWCOMER + "', 1, 0),"
+                       + " ('" + GROUP + "', '" + MODERATOR + "', 0, 0)");
             assertEquals("received, of this group, upper case, each once",
                          new HashSet<>(Arrays.asList(AUTHOR, FOUNDER)), GroupHiddenList.authors(g.toUpperCase()));
             assertTrue(GroupHiddenList.authors(null).isEmpty());
@@ -372,6 +375,44 @@ public class GroupHiddenListTest
             OrmaDatabase.sqldb = saved;
             db.close();
         }
+    }
+
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row nobody confirmed (type 3) names no
+     * author, so a key only such rows name is not offered by "@" while the list is hidden. A key that a live row, a row
+     * of ToxProxy or a row of the history that names its author names as well stays an author.
+     */
+    @Test
+    public void a_key_only_rows_nobody_confirmed_name_is_no_author_of_the_groups_log()
+    {
+        final Connection saved = OrmaDatabase.sqldb;
+        final SQLiteDatabase db = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "main.db"), null);
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+        });
+        try
+        {
+            createGroupMessages(db);
+            final String g = UNCONFIRMED_AUTHORS_GROUP;
+            db.execSQL("INSERT INTO `GroupMessage` (`group_identifier`, `tox_group_peer_pubkey`, `direction`,"
+                       + " `TRIFA_SYNC_TYPE`) VALUES"
+                       + " ('" + g + "', '" + USER + "', 0, 3), ('" + g + "', '" + USER + "', 0, 3),"
+                       + " ('" + g + "', '" + AUTHOR + "', 0, 3), ('" + g + "', '" + AUTHOR + "', 0, 2),"
+                       + " ('" + g + "', '" + FOUNDER + "', 0, 0), ('" + g + "', '" + MODERATOR + "', 0, 1)");
+            assertEquals("a key only rows nobody confirmed name is no author",
+                         new HashSet<>(Arrays.asList(AUTHOR, FOUNDER, MODERATOR)), GroupHiddenList.authors(g));
+        }
+        finally
+        {
+            OrmaDatabase.sqldb = saved;
+            db.close();
+        }
+    }
+
+    /** The columns of the app's GroupMessage that the authors are read from. */
+    private static void createGroupMessages(final SQLiteDatabase db)
+    {
+        db.execSQL("CREATE TABLE `GroupMessage` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `group_identifier` TEXT,"
+                   + " `tox_group_peer_pubkey` TEXT, `direction` INTEGER, `TRIFA_SYNC_TYPE` INTEGER)");
     }
 
     // ---- the test's world ----

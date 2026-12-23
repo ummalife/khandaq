@@ -50,8 +50,16 @@ final class GroupHiddenList
 
     /** The authors of a group's log, for its @mentions: kept a few seconds while a mention is typed. */
     private static final long AUTHORS_KEPT_MS = 5_000L;
+    /**
+     * KHANDAQ (GRP-29, DESIGN-ngc-signed-history-sync.md section 13, rule 5): a row nobody confirmed is no author's
+     * message here. The key it names is what the member who relayed it put there, so a key only such rows name is
+     * nobody's. Every row is stored with its type, and StartupBackfill gives the rows of an older schema 0, so the
+     * column is never empty.
+     */
+    private static final int UNCONFIRMED = TRIFAGlobals.TRIFA_SYNC_TYPE.TRIFA_SYNC_TYPE_NGC_PEERS_UNATTRIBUTED.value;
     private static final String AUTHORS_SQL = "SELECT DISTINCT `tox_group_peer_pubkey` FROM `GroupMessage`"
-                                              + " WHERE `group_identifier` = ? AND `direction` = 0";
+                                              + " WHERE `group_identifier` = ? AND `direction` = 0"
+                                              + " AND `TRIFA_SYNC_TYPE` <> " + UNCONFIRMED;
 
     /** What a change made here came to. */
     enum Result
@@ -283,6 +291,7 @@ final class GroupHiddenList
     /**
      * The authors of a message this device keeps in the group's log, in upper case: whom the @mentions offer besides
      * the founder and the moderators while the list is hidden (rule 21). Read from the database, kept a few seconds.
+     * A row nobody confirmed names no author (GRP-29, rule 5 of section 13 of DESIGN-ngc-signed-history-sync.md).
      */
     static Set<String> authors(@Nullable final String groupId)
     {

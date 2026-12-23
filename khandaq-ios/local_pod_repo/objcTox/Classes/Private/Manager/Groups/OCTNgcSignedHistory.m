@@ -213,6 +213,90 @@ static NSData *peerNameField(NSString *peerName)
     return self.sendPrivateBlock && self.sendPrivateBlock(groupNumber, peerId, packet);
 }
 
+#pragma mark - the author's signature of a text, sent with it (GRP-27)
+
+/** KHANDAQ (GRP-27): the pre-image of section 4.3, or nil for a field of the wrong size or words a copy cannot carry. */
+static NSData *_Nullable livePreimage(NSString *_Nullable groupId,
+                                      NSString *_Nullable authorPubHex,
+                                      uint32_t messageId,
+                                      uint64_t timestampSeconds,
+                                      NSString *_Nullable text)
+{
+    NSData *groupIdData = [OCTNgcHskStore dataFromHex:groupId];
+    NSData *authorPub = [OCTNgcHskStore dataFromHex:authorPubHex];
+    NSData *textUtf8 = [text dataUsingEncoding:NSUTF8StringEncoding];
+    if (groupIdData.length != kOCTNgcHistSigGroupIdSize || authorPub.length != kOCTNgcHistSigPubKeySize
+        || textUtf8.length == 0 || textUtf8.length > kOCTNgcHistSigMaxTextBytes) {
+        return nil;
+    }
+    return OCTNgcHistSigHistPreimage(groupIdData, authorPub, msgIdData(messageId), timestampSeconds, textUtf8);
+}
+
+- (nullable NSData *)liveSignatureForGroupNumber:(uint32_t)groupNumber
+                                       messageId:(uint32_t)messageId
+                                       timestamp:(uint64_t)timestampSeconds
+                                            text:(nullable NSString *)text
+{
+    if (! [self prepareKeyForGroupNumber:groupNumber]) {
+        return nil;
+    }
+    NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
+    NSString *selfGroupPub = self.selfGroupPubBlock ? self.selfGroupPubBlock(groupNumber) : nil;
+    NSData *preimage = livePreimage(groupId, selfGroupPub, messageId, timestampSeconds, text);
+    if (preimage == nil) {
+        return nil;
+    }
+    NSData *sec = nil;
+    @synchronized(self) {
+        sec = self.secByGroup[groupId.lowercaseString];
+    }
+    return sec ? OCTNgcHistSigSign(preimage, sec) : nil;
+}
+
+- (nullable NSData *)learnedSigningKeyForGroupNumber:(uint32_t)groupNumber authorPubHex:(nullable NSString *)authorPubHex
+{
+    NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
+    if (groupId.length == 0 || authorPubHex.length == 0 || self.getValueBlock == nil) {
+        return nil;
+    }
+    NSString *dirRow = [OCTNgcHskDirectory rowKeyWithGroupId:groupId peerGroupPubHex:authorPubHex];
+    OCTNgcHskRecord *known = [OCTNgcHskDirectory decodeRecord:dirRow ? self.getValueBlock(dirRow) : nil];
+    return known.hskPub.length == kOCTNgcHistSigPubKeySize ? known.hskPub : nil;
+}
+
+- (BOOL)liveSignature:(nullable NSData *)signature
+    verifiesForGroupNumber:(uint32_t)groupNumber
+              authorPubHex:(nullable NSString *)authorPubHex
+                 messageId:(uint32_t)messageId
+                 timestamp:(uint64_t)timestampSeconds
+                      text:(nullable NSString *)text
+                signingKey:(nullable NSData *)signingKey
+{
+    if (signature.length != kOCTNgcHistSigSignatureSize || signingKey.length != kOCTNgcHistSigPubKeySize) {
+        return NO;
+    }
+    NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
+    NSData *preimage = livePreimage(groupId, authorPubHex, messageId, timestampSeconds, text);
+    return preimage != nil && OCTNgcHistSigVerify(preimage, signature, signingKey);
+}
+
+- (nullable NSData *)buildKeptSignedTextWithAuthorPubHex:(nullable NSString *)authorPubHex
+                                               messageId:(uint32_t)messageId
+                                               timestamp:(uint64_t)timestampSeconds
+                                               signature:(nullable NSData *)signature
+                                                peerName:(nullable NSString *)peerName
+                                                    text:(nullable NSString *)text
+{
+    NSData *authorPub = [OCTNgcHskStore dataFromHex:authorPubHex];
+    NSData *textUtf8 = [text dataUsingEncoding:NSUTF8StringEncoding];
+    if (authorPub.length != kOCTNgcHistSigPubKeySize || signature.length != kOCTNgcHistSigSignatureSize
+        || textUtf8.length == 0 || textUtf8.length > kOCTNgcHistSigMaxTextBytes) {
+        return nil;
+    }
+    return OCTNgcHistSigBuildSignedText(msgIdData(messageId), authorPub, timestampSeconds, peerNameField(peerName),
+                                        textUtf8, signature);
+}
+
 #pragma mark - verdict store
 
 /**

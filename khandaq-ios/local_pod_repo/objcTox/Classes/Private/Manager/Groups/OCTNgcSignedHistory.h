@@ -100,6 +100,53 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
                                text:(nullable NSString *)text;
 
 /**
+ * KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 1): the signature of a text of ours that went to
+ * the group with `messageId`, its row at `timestampSeconds`: our signing key's, over the pre-image of section 4.3 of our
+ * key in the group, that id, that time and the words. It resolves the key first (-prepareKeyForGroupNumber:), so it is
+ * never called from inside the profile database's own queue.
+ *
+ * @return the 64 bytes, or nil: no key in the group, no words, or words longer than a signed copy carries.
+ */
+- (nullable NSData *)liveSignatureForGroupNumber:(uint32_t)groupNumber
+                                       messageId:(uint32_t)messageId
+                                       timestamp:(uint64_t)timestampSeconds
+                                            text:(nullable NSString *)text;
+
+/**
+ * KHANDAQ (GRP-27, rule 2): the signing key the member of `authorPubHex` announced in the group, as this device learned it
+ * live (OCTNgcHskDirectory, section 4.2); nil when it never learned one.
+ */
+- (nullable NSData *)learnedSigningKeyForGroupNumber:(uint32_t)groupNumber authorPubHex:(nullable NSString *)authorPubHex;
+
+/**
+ * KHANDAQ (GRP-27, rule 2): whether `signature` is `signingKey`'s over the pre-image of section 4.3 of the author's key,
+ * `messageId`, `timestampSeconds` and the words, as their UTF-8 bytes. A signature checked here is one kept with a row.
+ */
+- (BOOL)liveSignature:(nullable NSData *)signature
+    verifiesForGroupNumber:(uint32_t)groupNumber
+              authorPubHex:(nullable NSString *)authorPubHex
+                 messageId:(uint32_t)messageId
+                 timestamp:(uint64_t)timestampSeconds
+                      text:(nullable NSString *)text
+                signingKey:(nullable NSData *)signingKey;
+
+/**
+ * KHANDAQ (GRP-27, rule 3): the signed copy (02 02) of ANOTHER member's text, made of the signature its author sent with
+ * it and this device kept (OCTMessageText.authorSig): the author's key, the message id, the kept time and signature, and
+ * the name and words of the unsigned copy it goes before. A member cannot sign another's row; it carries the author's
+ * signature, which every phone checks against the author's key as it checks the author's own copy. Never touches the
+ * database, so it is safe inside its enumeration.
+ *
+ * @return the packet, or nil when a field has the wrong size.
+ */
+- (nullable NSData *)buildKeptSignedTextWithAuthorPubHex:(nullable NSString *)authorPubHex
+                                               messageId:(uint32_t)messageId
+                                               timestamp:(uint64_t)timestampSeconds
+                                               signature:(nullable NSData *)signature
+                                                peerName:(nullable NSString *)peerName
+                                                    text:(nullable NSString *)text;
+
+/**
  * Handles an incoming signed record. Inserts NOTHING: during the transition the unsigned packet
  * travels beside this one and does the inserting exactly as before, so this decides only whether
  * the authorship claim on that row is backed by a signature, and records the verdict. Keeping it

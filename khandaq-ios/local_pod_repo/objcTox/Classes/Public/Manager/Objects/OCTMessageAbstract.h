@@ -109,6 +109,14 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
 @property NSTimeInterval groupSyncDedupTimestamp;
 
 /**
+ * KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5; schema 55): on a row the group's history
+ * brought (groupHistorySync), a text or a file, the key in the group of the member whose packet stored it, upper case:
+ * the member who relayed it. nil on every other row and on a row stored before schema 55, which names nobody as its
+ * relayer.
+ */
+@property (nullable) NSString *groupRelayerPubkey;
+
+/**
  * The chat message message belongs to.
  */
 @property (nonnull) NSString *chatUniqueIdentifier;
@@ -215,6 +223,7 @@ extern const NSUInteger kOCTMostEarlierVersionsBytes;
  * (earlierVersionsJSON) with the moment they were written (wordsDateInterval). An edit that leaves the words as they
  * were keeps nothing. Past the bounds (kOCTMostEarlierVersions, kOCTMostEarlierVersionsBytes) the oldest go, never the
  * first words nor the newest. Call it in a write. A text changed before it left is no edit: nobody saw the words before.
+ * KHANDAQ (GRP-27): new words drop the signature of the old ones that the row kept (OCTMessageText.authorSig).
  */
 - (void)applyEditWithText:(nonnull NSString *)text editedAt:(NSTimeInterval)editedAt;
 

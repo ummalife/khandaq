@@ -704,6 +704,19 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                                               timestamp:(uint64_t)dateInterval
                                                                peerName:peerName
                                                                    text:text];
+
+        // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 3): a member's text whose author's
+        // signature this device kept (02 51) goes with the author's signed copy, made of that signature and the time it
+        // carries, the same key, id, name and words as the packet above. Only a row of the author's we got live keeps one
+        // (rule 2), and an edit of its words dropped it (-[OCTMessageAbstract applyEditWithText:editedAt:]).
+        if (*signedTwin == nil && messageText.authorSig != nil) {
+            *signedTwin = [self.signedHistory buildKeptSignedTextWithAuthorPubHex:senderPubkeyHex
+                                                                        messageId:messageId
+                                                                        timestamp:(uint64_t)messageText.authorSigTs
+                                                                        signature:messageText.authorSig
+                                                                         peerName:peerName
+                                                                             text:text];
+        }
     }
 
     return packet;
@@ -983,6 +996,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         self.servedRowBlock(chat, groupNumber, peerId, senderPubkeyHex, messageId, nil);
     }
 
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11 rule 5): the row keeps who relayed it, the member
+    // toxcore names as the sender of this packet.
     OCTMessageAbstract *storedText = self.insertSyncedMessageBlock(chat,
                                                                    text,
                                                                    OCTToxMessageTypeNormal,
@@ -990,7 +1005,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                                                    peerName,
                                                                    senderPubkeyHex,
                                                                    messageId,
-                                                                   (NSTimeInterval)timestamp);
+                                                                   (NSTimeInterval)timestamp,
+                                                                   self.peerPublicKeyBlock(groupNumber, peerId));
     if (sessionRow) {
         if (storedText) {
             [self.sessionWindow sessionWindowStored:storedText
@@ -1200,6 +1216,7 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
         self.servedRowBlock(chat, groupNumber, peerId, senderPubkeyHex, 0, msgIdHashHex);
     }
 
+    // KHANDAQ (GRP-27, section 11 rule 5): who relayed it, as for a text.
     OCTMessageAbstract *stored = self.insertSyncedFileBlock(chat,
                                                             fileName,
                                                             filePath,
@@ -1209,7 +1226,8 @@ static const NSTimeInterval kOCTNgcJoinServeAllInterval = 30.0;
                                                             peerName,
                                                             senderPubkeyHex,
                                                             msgIdHashHex,
-                                                            (NSTimeInterval)timestamp);
+                                                            (NSTimeInterval)timestamp,
+                                                            self.peerPublicKeyBlock(groupNumber, peerId));
     if (sessionRow) {
         if (stored) {
             [self.sessionWindow sessionWindowStored:stored

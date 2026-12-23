@@ -256,8 +256,8 @@
                            messagesToSyncBlock:(NSArray<OCTMessageAbstract *> *(^)(OCTChat *chat))messagesToSyncBlock
                             messageExistsBlock:(BOOL (^)(OCTChat *chat, uint32_t messageId, uint32_t peerId, NSString *senderPubkeyHex, NSString *peerName, NSString *text, NSTimeInterval dateInterval))messageExistsBlock
                                fileExistsBlock:(BOOL (^)(OCTChat *chat, NSString *msgIdHashHex))fileExistsBlock
-                      insertSyncedMessageBlock:(OCTMessageAbstract *(^)(OCTChat *chat, NSString *text, OCTToxMessageType type, uint32_t peerId, NSString *peerName, NSString *senderPubkeyHex, uint32_t messageId, NSTimeInterval dateInterval))insertSyncedMessageBlock
-                         insertSyncedFileBlock:(OCTMessageAbstract *(^)(OCTChat *chat, NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *fileUTI, uint32_t peerId, NSString *peerName, NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval))insertSyncedFileBlock
+                      insertSyncedMessageBlock:(OCTMessageAbstract *(^)(OCTChat *chat, NSString *text, OCTToxMessageType type, uint32_t peerId, NSString *peerName, NSString *senderPubkeyHex, uint32_t messageId, NSTimeInterval dateInterval, NSString *relayerPubkeyHex))insertSyncedMessageBlock
+                         insertSyncedFileBlock:(OCTMessageAbstract *(^)(OCTChat *chat, NSString *fileName, NSString *filePath, uint64_t fileSize, NSString *fileUTI, uint32_t peerId, NSString *peerName, NSString *senderPubkeyHex, NSString *msgIdHashHex, NSTimeInterval dateInterval, NSString *relayerPubkeyHex))insertSyncedFileBlock
                    incomingFilesDirectoryBlock:(NSString *(^)(uint32_t groupNumber))incomingFilesDirectoryBlock
                                   fileUTIBlock:(NSString *(^)(NSString *fileName))fileUTIBlock
                             isBlockedPeerBlock:(BOOL (^)(uint32_t groupNumber, uint32_t peerId))isBlockedPeerBlock
@@ -1554,3 +1554,15 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // unchanged by these declarations.
 #import <objcTox/OCTGroupHiddenList.h>
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupHiddenLists.h"
+
+// 23.12.2026 (GRP-27, DESIGN-ngc-signed-history-sync.md section 11): another member's text with its author's signature:
+// the packet and the signatures that wait (OCTGroupLiveSignature.h), what the groups submanager keeps of them and
+// writes, and the server of the history for new members, which sends them (GroupLiveSignatureTests). objcTox is
+// unchanged by these declarations.
+#import <objcTox/OCTGroupLiveSignature.h>
+@interface OCTSubmanagerGroupsImpl (LiveSignature)
+@property (nonatomic, strong, readonly, nullable) OCTGroupLiveSignature *liveSignatures;
+- (void)writeKeptLiveSignatures;
+- (void)setupNewMemberHistoryIfNeeded;
+@property (nonatomic, strong, readonly, nullable) OCTNewMemberHistoryServer *memberHistoryServer;
+@end

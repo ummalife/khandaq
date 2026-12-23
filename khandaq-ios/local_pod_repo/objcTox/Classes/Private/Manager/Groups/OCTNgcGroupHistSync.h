@@ -38,6 +38,9 @@ typedef BOOL (^OCTNgcGroupHistSyncMessageExistsBlock)(OCTChat *chat,
                                                       NSString *text,
                                                       NSTimeInterval dateInterval);
 typedef BOOL (^OCTNgcGroupHistSyncFileExistsBlock)(OCTChat *chat, NSString *msgIdHashHex);
+/// `peerId` is the author's peer (0 when the author is not in the group); `relayerPubkeyHex` the key of the member whose
+/// packet stores the row, the member who relayed it (KHANDAQ GRP-27, DESIGN-ngc-signed-history-sync.md section 11 rule
+/// 5), nil when toxcore does not know it.
 typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncInsertSyncedMessageBlock)(OCTChat *chat,
                                                                            NSString *text,
                                                                            OCTToxMessageType type,
@@ -45,7 +48,8 @@ typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncInsertSyncedMessageBlock)(OCTCh
                                                                            NSString *peerName,
                                                                            NSString *senderPubkeyHex,
                                                                            uint32_t messageId,
-                                                                           NSTimeInterval dateInterval);
+                                                                           NSTimeInterval dateInterval,
+                                                                           NSString *relayerPubkeyHex);
 typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncInsertSyncedFileBlock)(OCTChat *chat,
                                                                          NSString *fileName,
                                                                          NSString *filePath,
@@ -55,7 +59,8 @@ typedef OCTMessageAbstract *(^OCTNgcGroupHistSyncInsertSyncedFileBlock)(OCTChat 
                                                                          NSString *peerName,
                                                                          NSString *senderPubkeyHex,
                                                                          NSString *msgIdHashHex,
-                                                                         NSTimeInterval dateInterval);
+                                                                         NSTimeInterval dateInterval,
+                                                                         NSString *relayerPubkeyHex);
 typedef NSString *(^OCTNgcGroupHistSyncIncomingFilesDirectoryBlock)(uint32_t groupNumber);
 typedef NSString *(^OCTNgcGroupHistSyncFileUTIBlock)(NSString *fileName);
 

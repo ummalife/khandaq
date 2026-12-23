@@ -45,6 +45,7 @@
 #import "OCTFileReplyPacket.h"
 #import "OCTAutoDeleteBook.h"
 #import "OCTGroupWrittenTime.h"
+#import "OCTGroupLiveSignature.h"
 #import "OCTGroupPhoto.h"
 #import "OCTGroupPhotos.h"
 #import "OCTGroupHiddenList.h"
@@ -171,6 +172,11 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the packets 02 69 that came before their texts. Made when
 // first asked for (-groupWrittenTimes).
 @property (nonatomic, strong) OCTGroupWrittenTime *writtenTimes;
+// KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11): the authors' signatures (02 51) that wait for their
+// texts, and the ones kept that wait to be written. Made when first asked for (-groupLiveSignatures). Main thread.
+@property (nonatomic, strong) OCTGroupLiveSignature *liveSignatures;
+// Each write of the kept signatures scheduled bumps it, so only the latest one runs. Main thread.
+@property (nonatomic, assign) NSUInteger liveSignatureWriteGeneration;
 // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photos of the groups: their asks, answers, joins and our changes. Made when
 // first asked for (-groupPhotos).
 @property (nonatomic, strong) OCTGroupPhotos *groupPhotos;
@@ -1905,6 +1911,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
                                                                  peerId:0
                                                                peerName:nil
                                                               messageId:messageId];
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 1): its signature right after it.
+    [self sendLiveSignatureOfGroupMessage:message groupNumber:groupNumber];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): under our own timer its end goes right after it.
     [self autoDeleteOwnGroupMessage:message inChat:chat sendEnd:YES];
 
@@ -5007,6 +5015,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 3): and when it was written, if its packet
         // came first.
         [self takeWaitingWrittenTimeForGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
+        // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 2): and its author's signature, if it came
+        // first.
+        [self takeWaitingLiveSignatureForGroupMessage:stored inChat:chat groupNumber:groupNumber authorKey:senderPubkeyHex];
     }
     else {
         // KHANDAQ (inbox #72, K-01): a row of the history with this id and these words is always a duplicate here
@@ -7436,6 +7447,9 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         [pkt appendData:textData];
     }
     [[self.dataSource managerGetTox] groupSendCustomPacket:pkt groupNumber:(OCTToxGroupNumber)chat.groupNumber lossless:YES error:nil];
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 1): the signature of the new words right after
+    // the edit, with the id and the time of the row as they were.
+    [self sendLiveSignatureOfGroupMessage:message groupNumber:(OCTToxGroupNumber)chat.groupNumber];
 }
 
 // Receive/apply an incoming 0x41 group edit. Returns YES when the packet was an edit (consumed).
@@ -7850,6 +7864,13 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     // written (02 69), first hand from its author; a wrong one is dropped here.
     if ([OCTGroupWrittenTime isWrittenTimePacket:data]) {
         [self takeWrittenTimePacket:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 2): the signature a member sent with its text
+    // (02 51), first hand from its author, to the group only: the private path takes none. A wrong one is dropped here.
+    if ([OCTGroupLiveSignature isLiveSignaturePacket:data]) {
+        [self takeLiveSignaturePacket:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -8784,6 +8805,33 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                              msgIdHashHex:(NSString *)msgIdHashHex
                                              dateInterval:(NSTimeInterval)dateInterval
 {
+    return [self addSyncedGroupFileInChat:chat
+                                 fileName:fileName
+                                 filePath:filePath
+                                 fileSize:fileSize
+                                  fileUTI:fileUTI
+                                   peerId:peerId
+                                 peerName:peerName
+                          senderPubkeyHex:senderPubkeyHex
+                             msgIdHashHex:msgIdHashHex
+                             dateInterval:dateInterval
+                         relayerPubkeyHex:nil];
+}
+
+/// KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5): the same, with the key of the member whose
+/// packet stores the row, the member who relayed it.
+- (nullable OCTMessageAbstract *)addSyncedGroupFileInChat:(OCTChat *)chat
+                                                 fileName:(NSString *)fileName
+                                                 filePath:(NSString *)filePath
+                                                 fileSize:(uint64_t)fileSize
+                                                  fileUTI:(NSString *)fileUTI
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(NSString *)peerName
+                                          senderPubkeyHex:(NSString *)senderPubkeyHex
+                                             msgIdHashHex:(NSString *)msgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+                                         relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex
+{
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
 
     // KHANDAQ (audit F-6): same as the synced-text path: never let the packet's peer name into
@@ -8828,7 +8876,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                  senderPubkeyHex:senderPubkeyHex
                                                                          fileUTI:fileUTI
                                                               groupMsgIdHashHex:msgIdHashHex
-                                                                    dateInterval:dateInterval];
+                                                                    dateInterval:dateInterval
+                                                                relayerPubkeyHex:relayerPubkeyHex];
     // KHANDAQ (task 31): the end that waited for it (one its server relayed comes right before it).
     [[self autoDeleteBook] judgeGroupMessage:synced inChat:chat authorKey:senderPubkeyHex];
     return synced;
@@ -9551,6 +9600,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     server.prepareBlock = ^(uint32_t groupNumber) {
         // Outside the queue of the realm: the signed twin of a text of ours is minted inside it (as for 01 01).
         [weakSelf.signedHistory prepareKeyForGroupNumber:groupNumber];
+        // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 3): and the authors' signatures kept in the
+        // last second are written, so that the serve sends them with their rows.
+        [weakSelf writeKeptLiveSignatures];
     };
     server.packetsBlock = ^NSArray<NSData *> *(uint32_t groupNumber, OCTNewMemberHistoryServeItem *item) {
         __strong typeof(weakSelf) self = weakSelf;
@@ -10206,7 +10258,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                          NSString *peerName,
                                                          NSString *senderPubkeyHex,
                                                          uint32_t messageId,
-                                                         NSTimeInterval dateInterval) {
+                                                         NSTimeInterval dateInterval,
+                                                         NSString *relayerPubkeyHex) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -10238,6 +10291,7 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                 return nil;
             }
             NSString *rosterName = [self groupRosterPeerNameForChat:chat pubkeyHex:senderPubkeyHex];
+            // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5): with the member who relayed it.
             OCTMessageAbstract *stored = [realmManager addGroupSyncedMessageWithText:text
                                                                                 type:type
                                                                                 chat:chat
@@ -10245,7 +10299,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                                             peerName:rosterName ?: peerName
                                                                      senderPubkeyHex:senderPubkeyHex
                                                                            messageId:messageId
-                                                                        dateInterval:dateInterval];
+                                                                        dateInterval:dateInterval
+                                                                    relayerPubkeyHex:relayerPubkeyHex];
             // KHANDAQ (task 19 B): a mention of us the group's history brings is unread here as well (§2.2.4).
             [self noteChatBadgeMentionInMessage:stored text:text authorHex:senderPubkeyHex chat:chat];
             [[self autoDeleteBook] judgeGroupMessage:stored inChat:chat authorKey:senderPubkeyHex];
@@ -10260,7 +10315,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                                     NSString *peerName,
                                                     NSString *senderPubkeyHex,
                                                     NSString *msgIdHashHex,
-                                                    NSTimeInterval dateInterval) {
+                                                    NSTimeInterval dateInterval,
+                                                    NSString *relayerPubkeyHex) {
             __strong typeof(weakSelf) self = weakSelf;
 
             if (! self) {
@@ -10309,7 +10365,8 @@ groupNumber:(OCTToxGroupNumber)groupNumber
                                          peerName:peerName
                                   senderPubkeyHex:senderPubkeyHex
                                      msgIdHashHex:msgIdHashHex
-                                     dateInterval:dateInterval];
+                                     dateInterval:dateInterval
+                                 relayerPubkeyHex:relayerPubkeyHex];
         }
         incomingFilesDirectoryBlock:^NSString *(uint32_t groupNumber) {
             __strong typeof(weakSelf) self = weakSelf;
@@ -10449,6 +10506,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         // up there is a dispatch_sync onto the queue this thread already owns, which crashes the
         // process and takes the shipped unsigned history path down with it.
         [self.signedHistory prepareKeyForGroupNumber:groupNumber];
+        // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 3): the authors' signatures kept in the
+        // last second go with the rows they are kept with, so they are written first, outside that queue too.
+        [self writeKeptLiveSignatures];
         // Filled from inside the per-message block below, which Realm runs serially on its own queue,
         // so no locking is needed and every twin belongs to the row built immediately before it.
         NSMutableArray<NSData *> *signedPackets = [NSMutableArray new];
@@ -11569,6 +11629,9 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
     // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5, rule 2): one toxcore took more than 10 s after it was
     // written says when, right after it; each part of a long text and a caption by its own row and id.
     [self sendWrittenTimeOfGroupMessageId:messageId writtenAt:writtenAt groupNumber:groupNumber];
+    // KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 1): and its signature, with the time its row
+    // holds (when it was written) and the id toxcore gave it now.
+    [self sendLiveSignatureOfGroupMessage:pendingMessage groupNumber:groupNumber];
     // KHANDAQ (task 31, docs/AUTO-DELETE.md 6.2): a waiting text's end goes once it went with its id.
     [self autoDeleteOwnGroupMessage:pendingMessage inChat:chat sendEnd:YES];
     [self scheduleHistSyncBroadcastForGroupNumber:groupNumber];
@@ -13966,8 +14029,18 @@ static int64_t OCTGroupWrittenNowMs(void)
                                            authorKey:(NSString *)authorKey
                                            messageId:(uint32_t)messageId
 {
-    if (! chat || authorKey.length == 0 || messageId == 0) {
-        return nil;
+    return [self liveGroupTextsInChat:chat authorKey:authorKey messageId:messageId most:1].firstObject;
+}
+
+/// The texts of the group that came live from authorKey with messageId, the newest first, `most` at the most: the key
+/// frozen on the row; never ours, a private one or a row of the history.
+- (NSArray<OCTMessageAbstract *> *)liveGroupTextsInChat:(OCTChat *)chat
+                                              authorKey:(NSString *)authorKey
+                                              messageId:(uint32_t)messageId
+                                                   most:(NSUInteger)most
+{
+    if (! chat || authorKey.length == 0 || messageId == 0 || most == 0) {
+        return @[];
     }
     NSPredicate *predicate =
         [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageText != nil AND messageText.messageId == %d "
@@ -13977,7 +14050,14 @@ static int64_t OCTGroupWrittenNowMs(void)
     RLMResults *rows = [[[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageAbstract class]
                                                                          predicate:predicate]
                         sortedResultsUsingKeyPath:@"dateInterval" ascending:NO];
-    return rows.firstObject;
+    NSMutableArray<OCTMessageAbstract *> *found = [NSMutableArray new];
+    for (OCTMessageAbstract *row in rows) {
+        [found addObject:row];
+        if (found.count >= most) {
+            break;
+        }
+    }
+    return found;
 }
 
 /// Rules 3 to 5: the text is dated by the packet from now on, never later than it came (tssent, which shownDateInterval
@@ -14049,6 +14129,193 @@ static int64_t OCTGroupWrittenNowMs(void)
     if (packet) {
         [self dateGroupText:stored authorKey:authorKey packet:packet];
     }
+}
+
+#pragma mark - KHANDAQ (GRP-27) another member's text with its author's signature (DESIGN-ngc-signed-history-sync.md 11)
+
+/// The signatures that wait for their texts and the ones kept that wait to be written; made when first asked for, with
+/// the leave of the app, which writes what waits at once (main, 23.12.2026). Main thread.
+- (OCTGroupLiveSignature *)groupLiveSignatures
+{
+    if (! self.liveSignatures) {
+        self.liveSignatures = [OCTGroupLiveSignature new];
+#if TARGET_OS_IPHONE
+        NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+        for (NSNotificationName name in @[UIApplicationWillResignActiveNotification,
+                                          UIApplicationDidEnterBackgroundNotification,
+                                          UIApplicationWillTerminateNotification]) {
+            [center addObserver:self selector:@selector(appLeavesWithKeptLiveSignatures:) name:name object:nil];
+        }
+#endif
+    }
+    return self.liveSignatures;
+}
+
+/// The app goes to the background or ends: the signatures kept that wait are written now.
+- (void)appLeavesWithKeptLiveSignatures:(NSNotification *)notification
+{
+    [self writeKeptLiveSignatures];
+}
+
+/// Rule 1: a text of ours to the group that toxcore took with its id, its row `row`: its signature right after it, to
+/// the group, lossless, with the time the row holds in whole seconds (the time its own 02 02 of the row carries). After
+/// an edit, of the new words with the id and the time unchanged. None for a private message, one toxcore gave no id, or
+/// in a group with no signing key here.
+- (void)sendLiveSignatureOfGroupMessage:(nullable OCTMessageAbstract *)row groupNumber:(OCTToxGroupNumber)groupNumber
+{
+    if (! row || row.isInvalidated || row.groupPrivateMessage || ! row.messageText || (int32_t)groupNumber < 0) {
+        return;
+    }
+    const uint32_t messageId = (uint32_t)row.messageText.messageId;
+    NSString *words = row.messageText.text;
+    if (messageId == 0 || words.length == 0) {
+        return;
+    }
+    const uint64_t timestamp = (uint64_t)MAX(row.dateInterval, 0.0);
+    [self setupSignedHistoryIfNeeded];
+    NSData *signature = [self.signedHistory liveSignatureForGroupNumber:groupNumber
+                                                              messageId:messageId
+                                                              timestamp:timestamp
+                                                                   text:words];
+    NSData *packet = signature ? [OCTGroupLiveSignature packetWithMessageId:messageId timestamp:timestamp signature:signature]
+                               : nil;
+    if (packet) {
+        [self sendAutoDeletePacket:packet groupNumber:(int32_t)groupNumber peerKey:nil peerId:nil];
+    }
+}
+
+/// Rule 2: a 02 51 of a member, the peer toxcore names. It is kept with each text of that member with that id that came
+/// live and whose words it verifies over, when this device learned the member's signing key; it waits 60 s for its text
+/// when no such text is here yet. Otherwise nothing is kept, and nothing is said.
+- (void)takeLiveSignaturePacket:(NSData *)data groupNumber:(OCTToxGroupNumber)groupNumber peerId:(uint32_t)peerId
+{
+    OCTGroupLiveSignaturePacket *packet = [OCTGroupLiveSignature readPacket:data];
+    OCTChat *chat = packet ? [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber] : nil;
+    if (! packet || ! chat) {
+        return;
+    }
+    __block NSString *senderKey = nil;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        senderKey = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil];
+    }];
+    if (senderKey.length != 2 * TOX_GROUP_PEER_PUBLIC_KEY_SIZE) {
+        return;
+    }
+    [self setupSignedHistoryIfNeeded];
+    NSData *signingKey = [self.signedHistory learnedSigningKeyForGroupNumber:groupNumber authorPubHex:senderKey];
+    if (! signingKey) {
+        return;
+    }
+    NSArray<OCTMessageAbstract *> *rows = [self liveGroupTextsInChat:chat
+                                                           authorKey:senderKey
+                                                           messageId:packet.messageId
+                                                                most:kOCTGroupLiveSignatureRowsMost];
+    if (rows.count == 0) {
+        [[self groupLiveSignatures] holdPacket:packet
+                                       fromKey:senderKey
+                                      groupKey:chat.uniqueIdentifier
+                                         nowMs:OCTGroupWrittenNowMs()];
+        return;
+    }
+    for (OCTMessageAbstract *row in rows) {
+        [self keepLiveSignature:packet onRow:row authorKey:senderKey groupNumber:groupNumber signingKey:signingKey];
+    }
+}
+
+/// Rule 2: a member's text that came live, stored: the first signature of its author that waits for it and verifies over
+/// its words is kept with it; one over other words waits on.
+- (void)takeWaitingLiveSignatureForGroupMessage:(nullable OCTMessageAbstract *)stored
+                                         inChat:(OCTChat *)chat
+                                    groupNumber:(OCTToxGroupNumber)groupNumber
+                                      authorKey:(nullable NSString *)authorKey
+{
+    if (! stored || stored.isInvalidated || ! stored.messageText || authorKey.length == 0 || ! self.liveSignatures) {
+        return;
+    }
+    NSArray<OCTGroupLiveSignaturePacket *> *waiting =
+        [self.liveSignatures packetsOfAuthorKey:authorKey
+                                      messageId:(uint32_t)stored.messageText.messageId
+                                       groupKey:chat.uniqueIdentifier
+                                          nowMs:OCTGroupWrittenNowMs()];
+    if (waiting.count == 0) {
+        return;
+    }
+    [self setupSignedHistoryIfNeeded];
+    NSData *signingKey = [self.signedHistory learnedSigningKeyForGroupNumber:groupNumber authorPubHex:authorKey];
+    if (! signingKey) {
+        return;
+    }
+    for (OCTGroupLiveSignaturePacket *packet in waiting) {
+        if ([self keepLiveSignature:packet onRow:stored authorKey:authorKey groupNumber:groupNumber signingKey:signingKey]) {
+            [self.liveSignatures takePacket:packet groupKey:chat.uniqueIdentifier];
+            return;
+        }
+    }
+}
+
+/// Whether the signature verifies over the words the row holds now; then it is the row's, in place of one the row kept
+/// before (rule 2), and goes into the profile with the others kept within kOCTGroupLiveSignatureWriteWindow.
+- (BOOL)keepLiveSignature:(OCTGroupLiveSignaturePacket *)packet
+                    onRow:(OCTMessageAbstract *)row
+                authorKey:(NSString *)authorKey
+              groupNumber:(OCTToxGroupNumber)groupNumber
+               signingKey:(NSData *)signingKey
+{
+    if (row.isInvalidated || ! row.messageText) {
+        return NO;
+    }
+    NSString *words = row.messageText.text;
+    if (! [self.signedHistory liveSignature:packet.signature
+                     verifiesForGroupNumber:groupNumber
+                               authorPubHex:authorKey
+                                  messageId:packet.messageId
+                                  timestamp:packet.timestamp
+                                       text:words
+                                 signingKey:signingKey]) {
+        return NO;
+    }
+    // The row keeps this one already: nothing to write.
+    if ((uint64_t)row.messageText.authorSigTs == packet.timestamp && [row.messageText.authorSig isEqualToData:packet.signature]) {
+        return YES;
+    }
+    if ([[self groupLiveSignatures] keepPacket:packet rowId:row.uniqueIdentifier words:words]) {
+        const NSUInteger generation = ++self.liveSignatureWriteGeneration;
+        __weak typeof(self) weakSelf = self;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kOCTGroupLiveSignatureWriteWindow * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) self = weakSelf;
+            if (self && self.liveSignatureWriteGeneration == generation) {
+                [self writeKeptLiveSignatures];
+            }
+        });
+    }
+    return YES;
+}
+
+/// The signatures kept since the last write go into the profile in one write (main, 23.12.2026: a stream of small
+/// writes into the encrypted profile is what makes its memory grow): each on its row while the row still holds the words
+/// it verified over. An edit since dropped it, and a row gone takes nothing. Before a serve too, so that it sends them.
+- (void)writeKeptLiveSignatures
+{
+    NSArray<OCTGroupLiveSignatureKept *> *kept = [self.liveSignatures takeKept];
+    if (kept.count == 0) {
+        return;
+    }
+    NSMutableDictionary<NSString *, OCTGroupLiveSignatureKept *> *byRow = [NSMutableDictionary dictionaryWithCapacity:kept.count];
+    for (OCTGroupLiveSignatureKept *one in kept) {
+        byRow[one.rowId] = one;
+    }
+    [[self.dataSource managerGetRealmManager] updateObjectsWithClass:[OCTMessageAbstract class]
+                                                           predicate:[NSPredicate predicateWithFormat:@"uniqueIdentifier IN %@",
+                                                                      byRow.allKeys]
+                                                         updateBlock:^(OCTMessageAbstract *row) {
+        OCTGroupLiveSignatureKept *one = byRow[row.uniqueIdentifier];
+        if (! one || ! row.messageText || ! [row.messageText.text isEqualToString:one.words]) {
+            return;
+        }
+        row.messageText.authorSigTs = (int64_t)one.packet.timestamp;
+        row.messageText.authorSig = one.packet.signature;
+    }];
 }
 
 #pragma mark - KHANDAQ (task 31) auto-delete in groups (docs/AUTO-DELETE.md)

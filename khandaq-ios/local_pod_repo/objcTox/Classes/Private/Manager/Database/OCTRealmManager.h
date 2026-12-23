@@ -447,6 +447,20 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                             messageId:(OCTToxMessageId)messageId
                                          dateInterval:(NSTimeInterval)dateInterval;
 
+/**
+ * KHANDAQ (GRP-27, DESIGN-ngc-signed-history-sync.md section 11, rule 5): the same, with the key of the member whose
+ * packet stores the row (OCTMessageAbstract.groupRelayerPubkey), in the same write. The selector above keeps none.
+ */
+- (OCTMessageAbstract *)addGroupSyncedMessageWithText:(NSString *)text
+                                                 type:(OCTToxMessageType)type
+                                                 chat:(OCTChat *)chat
+                                               peerId:(uint32_t)peerId
+                                             peerName:(nullable NSString *)peerName
+                                      senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                            messageId:(OCTToxMessageId)messageId
+                                         dateInterval:(NSTimeInterval)dateInterval
+                                     relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex;
+
 - (OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(NSString *)fileName
                                                  fileSize:(uint64_t)fileSize
                                                  filePath:(NSString *)filePath
@@ -458,6 +472,20 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                                   fileUTI:(nullable NSString *)fileUTI
                                        groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
                                              dateInterval:(NSTimeInterval)dateInterval;
+
+/// KHANDAQ (GRP-27, section 11, rule 5): the same, with the key of the member whose packet stores the row, as a text.
+- (OCTMessageAbstract *)addGroupSyncedMessageWithFileName:(NSString *)fileName
+                                                 fileSize:(uint64_t)fileSize
+                                                 filePath:(NSString *)filePath
+                                                 fileType:(OCTMessageFileType)fileType
+                                                     chat:(OCTChat *)chat
+                                                   peerId:(uint32_t)peerId
+                                                 peerName:(nullable NSString *)peerName
+                                          senderPubkeyHex:(nullable NSString *)senderPubkeyHex
+                                                  fileUTI:(nullable NSString *)fileUTI
+                                       groupMsgIdHashHex:(nullable NSString *)groupMsgIdHashHex
+                                             dateInterval:(NSTimeInterval)dateInterval
+                                         relayerPubkeyHex:(nullable NSString *)relayerPubkeyHex;
 
 /**
  * KHANDAQ (inbox #74, spec B2): a text of ours that the group's history brought back under a key we had in the group

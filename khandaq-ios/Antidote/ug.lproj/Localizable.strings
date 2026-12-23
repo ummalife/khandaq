@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ ئۇنى قايتا يوللىمىدى. ئۇ ھۆججەت ئۇنىڭ ئۈسكۈنىسىدە ئەمدى يوق بولۇشى مۇمكىن.";
+"air_file_not_sent_again" = "يوللىغۇچى ئۇنى قايتا يوللىمىدى. ئۇ ھۆججەت ئۇنىڭ ئۈسكۈنىسىدە ئەمدى يوق بولۇشى مۇمكىن.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "چۈشۈرۈشنى سىز توختاتتىڭىز.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ تورسىز. ئۇ قايتىپ كەلگەندە قايتا چۈشۈرۈڭ.";
 
 "air_file_stopped_silence_format" = "%@ دىن بىر مىنۇت ھېچنېمە كەلمىدى.";
+"air_file_stopped_sender_offline" = "يوللىغۇچى تورسىز. ئۇ قايتىپ كەلگەندە قايتا چۈشۈرۈڭ.";
+"air_file_stopped_silence" = "يوللىغۇچىدىن بىر مىنۇت ھېچنېمە كەلمىدى.";
 
 "air_file_failed_outgoing" = "يوللانمىدى";
 

@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.";
+"air_file_not_sent_again" = "Soo diruhu mar kale ma soo dirin. Waxaa laga yaabaa inaanu ku jirin qalabkiisa mar dambe.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Adiga ayaa joojiyay soo dejinta.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ khadka kama jiro. Mar kale soo deji marka uu soo laabto.";
 
 "air_file_stopped_silence_format" = "Daqiiqo ayaan waxba ka iman %@.";
+"air_file_stopped_sender_offline" = "Soo diruhu khadka kama jiro. Mar kale soo deji marka uu soo laabto.";
+"air_file_stopped_silence" = "Daqiiqo ayaan waxba ka iman soo diraha.";
 
 "air_file_failed_outgoing" = "Lama dirin";
 

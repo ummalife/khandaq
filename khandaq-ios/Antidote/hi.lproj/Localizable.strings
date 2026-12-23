@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ ने इसे फिर से नहीं भेजा। हो सकता है यह अब उनके डिवाइस पर न हो।";
+"air_file_not_sent_again" = "भेजने वाले ने इसे फिर से नहीं भेजा। हो सकता है यह अब उनके डिवाइस पर न हो।";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "आपने डाउनलोड रोक दिया।";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ ऑफ़लाइन हैं। उनके वापस आने पर फिर से डाउनलोड करें।";
 
 "air_file_stopped_silence_format" = "एक मिनट तक %@ की ओर से कुछ नहीं आया।";
+"air_file_stopped_sender_offline" = "भेजने वाले ऑफ़लाइन हैं। उनके वापस आने पर फिर से डाउनलोड करें।";
+"air_file_stopped_silence" = "एक मिनट तक भेजने वाले की ओर से कुछ नहीं आया।";
 
 "air_file_failed_outgoing" = "नहीं भेजा गया";
 

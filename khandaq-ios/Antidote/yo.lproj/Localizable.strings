@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.";
+"air_file_not_sent_again" = "Olùfiránṣẹ́ kò tún un fi ránṣẹ́. Ó lè jẹ́ pé kò sí lórí ẹ̀rọ wọn mọ́.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Ẹ̀yin ni ẹ dá ìgbàsílẹ̀ náà dúró.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ kò sí lórí ayélujára. Ẹ tún gbà á sílẹ̀ nígbà tí wọ́n bá padà.";
 
 "air_file_stopped_silence_format" = "Kò sí ohun tí ó wá láti ọ̀dọ̀ %@ fún ìṣẹ́jú kan.";
+"air_file_stopped_sender_offline" = "Olùfiránṣẹ́ kò sí lórí ayélujára. Ẹ tún gbà á sílẹ̀ nígbà tí wọ́n bá padà.";
+"air_file_stopped_silence" = "Kò sí ohun tí ó wá láti ọ̀dọ̀ olùfiránṣẹ́ fún ìṣẹ́jú kan.";
 
 "air_file_failed_outgoing" = "Kò lọ";
 

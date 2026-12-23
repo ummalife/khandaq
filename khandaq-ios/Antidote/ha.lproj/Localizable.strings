@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.";
+"air_file_not_sent_again" = "Mai aikawa bai sake aikowa ba. Wataƙila ba ya kan naʼurarsa yanzu.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Kun dakatar da saukewa.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ ba ya kan layi. Ku sake sauke shi idan ya dawo.";
 
 "air_file_stopped_silence_format" = "Babu abin da ya zo daga %@ tsawon minti ɗaya.";
+"air_file_stopped_sender_offline" = "Mai aikawa ba ya kan layi. Ku sake sauke shi idan ya dawo.";
+"air_file_stopped_silence" = "Babu abin da ya zo daga mai aikawa tsawon minti ɗaya.";
 
 "air_file_failed_outgoing" = "Ba a aika ba";
 

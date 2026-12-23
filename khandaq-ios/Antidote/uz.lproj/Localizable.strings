@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.";
+"air_file_not_sent_again" = "Yuboruvchi uni qayta yubormadi. Ehtimol, u endi uning qurilmasida yo‘q.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Siz yuklab olishni to‘xtatdingiz.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ oflayn. U qaytganda faylni qayta yuklab oling.";
 
 "air_file_stopped_silence_format" = "%@ tomonidan bir daqiqa davomida hech narsa kelmadi.";
+"air_file_stopped_sender_offline" = "Yuboruvchi oflayn. U qaytganda faylni qayta yuklab oling.";
+"air_file_stopped_silence" = "Yuboruvchi tomonidan bir daqiqa davomida hech narsa kelmadi.";
 
 "air_file_failed_outgoing" = "Yuborilmadi";
 

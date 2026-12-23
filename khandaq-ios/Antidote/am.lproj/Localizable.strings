@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።";
+"air_file_not_sent_again" = "ላኪው ፋይሉን እንደገና አልላኩም። ምናልባት በመሣሪያቸው ላይ ላይኖር ይችላል።";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "ማውረዱን አቁመዋል።";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ ከመስመር ውጭ ናቸው። ሰውየው ሲመለሱ እንደገና ያውርዱት።";
 
 "air_file_stopped_silence_format" = "ለአንድ ደቂቃ ከ%@ ምንም አልመጣም።";
+"air_file_stopped_sender_offline" = "ላኪው ከመስመር ውጭ ነው። ሰውየው ሲመለሱ እንደገና ያውርዱት።";
+"air_file_stopped_silence" = "ለአንድ ደቂቃ ከላኪው ምንም አልመጣም።";
 
 "air_file_failed_outgoing" = "አልተላከም";
 

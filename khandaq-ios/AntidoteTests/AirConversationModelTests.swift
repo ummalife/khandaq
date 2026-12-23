@@ -11657,6 +11657,83 @@ final class GroupRelayedRowLineScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(names.first?.name, "", "the forward names the author it claims")
     }
 
+    /// The gallery of the chat says "Author not confirmed" for the item of a file nobody confirmed, and VoiceOver says
+    /// the same; a tap on it while its sender is offline says "its sender", as the note of its entry does. The item of
+    /// a file whose author is proved names them, and so does a tap on it, as before (section 13, rule 5).
+    func testTheGalleryNamesNobodyForAFileNobodyConfirmedAndNamesAProvedOnesAuthor() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let relayed = try relayedFile("garden.jpg", claims: aminaKey, came: "Teacher", via: yusufKey,
+                                      at: lastRead - 1_200, in: chat, realmManager)
+        let proved = try relayedFile("lesson.pdf", claims: yusufKey, came: "Yusuf", via: yusufKey, at: lastRead - 600,
+                                     in: chat, realmManager)
+        let groups = CaptionGroups()
+        groups.unconfirmed = [relayed.uniqueIdentifier]
+        let gallery = try openGallery(of: chat, realmManager, groups: groups)
+
+        let notConfirmed = String(localized: "air_group_author_unconfirmed")
+        let ofRelayed = try XCTUnwrap(gallery.entries.first { $0.messageId == relayed.uniqueIdentifier })
+        let ofProved = try XCTUnwrap(gallery.entries.first { $0.messageId == proved.uniqueIdentifier })
+        XCTAssertEqual(ofRelayed.author, notConfirmed, "the item of a file nobody confirmed")
+        XCTAssertEqual(ofProved.author, "Yusuf", "the item of a file whose author is proved")
+        let spoken = ChatGalleryWords.spoken(ofRelayed, day: "")
+        XCTAssertTrue(spoken.contains(notConfirmed), spoken)
+        XCTAssertFalse(spoken.contains("Amina") || spoken.contains("Teacher"), spoken)
+
+        // Nobody of the group is online here: a tap asks nothing of anybody and says why.
+        XCTAssertEqual(ofRelayed.state, .stopped)
+        gallery.act(on: ofRelayed)
+        XCTAssertTrue(groups.fetchedGroupFiles.isEmpty, "a file was asked of a sender who is away")
+        XCTAssertTrue(shownTexts(in: gallery.view).contains(String(localized: "air_file_stopped_sender_offline")),
+                      "\(shownTexts(in: gallery.view))")
+        gallery.act(on: ofProved)
+        let named = LargeFileRules.stoppedText(.senderOffline, sender: "Yusuf")
+        XCTAssertTrue(shownTexts(in: gallery.view).contains(named), "\(shownTexts(in: gallery.view))")
+    }
+
+    /// The notes of a file nobody confirmed say "its sender", never the author it claims nor the name it came with: why
+    /// it stopped, with its sender offline and with them online, and that a tap asked for it again and nothing came.
+    /// Those of a file whose author is proved name them, as before (section 13, rule 5; docs/LARGE-FILES.md sections 10
+    /// and 11.2).
+    func testTheNotesOfAFileNobodyConfirmedSayItsSenderAndThoseOfAProvedOneNameItsAuthor() throws {
+        let (chat, realmManager) = try namedGroup()
+        try member(peerId: 3, key: aminaKey, name: "Amina", in: chat, realmManager)
+        try member(peerId: 5, key: yusufKey, name: "Yusuf", in: chat, realmManager)
+        let relayed = try relayedFile("garden.jpg", claims: aminaKey, came: "Teacher", via: yusufKey,
+                                      at: lastRead - 1_200, in: chat, realmManager)
+        let proved = try relayedFile("lesson.pdf", claims: yusufKey, came: "Yusuf", via: yusufKey, at: lastRead - 600,
+                                     in: chat, realmManager)
+        let groups = CaptionGroups()
+        groups.unconfirmed = [relayed.uniqueIdentifier]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.4)
+
+        // The author it claims stands only in the line over its bubble (rule 2), and the name it came with nowhere.
+        let claimedLine = KhandaqNames.isolate("Amina") + "? (via " + KhandaqNames.isolate("Yusuf") + ")"
+        func assertNote(_ words: String, of row: OCTMessageAbstract, _ what: String,
+                        file: StaticString = #file, line: UInt = #line) throws {
+            let shown = try shownWords(of: row, in: screen)
+            XCTAssertTrue(shown.contains(words), "\(what): \(shown)", file: file, line: line)
+            let naming = shown.filter { $0.contains("Amina") || $0.contains("Teacher") }
+            XCTAssertTrue(naming.allSatisfy { $0 == claimedLine }, "\(what): \(shown)", file: file, line: line)
+        }
+        // Nobody of the group is online here: each stopped with its sender offline.
+        try assertNote(String(localized: "air_file_stopped_sender_offline"), of: relayed, "offline")
+        try assertNote(LargeFileRules.stoppedText(.senderOffline, sender: "Yusuf"), of: proved, "offline, proved")
+
+        // The author each claims is online: nothing came from them for a minute.
+        groups.onlinePeers[chat.groupNumber] = [3, 5]
+        try assertNote(String(localized: "air_file_stopped_silence"), of: relayed, "silence")
+        try assertNote(LargeFileRules.stoppedText(.silence, sender: "Yusuf"), of: proved, "silence, proved")
+
+        // A tap asked for each again and nothing came.
+        groups.notSentAgainMessages = [relayed.uniqueIdentifier, proved.uniqueIdentifier]
+        try assertNote(String(localized: "air_file_not_sent_again"), of: relayed, "not sent again")
+        try assertNote(String(localized: "air_file_not_sent_again_format", "Yusuf"), of: proved,
+                       "not sent again, proved")
+    }
+
     // MARK: - Helpers
 
     /// A member of the group as objcTox keeps them.
@@ -11681,6 +11758,62 @@ final class GroupRelayedRowLineScreenTests: XCTestCase, GroupScreenTesting {
             message.groupRelayerPubkey = relayer?.uppercased()
         }
         return message
+    }
+
+    /// A file of the group the history brought, as objcTox keeps it: the author it claims and the name it came with on
+    /// the file, the member whose packet stored it on the row. It stopped before it was whole: nothing of it is here.
+    private func relayedFile(_ name: String, claims key: String, came peerName: String, via relayer: String?,
+                             at date: TimeInterval, in chat: OCTChat,
+                             _ realmManager: OCTRealmManager) throws -> OCTMessageAbstract {
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = 2048
+        file.fileType = .canceled
+        file.groupSenderPubkey = key.lowercased()
+        file.groupPeerName = peerName
+        file.groupMsgIdHashHex = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            + String(repeating: "0", count: 32)
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.groupSenderPeerId = 0
+        message.groupHistorySync = true
+        message.groupRelayerPubkey = relayer?.uppercased()
+        message.messageFile = file
+        realmManager.add(message)
+        return message
+    }
+
+    /// The gallery of `chat` (ChatAttachmentsController), opened from the conversation as the group's screen opens it,
+    /// once it read the chat.
+    private func openGallery(of chat: OCTChat, _ realmManager: OCTRealmManager,
+                             groups: OCTSubmanagerGroupsMock) throws -> ChatAttachmentsController {
+        let realm: RLMRealm = realmManager.realm
+        groups.realm = realm
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        kept += [groups, objects]
+        let gallery = ChatAttachmentsController(theme: ThemeAppearance.resolvedTheme(), chat: chat,
+                                                submanagerObjects: objects)
+        gallery.submanagerGroups = groups
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        navigation.pushViewController(gallery, animated: false)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        self.window = window
+        navigation.view.layoutIfNeeded()
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while !gallery.hasRead, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+        XCTAssertTrue(gallery.hasRead, "the gallery did not read the chat")
+        return gallery
+    }
+
+    /// The words of the labels in `view`.
+    private func shownTexts(in view: UIView) -> [String] {
+        return [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap { shownTexts(in: $0) }
     }
 
     /// The entry of `message` as the screen configures it for its row (ChatGroupController.configureGroupEntry).

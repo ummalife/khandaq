@@ -2438,10 +2438,10 @@ private extension ChatGroupController {
         model.transferProgress = messageFile.groupTransferProgress
         model.transferId = message.uniqueIdentifier
         // KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 10): a file a tap asked for that came to nothing says its
-        // sender did not send it again, by their name, as a person's file does.
+        // sender did not send it again, by their name, as a person's file does (nameTheSender).
         if !message.isOutgoing(), submanagerGroups?.groupFileWasNotSentAgain(message) == true {
             model.notSentAgain = true
-            model.personName = peerName(for: message) ?? String(localized: "air_group_author_unknown")
+            nameTheSender(model, of: message)
         }
         // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md rule 31): a picture this device got as a preview when it
         // joined the group says so to VoiceOver.
@@ -2656,8 +2656,7 @@ private extension ChatGroupController {
         guard file.fileType == .canceled, !model.notSentAgain else {
             return
         }
-        let name = peerName(for: message) ?? String(localized: "air_group_author_unknown")
-        model.personName = name
+        nameTheSender(model, of: message)
         var senderOnline = false
         if let key = file.groupSenderPubkey, !key.isEmpty, let groups = submanagerGroups {
             if let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) {
@@ -2673,6 +2672,15 @@ private extension ChatGroupController {
         model.stoppedNote = LargeFileRules.stoppedNote(byYou: marks & OCTMessageFilePausedBy.userCancel.rawValue != 0,
                                                        appClosed: marks & OCTMessageFilePausedBy.appClosed.rawValue != 0,
                                                        senderOnline: senderOnline)
+    }
+
+    /// Whom the notes of the file `message` name: its member, by the name the screen gives them. KHANDAQ (GRP-29,
+    /// DESIGN-ngc-signed-history-sync.md section 13, rule 5): nobody for a row of the history whose author nobody
+    /// confirmed, which names nobody outside its bubble: its notes say "its sender".
+    func nameTheSender(_ model: ChatGenericFileCellModel, of message: OCTMessageAbstract) {
+        model.senderNamesNobody = withholdsAuthor(of: message)
+        model.personName = model.senderNamesNobody
+            ? nil : peerName(for: message) ?? String(localized: "air_group_author_unknown")
     }
 
     /// Accept on a file of Khandaq Community that waited: from now on it is a file like any other, with its

@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ non l’ha inviato di nuovo. Forse il file non è più sul dispositivo del mittente.";
+"air_file_not_sent_again" = "Il mittente non l’ha inviato di nuovo. Forse il file non è più sul suo dispositivo.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Hai interrotto il download.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ è offline. Scaricalo di nuovo quando tornerà online.";
 
 "air_file_stopped_silence_format" = "Da %@ non è arrivato nulla per un minuto.";
+"air_file_stopped_sender_offline" = "Il mittente è offline. Scaricalo di nuovo quando tornerà online.";
+"air_file_stopped_silence" = "Dal mittente non è arrivato nulla per un minuto.";
 
 "air_file_failed_outgoing" = "Non inviato";
 

@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.";
+"air_file_not_sent_again" = "Penghantar tidak menghantarnya semula. Fail itu mungkin tiada lagi pada peranti mereka.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "Anda telah menghentikan muat turun.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ di luar talian. Muat turun semula apabila mereka kembali.";
 
 "air_file_stopped_silence_format" = "Tiada apa-apa diterima daripada %@ selama seminit.";
+"air_file_stopped_sender_offline" = "Penghantar di luar talian. Muat turun semula apabila mereka kembali.";
+"air_file_stopped_silence" = "Tiada apa-apa diterima daripada penghantar selama seminit.";
 
 "air_file_failed_outgoing" = "Tidak dihantar";
 

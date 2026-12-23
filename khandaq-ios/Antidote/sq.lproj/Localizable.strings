@@ -2164,6 +2164,7 @@
 
 /* KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): no offer answered Download again in 30 s; %@ is the person. */
 "air_file_not_sent_again_format" = "%@ nuk e dërgoi sërish. Ndoshta nuk ndodhet më në pajisjen e tij.";
+"air_file_not_sent_again" = "Dërguesi nuk e dërgoi sërish. Ndoshta nuk ndodhet më në pajisjen e tij.";
 
 /* KHANDAQ (task 24, docs/LARGE-FILES.md section 11.2): why a file of theirs stopped coming. */
 "air_file_stopped_by_you" = "E ndalët shkarkimin.";
@@ -2173,6 +2174,8 @@
 "air_file_stopped_sender_offline_format" = "%@ është jashtë linje. Shkarkojeni sërish kur të kthehet.";
 
 "air_file_stopped_silence_format" = "Prej një minute nuk ka ardhur asgjë nga %@.";
+"air_file_stopped_sender_offline" = "Dërguesi është jashtë linje. Shkarkojeni sërish kur të kthehet.";
+"air_file_stopped_silence" = "Prej një minute nuk ka ardhur asgjë nga dërguesi.";
 
 "air_file_failed_outgoing" = "Nuk u dërgua";
 

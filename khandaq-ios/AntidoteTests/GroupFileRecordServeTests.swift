@@ -242,7 +242,7 @@ final class GroupFileRecordServeTests: XCTestCase {
         // Given newest first: the cap goes by time.
         let plan = planOf(files.reversed(), session: false)
         XCTAssertEqual(plan.left, 64)
-        let records = try plan.takeFilesLeft().map { file -> OCTGroupFileRecordPacket in
+        let records = try Self.objects(plan.takeFilesLeft()).map { file -> OCTGroupFileRecordPacket in
             return try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(file.record)))
         }
         // Oldest first.
@@ -296,7 +296,7 @@ final class GroupFileRecordServeTests: XCTestCase {
             XCTAssertNil(file.record, file.fileName)
         }
         XCTAssertTrue(plan.takeFiles(before: picture.place, after: picture.placeAfter).isEmpty)
-        let beforeWhole = plan.takeFiles(before: whole.place, after: whole.placeAfter)
+        let beforeWhole = Self.objects(plan.takeFiles(before: whole.place, after: whole.placeAfter))
         XCTAssertEqual(beforeWhole.map { $0.rowId }, [picture.rowId, video.rowId])
         XCTAssertTrue(plan.takeFiles(before: whole.place, after: whole.placeAfter).isEmpty, "a record went twice")
 
@@ -310,7 +310,7 @@ final class GroupFileRecordServeTests: XCTestCase {
                        kOCTGroupFileRecordFlagSigned | kOCTGroupFileRecordFlagHolds | kOCTGroupFileRecordFlagWithheld)
         XCTAssertTrue(verifies(record, with: selfSigner.publicKey))
 
-        let left = plan.takeFilesLeft()
+        let left = Self.objects(plan.takeFilesLeft())
         XCTAssertEqual(left.map { $0.rowId }, [longVoice.rowId, document.rowId, unknownKey.rowId])
         for file in [longVoice, document] {
             record = try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(file.record)), file.fileName)
@@ -534,6 +534,17 @@ final class GroupFileRecordServeTests: XCTestCase {
         XCTAssertTrue(taken === file, line: line)
         return try XCTUnwrap(OCTGroupFileRecord.read(try XCTUnwrap(taken.record, line: line)),
                              "the record of \(file.fileName) does not read back", line: line)
+    }
+
+    /// The files a plan hands over, read through NSArray. objcTox is in the app and in this test bundle ("implemented
+    /// in both"): the files the test makes are not of the copy of their class that a Swift array of
+    /// OCTGroupFileRecordFile checks its elements by, and the test stopped at its first file ("NSArray element failed
+    /// to match the Swift Array Element type"). Never cast, as GroupLiveSignatureTests reads what objcTox hands over.
+    private static func objects(_ files: [OCTGroupFileRecordFile]) -> [OCTGroupFileRecordFile] {
+        let raw = files as NSArray
+        return (0 ..< raw.count).map {
+            unsafeBitCast(raw.object(at: $0) as AnyObject, to: OCTGroupFileRecordFile.self)
+        }
     }
 
     /// Whether a member that knows `key` takes the signature of `record` (rule 5).

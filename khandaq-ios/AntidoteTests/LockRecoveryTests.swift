@@ -10,8 +10,9 @@ import XCTest
  KHANDAQ (task 18, I11; docs/DESIGN-spaces.md 5.5, 11, 13.3, 14): the way back from a forgotten PIN on iOS, and Erase
  everything. A recovery key opens its space without Argon2id and without the binding, also once the binding's key is
  gone; a new one makes the one before open nothing; a change of the PIN or of the level keeps it; it counts as a right
- PIN. Forgot PIN stands on the lock, and on the start of a profile at level 2. Erase everything takes the lock first,
- then every profile with its keys, and the marker last; a start that finds the marker finishes it.
+ PIN; a lock made new comes with its key in one write, or is not made. Forgot PIN stands on the lock, and on the start
+ of a profile at level 2. Erase everything takes the lock first, then every profile with its keys, and the marker last;
+ a start that finds the marker finishes it.
 
  Folders, a software binding and a Keychain of the tests' own: nothing here reaches the app the tests run in.
  */
@@ -99,6 +100,35 @@ final class LockRecoveryTests: XCTestCase {
         }
     }
 
+    /// The vault's primitives, which run `beforeRecoverySeal` once, as a recovery slot is sealed: a test refuses from
+    /// then on the write that carries it.
+    private final class HookedPrimitives: LockVaultPrimitives {
+        private let base = SodiumLockPrimitives()
+        var beforeRecoverySeal: (() -> Void)?
+
+        func argon2id(password: Data, salt: Data, passes: UInt32, memoryKiB: UInt32) -> Data? {
+            return base.argon2id(password: password, salt: salt, passes: passes, memoryKiB: memoryKiB)
+        }
+
+        func seal(key: Data, nonce: Data, plain: Data, associated: Data) -> Data? {
+            let bound = [UInt8](associated)
+            if bound.count == LockVault.headerSize + 2, bound[LockVault.headerSize] == LockVault.recovery,
+               let hook = beforeRecoverySeal {
+                beforeRecoverySeal = nil
+                hook()
+            }
+            return base.seal(key: key, nonce: nonce, plain: plain, associated: associated)
+        }
+
+        func open(key: Data, nonce: Data, sealed: Data, associated: Data) -> Data? {
+            return base.open(key: key, nonce: nonce, sealed: sealed, associated: associated)
+        }
+
+        func random(_ count: Int) -> Data {
+            return base.random(count)
+        }
+    }
+
     private var folder: URL!
     private var binding: TestBinding!
     private var clock: TestClock!
@@ -148,12 +178,25 @@ final class LockRecoveryTests: XCTestCase {
         XCTAssertEqual(button.backgroundColor, KQColor.danger)
     }
 
-    private func session(biometric: LockBiometricStore? = nil) -> LockSession {
+    private func session(biometric: LockBiometricStore? = nil,
+                         primitives: LockVaultPrimitives = SodiumLockPrimitives()) -> LockSession {
         let state = LockStateStore(recordURL: folder.appendingPathComponent("support/lock/state"), copy: copy,
                                    signer: LockTriesTests.signer(4), eraseOn: false)
         return LockSession(vaultURL: folder.appendingPathComponent("support/lock/vault.bin"), state: state,
-                           primitives: SodiumLockPrimitives(), binding: binding, clock: clock,
+                           primitives: primitives, binding: binding, clock: clock,
                            oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64, biometric: biometric)
+    }
+
+    /// The lock's folder read-only, and every file in it, so that no way of writing them takes (refuse); or all as
+    /// they were.
+    private func refuseWrites(_ refuse: Bool, of lock: LockSession) throws {
+        let files = FileManager.default
+        let lockFolder = lock.vaultURL.deletingLastPathComponent()
+        for name in try files.contentsOfDirectory(atPath: lockFolder.path) {
+            try files.setAttributes([.posixPermissions: refuse ? 0o444 : 0o644],
+                                    ofItemAtPath: lockFolder.appendingPathComponent(name).path)
+        }
+        try files.setAttributes([.posixPermissions: refuse ? 0o555 : 0o755], ofItemAtPath: lockFolder.path)
     }
 
     // MARK: The recovery key
@@ -209,6 +252,25 @@ final class LockRecoveryTests: XCTestCase {
         let reopened = try XCTUnwrap(lock.attempt("864213").opened)
         XCTAssertEqual(reopened.sk, main.sk)
         XCTAssertEqual(lock.profileSecret(reopened), Data("pw".utf8), "level 2 lost its key.bin")
+    }
+
+    /// KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): a lock made with its recovery key holds the key's slot from its
+    /// one write: the key opens the space the PIN opens, at the lock's level; a key that is not one makes no lock.
+    func testANewLockComesWithItsKeyAtItsLevel() throws {
+        let lock = session()
+        XCTAssertNil(lock.make("246813", format: LockVault.formatSix, recoveryKey: Data(count: 15)))
+        XCTAssertFalse(lock.hasLock, "a key that is not one made a lock")
+        for level: UInt8 in [1, 2] {
+            let key = lock.newRecoveryKeyBytes()
+            XCTAssertEqual(key.count, LockVault.recoveryKeySize)
+            let made = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix, level: level, recoveryKey: key))
+            let opened = try XCTUnwrap(lock.attempt("246813").opened, "the PIN opens nothing")
+            XCTAssertEqual(opened.sk, made.sk)
+            XCTAssertEqual(opened.level, level)
+            let recovered = try XCTUnwrap(lock.recover(LockVault.recoveryText(key)), "the key opens nothing")
+            XCTAssertEqual(recovered.sk, made.sk)
+            XCTAssertEqual(recovered.level, level, "the key's slot is at another level")
+        }
     }
 
     // MARK: Forgot PIN
@@ -720,6 +782,84 @@ final class LockRecoveryTests: XCTestCase {
         try plain.write(to: saveURL)
         XCTAssertFalse(LockLevelTwo.passwordOpensSave("pw-of-the-profile", profilePath: profile.path),
                        "a save without a password took one")
+    }
+
+    /**
+     KHANDAQ (lock, 23.12.2026; DESIGN-spaces.md 11): after the profile's password the lock is made anew at the level in
+     force with its new key in one write. The write that carries the key refused, the lock stays as it was, with the key
+     and key.bin the person had, and the new PIN is asked again with "Nothing was written. Try again."; typed again,
+     the lock is new at level 2 with its key shown and key.bin under its key, and the profile opens. Before, the lock
+     was made anew first and its key written after: the key refused, those words stood over a new lock without a key.
+     */
+    func testAtTheStartThePasswordMakesTheLockAnewWithItsKeyOrNotAtAll() throws {
+        let primitives = HookedPrimitives()
+        let lock = session(primitives: primitives)
+        let main = try XCTUnwrap(lock.make("246813", format: LockVault.formatSix, level: 2))
+        XCTAssertTrue(lock.writeProfileSecret(main, secret: Data("pw-of-the-profile".utf8)))
+        let key = try XCTUnwrap(lock.newRecoveryKey(main))
+        var opened = 0
+        let (start, window, _) = levelTwoStart(lock) {
+            opened += 1
+        }
+        var shown: [Data] = []
+        start.forgotFlow.showKey = { key, _, done in
+            shown.append(key)
+            done()
+        }
+        // As the profile's save says (testAtTheStartThePasswordIsCheckedAgainstTheSave).
+        start.forgotFlow.passwordCheck = {
+            return { $0 == "pw-of-the-profile" }
+        }
+        let pad = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.useProfilePassword("pw-of-the-profile", over: pad)
+        waitUntil("the new PIN asked") { window.rootViewController !== pad }
+        let first = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        start.forgotFlow.enterPinController(first, successWithPin: "864213")
+        let again = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(again === first, "the new PIN was not asked twice")
+
+        // From the moment the new key's slot is sealed, the lock's folder takes no write: the write that carries the
+        // key is refused.
+        let vault = try Data(contentsOf: lock.vaultURL)
+        let secret = try Data(contentsOf: lock.keyURL)
+        addTeardownBlock { [unowned self] in
+            _ = try? self.refuseWrites(false, of: lock)
+        }
+        primitives.beforeRecoverySeal = { [unowned self] in
+            _ = try? self.refuseWrites(true, of: lock)
+        }
+        start.forgotFlow.enterPinController(again, successWithPin: "864213")
+        waitUntil("the write answered") {
+            guard opened == 0, shown.isEmpty, let page = window.rootViewController as? EnterPinController else {
+                return true
+            }
+            return ![pad, first, again].contains { $0 === page }
+        }
+        try refuseWrites(false, of: lock)
+        XCTAssertEqual(try Data(contentsOf: lock.vaultURL), vault, "the lock changed")
+        XCTAssertEqual(try Data(contentsOf: lock.keyURL), secret, "key.bin changed")
+        XCTAssertTrue(shown.isEmpty, "a key was shown")
+        XCTAssertEqual(opened, 0, "the profile opened")
+        let asked = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertEqual(asked.topText, String(localized: "air_lock_set_new_title"))
+        XCTAssertEqual(asked.descriptionText, String(localized: "air_lock_not_written"))
+        XCTAssertEqual(lock.recover(LockVault.recoveryText(key))?.sk, main.sk, "the key the person had went")
+
+        // Typed again, the writes back: a new lock at level 2, its key shown, key.bin under its key, the profile open.
+        start.forgotFlow.enterPinController(asked, successWithPin: "864213")
+        let repeated = try XCTUnwrap(window.rootViewController as? EnterPinController)
+        XCTAssertFalse(repeated === asked, "the new PIN was not asked twice")
+        start.forgotFlow.enterPinController(repeated, successWithPin: "864213")
+        waitUntil("opened") { opened > 0 }
+        let newKey = try XCTUnwrap(shown.first, "no new key was shown")
+        let reopened = try XCTUnwrap(lock.attempt("864213").opened, "the new PIN did not open")
+        XCTAssertEqual(reopened.level, 2, "the lock made anew left level 2")
+        XCTAssertEqual(lock.profileSecret(reopened), Data("pw-of-the-profile".utf8), "key.bin is not under the new key")
+        let recovered = try XCTUnwrap(lock.recover(LockVault.recoveryText(newKey)), "the key shown opens nothing")
+        XCTAssertEqual(recovered.sk, reopened.sk)
+        XCTAssertEqual(recovered.level, 2, "the key's slot is not at level 2")
+        XCTAssertNil(lock.recover(LockVault.recoveryText(key)), "the key before still opens")
+        XCTAssertFalse(lock.attempt("246813").right, "the PIN before still opens")
     }
 
     // MARK: A leave during Forgot PIN at the lock of the open profile (DESIGN-spaces.md 11)

@@ -855,6 +855,12 @@ recovery key keep the space key; the password and turning the lock off turn biom
 iOS since 23.12.2026: likewise, a new key that could not be written is tried again by the PIN in force; before, its
 next right answer opened New PIN, a change of the PIN, and no key came (`AirLockSettingsTests`).
 
+iOS since 23.12.2026: a new lock and its recovery key are one write, as on Android. When it is refused, Set a PIN
+turns no lock on, and Forgot PIN with the profile's password leaves the lock as it was, with its key and `key.bin`;
+each says "Nothing was written. Try again." Before, the lock was written first and its key after: a key refused left
+a new lock without a key, which Set a PIN turned on without a word and Forgot PIN left under those words
+(`AirLockSettingsTests`, `LockRecoveryTests`).
+
 No server, e-mail or contact takes part in recovery, and no way back opens a space without its PIN, its recovery key
 or (main space) its password.
 

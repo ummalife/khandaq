@@ -11,8 +11,9 @@ import XCTest
  AirLockSettingsTest. The intervals are the list of every client, and the two iOS had that the list lacks are read as
  the next shorter one; a first lock locks after 1 minute and a picked interval stays; the rows live in Privacy > Lock;
  Lock by hand raises the lock only when there is one; during a call the app switcher sees the cover and the PIN waits
- for the call's end; a new recovery key whose write was refused is tried again by the PIN in force (11). The lock runs
- on a folder of its own with a profile in a Realm of its own, never the app's.
+ for the call's end; a new recovery key whose write was refused is tried again by the PIN in force, and a new lock
+ comes with its key in one write or not at all (11). The lock runs on a folder of its own with a profile in a Realm of
+ its own, never the app's.
  */
 final class AirLockSettingsTests: XCTestCase {
     private final class MemoryCopy: LockCopyStore {
@@ -62,6 +63,35 @@ final class AirLockSettingsTests: XCTestCase {
         }
     }
 
+    /// The vault's primitives, which run `beforeRecoverySeal` once, as a recovery slot is sealed: a test refuses from
+    /// then on the write that carries it.
+    private final class HookedPrimitives: LockVaultPrimitives {
+        private let base = SodiumLockPrimitives()
+        var beforeRecoverySeal: (() -> Void)?
+
+        func argon2id(password: Data, salt: Data, passes: UInt32, memoryKiB: UInt32) -> Data? {
+            return base.argon2id(password: password, salt: salt, passes: passes, memoryKiB: memoryKiB)
+        }
+
+        func seal(key: Data, nonce: Data, plain: Data, associated: Data) -> Data? {
+            let bound = [UInt8](associated)
+            if bound.count == LockVault.headerSize + 2, bound[LockVault.headerSize] == LockVault.recovery,
+               let hook = beforeRecoverySeal {
+                beforeRecoverySeal = nil
+                hook()
+            }
+            return base.seal(key: key, nonce: nonce, plain: plain, associated: associated)
+        }
+
+        func open(key: Data, nonce: Data, sealed: Data, associated: Data) -> Data? {
+            return base.open(key: key, nonce: nonce, sealed: sealed, associated: associated)
+        }
+
+        func random(_ count: Int) -> Data {
+            return base.random(count)
+        }
+    }
+
     private static let vaultPin = "246813"
 
     private var folder: URL!
@@ -69,6 +99,7 @@ final class AirLockSettingsTests: XCTestCase {
     private var copy: MemoryCopy!
     private var binding: TestBinding!
     private var clock: TestClock!
+    private var primitives: HookedPrimitives!
     private var coordinators: [PinAuthorizationCoordinator] = []
     private var windows: [UIWindow] = []
 
@@ -93,6 +124,7 @@ final class AirLockSettingsTests: XCTestCase {
         copy = MemoryCopy()
         binding = TestBinding()
         clock = TestClock()
+        primitives = HookedPrimitives()
     }
 
     override func tearDown() {
@@ -137,19 +169,31 @@ final class AirLockSettingsTests: XCTestCase {
     }
 
     /// The lock of the tests of a new recovery key: the vault on, in its own folder (`lockFolder`), lock/state beside
-    /// it, the binding and the clock of the test, a small KDF.
+    /// it, the binding, the clock and the primitives of the test, a small KDF.
     private func vaultSession() -> LockSession {
         let state = LockStateStore(recordURL: folder.appendingPathComponent("vault-state"), copy: copy,
                                    signer: LockTriesTests.signer(9), eraseOn: false)
-        return LockSession(vaultURL: vaultURL, state: state, primitives: SodiumLockPrimitives(), binding: binding,
+        return LockSession(vaultURL: vaultURL, state: state, primitives: primitives, binding: binding,
                            clock: clock, oldPin: LockNoOldPin(), vaultOn: true, passes: 1, memoryKiB: 64)
     }
 
-    /// The vault read-only in a read-only folder, so that no way of writing it takes (refuse), or both as they were.
+    /// The vault, where there is one, read-only in a read-only folder, so that no way of writing it takes (refuse), or
+    /// both as they were.
     private func refuseWrites(_ refuse: Bool) throws {
         let files = FileManager.default
-        try files.setAttributes([.posixPermissions: refuse ? 0o444 : 0o644], ofItemAtPath: vaultURL.path)
+        if files.fileExists(atPath: vaultURL.path) {
+            try files.setAttributes([.posixPermissions: refuse ? 0o444 : 0o644], ofItemAtPath: vaultURL.path)
+        }
         try files.setAttributes([.posixPermissions: refuse ? 0o555 : 0o755], ofItemAtPath: lockFolder.path)
+    }
+
+    /// `vaultPin` typed once at `page`, a new PIN's page of `sheet`; the page that asks it again.
+    private func pinTypedOnce(at page: EnterPinController, in sheet: UINavigationController,
+                              of flow: AirLockSettingsFlow) throws -> EnterPinController {
+        flow.enterPinController(page, successWithPin: Self.vaultPin)
+        let again = try XCTUnwrap(sheet.viewControllers.first as? EnterPinController, "no repetition asked")
+        XCTAssertFalse(again === page, "the new PIN was not asked twice")
+        return again
     }
 
     private func waitUntil(_ what: String, timeout: TimeInterval = 20, _ condition: @escaping () -> Bool) {
@@ -485,6 +529,76 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertEqual(lock.attempt(Self.vaultPin).opened?.sk, main.sk, "the PIN in force changed")
         XCTAssertEqual(lock.recover(text)?.sk, main.sk, "the new key opens another space or none")
         XCTAssertNil(lock.recover(LockVault.recoveryText(before)), "the key before still opens")
+    }
+
+    /// KHANDAQ (lock, 23.12.2026; docs/DESIGN-spaces.md 11): a new lock and its recovery key are one write, as on
+    /// Android. The write that carries the key refused, no lock is on, and Set a PIN says nothing was written; typed
+    /// again, the lock comes with its key shown, which opens what the PIN opens. Before, the lock was written first and
+    /// its key after: the key refused, the lock stayed on without one, and the sheet closed without a word.
+    func testANewLockComesWithItsKeyOrNotAtAll() throws {
+        // The vault's folder, empty, which can then refuse a write.
+        try FileManager.default.createDirectory(at: lockFolder, withIntermediateDirectories: true, attributes: nil)
+        let screen = AirLockSettingsController(objects: objects,
+                                               makeSession: { [unowned self] _ in self.vaultSession() })
+        let navigation = UINavigationController(rootViewController: screen)
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = navigation
+        window.isHidden = false
+        windows.append(window)
+        let flow = AirLockSettingsFlow(theme: ThemeAppearance.resolvedTheme(), objects: objects,
+                                       navigationController: navigation,
+                                       makeSession: { [unowned self] _ in self.vaultSession() })
+        screen.delegate = flow
+
+        flow.airLockSettingsSetPin(screen)
+        // Up in full: the sheet the write closes is one that came up already.
+        waitUntil("Set a PIN shown") {
+            guard let shown = navigation.presentedViewController as? UINavigationController else {
+                return false
+            }
+            return !shown.isBeingPresented && shown.viewIfLoaded?.window != nil
+                && shown.viewControllers.first is EnterPinController
+        }
+        let sheet = try XCTUnwrap(navigation.presentedViewController as? UINavigationController)
+        let newPin = try XCTUnwrap(sheet.viewControllers.first as? EnterPinController)
+        XCTAssertEqual(newPin.topText, String(localized: "pin_set"))
+        let repetition = try pinTypedOnce(at: newPin, in: sheet, of: flow)
+
+        // From the moment the key's slot is sealed, the vault's folder takes no write: the write that carries the key
+        // is refused.
+        primitives.beforeRecoverySeal = { [unowned self] in
+            _ = try? self.refuseWrites(true)
+        }
+        flow.enterPinController(repetition, successWithPin: Self.vaultPin)
+        waitUntil("the write answered") {
+            guard let shown = navigation.presentedViewController as? UINavigationController else {
+                return true
+            }
+            let first = shown.viewControllers.first
+            return first is AirRecoveryKeyController || (first is EnterPinController && first !== repetition)
+        }
+        try refuseWrites(false)
+        XCTAssertFalse(vaultSession().hasLock, "the lock was turned on without its key")
+        let after = (navigation.presentedViewController as? UINavigationController)?.viewControllers.first
+        let asked = try XCTUnwrap(after as? EnterPinController, "the sheet closed without a word")
+        XCTAssertEqual(asked.topText, String(localized: "pin_set"))
+        XCTAssertEqual(asked.descriptionText, String(localized: "air_lock_not_written"))
+
+        // Typed again, the writes back: the lock comes with its key shown, which opens what the PIN opens.
+        let again = try pinTypedOnce(at: asked, in: sheet, of: flow)
+        flow.enterPinController(again, successWithPin: Self.vaultPin)
+        waitUntil("the key shown") {
+            let first = (navigation.presentedViewController as? UINavigationController)?.viewControllers.first
+            return first is AirRecoveryKeyController
+        }
+        let shownKey = (navigation.presentedViewController as? UINavigationController)?.viewControllers.first
+        let page = try XCTUnwrap(shownKey as? AirRecoveryKeyController)
+        page.loadViewIfNeeded()
+        let text = try XCTUnwrap(page.view.lockTreeViews.compactMap { $0 as? UILabel }
+                                     .first { $0.accessibilityIdentifier == "air.lock.recovery.key" }?.text)
+        let lock = vaultSession()
+        let opened = try XCTUnwrap(lock.attempt(Self.vaultPin).opened, "the PIN opens no lock")
+        XCTAssertEqual(lock.recover(text)?.sk, opened.sk, "the key shown opens another space or none")
     }
 
     // MARK: The words

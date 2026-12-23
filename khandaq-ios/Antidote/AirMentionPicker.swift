@@ -297,10 +297,10 @@ extension ChatGroupController {
         if let read = groupLogAuthors, now >= read.readAt, now - read.readAt < 5 {
             return read.keys
         }
-        guard let objects = submanagerObjects else {
+        guard let objects = submanagerObjects, let groups = submanagerGroups else {
             return []
         }
-        let keys = AirGroupHiddenList.authors(in: chat, submanagerObjects: objects)
+        let keys = AirGroupHiddenList.authors(in: chat, submanagerObjects: objects, submanagerGroups: groups)
         groupLogAuthors = (now, keys)
         return keys
     }

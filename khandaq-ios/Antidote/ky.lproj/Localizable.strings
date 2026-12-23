@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ жокко чыгаруу   ⌃ бекитүү";
 
 "voice_recording_release_to_cancel" = "Жокко чыгаруу үчүн коё бериңиз";
+"voice_recording_title" = "Үн билдирүү жазылууда";
+"voice_recording_locked" = "Жазуу бекитилди: жөнөтүү үчүн баскычты басыңыз";
 
 "global_search_no_results" = "Эч нерсе табылган жок";
 

@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ منسوخ   ⌃ لاڪ";
 
 "voice_recording_release_to_cancel" = "منسوخ ڪرڻ لاءِ ڇڏيو";
+"voice_recording_title" = "آوازي پيغام رڪارڊ ٿي رهيو آهي";
+"voice_recording_locked" = "رڪارڊنگ لاڪ ٿي وئي: موڪلڻ لاءِ بٽڻ دٻايو";
 
 "global_search_no_results" = "ڪجھ به نه مليو";
 

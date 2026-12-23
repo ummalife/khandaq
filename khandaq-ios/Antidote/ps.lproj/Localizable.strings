@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ لغوه   ⌃ قلف";
 
 "voice_recording_release_to_cancel" = "د لغوه کولو لپاره یې پرېږدئ";
+"voice_recording_title" = "غږیز پیغام ثبتېږي";
+"voice_recording_locked" = "ثبت قلف شو: د لېږلو لپاره تڼۍ کېکاږئ";
 
 "global_search_no_results" = "هېڅ ونه موندل شو";
 

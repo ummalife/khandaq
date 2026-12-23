@@ -338,6 +338,8 @@
 "voice_recording_lock" = "قفل";
 "voice_recording_slide_hint" = "‹ إلغاء   ⌃ قفل";
 "voice_recording_release_to_cancel" = "ارفع إصبعك للإلغاء";
+"voice_recording_title" = "جارٍ تسجيل رسالة صوتية";
+"voice_recording_locked" = "تم تثبيت التسجيل: اضغط الزر للإرسال";
 "global_search_no_results" = "لا توجد نتائج";
 "add_contact_own_id_error" = "لا يمكنك إضافة معرّفك. استخدم ملفا شخصيا مختلفا على الجهاز الثاني، أو قم بتصدير الملف نفسه واستيراده (يمكن لجهاز واحد فقط أن يكون متصلا في الوقت نفسه).";
 "add_contact_myid_label" = "معرّف الطرف الآخر";

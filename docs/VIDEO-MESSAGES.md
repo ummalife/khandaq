@@ -102,7 +102,11 @@ are back); in a group it goes as any group file; in Saved Messages it is kept at
 
 **With a screen reader** the gestures have plain ways: the button's label says what it records ("Record a video
 message" or "Record a voice message"), a custom action switches it ("Switch to voice messages", "Switch to video
-messages"), and a double tap starts a locked recording at once, with Stop, Switch camera and Cancel as buttons.
+messages"), and a double tap starts a locked recording at once, with Stop, Switch camera and Cancel as buttons. On iOS
+(accessibility I-01, 23.12.2026) every activation through accessibility, no touch (`accessibilityActivate`, as
+VoiceOver's double tap is), records so, not VoiceOver's alone, and two more custom actions record a voice note and a
+circle at once, locked, whatever the button shows ("Record a voice message", "Record a video message"); a touch
+switches it.
 
 ## 2. The file
 

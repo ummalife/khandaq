@@ -126,6 +126,16 @@ final class ChatInputTextView: UITextView {
 class ChatInputView: UIView {
     weak var delegate: ChatInputViewDelegate?
 
+    /// KHANDAQ (accessibility I-09, 23.12.2026; docs/SPOKEN.md section 4): where the field takes a screen reader's
+    /// focus as a recording comes, locks and goes; the tests listen here, as for EnterPinController.post.
+    static var post: (UIAccessibilityNotifications, Any?) -> Void = { notification, argument in
+        UIAccessibilityPostNotification(notification, argument)
+    }
+    /// Whether a screen reader's focus stands on `view`; the tests say where it stands.
+    static var isFocused: (UIView) -> Bool = { view in
+        return view.accessibilityElementIsFocused()
+    }
+
     /// KHANDAQ (0.2.60): photos pasted into the field (ChatInputTextView). Nil where a chat sends no photos: the
     /// field then pastes text alone.
     var onPasteImages: (([UIImage]) -> Void)? {
@@ -251,7 +261,7 @@ class ChatInputView: UIView {
     fileprivate var topBorder: UIView!
     fileprivate var emojiButton: UIButton!
     fileprivate var cameraButton: UIButton!
-    fileprivate var voiceButton: UIButton!
+    fileprivate var voiceButton: ChatVoiceButton!
     fileprivate var textView: UITextView!
     fileprivate var sendButton: UIButton!
     fileprivate var recordingBar: UIView!
@@ -515,14 +525,29 @@ extension ChatInputView {
     /// KHANDAQ (UX-1, MED-05): a tap on the microphone, shorter than the hold, records hands-free, as a slide up
     /// does: the bar's Send, Pause and Cancel finish it. It used to say only that the button is to be held.
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): where circles can be recorded, the tap switches the button
-    /// between the microphone and the camera, with a light tick; a screen reader's double tap records at once, locked,
-    /// and its action switches.
+    /// between the microphone and the camera, with a light tick. KHANDAQ (accessibility I-01, 23.12.2026): this is a
+    /// touch, a finger's or one a tool makes; an activation through accessibility, no touch, records
+    /// (recordByActivation).
     @objc func voiceButtonTapped() {
-        guard videoMessagesEnabled, !UIAccessibilityIsVoiceOverRunning() else {
+        guard videoMessagesEnabled else {
             beginLockedRecording()
             return
         }
         switchRecordingKind()
+    }
+
+    /// KHANDAQ (accessibility I-01, 23.12.2026; docs/VIDEO-MESSAGES.md section 1): an activation of the button through
+    /// accessibility, no touch (accessibilityActivate: VoiceOver's double tap, and the assistive technologies that
+    /// activate a control through it), records at once, locked, what the button shows, as a click that is no touch
+    /// does on Android and Enter, Space and a screen reader do on the desktop; an action of the button records the
+    /// kind it names (`video`). Before, only VoiceOver's double tap recorded: another activation switched the button
+    /// and recorded nothing without a hold. A button that is hidden or takes nothing records nothing: false.
+    fileprivate func recordByActivation(video: Bool? = nil) -> Bool {
+        guard voiceButton.isEnabled, !voiceButton.isHidden else {
+            return false
+        }
+        beginLockedRecording(video: video)
+        return true
     }
 
     /// The button records the other kind now, and keeps it on this device.
@@ -557,7 +582,16 @@ extension ChatInputView {
         }
         voiceButton.accessibilityLabel = voiceButtonLabel
         let switchName = String(localized: recordsVideo ? "video_message_switch_to_voice" : "video_message_switch_to_video")
+        // KHANDAQ (accessibility I-01, 23.12.2026): each kind is recorded at once, locked, by an action of its own,
+        // whatever the button shows, for the assistive technologies that offer a control's actions (VoiceOver's
+        // Actions rotor among them); the last switches the button.
         voiceButton.accessibilityCustomActions = [
+            UIAccessibilityCustomAction(name: String(localized: "voice_message_record")) { [weak self] _ in
+                return self?.recordByActivation(video: false) ?? false
+            },
+            UIAccessibilityCustomAction(name: String(localized: "video_message_record")) { [weak self] _ in
+                return self?.recordByActivation(video: true) ?? false
+            },
             UIAccessibilityCustomAction(name: switchName, target: self, selector: #selector(ChatInputView.switchRecordingKindAction)),
         ]
         if voiceButton.showsLargeContentViewer {
@@ -688,6 +722,10 @@ extension ChatInputView {
     /// buttons and drop the slide hint WITHOUT restarting the timer/recorder (unlike showRecordingBar).
     func lockRecording() {
         guard isVoiceRecording, !recordingLocked else { return }
+        // KHANDAQ (accessibility I-09, 23.12.2026): the row over a held voice note goes; a screen reader's focus on its
+        // Lock goes to Pause, which takes Lock's place as Android's does, and one on its Cancel to the bar's Cancel.
+        let focusFromLock = recordingHints.map { ChatInputView.isFocused($0.lockButton) } ?? false
+        let focusFromCancel = recordingHints.map { ChatInputView.isFocused($0.cancelButton) } ?? false
         recordingLocked = true
         recordingWillCancel = false
         slideHintLabel.isHidden = true
@@ -697,6 +735,13 @@ extension ChatInputView {
         // KHANDAQ (task 26): a circle has no pause in v1.
         recordingPauseButton.isHidden = recordingIsVideo
         recordingTimerLabel.alpha = 1.0
+        updateRecordingWords()
+        if focusFromLock {
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingPauseButton)
+        }
+        else if focusFromCancel {
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingCancelButton)
+        }
         delegate?.chatInputViewRecordingDidLock(self)
         // Haptic confirm the lock engaged (matches Telegram).
         if #available(iOS 10.0, *) {
@@ -894,7 +939,10 @@ private extension ChatInputView {
         cameraButton.isHidden = true
         addSubview(cameraButton)
 
-        voiceButton = UIButton()
+        voiceButton = ChatVoiceButton()
+        voiceButton.activates = { [weak self] in
+            return self?.recordByActivation() ?? false
+        }
         if #available(iOS 13.0, *) {
             voiceButton.setImage(UIImage(systemName: "mic.fill"), for: .normal)
         } else {
@@ -958,6 +1006,10 @@ private extension ChatInputView {
         recordingTimerLabel.font = KQFont.tabular(KQFont.font(.body))
         recordingTimerLabel.textColor = theme.colorForType(.NormalText)
         recordingTimerLabel.text = AppDigits.local("0:00")
+        // KHANDAQ (accessibility I-37, 23.12.2026): the time says the words of the bar before it (updateRecordingWords)
+        // and is read again as it goes.
+        recordingTimerLabel.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitUpdatesFrequently
+        recordingTimerLabel.accessibilityIdentifier = "air.chat.recording.time"
         recordingBar.addSubview(recordingTimerLabel)
 
         // KHANDAQ (#35): slide-to-cancel hint, centered in the recording bar during a hold.
@@ -1200,6 +1252,9 @@ private extension ChatInputView {
     }
 
     func showRecordingBar(showControls: Bool = false) {
+        // KHANDAQ (accessibility I-09, 23.12.2026; docs/SPOKEN.md section 4): the microphone goes from under a screen
+        // reader's focus as the person starts the recording; the bar takes the focus on its time, which says its words.
+        let focusFromMicrophone = ChatInputView.isFocused(voiceButton)
         airAttachButton?.isHidden = true
         airEmojiButton?.isHidden = true
         airPlaceholder?.isHidden = true
@@ -1230,9 +1285,16 @@ private extension ChatInputView {
         }
         recordingWave?.clear()
         showAirRecordingParts(held: !showControls)
+        updateRecordingWords()
+        if focusFromMicrophone {
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, recordingTimerLabel)
+        }
     }
 
     func hideRecordingBar() {
+        // KHANDAQ (accessibility I-09, 23.12.2026): a screen reader's focus in the bar or in the row over the field
+        // goes back to the microphone as they go; a focus elsewhere stays.
+        let focusInBar = recordingFocusViews.contains { ChatInputView.isFocused($0) }
         recordingTimer?.invalidate()
         recordingTimer = nil
         showAirRecordingParts(held: false, recording: false)
@@ -1245,6 +1307,29 @@ private extension ChatInputView {
         recordingWillCancel = false
         recordingTimerLabel.alpha = 1.0
         updateViews()
+        if focusInBar, !voiceButton.isHidden {
+            ChatInputView.post(UIAccessibilityLayoutChangedNotification, voiceButton)
+        }
+    }
+
+    /// The views of a recording a screen reader's focus can stand on: those of the bar and of the row over the field.
+    var recordingFocusViews: [UIView] {
+        var views: [UIView] = [recordingTimerLabel, slideHintLabel, recordingCancelButton, recordingPauseButton,
+                               recordingSendButton]
+        if let hints = recordingHints {
+            views += [hints.cancelButton, hints.lockButton]
+        }
+        return views
+    }
+
+    /// KHANDAQ (accessibility I-37, 23.12.2026; docs/SPOKEN.md section 7): the time of a recording says the words of
+    /// its bar before the time, as the title of Android's bar does: "Recording a voice message", "Recording locked: tap
+    /// the button to send" once it records hands-free, "Video message" for a circle. It said the time alone.
+    func updateRecordingWords() {
+        let words = recordingIsVideo ? "video_message_label"
+            : (recordingLocked ? "voice_recording_locked" : "voice_recording_title")
+        recordingTimerLabel.accessibilityLabel = String(localized: words)
+        recordingTimerLabel.accessibilityValue = recordingTimerLabel.text
     }
 
     func finishVoiceRecording(cancelled: Bool) {
@@ -1290,6 +1375,7 @@ private extension ChatInputView {
         let total = Int(elapsed)
         // In the digits of the app's language (UX-1, CNT-10).
         recordingTimerLabel.text = AppDigits.local(String(format: "%d:%02d", total / 60, total % 60))
+        recordingTimerLabel.accessibilityValue = recordingTimerLabel.text
     }
 }
 
@@ -1880,5 +1966,19 @@ final class AirSendPlateView: UIView {
             $0.size.equalTo(KQSize.control)
         }
         return plate
+    }
+}
+
+/// KHANDAQ (accessibility I-01, 23.12.2026): the microphone of the field, whose activation through accessibility, no
+/// touch, is the field's to answer (ChatInputView.recordByActivation); a touch stays the button's own.
+final class ChatVoiceButton: UIButton {
+    /// What an activation through accessibility does; true when it was done. Otherwise, or without it, UIKit's.
+    var activates: (() -> Bool)?
+
+    override func accessibilityActivate() -> Bool {
+        if let activates = activates, activates() {
+            return true
+        }
+        return super.accessibilityActivate()
     }
 }

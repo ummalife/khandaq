@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ soke   ⌃ kulle";
 
 "voice_recording_release_to_cancel" = "Saki don sokewa";
+"voice_recording_title" = "Ana naɗar saƙon murya";
+"voice_recording_locked" = "An kulle naɗi: ku taɓa maɓallin don aikawa";
 
 "global_search_no_results" = "Ba a sami komai ba";
 

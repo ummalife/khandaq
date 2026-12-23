@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ cancelar   ⌃ bloquear";
 
 "voice_recording_release_to_cancel" = "Suelta para cancelar";
+"voice_recording_title" = "Grabando un mensaje de voz";
+"voice_recording_locked" = "Grabación bloqueada: toca el botón para enviar";
 
 "global_search_no_results" = "Sin resultados";
 

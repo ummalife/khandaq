@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ fagilé   ⌃ tìpa";
 
 "voice_recording_release_to_cancel" = "Ẹ fi sílẹ̀ láti fagilé";
+"voice_recording_title" = "À ń gba ìfiránṣẹ́ ohùn sílẹ̀";
+"voice_recording_locked" = "A ti tìpa ìgbohùnsílẹ̀: ẹ tẹ bọ́tìnì láti fi í ránṣẹ́";
 
 "global_search_no_results" = "A kò rí nǹkan kan";
 

@@ -338,6 +338,8 @@
 "voice_recording_lock" = "锁定";
 "voice_recording_slide_hint" = "‹ 取消   ⌃ 锁定";
 "voice_recording_release_to_cancel" = "松开取消";
+"voice_recording_title" = "正在录制语音消息";
+"voice_recording_locked" = "录音已锁定：点按按钮发送";
 "global_search_no_results" = "未找到结果";
 "add_contact_own_id_error" = "不能添加自己的 ID。请在第二台设备上使用另一个资料，或者导出／导入同一个资料（同一时间只能有一台设备在线）。";
 "add_contact_myid_label" = "对方的 ID";

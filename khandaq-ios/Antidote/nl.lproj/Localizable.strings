@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ annuleren   ⌃ vergrendelen";
 
 "voice_recording_release_to_cancel" = "Loslaten om te annuleren";
+"voice_recording_title" = "Spraakbericht wordt opgenomen";
+"voice_recording_locked" = "Opname vergrendeld: tik op de knop om te versturen";
 
 "global_search_no_results" = "Niets gevonden";
 

@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ لغو   ⌃ قفل";
 
 "voice_recording_release_to_cancel" = "برای لغو رها کنید";
+"voice_recording_title" = "در حال ضبط پیام صوتی";
+"voice_recording_locked" = "ضبط قفل شد: برای ارسال روی دکمه بزنید";
 
 "global_search_no_results" = "چیزی پیدا نشد";
 

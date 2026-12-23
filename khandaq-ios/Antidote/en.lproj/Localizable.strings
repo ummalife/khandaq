@@ -64,6 +64,8 @@
 "voice_recording_lock" = "Lock";
 "voice_recording_slide_hint" = "‹ cancel   ⌃ lock";
 "voice_recording_release_to_cancel" = "Release to cancel";
+"voice_recording_title" = "Recording a voice message";
+"voice_recording_locked" = "Recording locked: tap the button to send";
 "global_search_no_results" = "Nothing found";
 /* Tab name and screen name */
 "settings_title" = "Settings";

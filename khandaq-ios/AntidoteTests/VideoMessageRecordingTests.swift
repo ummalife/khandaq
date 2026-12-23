@@ -630,13 +630,15 @@ final class VideoMessageRecordingTests: XCTestCase {
         let (input, steps) = try composer(videoMessages: true)
         let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input) as? UIButton)
         XCTAssertEqual(button.accessibilityLabel, String(localized: "voice_message_record"))
-        XCTAssertEqual(button.accessibilityCustomActions?.map { $0.name }, [String(localized: "video_message_switch_to_video")])
+        XCTAssertEqual(button.accessibilityCustomActions?.last?.name,
+                       String(localized: "video_message_switch_to_video"))
         input.voiceButtonTapped()
         XCTAssertTrue(input.recordsVideo, "the tap switched it to the camera")
         XCTAssertTrue(VideoMessageButtonChoice.recordsVideo, "kept on the device")
         XCTAssertEqual(steps.steps, [], "a tap records nothing")
         XCTAssertEqual(button.accessibilityLabel, String(localized: "video_message_record"))
-        XCTAssertEqual(button.accessibilityCustomActions?.map { $0.name }, [String(localized: "video_message_switch_to_voice")])
+        XCTAssertEqual(button.accessibilityCustomActions?.last?.name,
+                       String(localized: "video_message_switch_to_voice"))
         // A new conversation's button shows the choice.
         let (again, _) = try composer(videoMessages: true)
         XCTAssertTrue(again.recordsVideo)
@@ -690,6 +692,93 @@ final class VideoMessageRecordingTests: XCTestCase {
         XCTAssertTrue(input.isRecordingLocked)
         XCTAssertEqual(steps.steps, ["start"])
         input.abortActiveRecordingIfNeeded()
+    }
+
+    /// KHANDAQ (accessibility I-01, 23.12.2026): an activation through accessibility, no touch (VoiceOver's double tap,
+    /// and every assistive technology that activates a control through accessibilityActivate), records what the button
+    /// shows, at once and locked, and switches nothing; a finger's tap switches (the test above). A dimmed button takes
+    /// none. The recorder is the conversation's, the field's delegate: Steps stands in for it here, so nothing captures
+    /// a picture or a sound and nothing asks for the camera or the microphone.
+    func testAnActivationThatIsNoTouchRecordsWhatTheButtonShowsAtOnceLocked() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        var asked: [String] = []
+        VideoMessageAccess.askCamera = { _ in asked.append("camera") }
+        VideoMessageAccess.askMicrophone = { _ in asked.append("microphone") }
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+            restoreAsks()
+        }
+        for video in [false, true] {
+            VideoMessageButtonChoice.recordsVideo = video
+            let (input, steps) = try composer(videoMessages: true)
+            let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input) as? UIButton)
+            XCTAssertTrue(button.accessibilityActivate(), "the field takes the activation (video \(video))")
+            XCTAssertEqual(steps.steps, ["start"], "recorded at once (video \(video))")
+            XCTAssertTrue(input.isRecordingLocked, "hands-free (video \(video))")
+            XCTAssertEqual(input.recordingIsVideo, video, "what the button shows")
+            XCTAssertEqual(input.recordsVideo, video, "the button not switched")
+            input.abortActiveRecordingIfNeeded()
+        }
+        // Where circles cannot go (Saved Messages): a voice note, as a tap records there.
+        VideoMessageButtonChoice.recordsVideo = true
+        let (saved, savedSteps) = try composer(videoMessages: false)
+        let savedButton = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: saved) as? UIButton)
+        XCTAssertTrue(savedButton.accessibilityActivate(), "Saved Messages")
+        XCTAssertEqual(savedSteps.steps, ["start"])
+        XCTAssertFalse(saved.recordingIsVideo)
+        saved.abortActiveRecordingIfNeeded()
+        // A dimmed button takes none: nothing records.
+        let (dimmed, dimmedSteps) = try composer(videoMessages: true)
+        dimmed.voiceButtonEnabled = false
+        let dimmedButton = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: dimmed) as? UIButton)
+        XCTAssertFalse(dimmedButton.accessibilityActivate(), "a dimmed button")
+        XCTAssertEqual(dimmedSteps.steps, [], "nothing recorded by a dimmed button")
+        XCTAssertEqual(asked, [], "nothing asked for the camera or the microphone")
+    }
+
+    /// KHANDAQ (accessibility I-01, 23.12.2026): for the tools that list a control's actions, one records a voice note
+    /// and one a circle, at once and locked, whatever the button shows, and the last switches it. Where circles cannot
+    /// go the button has none, as before.
+    func testItsActionsRecordEachKindAtOnceLocked() throws {
+        let before = UserDefaults.standard.object(forKey: VideoMessageButtonChoice.storageKey)
+        defer {
+            UserDefaults.standard.set(before, forKey: VideoMessageButtonChoice.storageKey)
+        }
+        VideoMessageButtonChoice.recordsVideo = false
+        let (input, steps) = try composer(videoMessages: true)
+        let button = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: input) as? UIButton)
+        XCTAssertEqual(button.accessibilityCustomActions?.map { $0.name },
+                       [String(localized: "voice_message_record"), String(localized: "video_message_record"),
+                        String(localized: "video_message_switch_to_video")])
+        let kinds = [(String(localized: "video_message_record"), true),
+                     (String(localized: "voice_message_record"), false)]
+        for (name, video) in kinds {
+            let action = try XCTUnwrap(button.accessibilityCustomActions?.first { $0.name == name }, name)
+            let handler = try XCTUnwrap(action.actionHandler, name)
+            XCTAssertTrue(handler(action), name)
+            XCTAssertEqual(steps.steps, ["start"], name)
+            XCTAssertTrue(input.isRecordingLocked, name)
+            XCTAssertEqual(input.recordingIsVideo, video, name)
+            XCTAssertFalse(input.recordsVideo, "the button not switched by \(name)")
+            input.abortActiveRecordingIfNeeded()
+            steps.steps.removeAll()
+        }
+        let (saved, _) = try composer(videoMessages: false)
+        let savedButton = try XCTUnwrap(circleView(withIdentifier: "air.chat.voice", in: saved) as? UIButton)
+        XCTAssertNil(savedButton.accessibilityCustomActions, "Saved Messages")
+    }
+
+    /// KHANDAQ (accessibility I-01, 23.12.2026): which assistive technology runs decides nothing in the field: the tap
+    /// of a finger switches, an activation through accessibility records. The tap asked whether VoiceOver ran, and only
+    /// VoiceOver's double tap recorded; the others switched. Read in the source, VoiceOver being off in the tests.
+    func testTheTapOfAFingerAsksNoScreenReader() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Antidote/ChatInputView.swift"), encoding: .utf8)
+        let start = try XCTUnwrap(source.range(of: "@objc func voiceButtonTapped() {"))
+        let end = try XCTUnwrap(source.range(of: "\n    }\n", range: start.upperBound..<source.endIndex))
+        let tapped = source[start.upperBound..<end.lowerBound]
+        XCTAssertFalse(tapped.contains("VoiceOver"), String(tapped))
+        XCTAssertTrue(tapped.contains("switchRecordingKind()"), String(tapped))
     }
 
     // MARK: - Sent to a person and into a group (section 3)

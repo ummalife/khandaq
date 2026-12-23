@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ iptal   ⌃ kilitle";
 
 "voice_recording_release_to_cancel" = "İptal için bırakın";
+"voice_recording_title" = "Sesli mesaj kaydediliyor";
+"voice_recording_locked" = "Kayıt kilitlendi: göndermek için düğmeye dokunun";
 
 "global_search_no_results" = "Hiçbir şey bulunamadı";
 

@@ -69,6 +69,8 @@
 "voice_recording_lock" = "Закрепить";
 "voice_recording_slide_hint" = "‹ отмена   ⌃ закрепить";
 "voice_recording_release_to_cancel" = "Отпустите для отмены";
+"voice_recording_title" = "Запись голосового";
+"voice_recording_locked" = "Запись закреплена: нажмите кнопку, чтобы отправить";
 "global_search_no_results" = "Ничего не найдено";
 /* Tab name and screen name */
 "settings_title" = "Настройки";

@@ -91,6 +91,8 @@
 "voice_recording_slide_hint" = "‹ бас тарту   ⌃ бекіту";
 
 "voice_recording_release_to_cancel" = "Бас тарту үшін саусақты босатыңыз";
+"voice_recording_title" = "Дауыстық хабар жазылуда";
+"voice_recording_locked" = "Жазу бекітілді: жіберу үшін түймені түртіңіз";
 
 "global_search_no_results" = "Ештеңе табылмады";
 

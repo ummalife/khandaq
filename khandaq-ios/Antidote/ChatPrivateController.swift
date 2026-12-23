@@ -347,12 +347,18 @@ class ChatPrivateController: PortraitChatController {
                 forName: .chatVoiceMessagePlayerStateDidChange,
                 object: nil,
                 queue: .main) { [weak self] notification in
-            self?.handleVoicePlayerStateChange(notification)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.handleVoicePlayerStateChange(notification)
         }
     }
 
     /// KHANDAQ (task 31, the audit of MSG-34, 2l): what goes with a message of this chat at its end (section 7 rule 6).
     @objc fileprivate func autoDeleteRemovedMessages(_ note: Notification) {
+        guard mayHear() else {
+            return
+        }
         messagesLeft(note.userInfo?[kOCTAutoDeleteRemovedIdentifiersKey] as? [String] ?? [])
     }
 
@@ -504,7 +510,7 @@ class ChatPrivateController: PortraitChatController {
         resumePlacePending = kept.atEnd ? nil : kept
         airObservers.append(NotificationCenter.default.addObserver(forName: .UIApplicationDidEnterBackground, object: nil,
                                                                    queue: .main) { [weak self] _ in
-            guard let self = self, self.isConversationOnScreen else {
+            guard let self = self, self.isConversationOnScreen, self.mayHear() else {
                 return
             }
             self.keepReadingPlace()
@@ -820,6 +826,9 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): what was shared to this chat from another app opens its send
     /// preview.
     @objc fileprivate func sharedMediaHanded() {
+        guard mayHear() else {
+            return
+        }
         chatInputViewManager?.presentHandedMedia()
     }
 
@@ -1186,11 +1195,17 @@ extension ChatPrivateController {
 // MARK: Notifications
 extension ChatPrivateController {
     @objc func applicationDidBecomeActive() {
+        guard mayHear() else {
+            return
+        }
         updateLastReadDate()
         reportSeenIfVisible()
     }
 
     @objc func lockScreenDidHide() {
+        guard mayHear() else {
+            return
+        }
         reportSeenIfVisible()
     }
 
@@ -3870,6 +3885,13 @@ private extension ChatPrivateController {
         return submanagerObjects != nil && submanagerChats != nil && submanagerFiles != nil
     }
 
+    /// KHANDAQ (task 48): whether the screen may act on what it hears: its managers are there and its chat is still
+    /// valid. A conversation that outlived its profile hears on until it goes; what it heard then (our own node, the
+    /// setting of presence, the members of a group) read a chat and a person that were no longer valid.
+    func mayHear() -> Bool {
+        return managersAreThere && !chat.isInvalidated
+    }
+
     func imageCellWithMessage(_ message: OCTMessageAbstract, incoming: Bool) -> (ChatMovableDateCellModel, ChatMovableDateCell) {
         let cell: ChatGenericFileCell
         // KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): a circle is a round tile of its own.
@@ -4783,12 +4805,19 @@ extension ChatPrivateController {
 
     fileprivate func startAirConversation() {
         let center = NotificationCenter.default
+        // KHANDAQ (task 48): every notification first asks whether the managers and the chat are still there (mayHear).
         airObservers.append(center.addObserver(forName: .airLocalStoreDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.localMarksChanged()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.localMarksChanged()
         })
         // KHANDAQ (mute for a time, 30.11.2026): a mute ran out, or the app came back: the row Notifications reads it.
         airObservers.append(center.addObserver(forName: .chatNotificationsDidChange, object: nil, queue: .main) { [weak self] _ in
-            self?.refreshDossierIfNeeded()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshDossierIfNeeded()
         })
         // KHANDAQ (MED-14): a video of ours being made smaller stands at the end of the log.
         airObservers.append(center.addObserver(forName: VideoPreparationBoard.didChange, object: nil, queue: .main) { [weak self] note in
@@ -4799,39 +4828,58 @@ extension ChatPrivateController {
             self.refreshPreparationEntry()
         })
         airObservers.append(center.addObserver(forName: .airFailedSendsDidChange, object: nil, queue: .main) { [weak self] note in
-            guard let self = self, (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
+            guard let self = self, self.mayHear(),
+                  (note.userInfo?["chatId"] as? String) == self.chat.uniqueIdentifier else {
                 return
             }
             self.refreshFailedSends(animated: true)
         })
         airObservers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             // Our own node went off or came back (E4): the hint under the field says which. KHANDAQ (UX-1, NET-01): and
             // the band, the marks of our messages and the dossier lose the person's presence, or have it back at once.
-            self?.ownNodeChanged()
+            self.ownNodeChanged()
         })
         // KHANDAQ (PRS-02, docs/DESIGN-online-badge.md 12.6): your setting changed: the person's presence shows the new
         // way, and so do the notes of their files.
         airObservers.append(center.addObserver(forName: OnlineSeenNow.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.ownNodeChanged()
-            self?.tableView?.reloadData()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.ownNodeChanged()
+            self.tableView?.reloadData()
         })
         // KHANDAQ (inbox #81): where the person is online while their own link is down follows the members of the groups
         // and their links.
         airObservers.append(center.addObserver(forName: .octGroupPeersUpdated, object: nil, queue: .main) { [weak self] _ in
-            self?.onlineInGroupMayHaveChanged()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.onlineInGroupMayHaveChanged()
         })
         airObservers.append(center.addObserver(forName: .octGroupConnectionStatusChange, object: nil, queue: .main) { [weak self] _ in
-            self?.onlineInGroupMayHaveChanged()
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.onlineInGroupMayHaveChanged()
         })
         airObservers.append(center.addObserver(forName: AirNetworkNotice.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.networkBand.follow(AirNetworkNotice.shared, animated: true)
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.networkBand.follow(AirNetworkNotice.shared, animated: true)
         })
         airObservers.append(center.addObserver(forName: .UIContentSizeCategoryDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
             // The time column and the fonts of the entries follow the text size; the refused messages
             // are laid out again so "Retry" stays at the text column.
-            self?.tableView?.reloadData()
-            self?.refreshFailedSends(animated: false)
-            self?.updateTitleWidth()
+            self.tableView?.reloadData()
+            self.refreshFailedSends(animated: false)
+            self.updateTitleWidth()
         })
 
         wasFriendOnline = isFriendOnline

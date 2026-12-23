@@ -6224,7 +6224,24 @@ public class HelperGeneric
         display_toast_with_context(context_s, toast_text, length_long, delay_ms);
     }
 
+    /** {@link #display_toast} with how long its words stay to the point while a lock holds them (ToastGate). */
+    static void display_toast(final String toast_text, final boolean length_long, final int delay_ms,
+                              final ToastGate.Keep keep)
+    {
+        display_toast_with_context(context_s, toast_text, length_long, delay_ms, keep);
+    }
+
     static void display_toast_with_context(final Context c, final String toast_text, final boolean length_long, final int delay_ms)
+    {
+        display_toast_with_context(c, toast_text, length_long, delay_ms, ToastGate.Keep.LIFE);
+    }
+
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): the toast asks ToastGate as it comes, after its delay: under a lock
+     * its words wait, as {@code keep} says, for the lock to go.
+     */
+    static void display_toast_with_context(final Context c, final String toast_text, final boolean length_long,
+                                           final int delay_ms, final ToastGate.Keep keep)
     {
         try
         {
@@ -6246,7 +6263,7 @@ public class HelperGeneric
                     {
                         try
                         {
-                            Toast.makeText(c, toast_text, toast_length).show();
+                            ToastGate.show(c, toast_text, toast_length, keep);
                         }
                         catch (Exception e)
                         {
@@ -6285,7 +6302,7 @@ public class HelperGeneric
                                 {
                                     try
                                     {
-                                        Toast.makeText(c, toast_text, toast_length).show();
+                                        ToastGate.show(c, toast_text, toast_length, keep);
                                     }
                                     catch (Exception e)
                                     {
@@ -6317,6 +6334,14 @@ public class HelperGeneric
 
     static void display_toast_with_context_custom_duration(final Context c, final String toast_text, final int custom_duration_ms, final int delay_ms)
     {
+        display_toast_with_context_custom_duration(c, toast_text, custom_duration_ms, delay_ms, ToastGate.Keep.LIFE);
+    }
+
+    /** {@link #display_toast_with_context_custom_duration} through ToastGate, its words kept as {@code keep} says. */
+    static void display_toast_with_context_custom_duration(final Context c, final String toast_text,
+                                                           final int custom_duration_ms, final int delay_ms,
+                                                           final ToastGate.Keep keep)
+    {
         try
         {
             new Handler().postDelayed(new Runnable()
@@ -6324,17 +6349,7 @@ public class HelperGeneric
                 @Override
                 public void run()
                 {
-                    final Toast toast = Toast.makeText(c, toast_text, Toast.LENGTH_SHORT);
-                    toast.show();
-                    Handler handler = new Handler();
-                    handler.postDelayed(new Runnable()
-                    {
-                        @Override
-                        public void run()
-                        {
-                            toast.cancel();
-                        }
-                    }, custom_duration_ms);
+                    ToastGate.showFor(c, toast_text, Toast.LENGTH_SHORT, custom_duration_ms, keep);
                 }
             }, delay_ms);
         }

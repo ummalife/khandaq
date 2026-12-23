@@ -188,6 +188,9 @@ public class MainApplication extends Application
         // to maximise its head start before any chat with media is opened. See warmUpMediaCodecsAsync().
         DbSecretKeyStorage.onApplicationStart(this);
         AppLockHelper.register(this);
+        // KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): a toast under a lock waits for it to go; after the lock, so
+        // a screen whose start raised the PIN finds the gate up.
+        ToastGate.register(this);
         // KHANDAQ (redesign, E22): the in-app band follows the screens; after the lock, so it sees the gate.
         AirBand.register(this);
         // KHANDAQ (power, task 10, P1): the screen, our screens and the switch, for the tox loop's economy mode.

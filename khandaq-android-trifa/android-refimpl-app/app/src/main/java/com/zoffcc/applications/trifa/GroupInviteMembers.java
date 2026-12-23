@@ -342,6 +342,18 @@ final class GroupInviteMembers
         }
     }
 
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): "X is already in the group", the answer to our invitation, with no
+     * tap of the person's: under a lock it waits for the lock to go, at most {@link #SAY_WITHIN_MS} from the answer,
+     * the time an invitation is answered in.
+     */
+    static void sayAlreadyIn(final Context context, final String name)
+    {
+        HelperGeneric.display_toast_with_context(context, context.getString(R.string.air_invite_already_in_group_format,
+                                                                            name), false, 0,
+                                                 ToastGate.Keep.untilUnlock(SAY_WITHIN_MS, null));
+    }
+
     /** A packet 162 from a friend: what it says is kept; any other is dropped, silently. */
     static void onPacket(final long friendNumber, @Nullable final byte[] data, final long length)
     {
@@ -906,9 +918,7 @@ final class GroupInviteMembers
             final Context context = MainActivity.context_s;
             if (context != null)
             {
-                HelperGeneric.display_toast(context.getString(R.string.air_invite_already_in_group_format,
-                                                              FriendSelectSingleActivity.contact_name(contactKey)),
-                                            false, 0);
+                GroupInviteMembers.sayAlreadyIn(context, FriendSelectSingleActivity.contact_name(contactKey));
             }
         }
 

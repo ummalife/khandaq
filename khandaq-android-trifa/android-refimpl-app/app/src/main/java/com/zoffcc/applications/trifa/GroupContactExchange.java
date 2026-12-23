@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 
 import androidx.annotation.Nullable;
 
@@ -2021,10 +2022,24 @@ final class GroupContactExchange
         AirRequestStore.remove(publicKey);
         nameContact(publicKey, name);
         AirRepository.requestRefresh();
+        sayAdded(publicKey, name);
+    }
+
+    /** Whether a contact is in the list, by their key (the test of addAsked above). */
+    static Predicate<String> contactThere =
+            key -> HelperFriend.lookup_friendlist_by_pubkey(key) != null;
+
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): "X is now in your contacts", with no tap of the person's: under a
+     * lock it waits for the lock to go, within ToastGate's ten minutes, and only while the contact is still there.
+     */
+    static void sayAdded(final String publicKey, final String name)
+    {
         if (MainActivity.context_s != null && !TextUtils.isEmpty(name))
         {
             HelperGeneric.display_toast(MainActivity.context_s.getString(R.string.air_group_contact_added_format, NameRules.isolate(name)),
-                                        false, 300);
+                                        false, 300, ToastGate.Keep.untilUnlock(ToastGate.UNTIL_UNLOCK_MS,
+                                                                               () -> contactThere.test(publicKey)));
         }
     }
 

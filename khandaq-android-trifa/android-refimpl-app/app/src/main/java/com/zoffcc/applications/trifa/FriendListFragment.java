@@ -24,6 +24,7 @@ import org.khandaq.messenger.R;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -49,7 +50,6 @@ import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBIN
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_FRIEND;
 import static com.zoffcc.applications.trifa.CombinedFriendsAndConferences.COMBINED_IS_GROUP;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ONE_HOUR_IN_MS;
 import static com.zoffcc.applications.trifa.HelperGroup.is_removed_legacy_public_community_group;
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
@@ -87,7 +87,11 @@ public class FriendListFragment extends Fragment
     private RecyclerView.AdapterDataObserver emptyStateObserver = null;
     public static Semaphore semaphore_friendlist_ui_01 = new Semaphore(1);
     private final Semaphore listReloadSemaphore = new Semaphore(1);
-    private long add_all_friends_clear_last_trigger_ts = 0;
+    /** KHANDAQ (task 48): when the list reads itself again for a change (ListReloadWindow). */
+    private final ListReloadWindow reload_window = new ListReloadWindow(
+            SystemClock::elapsedRealtime,
+            (run, delay_ms) -> (main_handler_s != null) && main_handler_s.postDelayed(run, delay_ms),
+            () -> add_all_friends_clear(0));
     private static final long PRESENCE_REFRESH_INTERVAL_MS = 60_000L;
     private static final long CHAT_LIST_FULL_RELOAD_MIN_INTERVAL_MS = 2_500L;
     private long chat_list_full_reload_last_ts = 0L;
@@ -954,7 +958,7 @@ public class FriendListFragment extends Fragment
         Log.i(TAG, "onResume");
 
         // reset friend update trigger timestamp
-        add_all_friends_clear_last_trigger_ts = 0;
+        reload_window.reset();
 
         try
         {
@@ -1189,7 +1193,7 @@ public class FriendListFragment extends Fragment
 
     void add_all_friends_clear_force(final int delay)
     {
-        add_all_friends_clear_last_trigger_ts = 0;
+        reload_window.reset();
         add_all_friends_clear_real(delay);
     }
 
@@ -1749,34 +1753,11 @@ public class FriendListFragment extends Fragment
             return;
         }
 
-        // Log.i(TAG, "add_all_friends_clear:** CALL");
-        long currentTime = System.currentTimeMillis();
-        if (currentTime - add_all_friends_clear_last_trigger_ts >= INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS)
+        // KHANDAQ (task 48): at most one read per window; the changes within it leave one read for its end
+        // (ListReloadWindow), where each of them started a thread of its own before.
+        if (reload_window.ask())
         {
-            // Log.i(TAG, "add_all_friends_clear:-> REAL");
             add_all_friends_clear_real(delay);
-            add_all_friends_clear_last_trigger_ts = currentTime;
-        }
-        else
-        {
-            long delta_t_ms = currentTime - add_all_friends_clear_last_trigger_ts;
-            // Log.i(TAG, "add_all_friends_clear:  TRIG delta ms=" + delta_t_ms);
-            long trigger_in_ms_again = INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS - delta_t_ms;
-            if ((trigger_in_ms_again < 1) || (trigger_in_ms_again > (INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS + 1)))
-            {
-                trigger_in_ms_again = INTERVAL_ADD_ALL_FRIENDS_CLEAR_MS;
-            }
-            final long trigger_in_ms_again_ = trigger_in_ms_again + 2;
-            final Thread thread = new Thread(() -> {
-                try {
-                    Thread.sleep(trigger_in_ms_again_);
-                    // Log.i(TAG, "add_all_friends_clear:__ CALL from Trigger");
-                    add_all_friends_clear(0);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            });
-            thread.start();
         }
     }
 

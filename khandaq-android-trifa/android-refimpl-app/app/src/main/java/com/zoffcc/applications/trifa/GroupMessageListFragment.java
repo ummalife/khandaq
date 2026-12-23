@@ -565,8 +565,10 @@ public class GroupMessageListFragment extends Fragment
         {
             if (orma != null && current_group_id != null)
             {
+                // KHANDAQ (task 48): only its unread rows are written; every row of the group was (ChatReadFlagsTest).
                 orma.updateGroupMessage().
                         group_identifierEq(current_group_id.toLowerCase()).
+                        is_newEq(true).
                         is_new(false).execute();
             }
         }

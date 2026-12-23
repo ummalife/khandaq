@@ -404,7 +404,11 @@ final class GroupFileRecordClient
         }
         final int session = d.session(groupId, senderKey, r.ts);
         final boolean sessionRow = session == NewMemberHistory.ACCEPT_SESSION;
-        if (!inWindow(session, r.ts, nowMs / 1000L) || !d.takesRecent(groupNumber, sessionRow)
+        // KHANDAQ (docs/NETWORK.md C6 rule 38): a record of the long catch-up, older than 200 minutes, is taken back to
+        // 24 hours and 5 minutes when it is signed and verifies, which is known below.
+        final boolean catchUp = session == NewMemberHistory.ACCEPT_TODAY
+                                && NgcHistoryCatchUp.byAge(nowMs / 1000L - r.ts) == NgcHistoryCatchUp.AGE_PROVED;
+        if ((!catchUp && !inWindow(session, r.ts, nowMs / 1000L)) || !d.takesRecent(groupNumber, sessionRow)
             || (sessionRow && !d.sessionTakes(groupId, senderKey)) || d.deleted(groupId, author, r.fileIdHex))
         {
             return DROPPED;
@@ -416,6 +420,10 @@ final class GroupFileRecordClient
             return DROPPED;
         }
         final boolean proved = proof == GroupFileSignature.RECORD_PROVED;
+        if (catchUp && !proved)
+        {
+            return DROPPED;
+        }
         final String display = displayNameOf(r);
         final List<GroupMessage> here = d.rowsOf(groupId, r.fileIdHex);
         if (!here.isEmpty())

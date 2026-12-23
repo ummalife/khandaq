@@ -486,6 +486,39 @@ public class GroupRelayedHistoryTest
         assertEquals(ATTRIBUTED, only(TEXT_ID).TRIFA_SYNC_TYPE);
     }
 
+    /**
+     * KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up, older than 200 minutes, is taken back to 24
+     * hours and 5 minutes when its author's signed copy verified before it, and steers no gap detection; without it, or
+     * older, it is dropped.
+     */
+    @Test
+    public void a_row_older_than_200_minutes_is_taken_back_to_a_day_only_with_its_authors_signature() throws Exception
+    {
+        final long now = System.currentTimeMillis() / 1000L;
+        final long old = now - 23L * 3_600L;
+        // Nothing proves it: dropped, as before.
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, now - 200L * 60L - 60L, "Amina", WORDS);
+        assertTrue(rows(TEXT_ID).isEmpty());
+        // A signature that does not verify proves nothing either.
+        signedCopy(AUTHOR, TEXT_ID, old, WORDS, BAD_SIGNATURE);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Amina", WORDS);
+        assertTrue(rows(TEXT_ID).isEmpty());
+
+        // Its author's signed copy first: taken as its author's, and the gap detection heard nothing of it.
+        signedCopy(AUTHOR, TEXT_ID, old, WORDS, GOOD_SIGNATURE);
+        handOver(RELAY, AUTHOR_KEY, TEXT_ID, old, "Amina", WORDS);
+        final GroupMessage row = only(TEXT_ID);
+        assertEquals(ATTRIBUTED, row.TRIFA_SYNC_TYPE);
+        assertEquals("Amina", row.tox_group_peername);
+        assertNull(lastSequenceNumber());
+
+        // Past 24 hours and 5 minutes, signed or not: dropped.
+        final long past = now - 24L * 3_600L - 5L * 60L - 1L;
+        signedCopy(AUTHOR, OTHER_ID, past, LEGACY_WORDS, GOOD_SIGNATURE);
+        handOver(RELAY, AUTHOR_KEY, OTHER_ID, past, "Amina", LEGACY_WORDS);
+        assertTrue(rows(OTHER_ID).isEmpty());
+    }
+
     @Test
     public void the_history_budget_still_stops_rows_nobody_proved()
     {

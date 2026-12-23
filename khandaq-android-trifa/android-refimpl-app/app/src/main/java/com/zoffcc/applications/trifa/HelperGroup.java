@@ -14606,6 +14606,10 @@ public class HelperGroup
                 HelperGeneric.logI(TAG, "history sync: a row in a group that is not public, dropped");
                 return;
             }
+            // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up, older than 200 minutes, is taken
+            // back to 24 hours and 5 minutes when its author's signed copy (02 02) verified before it, checked once
+            // its text is read.
+            boolean catch_up_row = false;
             if (new_member_row)
             {
                 // Within the session's window: kept whatever its age.
@@ -14620,7 +14624,11 @@ public class HelperGroup
             {
                 long delta_t = (System.currentTimeMillis() / 1000) - timestamp;
                 // HelperGeneric.logI(TAG, "handle_incoming_sync_group_message:delta t=" + (-delta_t) + " do NOT sync messages that are too old");
-                return;
+                if (NgcHistoryCatchUp.byAge(delta_t) != NgcHistoryCatchUp.AGE_PROVED)
+                {
+                    return;
+                }
+                catch_up_row = true;
             }
 
             //
@@ -14661,6 +14669,14 @@ public class HelperGroup
                 byte[] text_byte_buf = Arrays.copyOfRange(data, header, (int)length);
                 String message_str = new String(text_byte_buf, StandardCharsets.UTF_8);
                 // HelperGeneric.logI(TAG,"handle_incoming_sync_group_message:message str=" + message_str);
+
+                // KHANDAQ (docs/NETWORK.md C6 rule 38): a row of the long catch-up only with its author's signature.
+                if (catch_up_row && !NgcSignedHistory.isVerdictPresent(group_identifier, original_sender_peerpubkey,
+                                                                     message_id_tox, timestamp, text_byte_buf))
+                {
+                    HelperGeneric.logI(TAG, "handle_incoming_sync_group_message: older than 200 minutes, unsigned");
+                    return;
+                }
 
                 // KHANDAQ (task 14, docs/LARGE-FILES.md section 3): nor the notice of a file over 200 MiB whose BEGIN
                 // came here at any time; history brings no BEGIN later, so such a text is not held.
@@ -14730,8 +14746,10 @@ public class HelperGroup
                             + "author that signs, relayed by another peer: kept without its author, msgid="
                             + message_id_tox);
                 }
-                else if (!new_member_row)
+                else if (!new_member_row && !catch_up_row)
                 {
+                    // KHANDAQ (docs/NETWORK.md C6): nor a row of the long catch-up, old by asking: a gap among its
+                    // rows would serve the whole group again (schedule_group_message_resync) while they still come.
                     check_group_message_sequence_gap(group_number, message_seq_number);
                 }
 

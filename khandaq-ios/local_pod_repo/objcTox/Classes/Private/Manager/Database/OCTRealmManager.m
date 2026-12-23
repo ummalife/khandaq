@@ -4481,6 +4481,25 @@ static id OCTMigrationOldValue(RLMObject *oldObject, NSString *property, id abse
     messageAbstract.messageFile = messageFile;
     messageAbstract.messageCall = messageCall;
 
+    // KHANDAQ (task 48): a text of a person goes in with its chat's last message and time in one write transaction.
+    // It waited for a second one, of the chat alone, which took a third of the time a text of theirs took to store.
+    // A text of ours, a file and a call write their chat in a transaction of its own, as before.
+    if (messageText && sender) {
+        dispatch_sync(self.queue, ^{
+            [self.realm beginWriteTransaction];
+
+            [self.realm addObject:messageAbstract];
+            // As updateObject:withBlock: does: a chat left or removed meanwhile is not written.
+            if (! chat.isInvalidated) {
+                chat.lastMessage = messageAbstract;
+                chat.lastActivityDateInterval = messageAbstract.dateInterval;
+            }
+
+            [self.realm commitWriteTransaction];
+        });
+        return messageAbstract;
+    }
+
     [self addObject:messageAbstract];
 
     [self updateObject:chat withBlock:^(OCTChat *theChat) {

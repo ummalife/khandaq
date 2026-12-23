@@ -19,7 +19,7 @@ import XCTest
  within two seconds shows without waiting for its end.
  */
 final class AirListStormTests: XCTestCase {
-    /// The while of the list's builds in these tests: a storm of 500 messages, a thousand writes, takes a few seconds.
+    /// The while of the list's builds in these tests: a storm of 500 messages, a write each, takes a few seconds.
     private static let stormInterval: TimeInterval = 10
     private var keptInterval: TimeInterval = 0
     private var keptFilter = AirFilter.all

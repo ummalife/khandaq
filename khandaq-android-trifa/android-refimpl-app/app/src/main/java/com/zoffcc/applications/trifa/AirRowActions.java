@@ -461,8 +461,8 @@ final class AirRowActions
                         AirRepository.requestRefresh();
                         if (!saved && !sent.equals(current))
                         {
-                            main().post(() -> Toast.makeText(app, R.string.air_group_setting_not_saved,
-                                                           Toast.LENGTH_SHORT).show());
+                            main().post(() -> ToastGate.show(app, app.getText(R.string.air_group_setting_not_saved),
+                                                             Toast.LENGTH_SHORT, ToastGate.Keep.LIFE));
                         }
                     });
                 })

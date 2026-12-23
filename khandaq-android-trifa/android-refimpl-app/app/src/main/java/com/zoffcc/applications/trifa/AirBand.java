@@ -2,7 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Application;
-import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
@@ -271,19 +270,14 @@ final class AirBand
         return AirBandRule.Screen.CONTENT;
     }
 
-    /** The app lock is up or owed, or the phone is locked: nobody may see a sender or a text now. */
+    /**
+     * The app lock is up or owed, or the phone is locked: nobody may see a sender or a text now. KHANDAQ (SEC-01,
+     * docs/DESIGN-spaces.md 7.1): the lock as a toast asks it (ToastGate.holdsWords), a page of a lock started too, the
+     * password's of a lock without a PIN, which raises no gate, included.
+     */
     private static boolean isLocked(@Nullable final Activity a)
     {
-        if (a == null)
-        {
-            return true;
-        }
-        if (AppLockHelper.isGateUp(a))
-        {
-            return true;
-        }
-        final KeyguardManager keyguard = (KeyguardManager) a.getSystemService(Context.KEYGUARD_SERVICE);
-        return keyguard != null && keyguard.isKeyguardLocked();
+        return (a == null) || ToastGate.holdsWords(a);
     }
 
     private static boolean isChatOnScreen(@Nullable final Activity a, @Nullable final String key)

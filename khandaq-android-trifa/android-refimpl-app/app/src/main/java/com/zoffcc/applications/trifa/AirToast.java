@@ -38,15 +38,24 @@ final class AirToast
         return show(anchor, text, SHORT_MS, null, null);
     }
 
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): a toast that comes under a lock waits for it to go
+     * (ToastGate.later), as the system's toasts do: TalkBack reads a snackbar as it shows, also on a screen a page of a
+     * lock is coming over. It shows then if its screen is on the screen: one with an action only within its own time,
+     * as an Undo does not outlive it; one without, within ten minutes.
+     */
     static Snackbar show(final View anchor, final CharSequence text, final int durationMs,
                          @Nullable final CharSequence action, @Nullable final Runnable onAction)
     {
         final Snackbar bar = make(anchor, text, durationMs);
-        if (action != null && onAction != null)
+        final boolean acts = action != null && onAction != null;
+        if (acts)
         {
             bar.setAction(action, v -> onAction.run());
         }
-        bar.show();
+        ToastGate.later(anchor.getContext(), text,
+                        ToastGate.Keep.untilUnlock(acts ? durationMs : ToastGate.UNTIL_UNLOCK_MS,
+                                                   () -> ToastGate.onScreen(anchor)), bar::show);
         return bar;
     }
 

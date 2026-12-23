@@ -493,7 +493,8 @@ public class AirMessageMenuWiringTest
                       "AirForwardTargets.plan(Collections.singletonList(saved),facts,null);",
                       "each(plan,Collections.singletonMap(saved.id,saved),ready,", "newAppSink(app));",
                       "AirForwardTargets.result(outcomes,plan.deleted);",
-                      "R.string.air_msg_saved_to_saved", "HelperGeneric.display_toast(words,false,300);");
+                      "R.string.air_msg_saved_to_saved",
+                      "HelperGeneric.display_toast(words,false,300,ToastGate.Keep.UNTIL_UNLOCK);");
         // No sound and no chat opened, as a Forward to one chat would.
         assertFalse(keep.contains("KhandaqSounds"));
         assertFalse(keep.contains("openChat"));

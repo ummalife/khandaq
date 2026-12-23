@@ -592,14 +592,15 @@ final class AirForwardPicker
         {
             return;
         }
+        // SEC-01 (docs/DESIGN-spaces.md 7.1): what a forward came to can come after a lock did; it waits for it to go.
         if (!result.held)
         {
-            display_toast(words, false, 300);
+            display_toast(words, false, 300, ToastGate.Keep.UNTIL_UNLOCK);
             return;
         }
         if (!AirSheet.tell(context, context.getString(R.string.air_msg_forward), words))
         {
-            Toast.makeText(context.getApplicationContext(), words, Toast.LENGTH_LONG).show();
+            ToastGate.show(context.getApplicationContext(), words, Toast.LENGTH_LONG, ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 

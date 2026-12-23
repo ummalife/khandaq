@@ -126,8 +126,9 @@ public final class ToxProfileImportHelper
             try
             {
                 final Context ctx = context.getApplicationContext();
-                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(
-                        ctx, R.string.plaintext_export_not_authorised, Toast.LENGTH_LONG).show());
+                new Handler(Looper.getMainLooper()).post(() -> ToastGate.show(
+                        ctx, ctx.getText(R.string.plaintext_export_not_authorised), Toast.LENGTH_LONG,
+                        ToastGate.Keep.LIFE));
             }
             catch (Throwable e)
             {
@@ -212,7 +213,8 @@ public final class ToxProfileImportHelper
                 Log.w(TAG, "sayExportFailed: " + e.getMessage());
             }
         }
-        Toast.makeText(context, R.string.air_profile_export_failed_message, Toast.LENGTH_LONG).show();
+        ToastGate.show(context, context.getText(R.string.air_profile_export_failed_message), Toast.LENGTH_LONG,
+                       ToastGate.Keep.LIFE);
     }
 
     @NonNull

@@ -439,8 +439,8 @@ public class AirUnreadMarkTest
         assertTrue(mark.contains("group_identifierEq(groupIdentifier.toLowerCase()).is_newEq(true).directionEq(0).toList()"));
         // The list's unread count is the same flag.
         assertTrue(read(JAVA + "ChatListUiHelper.java").contains("tox_friendpubkeyEq(friendPubkey).is_newEq(true).count()"));
-        // TalkBack hears the mark once, as the chat opens there.
-        assertTrue(mark.contains("list.announceForAccessibility(list.getContext().getString(R.string.air_unread_mark));"));
+        // TalkBack hears the mark once, as the chat opens there; under a lock, once it goes (LockHoldsWordsTest).
+        assertTrue(mark.contains("ToastGate.say(list, list.getContext().getString(R.string.air_unread_mark));"));
     }
 
     @Test

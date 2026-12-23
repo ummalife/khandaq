@@ -11465,7 +11465,8 @@ public class MainActivity extends KqActivity
             {
                 progressDialog2.dismiss();
                 Context c = weakContext.get();
-                Toast.makeText(c, R.string.MainActivity_toast_msg_deleted, Toast.LENGTH_SHORT).show();
+                ToastGate.show(c, c.getText(R.string.MainActivity_toast_msg_deleted), Toast.LENGTH_SHORT,
+                               ToastGate.Keep.LIFE);
             }
             catch (Exception e4)
             {
@@ -11501,6 +11502,15 @@ public class MainActivity extends KqActivity
                 }
             }
         }
+    }
+
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): where a save put its files, for four and a half seconds. A save
+     * can end under a lock that came while it ran: then the words wait for the lock to go (ToastGate).
+     */
+    static void saySaved(final Context c, final String words)
+    {
+        display_toast_with_context_custom_duration(c, words, 4500, 0, ToastGate.Keep.UNTIL_UNLOCK);
     }
 
     static class save_selected_messages_asynchtask extends AsyncTask<Void, Void, String>
@@ -11605,8 +11615,7 @@ public class MainActivity extends KqActivity
                 if (said == MediaAlbumActions.Said.SAVED)
                 {
                     // A file written gave export_directory its place.
-                    Toast.makeText(c, c.getString(R.string.files_exported_to, export_directory),
-                                   Toast.LENGTH_SHORT).show();
+                    saySaved(c, c.getString(R.string.files_exported_to, export_directory));
                 }
                 else
                 {
@@ -11726,13 +11735,11 @@ public class MainActivity extends KqActivity
                          result.startsWith(Environment.DIRECTORY_DOWNLOADS) ||
                          result.startsWith(Environment.DIRECTORY_MOVIES))
                 {
-                    display_toast_with_context_custom_duration(c, c.getString(R.string.air_file_saved_format, NameRules.isolate(result)),
-                                                               4500, 0);
+                    saySaved(c, c.getString(R.string.air_file_saved_format, NameRules.isolate(result)));
                 }
                 else
                 {
-                    display_toast_with_context_custom_duration(c, c.getString(R.string.air_file_saved_app_folder_format,
-                                                                              result), 4500, 0);
+                    saySaved(c, c.getString(R.string.air_file_saved_app_folder_format, result));
                 }
             }
             catch (Exception e4)
@@ -11838,13 +11845,11 @@ public class MainActivity extends KqActivity
                          result.startsWith(Environment.DIRECTORY_DOWNLOADS) ||
                          result.startsWith(Environment.DIRECTORY_MOVIES))
                 {
-                    display_toast_with_context_custom_duration(c,
-                            c.getString(R.string.air_file_saved_format, NameRules.isolate(result)), 4500, 0);
+                    saySaved(c, c.getString(R.string.air_file_saved_format, NameRules.isolate(result)));
                 }
                 else
                 {
-                    display_toast_with_context_custom_duration(c,
-                            c.getString(R.string.air_file_saved_app_folder_format, NameRules.isolate(result)), 4500, 0);
+                    saySaved(c, c.getString(R.string.air_file_saved_app_folder_format, NameRules.isolate(result)));
                 }
             }
             catch (Exception e4)
@@ -11992,7 +11997,8 @@ public class MainActivity extends KqActivity
             {
                 progressDialog2.dismiss();
                 Context c = weakContext.get();
-                Toast.makeText(c, R.string.MainActivity_toast_msgs_deleted, Toast.LENGTH_SHORT).show();
+                ToastGate.show(c, c.getText(R.string.MainActivity_toast_msgs_deleted), Toast.LENGTH_SHORT,
+                               ToastGate.Keep.LIFE);
             }
             catch (Exception e4)
             {
@@ -12275,7 +12281,8 @@ public class MainActivity extends KqActivity
             {
                 progressDialog2.dismiss();
                 Context c = weakContext.get();
-                Toast.makeText(c, R.string.MainActivity_toast_msgs_deleted, Toast.LENGTH_SHORT).show();
+                ToastGate.show(c, c.getText(R.string.MainActivity_toast_msgs_deleted), Toast.LENGTH_SHORT,
+                               ToastGate.Keep.LIFE);
             }
             catch (Exception e4)
             {

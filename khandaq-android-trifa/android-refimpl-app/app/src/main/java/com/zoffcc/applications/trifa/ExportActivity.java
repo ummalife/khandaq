@@ -204,7 +204,7 @@ public class ExportActivity extends KqActivity
         {
             // Never silently fall back to writing plaintext — that is the whole point of this change.
             android.util.Log.w("trifa.ExportActivity", "start_encrypted_backup failed: " + e.getMessage());
-            display_toast(getString(R.string.backup_failed), true, 400);
+            display_toast(getString(R.string.backup_failed), true, 400, ToastGate.Keep.UNTIL_UNLOCK);
         }
     }
 
@@ -352,7 +352,8 @@ public class ExportActivity extends KqActivity
             catch (Exception e)
             {
                 e.printStackTrace();
-                display_toast(c.getString(R.string.maintenance_export_failed), true, 0);
+                // SEC-01 (docs/DESIGN-spaces.md 7.1): the export can end under a lock; its words wait for it to go.
+                display_toast(c.getString(R.string.maintenance_export_failed), true, 0, ToastGate.Keep.UNTIL_UNLOCK);
                 return false;
             }
             finally
@@ -380,7 +381,7 @@ public class ExportActivity extends KqActivity
 
             if (result)
             {
-                display_toast(c.getString(R.string.maintenance_export_ready), true, 0);
+                display_toast(c.getString(R.string.maintenance_export_ready), true, 0, ToastGate.Keep.UNTIL_UNLOCK);
             }
         }
     }

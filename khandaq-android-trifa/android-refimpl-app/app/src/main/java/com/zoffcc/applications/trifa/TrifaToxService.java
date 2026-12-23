@@ -914,6 +914,18 @@ public class TrifaToxService extends Service
         }
     }
 
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): the profile did not open, and the process ends four seconds later
+     * (tox_thread_start_fg). The one toast past ToastGate, on its list of exceptions (ToastGateSitesTest): its words
+     * could not wait for a lock to go, and they name no one (no contact, chat or file), only what became of the save.
+     */
+    static void sayProfileNotOpened(final Context context, final boolean parked)
+    {
+        Toast.makeText(context,
+                       parked ? R.string.air_profile_load_failed_parked : R.string.air_profile_load_failed_kept,
+                       Toast.LENGTH_LONG).show();
+    }
+
     void tox_thread_start_fg()
     {
         HelperGeneric.logI(TAG, "tox_thread_start_fg");
@@ -986,10 +998,7 @@ public class TrifaToxService extends Service
                         {
                             try
                             {
-                                Toast.makeText(context_s, savedata_parked
-                                                          ? R.string.air_profile_load_failed_parked
-                                                          : R.string.air_profile_load_failed_kept,
-                                               Toast.LENGTH_LONG).show();
+                                sayProfileNotOpened(context_s, savedata_parked);
                             }
                             catch (Exception ignored)
                             {

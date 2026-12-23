@@ -154,7 +154,8 @@ final class AirPhotoCopy
                                            : (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         if ((clip == null) || (clipboard == null))
         {
-            Toast.makeText(context, R.string.chat_opening_file_failed, Toast.LENGTH_SHORT).show();
+            ToastGate.show(context, context.getText(R.string.chat_opening_file_failed), Toast.LENGTH_SHORT,
+                           ToastGate.Keep.LIFE);
             return;
         }
         try
@@ -164,10 +165,13 @@ final class AirPhotoCopy
         catch (RuntimeException e)
         {
             Log.i(TAG, "put:EE:" + e.getClass().getSimpleName());
-            Toast.makeText(context, R.string.chat_opening_file_failed, Toast.LENGTH_SHORT).show();
+            ToastGate.show(context, context.getText(R.string.chat_opening_file_failed), Toast.LENGTH_SHORT,
+                           ToastGate.Keep.LIFE);
             return;
         }
-        Toast.makeText(context, R.string.text_copied_to_clipboard, Toast.LENGTH_SHORT).show();
+        // The copy is made on a thread of its own, so a lock can come before it is done (ToastGate).
+        ToastGate.show(context, context.getText(R.string.text_copied_to_clipboard), Toast.LENGTH_SHORT,
+                       ToastGate.Keep.LIFE);
     }
 
     /** The clip of the copy at {@code uri}: one item, of the photo's type, so an app that takes pictures pastes it. */

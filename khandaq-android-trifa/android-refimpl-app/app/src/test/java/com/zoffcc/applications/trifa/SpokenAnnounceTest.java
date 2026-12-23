@@ -24,16 +24,19 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (accessibility A, docs/SPOKEN.md section 6): the app says a change by the element that shows it (section 4);
  * View.announceForAccessibility, deprecated in API 36, stays only where no element shows the words. Every call of it in
  * the app's code is in {@link #KEPT}, by its file and its method, with how many the method has: a new one fails here,
- * and one taken away is taken off the list. A call of a helper that announces (AirChatPanel.announce, AirChatSpeech) is
- * no call of its own.
+ * and one taken away is taken off the list. A call of a helper that announces (AirChatPanel.announce, AirChatSpeech,
+ * ToastGate.say) is no call of its own.
  */
 public class SpokenAnnounceTest
 {
     private static final String MAIN = "src/main/java/";
     private static final String TRIFA = "com/zoffcc/applications/trifa/";
     private static final Pattern ANNOUNCE = Pattern.compile("(?<![\\w$])announceForAccessibility\\s*\\(");
-    /** Every call kept, by file (its path under the package of the app, else under src/main/java) and method. */
-    private static final Map<String, Integer> KEPT = new TreeMap<>();
+    /**
+     * Every call kept, by file (its path under the package of the app, else under src/main/java) and method. What each
+     * does under a lock: LockHoldsWordsSitesTest.
+     */
+    static final Map<String, Integer> KEPT = new TreeMap<>();
 
     static
     {
@@ -47,12 +50,12 @@ public class SpokenAnnounceTest
         KEPT.put("GroupMemberActions.copyToClipboard", 1);
         KEPT.put("GroupPeerInfoActivity.copyKey", 1);
         KEPT.put("ProfileContentFragment.copyToClipboard", 1);
-        // ... and "Saved", the chat's words, the first message not read, videos asked for, the next voice note.
-        KEPT.put("ProfileContentFragment.announce", 1);
-        KEPT.put("AirChatPanel.announce", 1);
+        // ... and the chat's words, videos asked for, the next voice note; what a screen says by itself, through the
+        // lock's gate (docs/DESIGN-spaces.md 7.1): "Saved", the tray of messages not sent going, the first message
+        // not read (ProfileContentFragment.announce, AirChatPanel.announce, AirUnreadMark.openAt).
+        KEPT.put("ToastGate.say", 1);
         KEPT.put("AirChatSpeech.notSent", 1);
         KEPT.put("AirChatSpeech.tellNow", 1);
-        KEPT.put("AirUnreadMark.openAt", 1);
         KEPT.put("TheirVideosAskedFor.drawn", 1);
         KEPT.put("PlayNextChain.announce", 1);
         // A live region would say more than the words.

@@ -849,7 +849,8 @@ final class GroupMemberActions
         final View anchor = activity == null ? null : activity.findViewById(android.R.id.content);
         if (anchor == null)
         {
-            display_toast(text.toString(), false, 200);
+            // The screen went while the member's change ran (SEC-01): a lock that came meanwhile holds the words.
+            display_toast(text.toString(), false, 200, ToastGate.Keep.UNTIL_UNLOCK);
             return;
         }
         AirToast.show(anchor, text, undo == null ? AirToast.SHORT_MS : AirToast.UNDO_MS,

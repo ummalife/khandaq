@@ -115,7 +115,7 @@ the screen shows and when stays as it was; only what is said, and when it is sai
 
 `SpokenAnnounceTest` holds every call of `announceForAccessibility` in the app's code to this list, by its file and
 its method: a new one fails the test, which points here. The helpers that announce (`AirChatPanel.announce`,
-`AirChatSpeech`) are not calls of their own.
+`AirChatSpeech`, `ToastGate.say`) are not calls of their own.
 
 - **No element shows the words.** A copy, which the app names in its own language (on Android 13 and later the plate
   of the system says only "Text copied", in the language of the system): `AirAppearanceExchange`, `AirErrorDetails`,
@@ -141,6 +141,18 @@ its method: a new one fails the test, which points here. The helpers that announ
   screen closes 0.54 to 0.61 s after the change of the line (0.12 to 0.24 s with animations off; an emulator with
   Android 11, 23.12.2026), and a screen reader reads a change of a live region from the element a moment after it
   comes (`SpokenOnce` keeps the words 2 s for it). The announcement carries its words with it.
+
+**Under a lock** (docs/DESIGN-spaces.md 7.1, since 23.12.2026). What a screen says by itself goes through the lock's
+gate: `ToastGate.say`, an element's announcement (`AirChatPanel.announce`, the mark of `AirUnreadMark`, "Saved" of
+`ProfileContentFragment`), and `ToastGate.later`, what a screen shows and says (a snackbar of `AirToast.show`, the words
+of `AirComposerNotice` and of `AirSheet.sayUnderOrTell`). While a lock is up or due, a page of a lock is started or the
+phone is locked, they wait, in memory only, ten minutes at most, and come once after it, right after a screen of the app
+shows with no lock up; an announcement or a snackbar only if its element is on the screen then, a snackbar with an
+action only within its own time; the same words once, three at most. `LockHoldsWordsSitesTest` holds each call of this
+list, each line said once (`SpokenOnce`) and each snackbar made past `AirToast.show` to what it does under a lock: the
+answer to a touch, which no lock comes between; the lock's own words; the call screen, which comes over the lock; a gate
+of its own (`AirChatSpeech` asks the gate, `TheirVideosAskedFor` the focus of its window); or not yet, the next step:
+the next voice note (`PlayNextChain`), the network's band (`AirNoNetworkBand`) and the other lines of `AirUi.sayOnLine`.
 
 ## 7. The clients
 

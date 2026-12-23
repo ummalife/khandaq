@@ -433,7 +433,8 @@ public class MediaAlbumWiringTest
                       "(cell.message!=null)?cell.message.text:null);}", "catch(OwnFileExport.Missinggone){throwgone;}");
         assertInOrder(body(actions, "privatestaticvoidsaveNow(finalContextcontext,finalList<MediaAlbumUi.Cell>cells)"),
                       "catch(OwnFileExport.Missinggone){missing++;}",
-                      "display_toast(words(app,said(saved,failed,missing),missing),false,0);");
+                      "display_toast(words(app,said(saved,failed,missing),missing),false,0,"
+                      + "ToastGate.Keep.UNTIL_UNLOCK);");
         final String entry = java("AirFileEntry.java");
         assertEquals(2, entry.split("offerCopy\\(itemRoot,e,m\\);", -1).length - 1);
         // KHANDAQ (15.12.2026, MED-06): an audio file that is no voice note is saved and shared as any file; a voice

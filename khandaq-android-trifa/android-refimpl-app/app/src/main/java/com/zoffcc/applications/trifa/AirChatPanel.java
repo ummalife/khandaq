@@ -3514,10 +3514,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    @SuppressWarnings("deprecation")
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): through the lock's gate (ToastGate.say): the tray of messages
+     * not sent goes by itself as the person comes online, also as a lock comes over the chat; it is said once the lock
+     * goes, if the chat is on the screen then.
+     */
     private void announce(final int message)
     {
-        root.announceForAccessibility(activity.getString(message));
+        ToastGate.say(root, activity.getString(message));
     }
 
     private String quantity(final int plural, final int count)

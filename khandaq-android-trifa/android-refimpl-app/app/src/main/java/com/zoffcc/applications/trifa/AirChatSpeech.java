@@ -174,7 +174,11 @@ final class AirChatSpeech
         return accessibility != null && accessibility.isEnabled();
     }
 
-    /** The chat of {@code view} is in front: in its window, its screen resumed, under no lock of the app or phone. */
+    /**
+     * The chat of {@code view} is in front: in its window, its screen resumed, under no lock of the app or phone.
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): the app's lock as a toast asks it (ToastGate.holdsWords), a page of
+     * a lock started too, the password's of a lock without a PIN, which raises no gate, included.
+     */
     static boolean open(@Nullable final View view)
     {
         final Activity screen = (view == null) ? null : AirSheet.activityOf(view.getContext());
@@ -185,7 +189,7 @@ final class AirChatSpeech
         final KeyguardManager keyguard = (KeyguardManager) screen.getSystemService(Context.KEYGUARD_SERVICE);
         return mayTell(view.isAttachedToWindow(),
                        ((LifecycleOwner) screen).getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED),
-                       AppLockHelper.isGateUp(screen), keyguard == null || keyguard.isKeyguardLocked());
+                       ToastGate.holdsWords(screen), keyguard == null || keyguard.isKeyguardLocked());
     }
 
     /**

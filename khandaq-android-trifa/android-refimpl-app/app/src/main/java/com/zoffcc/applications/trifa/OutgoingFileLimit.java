@@ -207,7 +207,9 @@ final class OutgoingFileLimit
             {
                 return;
             }
-            HelperGeneric.display_toast_with_context(app != null ? app : context, words, true, 0);
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): a refusal can come under a lock; it waits for it to go.
+            HelperGeneric.display_toast_with_context(app != null ? app : context, words, true, 0,
+                                                     ToastGate.Keep.UNTIL_UNLOCK);
         });
     }
 

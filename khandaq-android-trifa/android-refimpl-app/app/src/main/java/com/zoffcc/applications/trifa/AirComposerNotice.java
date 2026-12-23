@@ -154,7 +154,7 @@ final class AirComposerNotice
         {
             return;
         }
-        MAIN.post(() -> {
+        MAIN.post(() -> afterLock(text, () -> {
             final GroupMessageListActivity group = MainActivity.group_message_list_activity;
             if (group != null && !group.isFinishing() && group.airPanel != null && group.airPanel.sayAtComposer(text,
                                                                                                                 failed,
@@ -170,7 +170,24 @@ final class AirComposerNotice
                 return;
             }
             HelperGeneric.display_toast(text.toString(), true, 0);
-        });
+        }));
+    }
+
+    /**
+     * KHANDAQ (SEC-01, docs/DESIGN-spaces.md 7.1): words that come by themselves under a lock wait for it to go, within
+     * ten minutes (ToastGate.later), and stand then where they would have stood: the line under a field says its words
+     * as it shows them, also on a screen a page of a lock is coming over. Asked from the app's context, as the toast of
+     * the same words asks it; with none, no screen of the app is there to say them on.
+     */
+    private static void afterLock(final CharSequence text, final Runnable said)
+    {
+        final Context app = MainActivity.context_s;
+        if (app == null)
+        {
+            said.run();
+            return;
+        }
+        ToastGate.later(app, text, ToastGate.Keep.UNTIL_UNLOCK, said);
     }
 
     /** A conversation's line under its field: true when the words stand there. */
@@ -199,7 +216,8 @@ final class AirComposerNotice
         returnWords = null;
         if (words != null)
         {
-            HelperGeneric.display_toast(words.toString(), true, 0);
+            // SEC-01: a conversation back under a lock took none of them (deliverOnReturn); they wait for it to go.
+            HelperGeneric.display_toast(words.toString(), true, 0, ToastGate.Keep.UNTIL_UNLOCK);
         }
     };
 
@@ -223,9 +241,18 @@ final class AirComposerNotice
         });
     }
 
-    /** A conversation is back on screen (main thread): words a closing screen left stand under its field. */
+    /**
+     * A conversation is back on screen (main thread): words a closing screen left stand under its field. KHANDAQ
+     * (SEC-01, docs/DESIGN-spaces.md 7.1): not while a lock holds words, as when a conversation comes back past the
+     * lock's interval with the PIN coming over it: they come as a toast once it goes ({@link #RETURN_MS}).
+     */
     static void deliverOnReturn(final Field field)
     {
+        final Context app = MainActivity.context_s;
+        if (app != null && ToastGate.holdsWords(app))
+        {
+            return;
+        }
         final CharSequence words = returnWords;
         if (words != null && field.say(words, returnFailed))
         {
@@ -245,14 +272,14 @@ final class AirComposerNotice
         {
             return;
         }
-        MAIN.post(() -> {
+        MAIN.post(() -> afterLock(text, () -> {
             final GroupMessageListActivity group = MainActivity.group_message_list_activity;
             if (group != null && !group.isFinishing() && group.airPanel != null
                 && groupId.equalsIgnoreCase(group.get_current_group_id()))
             {
                 group.airPanel.sayAtComposer(text, failed);
             }
-        });
+        }));
     }
 
     /**
@@ -266,14 +293,15 @@ final class AirComposerNotice
         {
             return;
         }
-        MAIN.post(() -> {
+        MAIN.post(() -> afterLock(text, () -> {
             final MessageListActivity chat = MainActivity.message_list_activity;
             if (chat != null && !chat.isFinishing() && chat.airPanel != null
                 && publicKey.equalsIgnoreCase(chat.get_friend_pubkey()) && chat.airPanel.sayAtComposer(text, failed))
             {
                 return;
             }
-            HelperGeneric.display_toast(text.toString(), true, 0);
-        });
+            // SEC-01 (docs/DESIGN-spaces.md 7.1): it comes by itself, under a lock too; it waits for it to go.
+            HelperGeneric.display_toast(text.toString(), true, 0, ToastGate.Keep.UNTIL_UNLOCK);
+        }));
     }
 }

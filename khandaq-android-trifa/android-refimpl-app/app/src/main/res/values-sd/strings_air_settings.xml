@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">ڪال جي وڊيو</string>
     <string name="air_pref_section_system">سسٽم</string>
     <string name="air_pref_ok">ٺيڪ</string>
-    <string name="air_pref_boot_title">ٻيهر شروع ٿيڻ کان پوءِ شروعات</string>
-    <string name="air_pref_boot_message">Android 10 ۽ ان کان پوءِ وارا ورزن ڪنهن ايپ کي فون ٻيهر شروع ٿيڻ کان پوءِ پاڻ کلڻ نٿا ڏين، تنهنڪري هن فون تي هي سوئچ ڪجھ به نٿو بدلائي. ٻيهر شروع ٿيڻ کان پوءِ، آن لائين ٿيڻ لاءِ Khandaq هڪ ڀيرو کوليو.</string>
     <string name="air_cmd_paste_id">ID پيسٽ ڪريو</string>
     <string name="air_cmd_paste_none">ڪلپ بورڊ ۾ ڪا ID يا گروپ جي ڪنجي ناهي</string>
     <string name="air_cmd_join_group">هن ڪنجي سان گروپ ۾ شامل ٿيو</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">پنهنجو آخري نوڊ ميٽيو؟ Khandaq ايپ جي نوڊن تي واپس ويندو.</string>
     <string name="air_own_nodes_none_answers">اوهان جو ڪو به نوڊ جواب نٿو ڏئي، ۽ Khandaq صرف انهن کي ئي استعمال ڪري ٿو. نوڊ جانچيو يا “صرف منهنجا نوڊ” بند ڪريو.</string>
     <string name="air_pref_start_after_restart_title">ٻيهر شروع ٿيڻ کان پوءِ هلايو</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 ۽ ان کان اڳ تي، فون ٻيهر شروع ٿيڻ کان پوءِ Khandaq کولي ٿو. Android 10 ۽ ان کان پوءِ ان جي اجازت نٿا ڏين: ٻيهر شروع ٿيڻ کان پوءِ Khandaq هڪ ڀيرو کوليو.</string>
+    <string name="air_pref_start_after_restart_online">فون ٻيهر شروع ٿيڻ ۽ تالو کولڻ کان پوءِ، Khandaq پاڻهي ٻيهر آن لائين ٿي وڃي ٿو.</string>
     <string name="air_pref_background_work">پسمنظر ۾ ڪم</string>
     <string name="air_pref_background_work_on">اجازت آهي: نوان پيغام هڪدم اچن ٿا.</string>
     <string name="air_pref_background_work_off">بيٽري بچائڻ لاءِ Android Khandaq کي روڪي سگھي ٿو، ۽ پوءِ نوان پيغام دير سان اچن ٿا.</string>

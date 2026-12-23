@@ -225,8 +225,9 @@ public class SocksProxyTest
         // cannot be used (NetworkHoldTest).
         final String start = "finalNetworkHold.Startstart=NetworkHold.begin(PREF__own_proxy_fault,"
                              + "PREF__orbot_enabled_to_int,proxy_host,proxy_port,PREF__udp_enabled,"
-                             + "PREF__local_discovery_enabled_to_int);init_tox_with_heal(start.udp,start.lan,"
-                             + "start.proxy,start.host,start.port,";
+                             + "PREF__local_discovery_enabled_to_int);";
+        // KHANDAQ (SYS-03, commit 8): the thread of the start keeps what the init brought (loaded).
+        final String heal = "init_tox_with_heal(start.udp,start.lan,start.proxy,start.host,start.port,";
         int from = 0;
         int sites = 0;
         int waits = 0;
@@ -234,6 +235,8 @@ public class SocksProxyTest
         {
             final int init = main.indexOf(start, from);
             assertTrue(init > from);
+            final int then = init + start.length();
+            assertTrue(main.startsWith(heal, then) || main.startsWith("loaded=" + heal, then));
             final String site = main.substring(from, init);
             final String tor = body(site, "elseif(PREF__orbot_enabled){");
             assertFalse("only Orbot is waited for", site.replace(tor, "").contains("isOrbotRunning"));

@@ -1303,15 +1303,7 @@ public class MainActivity extends KqActivity
         // start takes it and starts the service and the thread of the start; the main screen made again, or a second
         // one, starts nothing, while the first is in its init too. The service no longer counts as the start: one the
         // system made by itself, with no Tox, kept every screen of that process from starting Tox.
-        if (ToxStart.claim())
-        {
-            HelperGeneric.logI(TAG, "M:STARTUP:start ToxService");
-            HelperGeneric.logI(TAG, "set_all_conferences_inactive:005");
-            HelperConference.set_all_conferences_inactive();
-            startService(i);
-            HelperGeneric.logI(TAG, "M:STARTUP:start ToxThread");
-            tox_thread_start(this, this);
-        }
+        startTox(i);
 
         // --- forground service ---
         // --- forground service ---
@@ -2821,6 +2813,15 @@ public class MainActivity extends KqActivity
     // instance the start calls, init and the registrar of packets, whose C code takes only the class from it (Q8).
     static void tox_thread_start(final Context context, final MainActivity natives)
     {
+        tox_thread_start(context, natives, true);
+    }
+
+    // KHANDAQ (SYS-03, section 6, commit 8): byPerson false is a start by itself (ToxStart.alone): the rules of the
+    // identity count and forget nothing (init_tox_with_heal), and an init that brought no Tox stops here, with what
+    // comes after it in TrifaToxService.tox_thread_start_fg (the save set aside, the sign-in told, the toast, the end of
+    // the process) left to the person's start.
+    static void tox_thread_start(final Context context, final MainActivity natives, final boolean byPerson)
+    {
         try
         {
             Thread t = new Thread()
@@ -2829,6 +2830,8 @@ public class MainActivity extends KqActivity
                 public void run()
                 {
                     long counter = 0;
+                    boolean loaded = true;
+                    boolean told = byPerson;
 
                     while (tox_service_fg == null)
                     {
@@ -2936,13 +2939,23 @@ public class MainActivity extends KqActivity
                             final NetworkHold.Start start = NetworkHold.begin(PREF__own_proxy_fault,
                                  PREF__orbot_enabled_to_int, proxy_host, proxy_port, PREF__udp_enabled,
                                  PREF__local_discovery_enabled_to_int);
-                            init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port,
+                            loaded = init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port,
                                  PREF__ipv6_enabled_to_int, PREF__force_udp_only_to_int, PREF__ngc_video_bitrate,
                                  PREF__ngc_video_max_quantizer,
                                  PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels, context,
-                                 natives);
+                                 natives, byPerson);
                         }
 
+                        if (!byPerson)
+                        {
+                            told = true;
+                            if (!loaded)
+                            {
+                                ToxStart.aloneFailed(get_my_toxid() != null);
+                                return;
+                            }
+                            ToxStart.aloneRuns();
+                        }
                         HelperGeneric.logI(TAG, "set_all_conferences_inactive:002");
                         HelperConference.set_all_conferences_inactive();
                         tox_service_fg.tox_thread_start_fg();
@@ -2950,6 +2963,10 @@ public class MainActivity extends KqActivity
                     catch (Exception e)
                     {
                         e.printStackTrace();
+                        if (!told)
+                        {
+                            ToxStart.aloneFailed(get_my_toxid() != null);
+                        }
                     }
                 }
             };
@@ -2959,6 +2976,10 @@ public class MainActivity extends KqActivity
         {
             e.printStackTrace();
             HelperGeneric.logI(TAG, "tox_thread_start:EE:" + e.getMessage());
+            if (!byPerson)
+            {
+                ToxStart.aloneFailed(false);
+            }
         }
     }
 
@@ -2996,7 +3017,7 @@ public class MainActivity extends KqActivity
                                        long orbot_port, int ipv6, int force_udp, int ngc_video_bitrate,
                                        int ngc_video_max_quantizer, int ngc_audio_bitrate,
                                        int ngc_audio_samplerate, int ngc_audio_channels,
-                                       final Context context, final MainActivity natives)
+                                       final Context context, final MainActivity natives, final boolean byPerson)
     {
         // KHANDAQ (NET-03, NET-04): the switches as create_tox takes them; never the proxy's address.
         final boolean udp_in_effect = NetworkDefaults.udp(udp == 1, orbot == 1);
@@ -3016,6 +3037,15 @@ public class MainActivity extends KqActivity
         final String anchor = own_pubkey_anchor(prefs);
 
         boolean sd_usable = is_usable_savedata(sd);
+        if (!sd_usable && !byPerson)
+        {
+            // KHANDAQ (SYS-03, section 6, commit 8): a start by itself never makes an identity, never brings a copy set
+            // aside back and counts no start without the profile: with no save that holds one it stops, and the
+            // person's start runs these rules (StartGate asks the person, row 10).
+            identity_load_blocked = true;
+            HelperGeneric.logI(TAG, "init_tox_with_heal: by itself, no usable savedata: left to the person's start");
+            return false;
+        }
         if (!sd_usable)
         {
             // Recover from the parked copy whenever it holds real bytes. The old one-shot
@@ -3077,7 +3107,7 @@ public class MainActivity extends KqActivity
 
         if (get_my_toxid() != null)
         {
-            if (!accept_loaded_identity(prefs, anchor)) { return false; }
+            if (!accept_loaded_identity(prefs, anchor, byPerson)) { return false; }
             register_khandaq_lossless_pktids(natives);
             return true;
         }
@@ -3098,7 +3128,7 @@ public class MainActivity extends KqActivity
                          ngc_audio_samplerate, ngc_audio_channels);
                     if (get_my_toxid() != null)
                     {
-                        if (!accept_loaded_identity(prefs, anchor)) { return false; }
+                        if (!accept_loaded_identity(prefs, anchor, byPerson)) { return false; }
                         try { update_savedata_file(primary_pass); } catch (Exception ignored) {}
                         register_khandaq_lossless_pktids(natives);
                         HelperGeneric.logI(TAG, "init_tox_with_heal: recovered identity via candidate key + re-synced savedata");
@@ -3147,6 +3177,12 @@ public class MainActivity extends KqActivity
     {
         try { return (f != null) && f.exists() && f.isFile() && (f.length() >= MIN_USABLE_SAVEDATA_BYTES); }
         catch (Exception e) { return false; }
+    }
+
+    /** KHANDAQ (SYS-03, section 2, row 10): whether the save of the space that starts holds a profile, as above. */
+    static boolean has_usable_savedata(final Context context)
+    {
+        return is_usable_savedata(new java.io.File(Spaces.savedataDir(context), "savedata.tox"));
     }
 
     /** The newest parked profile copy that still holds real bytes: "savedata.tox.broken" plus any
@@ -3221,7 +3257,8 @@ public class MainActivity extends KqActivity
     /** Gate between "Tox came up" and "this session may run". Stores the anchor on first success;
      *  on a mismatch the loaded profile is a freshly minted one standing in for the real identity,
      *  so the session is blocked instead of being persisted over the old profile. */
-    private static boolean accept_loaded_identity(final android.content.SharedPreferences prefs, final String anchor)
+    private static boolean accept_loaded_identity(final android.content.SharedPreferences prefs, final String anchor,
+                                                  final boolean byPerson)
     {
         String pub = null;
         try
@@ -3245,7 +3282,9 @@ public class MainActivity extends KqActivity
         boolean reanchor_once = false;
         try
         {
-            reanchor_once = (prefs != null) && prefs.getBoolean(PREF_IDENTITY_REANCHOR_ONCE, false);
+            // KHANDAQ (SYS-03, section 6, commit 8): the import's start is the person's; one by itself does not finish
+            // it (StartGate asks the person, row 9).
+            reanchor_once = byPerson && (prefs != null) && prefs.getBoolean(PREF_IDENTITY_REANCHOR_ONCE, false);
         }
         catch (Exception ignored) {}
 
@@ -3457,7 +3496,7 @@ public class MainActivity extends KqActivity
                      proxy_host, proxy_port, PREF__udp_enabled, PREF__local_discovery_enabled_to_int);
                 init_tox_with_heal(start.udp, start.lan, start.proxy, start.host, start.port, PREF__ipv6_enabled_to_int,
                      PREF__force_udp_only_to_int, PREF__ngc_video_bitrate, PREF__ngc_video_max_quantizer,
-                     PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels, this, this);
+                     PREF__ngc_audio_bitrate, PREF__ngc_audio_samplerate, PREF__ngc_audio_channels, this, this, true);
 
                 HelperGeneric.logI(TAG, "set_all_conferences_inactive:001");
                 HelperConference.set_all_conferences_inactive();
@@ -5882,6 +5921,8 @@ public class MainActivity extends KqActivity
 
         if ((connection_status_prev == TOX_CONNECTION_NONE.value) && (a_TOX_CONNECTION != TOX_CONNECTION_NONE.value))
         {
+            // KHANDAQ (SYS-03, section 6, commit 8): a start by itself is online: the phone may sleep again.
+            StartWakeLock.release();
             DeliveryRestoreCoordinator.onConnectionRestored();
             // KHANDAQ (0.2.57, SPEC-community item 1): Khandaq Community, joined once by itself; after a start and
             // after every reconnect, until a join took.
@@ -11134,6 +11175,23 @@ public class MainActivity extends KqActivity
 
         HelperGeneric.logI(TAG, "safe_string:out=" + out);
         return out;
+    }
+
+    /**
+     * KHANDAQ (SYS-03, section 6, commits 6 and 8): the main screen starts Tox when it takes the one start. While a start
+     * by itself has it, the screen waits, and the start by itself calls this again when it brought no Tox (ToxStart).
+     */
+    void startTox(final Intent i)
+    {
+        if (ToxStart.screenStarts(this))
+        {
+            HelperGeneric.logI(TAG, "M:STARTUP:start ToxService");
+            HelperGeneric.logI(TAG, "set_all_conferences_inactive:005");
+            HelperConference.set_all_conferences_inactive();
+            startService(i);
+            HelperGeneric.logI(TAG, "M:STARTUP:start ToxThread");
+            tox_thread_start(this, this);
+        }
     }
 
     void getVersionInfo()

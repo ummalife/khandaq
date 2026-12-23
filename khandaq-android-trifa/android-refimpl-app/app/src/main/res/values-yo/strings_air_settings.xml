@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Fídíò nínú ìpè</string>
     <string name="air_pref_section_system">Sístẹ́mù</string>
     <string name="air_pref_ok">Ó dáa</string>
-    <string name="air_pref_boot_title">Bíbẹ̀rẹ̀ lẹ́yìn àtúnbẹ̀rẹ̀</string>
-    <string name="air_pref_boot_message">Android 10 àti tuntun jù kò jẹ́ kí áàpù ṣí ara rẹ̀ lẹ́yìn tí fóònù bá tún bẹ̀rẹ̀, nítorí náà lórí fóònù yìí, bọ́tìnì yìí kò yí nǹkan kan padà. Lẹ́yìn àtúnbẹ̀rẹ̀, ẹ ṣí Khandaq lẹ́ẹ̀kan kí ẹ lè wà lórí ayélujára.</string>
     <string name="air_cmd_paste_id">Lẹ ID</string>
     <string name="air_cmd_paste_none">Kò sí ID tàbí kọ́kọ́rọ́ ẹgbẹ́ nínú pátákó ẹ̀dà</string>
     <string name="air_cmd_join_group">Dara pọ̀ mọ́ ẹgbẹ́ pẹ̀lú kọ́kọ́rọ́ yìí</string>
@@ -116,7 +114,7 @@
     <string name="air_own_nodes_delete_last_question">Pa ẹ̀rọ nẹ́tíwọ́ọ̀kì yín tó kẹ́yìn rẹ́? Khandaq yóò padà sí àwọn ẹ̀rọ ti àtilẹ̀wá.</string>
     <string name="air_own_nodes_none_answers">Kò sí ọ̀kankan nínú àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì yín tí ó ń dáhùn, Khandaq sì ń lo wọn nìkan. Ẹ ṣàyẹ̀wò àwọn ẹ̀rọ náà tàbí kí ẹ pa “Àwọn ẹ̀rọ nẹ́tíwọ́ọ̀kì mi nìkan”.</string>
     <string name="air_pref_start_after_restart_title">Bẹ̀rẹ̀ lẹ́yìn àtúnbẹ̀rẹ̀</string>
-    <string name="air_pref_start_after_restart_summary">Ó ń ṣí Khandaq lẹ́yìn tí fóònù bá tún bẹ̀rẹ̀, lórí Android 9 àti èyí tí ó ṣáájú. Android 10 àti tuntun jù kò gbà á láàyè: ẹ ṣí Khandaq lẹ́ẹ̀kan lẹ́yìn àtúnbẹ̀rẹ̀.</string>
+    <string name="air_pref_start_after_restart_online">Lẹ́yìn tí fóònù bá tún bẹ̀rẹ̀ tí ẹ sì ṣí i, Khandaq yóò tún wà lórí ayélujára fúnra rẹ̀.</string>
     <string name="air_pref_background_work">Ṣiṣẹ́ lábẹ́lẹ̀</string>
     <string name="air_pref_background_work_on">A ti fàyè gbà á: àwọn ìfiránṣẹ́ tuntun ń dé lẹ́sẹ̀kẹsẹ̀.</string>
     <string name="air_pref_background_work_off">Android lè dá Khandaq dúró láti fi bátírì pamọ́, àwọn ìfiránṣẹ́ tuntun yóò sì dé lẹ́yìn náà.</string>

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Видео дар зангҳо</string>
     <string name="air_pref_section_system">Система</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Оғоз пас аз бозоғозӣ</string>
-    <string name="air_pref_boot_message">Android 10 ва навтар намегузоранд, ки барнома пас аз бозоғозии телефон худ ба худ кушода шавад, бинобар ин дар ин телефон ин танзим ҳеҷ чизро тағйир намедиҳад. Пас аз бозоғозӣ барои дар шабака будан Khandaq-ро як бор кушоед.</string>
     <string name="air_cmd_paste_id">Гузоштани ID</string>
     <string name="air_cmd_paste_none">Дар буфер ID ё калиди гурӯҳ нест</string>
     <string name="air_cmd_join_group">Ҳамроҳ шудан ба гурӯҳ бо ин калид</string>
@@ -116,7 +114,7 @@
     <string name="air_own_nodes_delete_last_question">Гиреҳи охирини шумо нест карда шавад? Khandaq ба гиреҳҳои дарунсохт бармегардад.</string>
     <string name="air_own_nodes_none_answers">Ҳеҷ яке аз гиреҳҳои шумо ҷавоб намедиҳад ва Khandaq танҳо онҳоро истифода мебарад. Гиреҳҳоро санҷед ё «Танҳо гиреҳҳои ман»-ро хомӯш кунед.</string>
     <string name="air_pref_start_after_restart_title">Оғоз пас аз бозоғозӣ</string>
-    <string name="air_pref_start_after_restart_summary">Дар Android 9 ва пештар Khandaq-ро пас аз бозоғозии телефон мекушояд. Android 10 ва навтар инро иҷозат намедиҳанд: пас аз бозоғозӣ Khandaq-ро як бор кушоед.</string>
+    <string name="air_pref_start_after_restart_online">Пас аз бозоғозии телефон ва кушодани қулфи он, Khandaq худ ба худ дубора дар шабака мешавад.</string>
     <string name="air_pref_background_work">Кор дар замина</string>
     <string name="air_pref_background_work_on">Иҷозат дода шуд: паёмҳои нав фавран меоянд.</string>
     <string name="air_pref_background_work_off">Android метавонад барои сарфаи батарея Khandaq-ро боздорад ва он гоҳ паёмҳои нав дертар меоянд.</string>

@@ -2013,10 +2013,12 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   diagnostics; Restore default network settings in the danger style. The longer background mode, still only in
   debug builds, says its cost in one phrase: "Messages get more time to go out after you leave the
   app, but the notification server learns which network this device is on."
-- **Startup (Android):** Start after a restart, drawn only where Android lets an app open itself (8 and 9), and
-  Work in the background, which asks again for the battery exemption. Since the redesign v2 (C11, 19.12.2026) the
-  rows stand on one line each, as the kit's, and what Android allows now is the footnote under their card; it
-  follows the row back from the battery settings.
+- **Startup (Android):** Start after a restart, on by default and drawn on every version but at level 2 of the
+  lock, under it "After the phone restarts and you unlock it, Khandaq is online again by itself." (SYS-03, commit 8
+  of docs/DESIGN-start-without-screen.md, 22.12.2026; before, it was drawn only on Android 8 and 9, which let an
+  app open itself), and Work in the background, which asks again for the battery exemption. Since the redesign v2
+  (C11, 19.12.2026) the rows stand on one line each, as the kit's, and what Android allows now is the footnote under
+  their card; it follows the row back from the battery settings.
 - **Help:** FAQ, the questions and answers; Report a problem, a mail to support with the system and the
   versions; Copy diagnostics, which Network keeps too; on Android also Send logs by mail (task 19C).
 

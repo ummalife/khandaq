@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Bidiyo a kira</string>
     <string name="air_pref_section_system">Tsarin aiki</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Farawa bayan sake kunna waya</string>
-    <string name="air_pref_boot_message">Android 10 zuwa sama ba sa barin manhaja ta buɗe kanta bayan an sake kunna waya, don haka a wannan waya maɓallin ba ya canza komai. Bayan sake kunnawa, ku buɗe Khandaq sau ɗaya don kasancewa a kan layi.</string>
     <string name="air_cmd_paste_id">Liƙa ID</string>
     <string name="air_cmd_paste_none">Allon kwafi ba shi da ID ko maɓallin rukuni</string>
     <string name="air_cmd_join_group">Shiga rukunin da wannan maɓalli</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">A goge naʼurarku ta ƙarshe? Khandaq zai koma naʼurori na asali.</string>
     <string name="air_own_nodes_none_answers">Babu ko ɗaya daga cikin naʼurorinku da ke amsawa, kuma Khandaq yana amfani da su kawai. Ku duba naʼurorin ko ku kashe “Naʼurorina kawai”.</string>
     <string name="air_pref_start_after_restart_title">Farawa bayan sake kunna waya</string>
-    <string name="air_pref_start_after_restart_summary">Yana buɗe Khandaq bayan an sake kunna waya, a Android 9 zuwa ƙasa. Android 10 zuwa sama ba sa ba da dama: ku buɗe Khandaq sau ɗaya bayan sake kunnawa.</string>
+    <string name="air_pref_start_after_restart_online">Bayan an sake kunna waya kuma kun buɗe kullenta, Khandaq zai sake kasancewa a kan layi da kansa.</string>
     <string name="air_pref_background_work">Aiki a bango</string>
     <string name="air_pref_background_work_on">An yarda: sababbin saƙonni suna shigowa nan take.</string>
     <string name="air_pref_background_work_off">Android zai iya dakatar da Khandaq don tanadin batir, kuma sababbin saƙonni za su shigo daga baya.</string>

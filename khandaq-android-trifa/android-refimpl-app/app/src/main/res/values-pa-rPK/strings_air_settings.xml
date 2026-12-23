@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">کال دی ویڈیو</string>
     <string name="air_pref_section_system">سسٹم</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">ری سٹارٹ مگروں چالو ہوݨا</string>
-    <string name="air_pref_boot_message">Android 10 تے بعد والے کسے ایپ نوں فون ری سٹارٹ ہوݨ مگروں آپے کھلݨ نہیں دیندے، ایس لئی ایس فون اُتے ایہہ سوئچ کجھ نہیں بدلدا۔ ری سٹارٹ مگروں آن لائن ہوݨ لئی اک واری Khandaq کھولو۔</string>
     <string name="air_cmd_paste_id">ID پیسٹ کرو</string>
     <string name="air_cmd_paste_none">کلپ بورڈ وچ کوئی ID یا گروپ کنجی نہیں</string>
     <string name="air_cmd_join_group">ایس کنجی نال گروپ وچ شامل ہووو</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">اپݨا آخری نوڈ مٹاؤ؟ Khandaq ایپ دے نوڈاں اُتے واپس آ جاوے گا۔</string>
     <string name="air_own_nodes_none_answers">تہاڈا کوئی وی نوڈ جواب نہیں دیندا، تے Khandaq صرف اوہناں نوں ای ورتدا اے۔ نوڈ جانچو یا “صرف میرے نوڈ” بند کرو۔</string>
     <string name="air_pref_start_after_restart_title">ری سٹارٹ مگروں چالو کرو</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 تے پہلاں والیاں اُتے، فون ری سٹارٹ ہوݨ مگروں Khandaq کھولدا اے۔ Android 10 تے بعد والے ایہدی اجازت نہیں دیندے: ری سٹارٹ مگروں اک واری Khandaq کھولو۔</string>
+    <string name="air_pref_start_after_restart_online">فون ری سٹارٹ ہوݨ تے لاک کھولݨ مگروں Khandaq آپے فیر آن لائن ہو جاندا اے۔</string>
     <string name="air_pref_background_work">بیک گراؤنڈ وچ کم</string>
     <string name="air_pref_background_work_on">اجازت اے: نویں سنیہے فوراً آوندے نیں۔</string>
     <string name="air_pref_background_work_off">بیٹری بچاوݨ لئی Android، Khandaq نوں روک سکدا اے، تے فیر نویں سنیہے دیر نال آوندے نیں۔</string>

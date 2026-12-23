@@ -13,9 +13,9 @@ import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
 
 /**
- * KHANDAQ (SYS-03; docs/DESIGN-start-without-screen.md 9): asks a person to open Khandaq after an update and after a
- * restart of the phone. Tox starts behind a screen (MainActivity), and from Android 10 on no app may open one from the
- * background, so without this nobody knew that no message and no call came in any more. It is silent, names nobody and
+ * KHANDAQ (SYS-03; docs/DESIGN-start-without-screen.md 3 and 9): asks a person to open Khandaq after an update and after
+ * a restart of the phone, where Khandaq cannot start by itself (StartGate) or its start by itself brought no Tox
+ * (ToxStart): without this nobody knew that no message and no call came in any more. It is silent, names nobody and
  * goes at the first screen of ours, the PIN's too.
  */
 final class StartNotice
@@ -32,12 +32,12 @@ final class StartNotice
     {
     }
 
-    static void show(@NonNull final Context context)
+    /** The person is asked to open Khandaq when {@code row} asks (StartGate.Row.asks). */
+    static void show(@NonNull final Context context, @NonNull final StartGate.Row row)
     {
         try
         {
-            final StartGate.Row row = StartGate.row(StartGate.read(context));
-            Log.i(TAG, "not opened since a restart or an update: " + row);
+            Log.i(TAG, "not started since a restart or an update: " + row);
             final NotificationManager nm = context.getSystemService(NotificationManager.class);
             if (!row.asks || (nm == null) || !WakePush.notificationsWanted(context))
             {

@@ -70,7 +70,6 @@
     <string name="air_lock_forgot_title">‏PIN کے بغیر کھولیں</string>
     <string name="air_lock_section_note">‏Khandaq کھلتے وقت، آپ کے لاک کرنے پر اور نیچے دیے گئے وقت کے بعد PIN یا پاس ورڈ مانگتا ہے۔</string>
     <string name="air_lock_erase_failed">‏Khandaq مٹانا شروع نہیں کر سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="air_pref_boot_message">‏Android 10 اور بعد کے ورژن فون ری اسٹارٹ ہونے کے بعد کسی ایپ کو خود کھلنے نہیں دیتے، اس لیے اس فون پر یہ سوئچ کچھ نہیں بدلتا۔ ری اسٹارٹ کے بعد آن لائن ہونے کے لیے Khandaq ایک بار کھولیں۔</string>
     <string name="air_cmd_paste_id">‏ID پیسٹ کریں</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف براہ راست کنیکٹ ہوتا ہے، کبھی ریلے کے ذریعے نہیں، اس لیے براہ راست راستے بند کرنے والے نیٹ ورکس پر موجود رابطوں تک رسائی نہیں ہو سکتی۔ Khandaq کے اگلی بار شروع ہونے پر لاگو ہوتا ہے۔</string>
     <string name="air_pref_udp_title">‏UDP استعمال کریں</string>
@@ -85,7 +84,6 @@
     <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا نام</string>
     <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
     <string name="air_own_nodes_state_udp">‏UDP کے لیے استعمال ہو رہا ہے</string>
-    <string name="air_pref_start_after_restart_summary">‏Android 9 اور اس سے پہلے کے ورژنز پر فون ری اسٹارٹ ہونے کے بعد Khandaq کھولتا ہے۔ Android 10 اور بعد کے ورژن اس کی اجازت نہیں دیتے: ری اسٹارٹ کے بعد Khandaq ایک بار کھولیں۔</string>
     <string-array name="air_pref_resolution_entries">
         <item>معیاری</item>
         <item>‏HD</item>

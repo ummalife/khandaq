@@ -70,7 +70,6 @@
     <string name="air_lock_section_note">‏Khandaq کھلݨ ویلے، جدوں تسیں ایہنوں لاک کرو تے تھلے دتے ویلے مگروں PIN یا پاس ورڈ منگدا اے۔</string>
     <string name="air_lock_erase_failed">‏Khandaq مٹاوݨ شروع نہیں کر سکیا۔ فیر کوشش کرو۔</string>
     <string name="air_pref_ok">‏OK</string>
-    <string name="air_pref_boot_message">‏Android 10 تے بعد والے کسے ایپ نوں فون ری سٹارٹ ہوݨ مگروں آپے کھلݨ نہیں دیندے، ایس لئی ایس فون اُتے ایہہ سوئچ کجھ نہیں بدلدا۔ ری سٹارٹ مگروں آن لائن ہوݨ لئی اک واری Khandaq کھولو۔</string>
     <string name="air_cmd_paste_id">‏ID پیسٹ کرو</string>
     <string name="air_pref_direct_only_summary">‏Khandaq صرف سدھا جڑدا اے، کدے ریلے راہیں نہیں، ایس لئی سدھے رستے بند کرن والے نیٹ ورکاں اُتے رابطیاں تک نہیں اپڑیا جا سکدا۔ اگلی واری Khandaq چالو ہوݨ اُتے لاگو۔</string>
     <string name="air_pref_udp_title">‏UDP ورتو</string>
@@ -84,7 +83,6 @@
     <string name="air_own_nodes_address_hint">‏IPv4، IPv6 یا ناں</string>
     <string name="air_own_nodes_tcp_port">‏TCP پورٹ</string>
     <string name="air_own_nodes_state_udp">‏UDP لئی ورتیا جاندا اے</string>
-    <string name="air_pref_start_after_restart_summary">‏Android 9 تے پہلاں والیاں اُتے، فون ری سٹارٹ ہوݨ مگروں Khandaq کھولدا اے۔ Android 10 تے بعد والے ایہدی اجازت نہیں دیندے: ری سٹارٹ مگروں اک واری Khandaq کھولو۔</string>
     <string-array name="air_pref_resolution_entries">
         <item>عام</item>
         <item>‏HD</item>

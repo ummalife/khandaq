@@ -276,8 +276,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
     {
         /** Work in the background: asks again for the battery exemption (AirBatteryQuestion.askAgain). */
         private static final String BACKGROUND_WORK_KEY = "background_work";
-        /** Start after a restart, drawn only where the system lets the app open itself (BootReceiver). */
-        private static final String START_ON_BOOT_KEY = "start_on_boot";
         /** KHANDAQ (task 45, NET-08): Bootstrap nodes, row 6 of Network, which opens AirOwnNodesActivity. */
         static final String OWN_NODES_KEY = "own_bootstrap_nodes_row";
         /**
@@ -313,7 +311,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {NetworkDefaults.UDP, NetworkDefaults.IPV6, NetworkDefaults.LAN, "force_udp_only", "orbot_enabled",
                  SocksProxy.PREF_OWN_ENABLED, SocksProxy.PREF_OWN_TYPE, SocksProxy.PREF_OWN_HOST,
                  SocksProxy.PREF_OWN_PORT, OWN_NODES_KEY, "network_diagnostics"},
-                {"start_on_boot", BACKGROUND_WORK_KEY}};
+                {StartGate.PREF_SWITCH, BACKGROUND_WORK_KEY}};
         /**
          * KHANDAQ (task 19C, G-28): the section of Settings each plate above stands in, plate by plate. Advanced is
          * gone: each section's screen draws its own plates under the rows it builds itself.
@@ -621,43 +619,6 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 });
             }
 
-            final SwitchPreference pref_startonboot = (SwitchPreference) findPreference("start_on_boot");
-
-            pref_startonboot.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener()
-            {
-                @Override
-                public boolean onPreferenceChange(Preference preference, Object newValue)
-                {
-                    if (newValue == (Object) true)
-                    {
-                        try
-                        {
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q)
-                            {
-                                // KHANDAQ (redesign, stage 3b): the old words sent people to "Display over
-                                // other apps", a permission the app no longer holds (AndroidManifest.xml,
-                                // M-01), so on Android 10 and later nothing can start the app after a
-                                // restart; the dialog now says that in the app's language.
-                                final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(preference.getContext())
-                                        .setTitle(R.string.air_pref_boot_title)
-                                        .setMessage(R.string.air_pref_boot_message)
-                                        .setPositiveButton(R.string.air_pref_ok, null)
-                                        .create();
-                                AirUi.showDialog(preference.getContext(), dialog, false);
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            e.printStackTrace();
-                        }
-                    }
-                    else
-                    {
-                    }
-                    return true;
-                }
-            });
-
             final ListPreference pref_dark_mode_pref = (ListPreference) findPreference("dark_mode_pref");
 
             pref_dark_mode_pref.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener()
@@ -799,7 +760,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity
 
             final Map<String, Preference> byKey = new HashMap<>();
             final Map<PreferenceGroup, List<Preference>> byCategory = new LinkedHashMap<>();
-            collect(screen, byKey, byCategory);
+            collect(screen, byKey, byCategory, DbSecretKeyStorage.deviceCopiesForbidden(context));
             for (int section = 0; section < SECTION_KEYS.length; section++)
             {
                 if (only != null && SECTION_OF[section] != only)
@@ -1034,18 +995,21 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             return false;
         }
 
-        /** The preferences of a group, those a section lists by key and the others under their category. */
+        /**
+         * The preferences of a group, those a section lists by key and the others under their category. {@code
+         * levelTwo}: only the PIN opens the profile (DbSecretKeyStorage.deviceCopiesForbidden).
+         */
         private static void collect(final PreferenceGroup group, final Map<String, Preference> byKey,
-                                    final Map<PreferenceGroup, List<Preference>> byCategory)
+                                    final Map<PreferenceGroup, List<Preference>> byCategory, final boolean levelTwo)
         {
             for (int i = 0; i < group.getPreferenceCount(); i++)
             {
                 final Preference preference = group.getPreference(i);
                 if (preference instanceof PreferenceGroup && !(preference instanceof PreferenceScreen))
                 {
-                    collect((PreferenceGroup) preference, byKey, byCategory);
+                    collect((PreferenceGroup) preference, byKey, byCategory, levelTwo);
                 }
-                else if (preference.getKey() != null && notDrawn(preference.getKey()))
+                else if (preference.getKey() != null && notDrawn(preference.getKey(), levelTwo))
                 {
                     // No row: the preference stays in the tree, so its default and listener work as before.
                 }
@@ -1066,11 +1030,12 @@ public class SettingsActivity extends AppCompatPreferenceActivity
             }
         }
 
-        private static boolean notDrawn(final String key)
+        static boolean notDrawn(final String key, final boolean levelTwo)
         {
-            if (START_ON_BOOT_KEY.equals(key) && !BootReceiver.opensAfterRestart(Build.VERSION.SDK_INT))
+            if (StartGate.PREF_SWITCH.equals(key) && levelTwo)
             {
-                // KHANDAQ (task 19C, SYS-03): the switch changed nothing from Android 10 on and still said On.
+                // KHANDAQ (SYS-03, docs/DESIGN-start-without-screen.md, section 10, commit 8): at level 2 only the PIN
+                // opens the profile, so Khandaq never starts by itself (StartGate, row 8): the switch would promise it.
                 return true;
             }
             for (final String hidden : NOT_DRAWN_KEYS)

@@ -141,19 +141,24 @@ final class ProfileStore
     @Nullable
     private static Flight flight = null;
     private static final Object FLIGHT = new Object();
+    /**
+     * KHANDAQ (SYS-03, section 6, commit 8): what the last open by itself found, for a person's open with its key while
+     * its database stays open (the sign-in page after the PIN, once the start by itself opened the profile); null when
+     * there is none. A person's own open after it, log out, an import and a crash forget it (ToxStart.stopped).
+     */
+    @Nullable
+    private static Opened openedAlone = null;
 
-    /** One open: the key and the kind of start it is for, and what it found, null when it failed. */
+    /** One open: the key it is for, and what it found, null when it failed. */
     private static final class Flight
     {
         @NonNull
         final String key;
-        final boolean byPerson;
         final CompletableFuture<Opened> done = new CompletableFuture<>();
 
-        Flight(@NonNull final String key, final boolean byPerson)
+        Flight(@NonNull final String key)
         {
             this.key = key;
-            this.byPerson = byPerson;
         }
     }
 
@@ -180,10 +185,12 @@ final class ProfileStore
      * screen); only such a start makes a new file store. Not on the main thread. Throws what the open throws.
      *
      * <p>One open at a time (commit 6): a caller that comes while one is under way waits for it and takes what it
-     * found, when it was for the same key and the same kind of start; otherwise, and when it failed, the caller opens
-     * after it, itself: a failed open is not kept. Its callers are threads of their own (MainActivity.onCreate, the
-     * sign-in page's kq-open); the main thread waits for no open of another thread (an ANR comes after 5 s), it is
-     * refused at once.
+     * found, when it was for the same key, whatever the kind of start (commit 8: a person's start takes the open of a
+     * start by itself, which made no file store, and the reverse); otherwise, and when it failed, the caller opens after
+     * it, itself, and a person's open may make the file store: a failed open is not kept. A successful open by itself is
+     * kept while its database stays open, until a person's own open. Its callers are threads of their own
+     * (MainActivity.onCreate, the sign-in page's kq-open, the start by itself's kq-start-alone); the main thread waits
+     * for no open of another thread (an ANR comes after 5 s), it is refused at once.
      */
     @NonNull
     static Opened open(@NonNull final Context context, @NonNull final String key, final boolean byPerson)
@@ -191,10 +198,14 @@ final class ProfileStore
     {
         while (true)
         {
-            final Flight mine = new Flight(key, byPerson);
+            final Flight mine = new Flight(key);
             final Flight underWay;
             synchronized (FLIGHT)
             {
+                if (openedAlone != null && openedAlone.key.equals(key) && TrifaToxService.orma != null)
+                {
+                    return openedAlone;
+                }
                 underWay = flight;
                 if (underWay == null)
                 {
@@ -214,6 +225,10 @@ final class ProfileStore
                     synchronized (FLIGHT)
                     {
                         flight = null;
+                        if (opened != null)
+                        {
+                            openedAlone = byPerson ? null : opened;
+                        }
                     }
                     mine.done.complete(opened);
                 }
@@ -224,7 +239,7 @@ final class ProfileStore
             }
             // join() waits through an interrupt and keeps it for the caller.
             final Opened found = underWay.done.join();
-            if (found != null && underWay.key.equals(key) && underWay.byPerson == byPerson)
+            if (found != null && underWay.key.equals(key))
             {
                 return found;
             }
@@ -446,6 +461,15 @@ final class ProfileStore
             TRIFAGlobals.VFS_PREFIX = context.getExternalFilesDir(null).getAbsolutePath() + "/vfs/";
             // HelperGeneric.logI(TAG, "vfs:not_encrypted:(2)prefix=" + VFS_PREFIX);
             // VFS not encrypted -------------
+        }
+    }
+
+    /** Log out, an import or a crash: the open by itself is not taken any more. */
+    static void forgetOpenedAlone()
+    {
+        synchronized (FLIGHT)
+        {
+            openedAlone = null;
         }
     }
 

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Videoja në thirrje</string>
     <string name="air_pref_section_system">Sistemi</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Nisja pas rindezjes</string>
-    <string name="air_pref_boot_message">Android 10 e më i ri nuk e lejon një aplikacion të hapet vetë pasi telefoni riniset, ndaj në këtë telefon ky opsion nuk ndryshon asgjë. Pas rinisjes, hapeni Khandaq një herë për të qenë në linjë.</string>
     <string name="air_cmd_paste_id">Ngjit ID-në</string>
     <string name="air_cmd_paste_none">Në kujtesën e fragmenteve nuk ka ID ose çelës grupi</string>
     <string name="air_cmd_join_group">Bashkohu me grupin me këtë çelës</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Të fshihet nyja juaj e fundit? Khandaq kthehet te nyjet e integruara.</string>
     <string name="air_own_nodes_none_answers">Asnjëra nga nyjet tuaja nuk përgjigjet, dhe Khandaq përdor vetëm ato. Kontrolloni nyjet ose çaktivizoni „Vetëm nyjet e mia“.</string>
     <string name="air_pref_start_after_restart_title">Nis pas rindezjes</string>
-    <string name="air_pref_start_after_restart_summary">Hap Khandaq pasi telefoni riniset, në Android 9 e më të vjetër. Android 10 e më i ri nuk e lejon: hapeni Khandaq një herë pas rinisjes.</string>
+    <string name="air_pref_start_after_restart_online">Pasi telefoni riniset dhe e shkyçni, Khandaq është vetë sërish në linjë.</string>
     <string name="air_pref_background_work">Puna në sfond</string>
     <string name="air_pref_background_work_on">E lejuar: mesazhet e reja vijnë menjëherë.</string>
     <string name="air_pref_background_work_off">Android mund ta ndalë përkohësisht Khandaq për të kursyer baterinë, dhe atëherë mesazhet e reja vijnë më vonë.</string>

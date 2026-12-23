@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Чалуудагы видео</string>
     <string name="air_pref_section_system">Система</string>
     <string name="air_pref_ok">Жарайт</string>
-    <string name="air_pref_boot_title">Кайра күйгүзүлгөндөн кийин ачылуу</string>
-    <string name="air_pref_boot_message">Android 10 жана андан кийинки версиялар телефон кайра күйгүзүлгөндөн кийин колдонмонун өзү ачылышына уруксат бербейт, ошондуктан бул телефондо бул которгуч эч нерсени өзгөртпөйт. Кайра күйгүзүлгөндөн кийин онлайн болуу үчүн Khandaq’ты бир жолу ачыңыз.</string>
     <string name="air_cmd_paste_id">ID’ни чаптоо</string>
     <string name="air_cmd_paste_none">Алмашуу буферинде ID же топтун ачкычы жок</string>
     <string name="air_cmd_join_group">Ушул ачкыч менен топко кошулуу</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Акыркы түйүнүңүз өчүрүлсүнбү? Khandaq камтылган түйүндөргө кайтат.</string>
     <string name="air_own_nodes_none_answers">Түйүндөрүңүздүн бири да жооп бербейт, ал эми Khandaq аларды гана колдонот. Түйүндөрдү текшериңиз же «Менин түйүндөрүм гана» жөндөөсүн өчүрүңүз.</string>
     <string name="air_pref_start_after_restart_title">Кайра күйгүзүлгөндөн кийин ачуу</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 жана андан мурунку версияларда телефон кайра күйгүзүлгөндөн кийин Khandaq’ты ачат. Android 10 жана андан кийинки версиялар буга уруксат бербейт: кайра күйгүзүлгөндөн кийин Khandaq’ты бир жолу ачыңыз.</string>
+    <string name="air_pref_start_after_restart_online">Телефон кайра күйгүзүлүп, кулпусун ачкандан кийин Khandaq өзү кайрадан онлайн болот.</string>
     <string name="air_pref_background_work">Фондо иштөө</string>
     <string name="air_pref_background_work_on">Уруксат берилген: жаңы билдирүүлөр дароо келет.</string>
     <string name="air_pref_background_work_off">Батареяны үнөмдөө үчүн Android Khandaq’ты тындырышы мүмкүн, анда жаңы билдирүүлөр кечирээк келет.</string>

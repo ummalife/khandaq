@@ -342,7 +342,11 @@ public class DeleteGuardTest
         }
     }
 
-    /** A test that runs a delete of the app has the folders of OwnFolders, never the app's own static ones. */
+    /**
+     * A test that runs a delete of the app has the folders of OwnFolders, never the app's own static ones; so does one
+     * that runs the start by itself, which empties the folder of temporary files (ToxStart.alone, or the command of the
+     * service that asks for it).
+     */
     @Test
     public void every_test_that_runs_a_delete_of_the_app_has_its_own_folders() throws IOException
     {
@@ -353,7 +357,8 @@ public class DeleteGuardTest
                                              + "|emptyTemporary|atStart)\\(|sweep_full_export_dir\\("
                                              + "|export_all_files\\(|removeOldDiskCache\\(|BackupSpill\\.sweep\\("
                                              + "|dropReports\\(|ProfileRestore\\.discard\\(|new KqPhotoFolder\\("
-                                             + "|KqPhotoFolder\\.of\\(");
+                                             + "|KqPhotoFolder\\.of\\(|ToxStart\\.alone\\("
+                                             + "|setAction\\(ToxStart\\.ACTION_ALONE\\)");
         final List<String> without = new ArrayList<>();
         for (final Path source : sources("src/test/java"))
         {

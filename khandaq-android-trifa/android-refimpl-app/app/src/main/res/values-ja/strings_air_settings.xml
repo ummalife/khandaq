@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">通話の映像</string>
     <string name="air_pref_section_system">システム</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">再起動後の起動</string>
-    <string name="air_pref_boot_message">Android 10以降では、スマートフォンの再起動後にアプリが自動で起動することは許可されていないため、このスマートフォンではこのスイッチは何も変更しません。再起動後は、オンラインになるためにKhandaqを一度開いてください。</string>
     <string name="air_cmd_paste_id">IDを貼り付け</string>
     <string name="air_cmd_paste_none">クリップボードにIDもグループの公開鍵もありません</string>
     <string name="air_cmd_join_group">この公開鍵でグループに参加</string>
@@ -116,7 +114,7 @@
     <string name="air_own_nodes_delete_last_question">最後のノードを削除しますか？Khandaqは内蔵ノードに戻ります。</string>
     <string name="air_own_nodes_none_answers">独自のノードがどれも応答せず、Khandaqはそれらだけを使っています。ノードを確認するか、「独自のノードのみ」をオフにしてください。</string>
     <string name="air_pref_start_after_restart_title">再起動後に起動</string>
-    <string name="air_pref_start_after_restart_summary">Android 9以前では、スマートフォンの再起動後にKhandaqを開きます。Android 10以降では許可されていないため、再起動後にKhandaqを一度開いてください。</string>
+    <string name="air_pref_start_after_restart_online">スマートフォンの再起動後にロックを解除すると、Khandaqは自動で再びオンラインになります。</string>
     <string name="air_pref_background_work">バックグラウンドで動作</string>
     <string name="air_pref_background_work_on">許可済み：新しいメッセージはすぐに届きます。</string>
     <string name="air_pref_background_work_off">Androidがバッテリーを節約するためにKhandaqを一時停止することがあり、その場合は新しいメッセージが遅れて届きます。</string>

@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Advanced settings (stage 3b): the sections by task, the dialog buttons and the start-on-boot note -->
+    <!-- Advanced settings (stage 3b): the sections by task and the dialog buttons -->
     <string name="air_pref_section_chats">Chats</string>
     <string name="air_pref_section_files">Files</string>
     <string name="air_pref_section_call_sound">Call sound</string>
     <string name="air_pref_section_call_video">Call video</string>
     <string name="air_pref_section_system">System</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Starting after a restart</string>
-    <string name="air_pref_boot_message">Android 10 and later do not let an app open itself after the phone restarts, so on this phone the switch changes nothing. After a restart, open Khandaq once to be online.</string>
     <!-- The command line (E3, stage 3b): Paste ID and joining a group by its key or link -->
     <string name="air_cmd_paste_id">Paste ID</string>
     <string name="air_cmd_paste_none">The clipboard holds no ID or group key</string>
@@ -123,7 +121,7 @@
     <string name="air_own_nodes_delete_last_question">Delete your last node? Khandaq goes back to the built-in nodes.</string>
     <string name="air_own_nodes_none_answers">None of your nodes answers, and Khandaq uses only them. Check the nodes or turn off Only my nodes.</string>
     <string name="air_pref_start_after_restart_title">Start after a restart</string>
-    <string name="air_pref_start_after_restart_summary">Opens Khandaq after the phone restarts, on Android 9 and earlier. Android 10 and later do not allow it: open Khandaq once after a restart.</string>
+    <string name="air_pref_start_after_restart_online">After the phone restarts and you unlock it, Khandaq is online again by itself.</string>
     <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
     <string name="air_pref_background_work">Work in the background</string>
     <string name="air_pref_background_work_on">Allowed: new messages come in at once.</string>

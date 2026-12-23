@@ -386,6 +386,19 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   (16.3 and 16.1 a second) are mostly that hold. One wake a second more at rest is the estimate above, not measured.
 - A phone, a real network, a loaded CPU whose sleeps run long.
 
+### Android: the start by itself after an update and a restart (SYS-03, 22.12.2026)
+
+What commit 8 of [DESIGN-start-without-screen.md](DESIGN-start-without-screen.md) adds to the background:
+
+- After an update, and after a restart once the phone is unlocked, the service and Tox start with no screen while
+  Start after a restart is on, as it is by default. They then run as they run behind an open Khandaq: the same
+  foreground service, the same loop and pace in the background.
+- A partial wake lock, `khandaq:start_by_itself` (`StartWakeLock`), while the start opens the profile and gets online:
+  from the command to the service until Tox is online or brings none, 3 minutes at most by its own timeout, as
+  section 3 asks of every wake lock. The 3 minutes are a guess until the open of a large profile is measured.
+- While Khandaq is off nothing new runs: no alarm and no job. The receiver of the two broadcasts asks the gate, asks
+  for the service or posts the notice, and ends.
+
 ### iOS: the pace of the loop (PWR-01, 16.12.2026)
 
 **What the code does** (read on 16.12.2026, before any change of this section):

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">الفيديو في المكالمات</string>
     <string name="air_pref_section_system">النظام</string>
     <string name="air_pref_ok">موافق</string>
-    <string name="air_pref_boot_title">التشغيل بعد إعادة تشغيل الهاتف</string>
-    <string name="air_pref_boot_message">لا يسمح Android 10 والإصدارات الأحدث للتطبيق بأن يفتح نفسه بعد إعادة تشغيل الهاتف، لذلك لا يغيّر هذا المفتاح شيئًا على هذا الهاتف. بعد إعادة التشغيل افتح Khandaq مرة لتكون متصلًا.</string>
     <!-- The command line (E3, stage 3b): Paste ID and joining a group by its key or link -->
     <string name="air_cmd_paste_id">لصق المعرّف</string>
     <string name="air_cmd_paste_none">لا تحتوي الحافظة على معرّف أو مفتاح مجموعة</string>
@@ -125,7 +123,7 @@
     <string name="air_own_nodes_delete_last_question">حذف آخر عقدة لك؟ سيعود Khandaq إلى العقد المدمجة.</string>
     <string name="air_own_nodes_none_answers">لا تستجيب أي عقدة من عقدك، ولا يستخدم Khandaq سواها. تحقق من العقد أو أوقف «عقدي فقط».</string>
     <string name="air_pref_start_after_restart_title">البدء بعد إعادة تشغيل الهاتف</string>
-    <string name="air_pref_start_after_restart_summary">يفتح Khandaq بعد إعادة تشغيل الهاتف على Android 9 والإصدارات الأقدم. لا يسمح Android 10 والإصدارات الأحدث بذلك: افتح Khandaq مرة بعد إعادة التشغيل.</string>
+    <string name="air_pref_start_after_restart_online">بعد إعادة تشغيل الهاتف وفتح قفله، يعود Khandaq متصلًا تلقائيًا.</string>
     <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
     <string name="air_pref_background_work">العمل في الخلفية</string>
     <string name="air_pref_background_work_on">مسموح: تصل الرسائل الجديدة فورًا.</string>

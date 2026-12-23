@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Arama görüntüsü</string>
     <string name="air_pref_section_system">Sistem</string>
     <string name="air_pref_ok">Tamam</string>
-    <string name="air_pref_boot_title">Yeniden başlatmadan sonra açılma</string>
-    <string name="air_pref_boot_message">Android 10 ve sonrası, telefon yeniden başladıktan sonra uygulamaların kendiliğinden açılmasına izin vermez; bu yüzden bu telefonda bu ayar hiçbir şeyi değiştirmez. Yeniden başlatmadan sonra çevrimiçi olmak için Khandaq’ı bir kez açın.</string>
     <string name="air_cmd_paste_id">ID yapıştır</string>
     <string name="air_cmd_paste_none">Panoda ID ya da grup anahtarı yok</string>
     <string name="air_cmd_join_group">Bu anahtarla gruba katıl</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Son düğümünüz silinsin mi? Khandaq yerleşik düğümlere geri döner.</string>
     <string name="air_own_nodes_none_answers">Düğümlerinizin hiçbiri yanıt vermiyor ve Khandaq yalnızca onları kullanıyor. Düğümleri kontrol edin ya da “Yalnızca düğümlerim” ayarını kapatın.</string>
     <string name="air_pref_start_after_restart_title">Yeniden başlatmadan sonra aç</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 ve öncesinde telefon yeniden başladıktan sonra Khandaq’ı açar. Android 10 ve sonrası buna izin vermez: yeniden başlatmadan sonra Khandaq’ı bir kez açın.</string>
+    <string name="air_pref_start_after_restart_online">Telefon yeniden başlayıp kilidini açtıktan sonra Khandaq kendiliğinden yeniden çevrimiçi olur.</string>
     <string name="air_pref_background_work">Arka planda çalışma</string>
     <string name="air_pref_background_work_on">İzin verildi: yeni mesajlar hemen gelir.</string>
     <string name="air_pref_background_work_off">Android pil tasarrufu için Khandaq’ı duraklatabilir; bu durumda yeni mesajlar daha geç gelir.</string>

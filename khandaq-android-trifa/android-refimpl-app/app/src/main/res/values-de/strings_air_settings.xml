@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video bei Anrufen</string>
     <string name="air_pref_section_system">System</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Start nach einem Neustart</string>
-    <string name="air_pref_boot_message">Ab Android 10 darf sich eine App nach dem Neustart des Smartphones nicht selbst öffnen, daher bewirkt der Schalter auf diesem Smartphone nichts. Öffnen Sie Khandaq nach einem Neustart einmal, um online zu sein.</string>
     <string name="air_cmd_paste_id">ID einfügen</string>
     <string name="air_cmd_paste_none">In der Zwischenablage ist keine ID und kein Gruppenschlüssel</string>
     <string name="air_cmd_join_group">Der Gruppe mit diesem Schlüssel beitreten</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Ihren letzten Knoten löschen? Khandaq kehrt zu den integrierten Knoten zurück.</string>
     <string name="air_own_nodes_none_answers">Keiner Ihrer Knoten antwortet, und Khandaq verwendet nur diese. Prüfen Sie die Knoten oder schalten Sie „Nur meine Knoten“ aus.</string>
     <string name="air_pref_start_after_restart_title">Nach einem Neustart starten</string>
-    <string name="air_pref_start_after_restart_summary">Öffnet Khandaq nach einem Neustart des Smartphones, unter Android 9 und älter. Ab Android 10 ist das nicht erlaubt: Öffnen Sie Khandaq nach einem Neustart einmal.</string>
+    <string name="air_pref_start_after_restart_online">Nach einem Neustart des Smartphones und dem Entsperren ist Khandaq von selbst wieder online.</string>
     <string name="air_pref_background_work">Im Hintergrund arbeiten</string>
     <string name="air_pref_background_work_on">Erlaubt: Neue Nachrichten kommen sofort an.</string>
     <string name="air_pref_background_work_off">Android kann Khandaq pausieren, um Akku zu sparen, und neue Nachrichten kommen dann später an.</string>

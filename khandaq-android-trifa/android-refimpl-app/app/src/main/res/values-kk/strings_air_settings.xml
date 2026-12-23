@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Қоңырау бейнесі</string>
     <string name="air_pref_section_system">Жүйелік</string>
     <string name="air_pref_ok">Жарайды</string>
-    <string name="air_pref_boot_title">Қайта іске қосылғаннан кейін бастау</string>
-    <string name="air_pref_boot_message">Android 10 және одан кейінгі нұсқалар телефон қайта іске қосылғаннан кейін қолданбаның өздігінен ашылуына жол бермейді, сондықтан бұл телефонда ауыстырғыш ештеңені өзгертпейді. Қайта іске қосылғаннан кейін желіде болу үшін Khandaq-ты бір рет ашыңыз.</string>
     <string name="air_cmd_paste_id">ID қою</string>
     <string name="air_cmd_paste_none">Алмасу буферінде ID немесе топ кілті жоқ</string>
     <string name="air_cmd_join_group">Осы кілтпен топқа қосылу</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Соңғы түйініңіз жойылсын ба? Khandaq кірістірілген түйіндерге қайтады.</string>
     <string name="air_own_nodes_none_answers">Түйіндеріңіздің ешқайсысы жауап бермейді, ал Khandaq тек соларды қолданады. Түйіндерді тексеріңіз немесе «Тек менің түйіндерім» баптауын өшіріңіз.</string>
     <string name="air_pref_start_after_restart_title">Қайта іске қосылғаннан кейін бастау</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 және одан бұрынғы нұсқаларда телефон қайта іске қосылғаннан кейін Khandaq-ты ашады. Android 10 және одан кейінгі нұсқалар бұған рұқсат бермейді: қайта іске қосылғаннан кейін Khandaq-ты бір рет ашыңыз.</string>
+    <string name="air_pref_start_after_restart_online">Телефон қайта іске қосылып, құлпын ашқаннан кейін Khandaq өздігінен қайтадан желіде болады.</string>
     <string name="air_pref_background_work">Фондық режимде жұмыс істеу</string>
     <string name="air_pref_background_work_on">Рұқсат етілген: жаңа хабарлар бірден келеді.</string>
     <string name="air_pref_background_work_off">Android батареяны үнемдеу үшін Khandaq-ты тоқтатып қоюы мүмкін, сонда жаңа хабарлар кешірек келеді.</string>

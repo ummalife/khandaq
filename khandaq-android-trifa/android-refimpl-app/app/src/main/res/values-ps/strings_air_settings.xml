@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">په زنګونو کې ویډیو</string>
     <string name="air_pref_section_system">سیسټم</string>
     <string name="air_pref_ok">سمه ده</string>
-    <string name="air_pref_boot_title">د تلیفون له بیا پیلېدو وروسته پیل</string>
-    <string name="air_pref_boot_message">Android 10 او وروسته نسخې اپلیکېشن ته اجازه نه ورکوي چې د تلیفون له بیا پیلېدو وروسته پخپله پرانیستل شي، نو په دې تلیفون کې دا سویچ هېڅ نه بدلوي. له بیا پیلېدو وروسته، د آنلاین کېدو لپاره یو ځل Khandaq پرانیزئ.</string>
     <string name="air_cmd_paste_id">ID پېسټ کړئ</string>
     <string name="air_cmd_paste_none">په کلیپ بورډ کې ID یا د ګروپ کیلي نشته</string>
     <string name="air_cmd_join_group">په دې کیلي ګروپ ته ورګډ شئ</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">ستاسو وروستی نوډ ړنګ شي؟ Khandaq بېرته د اپلیکېشن نوډونو ته ستنېږي.</string>
     <string name="air_own_nodes_none_answers">ستاسو هېڅ نوډ ځواب نه ورکوي، او Khandaq یوازې همدا نوډونه کاروي. نوډونه وګورئ یا «یوازې زما نوډونه» بند کړئ.</string>
     <string name="air_pref_start_after_restart_title">له بیا پیلېدو وروسته پیل</string>
-    <string name="air_pref_start_after_restart_summary">په Android 9 او پخوانیو نسخو کې د تلیفون له بیا پیلېدو وروسته Khandaq پرانیزي. Android 10 او وروسته نسخې دا اجازه نه ورکوي: له بیا پیلېدو وروسته یو ځل Khandaq پرانیزئ.</string>
+    <string name="air_pref_start_after_restart_online">د تلیفون له بیا پیلېدو او د هغه له خلاصولو وروسته، Khandaq پخپله بیا آنلاین کېږي.</string>
     <string name="air_pref_background_work">په شالید کې کار</string>
     <string name="air_pref_background_work_on">اجازه شته: نوي پیغامونه سمدستي راځي.</string>
     <string name="air_pref_background_work_off">Android کېدای شي د بیټرۍ د سپمولو لپاره Khandaq ودروي، او بیا نوي پیغامونه وروسته راځي.</string>

@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Видео в звонках</string>
     <string name="air_pref_section_system">Система</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Запуск после перезагрузки</string>
-    <string name="air_pref_boot_message">Android 10 и новее не дают приложению открыться самому после перезагрузки телефона, поэтому на этом телефоне переключатель ничего не меняет. После перезагрузки откройте Khandaq, чтобы быть в сети.</string>
     <!-- The command line (E3, stage 3b): Paste ID and joining a group by its key or link -->
     <string name="air_cmd_paste_id">Вставить ID</string>
     <string name="air_cmd_paste_none">В буфере обмена нет ID или ключа группы</string>
@@ -123,7 +121,7 @@
     <string name="air_own_nodes_delete_last_question">Удалить ваш последний узел? Khandaq вернётся к встроенным узлам.</string>
     <string name="air_own_nodes_none_answers">Ни один из ваших узлов не отвечает, а Khandaq использует только их. Проверьте узлы или выключите «Только мои узлы».</string>
     <string name="air_pref_start_after_restart_title">Запуск после перезагрузки</string>
-    <string name="air_pref_start_after_restart_summary">Открывает Khandaq после перезагрузки телефона на Android 9 и более ранних. Android 10 и новее этого не разрешают: после перезагрузки откройте Khandaq один раз.</string>
+    <string name="air_pref_start_after_restart_online">После перезагрузки телефона и его разблокировки Khandaq сам снова выходит в сеть.</string>
     <!-- KHANDAQ (task 19C, SYS-04): Advanced > System, the battery exemption asked for again. -->
     <string name="air_pref_background_work">Работа в фоне</string>
     <string name="air_pref_background_work_on">Разрешена: новые сообщения приходят сразу.</string>

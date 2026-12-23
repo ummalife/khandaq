@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">ویدیوی تماس</string>
     <string name="air_pref_section_system">سیستم</string>
     <string name="air_pref_ok">تأیید</string>
-    <string name="air_pref_boot_title">اجرا پس از راه‌اندازی مجدد</string>
-    <string name="air_pref_boot_message">Android 10 و نسخه‌های بعدی اجازه نمی‌دهند برنامه پس از راه‌اندازی مجدد گوشی خودش باز شود، پس روی این گوشی این گزینه تغییری ایجاد نمی‌کند. پس از راه‌اندازی مجدد، برای آنلاین شدن یک بار Khandaq را باز کنید.</string>
     <string name="air_cmd_paste_id">جای‌گذاری ID</string>
     <string name="air_cmd_paste_none">در کلیپ‌بورد هیچ ID یا کلید گروهی نیست</string>
     <string name="air_cmd_join_group">پیوستن به گروه با این کلید</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">آخرین گرهٔ شما حذف شود؟ Khandaq به گره‌های داخلی برمی‌گردد.</string>
     <string name="air_own_nodes_none_answers">هیچ‌کدام از گره‌های شما پاسخ نمی‌دهد و Khandaq فقط از آن‌ها استفاده می‌کند. گره‌ها را بررسی کنید یا «فقط گره‌های من» را خاموش کنید.</string>
     <string name="air_pref_start_after_restart_title">اجرا پس از راه‌اندازی مجدد</string>
-    <string name="air_pref_start_after_restart_summary">در Android 9 و نسخه‌های قبلی، Khandaq را پس از راه‌اندازی مجدد گوشی باز می‌کند. Android 10 و نسخه‌های بعدی اجازهٔ این کار را نمی‌دهند: پس از راه‌اندازی مجدد، یک بار Khandaq را باز کنید.</string>
+    <string name="air_pref_start_after_restart_online">پس از راه‌اندازی مجدد گوشی و باز کردن قفل آن، Khandaq خودبه‌خود دوباره آنلاین می‌شود.</string>
     <string name="air_pref_background_work">کار در پس‌زمینه</string>
     <string name="air_pref_background_work_on">مجاز است: پیام‌های جدید فوراً می‌رسند.</string>
     <string name="air_pref_background_work_off">ممکن است Android برای صرفه‌جویی در باتری Khandaq را متوقف کند و پیام‌های جدید دیرتر برسند.</string>

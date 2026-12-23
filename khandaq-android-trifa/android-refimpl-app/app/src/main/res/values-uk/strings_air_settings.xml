@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Відео в дзвінках</string>
     <string name="air_pref_section_system">Система</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Запуск після перезавантаження</string>
-    <string name="air_pref_boot_message">Android 10 і новіші не дозволяють застосунку відкриватися самому після перезавантаження телефона, тому на цьому телефоні перемикач нічого не змінює. Після перезавантаження один раз відкрийте Khandaq, щоб бути в мережі.</string>
     <string name="air_cmd_paste_id">Вставити ID</string>
     <string name="air_cmd_paste_none">У буфері обміну немає ID або ключа групи</string>
     <string name="air_cmd_join_group">Приєднатися до групи з цим ключем</string>
@@ -119,7 +117,7 @@
     <string name="air_own_nodes_delete_last_question">Видалити ваш останній вузол? Khandaq повернеться до вбудованих вузлів.</string>
     <string name="air_own_nodes_none_answers">Жоден із ваших вузлів не відповідає, а Khandaq використовує лише їх. Перевірте вузли або вимкніть «Лише мої вузли».</string>
     <string name="air_pref_start_after_restart_title">Запуск після перезавантаження</string>
-    <string name="air_pref_start_after_restart_summary">Відкриває Khandaq після перезавантаження телефона на Android 9 і старіших. Android 10 і новіші цього не дозволяють: відкрийте Khandaq один раз після перезавантаження.</string>
+    <string name="air_pref_start_after_restart_online">Після перезавантаження телефона та його розблокування Khandaq сам знову виходить у мережу.</string>
     <string name="air_pref_background_work">Робота у фоні</string>
     <string name="air_pref_background_work_on">Дозволено: нові повідомлення надходять одразу.</string>
     <string name="air_pref_background_work_off">Android може призупиняти Khandaq, щоб заощадити заряд, і тоді нові повідомлення надходять пізніше.</string>

@@ -251,7 +251,8 @@ public class ToxStartTest
         final String go = bare(body(main, "private void onCreateContinue(final Bundle savedInstanceState)"));
         assertInOrder(go, "normal_container.setVisibility(View.VISIBLE);ToxStart.makeFoldersAudioAndChannels(this);",
                       "na_set_audio_play_volume_percent(100);", "AppSettings.load(this,settings);");
-        assertInOrder(go, "HelperGeneric.cleanup_temp_dirs();}ToxStart.takeSaveFolder(this);", "startService(i);",
+        assertInOrder(go, "HelperGeneric.cleanup_temp_dirs();}ToxStart.takeSaveFolder(this);", "startTox(i);");
+        assertInOrder(bare(body(main, "void startTox(final Intent i)")), "startService(i);",
                       "tox_thread_start(this,this);");
         assertEquals(1, count(go, "ToxStart.makeFoldersAudioAndChannels(this);"));
         assertEquals(1, count(go, "ToxStart.takeSaveFolder(this);"));
@@ -298,7 +299,7 @@ public class ToxStartTest
                 }
             }
         }
-        assertEquals("[ToxStart.java context_s 2, ToxStart.java main_handler_s 1, ToxStart.java audio_manager_s 1, "
+        assertEquals("[ToxStart.java context_s 2, ToxStart.java main_handler_s 2, ToxStart.java audio_manager_s 1, "
                      + "ToxStart.java resources 1, ToxStart.java metrics 1]", setters.toString());
     }
 
@@ -316,11 +317,20 @@ public class ToxStartTest
                                     "private void onCreateContinue(final Bundle savedInstanceState)"));
         assertTrue(go.contains("if(!ToxStart.started()){HelperGeneric.logI(TAG,"
                                + "\"M:STARTUP:cleanup_temp_dirs(background)\");HelperGeneric.cleanup_temp_dirs();}"));
-        assertTrue(go.contains("if(ToxStart.claim()){HelperGeneric.logI(TAG,\"M:STARTUP:startToxService\");"
-                               + "HelperGeneric.logI(TAG,\"set_all_conferences_inactive:005\");"
-                               + "HelperConference.set_all_conferences_inactive();startService(i);"
-                               + "HelperGeneric.logI(TAG,\"M:STARTUP:startToxThread\");tox_thread_start(this,this);}"));
-        assertEquals("{MainActivity.java=1}", callers("ToxStart.claim()"));
+        assertEquals(1, count(go, "startTox(i);"));
+        // Commit 8: the screen asks ToxStart, which also knows a start by itself under way (OneStartTest,
+        // StartByItselfTest).
+        assertEquals("{if(ToxStart.screenStarts(this)){HelperGeneric.logI(TAG,\"M:STARTUP:startToxService\");"
+                     + "HelperGeneric.logI(TAG,\"set_all_conferences_inactive:005\");"
+                     + "HelperConference.set_all_conferences_inactive();startService(i);"
+                     + "HelperGeneric.logI(TAG,\"M:STARTUP:startToxThread\");tox_thread_start(this,this);}}",
+                     bare(body(read(JAVA[0] + "MainActivity.java"), "void startTox(final Intent i)")));
+        assertEquals("{MainActivity.java=1}", callers("ToxStart.screenStarts("));
+        assertEquals("{}", callers("ToxStart.claim()"));
+        final String toxStart = bare(read(JAVA[0] + "ToxStart.java"));
+        assertEquals("the screen and the start by itself", 2, count(toxStart, "STARTED.compareAndSet(false,true)"));
+        assertTrue(bare(body(read(JAVA[0] + "ToxStart.java"), "static void alone(")).contains(
+                "if(!claim()){HelperGeneric.logI(TAG,\"alone:thestartistaken\");return;}"));
         // In one step: with a read and a write apart, two starts that come at once may both take it, and the eight of
         // OneStartTest at once do not show a gap that narrow.
         assertEquals("{returnSTARTED.compareAndSet(false,true);}",
@@ -343,10 +353,90 @@ public class ToxStartTest
                 "if(!ToxStart.started()){NetworkDiagnosticsLog.log(\"background_wake\",\"toxservicenotstarted,skip\");"
                 + "returnResult.success();}"));
         assertTrue(bare(read(JAVA[0] + "StartGate.java")).contains(
-                "facts.running=AppLockHelper.screenOpen()||ToxStart.started();"));
+                "facts.running=((why!=ToxStart.Why.UNDER_LOCK)&&AppLockHelper.screenOpen())||ToxStart.started();"));
         final String qa = bare(read(JAVA[0] + "QaGroupBroadcastReceiver.java"));
         assertTrue(qa.contains("if(!ToxStart.started()&&!in_front.getAsBoolean()){"));
         assertInOrder(qa, "context.startService(svc);", "if(!ToxStart.started()){try{finalIntentlaunch=");
+    }
+
+    /**
+     * Commit 8 (section 6): the start by itself makes what a running Tox needs as the main screen does, step by step
+     * and in its order, from the application's context; the main screen's own steps for what it draws are not among
+     * them.
+     */
+    @Test
+    public void the_start_by_itself_takes_the_steps_of_the_main_screen_in_their_order()
+    {
+        final String main = read(JAVA[0] + "MainActivity.java");
+        final String screen = bare(body(main, "private void onCreateContinue(final Bundle savedInstanceState)"));
+        final String alone = bare(body(read(JAVA[0] + "ToxStart.java"), "private static void start("));
+        final String[] steps = {"FavoritesChatHelper.ensureInitialized(", "apply_notification_token_waiting_for_db();",
+                "ToxStart.makeFoldersAudioAndChannels(", "na_set_audio_play_volume_percent(100);", "AppSettings.load(",
+                "SocksProxy.load(settings);", "OrbotHelper.requestStartTor(", "PushRoutes.started();",
+                "own_push_token_load();", "HelperGeneric.cleanup_temp_dirs();", "takeSaveFolder(",
+                "set_all_conferences_inactive();", "tox_thread_start("};
+        assertInOrder(screen, steps[0], steps[1], steps[2], steps[3], steps[4], steps[5], steps[6], steps[7],
+                      steps[8], steps[9], steps[10]);
+        assertInOrder(bare(body(main, "void startTox(final Intent i)")), steps[11], steps[12]);
+        final String[] own = new String[steps.length];
+        for (int i = 0; i < steps.length; i++)
+        {
+            own[i] = steps[i].replace("ToxStart.", "");
+        }
+        assertInOrder(alone, own);
+        assertTrue(alone.contains("MainActivity.tox_thread_start(app,natives(),false);"));
+        assertTrue("the version, as getVersionInfo", alone.contains(
+                "MainActivity.versionName=info.versionName;MainActivity.versionCode=info.versionCode;"));
+        // What only a screen does is not done: no window, no view, no activity, and main_activity_s stays as it was.
+        final String toxStart = bare(read(JAVA[0] + "ToxStart.java"));
+        for (final String screenOnly : new String[]{"setContentView(", "findViewById(", "startActivity(", "getWindow(",
+                "main_activity_s="})
+        {
+            assertFalse(screenOnly, toxStart.contains(screenOnly));
+        }
+    }
+
+    /**
+     * Commit 8 (Q8, Q16 B): the instance of MainActivity the start by itself calls init and the registrar of packets on
+     * is made once by ToxStart and given to the start of Tox alone: never main_activity_s, never a context, never
+     * started. In MainActivity it reaches those two native methods and nothing else. Their C code takes only the class
+     * from it, and nothing else of the C reads the instance, so a callback of the core never gets it: each comes on the
+     * class, with the application's context (NeverShownScreenTest sends each kind of callback on each version).
+     */
+    @Test
+    public void the_instance_of_the_natives_reaches_only_the_two_native_methods()
+    {
+        final String toxStart = bare(read(JAVA[0] + "ToxStart.java"));
+        assertEquals("{if(natives==null){natives=newMainActivity();}returnnatives;}",
+                     bare(body(read(JAVA[0] + "ToxStart.java"), "static MainActivity natives()")));
+        // The field, the method with its body, and the start of Tox it is given to.
+        assertEquals(6, count(toxStart, "natives"));
+        assertEquals(1, count(toxStart, "MainActivity.tox_thread_start(app,natives(),false);"));
+        assertEquals("{ToxStart.java=1}", callers("newMainActivity()"));
+
+        String main = bare(read(JAVA[0] + "MainActivity.java"));
+        for (final String use : new String[]{"finalMainActivitynatives", "tox_thread_start(context,natives,true);",
+                "natives,byPerson);", "natives.init(", "register_khandaq_lossless_pktids(natives);",
+                "natives.tox_callback_friend_lossless_packet_per_pktid("})
+        {
+            assertTrue(use, main.contains(use));
+            main = main.replace(use, "");
+        }
+        assertFalse("natives used otherwise", main.contains("natives"));
+
+        // The C code: init takes the class of the instance, the registrar takes nothing of it, and no other line of
+        // the C reads an instance it is called on; every callback is a static method of the class.
+        String jni = bare(read("../../jni-c-toxcore/jni-c-toxcore.c"));
+        assertEquals(1, count(bare(body(read("../../jni-c-toxcore/jni-c-toxcore.c"),
+                                        "void Java_com_zoffcc_applications_trifa_MainActivity_init__real(")),
+                              "(*env)->GetObjectClass(env,thiz)"));
+        assertFalse(bare(body(read("../../jni-c-toxcore/jni-c-toxcore.c"),
+                              "Java_com_zoffcc_applications_trifa_MainActivity_tox_1callback_1friend_1lossless_1packet_"
+                              + "1per_1pktid(")).contains("thiz"));
+        jni = jni.replaceAll("jobjectthiz", "").replaceAll("(?:__real|_XX_real)\\(env,thiz", "")
+                 .replace("(*env)->GetObjectClass(env,thiz)", "");
+        assertFalse("the C reads the instance", jni.contains("thiz"));
+        assertTrue(count(jni, "(*jnienv2)->CallStaticVoidMethod(jnienv2,MainActivity,") > 50);
     }
 
     /** The files of the app's code that call {@code call}, with how often, in their code without comments. */

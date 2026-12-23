@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Jaňdaky wideo</string>
     <string name="air_pref_section_system">Ulgam</string>
     <string name="air_pref_ok">Bolýar</string>
-    <string name="air_pref_boot_title">Täzeden açylandan soň başlamak</string>
-    <string name="air_pref_boot_message">Android 10 we has täze wersiýalar telefon täzeden açylandan soň programmanyň özbaşdak açylmagyna ýol bermeýär, şonuň üçin bu telefonda bu sazlama hiç zady üýtgetmeýär. Täzeden açylandan soň onlaýn bolmak üçin Khandaq-y bir gezek açyň.</string>
     <string name="air_cmd_paste_id">ID-ni goý</string>
     <string name="air_cmd_paste_none">Göçürilen tekstde ID ýa-da toparyň açary ýok</string>
     <string name="air_cmd_join_group">Bu açar bilen topara goşul</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">Soňky düwüniňiz pozulsynmy? Khandaq içki düwünlere gaýdyp gelýär.</string>
     <string name="air_own_nodes_none_answers">Düwünleriňiziň hiç biri jogap bermeýär, Khandaq bolsa diňe olary ulanýar. Düwünleri barlaň ýa-da “Diňe meniň düwünlerim” sazlamasyny öçüriň.</string>
     <string name="air_pref_start_after_restart_title">Täzeden açylandan soň başlatmak</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 we has öňki wersiýalarda telefon täzeden açylandan soň Khandaq-y açýar. Android 10 we has täze wersiýalar muňa ýol bermeýär: täzeden açylandan soň Khandaq-y bir gezek açyň.</string>
+    <string name="air_pref_start_after_restart_online">Telefon täzeden açylandan we gulpdan açanyňyzdan soň Khandaq özbaşdak ýene onlaýn bolýar.</string>
     <string name="air_pref_background_work">Fonda işlemek</string>
     <string name="air_pref_background_work_on">Rugsat berlen: täze habarlar derrew gelýär.</string>
     <string name="air_pref_background_work_off">Android batareýany tygşytlamak üçin Khandaq-y duruzyp biler, şonda täze habarlar giç geler.</string>

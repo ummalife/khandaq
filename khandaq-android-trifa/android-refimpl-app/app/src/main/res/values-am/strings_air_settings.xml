@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">በጥሪ ውስጥ ቪዲዮ</string>
     <string name="air_pref_section_system">ስርዓት</string>
     <string name="air_pref_ok">እሺ</string>
-    <string name="air_pref_boot_title">ዳግም ከተነሳ በኋላ መጀመር</string>
-    <string name="air_pref_boot_message">Android 10 እና ከዚያ በኋላ ያሉ ስሪቶች ስልኩ ዳግም ከተነሳ በኋላ መተግበሪያ ራሱን እንዲከፍት አይፈቅዱም፤ ስለዚህ በዚህ ስልክ ላይ ማብሪያው ምንም አይቀይርም። ዳግም ከተነሳ በኋላ መስመር ላይ ለመሆን Khandaqን አንድ ጊዜ ይክፈቱ።</string>
     <string name="air_cmd_paste_id">ID ለጥፍ</string>
     <string name="air_cmd_paste_none">የቅንጥብ ሰሌዳው ID ወይም የቡድን ቁልፍ የለውም</string>
     <string name="air_cmd_join_group">በዚህ ቁልፍ ቡድኑን ተቀላቀል</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">የመጨረሻው ኖድዎ ይሰረዝ? Khandaq ወደ አብሮ የተሰሩት ኖዶች ይመለሳል።</string>
     <string name="air_own_nodes_none_answers">ከኖዶችዎ አንዱም ምላሽ አይሰጥም፣ Khandaq ደግሞ የሚጠቀመው እነሱን ብቻ ነው። ኖዶቹን ይፈትሹ ወይም «የእኔ ኖዶች ብቻ»ን ያጥፉ።</string>
     <string name="air_pref_start_after_restart_title">ዳግም ከተነሳ በኋላ ጀምር</string>
-    <string name="air_pref_start_after_restart_summary">ስልኩ ዳግም ከተነሳ በኋላ Khandaqን ይከፍታል፤ በAndroid 9 እና ከዚያ በፊት። Android 10 እና ከዚያ በኋላ አይፈቅዱም፦ ዳግም ከተነሳ በኋላ Khandaqን አንድ ጊዜ ይክፈቱ።</string>
+    <string name="air_pref_start_after_restart_online">ስልኩ ዳግም ከተነሳ እና ከከፈቱት በኋላ፣ Khandaq በራሱ እንደገና መስመር ላይ ይሆናል።</string>
     <string name="air_pref_background_work">በጀርባ መሥራት</string>
     <string name="air_pref_background_work_on">ተፈቅዷል፦ አዲስ መልእክቶች ወዲያውኑ ይመጣሉ።</string>
     <string name="air_pref_background_work_off">Android ባትሪ ለመቆጠብ Khandaqን ለአፍታ ሊያቆም ይችላል፤ ያኔ አዲስ መልእክቶች ዘግይተው ይመጣሉ።</string>

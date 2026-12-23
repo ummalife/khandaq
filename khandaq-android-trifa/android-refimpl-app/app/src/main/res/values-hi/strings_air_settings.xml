@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">कॉल में वीडियो</string>
     <string name="air_pref_section_system">सिस्टम</string>
     <string name="air_pref_ok">ठीक है</string>
-    <string name="air_pref_boot_title">रीस्टार्ट के बाद शुरू होना</string>
-    <string name="air_pref_boot_message">Android 10 और उसके बाद के वर्शन फ़ोन रीस्टार्ट होने पर किसी ऐप को ख़ुद खुलने नहीं देते, इसलिए इस फ़ोन पर यह स्विच कुछ नहीं बदलता। रीस्टार्ट के बाद ऑनलाइन रहने के लिए Khandaq एक बार खोलें।</string>
     <string name="air_cmd_paste_id">ID पेस्ट करें</string>
     <string name="air_cmd_paste_none">क्लिपबोर्ड में कोई ID या ग्रुप की कुंजी नहीं है</string>
     <string name="air_cmd_join_group">इस कुंजी से ग्रुप से जुड़ें</string>
@@ -117,7 +115,7 @@
     <string name="air_own_nodes_delete_last_question">अपना आख़िरी नोड डिलीट करें? Khandaq बिल्ट-इन नोड पर लौट आएगा।</string>
     <string name="air_own_nodes_none_answers">आपका कोई भी नोड जवाब नहीं दे रहा, और Khandaq सिर्फ़ इन्हीं को इस्तेमाल करता है। नोड जाँचें या “सिर्फ़ मेरे नोड” बंद करें।</string>
     <string name="air_pref_start_after_restart_title">रीस्टार्ट के बाद शुरू करें</string>
-    <string name="air_pref_start_after_restart_summary">Android 9 और उससे पहले, फ़ोन रीस्टार्ट होने के बाद Khandaq खोलता है। Android 10 और उसके बाद के वर्शन इसकी अनुमति नहीं देते: रीस्टार्ट के बाद Khandaq एक बार खोलें।</string>
+    <string name="air_pref_start_after_restart_online">फ़ोन रीस्टार्ट होने और उसे अनलॉक करने के बाद Khandaq अपने-आप फिर से ऑनलाइन हो जाता है।</string>
     <string name="air_pref_background_work">बैकग्राउंड में काम</string>
     <string name="air_pref_background_work_on">अनुमति है: नए मैसेज तुरंत आते हैं।</string>
     <string name="air_pref_background_work_off">बैटरी बचाने के लिए Android, Khandaq को रोक सकता है, और तब नए मैसेज देर से आते हैं।</string>

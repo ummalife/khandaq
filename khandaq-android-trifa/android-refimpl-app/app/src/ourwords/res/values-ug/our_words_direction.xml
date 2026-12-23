@@ -80,7 +80,6 @@
     <string name="air_lock_set_new_message">‏Khandaq نى PIN كودسىز ئاچتىڭىز. يېڭى PIN كود تاللاڭ؛ سىز يەنە يېڭى ئەسلىگە كەلتۈرۈش ئاچقۇچىغا ئېرىشىسىز.</string>
     <string name="air_lock_section_note">‏Khandaq ئېچىلغاندا، سىز ئۇنى قۇلۇپلىغاندا ۋە تۆۋەندىكى ۋاقىت ئۆتكەندىن كېيىن PIN كود ياكى پارول سورايدۇ.</string>
     <string name="air_lock_erase_failed">‏Khandaq ئۆچۈرۈشنى باشلىيالمىدى. قايتا سىناڭ.</string>
-    <string name="air_pref_boot_message">‏Android 10 ۋە ئۇنىڭدىن يېڭى نەشرلىرى تېلېفون قايتا قوزغالغاندىن كېيىن ئەپنىڭ ئۆزلۈكىدىن ئېچىلىشىغا يول قويمايدۇ، شۇڭا بۇ تېلېفوندا ئالماشتۇرغۇچ ھېچنېمىنى ئۆزگەرتمەيدۇ. قايتا قوزغالغاندىن كېيىن توردا بولۇش ئۈچۈن Khandaq نى بىر قېتىم ئېچىڭ.</string>
     <string name="air_cmd_paste_id">‏ID چاپلاش</string>
     <string name="air_pref_direct_only_summary">‏Khandaq پەقەت بىۋاسىتە ئۇلىنىدۇ، ھەرگىز ۋاسىتىچى ئارقىلىق ئەمەس، شۇڭا بىۋاسىتە يولنى توسىدىغان توردىكى ئالاقىداشلارغا ئۇلانغىلى بولمايدۇ. Khandaq كېيىنكى قېتىم قوزغالغاندا كۈچكە ئىگە بولىدۇ.</string>
     <string name="air_pref_udp_title">‏UDP نى ئىشلىتىش</string>
@@ -97,7 +96,6 @@
     <string name="air_own_nodes_tcp_port">‏TCP ئېغىزى</string>
     <string name="air_own_nodes_bad_address">‏IP ئادرېسى ياكى نام كىرگۈزۈڭ، مەسىلەن 203.0.113.5 ياكى node.example.org.</string>
     <string name="air_own_nodes_state_udp">‏UDP ئۈچۈن ئىشلىتىلىۋاتىدۇ</string>
-    <string name="air_pref_start_after_restart_summary">‏Android 9 ۋە ئۇنىڭدىن كونا نەشرلىرىدە تېلېفون قايتا قوزغالغاندىن كېيىن Khandaq نى ئاچىدۇ. Android 10 ۋە ئۇنىڭدىن يېڭىسى بۇنىڭغا يول قويمايدۇ: قايتا قوزغالغاندىن كېيىن Khandaq نى بىر قېتىم ئېچىڭ.</string>
     <string name="air_pref_background_work_off">‏Android باتارېيە تېجەش ئۈچۈن Khandaq نى توختىتىپ قويۇشى مۇمكىن، بۇ چاغدا يېڭى ئۇچۇرلار كېيىنرەك كېلىدۇ.</string>
     <string-array name="air_pref_resolution_entries">
         <item>ئۆلچەملىك</item>

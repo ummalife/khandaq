@@ -7,8 +7,6 @@
     <string name="air_pref_section_call_video">Video delle chiamate</string>
     <string name="air_pref_section_system">Sistema</string>
     <string name="air_pref_ok">OK</string>
-    <string name="air_pref_boot_title">Avvio dopo un riavvio</string>
-    <string name="air_pref_boot_message">Android 10 e versioni successive non permettono a un’app di aprirsi da sola dopo il riavvio del telefono, quindi su questo telefono l’interruttore non cambia nulla. Dopo un riavvio, apri Khandaq una volta per essere online.</string>
     <string name="air_cmd_paste_id">Incolla ID</string>
     <string name="air_cmd_paste_none">Negli appunti non c’è un ID né una chiave di gruppo</string>
     <string name="air_cmd_join_group">Entra nel gruppo con questa chiave</string>
@@ -118,7 +116,7 @@
     <string name="air_own_nodes_delete_last_question">Eliminare il tuo ultimo nodo? Khandaq torna ai nodi integrati.</string>
     <string name="air_own_nodes_none_answers">Nessuno dei tuoi nodi risponde e Khandaq usa solo quelli. Controlla i nodi o disattiva “Solo i miei nodi”.</string>
     <string name="air_pref_start_after_restart_title">Avvia dopo un riavvio</string>
-    <string name="air_pref_start_after_restart_summary">Apre Khandaq dopo il riavvio del telefono, su Android 9 e versioni precedenti. Android 10 e versioni successive non lo consentono: apri Khandaq una volta dopo un riavvio.</string>
+    <string name="air_pref_start_after_restart_online">Dopo il riavvio del telefono e lo sblocco, Khandaq torna online da solo.</string>
     <string name="air_pref_background_work">Attività in background</string>
     <string name="air_pref_background_work_on">Consentita: i nuovi messaggi arrivano subito.</string>
     <string name="air_pref_background_work_off">Android potrebbe sospendere Khandaq per risparmiare batteria, e i nuovi messaggi arriverebbero più tardi.</string>

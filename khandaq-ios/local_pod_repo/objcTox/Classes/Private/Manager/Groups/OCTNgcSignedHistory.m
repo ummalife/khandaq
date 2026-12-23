@@ -254,6 +254,18 @@ static NSData *_Nullable livePreimage(NSString *_Nullable groupId,
     return sec ? OCTNgcHistSigSign(preimage, sec) : nil;
 }
 
+- (nullable NSData *)ownFileSignatureOfPreimage:(nullable NSData *)preimage groupIdHex:(nullable NSString *)groupIdHex
+{
+    if (preimage.length != kOCTGroupFileSignaturePreimageLength || groupIdHex.length == 0) {
+        return nil;
+    }
+    NSData *sec = nil;
+    @synchronized(self) {
+        sec = self.secByGroup[groupIdHex.lowercaseString];
+    }
+    return sec ? OCTNgcHistSigSign(preimage, sec) : nil;
+}
+
 - (nullable NSData *)learnedSigningKeyForGroupNumber:(uint32_t)groupNumber authorPubHex:(nullable NSString *)authorPubHex
 {
     NSString *groupId = self.groupIdBlock ? self.groupIdBlock(groupNumber) : nil;
